@@ -5,7 +5,17 @@ import tableColumnsModule from "../../src/lib/table-columns";
 const { columnSearchMatches, dataColumns, gradeTier, parseDenominationValue } =
     tableColumnsModule,
   { makeNote } = fixturesModule,
-  LONG_DENOMINATION_DIGITS = 400;
+  LONG_DENOMINATION_DIGITS = 400,
+  requireColumn = function requireColumn(
+    key: string,
+  ): (typeof dataColumns)[number] {
+    const column = dataColumns.find((entry) => entry.key === key);
+
+    if (column === undefined) {
+      throw new Error(`Expected the ${key} column to exist.`);
+    }
+    return column;
+  };
 
 describe("tableColumns edge cases", () => {
   test("denomination parsing and grade tiers handle unreadable values", () => {
@@ -21,7 +31,7 @@ describe("tableColumns edge cases", () => {
   test("columnSearchMatches rejects a blank needle", () => {
     expect.hasAssertions();
 
-    const column = dataColumns.find((entry) => entry.key === "denomination")!;
+    const column = requireColumn("denomination");
 
     expect(
       columnSearchMatches(makeNote({ denomination: "20 lei" }), column, " "),

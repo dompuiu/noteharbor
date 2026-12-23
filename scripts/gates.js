@@ -9,27 +9,27 @@
 // Positive match selects everything except its patterned paths, which is how
 // The format gate skips Rust files and Cargo.lock.
 
-const functions = {
+const { nodeModules } = {
     /**
     @param {string} message
     @returns {GateDep}
     */
-    nodeModules: function nodeModules(message) {
-      return {
+    nodeModules: (message) => {
+      const returnValue = {
         missing: { install: "pnpm install", message },
         path: "node_modules",
         tool: "node_modules",
       };
+      return returnValue;
     },
   },
-  { nodeModules } = functions,
-  /** @typedef {{ message: string, install?: string }} MissingTool */
-  /** @typedef {{ tool: string, missing: MissingTool, path?: string, optional?: boolean }} GateDep */
-  /** @typedef {{ label: string, text: string }} GateHint */
-  /** @typedef {{ message: string, hints: GateHint[] }} GateFailure */
-  /** @typedef {{ args: string[], skipStatus: number, failure: GateFailure }} GateProbe */
-  /** @typedef {{   id: string,   paths: string[],   script: string,   deps: GateDep[],   banner: string,   failure: GateFailure,   diffFilter?: string,   args?: string[],   probe?: GateProbe, }} Gate */
-  /** @typedef {{ script: string, reason: string }} ScriptExemption */
+  /** @typedef {{ readonly message: string, readonly install?: string }} MissingTool */
+  /** @typedef {{ readonly tool: string, readonly missing: MissingTool, readonly path?: string, readonly optional?: boolean }} GateDep */
+  /** @typedef {{ readonly label: string, readonly text: string }} GateHint */
+  /** @typedef {{ readonly message: string, readonly hints: readonly GateHint[] }} GateFailure */
+  /** @typedef {{ readonly args: readonly string[], readonly skipStatus: number, readonly failure: GateFailure }} GateProbe */
+  /** @typedef {{ readonly id: string, readonly paths: readonly string[], readonly script: string, readonly deps: readonly GateDep[], readonly banner: string, readonly failure: GateFailure, readonly diffFilter?: string, readonly args?: readonly string[], readonly probe?: GateProbe }} Gate */
+  /** @typedef {{ readonly script: string, readonly reason: string }} ScriptExemption */
   PATH_TOOLS = new Set(["cargo", "cargo-deny", "flutter"]),
   TOOL_KINDS = new Set(["node_modules", ...PATH_TOOLS]),
   RUST_PATHS = [

@@ -34,7 +34,7 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
     basePath: string,
   ): string | undefined {
     if (!/^[1-9][0-9]*$/.test(id)) {
-      return;
+      return undefined;
     }
     return `${basePath}/${id}/view`;
   },
@@ -43,7 +43,7 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
   ): string | undefined {
     const match = COLLECTION_LAST_VISITED_ROUTE.exec(pathname);
     if (!match) {
-      return;
+      return undefined;
     }
     return numericViewRoute(match[1], "/catalog/collections");
   },
@@ -52,7 +52,7 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
   ): string | undefined {
     const match = SHOWCASE_LAST_VISITED_ROUTE.exec(pathname);
     if (!match) {
-      return;
+      return undefined;
     }
     return numericViewRoute(match[1], "/portfolio/showcases");
   },
@@ -96,7 +96,7 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
     value: unknown,
   ): string | undefined {
     if (typeof value !== "string") {
-      return;
+      return undefined;
     }
     const raw = value.trim(),
       pathname = stripQueryAndHash(raw);
@@ -104,7 +104,7 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
       !isValidStoredLastVisitedRoute(raw) ||
       pathname.split("/").includes("new")
     ) {
-      return;
+      return undefined;
     }
     return collapseLastVisitedPathname(pathname);
   },
@@ -112,7 +112,7 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
     | string
     | undefined {
     if (typeof window === "undefined") {
-      return;
+      return undefined;
     }
     return normalizeLastVisitedRoute(
       localStorage.getItem(LAST_VISITED_ROUTE_STORAGE_KEY),
@@ -144,11 +144,11 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
       | LastVisitedRouteBridge
       | undefined {
       if (typeof window === "undefined") {
-        return;
+        return undefined;
       }
       const bridge = globalThis.noteHarborDesktop;
       if (!bridge || !hasLastVisitedRouteBridgeMethods(bridge)) {
-        return;
+        return undefined;
       }
       return bridge;
     },
@@ -156,7 +156,7 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
     location?: VisitedLocation,
   ): string | undefined {
     if (!location) {
-      return;
+      return undefined;
     }
     const pathname = location.pathname ?? "",
       search = location.search ?? "",
@@ -172,7 +172,7 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
         stored: string | undefined,
       ): void {
         const route = normalizeLastVisitedRoute(stored);
-        if (route) {
+        if (route !== undefined && route !== "") {
           void navigate(route, { replace: true });
         }
       };
@@ -187,7 +187,7 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
     navigate: ReturnType<typeof useNavigate>,
   ): void {
     const stored = readStoredLastVisitedRoute();
-    if (stored) {
+    if (stored !== undefined && stored !== "") {
       void navigate(stored, { replace: true });
     }
   },
@@ -259,16 +259,16 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
   };
 
 interface VisitedLocation {
-  pathname?: string;
-  search?: string;
-  hash?: string;
+  readonly pathname?: string;
+  readonly search?: string;
+  readonly hash?: string;
 }
 
 type LastVisitedRouteBridge = DesktopTypes.NoteHarborDesktop & {
-  getLastVisitedRoute: NonNullable<
+  readonly getLastVisitedRoute: NonNullable<
     DesktopTypes.NoteHarborDesktop["getLastVisitedRoute"]
   >;
-  setLastVisitedRoute: NonNullable<
+  readonly setLastVisitedRoute: NonNullable<
     DesktopTypes.NoteHarborDesktop["setLastVisitedRoute"]
   >;
 };

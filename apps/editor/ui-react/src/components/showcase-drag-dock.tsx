@@ -1,9 +1,10 @@
 import type DomainTypes from "../types/domain";
+import type { JSX } from "react";
 
 interface ShowcaseDragDockProperties {
-  displayPath: DomainTypes.ShowcaseNode[];
-  outcomeLabel: string;
-  onDropAtLevel: (levelId: number | undefined) => void;
+  readonly displayPath: readonly DomainTypes.ShowcaseNode[];
+  readonly outcomeLabel: string;
+  readonly onDropAtLevel: (levelId: number | undefined) => void;
 }
 
 // The canvas-level drag readout and the ancestor rail. The rail is the only
@@ -12,7 +13,7 @@ const ShowcaseDragDock = function ShowcaseDragDock({
   displayPath,
   outcomeLabel,
   onDropAtLevel,
-}: ShowcaseDragDockProperties) {
+}: ShowcaseDragDockProperties): JSX.Element {
   return (
     <div className="showcase-drag-dock">
       <p aria-hidden="true" className="showcase-drag-outcome">
@@ -30,15 +31,21 @@ const ShowcaseDragDock = function ShowcaseDragDock({
               <button
                 className="showcase-drag-level"
                 key={level.id}
-                onDragLeave={(event) =>
-                  event.currentTarget.classList.remove("is-target")
-                }
-                onDragOver={(event) => {
+                onDragLeave={(
+                  event: LockedReactDragEvent<LockedHTMLButtonElement>,
+                ) => {
+                  event.currentTarget.classList.remove("is-target");
+                }}
+                onDragOver={(
+                  event: LockedReactDragEvent<LockedHTMLButtonElement>,
+                ) => {
                   event.preventDefault();
-                  event.dataTransfer.dropEffect = "move";
+                  Reflect.set(event.dataTransfer, "dropEffect", "move");
                   event.currentTarget.classList.add("is-target");
                 }}
-                onDrop={(event) => {
+                onDrop={(
+                  event: LockedReactDragEvent<LockedHTMLButtonElement>,
+                ) => {
                   event.preventDefault();
                   event.currentTarget.classList.remove("is-target");
                   onDropAtLevel(level.id);

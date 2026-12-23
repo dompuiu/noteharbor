@@ -82,7 +82,7 @@ const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
   },
   // Read the remembered size once, then persist every change, so the choice
   // Survives a reload and applies in both view and edit mode.
-  usePhotoSize = function usePhotoSize(): [
+  usePhotoSize = function usePhotoSize(): readonly [
     PhotoSize,
     Dispatch<SetStateAction<PhotoSize>>,
   ] {
@@ -101,7 +101,7 @@ const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
     useEffect(() => {
       const bridge = getDesktopPhotoSizeBridge();
       if (!bridge) {
-        return;
+        return (): void => {};
       }
 
       let isCancelled = false;
@@ -138,7 +138,7 @@ const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
         void hydratePhotoSize();
       }
 
-      return () => {
+      return (): void => {
         isCancelled = true;
       };
     }, []);
@@ -180,17 +180,17 @@ const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
 type PhotoSize = "small" | "medium" | "large";
 
 interface PhotoSizeOption {
-  value: PhotoSize;
-  label: string;
-  letter: string;
-  minWidth: number;
+  readonly value: PhotoSize;
+  readonly label: string;
+  readonly letter: string;
+  readonly minWidth: number;
 }
 
 type PhotoSizeBridge = DesktopTypes.NoteHarborDesktop & {
-  getShowcasePhotoSize: NonNullable<
+  readonly getShowcasePhotoSize: NonNullable<
     DesktopTypes.NoteHarborDesktop["getShowcasePhotoSize"]
   >;
-  setShowcasePhotoSize: NonNullable<
+  readonly setShowcasePhotoSize: NonNullable<
     DesktopTypes.NoteHarborDesktop["setShowcasePhotoSize"]
   >;
 };

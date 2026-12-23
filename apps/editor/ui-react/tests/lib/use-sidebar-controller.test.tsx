@@ -1,27 +1,145 @@
-import type { DragEvent, ReactNode } from "react";
+import type { Dispatch, JSX, SetStateAction } from "react";
+import type {
+  IconName,
+  RowScope,
+  RowTarget,
+  SidebarDropTarget,
+  SidebarItem,
+} from "../../src/lib/sidebar-model";
+import { type Mock, describe, expect, test, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
+import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
-import type { SidebarItem } from "../../src/lib/sidebar-model";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useSidebarController from "../../src/lib/use-sidebar-controller";
 
 var { makeCollection, makeShowcase } = fixturesModule;
 
+interface SidebarHookController {
+  readonly cursorIndex: number | undefined;
+  readonly dragActive: boolean;
+  readonly draggedRow: RowTarget | undefined;
+  readonly dropRow: (
+    scope: RowScope,
+    id: number | string,
+    placement: "before" | "after",
+  ) => Promise<void>;
+  readonly dropTarget: SidebarDropTarget | undefined;
+  readonly groups: readonly {
+    readonly id: string;
+    readonly icon: IconName;
+    readonly label: string;
+    readonly items: readonly SidebarItem[];
+  }[];
+  readonly handleActionClick: (item: SidebarItem) => void;
+  readonly handleLinkClick: (to: string) => void;
+  readonly leaveDropTarget: (scope: RowScope, id: number | string) => void;
+  readonly moveRow: (
+    item: SidebarItem,
+    direction: number,
+    { jump }?: { readonly jump?: boolean },
+  ) => Promise<void>;
+  readonly navRef: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly setCursorIndex: Dispatch<SetStateAction<number | undefined>>;
+  readonly startDrag: (
+    scope: RowScope,
+    id: number | string,
+    event: LockedReactDragEvent<LockedHTMLElement>,
+  ) => void;
+  readonly stopIndexByKey: Readonly<Map<string, number>>;
+  readonly updateDropTarget: (
+    scope: RowScope,
+    id: number | string,
+    event: LockedReactDragEvent<LockedHTMLElement>,
+  ) => void;
+}
+
+interface SidebarHookResult {
+  readonly current: SidebarHookController;
+}
+
+interface SidebarReorderMock {
+  readonly mockImplementationOnce: (
+    implementation: () => Promise<void>,
+  ) => unknown;
+}
+
+type SidebarReorderCollectionFunction = (
+  ids: readonly number[],
+) => Promise<unknown>;
+
+interface SidebarTestOptions {
+  readonly beginPendingCollection: () => void;
+  collections: DomainTypes.Collection[];
+  readonly reorderCollections: SidebarReorderCollectionFunction &
+    SidebarReorderMock;
+  readonly toastHost: { readonly current: { readonly show: () => void } };
+}
+
+interface SidebarSetupOverrides {
+  readonly createShowcase?: (name?: string) => Promise<DomainTypes.Showcase>;
+  readonly pageFocusRef?: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly reorderCollections?: SidebarReorderCollectionFunction &
+    SidebarReorderMock;
+  readonly reorderShowcases?: SidebarReorderCollectionFunction;
+}
+
+interface SidebarKeyInit {
+  readonly shiftKey?: boolean;
+}
+
+interface SidebarSetupResult {
+  readonly nav: HTMLElement;
+  readonly options: SidebarTestOptions;
+  readonly rerender: (properties?: unknown) => void;
+  readonly result: SidebarHookResult;
+  readonly toastShow: Mock;
+  readonly unmount: () => void;
+}
+
 const OUT_OF_RANGE_CURSOR_INDEX = 99,
-  dragEvent = function dragEvent() {
-    const currentTarget = document.createElement("div");
-    return {
-      clientY: 0,
-      currentTarget,
-      dataTransfer: {
-        effectAllowed: "",
-        setData: vi.fn(),
-      },
-      preventDefault: vi.fn(),
-      stopPropagation: vi.fn(),
-    } as unknown as DragEvent<HTMLElement>;
+  requirePendingValue = function requirePendingValue<T>(
+    value: T | undefined,
+  ): T {
+    if (value === undefined) {
+      throw new TypeError("Expected a pending value");
+    }
+    return value;
+  },
+  requireResolver = function requireResolver(holder: {
+    readonly resolve?: () => void;
+  }): () => void {
+    return requirePendingValue(holder.resolve);
+  },
+  isLockedDragEvent = function isLockedDragEvent(
+    value: unknown,
+  ): value is LockedReactDragEvent<LockedHTMLElement> {
+    return (
+      value != undefined &&
+      typeof value === "object" &&
+      "clientY" in value &&
+      "currentTarget" in value &&
+      "dataTransfer" in value &&
+      "preventDefault" in value
+    );
+  },
+  dragEvent = function dragEvent(): LockedReactDragEvent<LockedHTMLElement> {
+    const currentTarget = document.createElement("div"),
+      event = {
+        clientY: 0,
+        currentTarget,
+        dataTransfer: {
+          effectAllowed: "",
+          setData: vi.fn(),
+        },
+        preventDefault: vi.fn(),
+        stopPropagation: vi.fn(),
+      };
+    if (!isLockedDragEvent(event)) {
+      throw new TypeError("Expected a drag event");
+    }
+    return event;
   },
   sidebarItem = function sidebarItem(
     item: SidebarItem | undefined,
@@ -39,7 +157,19 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
     }
     return index;
   },
-  setup = function setup(overrides: Record<string, unknown> = {}) {
+  wrapper = ({
+    children,
+  }: {
+    readonly children: LockedReactNode;
+  }): JSX.Element => {
+    const returnValue = (
+      <MemoryRouter initialEntries={["/"]}>{children}</MemoryRouter>
+    );
+    return returnValue;
+  },
+  setup = function setup(
+    overrides: Readonly<SidebarSetupOverrides> = {},
+  ): SidebarSetupResult {
     const collections = [
         makeCollection({ id: 1, name: "One" }),
         makeCollection({ id: 2, name: "Two" }),
@@ -48,22 +178,34 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
         makeShowcase({ id: 1, name: "Show One" }),
         makeShowcase({ id: 2, name: "Show Two" }),
       ],
-      toastShow = vi.fn(),
+      toastShow = vi.fn((): void => {}),
       options = {
-        beginPendingCollection: vi.fn(),
+        beginPendingCollection: vi.fn((): void => {}),
         collections,
-        createShowcase: vi.fn(async () => makeShowcase({ id: 9 })),
-        discardPendingCollection: vi.fn(() => true),
-        pageFocusRef: { current: undefined },
+        createShowcase:
+          overrides.createShowcase ??
+          vi.fn(async (_name?: string): Promise<DomainTypes.Showcase> => {
+            await Promise.resolve();
+            return makeShowcase({ id: 9 });
+          }),
+        discardPendingCollection: vi.fn((): boolean => true),
+        pageFocusRef: overrides.pageFocusRef,
         pendingCollection: undefined,
-        reorderCollections: vi.fn(async () => {}),
-        reorderShowcases: vi.fn(async () => {}),
+        reorderCollections:
+          overrides.reorderCollections ??
+          vi.fn(async (_ids: readonly number[]): Promise<void> => {
+            await Promise.resolve();
+          }),
+        reorderShowcases:
+          overrides.reorderShowcases ??
+          vi.fn(async (_ids: readonly number[]): Promise<void> => {
+            await Promise.resolve();
+          }),
         showcases,
         toastHost: { current: { show: toastShow } },
-        ...overrides,
       },
       { result, unmount, rerender } = renderHook(
-        () => useSidebarController(options as never),
+        () => useSidebarController(options),
         { wrapper },
       ),
       nav = document.createElement("nav");
@@ -76,8 +218,11 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
     {
       target = globalThis,
       init = {},
-    }: { init?: KeyboardEventInit; target?: EventTarget } = {},
-  ) {
+    }: {
+      readonly init?: SidebarKeyInit;
+      readonly target?: LockedEventTarget;
+    } = {},
+  ): KeyboardEvent {
     const event = new KeyboardEvent("keydown", {
       bubbles: true,
       cancelable: true,
@@ -118,9 +263,9 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
     pageButton,
     result,
   }: {
-    nav: HTMLElement;
-    pageButton: HTMLButtonElement;
-    result: SidebarHookResult;
+    readonly nav: LockedHTMLElement;
+    readonly pageButton: LockedHTMLButtonElement;
+    readonly result: SidebarHookResult;
   }): void {
     act(() => {
       key("b");
@@ -148,7 +293,7 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
   expectDragScopeAndDropTargets = function expectDragScopeAndDropTargets({
     result,
   }: {
-    result: SidebarHookResult;
+    readonly result: SidebarHookResult;
   }): void {
     act(() => {
       result.current.updateDropTarget("collection", 2, dragEvent());
@@ -192,18 +337,18 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
     resolve,
     result,
   }: {
-    reorderCollections: ReturnType<typeof vi.fn>;
-    resolve: () => void;
-    result: SidebarHookResult;
+    readonly reorderCollections: unknown;
+    readonly resolve: () => void;
+    readonly result: SidebarHookResult;
   }): Promise<void> {
     act(() => {
       result.current.startDrag("collection", 1, dragEvent());
     });
 
-    let first!: Promise<void>;
+    const pending: { first?: Promise<void> } = {};
 
     act(() => {
-      first = result.current.dropRow("collection", 2, "after");
+      pending.first = result.current.dropRow("collection", 2, "after");
     });
     act(() => {
       result.current.startDrag("collection", 2, dragEvent());
@@ -216,10 +361,14 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
 
     await act(async () => {
       resolve();
-      await first;
+      await requirePendingValue(pending.first);
     });
   },
-  setupCollectionMoveRow = function setupCollectionMoveRow() {
+  setupCollectionMoveRow = function setupCollectionMoveRow(): {
+    readonly collectionItem: SidebarItem;
+    readonly options: SidebarTestOptions;
+    readonly result: SidebarHookResult;
+  } {
     const { result, options } = setup(),
       catalog = result.current.groups.find((group) => group.id === "catalog"),
       collectionItem = sidebarItem(
@@ -233,21 +382,27 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
     options,
     result,
   }: {
-    collectionItem: SidebarItem;
-    options: SidebarSetupResult["options"];
-    result: SidebarHookResult;
+    readonly collectionItem: SidebarItem;
+    readonly options: {
+      readonly reorderCollections: {
+        readonly mockImplementationOnce: (
+          implementation: () => Promise<void>,
+        ) => unknown;
+      };
+    };
+    readonly result: SidebarHookResult;
   }): Promise<void> {
-    let resolve!: () => void, first!: Promise<void>;
+    const pending: { first?: Promise<void>; resolve?: () => void } = {};
 
-    options.reorderCollections.mockImplementationOnce(() => {
+    options.reorderCollections.mockImplementationOnce(async () => {
       const returnValue = new Promise<void>((resource) => {
-        resolve = resource;
+        pending.resolve = resource;
       });
       return returnValue;
     });
 
     act(() => {
-      first = result.current.moveRow(collectionItem, 1);
+      pending.first = result.current.moveRow(collectionItem, 1);
     });
     await act(async () => {
       await result.current.moveRow(collectionItem, 1);
@@ -256,25 +411,16 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
     expect(options.reorderCollections).toHaveBeenCalledTimes(1);
 
     await act(async () => {
-      resolve();
-      await first;
+      requireResolver(pending)();
+      await requirePendingValue(pending.first);
     });
-  },
-  wrapper = ({ children }: { children: ReactNode }) => {
-    const returnValue = (
-      <MemoryRouter initialEntries={["/"]}>{children}</MemoryRouter>
-    );
-    return returnValue;
   };
-
-type SidebarSetupResult = ReturnType<typeof setup>;
-type SidebarHookResult = SidebarSetupResult["result"];
 
 describe("useSidebarController cursor", () => {
   test("opens once, navigates stops, and leaves with focus restoration", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { nav, pageButton, result } = setupWithFocusedPageButton();
 
       expectCursorOpenAndRestored({ nav, pageButton, result });
@@ -284,14 +430,16 @@ describe("useSidebarController cursor", () => {
   test("clamps a cursor left past the last stop", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result, options, rerender } = setup();
 
       act(() => {
         result.current.setCursorIndex(OUT_OF_RANGE_CURSOR_INDEX);
       });
       options.collections = [options.collections[0]];
-      act(() => rerender());
+      act(() => {
+        rerender();
+      });
 
       expect(result.current.cursorIndex).toBe(
         result.current.stopIndexByKey.size - 1,
@@ -302,7 +450,7 @@ describe("useSidebarController cursor", () => {
   test("activates an action stop and runs a new collection action", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result, nav, options } = setup(),
         actionIndex = requireStopIndex(
           result.current.stopIndexByKey.get("new-collection"),
@@ -322,7 +470,7 @@ describe("useSidebarController cursor", () => {
   test("enter without an open cursor is ignored", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result, nav } = setup();
 
       act(() => {
@@ -336,7 +484,7 @@ describe("useSidebarController cursor", () => {
   test("leaves and blurs when no page focus target exists", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result } = setup(),
         blur = vi.spyOn(document.body, "blur").mockImplementation(() => {});
 
@@ -353,7 +501,7 @@ describe("useSidebarController drag and reorder", () => {
   test("starts drags, ignores other scopes, and leaves drop targets", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result } = setup();
 
       expectDragScopeAndDropTargets({ result });
@@ -388,10 +536,10 @@ describe("useSidebarController drag and reorder", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      let resolve!: () => void;
-      const reorderCollections = vi.fn(() => {
+      const pending: { resolve?: () => void } = {},
+        reorderCollections = vi.fn(async () => {
           const returnValue = new Promise<void>((resource) => {
-            resolve = resource;
+            pending.resolve = resource;
           });
           return returnValue;
         }),
@@ -399,7 +547,9 @@ describe("useSidebarController drag and reorder", () => {
 
       await expectDropInFlightSkipped({
         reorderCollections,
-        resolve: () => resolve(),
+        resolve: () => {
+          requireResolver(pending)();
+        },
         result,
       });
     });
@@ -424,7 +574,7 @@ describe("useSidebarController drag and reorder", () => {
   test("shift+arrow outside the rail finds no keyboard reorder stop", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result, nav } = setup();
       document.body.focus();
 
@@ -439,7 +589,7 @@ describe("useSidebarController drag and reorder", () => {
   test("pointer down inside the rail does not cancel an active drag", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result, nav } = setup(),
         child = document.createElement("button");
       nav.append(child);
@@ -469,11 +619,11 @@ describe("useSidebarController drag and reorder", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      const reorderShowcases = vi.fn(async () => {
+      const reorderShowcases = vi.fn(() => {
           throw new Error("failed");
         }),
         { result, options } = setup({
-          createShowcase: vi.fn(async () => {
+          createShowcase: vi.fn(() => {
             throw new Error("create failed");
           }),
           reorderShowcases,

@@ -11,7 +11,7 @@ const {
   } = lastVisitedRouteModule,
   OVERSIZED_ROUTE_LENGTH = 3000,
   expectNormalizedRoutes = function expectNormalizedRoutes(
-    cases: [string | undefined, string | undefined][],
+    cases: readonly (readonly [string | undefined, string | undefined])[],
   ): void {
     for (const [input, expected] of cases) {
       expect(normalizeLastVisitedRoute(input)).toBe(expected);
@@ -25,7 +25,7 @@ describe("normalizeLastVisitedRoute", () => {
   test("collapses to the first-level screen and drops query and hash", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       expectNormalizedRoutes([
         ["/catalog/collections", "/catalog/collections"],
         ["/catalog/import-export", "/catalog/import-export"],
@@ -52,7 +52,7 @@ describe("normalizeLastVisitedRoute", () => {
   test("rejects the root, unknown, note-editor, and draft addresses", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       expectNormalizedRoutes([
         [undefined, undefined],
         ["", undefined],
@@ -74,7 +74,7 @@ describe("normalizeLastVisitedRoute", () => {
   test("rejects absolute urls and suspicious values", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       expect(normalizeLastVisitedRoute("https://example.com/")).toBeUndefined();
       expect(normalizeLastVisitedRoute("//catalog/x")).toBeUndefined();
       expect(
@@ -90,7 +90,7 @@ describe("normalizeLastVisitedRoute", () => {
   test("rejects oversized routes", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       expect(
         normalizeLastVisitedRoute("a".repeat(OVERSIZED_ROUTE_LENGTH)),
       ).toBeUndefined();
@@ -102,7 +102,7 @@ describe("stored last visited route", () => {
   test("round-trips through localStorage", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       expect(readStoredLastVisitedRoute()).toBeUndefined();
 
       writeStoredLastVisitedRoute("/catalog/collections/1/view");
@@ -117,7 +117,7 @@ describe("stored last visited route", () => {
   test("an invalid write clears the stored route", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       writeStoredLastVisitedRoute("/catalog/collections/1/view");
       writeStoredLastVisitedRoute("/");
 
@@ -128,7 +128,7 @@ describe("stored last visited route", () => {
   test("routeFromLocation collapses to the first level", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       expect(
         routeFromLocation({
           hash: "",

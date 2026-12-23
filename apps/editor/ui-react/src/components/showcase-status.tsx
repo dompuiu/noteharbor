@@ -1,9 +1,11 @@
+import type { JSX } from "react";
+
 interface ShowcaseStatusProperties {
-  actionError: string;
-  announcement: string;
-  loadError: string;
-  loading: boolean;
-  onRetry: () => void;
+  readonly actionError: string;
+  readonly announcement: string;
+  readonly loadError: string;
+  readonly loading: boolean;
+  readonly onRetry: () => void;
 }
 
 // The screen's spoken status and its three page-level states: the live region,
@@ -12,8 +14,8 @@ interface ShowcaseStatusProperties {
 const ShowcaseLoadErrorCopy = function ShowcaseLoadErrorCopy({
     loadError,
   }: {
-    loadError: string;
-  }) {
+    readonly loadError: string;
+  }): JSX.Element {
     return (
       <div className="showcase-load-error-copy" role="alert">
         <p className="showcase-empty-title">Could not load this showcase.</p>
@@ -27,8 +29,8 @@ const ShowcaseLoadErrorCopy = function ShowcaseLoadErrorCopy({
   ShowcaseLoadErrorActions = function ShowcaseLoadErrorActions({
     onRetry,
   }: {
-    onRetry: () => void;
-  }) {
+    readonly onRetry: () => void;
+  }): JSX.Element {
     return (
       <div className="showcase-empty-actions">
         <button
@@ -47,7 +49,7 @@ const ShowcaseLoadErrorCopy = function ShowcaseLoadErrorCopy({
     loadError,
     loading,
     onRetry,
-  }: ShowcaseStatusProperties) {
+  }: ShowcaseStatusProperties): JSX.Element {
     return (
       <>
         <p aria-live="polite" className="showcase-announcer" role="status">
@@ -60,9 +62,7 @@ const ShowcaseLoadErrorCopy = function ShowcaseLoadErrorCopy({
           </p>
         )}
 
-        {Boolean(loading) && (
-          <p className="muted showcase-empty">Loading showcase…</p>
-        )}
+        {loading && <p className="muted showcase-empty">Loading showcase…</p>}
 
         {Boolean(!loading && loadError) && (
           <div className="showcase-empty-box showcase-empty-box--quiet showcase-load-error">

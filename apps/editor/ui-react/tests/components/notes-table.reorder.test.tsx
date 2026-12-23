@@ -13,13 +13,21 @@ import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
+import domTypeGuards from "../../src/lib/dom-guards";
 import filterBarModule from "../support/filter-bar";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 
+interface TestDataTransfer {
+  readonly effectAllowed: string;
+  readonly getData: () => string;
+  readonly setData: () => void;
+  readonly setDragImage: () => void;
+}
+
 interface ResolverQueue {
-  push: (resolver: () => void) => void;
-  take: () => () => void;
+  readonly push: (resolver: () => void) => void;
+  readonly take: () => () => void;
 }
 
 vi.mock("../../src/lib/api", () => {
@@ -33,10 +41,19 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
+class FakeResizeObserver {
+  public observe(): void {}
+  public unobserve(): void {}
+  public disconnect(): void {}
+}
+
 const testState: {
-    getBoundingClientRectSpy: MockInstance<(this: HTMLElement) => DOMRect>;
+    getBoundingClientRectSpy: MockInstance<
+      typeof HTMLElement.prototype.getBoundingClientRect
+    >;
   } = {
-    getBoundingClientRectSpy: vi.fn<(this: HTMLElement) => DOMRect>(),
+    getBoundingClientRectSpy:
+      vi.fn<typeof HTMLElement.prototype.getBoundingClientRect>(),
   },
   { makeCollection, makeNote } = fixturesModule,
   { chooseFilterField } = filterBarModule,
@@ -46,6 +63,21 @@ const testState: {
   },
   throwSaveNotStarted = function throwSaveNotStarted(): never {
     throw new Error("save was never started");
+  },
+  ROW_HEIGHT = 43,
+  THIRD_NOTE_ID = 3,
+  FOURTH_NOTE_ID = 4,
+  FIFTH_NOTE_ID = 5,
+  SHELL_TOP = 100,
+  SCROLLER_TOP = 148,
+  TABLE_BOTTOM = 700,
+  INITIAL_SCROLL_TOP = 100,
+  DRAG_IMAGE_OFFSET = 24,
+  note = function note(id: number, denomination: string): DomainTypes.Note {
+    return makeNote({ denomination, display_order: id, id });
+  },
+  sampleNotes = function sampleNotes(): readonly DomainTypes.Note[] {
+    return [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
   },
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
@@ -69,22 +101,7 @@ const testState: {
     });
     vi.mocked(reorderNotes).mockResolvedValue({ notes: [] });
   },
-  ROW_HEIGHT = 43,
-  THIRD_NOTE_ID = 3,
-  FOURTH_NOTE_ID = 4,
-  FIFTH_NOTE_ID = 5,
-  SHELL_TOP = 100,
-  SCROLLER_TOP = 148,
-  TABLE_BOTTOM = 700,
-  INITIAL_SCROLL_TOP = 100,
-  DRAG_IMAGE_OFFSET = 24,
-  note = function note(id: number, denomination: string): DomainTypes.Note {
-    return makeNote({ denomination, display_order: id, id });
-  },
-  sampleNotes = function sampleNotes(): DomainTypes.Note[] {
-    return [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
-  },
-  sampleFiveNotes = function sampleFiveNotes(): DomainTypes.Note[] {
+  sampleFiveNotes = function sampleFiveNotes(): readonly DomainTypes.Note[] {
     return [
       ...sampleNotes(),
       note(FOURTH_NOTE_ID, "DDDD"),
@@ -93,18 +110,18 @@ const testState: {
   },
   dragEvent = function dragEvent(
     type: string,
-    properties: Record<string, unknown>,
+    properties: Readonly<Record<string, unknown>>,
   ): Event {
     const event = new Event(type, { bubbles: true, cancelable: true });
     Object.assign(event, properties);
     return event;
   },
-  makeDataTransfer = function makeDataTransfer() {
+  makeDataTransfer = function makeDataTransfer(): TestDataTransfer {
     return {
       effectAllowed: "",
       getData: vi.fn(() => ""),
-      setData: vi.fn(),
-      setDragImage: vi.fn(),
+      setData: vi.fn<() => void>(),
+      setDragImage: vi.fn<() => void>(),
     };
   },
   bounds = function bounds(top: number, bottom: number): DOMRect {
@@ -121,9 +138,9 @@ const testState: {
     };
   },
   boundsForElement = function boundsForElement(
-    element: HTMLElement,
-    shell: Element,
-    scroller: Element,
+    element: LockedHTMLElement,
+    shell: LockedElement,
+    scroller: LockedElement,
   ): DOMRect {
     if (element === shell) {
       return bounds(SHELL_TOP, TABLE_BOTTOM);
@@ -142,7 +159,7 @@ const testState: {
     return element;
   },
   requireNote = function requireNote(
-    byId: Map<number, DomainTypes.Note>,
+    byId: Readonly<Map<number, DomainTypes.Note>>,
     id: number,
   ): DomainTypes.Note {
     const found = byId.get(id);
@@ -169,8 +186,8 @@ const testState: {
     };
   },
   reorderedPayload = function reorderedPayload(
-    byId: Map<number, DomainTypes.Note>,
-    ids: number[],
+    byId: Readonly<Map<number, DomainTypes.Note>>,
+    ids: readonly number[],
   ): ApiTypes.NotesPayload {
     return {
       notes: ids.map((id, index) => {
@@ -182,7 +199,7 @@ const testState: {
       }),
     };
   },
-  renderTable = function renderTable() {
+  renderTable = function renderTable(): ReturnType<typeof render> {
     return render(
       <MemoryRouter>
         <NotesTable
@@ -196,8 +213,8 @@ const testState: {
     );
   },
   rowsInOrder = function rowsInOrder(
-    container: HTMLElement,
-  ): HTMLTableRowElement[] {
+    container: LockedHTMLElement,
+  ): readonly HTMLTableRowElement[] {
     return [
       ...container.querySelectorAll<HTMLTableRowElement>(
         ":scope tbody tr.table-row-link",
@@ -205,10 +222,10 @@ const testState: {
     ];
   },
   rowFor = function rowFor(
-    container: HTMLElement,
+    container: LockedHTMLElement,
     denomination: string,
   ): HTMLTableRowElement {
-    const row = rowsInOrder(container).find((candidate) =>
+    const row = rowsInOrder(container).find((candidate: LockedHTMLElement) =>
       candidate.textContent.includes(denomination),
     );
     if (!row) {
@@ -217,21 +234,21 @@ const testState: {
     return row;
   },
   rowDenominations = function rowDenominations(
-    container: HTMLElement,
-  ): string[] {
+    container: LockedHTMLElement,
+  ): readonly string[] {
     return rowsInOrder(container).map(
-      (row) => /[A-E]{4}/.exec(row.textContent)?.[0] ?? "",
+      (row: LockedHTMLElement) => /[A-E]{4}/.exec(row.textContent)?.[0] ?? "",
     );
   },
-  focusRow = async function focusRow(
-    container: HTMLElement,
+  focusRow = function focusRow(
+    container: LockedHTMLElement,
     denomination: string,
-  ): Promise<HTMLTableRowElement> {
+  ): HTMLTableRowElement {
     const row = rowFor(container, denomination);
 
     expect(row).not.toBeNull();
 
-    await act(async () => {
+    act(() => {
       row.focus();
     });
     return row;
@@ -239,60 +256,61 @@ const testState: {
   // The server echoes the reordered notes back in these tests, so the rows stay
   // Mounted and focus can follow the moved row.
   echoReorderedNotes = function echoReorderedNotes(
-    notes: DomainTypes.Note[],
-    { failOnCall = 0 }: { failOnCall?: number } = {},
-  ) {
+    notes: readonly DomainTypes.Note[],
+    { failOnCall = 0 }: { readonly failOnCall?: number } = {},
+  ): void {
     const byId = new Map(notes.map((item) => [item.id, item]));
     let call = 0;
 
-    vi.mocked(reorderNotes).mockImplementation((ids) => {
+    vi.mocked(reorderNotes).mockImplementation(async (ids) => {
+      await Promise.resolve();
       call += 1;
 
       if (call === failOnCall) {
-        return Promise.reject(new Error("Order could not be saved"));
+        throw new Error("Order could not be saved");
       }
 
-      return Promise.resolve(reorderedPayload(byId, ids));
+      return reorderedPayload(byId, ids);
     });
   },
   renderTableWithNotes = function renderTableWithNotes({
     failOnCall = 0,
     notes = sampleNotes(),
   }: {
-    failOnCall?: number;
-    notes?: DomainTypes.Note[];
-  } = {}) {
+    readonly failOnCall?: number;
+    readonly notes?: readonly DomainTypes.Note[];
+  } = {}): ReturnType<typeof render> {
     vi.mocked(getNotes).mockResolvedValue({ notes });
     echoReorderedNotes(notes, { failOnCall });
     return renderTable();
   },
-  dispatchDrag = async function dispatchDrag(
-    element: Element,
+  dispatchDrag = function dispatchDrag(
+    element: LockedElement,
     type: string,
-    properties: Record<string, unknown>,
-  ) {
-    await act(async () => {
+    properties: Readonly<Record<string, unknown>>,
+  ): void {
+    act(() => {
       element.dispatchEvent(dragEvent(type, properties));
     });
   },
-  dragHandleToTarget = async function dragHandleToTarget(
-    handle: Element,
-    targetRow: Element,
-  ) {
+  dragHandleToTarget = function dragHandleToTarget(
+    handle: LockedElement,
+    targetRow: LockedElement,
+  ): void {
     const dataTransfer = makeDataTransfer();
-    await dispatchDrag(handle, "dragstart", { dataTransfer });
-    await dispatchDrag(targetRow, "dragover", { clientY: 400, dataTransfer });
-    await dispatchDrag(targetRow, "drop", { clientY: 400, dataTransfer });
+    dispatchDrag(handle, "dragstart", { dataTransfer });
+    dispatchDrag(targetRow, "dragover", { clientY: 400, dataTransfer });
+    dispatchDrag(targetRow, "drop", { clientY: 400, dataTransfer });
   },
-  hoverGapDragSequence = async function hoverGapDragSequence(
-    container: HTMLElement,
-    handle: Element,
-    targetRow: Element,
-  ) {
+  hoverGapDragSequence = function hoverGapDragSequence(
+    container: LockedHTMLElement,
+    handle: LockedElement,
+    targetRow: LockedElement,
+  ): void {
     const dataTransfer = makeDataTransfer();
 
-    await dispatchDrag(handle, "dragstart", { dataTransfer });
-    await dispatchDrag(targetRow, "dragover", { clientY: 400, dataTransfer });
+    dispatchDrag(handle, "dragstart", { dataTransfer });
+    dispatchDrag(targetRow, "dragover", { clientY: 400, dataTransfer });
 
     {
       const placeholder = requireElement(
@@ -304,7 +322,7 @@ const testState: {
       // The placeholder now sits under the pointer. Leaving the row for the
       // Placeholder must NOT clear the target, otherwise the placeholder
       // Unmounts and remounts in a loop (the flicker this fixes).
-      await dispatchDrag(targetRow, "dragleave", {
+      dispatchDrag(targetRow, "dragleave", {
         clientY: 400,
         dataTransfer,
         relatedTarget: placeholder,
@@ -315,48 +333,48 @@ const testState: {
       ).not.toBeNull();
 
       // Releasing over the placeholder still commits the reorder.
-      await dispatchDrag(placeholder, "drop", { clientY: 400, dataTransfer });
+      dispatchDrag(placeholder, "drop", { clientY: 400, dataTransfer });
     }
   },
-  verifyRailDragDoesNotScroll = async function verifyRailDragDoesNotScroll({
+  verifyRailDragDoesNotScroll = function verifyRailDragDoesNotScroll({
     handle,
     scroller,
     shell,
   }: {
-    handle: Element;
-    scroller: HTMLElement;
-    shell: Element;
-  }) {
-    scroller.scrollTop = INITIAL_SCROLL_TOP;
+    readonly handle: LockedElement;
+    readonly scroller: LockedHTMLElement;
+    readonly shell: LockedElement;
+  }): void {
+    Reflect.set(scroller, "scrollTop", INITIAL_SCROLL_TOP);
     const dataTransfer = makeDataTransfer();
 
-    await dispatchDrag(handle, "dragstart", { dataTransfer });
+    dispatchDrag(handle, "dragstart", { dataTransfer });
     // The pointer is in the rail's band: inside the old top hot zone but
     // Above the rows, so nothing should move.
-    await dispatchDrag(shell, "dragover", { clientY: 120, dataTransfer });
+    dispatchDrag(shell, "dragover", { clientY: 120, dataTransfer });
 
     expect(scroller.scrollTop).toBe(INITIAL_SCROLL_TOP);
 
     // A drag just inside the scrollport's own top edge still scrolls.
-    await dispatchDrag(shell, "dragover", { clientY: 160, dataTransfer });
+    dispatchDrag(shell, "dragover", { clientY: 160, dataTransfer });
 
     expect(scroller.scrollTop).toBeLessThan(INITIAL_SCROLL_TOP);
 
     // Cancel the drag so the preview clone does not outlive the test.
-    await dispatchDrag(handle, "dragend", { dataTransfer });
+    dispatchDrag(handle, "dragend", { dataTransfer });
   },
   dragFirstNoteToLast = async function dragFirstNoteToLast(
-    container: HTMLElement,
-  ) {
+    container: LockedHTMLElement,
+  ): Promise<void> {
     const handle = await screen.findByLabelText("Reorder AAAA"),
       targetRow = rowFor(container, "CCCC"),
       dataTransfer = makeDataTransfer();
 
-    await dispatchDrag(handle, "dragstart", { dataTransfer });
-    await dispatchDrag(targetRow, "dragover", { clientY: 400, dataTransfer });
-    await dispatchDrag(targetRow, "drop", { clientY: 400, dataTransfer });
+    dispatchDrag(handle, "dragstart", { dataTransfer });
+    dispatchDrag(targetRow, "dragover", { clientY: 400, dataTransfer });
+    dispatchDrag(targetRow, "drop", { clientY: 400, dataTransfer });
   },
-  expectDragPreview = function expectDragPreview() {
+  expectDragPreview = function expectDragPreview(): void {
     const preview = document.querySelector(".table-drag-preview");
 
     expect(preview?.tagName).toBe("TABLE");
@@ -366,8 +384,8 @@ const testState: {
     expect(preview?.textContent).toContain("AAAA");
   },
   expectDragPreviewImage = function expectDragPreviewImage(
-    dataTransfer: ReturnType<typeof makeDataTransfer>,
-  ) {
+    dataTransfer: TestDataTransfer,
+  ): void {
     const preview = document.querySelector(".table-drag-preview");
 
     expect(dataTransfer.setDragImage).toHaveBeenCalledWith(
@@ -377,8 +395,8 @@ const testState: {
     );
   },
   expectCommittedDragFeedback = async function expectCommittedDragFeedback(
-    container: HTMLElement,
-  ) {
+    container: LockedHTMLElement,
+  ): Promise<void> {
     await waitFor(() => {
       expect(container.querySelector(".table-announcer")).toHaveTextContent(
         "Moved to position 3 of 3",
@@ -394,14 +412,14 @@ const testState: {
   },
   clickUndoAndExpectOrder = async function clickUndoAndExpectOrder(
     user: UserEvent,
-    expectedIds: number[],
-  ) {
+    expectedIds: readonly number[],
+  ): Promise<void> {
     await user.click(screen.getByRole("button", { name: "Undo" }));
     await waitFor(() => {
       expect(reorderNotes).toHaveBeenLastCalledWith(expectedIds, 1);
     });
   },
-  waitForUndoHidden = async function waitForUndoHidden() {
+  waitForUndoHidden = async function waitForUndoHidden(): Promise<void> {
     await waitFor(() => {
       expect(
         screen.queryByRole("button", { name: "Undo" }),
@@ -409,10 +427,10 @@ const testState: {
     });
   },
   expectMoveFeedback = async function expectMoveFeedback(
-    container: HTMLElement,
+    container: LockedHTMLElement,
     announcerText: string,
     footerText: string,
-  ) {
+  ): Promise<void> {
     await waitFor(() => {
       expect(container.querySelector(".table-announcer")).toHaveTextContent(
         announcerText,
@@ -424,56 +442,56 @@ const testState: {
     );
   },
   focusAndMoveDown = async function focusAndMoveDown(
-    container: HTMLElement,
+    container: LockedHTMLElement,
     user: UserEvent,
-  ) {
-    await focusRow(container, "AAAA");
+  ): Promise<void> {
+    focusRow(container, "AAAA");
     await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
   },
   waitForLastReorder = async function waitForLastReorder(
-    expectedIds: number[],
-  ) {
+    expectedIds: readonly number[],
+  ): Promise<void> {
     await waitFor(() => {
       expect(reorderNotes).toHaveBeenLastCalledWith(expectedIds, 1);
     });
   },
   pressAltDownAndWait = async function pressAltDownAndWait(
     user: UserEvent,
-    expectedIds: number[],
-  ) {
+    expectedIds: readonly number[],
+  ): Promise<void> {
     await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
     await waitForLastReorder(expectedIds);
   },
   waitForFooterStatus = async function waitForFooterStatus(
-    container: HTMLElement,
+    container: LockedHTMLElement,
     text: string,
-  ) {
+  ): Promise<void> {
     await waitFor(() => {
       expect(container.querySelector(".table-footer-status")).toHaveTextContent(
         text,
       );
     });
   },
-  expectSaveErrorShown = async function expectSaveErrorShown() {
+  expectSaveErrorShown = async function expectSaveErrorShown(): Promise<void> {
     await waitFor(() => {
       expect(screen.getByText("Order could not be saved")).toBeInTheDocument();
     });
   },
   waitForRowDenominations = async function waitForRowDenominations(
-    container: HTMLElement,
-    expected: string[],
-  ) {
+    container: LockedHTMLElement,
+    expected: readonly string[],
+  ): Promise<void> {
     await waitFor(() => {
       expect(rowDenominations(container)).toStrictEqual(expected);
     });
   },
   expectRowLabelsContain = function expectRowLabelsContain(
-    container: HTMLElement,
-    labels: string[],
-  ) {
+    container: LockedHTMLElement,
+    labels: readonly string[],
+  ): void {
     const rows = [
       ...container.querySelectorAll(":scope tbody tr.table-row-link"),
-    ].map((row) => row.textContent);
+    ].map((row: LockedElement) => row.textContent);
 
     for (const [index, label] of labels.entries()) {
       expect(rows[index]).toContain(label);
@@ -481,7 +499,7 @@ const testState: {
   },
   deleteSelectedRowAndConfirm = async function deleteSelectedRowAndConfirm(
     user: UserEvent,
-  ) {
+  ): Promise<void> {
     await user.click(screen.getByLabelText("Select CCCC"));
     await user.click(screen.getByRole("button", { name: "Delete" }));
     const dialog = await screen.findByRole("dialog");
@@ -493,36 +511,42 @@ const testState: {
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
   },
   mockSequentialReorderSaves = function mockSequentialReorderSaves(
-    notes: DomainTypes.Note[],
-  ) {
+    notes: readonly DomainTypes.Note[],
+  ): { resolveNextSave: () => void } {
     const byId = new Map(notes.map((item) => [item.id, item]));
     let saveCount = 0,
       resolveSecondSave: () => void = throwSecondSaveNotStarted;
     vi.mocked(getNotes).mockResolvedValue({ notes });
-    vi.mocked(reorderNotes).mockImplementation((ids) => {
+    vi.mocked(reorderNotes).mockImplementation(async (ids) => {
       saveCount += 1;
       const response = reorderedPayload(byId, ids);
 
       if (saveCount === 1) {
-        return Promise.resolve(response);
+        return response;
       }
 
       return new Promise((resolve) => {
-        resolveSecondSave = () => resolve(response);
+        resolveSecondSave = (): void => {
+          resolve(response);
+        };
       });
     });
 
-    return { resolveNextSave: () => resolveSecondSave() };
+    return {
+      resolveNextSave: (): void => {
+        resolveSecondSave();
+      },
+    };
   },
-  expectSavingWithoutUndo = function expectSavingWithoutUndo() {
+  expectSavingWithoutUndo = function expectSavingWithoutUndo(): void {
     expect(screen.getByText("Saving manual order...")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Undo" }),
     ).not.toBeInTheDocument();
   },
   dragPointerRowToTarget = async function dragPointerRowToTarget(
-    container: HTMLElement,
-  ) {
+    container: LockedHTMLElement,
+  ): Promise<void> {
     const handle = await screen.findByLabelText("Reorder AAAA"),
       targetRow = rowFor(container, "CCCC"),
       dataTransfer = makeDataTransfer();
@@ -531,16 +555,16 @@ const testState: {
 
     // Real drags start with a mouse press on the handle, which must not
     // Select the row by itself — selection happens on drop below.
-    await act(async () => {
+    act(() => {
       handle.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     });
-    await dispatchDrag(handle, "dragstart", { dataTransfer });
-    await dispatchDrag(targetRow, "dragover", { clientY: 400, dataTransfer });
-    await dispatchDrag(targetRow, "drop", { clientY: 400, dataTransfer });
+    dispatchDrag(handle, "dragstart", { dataTransfer });
+    dispatchDrag(targetRow, "dragover", { clientY: 400, dataTransfer });
+    dispatchDrag(targetRow, "drop", { clientY: 400, dataTransfer });
   },
   expectMovedRowFocused = async function expectMovedRowFocused(
-    container: HTMLElement,
-  ) {
+    container: LockedHTMLElement,
+  ): Promise<void> {
     const movedRow = rowFor(container, "AAAA");
     await waitFor(() => {
       expect(movedRow).toHaveFocus();
@@ -548,10 +572,10 @@ const testState: {
 
     expect(movedRow).toHaveClass("table-row-link--active");
   },
-  expectFirstRowReorderShortcut = async function expectFirstRowReorderShortcut(
-    container: HTMLElement,
-  ) {
-    const firstRow = await focusRow(container, "AAAA");
+  expectFirstRowReorderShortcut = function expectFirstRowReorderShortcut(
+    container: LockedHTMLElement,
+  ): void {
+    const firstRow = focusRow(container, "AAAA");
 
     expect(firstRow).toHaveAttribute(
       "aria-keyshortcuts",
@@ -559,20 +583,20 @@ const testState: {
     );
   },
   expectMovedAltDownState = function expectMovedAltDownState(
-    container: HTMLElement,
-  ) {
+    container: LockedHTMLElement,
+  ): void {
     expect(rowDenominations(container)).toStrictEqual(["BBBB", "AAAA", "CCCC"]);
     expect(rowFor(container, "AAAA")).toHaveFocus();
     expect(rowFor(container, "AAAA")).toHaveClass("table-row-link--active");
   },
   expectGappedSelectionMoveRefused =
     async function expectGappedSelectionMoveRefused(
-      container: HTMLElement,
+      container: LockedHTMLElement,
       user: UserEvent,
-    ) {
+    ): Promise<void> {
       await user.click(screen.getByLabelText("Select BBBB"));
       await user.click(screen.getByLabelText("Select DDDD"));
-      await focusRow(container, "BBBB");
+      focusRow(container, "BBBB");
       await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
 
       expect(rowDenominations(container)).toStrictEqual([
@@ -591,24 +615,26 @@ const testState: {
       });
     },
   selectRangeAndMoveDown = async function selectRangeAndMoveDown(
-    container: HTMLElement,
+    container: LockedHTMLElement,
     user: UserEvent,
-  ) {
+  ): Promise<void> {
     await user.click(screen.getByLabelText("Select BBBB"));
     await user.click(screen.getByLabelText("Select CCCC"));
-    await focusRow(container, "CCCC");
+    focusRow(container, "CCCC");
     await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
   },
   waitForReorderCall = async function waitForReorderCall(
-    expectedIds: number[],
-  ) {
+    expectedIds: readonly number[],
+  ): Promise<void> {
     await waitFor(() => {
       expect(reorderNotes).toHaveBeenCalledWith(expectedIds, 1);
     });
   },
-  mockRejectableReorder = function mockRejectableReorder() {
-    let rejectSave: (error: Error) => void = throwSaveNotStarted;
-    vi.mocked(reorderNotes).mockImplementation(() => {
+  mockRejectableReorder = function mockRejectableReorder(): {
+    rejectSave: (error: Readonly<Error>) => void;
+  } {
+    let rejectSave: (error: Readonly<Error>) => void = throwSaveNotStarted;
+    vi.mocked(reorderNotes).mockImplementation(async () => {
       const returnValue = new Promise<ApiTypes.NotesPayload>(
         (_resolve, reject) => {
           rejectSave = reject;
@@ -616,23 +642,30 @@ const testState: {
       );
       return returnValue;
     });
-    return { rejectSave: (error: Error) => rejectSave(error) };
+    return {
+      rejectSave: (error: Readonly<Error>): void => {
+        rejectSave(error);
+      },
+    };
   },
   expectFailedKeyboardSaveRolledBack =
-    async function expectFailedKeyboardSaveRolledBack(container: HTMLElement) {
+    async function expectFailedKeyboardSaveRolledBack(
+      container: LockedHTMLElement,
+    ): Promise<void> {
       await expectSaveErrorShown();
-
-      expect(rowDenominations(container)).toStrictEqual([
-        "AAAA",
-        "BBBB",
-        "CCCC",
-      ]);
-      expect(rowFor(container, "AAAA")).toHaveFocus();
+      await waitFor(() => {
+        expect(rowDenominations(container)).toStrictEqual([
+          "AAAA",
+          "BBBB",
+          "CCCC",
+        ]);
+        expect(rowFor(container, "AAAA")).toHaveFocus();
+      });
     },
   openRowMenu = async function openRowMenu(
     user: UserEvent,
     denomination: string,
-  ) {
+  ): Promise<HTMLElement> {
     await user.click(
       screen.getByRole("button", { name: `Actions for ${denomination}` }),
     );
@@ -640,32 +673,42 @@ const testState: {
       name: `Actions for ${denomination}`,
     });
   },
-  expectRowMenuEdgeState = function expectRowMenuEdgeState(menu: HTMLElement) {
+  expectRowMenuEdgeState = function expectRowMenuEdgeState(
+    menu: LockedHTMLElement,
+  ): void {
     expect(
-      within(menu).getByRole("menuitem", { name: "Move up" }),
+      within(domTypeGuards.requireHTMLElement(menu)).getByRole("menuitem", {
+        name: "Move up",
+      }),
     ).toBeDisabled();
     expect(
-      within(menu).getByRole("menuitem", { name: "Move down" }),
+      within(domTypeGuards.requireHTMLElement(menu)).getByRole("menuitem", {
+        name: "Move down",
+      }),
     ).toBeEnabled();
   },
   activateMoveItem = async function activateMoveItem(
     user: UserEvent,
-    menu: HTMLElement,
+    menu: LockedHTMLElement,
     itemName: string,
-  ) {
-    await user.click(within(menu).getByRole("menuitem", { name: itemName }));
+  ): Promise<void> {
+    await user.click(
+      within(domTypeGuards.requireHTMLElement(menu)).getByRole("menuitem", {
+        name: itemName,
+      }),
+    );
   },
   expectFirstRowMenuEdgeState = async function expectFirstRowMenuEdgeState(
     user: UserEvent,
-  ) {
+  ): Promise<void> {
     const menu = await openRowMenu(user, "AAAA");
     expectRowMenuEdgeState(menu);
     await user.keyboard("{Escape}");
   },
   moveRowViaMenu = async function moveRowViaMenu(
-    container: HTMLElement,
+    container: LockedHTMLElement,
     user: UserEvent,
-  ) {
+  ): Promise<void> {
     await user.click(screen.getByLabelText("Select BBBB"));
     await user.click(screen.getByLabelText("Select CCCC"));
     const menu = await openRowMenu(user, "CCCC");
@@ -681,7 +724,7 @@ const testState: {
       "EEEE",
     ]);
   },
-  expectBulkBarMovesDisabled = function expectBulkBarMovesDisabled() {
+  expectBulkBarMovesDisabled = function expectBulkBarMovesDisabled(): void {
     const bar = screen.getByRole("region", { name: "Selection actions" });
 
     expect(
@@ -695,20 +738,20 @@ const testState: {
     user: UserEvent,
     denomination: string,
     itemName: string,
-  ) {
+  ): Promise<void> {
     const menu = await openRowMenu(user, denomination);
     await activateMoveItem(user, menu, itemName);
   },
-  getBulkMoveDownButton = function getBulkMoveDownButton() {
+  getBulkMoveDownButton = function getBulkMoveDownButton(): HTMLElement {
     const bar = screen.getByRole("region", { name: "Selection actions" });
     return within(bar).getByRole("button", {
       name: "Move 2 selected notes down",
     });
   },
   selectAndBulkMoveDown = async function selectAndBulkMoveDown(
-    container: HTMLElement,
+    container: LockedHTMLElement,
     user: UserEvent,
-  ) {
+  ): Promise<void> {
     await user.click(screen.getByLabelText("Select BBBB"));
     await user.click(screen.getByLabelText("Select CCCC"));
     const moveDown = getBulkMoveDownButton();
@@ -729,25 +772,31 @@ const testState: {
     expect(moveDown).toHaveFocus();
   },
   mockDeferredBulkReorder = function mockDeferredBulkReorder(
-    notes: DomainTypes.Note[],
-  ) {
+    notes: readonly DomainTypes.Note[],
+  ): { resolveNextSave: () => void } {
     const byId = new Map(notes.map((item) => [item.id, item]));
     let resolveSave: () => void = throwSaveNotStarted;
     vi.mocked(getNotes).mockResolvedValue({ notes });
-    vi.mocked(reorderNotes).mockImplementation((ids) => {
+    vi.mocked(reorderNotes).mockImplementation(async (ids) => {
       const returnValue = new Promise<ApiTypes.NotesPayload>((resolve) => {
-        resolveSave = () => resolve(reorderedPayload(byId, ids));
+        resolveSave = (): void => {
+          resolve(reorderedPayload(byId, ids));
+        };
       });
       return returnValue;
     });
 
-    return { resolveNextSave: () => resolveSave() };
+    return {
+      resolveNextSave: (): void => {
+        resolveSave();
+      },
+    };
   },
   bulkMoveDownWhileSaving = async function bulkMoveDownWhileSaving(
-    container: HTMLElement,
+    container: LockedHTMLElement,
     user: UserEvent,
     resolveNextSave: () => void,
-  ) {
+  ): Promise<void> {
     const moveDown = getBulkMoveDownButton();
     await user.click(moveDown);
     // The arrow keeps its node and its focus; it reports the save instead of
@@ -759,7 +808,7 @@ const testState: {
     expect(moveDown).toHaveAttribute("title", "Saving manual order…");
     expect(moveDown).toHaveFocus();
 
-    await act(async () => {
+    act(() => {
       resolveNextSave();
     });
     await waitFor(() => {
@@ -774,7 +823,7 @@ const testState: {
       "EEEE",
     ]);
   },
-  expectGappedBulkBarDisabled = function expectGappedBulkBarDisabled() {
+  expectGappedBulkBarDisabled = function expectGappedBulkBarDisabled(): void {
     const bar = screen.getByRole("region", { name: "Selection actions" }),
       moveUp = within(bar).getByRole("button", {
         name: "Move 2 selected notes up",
@@ -793,7 +842,7 @@ const testState: {
       "Select a continuous range to reorder",
     );
   },
-  expectBulkTopEdgeDisabled = function expectBulkTopEdgeDisabled() {
+  expectBulkTopEdgeDisabled = function expectBulkTopEdgeDisabled(): void {
     const bar = screen.getByRole("region", { name: "Selection actions" }),
       moveUp = within(bar).getByRole("button", {
         name: "Move 2 selected notes up",
@@ -808,7 +857,7 @@ const testState: {
       "The selection is already at the top",
     );
   },
-  expectBulkBottomEdgeDisabled = function expectBulkBottomEdgeDisabled() {
+  expectBulkBottomEdgeDisabled = function expectBulkBottomEdgeDisabled(): void {
     const bar = screen.getByRole("region", { name: "Selection actions" }),
       moveDown = within(bar).getByRole("button", {
         name: "Move 2 selected notes down",
@@ -821,27 +870,30 @@ const testState: {
   },
   openRowMenuAndRefocusTrigger = async function openRowMenuAndRefocusTrigger(
     user: UserEvent,
-  ) {
+  ): Promise<void> {
     await user.click(screen.getByRole("button", { name: "Actions for AAAA" }));
     await screen.findByRole("menu", { name: "Actions for AAAA" });
 
     // Even with focus back on the trigger, the open panel owns the arrows.
     const trigger = screen.getByRole("button", { name: "Actions for AAAA" });
-    await act(async () => {
+    act(() => {
       trigger.focus();
     });
   },
-  burstMoveDown = async function burstMoveDown(container: HTMLElement) {
-    const row = await focusRow(container, "AAAA");
+  burstMoveDown = function burstMoveDown(container: LockedHTMLElement): void {
+    const row = focusRow(container, "AAAA");
 
     // Fire the repeats synchronously, before the debounce window closes: one
     // Request must carry the whole burst.
-    await act(async () => {
+    act(() => {
       fireEvent.keyDown(row, { altKey: true, key: "ArrowDown" });
       fireEvent.keyDown(row, { altKey: true, key: "ArrowDown" });
     });
   },
-  setupQueuedReorder = function setupQueuedReorder() {
+  setupQueuedReorder = function setupQueuedReorder(): {
+    container: HTMLElement;
+    resolvers: ResolverQueue;
+  } {
     const notes = [
         note(1, "AAAA"),
         note(2, "BBBB"),
@@ -851,9 +903,11 @@ const testState: {
       byId = new Map(notes.map((item) => [item.id, item])),
       resolvers = createResolverQueue();
     vi.mocked(getNotes).mockResolvedValue({ notes });
-    vi.mocked(reorderNotes).mockImplementation((ids) => {
+    vi.mocked(reorderNotes).mockImplementation(async (ids) => {
       const returnValue = new Promise<ApiTypes.NotesPayload>((resolve) => {
-        resolvers.push(() => resolve(reorderedPayload(byId, ids)));
+        resolvers.push(() => {
+          resolve(reorderedPayload(byId, ids));
+        });
       });
       return returnValue;
     });
@@ -861,8 +915,8 @@ const testState: {
   },
   queueSecondMove = async function queueSecondMove(
     user: UserEvent,
-    container: HTMLElement,
-  ) {
+    container: LockedHTMLElement,
+  ): Promise<void> {
     // The first save is still open; this repeat queues behind it instead of
     // Being dropped by the save-in-flight gate.
     await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
@@ -876,11 +930,11 @@ const testState: {
     expect(reorderNotes).toHaveBeenCalledTimes(1);
   },
   resolveQueuedReorderAndExpect = async function resolveQueuedReorderAndExpect(
-    container: HTMLElement,
+    container: LockedHTMLElement,
     resolvers: ResolverQueue,
-    expectedIds: number[],
-  ) {
-    await act(async () => {
+    expectedIds: readonly number[],
+  ): Promise<void> {
+    act(() => {
       resolvers.take()();
     });
     await waitFor(() => {
@@ -888,11 +942,11 @@ const testState: {
     });
   },
   finishQueuedReorder = async function finishQueuedReorder(
-    container: HTMLElement,
+    container: LockedHTMLElement,
     resolvers: ResolverQueue,
-    expectedRows: string[],
-  ) {
-    await act(async () => {
+    expectedRows: readonly string[],
+  ): Promise<void> {
+    act(() => {
       resolvers.take()();
     });
     await waitFor(() => {
@@ -904,7 +958,7 @@ const testState: {
       expect(rowDenominations(container)).toStrictEqual(expectedRows);
     });
   },
-  registerNotesReorderTests1 = function registerNotesReorderTests1() {
+  registerNotesReorderTests1 = function registerNotesReorderTests1(): void {
     test("tabbing from a row skips the pointer-only drag handle", async () => {
       expect.hasAssertions();
 
@@ -915,7 +969,9 @@ const testState: {
         await screen.findByLabelText("Reorder AAAA");
         {
           const row = rowFor(container, "AAAA");
-          act(() => row.focus());
+          act(() => {
+            row.focus();
+          });
         }
         await user.tab();
 
@@ -936,7 +992,7 @@ const testState: {
 
         expect(targetRow).not.toBeNull();
 
-        await hoverGapDragSequence(container, handle, targetRow);
+        hoverGapDragSequence(container, handle, targetRow);
 
         await waitFor(() => {
           expect(reorderNotes).toHaveBeenCalledWith([2, THIRD_NOTE_ID, 1], 1);
@@ -960,12 +1016,12 @@ const testState: {
         // Card's top edge. This is the geometry that used to make the rail a
         // Scroll hot zone.
         getBoundingClientRectSpy.mockImplementation(function mockedRect(
-          this: HTMLElement,
+          this: LockedHTMLElement,
         ) {
           return boundsForElement(this, shell, scroller);
         });
 
-        await verifyRailDragDoesNotScroll({ handle, scroller, shell });
+        verifyRailDragDoesNotScroll({ handle, scroller, shell });
       });
     });
 
@@ -982,9 +1038,11 @@ const testState: {
 
         expect(targetRow).not.toBeNull();
 
-        await dragHandleToTarget(handle, targetRow);
+        dragHandleToTarget(handle, targetRow);
         await expectSaveErrorShown();
-        expectRowLabelsContain(container, ["AAAA", "BBBB", "CCCC"]);
+        await waitFor(() => {
+          expectRowLabelsContain(container, ["AAAA", "BBBB", "CCCC"]);
+        });
       });
     });
 
@@ -1012,10 +1070,10 @@ const testState: {
         const handle = await screen.findByLabelText("Reorder AAAA"),
           dataTransfer = makeDataTransfer();
 
-        await dispatchDrag(handle, "dragstart", { dataTransfer });
+        dispatchDrag(handle, "dragstart", { dataTransfer });
         expectDragPreview();
         expectDragPreviewImage(dataTransfer);
-        await dispatchDrag(handle, "dragend", { dataTransfer });
+        dispatchDrag(handle, "dragend", { dataTransfer });
 
         expect(document.querySelector(".table-drag-preview")).toBeNull();
       });
@@ -1115,7 +1173,7 @@ const testState: {
       });
     });
   },
-  registerNotesReorderTests2 = function registerNotesReorderTests2() {
+  registerNotesReorderTests2 = function registerNotesReorderTests2(): void {
     test("changing the sort hides undo instead of saving an order it cannot show", async () => {
       expect.hasAssertions();
 
@@ -1203,7 +1261,7 @@ const testState: {
 
         expectSavingWithoutUndo();
 
-        await act(async () => {
+        act(() => {
           resolveNextSave();
         });
         await screen.findByRole("button", { name: "Undo" });
@@ -1238,7 +1296,7 @@ const testState: {
           { container } = renderTableWithNotes();
 
         await screen.findByText("AAAA");
-        await expectFirstRowReorderShortcut(container);
+        expectFirstRowReorderShortcut(container);
 
         await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
 
@@ -1258,7 +1316,7 @@ const testState: {
           { container } = renderTable();
 
         await screen.findByText("CCCC");
-        await focusRow(container, "CCCC");
+        focusRow(container, "CCCC");
 
         await user.keyboard("{Alt>}{ArrowUp}{/Alt}");
 
@@ -1328,10 +1386,10 @@ const testState: {
           { container } = renderTable();
 
         await screen.findByText("AAAA");
-        await focusRow(container, "AAAA");
+        focusRow(container, "AAAA");
         await user.keyboard("{Alt>}{ArrowUp}{/Alt}");
 
-        await focusRow(container, "CCCC");
+        focusRow(container, "CCCC");
         await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
 
         expect(reorderNotes).not.toHaveBeenCalled();
@@ -1343,7 +1401,7 @@ const testState: {
       });
     });
   },
-  registerNotesReorderTests3 = function registerNotesReorderTests3() {
+  registerNotesReorderTests3 = function registerNotesReorderTests3(): void {
     test("a filtered view refuses the move and announces why", async () => {
       expect.hasAssertions();
 
@@ -1357,7 +1415,7 @@ const testState: {
           screen.getByRole("searchbox", { name: "Filter Denomination" }),
           "AAAA{Enter}",
         );
-        await focusRow(container, "AAAA");
+        focusRow(container, "AAAA");
 
         await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
 
@@ -1381,7 +1439,7 @@ const testState: {
 
         await screen.findByText("AAAA");
         await user.click(screen.getByRole("button", { name: "Company" }));
-        await focusRow(container, "AAAA");
+        focusRow(container, "AAAA");
 
         await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
 
@@ -1427,7 +1485,7 @@ const testState: {
         ]);
 
         // ...and the rejection restores the order from before the move.
-        await act(async () => {
+        act(() => {
           rejectSave(new Error("Order could not be saved"));
         });
         await expectFailedKeyboardSaveRolledBack(container);
@@ -1442,7 +1500,7 @@ const testState: {
           { container } = renderTable();
 
         await screen.findByText("BBBB");
-        await focusRow(container, "BBBB");
+        focusRow(container, "BBBB");
 
         await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
         await user.keyboard("{Shift>}{ArrowUp}{/Shift}");
@@ -1604,7 +1662,7 @@ const testState: {
       });
     });
   },
-  registerNotesReorderTests4 = function registerNotesReorderTests4() {
+  registerNotesReorderTests4 = function registerNotesReorderTests4(): void {
     test("the bulk bar disables the move that is already at the edge", async () => {
       expect.hasAssertions();
 
@@ -1701,7 +1759,7 @@ const testState: {
         });
 
         await screen.findByText("AAAA");
-        await burstMoveDown(container);
+        burstMoveDown(container);
 
         expect(rowDenominations(container)).toStrictEqual([
           "BBBB",
@@ -1752,39 +1810,72 @@ const testState: {
     });
   };
 
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
         getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[];
+        measureElement: () => void;
+        scrollToIndex: () => void;
+        scrollToOffset: () => void;
+      } => {
+        const returnValue = {
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[] => {
+            const returnValue = Array.from({ length: count }, (_, index) => {
+              const returnValue = {
+                end: (index + 1) * ROW_HEIGHT,
+                index,
+                key: index,
+                size: ROW_HEIGHT,
+                start: index * ROW_HEIGHT,
+              };
+              return returnValue;
+            });
             return returnValue;
-          });
-          return returnValue;
-        },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
-      };
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
-
-class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
+          },
+          measureElement: (): void => {},
+          scrollToIndex: (): void => {},
+          scrollToOffset: (): void => {},
+        };
+        return returnValue;
+      },
+    };
+    return returnValue;
+  },
+);
 
 describe("notes table row reordering", () => {
   registerNotesReorderTests1();

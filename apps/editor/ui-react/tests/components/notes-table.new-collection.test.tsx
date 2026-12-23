@@ -18,6 +18,12 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
+class FakeResizeObserver {
+  public observe(): void {}
+  public unobserve(): void {}
+  public disconnect(): void {}
+}
+
 const { makeCollection } = fixturesModule,
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
@@ -34,8 +40,8 @@ const { makeCollection } = fixturesModule,
     return element;
   },
   renderNewCollection = function renderNewCollection(
-    overrides: Partial<NotesTableProperties> = {},
-  ) {
+    overrides: Readonly<Partial<NotesTableProperties>> = {},
+  ): ReturnType<typeof render> {
     return render(
       <MemoryRouter>
         <NotesTable
@@ -46,9 +52,9 @@ const { makeCollection } = fixturesModule,
           loadingCollections={false}
           isNewCollection
           draftCollectionName="Collection"
-          onNewCollectionNameChange={vi.fn()}
-          onSaveNewCollection={vi.fn()}
-          onCancelNewCollection={vi.fn()}
+          onNewCollectionNameChange={vi.fn<(name: string) => void>()}
+          onSaveNewCollection={vi.fn<() => void>()}
+          onCancelNewCollection={vi.fn<() => void>()}
           savingNewCollection={false}
           draftCollectionError=""
           {...overrides}
@@ -57,39 +63,72 @@ const { makeCollection } = fixturesModule,
     );
   };
 
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
         getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[];
+        measureElement: () => void;
+        scrollToIndex: () => void;
+        scrollToOffset: () => void;
+      } => {
+        const returnValue = {
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[] => {
+            const returnValue = Array.from({ length: count }, (_, index) => {
+              const returnValue = {
+                end: (index + 1) * ROW_HEIGHT,
+                index,
+                key: index,
+                size: ROW_HEIGHT,
+                start: index * ROW_HEIGHT,
+              };
+              return returnValue;
+            });
             return returnValue;
-          });
-          return returnValue;
-        },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
-      };
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
-
-class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
+          },
+          measureElement: (): void => {},
+          scrollToIndex: (): void => {},
+          scrollToOffset: (): void => {},
+        };
+        return returnValue;
+      },
+    };
+    return returnValue;
+  },
+);
 
 describe("notes table new collection draft", () => {
   test("focuses the title field and offers exactly one Save and Cancel", async () => {
@@ -111,7 +150,7 @@ describe("notes table new collection draft", () => {
       expect(
         [
           ...requireElement(input.closest("form")).querySelectorAll("button"),
-        ].map((button) => button.textContent.trim()),
+        ].map((button: LockedElement) => button.textContent.trim()),
       ).toStrictEqual(["Save", "Cancel"]);
     });
   });
@@ -121,8 +160,8 @@ describe("notes table new collection draft", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const user = userEvent.setup(),
-        onNewCollectionNameChange = vi.fn(),
-        onSaveNewCollection = vi.fn();
+        onNewCollectionNameChange = vi.fn<(name: string) => void>(),
+        onSaveNewCollection = vi.fn<() => void>();
       renderNewCollection({ onNewCollectionNameChange, onSaveNewCollection });
 
       {
@@ -164,7 +203,7 @@ describe("notes table new collection draft", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      const onCancelNewCollection = vi.fn();
+      const onCancelNewCollection = vi.fn<() => void>();
       renderNewCollection({ onCancelNewCollection });
 
       {

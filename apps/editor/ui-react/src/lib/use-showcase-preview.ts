@@ -1,9 +1,9 @@
-import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import showcaseScreenModule, {
   type PresentationNote,
   type PreviewKind,
   type ShowcasePreviewItem,
 } from "./showcase-screen";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type DomainTypes from "../types/domain";
 import imagePreloadModule from "./image-preload";
@@ -12,34 +12,39 @@ import showcasePreviewModule from "./showcase-preview";
 import showcaseTreeModule from "./showcase-tree";
 
 interface UseShowcasePreviewOptions {
-  loading: boolean;
-  nodes: DomainTypes.ShowcaseNode[];
-  sectionRef: RefObject<HTMLElement | null>;
-  siblingTrayNodeId: number | undefined;
+  readonly loading: boolean;
+  readonly nodes: readonly DomainTypes.ShowcaseNode[];
+  readonly sectionRef: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly siblingTrayNodeId: number | undefined;
 }
 
 interface ShowcasePreviewLocation {
-  hash: string;
-  pathname: string;
-  search: string;
+  readonly hash: string;
+  readonly pathname: string;
+  readonly search: string;
 }
 
 interface ShowcasePreviewControlsOptions {
-  activePreviewItem: ShowcasePreviewItem | undefined;
-  loading: boolean;
-  location: ShowcasePreviewLocation;
-  navigate: ReturnType<typeof useNavigate>;
-  nodes: DomainTypes.ShowcaseNode[];
-  previewIndex: number;
-  previewItems: ShowcasePreviewItem[];
-  previewOpen: boolean;
-  previewParamRaw: string | null;
-  previewRequest: ReturnType<typeof parseShowcasePreviewParam>;
-  sectionRef: RefObject<HTMLElement | null>;
-  siblingTrayNodeId: number | undefined;
+  readonly activePreviewItem: ShowcasePreviewItem | undefined;
+  readonly loading: boolean;
+  readonly location: ShowcasePreviewLocation;
+  readonly navigate: ReturnType<typeof useNavigate>;
+  readonly nodes: readonly DomainTypes.ShowcaseNode[];
+  readonly previewIndex: number;
+  readonly previewItems: readonly ShowcasePreviewItem[];
+  readonly previewOpen: boolean;
+  readonly previewParamRaw: string | null;
+  readonly previewRequest: PreviewRequest;
+  readonly sectionRef: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly siblingTrayNodeId: number | undefined;
 }
 
-type PreviewRequest = ReturnType<typeof parseShowcasePreviewParam>;
+interface PreviewRequestValue {
+  readonly kind: "front" | "back";
+  readonly nodeId: number;
+}
+
+type PreviewRequest = PreviewRequestValue | undefined;
 
 // The Image popover over the note leaves, and the presentation room over the
 // Owned cards. Both ride the URL or a local index; this hook keeps their
@@ -58,13 +63,13 @@ const {
   resolvePreviewRequest = function resolvePreviewRequest(
     previewParameterRaw: string | null,
   ): PreviewRequest {
-    if (previewParameterRaw) {
+    if (previewParameterRaw !== null && previewParameterRaw !== "") {
       return parseShowcasePreviewParam(previewParameterRaw);
     }
-    return;
+    return undefined;
   },
   resolvePreviewIndex = function resolvePreviewIndex(
-    previewItems: ShowcasePreviewItem[],
+    previewItems: readonly ShowcasePreviewItem[],
     previewRequest: PreviewRequest,
   ): number {
     if (previewRequest) {
@@ -77,17 +82,17 @@ const {
     return -1;
   },
   resolveActivePreviewItem = function resolveActivePreviewItem(
-    previewItems: ShowcasePreviewItem[],
+    previewItems: readonly ShowcasePreviewItem[],
     previewIndex: number,
     isPreviewOpen: boolean,
   ): ShowcasePreviewItem | undefined {
     if (isPreviewOpen) {
       return previewItems[previewIndex] ?? undefined;
     }
-    return;
+    return undefined;
   },
   resolvePreviewLevelId = function resolvePreviewLevelId(
-    nodes: DomainTypes.ShowcaseNode[],
+    nodes: readonly DomainTypes.ShowcaseNode[],
     activePreviewItem: ShowcasePreviewItem | undefined,
   ): number | undefined {
     if (activePreviewItem != undefined) {
@@ -96,20 +101,20 @@ const {
         activePreviewItem.nodeId,
       );
     }
-    return;
+    return undefined;
   },
   resolveNeighbouringPreviewImages = function resolveNeighbouringPreviewImages(
     isPreviewOpen: boolean,
-    previewItems: ShowcasePreviewItem[],
+    previewItems: readonly ShowcasePreviewItem[],
     previewIndex: number,
-  ): string[] {
+  ): readonly string[] {
     if (isPreviewOpen) {
       return neighbouringImageSources(previewItems, previewIndex);
     }
     return [];
   },
   searchFromParameters = function searchFromParameters(
-    parameters: URLSearchParams,
+    parameters: Readonly<URLSearchParams>,
   ): string {
     const text = parameters.toString();
     if (text) {
@@ -120,7 +125,7 @@ const {
   clearPreviewParameter = function clearPreviewParameter(
     navigate: ReturnType<typeof useNavigate>,
     location: ShowcasePreviewLocation,
-  ) {
+  ): void {
     const parameters = new URLSearchParams(location.search);
     parameters.delete("preview");
     void navigate(
@@ -133,10 +138,15 @@ const {
     );
   },
   useShowcasePreviewData = function useShowcasePreviewData(
-    nodes: DomainTypes.ShowcaseNode[],
+    nodes: readonly DomainTypes.ShowcaseNode[],
     previewRequest: PreviewRequest,
-  ) {
-    const previewItems = useMemo<ShowcasePreviewItem[]>(
+  ): {
+    activePreviewItem: ShowcasePreviewItem | undefined;
+    previewIndex: number;
+    previewItems: readonly ShowcasePreviewItem[];
+    previewOpen: boolean;
+  } {
+    const previewItems = useMemo<readonly ShowcasePreviewItem[]>(
         () => getShowcasePreviewItems(nodes),
         [nodes],
       ),
@@ -161,7 +171,7 @@ const {
     };
   },
   resolvePresentationIndex = function resolvePresentationIndex(
-    notes: PresentationNote[],
+    notes: readonly PresentationNote[],
     nodeId: number | undefined,
   ): number {
     if (nodeId == undefined) {
@@ -170,14 +180,22 @@ const {
     return notes.findIndex((item) => item.nodeId === nodeId);
   },
   useShowcasePresentation = function useShowcasePresentation(
-    nodes: DomainTypes.ShowcaseNode[],
-    sectionReference: RefObject<HTMLElement | null>,
-  ) {
-    const presentationNotes: PresentationNote[] =
+    nodes: readonly DomainTypes.ShowcaseNode[],
+    sectionReference: LockedReferenceObject<LockedHTMLElement | null>,
+  ): {
+    changePresentIndex: (
+      updater: number | ((current: number) => number),
+    ) => void;
+    closePresentation: () => void;
+    openPresentation: (nodeId?: number) => void;
+    presentIndex: number | undefined;
+    presentationNotes: readonly PresentationNote[];
+  } {
+    const presentationNotes: readonly PresentationNote[] =
         catalogPresentationNotes(nodes),
       [presentIndex, setPresentIndex] = useState<number | undefined>(),
       presentReturnNodeIdReference = useRef<number | undefined>(undefined),
-      openPresentation = function openPresentation(nodeId?: number) {
+      openPresentation = function openPresentation(nodeId?: number): void {
         if (presentationNotes.length === 0) {
           return;
         }
@@ -189,12 +207,12 @@ const {
           presentationNotes[resolved]?.nodeId ?? undefined;
         setPresentIndex(resolved);
       },
-      closePresentation = function closePresentation() {
+      closePresentation = function closePresentation(): void {
         setPresentIndex(undefined);
       },
       changePresentIndex = function changePresentIndex(
         updater: number | ((current: number) => number),
-      ) {
+      ): void {
         setPresentIndex((current) => {
           if (typeof updater === "function") {
             return updater(current ?? 0);
@@ -239,7 +257,18 @@ const {
     previewRequest,
     sectionRef,
     siblingTrayNodeId,
-  }: ShowcasePreviewControlsOptions) {
+  }: ShowcasePreviewControlsOptions): {
+    closeShowcasePreview: () => void;
+    endShowcasePreview: () => boolean;
+    jumpShowcasePreview: (position: number) => boolean;
+    moveShowcasePreview: (offset: number) => void;
+    openShowcasePreview: (
+      node: DomainTypes.ShowcaseNode | undefined,
+      kind: PreviewKind,
+    ) => void;
+    selectShowcaseSide: (kind: string) => void;
+    startShowcasePreview: () => boolean;
+  } {
     const restorePreviewFocusNodeIdReference = useRef<number | undefined>(
         undefined,
       ),
@@ -247,7 +276,7 @@ const {
       navigateOpenPreview = function navigateOpenPreview(
         item: ShowcasePreviewItem,
         nodeId: number,
-      ) {
+      ): void {
         const searchParameters = new URLSearchParams(location.search),
           nodeRaw = searchParameters.get("node");
         restorePreviewFocusNodeIdReference.current = nodeId;
@@ -262,7 +291,7 @@ const {
       openShowcasePreview = function openShowcasePreview(
         node: DomainTypes.ShowcaseNode | undefined,
         kind: PreviewKind,
-      ) {
+      ): void {
         if (node?.node_type !== "note") {
           return;
         }
@@ -283,7 +312,7 @@ const {
       },
       replaceShowcasePreview = function replaceShowcasePreview(
         item: ShowcasePreviewItem,
-      ) {
+      ): void {
         const levelId = getShowcasePreviewContainingLevelId(nodes, item.nodeId);
         restorePreviewFocusNodeIdReference.current = item.nodeId;
         void navigate(
@@ -297,7 +326,7 @@ const {
           { replace: true },
         );
       },
-      moveShowcasePreview = function moveShowcasePreview(offset: number) {
+      moveShowcasePreview = function moveShowcasePreview(offset: number): void {
         if (!previewOpen || previewItems.length === 0) {
           return;
         }
@@ -310,7 +339,7 @@ const {
           replaceShowcasePreview(next);
         }
       },
-      selectShowcaseSide = function selectShowcaseSide(kind: string) {
+      selectShowcaseSide = function selectShowcaseSide(kind: string): void {
         if (!activePreviewItem) {
           return;
         }
@@ -324,7 +353,9 @@ const {
           replaceShowcasePreview(target);
         }
       },
-      jumpShowcasePreview = function jumpShowcasePreview(position: number) {
+      shouldJumpShowcasePreview = function shouldJumpShowcasePreview(
+        position: number,
+      ): boolean {
         const target = previewItems.at(position - 1);
 
         if (target) {
@@ -334,17 +365,18 @@ const {
 
         return false;
       },
-      startShowcasePreview = function startShowcasePreview() {
-        const first = previewItems.at(0);
+      shouldStartShowcasePreview =
+        function shouldStartShowcasePreview(): boolean {
+          const first = previewItems.at(0);
 
-        if (first && previewIndex !== 0) {
-          replaceShowcasePreview(first);
-          return true;
-        }
+          if (first && previewIndex !== 0) {
+            replaceShowcasePreview(first);
+            return true;
+          }
 
-        return false;
-      },
-      endShowcasePreview = function endShowcasePreview() {
+          return false;
+        },
+      shouldEndShowcasePreview = function shouldEndShowcasePreview(): boolean {
         const last = previewItems.at(-1);
 
         if (last && previewIndex !== previewItems.length - 1) {
@@ -354,7 +386,7 @@ const {
 
         return false;
       },
-      closeShowcasePreview = function closeShowcasePreview() {
+      closeShowcasePreview = function closeShowcasePreview(): void {
         const parameters = new URLSearchParams(location.search),
           nodeRaw = parameters.get("node"),
           isNodeResolves =
@@ -428,12 +460,12 @@ const {
 
     return {
       closeShowcasePreview,
-      endShowcasePreview,
-      jumpShowcasePreview,
+      endShowcasePreview: shouldEndShowcasePreview,
+      jumpShowcasePreview: shouldJumpShowcasePreview,
       moveShowcasePreview,
       openShowcasePreview,
       selectShowcaseSide,
-      startShowcasePreview,
+      startShowcasePreview: shouldStartShowcasePreview,
     };
   },
   useShowcasePreview = function useShowcasePreview({
@@ -441,7 +473,29 @@ const {
     nodes,
     sectionRef,
     siblingTrayNodeId,
-  }: UseShowcasePreviewOptions) {
+  }: UseShowcasePreviewOptions): {
+    activePreviewItem: ShowcasePreviewItem | undefined;
+    changePresentIndex: (
+      updater: number | ((current: number) => number),
+    ) => void;
+    closePresentation: () => void;
+    closeShowcasePreview: () => void;
+    endShowcasePreview: () => boolean;
+    jumpShowcasePreview: (position: number) => boolean;
+    moveShowcasePreview: (offset: number) => void;
+    openPresentation: (nodeId?: number) => void;
+    openShowcasePreview: (
+      node: DomainTypes.ShowcaseNode | undefined,
+      kind: PreviewKind,
+    ) => void;
+    presentIndex: number | undefined;
+    presentationNotes: readonly PresentationNote[];
+    previewIndex: number;
+    previewItems: readonly ShowcasePreviewItem[];
+    previewOpen: boolean;
+    selectShowcaseSide: (kind: string) => void;
+    startShowcasePreview: () => boolean;
+  } {
     const location = useLocation(),
       navigate = useNavigate(),
       previewParameters = new URLSearchParams(location.search),

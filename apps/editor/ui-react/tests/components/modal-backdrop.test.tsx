@@ -1,18 +1,18 @@
-import { describe, expect, test, vi } from "vitest";
+import { type Mock, describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import ModalBackdrop from "../../src/components/modal-backdrop";
 import { createRef } from "react";
 
-const requireElement = function requireElement(
-    value: Node | null | undefined,
-  ): HTMLElement {
-    if (!value) {
-      throw new Error("Expected element to exist");
+const requireElement = function requireElement(value: unknown): HTMLElement {
+    if (!(value instanceof HTMLElement)) {
+      throw new TypeError("Expected element to exist");
     }
-    return value as unknown as HTMLElement;
+    return value;
   },
-  renderBackdrop = function renderBackdrop(properties = {}) {
-    const onClose = vi.fn(),
+  renderBackdrop = function renderBackdrop(
+    properties = {},
+  ): ReturnType<typeof render> & { readonly onClose: Mock } {
+    const onClose = vi.fn<() => void>(),
       result = render(
         <ModalBackdrop
           ariaLabelledBy="modal-title"

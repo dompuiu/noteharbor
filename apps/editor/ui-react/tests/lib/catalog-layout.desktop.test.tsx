@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import type { JSX } from "react";
 import catalogLayoutModule from "../../src/lib/catalog-layout";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
@@ -10,12 +11,17 @@ const { useCatalogLayout } = catalogLayoutModule,
     delete globalThis.noteHarborDesktop;
     vi.restoreAllMocks();
   },
-  TestHarness = function TestHarness() {
+  TestHarness = function TestHarness(): JSX.Element {
     const [catalogLayout, setCatalogLayout] = useCatalogLayout();
     return (
       <div>
         <span data-testid="catalog-layout">{catalogLayout}</span>
-        <button onClick={() => setCatalogLayout("rail")} type="button">
+        <button
+          onClick={() => {
+            setCatalogLayout("rail");
+          }}
+          type="button"
+        >
           use rail
         </button>
       </div>
@@ -35,9 +41,9 @@ describe("useCatalogLayout in the desktop app", () => {
 
       render(<TestHarness />);
 
-      await waitFor(() =>
-        expect(screen.getByTestId("catalog-layout").textContent).toBe("rail"),
-      );
+      await waitFor(() => {
+        expect(screen.getByTestId("catalog-layout").textContent).toBe("rail");
+      });
 
       expect(bridge.getShowcaseCatalogLayout).toHaveBeenCalledTimes(1);
     });
@@ -55,15 +61,15 @@ describe("useCatalogLayout in the desktop app", () => {
       vi.stubGlobal("noteHarborDesktop", bridge);
 
       render(<TestHarness />);
-      await waitFor(() =>
-        expect(bridge.getShowcaseCatalogLayout).toHaveBeenCalled(),
-      );
+      await waitFor(() => {
+        expect(bridge.getShowcaseCatalogLayout).toHaveBeenCalled();
+      });
 
       await user.click(screen.getByRole("button", { name: "use rail" }));
 
-      await waitFor(() =>
-        expect(bridge.setShowcaseCatalogLayout).toHaveBeenCalledWith("rail"),
-      );
+      await waitFor(() => {
+        expect(bridge.setShowcaseCatalogLayout).toHaveBeenCalledWith("rail");
+      });
 
       expect(localStorage.getItem("noteharbor.showcaseCatalogLayout")).toBe(
         "rail",
@@ -82,9 +88,9 @@ describe("useCatalogLayout in the desktop app", () => {
 
       await user.click(screen.getByRole("button", { name: "use rail" }));
 
-      await waitFor(() =>
-        expect(screen.getByTestId("catalog-layout").textContent).toBe("rail"),
-      );
+      await waitFor(() => {
+        expect(screen.getByTestId("catalog-layout").textContent).toBe("rail");
+      });
 
       expect(localStorage.getItem("noteharbor.showcaseCatalogLayout")).toBe(
         "rail",

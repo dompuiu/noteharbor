@@ -1,5 +1,6 @@
 import type { AddTarget, NameDialogState } from "../lib/showcase-screen";
 import type DomainTypes from "../types/domain";
+import type { JSX } from "react";
 import ShowcaseAddDialog from "./showcase-add-dialog";
 import ShowcaseCatalogShellForm from "./showcase-catalog-shell-form";
 import ShowcaseDialog from "./showcase-dialog";
@@ -11,69 +12,79 @@ import showcaseNoteLabelsModule from "../lib/showcase-note-labels";
 import showcaseTreeModule from "../lib/showcase-tree";
 
 interface ShowcaseScreenDialogsProperties {
-  addTarget: AddTarget | undefined;
-  collections?: DomainTypes.Collection[];
-  duplicateSourceNode: DomainTypes.ShowcaseNode | undefined;
-  editShellNode: DomainTypes.ShowcaseNode | undefined;
-  moveTargetNode: DomainTypes.ShowcaseNode | undefined;
-  nameDialog: NameDialogState | undefined;
-  nameDialogSuggestions: DomainTypes.Category[];
-  nodes: DomainTypes.ShowcaseNode[];
-  otherShowcases: DomainTypes.Showcase[];
-  replaceNode: DomainTypes.ShowcaseNode | undefined;
-  onAddGrouping: (name: string) => Promise<void> | void;
-  onAddNotes: (
-    noteIds: number[],
-    notes: DomainTypes.Note[],
+  readonly addTarget: AddTarget | undefined;
+  readonly collections?: readonly DomainTypes.Collection[];
+  readonly duplicateSourceNode: DomainTypes.ShowcaseNode | undefined;
+  readonly editShellNode: DomainTypes.ShowcaseNode | undefined;
+  readonly moveTargetNode: DomainTypes.ShowcaseNode | undefined;
+  readonly nameDialog: NameDialogState | undefined;
+  readonly nameDialogSuggestions: readonly DomainTypes.Category[];
+  readonly nodes: readonly DomainTypes.ShowcaseNode[];
+  readonly otherShowcases: readonly DomainTypes.Showcase[];
+  readonly replaceNode: DomainTypes.ShowcaseNode | undefined;
+  readonly onAddGrouping: (name: string) => Promise<void> | void;
+  readonly onAddNotes: (
+    noteIds: readonly number[],
+    notes: readonly DomainTypes.Note[],
   ) => Promise<void> | void;
-  onAddShells: (entries: DomainTypes.CatalogEntry[]) => Promise<void> | void;
-  onCloseAdd: () => void;
-  onCloseDuplicate: () => void;
-  onCloseEditShell: () => void;
-  onCloseMove: () => void;
-  onCloseName: () => void;
-  onCloseReplace: () => void;
-  onDuplicate: (showcaseId: number, parentId?: number) => Promise<void> | void;
-  onEditShell: (entries: DomainTypes.CatalogEntry[]) => Promise<void> | void;
-  onMove: (
+  readonly onAddShells: (
+    entries: readonly DomainTypes.CatalogEntry[],
+  ) => Promise<void> | void;
+  readonly onCloseAdd: () => void;
+  readonly onCloseDuplicate: () => void;
+  readonly onCloseEditShell: () => void;
+  readonly onCloseMove: () => void;
+  readonly onCloseName: () => void;
+  readonly onCloseReplace: () => void;
+  readonly onDuplicate: (
+    showcaseId: number,
+    parentId?: number,
+  ) => Promise<void> | void;
+  readonly onEditShell: (
+    entries: readonly DomainTypes.CatalogEntry[],
+  ) => Promise<void> | void;
+  readonly onMove: (
     sourceId: number,
     parentId: number | undefined,
     position: number,
   ) => Promise<boolean> | boolean;
-  onReplaceNode: (noteIds: number[]) => Promise<void> | void;
-  onSubmitName: (name: string) => Promise<void> | void;
+  readonly onReplaceNode: (noteIds: readonly number[]) => Promise<void> | void;
+  readonly onSubmitName: (name: string) => Promise<void> | void;
 }
 
 interface ShowcaseReplacePickerProperties {
-  collections: DomainTypes.Collection[] | undefined;
-  onCloseReplace: () => void;
-  onReplaceNode: (noteIds: number[]) => Promise<void> | void;
-  replaceNode: DomainTypes.ShowcaseNode;
+  readonly collections: readonly DomainTypes.Collection[] | undefined;
+  readonly onCloseReplace: () => void;
+  readonly onReplaceNode: (noteIds: readonly number[]) => Promise<void> | void;
+  readonly replaceNode: DomainTypes.ShowcaseNode;
 }
 
 // The six forms a card or the rail can open. Each one closes itself on a
 // Successful write; the screen keeps only which one is open.
 const { catalogEntryIdentity, isCatalogEntry, isNoteNode } = showcaseTreeModule,
   { showcaseNoteTitleParts } = showcaseNoteLabelsModule,
+  replacePickerName = function replacePickerName(
+    node: DomainTypes.ShowcaseNode,
+  ): string {
+    if (isCatalogEntry(node)) {
+      return catalogEntryIdentity(node.entry);
+    }
+    return showcaseNoteTitleParts(node.note ?? {}).join(" · ") || "note";
+  },
   ShowcaseReplacePicker = function ShowcaseReplacePicker({
     collections,
     onCloseReplace,
     onReplaceNode,
     replaceNode,
-  }: ShowcaseReplacePickerProperties) {
-    let excludeNoteIds, nameValue;
+  }: ShowcaseReplacePickerProperties): JSX.Element {
+    let excludeNoteIds: readonly number[] | undefined = [];
     if (isNoteNode(replaceNode) && replaceNode.note_id != undefined) {
       excludeNoteIds = [replaceNode.note_id];
     } else {
       excludeNoteIds = undefined;
     }
 
-    if (isCatalogEntry(replaceNode)) {
-      nameValue = catalogEntryIdentity(replaceNode.entry);
-    } else {
-      nameValue =
-        showcaseNoteTitleParts(replaceNode.note ?? {}).join(" · ") || "note";
-    }
+    const nameValue = replacePickerName(replaceNode);
 
     return (
       <ShowcaseNotePicker
@@ -114,7 +125,7 @@ const { catalogEntryIdentity, isCatalogEntry, isNoteNode } = showcaseTreeModule,
     onMove,
     onReplaceNode,
     onSubmitName,
-  }: ShowcaseScreenDialogsProperties) {
+  }: ShowcaseScreenDialogsProperties): JSX.Element {
     return (
       <>
         {addTarget && (

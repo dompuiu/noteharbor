@@ -10,36 +10,45 @@ import formatStaged from "../format-staged.js";
 import nodePath from "node:path";
 import { tmpdir } from "node:os";
 
-const functions = {
+const { hasStagedTargets, main, run } = formatStaged,
+  { join } = nodePath,
+  {
+    checkStaged,
+    git,
+    index,
+    logger,
+    makeRepository,
+    read,
+    repositoryWithFile,
+    write,
+  } = {
     /**
     @param {string} root
     @returns {Promise<number>}
     */
-    checkStaged: async function checkStaged(root) {
-      return run({ argv: ["--check-staged"], log: logger(), root });
-    },
+    checkStaged: async (root) =>
+      run({ argv: ["--check-staged"], log: logger(), root }),
     /**
     @param {string} cwd
-    @param {string[]} arguments_
+    @param {readonly string[]} arguments_
     @returns {string}
     */
-    git: function git(cwd, arguments_) {
-      return execFileSync("git", arguments_, {
+    git: (cwd, arguments_) => {
+      const output = execFileSync("git", [...arguments_], {
         cwd,
         encoding: "utf8",
         stdio: ["ignore", "pipe", "pipe"],
       });
+      return output;
     },
     /**
     @param {string} directory
     @param {string} file
     @returns {string}
     */
-    index: function index(directory, file) {
-      return git(directory, ["show", `:${file}`]);
-    },
+    index: (directory, file) => git(directory, ["show", `:${file}`]),
     /** @returns {{   lines: string[],   log: (line: string) => number,   error: (line: string) => number, }} */
-    logger: function logger() {
+    logger: () => {
       const lines = /** @type {string[]} */ ([]);
       return {
         error: (line) => {
@@ -53,9 +62,11 @@ const functions = {
         },
       };
     },
-    makeRepository: function makeRepository() {
+    makeRepository: () => {
       const directory = mkdtempSync(join(tmpdir(), "format-staged-"));
-      onTestFinished(() => rmSync(directory, { force: true, recursive: true }));
+      onTestFinished(() => {
+        rmSync(directory, { force: true, recursive: true });
+      });
       git(directory, ["init", "-q"]);
       git(directory, ["config", "user.email", "format-staged@example.com"]);
       git(directory, ["config", "user.name", "format staged"]);
@@ -67,15 +78,13 @@ const functions = {
     @param {string} file
     @returns {string}
     */
-    read: function read(directory, file) {
-      return readFileSync(join(directory, file), "utf8");
-    },
+    read: (directory, file) => readFileSync(join(directory, file), "utf8"),
     /**
     @param {string} file
     @param {string} content
     @returns {string}
     */
-    repositoryWithFile: function repositoryWithFile(file, content) {
+    repositoryWithFile: (file, content) => {
       const directory = makeRepository();
       write(directory, file, content);
       git(directory, ["add", file]);
@@ -87,22 +96,10 @@ const functions = {
     @param {string} content
     @returns {void}
     */
-    write: function write(directory, file, content) {
+    write: (directory, file, content) => {
       writeFileSync(join(directory, file), content);
     },
-  },
-  {
-    checkStaged,
-    git,
-    index,
-    logger,
-    makeRepository,
-    read,
-    repositoryWithFile,
-    write,
-  } = functions,
-  { hasStagedTargets, main, run } = formatStaged,
-  { join } = nodePath;
+  };
 
 // The commit hook exports the real repository's Git environment. Clear it so
 
@@ -117,12 +114,12 @@ for (const key of [
   "GIT_ALTERNATE_OBJECT_DIRECTORIES",
   "GIT_PREFIX",
 ]) {
-  delete process.env[key];
+  Reflect.deleteProperty(process.env, key);
 }
 
 describe("format staged cases", () => {
   test.each(
-    /** @type {Array<{ file: string, formatted: string, name: string, source: string }>} */ ([
+    /** @type {readonly { readonly file: string, readonly formatted: string, readonly name: string, readonly source: string }[]} */ ([
       {
         file: "a.ts",
         formatted: "const value = { a: 1 };\n",
@@ -220,9 +217,9 @@ describe("format staged", () => {
     const withTarget = repositoryWithFile("a.css", "a{color:red}\n"),
       withoutTarget = repositoryWithFile("notes.txt", "plain text\n"),
       notARepository = mkdtempSync(join(tmpdir(), "format-staged-"));
-    onTestFinished(() =>
-      rmSync(notARepository, { force: true, recursive: true }),
-    );
+    onTestFinished(() => {
+      rmSync(notARepository, { force: true, recursive: true });
+    });
 
     await expect(checkStaged(withTarget)).resolves.toBe(0);
     await expect(checkStaged(withoutTarget)).resolves.toBe(1);

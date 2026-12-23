@@ -1,10 +1,11 @@
+import type { JSX } from "react";
 import TableCard from "./table-card";
 import tableLoadBodiesModule from "./table-load-bodies";
 
 interface AllNotesLoadStateProperties {
-  error: string;
-  loading: boolean;
-  onRetry: () => void;
+  readonly error: string;
+  readonly loading: boolean;
+  readonly onRetry: () => void;
 }
 
 // The All notes card while the library loads or when it fails. A failure
@@ -14,7 +15,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
     error,
     loading,
     onRetry,
-  }: AllNotesLoadStateProperties) {
+  }: AllNotesLoadStateProperties): JSX.Element | undefined {
     if (error) {
       return (
         <TableCard cardClassName="table-load-error">
@@ -28,7 +29,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
     }
 
     if (!loading) {
-      return;
+      return undefined;
     }
 
     return (

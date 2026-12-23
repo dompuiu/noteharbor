@@ -14,12 +14,26 @@ import nodePath from "node:path";
 /** @typedef {import("../cargo-cache.js").SpawnCall} SpawnCall */
 /** @typedef {import("../cargo-cache.js").SpawnResult} SpawnResult */
 
-const functions = {
+const { join, resolve } = nodePath,
+  HOME = "/home/agent",
+  ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url))),
+  okSpawnResult = { status: 0, stdout: "sccache 0.21.0\n" },
+  missingSccacheResult = { status: 0 },
+  {
+    assertSccacheCargoCall,
+    cargoSpawnAfterClean,
+    commandSpawn,
+    errorStatus,
+    fakeMissingSccache,
+    fakeSpawn,
+    noInstall,
+    testDirectoryCases,
+  } = {
     /**
     @param {SpawnCall} call
     @returns {void}
     */
-    assertSccacheCargoCall: function assertSccacheCargoCall(call) {
+    assertSccacheCargoCall: (call) => {
       expect({
         args: call.args,
         command: call.command,
@@ -48,32 +62,49 @@ const functions = {
     @param {SpawnResult} result
     @returns {Spawn}
     */
-    cargoSpawnAfterClean: function cargoSpawnAfterClean(result) {
-      return (_command, arguments_) => {
+    cargoSpawnAfterClean: (result) => {
+      /** @type {Spawn} */
+      const spawn = (_command, arguments_) => {
         if (arguments_[0] === "clean") {
           return { status: 0 };
         }
         return result;
       };
+      return spawn;
     },
     /**
-    @param {SpawnCall[]} calls
-    @param {Record<string, SpawnResult>} responses
+    @param {{ readonly push: (call: SpawnCall) => number }} calls
+    @param {Readonly<Record<string, SpawnResult | undefined>>} responses
     @returns {Spawn}
     */
-    commandSpawn: function commandSpawn(calls, responses) {
-      return (command, arguments_, options) => {
+    commandSpawn: (calls, responses) => {
+      /** @type {Spawn} */
+      const spawn = (command, arguments_, options) => {
         calls.push({ args: arguments_, command, options });
         return responses[command] ?? { status: 0 };
       };
+      return spawn;
+    },
+    /**
+    @param {unknown} error
+    @returns {number}
+    */
+    errorStatus: (error) => {
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "status" in error &&
+        typeof error.status === "number"
+      ) {
+        return error.status;
+      }
+      return -1;
     },
     /**
     @param {SpawnResult} [result]
     @returns {{ calls: SpawnCall[], spawn: Spawn }}
     */
-    fakeMissingSccache: function fakeMissingSccache(
-      result = missingSccacheResult,
-    ) {
+    fakeMissingSccache: (result = missingSccacheResult) => {
       const calls = /** @type {SpawnCall[]} */ ([]),
         spawn = /** @type {Spawn} */ (
           (command, arguments_, options) => {
@@ -90,7 +121,7 @@ const functions = {
     @param {SpawnResult} [result]
     @returns {{ calls: SpawnCall[], spawn: Spawn }}
     */
-    fakeSpawn: function fakeSpawn(result = okSpawnResult) {
+    fakeSpawn: (result = okSpawnResult) => {
       const calls = /** @type {SpawnCall[]} */ ([]),
         spawn = /** @type {Spawn} */ (
           (command, arguments_, options) => {
@@ -101,50 +132,43 @@ const functions = {
       return { calls, spawn };
     },
     /** @returns {undefined} */
-    noInstall: function noInstall() {},
+    noInstall: () => {},
     /** @param {string} leaf */
-    testDirectoryCases: function testDirectoryCases(leaf) {
-      return /** @type {Array<[string, CacheOptions, string]>} */ ([
-        [
-          "falls back to XDG_CACHE_HOME on Linux and macOS",
-          {
-            env: { XDG_CACHE_HOME: "/tmp/cache-home" },
-            home: HOME,
-            platform: "linux",
-          },
-          join("/tmp/cache-home", "noteharbor", leaf),
-        ],
-        [
-          "falls back to ~/.cache when XDG_CACHE_HOME is unset",
-          { env: {}, home: HOME, platform: "darwin" },
-          join(HOME, ".cache", "noteharbor", leaf),
-        ],
-        [
-          "uses LOCALAPPDATA on Windows",
-          {
-            env: { LOCALAPPDATA: "/tmp/local-app-data" },
-            home: HOME,
-            platform: "win32",
-          },
-          join("/tmp/local-app-data", "noteharbor", leaf),
-        ],
-        [
-          "falls back to AppData/Local on Windows",
-          { env: {}, home: HOME, platform: "win32" },
-          join(HOME, "AppData", "Local", "noteharbor", leaf),
-        ],
-      ]);
+    testDirectoryCases: (leaf) => {
+      const returnValue =
+        /** @type {Array<[string, CacheOptions, string]>} */ ([
+          [
+            "falls back to XDG_CACHE_HOME on Linux and macOS",
+            {
+              env: { XDG_CACHE_HOME: "/tmp/cache-home" },
+              home: HOME,
+              platform: "linux",
+            },
+            join("/tmp/cache-home", "noteharbor", leaf),
+          ],
+          [
+            "falls back to ~/.cache when XDG_CACHE_HOME is unset",
+            { env: {}, home: HOME, platform: "darwin" },
+            join(HOME, ".cache", "noteharbor", leaf),
+          ],
+          [
+            "uses LOCALAPPDATA on Windows",
+            {
+              env: { LOCALAPPDATA: "/tmp/local-app-data" },
+              home: HOME,
+              platform: "win32",
+            },
+            join("/tmp/local-app-data", "noteharbor", leaf),
+          ],
+          [
+            "falls back to AppData/Local on Windows",
+            { env: {}, home: HOME, platform: "win32" },
+            join(HOME, "AppData", "Local", "noteharbor", leaf),
+          ],
+        ]);
+      return returnValue;
     },
   },
-  {
-    assertSccacheCargoCall,
-    cargoSpawnAfterClean,
-    commandSpawn,
-    fakeMissingSccache,
-    fakeSpawn,
-    noInstall,
-    testDirectoryCases,
-  } = functions,
   {
     cargoEnvironment,
     cleanWorkspaceMembers,
@@ -154,17 +178,12 @@ const functions = {
     isSccacheAvailable,
     sccacheEnvironment,
   } = cargoCache,
-  { join, resolve } = nodePath,
-  HOME = "/home/agent",
   CACHE_ENV = {
     NOTE_HARBOR_CARGO_TARGET: "/tmp/cache",
     NOTE_HARBOR_SCCACHE_BIN: "/tmp/missing-sccache",
   },
-  ROOT = resolve(fileURLToPath(new URL("../..", import.meta.url))),
   CLI = fileURLToPath(new URL("../cargo-cache.js", import.meta.url)),
-  okSpawnResult = { status: 0, stdout: "sccache 0.21.0\n" },
-  CARGO_FAILURE_STATUS = 101,
-  missingSccacheResult = { status: 0 };
+  CARGO_FAILURE_STATUS = 101;
 
 describe("cargo cache defaults", () => {
   test.each(
@@ -511,13 +530,13 @@ describe("cargo cache 3", () => {
       },
       spawn = commandSpawn(calls, {
         "/tmp/installed-sccache": { status: 0, stdout: "sccache 0.21.0\n" },
-      });
-    let installedWith;
+      }),
+      installed = /** @type {Readonly<NodeJS.ProcessEnv>[]} */ ([]);
     {
       const code = main(["test"], {
         env: environment,
         install: (installEnvironment) => {
-          installedWith = installEnvironment;
+          installed.push(installEnvironment);
           return "/tmp/installed-sccache";
         },
         members: ["a"],
@@ -527,7 +546,7 @@ describe("cargo cache 3", () => {
       expect(code).toBe(0);
     }
 
-    expect(installedWith).toBe(environment);
+    expect(installed[0]).toBe(environment);
     expect(calls.map(({ command, args }) => [command, ...args])).toStrictEqual([
       ["/tmp/installed-sccache", "--version"],
       ["cargo", "test"],
@@ -676,11 +695,11 @@ describe("cargo cache 4", () => {
   test("refuses arguments other than --print or --print-sccache", () => {
     expect.hasAssertions();
 
-    let status;
+    let status = -1;
     try {
       execFileSync(process.execPath, [CLI, "--bogus"], { stdio: "pipe" });
     } catch (error) {
-      status = /** @type {{ status?: number }} */ (error).status;
+      status = errorStatus(error);
     }
 
     expect(status).toBe(2);

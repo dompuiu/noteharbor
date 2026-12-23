@@ -1,4 +1,5 @@
 import type DomainTypes from "../types/domain";
+import type { JSX } from "react";
 import ScrapedDetailsPanel from "./scraped-details-panel";
 import noteLabelsModule from "../lib/note-labels";
 import tableColumnsModule from "../lib/table-columns";
@@ -10,8 +11,8 @@ const { getNoteTitle } = noteLabelsModule,
   NoteValue = function NoteValue({
     value,
   }: {
-    value: string | number | undefined;
-  }) {
+    readonly value: string | number | undefined;
+  }): string | JSX.Element {
     const text = String(value ?? "").trim();
 
     return text || <span className="muted">-</span>;
@@ -19,8 +20,8 @@ const { getNoteTitle } = noteLabelsModule,
   SlideIssue = function SlideIssue({
     issueDate,
   }: {
-    issueDate: string | undefined;
-  }) {
+    readonly issueDate: string | undefined;
+  }): JSX.Element {
     return (
       <p className="slide-issue">
         <NoteValue value={issueDate} />
@@ -31,9 +32,9 @@ const { getNoteTitle } = noteLabelsModule,
     label,
     value,
   }: {
-    label: string;
-    value: string | number | undefined;
-  }) {
+    readonly label: string;
+    readonly value: string | number | undefined;
+  }): JSX.Element {
     return (
       <p>
         <strong>{label}</strong> <NoteValue value={value} />
@@ -43,9 +44,9 @@ const { getNoteTitle } = noteLabelsModule,
   SlideGradeValue = function SlideGradeValue({
     grade,
   }: {
-    grade: string | undefined;
-  }) {
-    if (grade) {
+    readonly grade: string | undefined;
+  }): JSX.Element {
+    if (grade !== undefined && grade.length > 0) {
       return (
         <span className={`slide-grade slide-grade--${gradeTier(grade)}`}>
           {grade}
@@ -57,15 +58,19 @@ const { getNoteTitle } = noteLabelsModule,
   SlideGradeField = function SlideGradeField({
     grade,
   }: {
-    grade: string | undefined;
-  }) {
+    readonly grade: string | undefined;
+  }): JSX.Element {
     return (
       <p>
         <strong>Grade:</strong> <SlideGradeValue grade={grade} />
       </p>
     );
   },
-  SlideMeta = function SlideMeta({ note }: { note: DomainTypes.Note }) {
+  SlideMeta = function SlideMeta({
+    note,
+  }: {
+    readonly note: DomainTypes.Note;
+  }): JSX.Element {
     return (
       <div className="slide-meta">
         <div>
@@ -82,7 +87,7 @@ const { getNoteTitle } = noteLabelsModule,
           <SlideDetailField label="Watermark:" value={note.watermark} />
         </div>
         <ScrapedDetailsPanel note={note} />
-        {Boolean(String(note.notes ?? "").trim()) && (
+        {Boolean((note.notes ?? "").trim()) && (
           <p className="slide-notes">{note.notes}</p>
         )}
         <div className="tag-list">

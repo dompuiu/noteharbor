@@ -1,8 +1,9 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { describe, expect, test, vi } from "vitest";
+import { type Mock, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type DomainTypes from "../../src/types/domain";
+import type { JSX } from "react";
 import NoteEditForm from "../../src/components/note-edit-form";
 import type { SaveSuccessHandler } from "../../src/lib/note-form";
 import apiModule from "../../src/lib/api";
@@ -19,7 +20,7 @@ const { setCollectionNoteCount, INCREMENTED_DESTINATION_COUNT } = vi.hoisted(
       return returnValue;
     },
   ),
-  LocationProbe = function LocationProbe() {
+  LocationProbe = function LocationProbe(): JSX.Element {
     const location = useLocation();
     return (
       <div data-testid="route">
@@ -27,10 +28,12 @@ const { setCollectionNoteCount, INCREMENTED_DESTINATION_COUNT } = vi.hoisted(
       </div>
     );
   },
-  route = function route() {
+  route = function route(): string {
     return screen.getByTestId("route").textContent;
   },
-  renderEditor = function renderEditor(properties = {}) {
+  renderEditor = function renderEditor(
+    properties = {},
+  ): ReturnType<typeof render> {
     return render(
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
         <LocationProbe />
@@ -43,13 +46,13 @@ const { setCollectionNoteCount, INCREMENTED_DESTINATION_COUNT } = vi.hoisted(
       </MemoryRouter>,
     );
   },
-  typeNewNote = async function typeNewNote(user: UserEvent) {
+  typeNewNote = async function typeNewNote(user: UserEvent): Promise<void> {
     await screen.findByLabelText("Denomination");
     await user.type(screen.getByLabelText("Denomination"), "NEW");
   },
   saveToOtherWithoutRedirect = async function saveToOtherWithoutRedirect(
     user: UserEvent,
-  ) {
+  ): Promise<void> {
     const checkbox = screen.getByRole("checkbox", {
       name: "Show Other after saving",
     });
@@ -75,23 +78,46 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../../src/lib/collections", () => {
-  const returnValue = {
+vi.mock(
+  "../../src/lib/collections",
+  (): {
     default: {
       useCollections: () => {
-        const returnValue = {
-          collections: [
-            { id: 1, is_default: 1, name: "Test", note_count: 3 },
-            { id: 2, is_default: 0, name: "Other", note_count: 2 },
-          ],
-          setCollectionNoteCount,
-        };
-        return returnValue;
+        collections: {
+          id: number;
+          is_default: number;
+          name: string;
+          note_count: number;
+        }[];
+        setCollectionNoteCount: Mock;
+      };
+    };
+  } => {
+    const returnValue = {
+      default: {
+        useCollections: (): {
+          collections: {
+            id: number;
+            is_default: number;
+            name: string;
+            note_count: number;
+          }[];
+          setCollectionNoteCount: Mock;
+        } => {
+          const returnValue = {
+            collections: [
+              { id: 1, is_default: 1, name: "Test", note_count: 3 },
+              { id: 2, is_default: 0, name: "Other", note_count: 2 },
+            ],
+            setCollectionNoteCount,
+          };
+          return returnValue;
+        },
       },
-    },
-  };
-  return returnValue;
-});
+    };
+    return returnValue;
+  },
+);
 
 {
   const { chooseSelectOption } = selectFieldModule,
@@ -116,11 +142,10 @@ vi.mock("../../src/lib/collections", () => {
       localStorage.clear();
       vi.mocked(getNote).mockResolvedValue({ note: { ...noteOne } });
       vi.mocked(getNotes).mockImplementation(async (collectionId) => {
-        let notesValue: DomainTypes.Note[];
+        await Promise.resolve();
+        let notesValue: DomainTypes.Note[] = [];
         if (collectionId === 1) {
           notesValue = [{ ...noteOne }];
-        } else {
-          notesValue = [];
         }
         return {
           notes: notesValue,
@@ -130,6 +155,7 @@ vi.mock("../../src/lib/collections", () => {
       vi.mocked(updateNote).mockResolvedValue({ note: { ...noteOne } });
       vi.mocked(createNote).mockImplementation(
         async (_payload, collectionId) => {
+          await Promise.resolve();
           const returnValue = {
             note: { ...noteOne, collection_id: collectionId ?? 1, id: 9 },
           };
@@ -137,12 +163,14 @@ vi.mock("../../src/lib/collections", () => {
         },
       );
       vi.mocked(moveNote).mockImplementation(async ({ targetCollectionId }) => {
+        await Promise.resolve();
         const returnValue = {
           note: { ...noteOne, collection_id: targetCollectionId },
         };
         return returnValue;
       });
       vi.mocked(reorderNotes).mockImplementation(async (ids, collectionId) => {
+        await Promise.resolve();
         const returnValue = {
           notes: ids.map((id) => {
             const returnValue = {
@@ -156,11 +184,13 @@ vi.mock("../../src/lib/collections", () => {
         return returnValue;
       });
     },
-    chooseOther = async function chooseOther(user: UserEvent) {
+    chooseOther = async function chooseOther(user: UserEvent): Promise<void> {
       await screen.findByLabelText("Denomination");
       await chooseSelectOption(user, "Collection", "Other");
     },
-    createNoteInOther = async function createNoteInOther(user: UserEvent) {
+    createNoteInOther = async function createNoteInOther(
+      user: UserEvent,
+    ): Promise<void> {
       await typeNewNote(user);
       await chooseSelectOption(user, "Collection", "Other");
       await user.click(
@@ -170,7 +200,9 @@ vi.mock("../../src/lib/collections", () => {
         expect(createNote).toHaveBeenCalledTimes(1);
       });
     },
-    createNoteInCurrent = async function createNoteInCurrent(user: UserEvent) {
+    createNoteInCurrent = async function createNoteInCurrent(
+      user: UserEvent,
+    ): Promise<void> {
       await typeNewNote(user);
       await user.click(
         await screen.findByRole("button", { name: "Add & close" }),

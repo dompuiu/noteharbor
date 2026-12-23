@@ -1,15 +1,21 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
-import userEvent from "@testing-library/user-event";
 
 var { makeCollection, makeNote } = fixturesModule,
   { deleteNote, getNotes } = apiModule;
+
+class FakeResizeObserver {
+  public observe(): void {}
+  public unobserve(): void {}
+  public disconnect(): void {}
+}
 
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
@@ -27,7 +33,7 @@ const ROW_HEIGHT = 43,
   note = function note(id: number, denomination: string): DomainTypes.Note {
     return makeNote({ denomination, display_order: id, id });
   },
-  renderTable = function renderTable() {
+  renderTable = function renderTable(): ReturnType<typeof render> {
     return render(
       <MemoryRouter>
         <NotesTable
@@ -41,8 +47,8 @@ const ROW_HEIGHT = 43,
     );
   },
   rowsInOrder = function rowsInOrder(
-    container: HTMLElement,
-  ): HTMLTableRowElement[] {
+    container: LockedHTMLElement,
+  ): readonly HTMLTableRowElement[] {
     return [
       ...container.querySelectorAll<HTMLTableRowElement>(
         ":scope tbody tr.table-row-link",
@@ -50,16 +56,25 @@ const ROW_HEIGHT = 43,
     ];
   },
   rowFor = function rowFor(
-    container: HTMLElement,
+    container: LockedHTMLElement,
     denomination: string,
   ): HTMLTableRowElement {
-    const row = rowsInOrder(container).find((candidate) =>
-      candidate.textContent.includes(denomination),
-    );
-    if (!row) {
-      throw new Error(`Missing row for ${denomination}`);
+    for (const row of rowsInOrder(container)) {
+      if (row.textContent.includes(denomination)) {
+        return row;
+      }
     }
-    return row;
+    throw new Error(`Missing row for ${denomination}`);
+  },
+  hasSelectedRow = function hasSelectedRow(
+    container: LockedHTMLElement,
+  ): boolean {
+    for (const row of rowsInOrder(container)) {
+      if (row.classList.contains("table-row-link--selected")) {
+        return true;
+      }
+    }
+    return false;
   },
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
@@ -83,27 +98,29 @@ const ROW_HEIGHT = 43,
   },
   selectRows = async function selectRows(
     user: ReturnType<typeof userEvent.setup>,
-    labels: string[],
-  ) {
+    labels: readonly string[],
+  ): Promise<void> {
     for (const label of labels) {
       await user.click(
         screen.getByRole("checkbox", { name: `Select ${label}` }),
       );
     }
   },
-  focusRow = async function focusRow(row: HTMLElement) {
-    await act(async () => {
+  focusRow = function focusRow(row: LockedHTMLElement): void {
+    act(() => {
       row.focus();
     });
   },
-  setupSelectionTable = async function setupSelectionTable(labels: string[]) {
+  setupSelectionTable = async function setupSelectionTable(
+    labels: readonly string[],
+  ): Promise<{ container: HTMLElement; user: UserEvent }> {
     const { container } = renderTable(),
       user = userEvent.setup();
     await screen.findByText("AAAA");
     await selectRows(user, labels);
     return { container, user };
   },
-  expectGappedBulkBar = function expectGappedBulkBar() {
+  expectGappedBulkBar = function expectGappedBulkBar(): void {
     const bar = screen.getByRole("region", { name: "Selection actions" });
 
     expect(within(bar).getByText("2 selected")).toBeInTheDocument();
@@ -117,7 +134,7 @@ const ROW_HEIGHT = 43,
     ).toHaveAttribute("aria-disabled", "true");
   },
   expectBulkDeleteAndClearControls =
-    function expectBulkDeleteAndClearControls() {
+    function expectBulkDeleteAndClearControls(): void {
       const bar = screen.getByRole("region", { name: "Selection actions" }),
         deleteButton = within(bar).getByRole("button", { name: "Delete" }),
         clearButton = within(bar).getByRole("button", {
@@ -132,7 +149,7 @@ const ROW_HEIGHT = 43,
     },
   selectAndOpenDeleteDialog = async function selectAndOpenDeleteDialog(
     user: ReturnType<typeof userEvent.setup>,
-  ) {
+  ): Promise<void> {
     renderTable();
     await screen.findByText("AAAA");
     await selectRows(user, ["AAAA", "CCCC"]);
@@ -141,7 +158,7 @@ const ROW_HEIGHT = 43,
   },
   confirmDeleteDialog = async function confirmDeleteDialog(
     user: ReturnType<typeof userEvent.setup>,
-  ) {
+  ): Promise<void> {
     const dialog = await screen.findByRole("dialog");
 
     expect(
@@ -152,19 +169,19 @@ const ROW_HEIGHT = 43,
   },
   clearSelection = async function clearSelection(
     user: ReturnType<typeof userEvent.setup>,
-  ) {
+  ): Promise<void> {
     const bar = screen.getByRole("region", { name: "Selection actions" });
     await user.click(
       within(bar).getByRole("button", { name: "Clear selection" }),
     );
   },
-  focusBulkDeleteButton = function focusBulkDeleteButton() {
+  focusBulkDeleteButton = function focusBulkDeleteButton(): void {
     const bar = screen.getByRole("region", { name: "Selection actions" });
     within(bar).getByRole("button", { name: "Delete" }).focus();
   },
   exerciseSelectAll = async function exerciseSelectAll(
     user: ReturnType<typeof userEvent.setup>,
-  ) {
+  ): Promise<void> {
     const selectAll = screen.getByRole<HTMLInputElement>("checkbox", {
       name: "Select all visible rows",
     });
@@ -186,39 +203,72 @@ const ROW_HEIGHT = 43,
     expect(selectAll.indeterminate).toBe(false);
   };
 
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
         getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[];
+        measureElement: () => void;
+        scrollToIndex: () => void;
+        scrollToOffset: () => void;
+      } => {
+        const returnValue = {
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[] => {
+            const returnValue = Array.from({ length: count }, (_, index) => {
+              const returnValue = {
+                end: (index + 1) * ROW_HEIGHT,
+                index,
+                key: index,
+                size: ROW_HEIGHT,
+                start: index * ROW_HEIGHT,
+              };
+              return returnValue;
+            });
             return returnValue;
-          });
-          return returnValue;
-        },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
-      };
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
-
-class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
+          },
+          measureElement: (): void => {},
+          scrollToIndex: (): void => {},
+          scrollToOffset: (): void => {},
+        };
+        return returnValue;
+      },
+    };
+    return returnValue;
+  },
+);
 
 describe("notes table selection tint", () => {
   test("ticking a row tints it and unticking clears the tint", async () => {
@@ -262,7 +312,7 @@ describe("notes table selection tint", () => {
       await screen.findByText("AAAA");
 
       await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
-      await focusRow(rowFor(container, "BBBB"));
+      focusRow(rowFor(container, "BBBB"));
 
       expect(rowFor(container, "BBBB")).toHaveClass("table-row-link--active");
       expect(rowFor(container, "BBBB")).not.toHaveClass(
@@ -393,11 +443,7 @@ describe("notes table bulk bar", () => {
       expect(
         screen.getByRole("checkbox", { name: "Select BBBB" }),
       ).not.toBeChecked();
-      expect(
-        rowsInOrder(container).some((row) =>
-          row.classList.contains("table-row-link--selected"),
-        ),
-      ).toBe(false);
+      expect(hasSelectedRow(container)).toBe(false);
     });
   });
 

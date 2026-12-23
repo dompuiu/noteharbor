@@ -4,7 +4,13 @@ import reorderIdsModule from "../../src/lib/reorder-ids";
 const { dropPlacementAt, droppedOrder, steppedOrder } = reorderIdsModule,
   THIRD_ROW_ID = 3,
   MISSING_ROW_ID = 9,
-  rows = [{ id: 1 }, { id: 2 }, { id: THIRD_ROW_ID }];
+  rows = [{ id: 1 }, { id: 2 }, { id: THIRD_ROW_ID }],
+  boundingRect = function boundingRect(): { height: number; top: number } {
+    return {
+      height: 40,
+      top: 100,
+    };
+  };
 
 describe("droppedOrder", () => {
   test("moves a row down past its target", () => {
@@ -142,8 +148,10 @@ describe("steppedOrder", () => {
   });
 });
 
-describe("dropPlacementAt", () => {
-  const row = { getBoundingClientRect: () => ({ height: 40, top: 100 }) };
+describe("dropPlacementAt", (): void => {
+  const row = {
+    getBoundingClientRect: boundingRect,
+  };
 
   test("puts the line above the row's midpoint and below the rest", () => {
     expect.hasAssertions();

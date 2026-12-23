@@ -1,51 +1,51 @@
 interface ShowcaseMenuItemAction {
-  key: string;
-  label: string;
-  icon: string;
-  run: () => void;
-  disabled?: boolean;
-  danger?: boolean;
+  readonly key: string;
+  readonly label: string;
+  readonly icon: string;
+  readonly run: () => void;
+  readonly disabled?: boolean;
+  readonly danger?: boolean;
 }
 
 interface ShowcaseItemMenuActionsInput {
-  onAddNote?: () => void;
-  onAddGrouping?: () => void;
-  onAddCatalogShell?: () => void;
-  onOpen?: () => void;
-  onRename?: () => void;
-  onSetCover?: () => void;
-  onClearCover?: () => void;
-  onReplaceShell?: () => void;
-  onReplaceNote?: () => void;
-  onOpenSiblings?: () => void;
-  siblingCount?: number;
-  onEditDetails?: () => void;
-  onEditNote?: () => void;
-  onDuplicate?: () => void;
-  canDuplicate?: boolean;
-  onMoveUp?: () => void;
-  onMoveDown?: () => void;
-  onMoveOut?: () => void;
-  onMoveInto?: () => void;
-  canMoveUp?: boolean;
-  canMoveDown?: boolean;
-  onRemove?: () => void;
-  showCoverActions?: boolean;
-  canSetCover?: boolean;
-  canClearCover?: boolean;
-  isGrouping?: boolean;
-  isShell?: boolean;
-  isNote?: boolean;
-  isCategory?: boolean;
-  owned?: boolean;
-  onToggleOwned?: () => void;
+  readonly onAddNote?: () => void;
+  readonly onAddGrouping?: () => void;
+  readonly onAddCatalogShell?: () => void;
+  readonly onOpen?: () => void;
+  readonly onRename?: () => void;
+  readonly onSetCover?: () => void;
+  readonly onClearCover?: () => void;
+  readonly onReplaceShell?: () => void;
+  readonly onReplaceNote?: () => void;
+  readonly onOpenSiblings?: () => void;
+  readonly siblingCount?: number;
+  readonly onEditDetails?: () => void;
+  readonly onEditNote?: () => void;
+  readonly onDuplicate?: () => void;
+  readonly canDuplicate?: boolean;
+  readonly onMoveUp?: () => void;
+  readonly onMoveDown?: () => void;
+  readonly onMoveOut?: () => void;
+  readonly onMoveInto?: () => void;
+  readonly canMoveUp?: boolean;
+  readonly canMoveDown?: boolean;
+  readonly onRemove?: () => void;
+  readonly showCoverActions?: boolean;
+  readonly canSetCover?: boolean;
+  readonly canClearCover?: boolean;
+  readonly isGrouping?: boolean;
+  readonly isShell?: boolean;
+  readonly isNote?: boolean;
+  readonly isCategory?: boolean;
+  readonly owned?: boolean;
+  readonly onToggleOwned?: () => void;
 }
 
 // The per-item actions menu, in display order: the card's own note actions,
 // The add entries, container and shell actions, movement, cover and removal.
 const compactActions = function compactActions(
-    ...actions: (ShowcaseMenuItemAction | undefined)[]
-  ): ShowcaseMenuItemAction[] {
+    ...actions: readonly (ShowcaseMenuItemAction | undefined)[]
+  ): readonly ShowcaseMenuItemAction[] {
     return actions.filter(
       (action): action is ShowcaseMenuItemAction => action !== undefined,
     );
@@ -98,7 +98,7 @@ const compactActions = function compactActions(
   replaceNoteAction = function replaceNoteAction(
     input: ShowcaseItemMenuActionsInput,
   ): ShowcaseMenuItemAction | undefined {
-    if (!input.isNote || !input.onReplaceNote) {
+    if (input.isNote !== true || !input.onReplaceNote) {
       return undefined;
     }
     return {
@@ -111,7 +111,7 @@ const compactActions = function compactActions(
   openContainerAction = function openContainerAction(
     input: ShowcaseItemMenuActionsInput,
   ): ShowcaseMenuItemAction | undefined {
-    if (!input.isGrouping || !input.onOpen) {
+    if (input.isGrouping !== true || !input.onOpen) {
       return undefined;
     }
     return {
@@ -124,11 +124,14 @@ const compactActions = function compactActions(
   renameContainerAction = function renameContainerAction(
     input: ShowcaseItemMenuActionsInput,
   ): ShowcaseMenuItemAction | undefined {
-    if (!(input.isGrouping || input.isCategory) || !input.onRename) {
+    if (
+      (input.isGrouping !== true && input.isCategory !== true) ||
+      !input.onRename
+    ) {
       return undefined;
     }
     let label = "Rename category…";
-    if (input.isGrouping) {
+    if (input.isGrouping === true) {
       label = "Rename grouping…";
     }
     return {
@@ -141,7 +144,7 @@ const compactActions = function compactActions(
   replaceShellAction = function replaceShellAction(
     input: ShowcaseItemMenuActionsInput,
   ): ShowcaseMenuItemAction | undefined {
-    if (!input.isShell || !input.onReplaceShell) {
+    if (input.isShell !== true || !input.onReplaceShell) {
       return undefined;
     }
     return {
@@ -154,7 +157,7 @@ const compactActions = function compactActions(
   editDetailsAction = function editDetailsAction(
     input: ShowcaseItemMenuActionsInput,
   ): ShowcaseMenuItemAction | undefined {
-    if (!input.isShell || !input.onEditDetails) {
+    if (input.isShell !== true || !input.onEditDetails) {
       return undefined;
     }
     return {
@@ -167,11 +170,14 @@ const compactActions = function compactActions(
   duplicateAction = function duplicateAction(
     input: ShowcaseItemMenuActionsInput,
   ): ShowcaseMenuItemAction | undefined {
-    if (!(input.isCategory || input.isGrouping) || !input.onDuplicate) {
+    if (
+      (input.isCategory !== true && input.isGrouping !== true) ||
+      !input.onDuplicate
+    ) {
       return undefined;
     }
     return {
-      disabled: !input.canDuplicate,
+      disabled: input.canDuplicate !== true,
       icon: "copy",
       key: "duplicate",
       label: "Duplicate to showcase…",
@@ -181,7 +187,9 @@ const compactActions = function compactActions(
   // The card's own actions: ownership, editing the note, its siblings and a
   // Replacement note. Each line is one capability; a missing callback means the
   // Action does not exist.
-  noteActions = function noteActions(input: ShowcaseItemMenuActionsInput) {
+  noteActions = function noteActions(
+    input: ShowcaseItemMenuActionsInput,
+  ): readonly ShowcaseMenuItemAction[] {
     return compactActions(
       ownershipAction(input),
       editNoteAction(input),
@@ -190,7 +198,9 @@ const compactActions = function compactActions(
     );
   },
   // The three "add after" entries, shared by every card.
-  addActions = function addActions(input: ShowcaseItemMenuActionsInput) {
+  addActions = function addActions(
+    input: ShowcaseItemMenuActionsInput,
+  ): ShowcaseMenuItemAction[] {
     const actions: ShowcaseMenuItemAction[] = [];
 
     if (input.onAddNote) {
@@ -224,7 +234,7 @@ const compactActions = function compactActions(
   // Opening, renaming, replacing a shell and duplicating a container.
   containerActions = function containerActions(
     input: ShowcaseItemMenuActionsInput,
-  ) {
+  ): readonly ShowcaseMenuItemAction[] {
     return compactActions(
       openContainerAction(input),
       renameContainerAction(input),
@@ -234,12 +244,14 @@ const compactActions = function compactActions(
     );
   },
   // The sibling order and the one-level step out.
-  moveActions = function moveActions(input: ShowcaseItemMenuActionsInput) {
+  moveActions = function moveActions(
+    input: ShowcaseItemMenuActionsInput,
+  ): ShowcaseMenuItemAction[] {
     const actions: ShowcaseMenuItemAction[] = [];
 
     if (input.onMoveUp) {
       actions.push({
-        disabled: !input.canMoveUp,
+        disabled: input.canMoveUp !== true,
         icon: "arrow-up",
         key: "move-up",
         label: "Move up",
@@ -249,7 +261,7 @@ const compactActions = function compactActions(
 
     if (input.onMoveDown) {
       actions.push({
-        disabled: !input.canMoveDown,
+        disabled: input.canMoveDown !== true,
         icon: "arrow-down",
         key: "move-down",
         label: "Move down",
@@ -276,10 +288,16 @@ const compactActions = function compactActions(
     }
     return actions;
   },
-  coverActions = function coverActions(input: ShowcaseItemMenuActionsInput) {
+  coverActions = function coverActions(
+    input: ShowcaseItemMenuActionsInput,
+  ): ShowcaseMenuItemAction[] {
     const actions: ShowcaseMenuItemAction[] = [];
 
-    if (input.showCoverActions && input.canSetCover && input.onSetCover) {
+    if (
+      input.showCoverActions === true &&
+      input.canSetCover === true &&
+      input.onSetCover
+    ) {
       actions.push({
         icon: "cover",
         key: "cover",
@@ -288,7 +306,7 @@ const compactActions = function compactActions(
       });
     }
 
-    if (input.canClearCover && input.onClearCover) {
+    if (input.canClearCover === true && input.onClearCover) {
       actions.push({
         icon: "clear-cover",
         key: "clear-cover",
@@ -298,15 +316,21 @@ const compactActions = function compactActions(
     }
     return actions;
   },
-  removeAction = function removeAction(input: ShowcaseItemMenuActionsInput) {
+  removeAction = function removeAction(input: ShowcaseItemMenuActionsInput): {
+    danger: boolean;
+    icon: string;
+    key: string;
+    label: string;
+    run: () => void;
+  }[] {
     if (!input.onRemove) {
       return [];
     }
 
     let label = "Remove from showcase…";
-    if (input.isGrouping) {
+    if (input.isGrouping === true) {
       label = "Remove grouping…";
-    } else if (input.isCategory) {
+    } else if (input.isCategory === true) {
       label = "Remove category…";
     }
     return [
@@ -321,7 +345,7 @@ const compactActions = function compactActions(
   },
   buildShowcaseItemActions = function buildShowcaseItemActions(
     properties: ShowcaseItemMenuActionsInput,
-  ): ShowcaseMenuItemAction[] {
+  ): readonly ShowcaseMenuItemAction[] {
     return [
       ...noteActions(properties),
       ...addActions(properties),

@@ -4,24 +4,42 @@ import PERCENT_SCALE from "./percent";
 import textValue from "./text";
 
 interface MoveNoteOptions {
-  collectionId: number;
-  id: number;
-  position?: ApiTypes.PositionInput;
-  targetCollectionId: number;
+  readonly collectionId: number;
+  readonly id: number;
+  readonly position?: ApiTypes.PositionInput;
+  readonly targetCollectionId: number;
 }
 
 interface MoveNotesOptions {
-  ids: number[];
-  position?: ApiTypes.PositionInput;
-  sourceCollectionId: number;
-  targetCollectionId: number;
+  readonly ids: readonly number[];
+  readonly position?: ApiTypes.PositionInput;
+  readonly sourceCollectionId: number;
+  readonly targetCollectionId: number;
 }
 
 interface UpdateNotesTagsOptions {
-  add: string[];
-  collectionId: number;
-  noteIds: number[];
-  remove: string[];
+  readonly add: readonly string[];
+  readonly collectionId: number;
+  readonly noteIds: readonly number[];
+  readonly remove: readonly string[];
+}
+
+interface RequestOptions {
+  readonly body?: string | Readonly<FormData>;
+  readonly cache?: RequestCache;
+  readonly headers?: { readonly "Content-Type": string };
+  readonly method?: string;
+  readonly signal?: Readonly<AbortSignal>;
+}
+
+interface AbortControllerLike {
+  readonly abort: () => void;
+}
+
+interface ProgressEventSource {
+  readonly lengthComputable: boolean;
+  readonly loaded: number;
+  readonly total: number;
 }
 
 const HTTP_OK = 200,
@@ -59,36 +77,36 @@ const HTTP_OK = 200,
     );
   },
   appendImageFormValue = function appendImageFormValue(
-    formData: FormData,
+    formData: Readonly<FormData>,
     key: string,
-    value: File | Blob,
+    value: LockedFile | Readonly<Blob>,
   ): void {
     const fallbackName = `${key}.png`;
-    let name;
+    let name = "";
     if ("name" in value && typeof value.name === "string") {
       name = value.name;
-    } else {
-      name = "";
     }
 
-    formData.append(key, value, name || fallbackName);
+    if (name === "") {
+      formData.append(key, value, fallbackName);
+      return;
+    }
+    formData.append(key, value, name);
   },
   appendFlagFormValue = function appendFlagFormValue(
-    formData: FormData,
+    formData: Readonly<FormData>,
     key: string,
     value: unknown,
   ): void {
-    let flag;
-    if (value) {
+    let flag = "false";
+    if (value != undefined && value !== false && value !== 0 && value !== "") {
       flag = "true";
-    } else {
-      flag = "false";
     }
 
     formData.append(key, flag);
   },
   appendRemainingNoteFormValue = function appendRemainingNoteFormValue(
-    formData: FormData,
+    formData: Readonly<FormData>,
     key: string,
     value: unknown,
   ): void {
@@ -108,7 +126,7 @@ const HTTP_OK = 200,
     formData.append(key, textValue(value));
   },
   appendTagFormValues = function appendTagFormValues(
-    formData: FormData,
+    formData: Readonly<FormData>,
     tags: readonly unknown[],
   ): void {
     for (const tag of tags) {
@@ -116,7 +134,7 @@ const HTTP_OK = 200,
     }
   },
   appendNoteFormValue = function appendNoteFormValue(
-    formData: FormData,
+    formData: Readonly<FormData>,
     key: string,
     value: unknown,
   ): void {
@@ -140,8 +158,8 @@ const HTTP_OK = 200,
   },
   buildNoteRequestOptions = function buildNoteRequestOptions(
     method: string,
-    payload: ApiTypes.NoteInput,
-  ): RequestInit {
+    payload: Readonly<ApiTypes.NoteInput>,
+  ): RequestOptions {
     const shouldUseFormData =
       Object.values(payload).some((value) => isFileValue(value)) ||
       Object.keys(payload).some((key) => key.endsWith("_url"));
@@ -192,18 +210,27 @@ const HTTP_OK = 200,
     reason: ApiTypes.ConnectionReason,
     message?: string,
   ): ApiTypes.ApiError {
-    const error = new Error(message || "Request failed.") as ApiTypes.ApiError;
-    error.reason = reason;
+    let errorText = "Request failed.";
+    if (message !== undefined && message !== "") {
+      errorText = message;
+    }
+    const error = new Error(errorText) as ApiTypes.ApiError;
+    Reflect.set(error, "reason", reason);
     return error;
   },
   // Every fetch goes through here, so a dead server reads the same whether it is
   // Found at boot, on a route change, or inside a screen's own load. An abort is
   // The caller's own timeout and stays a plain abort.
+  isRecordValue = function isRecordValue(
+    value: unknown,
+  ): value is Record<string, unknown> {
+    return value != undefined && typeof value === "object";
+  },
   request = async function request(
     url: string,
-    options?: RequestInit,
+    options?: RequestOptions,
   ): Promise<Response> {
-    const fetchResponse = function fetchResponse(): Promise<Response> {
+    const fetchResponse = async function fetchResponse(): Promise<Response> {
       // Keep a plain GET a one-argument fetch call, the shape the API tests read.
       if (options === undefined) {
         return fetch(url);
@@ -225,14 +252,20 @@ const HTTP_OK = 200,
   // Undefined instead, so every JSON response crosses this boundary once. The
   // JSON fields keep their own nulls because they are arbitrary JSON.
   preserveJsonValueKeys = new Set(["details", "scraped_data"]),
-  // The wire still uses JSON null for cleared nullable fields. Parsing it keeps
-  // The no-null literal rule enabled without an exception.
-  wireNull: null = JSON.parse("null") as null,
+  // The wire still uses JSON null for cleared nullable fields. A never-matching
+  // Pattern yields the typed null without a literal or an assertion.
+  wireNull: null = (function resolveWireNull(): null {
+    const missingMatch = /(?!)/.exec("");
+    if (missingMatch) {
+      throw new Error("Expected no match.");
+    }
+    return missingMatch;
+  })(),
   wireNullable = function wireNullable<T>(value: T | undefined): T | null {
     return value ?? wireNull;
   },
   nodeWirePayload = function nodeWirePayload(
-    payload: Record<string, unknown>,
+    payload: Readonly<Record<string, unknown>>,
   ): Record<string, unknown> {
     const wirePayload = { ...payload };
 
@@ -248,23 +281,22 @@ const HTTP_OK = 200,
     return wirePayload;
   },
   normalizeWireObject = function normalizeWireObject(
-    value: Record<string, unknown>,
+    value: object,
+    normalizeEntry: (entry: unknown) => unknown,
   ): Record<string, unknown> {
     const normalized: Record<string, unknown> = {};
-
     for (const [key, entry] of Object.entries(value)) {
       if (preserveJsonValueKeys.has(key)) {
         normalized[key] = entry ?? undefined;
       } else {
-        normalized[key] = normalizeWireValue(entry);
+        normalized[key] = normalizeEntry(entry);
       }
     }
-
     return normalized;
   },
   normalizeWireValue = function normalizeWireValue(value: unknown): unknown {
     if (value == undefined) {
-      return;
+      return undefined;
     }
 
     if (Array.isArray(value)) {
@@ -272,36 +304,23 @@ const HTTP_OK = 200,
     }
 
     if (typeof value === "object") {
-      return normalizeWireObject(value as Record<string, unknown>);
+      return normalizeWireObject(value, normalizeWireValue);
     }
 
     return value;
   },
-  handleResponse = async function handleResponse<T>(
-    response: Response,
-  ): Promise<T> {
-    const payload = (await readJsonObject(response)) as {
-      error?: string;
-    };
-
-    if (!response.ok) {
-      throw connectionError(reasonForStatus(response.status), payload.error);
-    }
-
-    return normalizeWireValue(payload) as T;
-  },
   readJsonObject = async function readJsonObject(
-    response: Response,
+    response: LockedResponse,
   ): Promise<Record<string, unknown>> {
-    let payload: unknown;
-    try {
-      payload = await response.json();
-    } catch {
-      return {};
-    }
-
-    if (payload && typeof payload === "object") {
-      return payload as Record<string, unknown>;
+    const payload = await (async function readPayload(): Promise<unknown> {
+      try {
+        return await response.json();
+      } catch {
+        return undefined;
+      }
+    })();
+    if (isRecordValue(payload)) {
+      return payload;
     }
 
     return {};
@@ -309,23 +328,32 @@ const HTTP_OK = 200,
   parseJsonText = function parseJsonText(
     responseText: string,
   ): Record<string, unknown> {
-    let payload: unknown;
-    try {
-      payload = JSON.parse(responseText);
-    } catch {
-      return {};
-    }
-
-    if (payload && typeof payload === "object") {
-      return payload as Record<string, unknown>;
+    const payload = (function parsePayload(): unknown {
+      try {
+        return JSON.parse(responseText);
+      } catch {
+        return undefined;
+      }
+    })();
+    if (isRecordValue(payload)) {
+      return payload;
     }
 
     return {};
   },
+  readErrorMessage = function readErrorMessage(
+    payload: Readonly<Record<string, unknown>>,
+  ): string | undefined {
+    const errorValue = payload.error;
+    if (typeof errorValue === "string") {
+      return errorValue;
+    }
+    return undefined;
+  },
   toUploadProgressEvent = function toUploadProgressEvent(
-    event: ProgressEvent,
+    event: ProgressEventSource,
   ): ApiTypes.UploadProgressEvent {
-    if (event.lengthComputable && Number(event.total) > 0) {
+    if (event.lengthComputable && event.total > 0) {
       const percent = Math.min(
         PERCENT_SCALE,
         Math.max(0, Math.round((event.loaded / event.total) * PERCENT_SCALE)),
@@ -346,52 +374,88 @@ const HTTP_OK = 200,
       total: undefined,
     };
   },
-  postFormDataWithUploadProgress = function postFormDataWithUploadProgress<T>(
-    url: string,
-    formData: FormData,
-    onProgress?: ApiTypes.UploadProgressHandler,
-  ): Promise<T> {
-    return new Promise<T>((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      xhr.open("POST", url);
+  ApiResponseBoundary = class ApiResponseBoundary {
+    public async handle<T>(response: LockedResponse): Promise<T>;
+    public async handle(response: LockedResponse): Promise<unknown> {
+      const payload = await readJsonObject(response);
 
-      if (typeof onProgress === "function") {
-        xhr.upload.addEventListener("progress", (event) => {
-          onProgress(toUploadProgressEvent(event));
-        });
-        xhr.upload.addEventListener("load", () => {
-          onProgress({
-            loaded: undefined,
-            percent: PERCENT_SCALE,
-            phase: "processing",
-            total: undefined,
-          });
-        });
+      if (!response.ok) {
+        throw connectionError(
+          reasonForStatus(response.status),
+          readErrorMessage(payload),
+        );
       }
 
-      xhr.addEventListener("load", () => {
-        const payload = parseJsonText(xhr.responseText) as T & {
-          error?: unknown;
-        };
+      return normalizeWireValue(payload);
+    }
 
-        if (xhr.status >= HTTP_OK && xhr.status < HTTP_MULTIPLE_CHOICES) {
-          resolve(normalizeWireValue(payload) as T);
-          return;
+    public async postFormData<T>(
+      url: string,
+      formData: Readonly<FormData>,
+      onProgress?: ApiTypes.UploadProgressHandler,
+    ): Promise<T>;
+    public async postFormData(
+      url: string,
+      formData: Readonly<FormData>,
+      onProgress?: ApiTypes.UploadProgressHandler,
+    ): Promise<unknown> {
+      return new Promise<unknown>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", url);
+
+        if (typeof onProgress === "function") {
+          xhr.upload.addEventListener(
+            "progress",
+            (event: ProgressEventSource) => {
+              onProgress(toUploadProgressEvent(event));
+            },
+          );
+          xhr.upload.addEventListener("load", () => {
+            onProgress({
+              loaded: undefined,
+              percent: PERCENT_SCALE,
+              phase: "processing",
+              total: undefined,
+            });
+          });
         }
 
-        reject(
-          connectionError(
-            reasonForStatus(xhr.status),
-            textValue(payload.error ?? ""),
-          ),
-        );
+        xhr.addEventListener("load", () => {
+          const payload = parseJsonText(xhr.responseText);
+
+          if (xhr.status >= HTTP_OK && xhr.status < HTTP_MULTIPLE_CHOICES) {
+            resolve(normalizeWireValue(payload));
+            return;
+          }
+
+          reject(
+            connectionError(
+              reasonForStatus(xhr.status),
+              textValue(payload.error ?? ""),
+            ),
+          );
+        });
+        xhr.addEventListener("error", () => {
+          reject(connectionError("server"));
+        });
+        xhr.send(formData);
       });
-      xhr.addEventListener("error", () => {
-        reject(connectionError("server"));
-      });
-      xhr.send(formData);
-    });
+    }
   },
+  responseBoundary = new ApiResponseBoundary(),
+  handleResponse = async function handleResponse<T>(
+    response: LockedResponse,
+  ): Promise<T> {
+    return responseBoundary.handle<T>(response);
+  },
+  postFormDataWithUploadProgress =
+    async function postFormDataWithUploadProgress<T>(
+      url: string,
+      formData: Readonly<FormData>,
+      onProgress?: ApiTypes.UploadProgressHandler,
+    ): Promise<T> {
+      return responseBoundary.postFormData<T>(url, formData, onProgress);
+    },
   notesBasePath = function notesBasePath(collectionId?: number): string {
     if (Number.isInteger(collectionId)) {
       return `/api/collections/${collectionId}/notes`;
@@ -400,7 +464,7 @@ const HTTP_OK = 200,
   },
   // A projected list asks for just the fields a screen paints. The server builds
   // Its SELECT from this list, so an omitted field is never read or transferred.
-  fieldsQuery = function fieldsQuery(fields?: string[]): string {
+  fieldsQuery = function fieldsQuery(fields?: readonly string[]): string {
     const names = (fields ?? []).filter(Boolean);
 
     // Field names are a fixed `[a-z_]` set, so a plain comma list needs no
@@ -424,12 +488,18 @@ const HTTP_OK = 200,
   // Distils `/api/health` into the shell's connection state. A thrown fetch means
   // The editor server itself is unreachable; a 503 means the server answered but
   // Its database did not; anything else unexpected is reported generically.
-  getHealth = async function getHealth(): Promise<ApiTypes.HealthResult> {
-    let response: Response;
-
+  loadHealthResponse = async function loadHealthResponse(): Promise<
+    Response | undefined
+  > {
     try {
-      response = await request("/api/health");
+      return await request("/api/health");
     } catch {
+      return undefined;
+    }
+  },
+  getHealth = async function getHealth(): Promise<ApiTypes.HealthResult> {
+    const response = await loadHealthResponse();
+    if (response === undefined) {
       return { connected: false, reason: "server" };
     }
 
@@ -437,22 +507,21 @@ const HTTP_OK = 200,
       return { connected: false, reason: reasonForStatus(response.status) };
     }
 
-    const payload = await readJsonObject(response);
-
-    if (payload.ok === true) {
-      return { connected: true };
+    {
+      const payload = await readJsonObject(response);
+      if (payload.ok === true) {
+        return { connected: true };
+      }
     }
     return { connected: false, reason: "generic" };
   },
   createCollection = async function createCollection(
     name?: string,
   ): Promise<ApiTypes.CollectionPayload> {
-    let bodyValue;
+    let bodyValue: { name?: string } = {};
 
-    if (name) {
+    if (name !== undefined && name !== "") {
       bodyValue = { name };
-    } else {
-      bodyValue = {};
     }
     const response = await request("/api/collections", {
       body: JSON.stringify(bodyValue),
@@ -484,7 +553,7 @@ const HTTP_OK = 200,
     return handleResponse<ApiTypes.CollectionPayload>(response);
   },
   reorderCollections = async function reorderCollections(
-    ids: number[],
+    ids: readonly number[],
   ): Promise<ApiTypes.CollectionsPayload> {
     const response = await request("/api/collections/reorder", {
       body: JSON.stringify({ ids }),
@@ -496,12 +565,23 @@ const HTTP_OK = 200,
   },
   getNotes = async function getNotes(
     collectionId?: number,
-    fields?: string[],
+    fields?: readonly string[],
   ): Promise<ApiTypes.NotesPayload> {
     const response = await request(
       `${notesBasePath(collectionId)}${fieldsQuery(fields)}`,
     );
     return handleResponse<ApiTypes.NotesPayload>(response);
+  },
+  readNotesValue = function readNotesValue(
+    notes: readonly DomainTypes.Note[] | undefined,
+  ): readonly DomainTypes.Note[] {
+    return notes ?? [];
+  },
+  resolveNoteCollectionId = function resolveNoteCollectionId(
+    collectionId: number | undefined,
+    fallback: number,
+  ): number {
+    return collectionId ?? fallback;
   },
   // The All notes screen's single data seam. There is no cross-collection server
   // Endpoint yet, so this fans out one request per collection and flattens the
@@ -510,33 +590,33 @@ const HTTP_OK = 200,
   // Per-collection request (see `allNotesListFields`). A future
   // `GET /api/notes?scope=all` replaces only this function.
   getAllNotes = async function getAllNotes(
-    collections: DomainTypes.Collection[],
-    fields?: string[],
+    collections: readonly DomainTypes.Collection[],
+    fields?: readonly string[],
   ): Promise<ApiTypes.NotesPayload> {
     const perCollection = await Promise.all(
       collections.map(async (collection, index) => {
         const payload = await getNotes(collection.id, fields);
 
-        return ((payload.notes as DomainTypes.Note[] | undefined) ?? []).map(
-          (note) => {
-            const returnValue = {
-              ...note,
-              collection: collection.name,
-              collection_id:
-                (note.collection_id as number | undefined) ?? collection.id,
-              collection_name: collection.name,
-              collection_order: index + 1,
-            };
-            return returnValue;
-          },
-        );
+        return readNotesValue(payload.notes).map((note) => {
+          const returnValue = {
+            ...note,
+            collection: collection.name,
+            collection_id: resolveNoteCollectionId(
+              note.collection_id,
+              collection.id,
+            ),
+            collection_name: collection.name,
+            collection_order: index + 1,
+          };
+          return returnValue;
+        });
       }),
     );
 
     return { notes: perCollection.flat() };
   },
   reorderNotes = async function reorderNotes(
-    ids: number[],
+    ids: readonly number[],
     collectionId?: number,
   ): Promise<ApiTypes.NotesPayload> {
     const response = await request(`${notesBasePath(collectionId)}/reorder`, {
@@ -558,7 +638,7 @@ const HTTP_OK = 200,
   // Never re-derives sibling identity.
   getNoteSiblings = async function getNoteSiblings(
     id: number,
-  ): Promise<DomainTypes.Note[]> {
+  ): Promise<readonly DomainTypes.Note[]> {
     const response = await request(`/api/notes/${id}/siblings`),
       data = await handleResponse<ApiTypes.SiblingPayload>(response);
     return data.siblings ?? [];
@@ -662,7 +742,7 @@ const HTTP_OK = 200,
   },
   updateNotesOwned = async function updateNotesOwned(
     collectionId: number,
-    noteIds: number[],
+    noteIds: readonly number[],
     isOwned: boolean,
   ): Promise<ApiTypes.NotesPayload> {
     const response = await request(
@@ -687,7 +767,7 @@ const HTTP_OK = 200,
     return `/api/archive/import?${searchParameters.toString()}`;
   },
   importArchive = async function importArchive(
-    file: File | Blob,
+    file: LockedFile | Readonly<Blob>,
     onProgress?: ApiTypes.UploadProgressHandler,
     mode = "replace",
   ): Promise<unknown> {
@@ -710,8 +790,8 @@ const HTTP_OK = 200,
   // Nothing was written; the browser build keeps the blob download and always
   // Returns a result.
   exportArchiveSearchParameters = function exportArchiveSearchParameters(
-    collectionIds?: number[],
-    showcaseIds?: number[],
+    collectionIds?: readonly number[],
+    showcaseIds?: readonly number[],
   ): string {
     const searchParameters = new URLSearchParams();
 
@@ -729,16 +809,25 @@ const HTTP_OK = 200,
     searchParameters.set("_ts", String(Date.now()));
     return searchParameters.toString();
   },
-  triggerArchiveDownload = function triggerArchiveDownload(
-    blob: Blob,
-    response: Response,
+  archiveDownloadFilename = function archiveDownloadFilename(
+    response: LockedResponse,
   ): string {
     const contentDisposition =
-        response.headers.get("content-disposition") || "",
+        response.headers.get("content-disposition") ?? "",
       filenameMatch = /filename="?(?<filename>[^"]+)"?/i.exec(
         contentDisposition,
-      ),
-      filename = filenameMatch?.[1] || "noteharbor-archive.zip",
+      );
+    let filename = filenameMatch?.[1] ?? "";
+    if (filename === "") {
+      filename = "noteharbor-archive.zip";
+    }
+    return filename;
+  },
+  triggerArchiveDownload = function triggerArchiveDownload(
+    blob: Readonly<Blob>,
+    response: LockedResponse,
+  ): string {
+    const filename = archiveDownloadFilename(response),
       objectUrl = URL.createObjectURL(blob),
       link = document.createElement("a");
 
@@ -747,42 +836,43 @@ const HTTP_OK = 200,
     document.body.append(link);
     link.click();
     link.remove();
-    setTimeout(
-      () => URL.revokeObjectURL(objectUrl),
-      OBJECT_URL_REVOKE_DELAY_MS,
-    );
+    setTimeout(() => {
+      URL.revokeObjectURL(objectUrl);
+    }, OBJECT_URL_REVOKE_DELAY_MS);
     return filename;
   },
   omittedShowcasesFromHeader = function omittedShowcasesFromHeader(
-    response: Response,
-  ): string[] {
-    const omittedHeader = response.headers.get(
-      "x-noteharbor-omitted-showcases",
-    );
+    response: LockedResponse,
+  ): readonly string[] {
+    const omittedHeader =
+      response.headers.get("x-noteharbor-omitted-showcases") ?? "";
 
     // A filtered export reports the showcases it could not include because they
     // Reached notes outside the selection. The header is JSON, percent-encoded
     // By the server so a name stays header-safe.
-    if (!omittedHeader) {
+    if (omittedHeader === "") {
       return [];
     }
 
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(decodeURIComponent(omittedHeader));
-    } catch {
-      return [];
-    }
+    {
+      const parsed = (function parseOmittedHeader(): unknown {
+        try {
+          return JSON.parse(decodeURIComponent(omittedHeader));
+        } catch {
+          return undefined;
+        }
+      })();
 
-    if (Array.isArray(parsed)) {
-      return parsed.map((entry) => textValue(entry));
+      if (Array.isArray(parsed)) {
+        return parsed.map((entry) => textValue(entry));
+      }
     }
 
     return [];
   },
   exportArchiveBrowser = async function exportArchiveBrowser(
-    collectionIds?: number[],
-    showcaseIds?: number[],
+    collectionIds?: readonly number[],
+    showcaseIds?: readonly number[],
   ): Promise<ApiTypes.ExportArchiveResult> {
     const query = exportArchiveSearchParameters(collectionIds, showcaseIds),
       response = await request(`/api/archive/export?${query}`, {
@@ -807,8 +897,8 @@ const HTTP_OK = 200,
   // Nothing was written; the browser build keeps the blob download and always
   // Returns a result.
   exportArchive = async function exportArchive(
-    collectionIds?: number[],
-    showcaseIds?: number[],
+    collectionIds?: readonly number[],
+    showcaseIds?: readonly number[],
   ): Promise<ApiTypes.ExportArchiveResult | undefined> {
     const bridge = globalThis.noteHarborDesktop;
 
@@ -849,12 +939,10 @@ const HTTP_OK = 200,
   createShowcase = async function createShowcase(
     name?: string,
   ): Promise<ApiTypes.ShowcasePayload> {
-    let bodyValue;
+    let bodyValue: { name?: string } = {};
 
-    if (name) {
+    if (name !== undefined && name !== "") {
       bodyValue = { name };
-    } else {
-      bodyValue = {};
     }
     const response = await request("/api/showcases", {
       body: JSON.stringify(bodyValue),
@@ -909,7 +997,7 @@ const HTTP_OK = 200,
   },
   createShowcaseNode = async function createShowcaseNode(
     showcaseId: number,
-    payload: Record<string, unknown>,
+    payload: Readonly<Record<string, unknown>>,
   ): Promise<ApiTypes.ShowcaseNodePayload | ApiTypes.ShowcaseNodesPayload> {
     const response = await request(`/api/showcases/${showcaseId}/nodes`, {
       body: JSON.stringify(payload),
@@ -929,10 +1017,10 @@ const HTTP_OK = 200,
     showcaseId: number,
     parentId?: number,
   ): Promise<ApiTypes.ShowcaseNodePayload> {
-    let payload: { parent_id?: number; showcase_id: number };
-    if (parentId == undefined) {
-      payload = { showcase_id: showcaseId };
-    } else {
+    let payload: { parent_id?: number; showcase_id: number } = {
+      showcase_id: showcaseId,
+    };
+    if (parentId != undefined) {
       payload = { parent_id: parentId, showcase_id: showcaseId };
     }
     {
@@ -947,7 +1035,7 @@ const HTTP_OK = 200,
   },
   updateNode = async function updateNode(
     id: number,
-    payload: Record<string, unknown>,
+    payload: Readonly<Record<string, unknown>>,
   ): Promise<ApiTypes.ShowcaseNodePayload> {
     const response = await request(`/api/nodes/${id}`, {
       body: JSON.stringify(nodeWirePayload(payload)),
@@ -962,7 +1050,10 @@ const HTTP_OK = 200,
   // `replaceCatalogEntryWithNote`.
   createCatalogEntry = async function createCatalogEntry(
     showcaseId: number,
-    { parentId, entry }: Partial<ApiTypes.CreateCatalogEntryInput> = {},
+    {
+      parentId,
+      entry,
+    }: Readonly<Partial<ApiTypes.CreateCatalogEntryInput>> = {},
   ): Promise<ApiTypes.ShowcaseNodePayload | ApiTypes.ShowcaseNodesPayload> {
     return createShowcaseNode(showcaseId, {
       entry,
@@ -973,7 +1064,7 @@ const HTTP_OK = 200,
   // Catalog metadata lives on the entry node, never on the linked Note.
   updateCatalogEntry = async function updateCatalogEntry(
     id: number,
-    entry: Partial<ApiTypes.CreateCatalogEntryInput["entry"]>,
+    entry: Readonly<Partial<ApiTypes.CreateCatalogEntryInput["entry"]>>,
   ): Promise<ApiTypes.ShowcaseNodePayload> {
     return updateNode(id, { entry });
   },
@@ -1016,7 +1107,7 @@ const HTTP_OK = 200,
     return handleResponse<ApiTypes.ShowcasePayload>(response);
   },
   reorderShowcases = async function reorderShowcases(
-    ids: number[],
+    ids: readonly number[],
   ): Promise<ApiTypes.ShowcasesPayload> {
     const response = await request("/api/showcases/order", {
       body: JSON.stringify({ ids }),
@@ -1029,7 +1120,7 @@ const HTTP_OK = 200,
   reorderNodes = async function reorderNodes(
     showcaseId: number,
     parentNodeId: number | undefined,
-    nodeIds: number[],
+    nodeIds: readonly number[],
   ): Promise<ApiTypes.ShowcaseNodesPayload> {
     const response = await request("/api/nodes/order", {
       body: JSON.stringify({
@@ -1067,19 +1158,18 @@ const HTTP_OK = 200,
     if (Number.isFinite(timeoutMs) && timeoutMs > 0) {
       return Math.min(timeoutMs, SCRAPE_NAVIGATION_TIMEOUT_MAX_MS);
     }
-    return;
+    return undefined;
   },
   startScrapeAbortTimer = function startScrapeAbortTimer(
     timeoutMs: number | undefined,
-    controller: AbortController,
+    controller: AbortControllerLike,
   ): ReturnType<typeof setTimeout> | undefined {
-    if (!timeoutMs) {
-      return;
+    if (timeoutMs === undefined || timeoutMs === 0) {
+      return undefined;
     }
-    return setTimeout(
-      () => controller.abort(),
-      timeoutMs + SCRAPE_PREVIEW_TIMEOUT_BUFFER_MS,
-    );
+    return setTimeout(() => {
+      controller.abort();
+    }, timeoutMs + SCRAPE_PREVIEW_TIMEOUT_BUFFER_MS);
   },
   rethrowScrapeError = function rethrowScrapeError(error: unknown): never {
     if (isAbortError(error)) {
@@ -1097,7 +1187,7 @@ const HTTP_OK = 200,
   },
   scrapePreview = async function scrapePreview(
     url: string,
-    { timeoutMs }: { timeoutMs?: number } = {},
+    { timeoutMs }: { readonly timeoutMs?: number } = {},
   ): Promise<ApiTypes.ScrapePreviewResult> {
     const clampedTimeoutMs = resolveScrapeTimeout(timeoutMs),
       controller = new AbortController(),

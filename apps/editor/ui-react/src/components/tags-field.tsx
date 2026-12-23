@@ -1,11 +1,8 @@
 import {
   type CSSProperties,
   type Dispatch,
-  type ForwardedRef,
-  type InputHTMLAttributes,
-  type ClipboardEvent as ReactClipboardEvent,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type RefObject,
+  type JSX,
+  type ReactPortal,
   type SetStateAction,
   forwardRef,
   useEffect,
@@ -28,206 +25,222 @@ import useListboxNavigation from "../lib/use-listbox-navigation";
 
 type TagPartAction = "accept" | "continue" | "stop";
 
+interface TagsClipboardEvent {
+  readonly clipboardData: { readonly getData: (format: string) => string };
+  readonly preventDefault: () => void;
+}
+
+interface TagsFieldInputProperties {
+  readonly id?: string;
+}
+
 interface TagsFieldNotice {
-  kind: "duplicate" | "error";
-  text: string;
+  readonly kind: "duplicate" | "error";
+  readonly text: string;
 }
 
 interface TagPartOutcome {
-  action: TagPartAction;
-  notice?: TagsFieldNotice;
+  readonly action: TagPartAction;
+  readonly notice?: TagsFieldNotice;
 }
 
 interface TagCollectContext {
-  batchKeys: Set<string>;
-  fresh: string[];
-  maxLength: number | undefined;
-  maxTags: number | undefined;
-  selectedKeys: ReadonlySet<string>;
-  setNotice: Dispatch<SetStateAction<TagsFieldNotice | undefined>>;
-  valueLength: number;
+  readonly batchKeys: Readonly<Set<string>>;
+  readonly fresh: readonly string[];
+  readonly maxLength: number | undefined;
+  readonly maxTags: number | undefined;
+  readonly selectedKeys: Readonly<ReadonlySet<string>>;
+  readonly setNotice: Dispatch<SetStateAction<TagsFieldNotice | undefined>>;
+  readonly valueLength: number;
 }
 
 interface TagCollectOptions {
-  maxLength: number | undefined;
-  maxTags: number | undefined;
-  selectedKeys: ReadonlySet<string>;
-  setNotice: Dispatch<SetStateAction<TagsFieldNotice | undefined>>;
-  value: string[];
+  readonly maxLength: number | undefined;
+  readonly maxTags: number | undefined;
+  readonly selectedKeys: Readonly<ReadonlySet<string>>;
+  readonly setNotice: Dispatch<SetStateAction<TagsFieldNotice | undefined>>;
+  readonly value: readonly string[];
 }
 
 interface TagsFieldCoreOptions {
-  inputId: string | undefined;
-  onHeightChange: ((height: number) => void) | undefined;
-  onSearch: ((query: string) => void) | undefined;
+  readonly inputId: string | undefined;
+  readonly onHeightChange: ((height: number) => void) | undefined;
+  readonly onSearch: ((query: string) => void) | undefined;
 }
 
 interface TagsFieldCoreState {
-  containerRef: RefObject<HTMLDivElement | null>;
-  dropdownId: string;
-  dropdownRef: RefObject<HTMLDivElement | null>;
-  highlighted: number;
-  input: string;
-  inputId: string;
-  inputRef: RefObject<HTMLInputElement | null>;
-  isOpen: boolean;
-  notice: TagsFieldNotice | undefined;
-  setHighlighted: Dispatch<SetStateAction<number>>;
-  setInput: Dispatch<SetStateAction<string>>;
-  setIsOpen: Dispatch<SetStateAction<boolean>>;
-  setNotice: Dispatch<SetStateAction<TagsFieldNotice | undefined>>;
+  readonly containerRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly dropdownId: string;
+  readonly dropdownRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly highlighted: number;
+  readonly input: string;
+  readonly inputId: string;
+  readonly inputRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+  readonly isOpen: boolean;
+  readonly notice: TagsFieldNotice | undefined;
+  readonly setHighlighted: Dispatch<SetStateAction<number>>;
+  readonly setInput: Dispatch<SetStateAction<string>>;
+  readonly setIsOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setNotice: Dispatch<SetStateAction<TagsFieldNotice | undefined>>;
 }
 
 interface TagsFieldSuggestionsOptions {
-  containerRef: RefObject<HTMLDivElement | null>;
-  dropdownRef: RefObject<HTMLDivElement | null>;
-  input: string;
-  isOpen: boolean;
-  maxSuggestions: number;
-  setIsOpen: Dispatch<SetStateAction<boolean>>;
-  value: string[];
-  vocabulary: string[];
+  readonly containerRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly dropdownRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly input: string;
+  readonly isOpen: boolean;
+  readonly maxSuggestions: number;
+  readonly setIsOpen: Dispatch<SetStateAction<boolean>>;
+  readonly value: readonly string[];
+  readonly vocabulary: readonly string[];
 }
 
 interface TagsFieldActionsOptions {
-  containerRef: RefObject<HTMLDivElement | null>;
-  forwardedRef: ForwardedRef<TagsFieldHandle>;
-  input: string;
-  inputRef: RefObject<HTMLInputElement | null>;
-  maxLength: number | undefined;
-  maxTags: number | undefined;
-  onChange: (value: string[]) => void;
-  onCreate: ((tags: string[]) => void) | undefined;
-  selectedKeys: ReadonlySet<string>;
-  setHighlighted: Dispatch<SetStateAction<number>>;
-  setInput: Dispatch<SetStateAction<string>>;
-  setIsOpen: Dispatch<SetStateAction<boolean>>;
-  setNotice: Dispatch<SetStateAction<TagsFieldNotice | undefined>>;
-  trimmed: string;
-  value: string[];
-  vocabularyKeys: ReadonlySet<string>;
+  readonly containerRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly forwardedRef: LockedForwardedReference<TagsFieldHandle>;
+  readonly input: string;
+  readonly inputRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+  readonly maxLength: number | undefined;
+  readonly maxTags: number | undefined;
+  readonly onChange: (value: readonly string[]) => void;
+  readonly onCreate: ((tags: readonly string[]) => void) | undefined;
+  readonly selectedKeys: Readonly<ReadonlySet<string>>;
+  readonly setHighlighted: Dispatch<SetStateAction<number>>;
+  readonly setInput: Dispatch<SetStateAction<string>>;
+  readonly setIsOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setNotice: Dispatch<SetStateAction<TagsFieldNotice | undefined>>;
+  readonly trimmed: string;
+  readonly value: readonly string[];
+  readonly vocabularyKeys: Readonly<ReadonlySet<string>>;
 }
 
 interface TagsFieldKeyboardOptions {
-  closeSuggestions: () => void;
-  commitRaw: (raw: string) => void;
-  highlighted: number;
-  input: string;
-  isOpen: boolean;
-  navList: string[];
-  onArrowDown:
-    | ((event: ReactKeyboardEvent<HTMLInputElement>) => void)
+  readonly closeSuggestions: () => void;
+  readonly commitRaw: (raw: string) => void;
+  readonly highlighted: number;
+  readonly input: string;
+  readonly isOpen: boolean;
+  readonly navList: readonly string[];
+  readonly onArrowDown:
+    | ((event: LockedReactKeyboardEvent<LockedHTMLInputElement>) => void)
     | undefined;
-  pick: (entry?: string) => void;
-  removeTag: (tag: string) => void;
-  setHighlighted: Dispatch<SetStateAction<number>>;
-  setIsOpen: Dispatch<SetStateAction<boolean>>;
-  value: string[];
+  readonly pick: (entry?: string) => void;
+  readonly removeTag: (tag: string) => void;
+  readonly setHighlighted: Dispatch<SetStateAction<number>>;
+  readonly setIsOpen: Dispatch<SetStateAction<boolean>>;
+  readonly value: readonly string[];
 }
 
 interface TagsFieldLabelProperties {
-  inputId: string;
-  label: string | undefined;
-  maxTags: number | undefined;
-  value: string[];
+  readonly inputId: string;
+  readonly label: string | undefined;
+  readonly maxTags: number | undefined;
+  readonly value: readonly string[];
 }
 
 interface TagsFieldChipsProperties {
-  emptyText: string;
-  onRemove: (tag: string) => void;
-  value: string[];
+  readonly emptyText: string;
+  readonly onRemove: (tag: string) => void;
+  readonly value: readonly string[];
 }
 
 interface TagsFieldChipsScrollProperties {
-  actions: ReturnType<typeof useTagsFieldActions>;
-  ariaLabel: string | undefined;
-  core: ReturnType<typeof useTagsFieldCore>;
-  emptyText: string;
-  inputProps: TagsFieldProperties["inputProps"];
-  keyboard: ReturnType<typeof useTagsFieldKeyboard>;
-  label: string | undefined;
-  onChange: (value: string[]) => void;
-  placeholder: string;
-  showClearAll: boolean;
-  value: string[];
+  readonly actions: ReturnType<typeof useTagsFieldActions>;
+  readonly ariaLabel: string | undefined;
+  readonly core: ReturnType<typeof useTagsFieldCore>;
+  readonly emptyText: string;
+  readonly inputProps: TagsFieldInputProperties | undefined;
+  readonly keyboard: ReturnType<typeof useTagsFieldKeyboard>;
+  readonly label: string | undefined;
+  readonly onChange: (value: readonly string[]) => void;
+  readonly placeholder: string;
+  readonly showClearAll: boolean;
+  readonly value: readonly string[];
 }
 
 interface TagsFieldNoticeProperties {
-  notice: TagsFieldNotice | undefined;
+  readonly notice: TagsFieldNotice | undefined;
 }
 
 interface TagsFilterCreateOptionProperties {
-  filteredLength: number;
-  highlighted: number;
-  onHighlight: (index: number) => void;
-  onPick: (entry?: string) => void;
-  scrollOptionIntoView: (element: HTMLElement | null | undefined) => void;
-  trimmed: string;
+  readonly filteredLength: number;
+  readonly highlighted: number;
+  readonly onHighlight: (index: number) => void;
+  readonly onPick: (entry?: string) => void;
+  readonly scrollOptionIntoView: (
+    element: LockedHTMLElement | null | undefined,
+  ) => void;
+  readonly trimmed: string;
 }
 
 interface RankTagSuggestionsOptions {
-  limit?: number;
-  query: string;
-  selectedKeys: ReadonlySet<string>;
-  vocabulary: string[];
+  readonly limit?: number;
+  readonly query: string;
+  readonly selectedKeys: Readonly<ReadonlySet<string>>;
+  readonly vocabulary: readonly string[];
 }
 
 interface TagsFilterOptionProperties {
-  count: number;
-  highlighted: number;
-  navList: string[];
-  onHighlight: (index: number) => void;
-  onPick: (entry?: string) => void;
-  scrollOptionIntoView: (element: HTMLElement | null | undefined) => void;
-  suggestionTotal: number | undefined;
-  tag: string;
-  trimmed: string;
+  readonly count: number;
+  readonly highlighted: number;
+  readonly navList: readonly string[];
+  readonly onHighlight: (index: number) => void;
+  readonly onPick: (entry?: string) => void;
+  readonly scrollOptionIntoView: (
+    element: LockedHTMLElement | null | undefined,
+  ) => void;
+  readonly suggestionTotal: number | undefined;
+  readonly tag: string;
+  readonly trimmed: string;
 }
 
 interface TagsFilterDropdownProperties {
-  dropdownId: string;
-  dropdownRef: RefObject<HTMLDivElement | null>;
-  filtered: string[];
-  highlighted: number;
-  navList: string[];
-  onHighlight: (index: number) => void;
-  onPick: (entry?: string) => void;
-  position: CSSProperties | undefined;
-  scrollOptionIntoView: (element: HTMLElement | null | undefined) => void;
-  showCreate: boolean;
-  suggestionCounts: Record<string, number> | undefined;
-  suggestionTotal: number | undefined;
-  trimmed: string;
+  readonly dropdownId: string;
+  readonly dropdownRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly filtered: readonly string[];
+  readonly highlighted: number;
+  readonly navList: readonly string[];
+  readonly onHighlight: (index: number) => void;
+  readonly onPick: (entry?: string) => void;
+  readonly getPosition: () => CSSProperties | undefined;
+  readonly scrollOptionIntoView: (
+    element: LockedHTMLElement | null | undefined,
+  ) => void;
+  readonly showCreate: boolean;
+  readonly suggestionCounts: Readonly<Record<string, number>> | undefined;
+  readonly suggestionTotal: number | undefined;
+  readonly trimmed: string;
 }
 
 const { ariaControlsFor, highlightedClassName, optionRefFor } =
     listboxChromeModule,
   { normalizeTag, splitTagInput, tagKey } = tagsModule,
   { estimatedListHeight } = floatingListModule,
+  TAG_SEARCH_DEBOUNCE_MS = 250,
   tagNavList = function tagNavList(
-    filtered: string[],
+    filtered: readonly string[],
     trimmed: string,
     isShowCreate: boolean,
-  ): string[] {
+  ): readonly string[] {
     if (isShowCreate) {
       return [...filtered, `__create:${trimmed}`];
     }
     return filtered;
   },
   matchingTagSuggestions = function matchingTagSuggestions(
-    pool: string[],
+    pool: readonly string[],
     normalizedQuery: string,
-  ): string[] {
+  ): readonly string[] {
     if (!normalizedQuery) {
       return pool;
     }
     return pool.filter((tag) => tag.toLowerCase().includes(normalizedQuery));
   },
   sortTagSuggestions = function sortTagSuggestions(
-    matching: string[],
+    matching: readonly string[],
     normalizedQuery: string,
     limit: number,
-  ): string[] {
+  ): readonly string[] {
     if (!normalizedQuery) {
       return matching.slice(0, limit);
     }
@@ -244,13 +257,19 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     contains.sort((left, right) => Number(left > right) - Number(left < right));
     return [...starts, ...contains].slice(0, limit);
   },
-  acceptFreshPart = function acceptFreshPart(
-    fresh: string[],
-    batchKeys: Set<string>,
-    part: string,
-  ): void {
-    batchKeys.add(part.toLowerCase());
-    fresh.push(part);
+  rankTagSuggestions = function rankTagSuggestions({
+    limit = DEFAULT_SUGGESTION_LIMIT,
+    query,
+    selectedKeys,
+    vocabulary,
+  }: RankTagSuggestionsOptions): readonly string[] {
+    const normalizedQuery = normalizeTag(query).toLowerCase(),
+      pool = vocabulary
+        .map((tag) => normalizeTag(tag))
+        .filter(Boolean)
+        .filter((tag) => !selectedKeys.has(tag.toLowerCase())),
+      matching = matchingTagSuggestions(pool, normalizedQuery);
+    return sortTagSuggestions(matching, normalizedQuery, limit);
   },
   tagPartOutcome = function tagPartOutcome(
     part: string,
@@ -300,9 +319,9 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     return outcome.action;
   },
   collectFreshTagParts = function collectFreshTagParts(
-    parts: string[],
+    parts: readonly string[],
     options: TagCollectOptions,
-  ): string[] {
+  ): readonly string[] {
     const fresh: string[] = [],
       batchKeys = new Set<string>(),
       context: TagCollectContext = {
@@ -322,7 +341,8 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
       if (action === "stop") {
         break;
       }
-      acceptFreshPart(fresh, batchKeys, part);
+      batchKeys.add(part.toLowerCase());
+      fresh.push(part);
     }
     return fresh;
   },
@@ -351,10 +371,10 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
       inputId = inputIdProperty ?? autoId,
       dropdownId = `${inputId}-suggestions`;
 
-    useLayoutEffect(() => {
+    useLayoutEffect((): (() => void) | undefined => {
       const element = containerReference.current;
       if (!element || !onHeightChange) {
-        return;
+        return undefined;
       }
       onHeightChange(element.offsetHeight);
       {
@@ -362,7 +382,9 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
           onHeightChange(element.offsetHeight);
         });
         observer.observe(element);
-        return () => observer.disconnect();
+        return (): void => {
+          observer.disconnect();
+        };
       }
     }, [onHeightChange]);
 
@@ -371,7 +393,9 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
         () => onSearch?.(normalizeTag(input)),
         TAG_SEARCH_DEBOUNCE_MS,
       );
-      return () => clearTimeout(timer);
+      return (): void => {
+        clearTimeout(timer);
+      };
     }, [input, onSearch]);
 
     return {
@@ -399,7 +423,15 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     setIsOpen,
     value,
     vocabulary,
-  }: TagsFieldSuggestionsOptions) {
+  }: TagsFieldSuggestionsOptions): {
+    readonly filtered: readonly string[];
+    readonly navList: readonly string[];
+    readonly position: CSSProperties | undefined;
+    readonly selectedKeys: Set<string>;
+    readonly showCreate: boolean;
+    readonly trimmed: string;
+    readonly vocabularyKeys: Set<string>;
+  } {
     const selectedKeys = new Set(value.map((tag) => tagKey(tag)));
     {
       const filtered = rankTagSuggestions({
@@ -456,8 +488,15 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     trimmed,
     value,
     vocabularyKeys,
-  }: TagsFieldActionsOptions) {
-    const focusInput = function focusInput() {
+  }: TagsFieldActionsOptions): {
+    readonly closeSuggestions: () => void;
+    readonly commitRaw: (raw: string) => void;
+    readonly focusInput: () => void;
+    readonly pick: (entry?: string) => void;
+    readonly removeTag: (tag: string) => void;
+    readonly toggleSuggestions: () => void;
+  } {
+    const focusInput = function focusInput(): void {
         const active = document.activeElement;
 
         // The deferred focus returns from a click whose control may unmount.
@@ -466,12 +505,12 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
         if (
           !active ||
           active === document.body ||
-          containerRef.current?.contains(active)
+          containerRef.current?.contains(active) === true
         ) {
           inputRef.current?.focus();
         }
       },
-      applyFreshTags = function applyFreshTags(fresh: string[]) {
+      applyFreshTags = function applyFreshTags(fresh: readonly string[]): void {
         setNotice(undefined);
         onChange([...value, ...fresh]);
         const unknown = fresh.filter(
@@ -481,20 +520,20 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
           onCreate?.(unknown);
         }
       },
-      resetTagInput = function resetTagInput() {
+      resetTagInput = function resetTagInput(): void {
         setInput("");
         setHighlighted(-1);
         requestAnimationFrame(focusInput);
       },
-      closeSuggestions = function closeSuggestions() {
+      closeSuggestions = function closeSuggestions(): void {
         setIsOpen(false);
         setHighlighted(-1);
       },
-      toggleSuggestions = function toggleSuggestions() {
+      toggleSuggestions = function toggleSuggestions(): void {
         setIsOpen((current) => !current);
         setHighlighted(-1);
       },
-      commitRaw = function commitRaw(raw: string) {
+      commitRaw = function commitRaw(raw: string): void {
         const parts = splitTagInput(raw);
         if (parts.length === 0) {
           return;
@@ -514,12 +553,12 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
           resetTagInput();
         }
       },
-      removeTag = function removeTag(tag: string) {
+      removeTag = function removeTag(tag: string): void {
         onChange(value.filter((item) => tagKey(item) !== tagKey(tag)));
         requestAnimationFrame(focusInput);
       },
-      pick = function pick(entry?: string) {
-        if (entry?.startsWith("__create:")) {
+      pick = function pick(entry?: string): void {
+        if (entry?.startsWith("__create:") === true) {
           commitRaw(trimmed);
         } else {
           commitRaw(entry ?? input);
@@ -531,7 +570,9 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
       const returnValue: TagsFieldHandle = {
         // Commit from outside (e.g. a suggestion cloud below the field)
         // Through the same dedupe/limit path as typing.
-        add: (raw) => commitRaw(raw),
+        add: (raw) => {
+          commitRaw(raw);
+        },
         focus: () => inputRef.current?.focus(),
         select: () => inputRef.current?.select(),
       };
@@ -560,18 +601,35 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     setHighlighted,
     setIsOpen,
     value,
-  }: TagsFieldKeyboardOptions) {
+  }: TagsFieldKeyboardOptions): {
+    readonly handleKeyDown: (
+      event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+    ) => void;
+    readonly handlePaste: (event: TagsClipboardEvent) => void;
+    readonly navigation: {
+      readonly handleKeyDown: (
+        event: LockedReactKeyboardEvent<LockedHTMLElement>,
+      ) => boolean;
+      readonly scrollOptionIntoView: (
+        element?: LockedHTMLElement | null,
+      ) => void;
+    };
+  } {
     const navigation = useListboxNavigation({
         closedArrow: "openAndMove",
         highlighted,
         isOpen,
-        onOpen: () => setIsOpen(true),
-        onPick: (index) => pick(navList[index]),
+        onOpen: () => {
+          setIsOpen(true);
+        },
+        onPick: (index) => {
+          pick(navList[index]);
+        },
         optionCount: navList.length,
         setHighlighted,
       }),
       doesHandleBackspaceKey = function doesHandleBackspaceKey(
-        event: ReactKeyboardEvent<HTMLInputElement>,
+        event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
       ): boolean {
         if (event.key !== "Backspace" || input || value.length === 0) {
           return false;
@@ -581,7 +639,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
         return true;
       },
       doesHandleArrowDownKey = function doesHandleArrowDownKey(
-        event: ReactKeyboardEvent<HTMLInputElement>,
+        event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
       ): boolean {
         if (
           event.key !== "ArrowDown" ||
@@ -598,7 +656,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
         return true;
       },
       doesHandleEscapeKey = function doesHandleEscapeKey(
-        event: ReactKeyboardEvent<HTMLInputElement>,
+        event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
       ): boolean {
         if (event.key !== "Escape" || !isOpen) {
           return false;
@@ -610,7 +668,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
         return true;
       },
       doesHandleDismissedEnterKey = function doesHandleDismissedEnterKey(
-        event: ReactKeyboardEvent<HTMLInputElement>,
+        event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
       ): boolean {
         const highlightedSuggestion = navList[highlighted];
         if (
@@ -628,7 +686,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
         return true;
       },
       doesHandleCommitKey = function doesHandleCommitKey(
-        event: ReactKeyboardEvent<HTMLInputElement>,
+        event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
       ): boolean {
         if (event.key !== "Enter" && event.key !== ",") {
           return false;
@@ -638,7 +696,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
         return true;
       },
       doesHandleTagsEditKey = function doesHandleTagsEditKey(
-        event: ReactKeyboardEvent<HTMLInputElement>,
+        event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
       ): boolean {
         return (
           doesHandleBackspaceKey(event) ||
@@ -648,8 +706,8 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
         );
       },
       handleKeyDown = function handleKeyDown(
-        event: ReactKeyboardEvent<HTMLInputElement>,
-      ) {
+        event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+      ): void {
         if (
           doesHandleTagsEditKey(event) ||
           navigation.handleKeyDown(event) ||
@@ -660,9 +718,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
         // Tab is intentionally not intercepted: it moves focus to the next
         // Element, and the blur handler below closes the dropdown.
       },
-      handlePaste = function handlePaste(
-        event: ReactClipboardEvent<HTMLInputElement>,
-      ) {
+      handlePaste = function handlePaste(event: TagsClipboardEvent): void {
         const text = event.clipboardData.getData("text");
         if (!text.includes(",")) {
           return;
@@ -680,9 +736,9 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     label,
     maxTags,
     value,
-  }: TagsFieldLabelProperties) {
-    if (!label) {
-      return;
+  }: TagsFieldLabelProperties): JSX.Element | undefined {
+    if (label === undefined || label === "") {
+      return undefined;
     }
     return (
       <label
@@ -704,7 +760,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     emptyText,
     onRemove,
     value,
-  }: TagsFieldChipsProperties) {
+  }: TagsFieldChipsProperties): JSX.Element | JSX.Element[] {
     if (value.length > 0) {
       return value.map((tag) => {
         const returnValue = (
@@ -714,7 +770,9 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
             <span className="table-filter-chip-value">{tag}</span>
             <ChipRemoveButton
               label={`Remove ${tag}`}
-              onClick={() => onRemove(tag)}
+              onClick={() => {
+                onRemove(tag);
+              }}
               title={`Remove ${tag}`}
             />
           </span>
@@ -730,15 +788,13 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
   },
   TagsFieldNoticeView = function TagsFieldNoticeView({
     notice,
-  }: TagsFieldNoticeProperties) {
+  }: TagsFieldNoticeProperties): JSX.Element | undefined {
     if (!notice) {
-      return;
+      return undefined;
     }
-    let resolvedClassName;
+    let resolvedClassName = "error-text";
     if (notice.kind === "duplicate") {
       resolvedClassName = "warning-text";
-    } else {
-      resolvedClassName = "error-text";
     }
     return (
       <p
@@ -757,14 +813,18 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     onPick,
     scrollOptionIntoView,
     trimmed,
-  }: TagsFilterCreateOptionProperties) {
+  }: TagsFilterCreateOptionProperties): JSX.Element {
     const isHighlighted = highlighted === filteredLength;
     return (
       <button
         aria-selected={isHighlighted}
         className={`tags-filter-option tags-filter-option--create${highlightedClassName(isHighlighted)}`}
-        onClick={() => onPick(`__create:${trimmed}`)}
-        onMouseEnter={() => onHighlight(filteredLength)}
+        onClick={() => {
+          onPick(`__create:${trimmed}`);
+        }}
+        onMouseEnter={() => {
+          onHighlight(filteredLength);
+        }}
         ref={optionRefFor(isHighlighted, scrollOptionIntoView)}
         role="option"
         type="button"
@@ -772,6 +832,30 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
         + Create “{trimmed}”
       </button>
     );
+  },
+  HighlightMatch = function HighlightMatch({
+    text,
+    query,
+  }: HighlightMatchProperties): string | JSX.Element {
+    const needle = normalizeTag(query);
+    if (!needle) {
+      return text;
+    }
+    {
+      const index = text.toLowerCase().indexOf(needle.toLowerCase());
+      if (index === -1) {
+        return text;
+      }
+      return (
+        <span>
+          {text.slice(0, index)}
+          <span style={{ background: "var(--accent-soft)", borderRadius: 3 }}>
+            {text.slice(index, index + needle.length)}
+          </span>
+          {text.slice(index + needle.length)}
+        </span>
+      );
+    }
   },
   TagsFilterOption = function TagsFilterOption({
     count,
@@ -783,15 +867,19 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     suggestionTotal,
     tag,
     trimmed,
-  }: TagsFilterOptionProperties) {
+  }: TagsFilterOptionProperties): JSX.Element {
     const index = navList.indexOf(tag),
       isHighlighted = index === highlighted;
     return (
       <button
         aria-selected={isHighlighted}
         className={`tags-filter-option${highlightedClassName(isHighlighted)}`}
-        onClick={() => onPick(tag)}
-        onMouseEnter={() => onHighlight(index)}
+        onClick={() => {
+          onPick(tag);
+        }}
+        onMouseEnter={() => {
+          onHighlight(index);
+        }}
         ref={optionRefFor(isHighlighted, scrollOptionIntoView)}
         role="option"
         type="button"
@@ -811,21 +899,24 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     filtered,
     highlighted,
     navList,
+    getPosition,
     onHighlight,
     onPick,
-    position,
     scrollOptionIntoView,
     showCreate,
     suggestionCounts,
     suggestionTotal,
     trimmed,
-  }: TagsFilterDropdownProperties) {
+  }: TagsFilterDropdownProperties): ReactPortal {
+    const position = getPosition();
     return createPortal(
       <div
         aria-label="Tag suggestions"
         className="tags-filter-dropdown"
         id={dropdownId}
-        ref={dropdownRef}
+        ref={(element: LockedHTMLDivElement | null): void => {
+          Reflect.set(dropdownRef, "current", element);
+        }}
         role="listbox"
         style={position}
       >
@@ -846,7 +937,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
           );
           return returnValue;
         })}
-        {Boolean(showCreate) && (
+        {showCreate && (
           <TagsFilterCreateOption
             filteredLength={filtered.length}
             highlighted={highlighted}
@@ -868,45 +959,6 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
       document.body,
     );
   },
-  rankTagSuggestions = function rankTagSuggestions({
-    limit = DEFAULT_SUGGESTION_LIMIT,
-    query,
-    selectedKeys,
-    vocabulary,
-  }: RankTagSuggestionsOptions): string[] {
-    const normalizedQuery = normalizeTag(query).toLowerCase(),
-      pool = vocabulary
-        .map((tag) => normalizeTag(tag))
-        .filter(Boolean)
-        .filter((tag) => !selectedKeys.has(tag.toLowerCase())),
-      matching = matchingTagSuggestions(pool, normalizedQuery);
-    return sortTagSuggestions(matching, normalizedQuery, limit);
-  },
-  HighlightMatch = function HighlightMatch({
-    text,
-    query,
-  }: HighlightMatchProperties) {
-    const needle = normalizeTag(query);
-    if (!needle) {
-      return text;
-    }
-    {
-      const index = text.toLowerCase().indexOf(needle.toLowerCase());
-      if (index === -1) {
-        return text;
-      }
-      return (
-        <span>
-          {text.slice(0, index)}
-          <span style={{ background: "var(--accent-soft)", borderRadius: 3 }}>
-            {text.slice(index, index + needle.length)}
-          </span>
-          {text.slice(index + needle.length)}
-        </span>
-      );
-    }
-  },
-  TAG_SEARCH_DEBOUNCE_MS = 250,
   TagsFieldChipsScroll = function TagsFieldChipsScroll({
     actions,
     ariaLabel,
@@ -919,7 +971,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     placeholder,
     showClearAll,
     value,
-  }: TagsFieldChipsScrollProperties) {
+  }: TagsFieldChipsScrollProperties): JSX.Element {
     return (
       <div className="tags-filter-chips-scroll">
         {chipsContent({
@@ -927,7 +979,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
           onRemove: actions.removeTag,
           value,
         })}
-        {Boolean(value.length > 0 && showClearAll) && (
+        {value.length > 0 && showClearAll && (
           <button
             aria-label="Clear all tags"
             className="table-filter-clear-all"
@@ -949,24 +1001,31 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
           autoComplete="off"
           className="filter-input tags-filter-input"
           id={core.inputId}
-          onChange={(event) => {
+          onChange={(event: LockedReactChangeEvent<LockedHTMLInputElement>) => {
             core.setInput(event.target.value);
             core.setIsOpen(true);
             core.setHighlighted(-1);
           }}
-          onBlur={(event) => {
+          onBlur={(event: LockedReactFocusEvent<LockedHTMLInputElement>) => {
             // Focus moving into the portaled dropdown (clicking a
             // Suggestion) keeps it open; anything else closes it.
-            if (core.dropdownRef.current?.contains(event.relatedTarget)) {
+            if (
+              event.relatedTarget instanceof Node &&
+              core.dropdownRef.current?.contains(event.relatedTarget) === true
+            ) {
               return;
             }
             actions.closeSuggestions();
           }}
-          onDoubleClick={() => core.setIsOpen(true)}
+          onDoubleClick={() => {
+            core.setIsOpen(true);
+          }}
           onKeyDown={keyboard.handleKeyDown}
           onPaste={keyboard.handlePaste}
           placeholder={placeholderFor(value.length > 0, placeholder)}
-          ref={core.inputRef}
+          ref={(element: LockedHTMLInputElement | null): void => {
+            Reflect.set(core.inputRef, "current", element);
+          }}
           role="combobox"
           value={core.input}
         />
@@ -999,7 +1058,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
         value = [],
         vocabulary = [],
       },
-      forwardedReference: ForwardedRef<TagsFieldHandle>,
+      forwardedReference: LockedForwardedReference<TagsFieldHandle>,
     ) {
       const core = useTagsFieldCore({
           inputId: inputProps?.id,
@@ -1057,7 +1116,12 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
             maxTags={maxTags}
             value={value}
           />
-          <div className="tags-filter-combobox" ref={core.containerRef}>
+          <div
+            className="tags-filter-combobox"
+            ref={(element: LockedHTMLDivElement | null): void => {
+              Reflect.set(core.containerRef, "current", element);
+            }}
+          >
             <TagsFieldChipsScroll
               actions={actions}
               ariaLabel={ariaLabel}
@@ -1089,8 +1153,8 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
               highlighted={core.highlighted}
               navList={suggestions.navList}
               onHighlight={core.setHighlighted}
+              getPosition={() => suggestions.position}
               onPick={actions.pick}
-              position={suggestions.position}
               scrollOptionIntoView={keyboard.navigation.scrollOptionIntoView}
               showCreate={suggestions.showCreate}
               suggestionCounts={suggestionCounts}
@@ -1110,35 +1174,37 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
   };
 
 interface HighlightMatchProperties {
-  text: string;
-  query: string;
+  readonly text: string;
+  readonly query: string;
 }
 
 interface TagsFieldHandle {
-  focus: () => void;
-  select: () => void;
-  add: (raw: string) => void;
+  readonly focus: () => void;
+  readonly select: () => void;
+  readonly add: (raw: string) => void;
 }
 
 interface TagsFieldProperties {
-  ariaLabel?: string;
-  emptyText?: string;
-  inputProps?: InputHTMLAttributes<HTMLInputElement>;
-  label?: string;
-  maxLength?: number;
-  maxSuggestions?: number;
-  maxTags?: number;
-  onArrowDown?: (event: ReactKeyboardEvent<HTMLInputElement>) => void;
-  onChange: (value: string[]) => void;
-  onCreate?: (tags: string[]) => void;
-  onHeightChange?: (height: number) => void;
-  onSearch?: (query: string) => void;
-  placeholder?: string;
-  showClearAll?: boolean;
-  suggestionCounts?: Record<string, number>;
-  suggestionTotal?: number;
-  value?: string[];
-  vocabulary?: string[];
+  readonly ariaLabel?: string;
+  readonly emptyText?: string;
+  readonly inputProps?: TagsFieldInputProperties;
+  readonly label?: string;
+  readonly maxLength?: number;
+  readonly maxSuggestions?: number;
+  readonly maxTags?: number;
+  readonly onArrowDown?: (
+    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+  ) => void;
+  readonly onChange: (value: readonly string[]) => void;
+  readonly onCreate?: (tags: readonly string[]) => void;
+  readonly onHeightChange?: (height: number) => void;
+  readonly onSearch?: (query: string) => void;
+  readonly placeholder?: string;
+  readonly showClearAll?: boolean;
+  readonly suggestionCounts?: Readonly<Record<string, number>>;
+  readonly suggestionTotal?: number;
+  readonly value?: readonly string[];
+  readonly vocabulary?: readonly string[];
 }
 
 export default tagsFieldModule;

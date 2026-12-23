@@ -1,5 +1,7 @@
 import {
+  type Dispatch,
   type RefObject,
+  type SetStateAction,
   useDeferredValue,
   useEffect,
   useEffectEvent,
@@ -12,74 +14,74 @@ import noteViewModule from "./note-view";
 import tableColumnsModule from "./table-columns";
 
 interface UseTableFindOptions {
-  allRows: readonly DomainTypes.Note[];
-  hasActiveFilters?: boolean;
-  onCloseFocus?: (noteId: number | undefined) => void;
-  onRevealMatch?: (noteId: number) => void;
-  onSearchAll?: () => void;
-  resetKey?: unknown;
-  rows: readonly DomainTypes.Note[];
-  searchColumns: readonly DomainTypes.TableColumn[];
+  readonly allRows: readonly DomainTypes.Note[];
+  readonly hasActiveFilters?: boolean;
+  readonly onCloseFocus?: (noteId: number | undefined) => void;
+  readonly onRevealMatch?: (noteId: number) => void;
+  readonly onSearchAll?: () => void;
+  readonly resetKey?: unknown;
+  readonly rows: readonly DomainTypes.Note[];
+  readonly searchColumns: readonly DomainTypes.TableColumn[];
 }
 
 interface FindCondition {
-  field: "all";
-  id: string;
-  negated: boolean;
-  value: string;
+  readonly field: "all";
+  readonly id: string;
+  readonly negated: boolean;
+  readonly value: string;
 }
 
 interface FilterMatchesOptions {
-  query: string;
-  queryActive: boolean;
-  rows: readonly DomainTypes.Note[];
-  searchColumns: readonly DomainTypes.TableColumn[];
+  readonly query: string;
+  readonly queryActive: boolean;
+  readonly rows: readonly DomainTypes.Note[];
+  readonly searchColumns: readonly DomainTypes.TableColumn[];
 }
 
 interface ResolveCanSearchAllOptions {
-  allRows: readonly DomainTypes.Note[];
-  condition: FindCondition;
-  hasActiveFilters: boolean;
-  matches: readonly DomainTypes.Note[];
-  queryActive: boolean;
-  searchColumns: readonly DomainTypes.TableColumn[];
+  readonly allRows: readonly DomainTypes.Note[];
+  readonly condition: FindCondition;
+  readonly hasActiveFilters: boolean;
+  readonly matches: readonly DomainTypes.Note[];
+  readonly queryActive: boolean;
+  readonly searchColumns: readonly DomainTypes.TableColumn[];
 }
 
 interface UseFindMatchesOptions {
-  allRows: readonly DomainTypes.Note[];
-  hasActiveFilters: boolean;
-  isOpen: boolean;
-  query: string;
-  rows: readonly DomainTypes.Note[];
-  searchColumns: readonly DomainTypes.TableColumn[];
+  readonly allRows: readonly DomainTypes.Note[];
+  readonly hasActiveFilters: boolean;
+  readonly isOpen: boolean;
+  readonly query: string;
+  readonly rows: readonly DomainTypes.Note[];
+  readonly searchColumns: readonly DomainTypes.TableColumn[];
 }
 
 interface ShortcutImpl {
-  close: () => void;
-  isOpen: boolean;
-  open: () => void;
-  step: (direction: number) => void;
+  readonly close: () => void;
+  readonly isOpen: boolean;
+  readonly open: () => void;
+  readonly step: (direction: number) => void;
 }
 
 interface UseFindResetOptions {
-  resetKey: unknown;
-  setCurrentId: (id: number | undefined) => void;
-  setIsOpen: (isOpen: boolean) => void;
-  setQuery: (query: string) => void;
+  readonly resetKey: unknown;
+  readonly setCurrentId: (id: number | undefined) => void;
+  readonly setIsOpen: (isOpen: boolean) => void;
+  readonly setQuery: (query: string) => void;
 }
 
 interface UseFindRevealOptions {
-  currentIndex: number;
-  currentMatchId: number | undefined;
-  isOpen: boolean;
-  onRevealMatch?: (noteId: number) => void;
+  readonly currentIndex: number;
+  readonly currentMatchId: number | undefined;
+  readonly isOpen: boolean;
+  readonly onRevealMatch?: (noteId: number) => void;
 }
 
 interface UseReconcileFindOptions {
-  currentId: number | undefined;
-  isOpen: boolean;
-  matches: readonly DomainTypes.Note[];
-  setCurrentId: (id: number | undefined) => void;
+  readonly currentId: number | undefined;
+  readonly isOpen: boolean;
+  readonly matches: readonly DomainTypes.Note[];
+  readonly setCurrentId: (id: number | undefined) => void;
 }
 
 // Find is a cursor over the painted view, not a filter: it owns an open flag,
@@ -104,9 +106,11 @@ const { marksForNote } = noteViewModule,
     if (currentIndex >= 0) {
       return matches[currentIndex].id;
     }
-    return;
+    return undefined;
   },
-  isFindOpenShortcut = function isFindOpenShortcut(event: KeyboardEvent) {
+  isFindOpenShortcut = function isFindOpenShortcut(
+    event: LockedDOMKeyboardEvent,
+  ): boolean {
     return (
       (event.metaKey || event.ctrlKey) &&
       !event.altKey &&
@@ -123,7 +127,7 @@ const { marksForNote } = noteViewModule,
     return 1;
   },
   doesHandleFindOpenShortcut = function doesHandleFindOpenShortcut(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     impl: ShortcutImpl,
   ): boolean {
     if (!isFindOpenShortcut(event)) {
@@ -135,7 +139,7 @@ const { marksForNote } = noteViewModule,
     return true;
   },
   doesHandleFindStepShortcut = function doesHandleFindStepShortcut(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     impl: ShortcutImpl,
   ): boolean {
     if (event.key !== "F3" || !impl.isOpen) {
@@ -147,7 +151,7 @@ const { marksForNote } = noteViewModule,
     return true;
   },
   doesHandleFindEscapeShortcut = function doesHandleFindEscapeShortcut(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     impl: ShortcutImpl,
   ): boolean {
     if (event.key !== "Escape" || !impl.isOpen) {
@@ -162,15 +166,20 @@ const { marksForNote } = noteViewModule,
     matches: readonly DomainTypes.Note[],
     condition: FindCondition,
     searchColumns: readonly DomainTypes.TableColumn[],
-  ) {
+  ): Map<number, Record<string, readonly string[]>> {
     return new Map(
-      matches.map((note): [number, ReturnType<typeof marksForNote>] => {
-        const returnValue: [number, ReturnType<typeof marksForNote>] = [
-          note.id,
-          marksForNote(note, [condition], { normalized: true, searchColumns }),
-        ];
-        return returnValue;
-      }),
+      matches.map(
+        (note): readonly [number, ReturnType<typeof marksForNote>] => {
+          const returnValue: [number, ReturnType<typeof marksForNote>] = [
+            note.id,
+            marksForNote(note, [condition], {
+              normalized: true,
+              searchColumns,
+            }),
+          ];
+          return returnValue;
+        },
+      ),
     );
   },
   filterMatches = function filterMatches({
@@ -178,7 +187,7 @@ const { marksForNote } = noteViewModule,
     queryActive,
     rows,
     searchColumns,
-  }: FilterMatchesOptions): DomainTypes.Note[] {
+  }: FilterMatchesOptions): readonly DomainTypes.Note[] {
     if (!queryActive) {
       return [];
     }
@@ -202,7 +211,7 @@ const { marksForNote } = noteViewModule,
     );
   },
   doesHandleFindShortcutKey = function doesHandleFindShortcutKey(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     impl: ShortcutImpl,
   ): boolean {
     if (
@@ -221,7 +230,13 @@ const { marksForNote } = noteViewModule,
     query,
     rows,
     searchColumns,
-  }: UseFindMatchesOptions) {
+  }: UseFindMatchesOptions): {
+    canSearchAll: boolean;
+    marksByNoteId: Map<number, Record<string, readonly string[]>>;
+    matches: readonly DomainTypes.Note[];
+    pending: boolean;
+    queryActive: boolean;
+  } {
     const deferredQuery = useDeferredValue(query),
       queryActive = isOpen && deferredQuery.trim().length > 0,
       pending = isOpen && query.trim() !== deferredQuery.trim(),
@@ -261,7 +276,7 @@ const { marksForNote } = noteViewModule,
       shortcutImplReference.current = { close, isOpen, open, step };
     });
 
-    return function isHandleShortcut(event: KeyboardEvent): boolean {
+    return function isHandleShortcut(event: LockedDOMKeyboardEvent): boolean {
       const impl = shortcutImplReference.current;
 
       if (!impl) {
@@ -276,7 +291,7 @@ const { marksForNote } = noteViewModule,
     currentMatchId,
     isOpen,
     onRevealMatch,
-  }: UseFindRevealOptions) {
+  }: UseFindRevealOptions): void {
     const revealMatch = useEffectEvent((noteId: number) => {
       onRevealMatch?.(noteId);
     });
@@ -295,11 +310,11 @@ const { marksForNote } = noteViewModule,
   },
   useFindInputFocus = function useFindInputFocus(
     isOpen: boolean,
-    inputReference: RefObject<HTMLInputElement | null>,
-  ) {
-    useEffect(() => {
+    inputReference: LockedReferenceObject<LockedHTMLInputElement | null>,
+  ): void {
+    useEffect((): undefined | (() => void) => {
       if (!isOpen) {
-        return;
+        return undefined;
       }
 
       const frameId = requestAnimationFrame(() => {
@@ -307,7 +322,9 @@ const { marksForNote } = noteViewModule,
         inputReference.current?.select();
       });
 
-      return () => cancelAnimationFrame(frameId);
+      return (): void => {
+        cancelAnimationFrame(frameId);
+      };
     }, [inputReference, isOpen]);
   },
   useFindResetOnKeyChange = function useFindResetOnKeyChange({
@@ -315,7 +332,7 @@ const { marksForNote } = noteViewModule,
     setCurrentId,
     setIsOpen,
     setQuery,
-  }: UseFindResetOptions) {
+  }: UseFindResetOptions): void {
     const [previousResetKey, setPreviousResetKey] = useState(resetKey);
     if (previousResetKey === resetKey) {
       return;
@@ -335,7 +352,7 @@ const { marksForNote } = noteViewModule,
     isOpen,
     matches,
     setCurrentId,
-  }: UseReconcileFindOptions) {
+  }: UseReconcileFindOptions): void {
     // Keep the stored current match honest: a filter, sort or column change
     // Can remove it, in which case find falls back to the first match.
     if (isOpen && matches.length === 0 && currentId != undefined) {
@@ -357,7 +374,38 @@ const { marksForNote } = noteViewModule,
     resetKey,
     rows,
     searchColumns,
-  }: UseTableFindOptions) {
+  }: UseTableFindOptions): {
+    barProps: {
+      canSearchAll: boolean;
+      currentIndex: number;
+      filtersActive: boolean;
+      inputRef: RefObject<HTMLInputElement | null>;
+      matchCount: number;
+      onClose: () => void;
+      onQueryChange: Dispatch<SetStateAction<string>>;
+      onSearchAll: () => void;
+      onStep: (direction: number) => void;
+      pending: boolean;
+      query: string;
+    };
+    canSearchAll: boolean;
+    close: () => void;
+    currentIndex: number;
+    currentMatchId: number | undefined;
+    handleShortcut: (event: LockedDOMKeyboardEvent) => boolean;
+    inputRef: RefObject<HTMLInputElement | null>;
+    isOpen: boolean;
+    marksByNoteId: Map<number, Record<string, readonly string[]>>;
+    matches: readonly DomainTypes.Note[];
+    open: () => void;
+    pending: boolean;
+    query: string;
+    queryActive: boolean;
+    searchAll: () => void;
+    setQuery: Dispatch<SetStateAction<string>>;
+    status: string;
+    step: (direction: number) => void;
+  } {
     const inputReference = useRef<HTMLInputElement | null>(null),
       [isOpen, setIsOpen] = useState<boolean>(false),
       [query, setQuery] = useState<string>(""),

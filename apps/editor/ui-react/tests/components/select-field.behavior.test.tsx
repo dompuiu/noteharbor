@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import SelectField from "../../src/components/select-field";
+import domTypeGuards from "../../src/lib/dom-guards";
 
 const options = [
     { label: "Start of collection", value: "start" },
@@ -16,11 +17,15 @@ const options = [
       />,
     );
   },
-  blurIntoEndOption = function blurIntoEndOption(input: HTMLElement): void {
+  blurIntoEndOption = function blurIntoEndOption(
+    input: LockedHTMLElement,
+  ): void {
     const option = screen.getByRole("option", {
       name: "End of collection",
     });
-    fireEvent.blur(input, { relatedTarget: option });
+    fireEvent.blur(domTypeGuards.requireElement(input), {
+      relatedTarget: option,
+    });
   },
   expectPositionListboxOpen = function expectPositionListboxOpen(): void {
     expect(
@@ -37,24 +42,29 @@ const options = [
     expectPositionListboxClosed();
   },
   clickAndBlurExpectClosed = function clickAndBlurExpectClosed(
-    input: HTMLElement,
+    input: LockedHTMLElement,
   ): void {
-    fireEvent.click(input);
-    fireEvent.blur(input);
+    fireEvent.click(domTypeGuards.requireElement(input));
+    fireEvent.blur(domTypeGuards.requireElement(input));
     expectPositionListboxClosed();
   },
   expectFreeTextTypedAndEscape = function expectFreeTextTypedAndEscape(
-    input: HTMLElement,
-    onChange: ReturnType<typeof vi.fn>,
+    input: LockedHTMLElement,
+    onChange: unknown,
   ): void {
-    fireEvent.change(input, { target: { value: "End of" } });
+    fireEvent.change(domTypeGuards.requireElement(input), {
+      target: { value: "End of" },
+    });
 
     expect(onChange).toHaveBeenCalledWith("End of");
     expect(
       screen.getByRole("listbox", { name: "Category options" }),
     ).toBeInTheDocument();
 
-    const notCancelled = fireEvent.keyDown(input, { key: "Escape" });
+    const notCancelled = fireEvent.keyDown(
+      domTypeGuards.requireElement(input),
+      { key: "Escape" },
+    );
 
     expect(notCancelled).toBe(false);
     expect(
@@ -67,17 +77,19 @@ const options = [
     ).toBeNull();
   },
   changeAndPressEnter = function changeAndPressEnter(
-    input: HTMLElement,
+    input: LockedHTMLElement,
     value: string,
   ): void {
-    fireEvent.change(input, { target: { value } });
-    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.change(domTypeGuards.requireElement(input), {
+      target: { value },
+    });
+    fireEvent.keyDown(domTypeGuards.requireElement(input), { key: "Enter" });
   },
   expectEscapeClosesFreeTextList = function expectEscapeClosesFreeTextList(
-    input: HTMLElement,
+    input: LockedHTMLElement,
   ): void {
-    fireEvent.click(input);
-    fireEvent.keyDown(input, { key: "Escape" });
+    fireEvent.click(domTypeGuards.requireElement(input));
+    fireEvent.keyDown(domTypeGuards.requireElement(input), { key: "Escape" });
     expectCategoryListboxClosed();
   };
 
@@ -127,7 +139,7 @@ describe("select field behaviors", () => {
   test("free text accepts typed values and Escape closes without stopping propagation", () => {
     expect.hasAssertions();
 
-    const onChange = vi.fn();
+    const onChange = vi.fn((): void => {});
     render(
       <SelectField
         ariaLabel="Category"
@@ -149,7 +161,7 @@ describe("select field behaviors", () => {
   test("the Enter key chooses the only matching free-text option and leaves plain Enter for forms", () => {
     expect.hasAssertions();
 
-    const onChange = vi.fn(),
+    const onChange = vi.fn((): void => {}),
       { rerender } = render(
         <SelectField
           ariaLabel="Category"
@@ -188,8 +200,8 @@ describe("select field behaviors", () => {
   test("delete removes a highlighted free-text option", () => {
     expect.hasAssertions();
 
-    const onChange = vi.fn(),
-      onDeleteOption = vi.fn();
+    const onChange = vi.fn((): void => {}),
+      onDeleteOption = vi.fn((): void => {});
     render(
       <SelectField
         ariaLabel="Category"

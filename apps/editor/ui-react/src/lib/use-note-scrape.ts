@@ -1,6 +1,5 @@
 import {
   type Dispatch,
-  type MutableRefObject,
   type SetStateAction,
   useEffect,
   useEffectEvent,
@@ -34,7 +33,7 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
   SCRAPE_TOAST_MS = 4000,
   NO_FIELDS_MESSAGE =
     "No fields were found on the page. If Chrome is showing a CAPTCHA or a setup screen, complete it and try Auto Populate again.",
-  scrapePreviewWithTimeout = function scrapePreviewWithTimeout(
+  scrapePreviewWithTimeout = async function scrapePreviewWithTimeout(
     url: string,
   ): Promise<ApiTypes.ScrapePreviewResult> {
     return scrapePreview(url, { timeoutMs: SCRAPE_NAVIGATION_TIMEOUT_MS });
@@ -58,8 +57,8 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
     return "match";
   },
   conflictReplacementUpdates = function conflictReplacementUpdates(
-    conflicts: ScrapeConflict[],
-    selections: Record<string, ConflictDecision>,
+    conflicts: readonly ScrapeConflict[],
+    selections: Readonly<Record<string, ConflictDecision>>,
   ): Record<string, string> {
     const selectedUpdates: Record<string, string> = {};
 
@@ -70,6 +69,18 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
     }
 
     return selectedUpdates;
+  },
+  selectionsFor = function selectionsFor(
+    conflicts: readonly ScrapeConflict[],
+    decision: ConflictDecision,
+  ): Record<string, ConflictDecision> {
+    const selections: Record<string, ConflictDecision> = {};
+
+    for (const conflict of conflicts) {
+      selections[conflict.fieldName] = decision;
+    }
+
+    return selections;
   },
   doesWaitForLaunchedScrapeBrowser =
     async function doesWaitForLaunchedScrapeBrowser(
@@ -96,8 +107,8 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
       return false;
     }
 
-    if (status?.available) {
-      options.scrapeBrowserAvailable.current = true;
+    if (status?.available === true) {
+      Reflect.set(options.scrapeBrowserAvailable, "current", true);
       return true;
     }
 
@@ -106,7 +117,9 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
   doesLaunchScrapeBrowser = async function doesLaunchScrapeBrowser(
     options: ScrapeBrowserOpenOptions,
   ): Promise<boolean> {
-    const openBrowser = function openBrowser() {
+    const openBrowser = function openBrowser():
+      | Promise<ScrapeBrowserStatusLike>
+      | undefined {
       return options.desktopBridge.openScrapeBrowser?.();
     };
 
@@ -147,7 +160,12 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
     plan: ScrapePlan,
     setters: ScrapePlanMetadataSetters,
   ): void {
-    if (plan.details) {
+    if (
+      plan.details != undefined &&
+      plan.details !== false &&
+      plan.details !== 0 &&
+      plan.details !== ""
+    ) {
       setters.setScrapeDetails(plan.details);
     }
 
@@ -185,13 +203,13 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
       throw scrapeError;
     }
 
-    options.scrapeBrowserAvailable.current = false;
-    options.scrapeBrowserReadyPromise.current = undefined;
+    Reflect.set(options.scrapeBrowserAvailable, "current", false);
+    Reflect.set(options.scrapeBrowserReadyPromise, "current", undefined);
     options.clearScrapeBrowserPollTimer();
     const relaunched = await options.ensureScrapeBrowserReady();
 
     if (!relaunched) {
-      return;
+      return undefined;
     }
 
     return scrapePreviewWithTimeout(url);
@@ -200,13 +218,46 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
     formRef,
     setForm,
     setPendingScrapedImages,
-  }: UseNoteScrapeOptions) {
+  }: UseNoteScrapeOptions): {
+    readonly cancelPendingBrowser: () => void;
+    readonly closeScrapeConflictOverlay: () => void;
+    readonly handleApplyScrapeConflictSelections: () => void;
+    readonly handleAutoPopulate: (url: string) => Promise<void>;
+    readonly handleCancelScrapeConflicts: () => void;
+    readonly handleFieldEdited: (fieldName: string) => void;
+    readonly handleKeepAllScrapedConflictsCurrent: () => void;
+    readonly handleScrapeConflictSelection: (
+      fieldName: string,
+      decision: ConflictDecision,
+    ) => void;
+    readonly handleUndoScrape: () => void;
+    readonly handleUseAllScrapedConflicts: () => void;
+    readonly reset: () => void;
+    readonly scrapeConflictOverlayOpen: boolean;
+    readonly scrapeConflictSelections: Readonly<
+      Record<string, ConflictDecision>
+    >;
+    readonly scrapeConflicts: readonly ScrapeConflict[];
+    readonly scrapeDetails: DomainTypes.JsonValue | undefined;
+    readonly scrapeProgress: ScrapeProgress;
+    readonly scrapeSummary: ScrapeSummary | undefined;
+    readonly scrapeToast: string | undefined;
+    readonly scrapeUndo: Readonly<Record<string, string>> | undefined;
+    readonly scrapedCount: number;
+    readonly scrapedFieldSource: (fieldName: string) => string;
+    readonly scraping: boolean;
+    readonly setScrapeDetails: Dispatch<
+      SetStateAction<DomainTypes.JsonValue | undefined>
+    >;
+  } {
     const [scraping, setScraping] = useState(false),
       [scrapeToast, setScrapeToast] = useState<string | undefined>(),
       [scrapeDetails, setScrapeDetails] = useState<
         DomainTypes.JsonValue | undefined
       >(),
-      [scrapeConflicts, setScrapeConflicts] = useState<ScrapeConflict[]>([]),
+      [scrapeConflicts, setScrapeConflicts] = useState<
+        readonly ScrapeConflict[]
+      >([]),
       [scrapeConflictSelections, setScrapeConflictSelections] = useState<
         Record<string, ConflictDecision>
       >({}),
@@ -237,10 +288,9 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
           clearTimeout(scrapeToastTimer.current);
         }
         setScrapeToast(message);
-        scrapeToastTimer.current = setTimeout(
-          () => setScrapeToast(undefined),
-          SCRAPE_TOAST_MS,
-        );
+        scrapeToastTimer.current = setTimeout(() => {
+          setScrapeToast(undefined);
+        }, SCRAPE_TOAST_MS);
       },
       resetScrapeResult = function resetScrapeResult(): void {
         setScrapeProgress({ count: 0, source: "" });
@@ -266,7 +316,7 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
       // Summary can undo the whole scrape in one step. The field marks live in the
       // Form, not in the saved note: provenance is for this editing session.
       applyScrapedValues = function applyScrapedValues(
-        updates: Record<string, string>,
+        updates: Readonly<Record<string, string>>,
       ): number {
         const fieldNames = Object.keys(updates);
 
@@ -287,7 +337,12 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
             );
 
           setForm((current) => ({ ...current, ...updates }));
-          setScrapeUndo((current) => ({ ...current, ...previousValues }));
+          setScrapeUndo(
+            (current: Readonly<Record<string, string>> | undefined) => {
+              const nextUndo = { ...current, ...previousValues };
+              return nextUndo;
+            },
+          );
         }
 
         return fieldNames.length;
@@ -298,7 +353,7 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
         }
 
         const nextUndo = { ...scrapeUndo };
-        delete nextUndo[fieldName];
+        Reflect.deleteProperty(nextUndo, fieldName);
 
         if (Object.keys(nextUndo).length === 0) {
           setScrapeSummary(undefined);
@@ -319,7 +374,7 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
         setScrapeSummary(undefined);
       },
       openScrapeConflictOverlay = function openScrapeConflictOverlay(
-        conflicts: ScrapeConflict[],
+        conflicts: readonly ScrapeConflict[],
       ): void {
         setScrapeConflicts(conflicts);
         setScrapeConflictSelections(selectionsFor(conflicts, "keep"));
@@ -334,13 +389,15 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
         fieldName: string,
         decision: ConflictDecision,
       ): void {
-        setScrapeConflictSelections((current) => {
-          const returnValue = {
-            ...current,
-            [fieldName]: decision,
-          };
-          return returnValue;
-        });
+        setScrapeConflictSelections(
+          (current: Readonly<Record<string, ConflictDecision>>) => {
+            const returnValue = {
+              ...current,
+              [fieldName]: decision,
+            };
+            return returnValue;
+          },
+        );
       },
       handleKeepAllScrapedConflictsCurrent =
         function handleKeepAllScrapedConflictsCurrent(): void {
@@ -453,13 +510,14 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
               scrapeBrowserAvailable,
               showScrapeToast,
             },
-            readyPromise = (async function waitForScrapeBrowser() {
-              try {
-                return await doesReadyScrapeBrowser(browserOptions);
-              } finally {
-                scrapeBrowserReadyPromise.current = undefined;
-              }
-            })();
+            readyPromise =
+              (async function shouldWaitForScrapeBrowser(): Promise<boolean> {
+                try {
+                  return await doesReadyScrapeBrowser(browserOptions);
+                } finally {
+                  scrapeBrowserReadyPromise.current = undefined;
+                }
+              })();
 
           scrapeBrowserReadyPromise.current = readyPromise;
 
@@ -471,7 +529,7 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
         const browserReady = await doesEnsureScrapeBrowserReady();
 
         if (!browserReady) {
-          return;
+          return undefined;
         }
 
         try {
@@ -568,7 +626,7 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
     }
 
     useEffect(() => {
-      const returnValue = () => {
+      const returnValue = (): void => {
         if (scrapeToastTimer.current) {
           clearTimeout(scrapeToastTimer.current);
         }
@@ -602,62 +660,58 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
       scraping,
       setScrapeDetails,
     };
-  },
-  selectionsFor = function selectionsFor(
-    conflicts: ScrapeConflict[],
-    decision: ConflictDecision,
-  ): Record<string, ConflictDecision> {
-    const selections: Record<string, ConflictDecision> = {};
-
-    for (const conflict of conflicts) {
-      selections[conflict.fieldName] = decision;
-    }
-
-    return selections;
   };
 
 interface UseNoteScrapeOptions {
-  formRef: MutableRefObject<NoteFormState>;
-  setForm: Dispatch<SetStateAction<NoteFormState>>;
-  setPendingScrapedImages: Dispatch<
-    SetStateAction<Record<string, string | undefined>>
+  readonly formRef: LockedReferenceObject<NoteFormState>;
+  readonly setForm: Dispatch<SetStateAction<NoteFormState>>;
+  readonly setPendingScrapedImages: Dispatch<
+    SetStateAction<Readonly<Record<string, string | undefined>>>
   >;
 }
 
 interface ScrapeBrowserStatusLike {
-  available: boolean;
-  error: string | undefined;
+  readonly available: boolean;
+  readonly error: string | undefined;
 }
 
 interface ScrapeBrowserOpenOptions {
-  clearScrapeBrowserPollTimer: () => void;
-  desktopBridge: {
-    openScrapeBrowser?(): Promise<ScrapeBrowserStatusLike>;
+  readonly clearScrapeBrowserPollTimer: () => void;
+  readonly desktopBridge: {
+    readonly openScrapeBrowser?: () => Promise<ScrapeBrowserStatusLike>;
   };
-  pollForScrapeBrowserAvailability: () => Promise<boolean>;
-  refreshScrapeBrowserAvailability: () => Promise<boolean>;
-  scrapeBrowserAvailable: MutableRefObject<boolean>;
-  showScrapeToast: (message: string) => void;
+  readonly pollForScrapeBrowserAvailability: () => Promise<boolean>;
+  readonly refreshScrapeBrowserAvailability: () => Promise<boolean>;
+  readonly scrapeBrowserAvailable: LockedReferenceObject<boolean>;
+  readonly showScrapeToast: (message: string) => void;
 }
 
 interface ScrapeRecoveryOptions {
-  clearScrapeBrowserPollTimer: () => void;
-  ensureScrapeBrowserReady: () => Promise<boolean>;
-  hasDesktopScrapeLauncher: boolean;
-  scrapeBrowserAvailable: MutableRefObject<boolean>;
-  scrapeBrowserReadyPromise: MutableRefObject<Promise<boolean> | undefined>;
+  readonly clearScrapeBrowserPollTimer: () => void;
+  readonly ensureScrapeBrowserReady: () => Promise<boolean>;
+  readonly hasDesktopScrapeLauncher: boolean;
+  readonly scrapeBrowserAvailable: LockedReferenceObject<boolean>;
+  readonly scrapeBrowserReadyPromise: LockedReferenceObject<
+    Readonly<Promise<boolean>> | undefined
+  >;
 }
 
 interface ScrapePlanMetadataSetters {
-  setPendingScrapedImages: (images: Record<string, string | undefined>) => void;
-  setScrapeDetails: (details: DomainTypes.JsonValue) => void;
+  readonly setPendingScrapedImages: (
+    images: Readonly<Record<string, string | undefined>>,
+  ) => void;
+  readonly setScrapeDetails: (details: DomainTypes.JsonValue) => void;
 }
 
 interface ScrapePlanActions {
-  applyScrapedValues: (updates: Record<string, string>) => number;
-  openScrapeConflictOverlay: (conflicts: ScrapeConflict[]) => void;
-  reportScrapeResult: (reason: ScrapeSummaryReason) => void;
-  setScrapeProgress: (progress: ScrapeProgress) => void;
+  readonly applyScrapedValues: (
+    updates: Readonly<Record<string, string>>,
+  ) => number;
+  readonly openScrapeConflictOverlay: (
+    conflicts: readonly ScrapeConflict[],
+  ) => void;
+  readonly reportScrapeResult: (reason: ScrapeSummaryReason) => void;
+  readonly setScrapeProgress: (progress: ScrapeProgress) => void;
 }
 
 // eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.

@@ -5,11 +5,172 @@ import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
+import domTypeGuards from "../../src/lib/dom-guards";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 
 var { makeCollection, makeImage, makeNote } = fixturesModule,
-  { deleteNote, getNotes, getTags } = apiModule,
+  { deleteNote, getNotes, getTags } = apiModule;
+
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      createNote: vi.fn(),
+      deleteNote: vi.fn(),
+      getNote: vi.fn(),
+      getNotes: vi.fn(),
+      getTags: vi.fn(),
+      moveNote: vi.fn(),
+      reorderNotes: vi.fn(),
+      scrapePreview: vi.fn(),
+      updateNote: vi.fn(),
+    },
+  };
+  return returnValue;
+});
+
+vi.mock(
+  "../../src/lib/collections",
+  (): {
+    default: {
+      useCollections: () => {
+        collections: { id: number; is_default: number; name: string }[];
+      };
+    };
+  } => {
+    const returnValue = {
+      default: {
+        useCollections: (): {
+          collections: { id: number; is_default: number; name: string }[];
+        } => {
+          const returnValue = {
+            collections: [{ id: 1, is_default: 1, name: "Test" }],
+          };
+          return returnValue;
+        },
+      },
+    };
+    return returnValue;
+  },
+);
+
+class FakeResizeObserver {
+  public observe(): void {}
+  public unobserve(): void {}
+  public disconnect(): void {}
+}
+
+const ROW_HEIGHT = 43,
+  THIRD_NOTE_ID = 3,
+  SELECTED_NOTE_COUNT = 3,
+  // Three notes that all answer to "1 Leu" — the shape a real collection has,
+  // And the reason a denomination is not an identity.
+  note = function note({
+    catalog,
+    grade,
+    id,
+    images = [],
+    serial,
+  }: {
+    readonly catalog: string;
+    readonly grade: string;
+    readonly id: number;
+    readonly images?: readonly DomainTypes.ImageRecord[];
+    readonly serial: string;
+  }): DomainTypes.Note {
+    return makeNote({
+      catalog_number: catalog,
+      denomination: "1 Leu",
+      display_order: id,
+      grade,
+      grading_company: "PMG",
+      id,
+      images,
+      issue_date: "03/12/1915",
+      serial,
+    });
+  },
+  requireElement = function requireElement<T extends Element>(
+    element: T | null | undefined,
+    label: string,
+  ): T {
+    if (element == undefined) {
+      throw new Error(`missing ${label}`);
+    }
+
+    return element;
+  },
+  renderTable = function renderTable(): ReturnType<typeof render> {
+    return render(
+      <MemoryRouter>
+        <NotesTable
+          collection={makeCollection({ id: 1, name: "Test" })}
+          collectionId={1}
+          collections={[makeCollection({ id: 1, name: "Test" })]}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </MemoryRouter>,
+    );
+  },
+  openDeleteFor = async function openDeleteFor(
+    user: UserEvent,
+    catalog: string,
+  ): Promise<HTMLElement> {
+    const row = requireElement(
+      screen.getByText(catalog).closest("tr"),
+      `row for ${catalog}`,
+    );
+    await user.click(within(row).getByRole("button", { name: /Actions for/ }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+    return screen.findByRole("dialog");
+  },
+  selectAllRows = async function selectAllRows(
+    container: LockedHTMLElement,
+    user: UserEvent,
+  ): Promise<void> {
+    const rowChecks = [
+      ...container.querySelectorAll(':scope tbody input[type="checkbox"]'),
+    ];
+
+    for (const check of rowChecks) {
+      await user.click(check);
+    }
+  },
+  expectBulkDeleteNotStarted = function expectBulkDeleteNotStarted(
+    container: LockedHTMLElement,
+  ): void {
+    const bulkDelete = container.querySelector(".table-bulk-bar-delete");
+
+    expect(bulkDelete).toBeEnabled();
+    expect(bulkDelete).toHaveTextContent("Delete");
+    expect(screen.queryByRole("button", { name: "Working..." })).toBeNull();
+  },
+  expectBulkDeleteListedNotes = function expectBulkDeleteListedNotes(
+    dialog: LockedHTMLElement,
+  ): void {
+    expect(
+      within(domTypeGuards.requireHTMLElement(dialog)).getByText(
+        "Delete 3 selected notes?",
+      ),
+    ).toBeInTheDocument();
+
+    // The bar's pill reports progress only once the work starts, so an
+    // Unanswered confirmation must not read as if the delete already ran.
+    const listed = [...dialog.querySelectorAll("li")].map(
+      (item: LockedElement) => item.textContent,
+    );
+
+    expect(listed).toHaveLength(SELECTED_NOTE_COUNT);
+    expect(listed[0]).toContain("M1");
+    expect(listed[1]).toContain("M2");
+    expect(listed[2]).toContain("M3");
+  },
+  expectBulkDeleteListingHasNoMore = function expectBulkDeleteListingHasNoMore(
+    dialog: LockedHTMLElement,
+  ): void {
+    expect(dialog.textContent).not.toContain("more");
+  },
   setupTest = function setupTest(): void {
     localStorage.clear();
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
@@ -54,180 +215,72 @@ var { makeCollection, makeImage, makeNote } = fixturesModule,
     });
   };
 
-vi.mock("../../src/lib/api", () => {
-  const returnValue = {
-    default: {
-      createNote: vi.fn(),
-      deleteNote: vi.fn(),
-      getNote: vi.fn(),
-      getNotes: vi.fn(),
-      getTags: vi.fn(),
-      moveNote: vi.fn(),
-      reorderNotes: vi.fn(),
-      scrapePreview: vi.fn(),
-      updateNote: vi.fn(),
-    },
-  };
-  return returnValue;
-});
-
-vi.mock("../../src/lib/collections", () => {
-  const returnValue = {
-    default: {
-      useCollections: () => {
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
+        getVirtualItems: () => {
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[];
+        measureElement: () => void;
+        scrollToIndex: () => void;
+        scrollToOffset: () => void;
+      } => {
         const returnValue = {
-          collections: [{ id: 1, is_default: 1, name: "Test" }],
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[] => {
+            const returnValue = Array.from({ length: count }, (_, index) => {
+              const returnValue = {
+                end: (index + 1) * ROW_HEIGHT,
+                index,
+                key: index,
+                size: ROW_HEIGHT,
+                start: index * ROW_HEIGHT,
+              };
+              return returnValue;
+            });
+            return returnValue;
+          },
+          measureElement: (): void => {},
+          scrollToIndex: (): void => {},
+          scrollToOffset: (): void => {},
         };
         return returnValue;
       },
-    },
-  };
-  return returnValue;
-});
-
-const ROW_HEIGHT = 43,
-  THIRD_NOTE_ID = 3,
-  SELECTED_NOTE_COUNT = 3,
-  // Three notes that all answer to "1 Leu" — the shape a real collection has,
-  // And the reason a denomination is not an identity.
-  note = function note({
-    catalog,
-    grade,
-    id,
-    images = [],
-    serial,
-  }: {
-    catalog: string;
-    grade: string;
-    id: number;
-    images?: DomainTypes.ImageRecord[];
-    serial: string;
-  }): DomainTypes.Note {
-    return makeNote({
-      catalog_number: catalog,
-      denomination: "1 Leu",
-      display_order: id,
-      grade,
-      grading_company: "PMG",
-      id,
-      images,
-      issue_date: "03/12/1915",
-      serial,
-    });
+    };
+    return returnValue;
   },
-  requireElement = function requireElement<T extends Element>(
-    element: T | null | undefined,
-    label: string,
-  ): T {
-    if (element == undefined) {
-      throw new Error(`missing ${label}`);
-    }
-
-    return element;
-  },
-  renderTable = function renderTable() {
-    return render(
-      <MemoryRouter>
-        <NotesTable
-          collection={makeCollection({ id: 1, name: "Test" })}
-          collectionId={1}
-          collections={[makeCollection({ id: 1, name: "Test" })]}
-          collectionsError=""
-          loadingCollections={false}
-        />
-      </MemoryRouter>,
-    );
-  },
-  openDeleteFor = async function openDeleteFor(
-    user: UserEvent,
-    catalog: string,
-  ) {
-    const row = requireElement(
-      screen.getByText(catalog).closest("tr"),
-      `row for ${catalog}`,
-    );
-    await user.click(within(row).getByRole("button", { name: /Actions for/ }));
-    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
-    return screen.findByRole("dialog");
-  },
-  selectAllRows = async function selectAllRows(
-    container: HTMLElement,
-    user: UserEvent,
-  ): Promise<void> {
-    const rowChecks = [
-      ...container.querySelectorAll(':scope tbody input[type="checkbox"]'),
-    ];
-
-    for (const check of rowChecks) {
-      await user.click(check);
-    }
-  },
-  expectBulkDeleteNotStarted = function expectBulkDeleteNotStarted(
-    container: HTMLElement,
-  ): void {
-    const bulkDelete = container.querySelector(".table-bulk-bar-delete");
-
-    expect(bulkDelete).toBeEnabled();
-    expect(bulkDelete).toHaveTextContent("Delete");
-    expect(screen.queryByRole("button", { name: "Working..." })).toBeNull();
-  },
-  expectBulkDeleteListedNotes = function expectBulkDeleteListedNotes(
-    dialog: HTMLElement,
-  ): void {
-    expect(
-      within(dialog).getByText("Delete 3 selected notes?"),
-    ).toBeInTheDocument();
-
-    // The bar's pill reports progress only once the work starts, so an
-    // Unanswered confirmation must not read as if the delete already ran.
-    const listed = [...dialog.querySelectorAll("li")].map(
-      (item) => item.textContent,
-    );
-
-    expect(listed).toHaveLength(SELECTED_NOTE_COUNT);
-    expect(listed[0]).toContain("M1");
-    expect(listed[1]).toContain("M2");
-    expect(listed[2]).toContain("M3");
-  },
-  expectBulkDeleteListingHasNoMore = function expectBulkDeleteListingHasNoMore(
-    dialog: HTMLElement,
-  ): void {
-    expect(dialog.textContent).not.toContain("more");
-  };
-
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
-        getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
-            return returnValue;
-          });
-          return returnValue;
-        },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
-      };
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
-
-class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
+);
 
 describe("a delete confirmation names the note", () => {
   test("the title carries the catalog number, not just the shared denomination", async () => {

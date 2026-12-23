@@ -1,5 +1,6 @@
 import {
   type Dispatch,
+  type JSX,
   type SetStateAction,
   useEffect,
   useLayoutEffect,
@@ -8,11 +9,12 @@ import {
 } from "react";
 import type DomainTypes from "../types/domain";
 import { createPortal } from "react-dom";
+import domTypeGuards from "../lib/dom-guards";
 import tagChipPlanModule from "../lib/tag-chip-plan";
 
 interface PopoverPosition {
-  left: number;
-  top: number;
+  readonly left: number;
+  readonly top: number;
 }
 
 // The popover's size and its hover delays. They size the box the position
@@ -28,9 +30,9 @@ const { tableTagClass } = tagChipPlanModule,
   // Anchors the popover under `bounds` (the trigger's rect), flipping above it
   // When there isn't room below, given the popover's (real or estimated) height.
   computePopoverTop = function computePopoverTop(
-    bounds: DOMRect,
+    bounds: LockedDOMRect,
     height: number,
-  ) {
+  ): number {
     const spaceBelow = window.innerHeight - bounds.bottom - tagsPopoverGap,
       spaceAbove = bounds.top - tagsPopoverGap;
 
@@ -47,16 +49,16 @@ const { tableTagClass } = tagChipPlanModule,
     popoverPosition,
     popoverRef,
   }: {
-    popoverHeightRef: { current: number | undefined };
-    popoverPosition: PopoverPosition | undefined;
-    popoverRef: { current: HTMLDivElement | null };
+    readonly popoverHeightRef: { readonly current: number | undefined };
+    readonly popoverPosition: PopoverPosition | undefined;
+    readonly popoverRef: { readonly current: LockedHTMLDivElement | null };
   }): number | undefined {
     if (!popoverPosition || !popoverRef.current) {
-      return;
+      return undefined;
     }
     const measuredHeight = popoverRef.current.getBoundingClientRect().height;
     if (popoverHeightRef.current === measuredHeight) {
-      return;
+      return undefined;
     }
     return measuredHeight;
   },
@@ -65,10 +67,12 @@ const { tableTagClass } = tagChipPlanModule,
     setPopoverPosition,
     trigger,
   }: {
-    measuredHeight: number;
-    setPopoverPosition: Dispatch<SetStateAction<PopoverPosition | undefined>>;
-    trigger: HTMLButtonElement;
-  }) {
+    readonly measuredHeight: number;
+    readonly setPopoverPosition: Dispatch<
+      SetStateAction<PopoverPosition | undefined>
+    >;
+    readonly trigger: LockedHTMLButtonElement;
+  }): void {
     const bounds = trigger.getBoundingClientRect(),
       top = computePopoverTop(bounds, measuredHeight);
     setPopoverPosition((current) => {
@@ -83,10 +87,12 @@ const { tableTagClass } = tagChipPlanModule,
     setPopoverPosition,
     triggerRef,
   }: {
-    measuredHeight: number;
-    setPopoverPosition: Dispatch<SetStateAction<PopoverPosition | undefined>>;
-    triggerRef: { current: HTMLButtonElement | null };
-  }) {
+    readonly measuredHeight: number;
+    readonly setPopoverPosition: Dispatch<
+      SetStateAction<PopoverPosition | undefined>
+    >;
+    readonly triggerRef: { readonly current: LockedHTMLButtonElement | null };
+  }): void {
     const trigger = triggerRef.current;
     if (!trigger) {
       return;
@@ -101,13 +107,15 @@ const { tableTagClass } = tagChipPlanModule,
     setPopoverPosition,
     triggerRef,
   }: {
-    isOpen: boolean;
-    popoverHeightRef: { current: number | undefined };
-    popoverPosition: PopoverPosition | undefined;
-    popoverRef: { current: HTMLDivElement | null };
-    setPopoverPosition: Dispatch<SetStateAction<PopoverPosition | undefined>>;
-    triggerRef: { current: HTMLButtonElement | null };
-  }) {
+    readonly isOpen: boolean;
+    readonly popoverHeightRef: { readonly current: number | undefined };
+    readonly popoverPosition: PopoverPosition | undefined;
+    readonly popoverRef: { readonly current: LockedHTMLDivElement | null };
+    readonly setPopoverPosition: Dispatch<
+      SetStateAction<PopoverPosition | undefined>
+    >;
+    readonly triggerRef: { readonly current: LockedHTMLButtonElement | null };
+  }): void {
     if (!isOpen) {
       return;
     }
@@ -119,26 +127,38 @@ const { tableTagClass } = tagChipPlanModule,
     if (measuredHeight == undefined) {
       return;
     }
-    popoverHeightRef.current = measuredHeight;
+    Reflect.set(popoverHeightRef, "current", measuredHeight);
     applyPopoverAtTrigger({ measuredHeight, setPopoverPosition, triggerRef });
   },
+  observeResizeTarget = function observeResizeTarget(
+    trigger: LockedHTMLButtonElement,
+    onMove: () => void,
+  ): ResizeObserver | undefined {
+    if (typeof ResizeObserver === "undefined") {
+      return undefined;
+    }
+    const observer = new ResizeObserver(onMove);
+    observer.observe(domTypeGuards.requireElement(trigger));
+    observer.observe(document.documentElement);
+    return observer;
+  },
+  observeIntersectionTarget = function observeIntersectionTarget(
+    trigger: LockedHTMLButtonElement,
+    onMove: () => void,
+  ): IntersectionObserver | undefined {
+    if (typeof IntersectionObserver === "undefined") {
+      return undefined;
+    }
+    const observer = new IntersectionObserver(onMove);
+    observer.observe(domTypeGuards.requireElement(trigger));
+    return observer;
+  },
   observePopoverTarget = function observePopoverTarget(
-    trigger: HTMLButtonElement,
+    trigger: LockedHTMLButtonElement,
     onMove: () => void,
   ): () => void {
-    let resizeObserver: ResizeObserver | undefined,
-      intersectionObserver: IntersectionObserver | undefined;
-
-    if (typeof ResizeObserver !== "undefined") {
-      resizeObserver = new ResizeObserver(onMove);
-      resizeObserver.observe(trigger);
-      resizeObserver.observe(document.documentElement);
-    }
-
-    if (typeof IntersectionObserver !== "undefined") {
-      intersectionObserver = new IntersectionObserver(onMove);
-      intersectionObserver.observe(trigger);
-    }
+    const resizeObserver = observeResizeTarget(trigger, onMove),
+      intersectionObserver = observeIntersectionTarget(trigger, onMove);
 
     return () => {
       resizeObserver?.disconnect();
@@ -152,13 +172,15 @@ const { tableTagClass } = tagChipPlanModule,
     trigger,
     triggerRef,
   }: {
-    popoverHeightRef: { current: number | undefined };
-    setIsOpen: Dispatch<SetStateAction<boolean>>;
-    setPopoverPosition: Dispatch<SetStateAction<PopoverPosition | undefined>>;
-    trigger: HTMLButtonElement;
-    triggerRef: { current: HTMLButtonElement | null };
+    readonly popoverHeightRef: { readonly current: number | undefined };
+    readonly setIsOpen: Dispatch<SetStateAction<boolean>>;
+    readonly setPopoverPosition: Dispatch<
+      SetStateAction<PopoverPosition | undefined>
+    >;
+    readonly trigger: LockedHTMLButtonElement;
+    readonly triggerRef: { readonly current: LockedHTMLButtonElement | null };
   }): () => void {
-    const updatePosition = function updatePosition() {
+    const updatePosition = function updatePosition(): void {
       const currentTrigger = triggerRef.current;
 
       if (!currentTrigger) {
@@ -195,11 +217,11 @@ const { tableTagClass } = tagChipPlanModule,
     setIsOpen,
     triggerRef,
   }: {
-    event: React.KeyboardEvent<HTMLDivElement>;
-    popoverRef: { current: HTMLDivElement | null };
-    setIsOpen: Dispatch<SetStateAction<boolean>>;
-    triggerRef: { current: HTMLButtonElement | null };
-  }) {
+    readonly event: LockedReactKeyboardEvent<LockedHTMLDivElement>;
+    readonly popoverRef: { readonly current: LockedHTMLDivElement | null };
+    readonly setIsOpen: Dispatch<SetStateAction<boolean>>;
+    readonly triggerRef: { readonly current: LockedHTMLButtonElement | null };
+  }): void {
     const buttons = [
         ...(popoverRef.current?.querySelectorAll<HTMLButtonElement>("button") ??
           []),
@@ -215,16 +237,19 @@ const { tableTagClass } = tagChipPlanModule,
     triggerRef.current?.focus();
   },
   hiddenTagButtons = function hiddenTagButtons(
-    hiddenTags: DomainTypes.Tag[],
-    onApplyFilter: (tagName: string, options: { replace: boolean }) => void,
+    hiddenTags: readonly DomainTypes.Tag[],
+    onApplyFilter: (
+      tagName: string,
+      options: { readonly replace: boolean },
+    ) => void,
     setIsOpen: (isValue: boolean) => void,
-  ) {
+  ): JSX.Element[] {
     return hiddenTags.map((tag) => {
       const returnValue = (
         <button
           className={tableTagClass}
           key={tag.id || tag.name}
-          onClick={(event) => {
+          onClick={(event: LockedReactMouseEvent<LockedHTMLButtonElement>) => {
             event.stopPropagation();
             onApplyFilter(tag.name, {
               replace: event.shiftKey,
@@ -246,11 +271,11 @@ const { tableTagClass } = tagChipPlanModule,
     setIsOpen,
     triggerRef,
   }: {
-    event: React.KeyboardEvent<HTMLDivElement>;
-    popoverRef: { current: HTMLDivElement | null };
-    setIsOpen: Dispatch<SetStateAction<boolean>>;
-    triggerRef: { current: HTMLButtonElement | null };
-  }) {
+    readonly event: LockedReactKeyboardEvent<LockedHTMLDivElement>;
+    readonly popoverRef: { readonly current: LockedHTMLDivElement | null };
+    readonly setIsOpen: Dispatch<SetStateAction<boolean>>;
+    readonly triggerRef: { readonly current: LockedHTMLButtonElement | null };
+  }): void {
     if (event.key === "Escape") {
       event.stopPropagation();
       setIsOpen(false);
@@ -261,11 +286,19 @@ const { tableTagClass } = tagChipPlanModule,
       handlePopoverTabKey({ event, popoverRef, setIsOpen, triggerRef });
     }
   },
+  handleTriggerMouseDown = function handleTriggerMouseDown(
+    event: LockedReactMouseEvent<LockedHTMLButtonElement>,
+  ): void {
+    // Clicking an unfocused button fires a native focus event before click.
+    // Without this, handleTriggerFocus's setIsOpen(true) and this same
+    // Click's toggle in handleTriggerClick cancel each other out.
+    event.preventDefault();
+  },
   TagsCell = function TagsCell({
     onApplyFilter,
     tagPlan,
     tags,
-  }: TagsCellProperties) {
+  }: TagsCellProperties): JSX.Element {
     const containerReference = useRef<HTMLDivElement | null>(null),
       triggerReference = useRef<HTMLButtonElement | null>(null),
       popoverReference = useRef<HTMLDivElement | null>(null),
@@ -285,17 +318,17 @@ const { tableTagClass } = tagChipPlanModule,
       >(),
       popoverHeightReference = useRef<number | undefined>(undefined);
 
-    useEffect(() => {
+    useEffect((): undefined | (() => void) => {
       if (!isOpen) {
         popoverHeightReference.current = undefined;
-        return;
+        return undefined;
       }
 
       const trigger = triggerReference.current;
 
       if (!trigger) {
         setIsOpen(false);
-        return;
+        return undefined;
       }
 
       return observePopoverPosition({
@@ -322,7 +355,7 @@ const { tableTagClass } = tagChipPlanModule,
     }, [isOpen, popoverPosition]);
 
     useEffect(() => {
-      const returnValue = () => {
+      const returnValue = (): void => {
         if (openTimeoutReference.current) {
           clearTimeout(openTimeoutReference.current);
         }
@@ -335,7 +368,7 @@ const { tableTagClass } = tagChipPlanModule,
     }, []);
 
     {
-      const cancelScheduledOpen = function cancelScheduledOpen() {
+      const cancelScheduledOpen = function cancelScheduledOpen(): void {
           if (!openTimeoutReference.current) {
             return;
           }
@@ -343,7 +376,7 @@ const { tableTagClass } = tagChipPlanModule,
           clearTimeout(openTimeoutReference.current);
           openTimeoutReference.current = undefined;
         },
-        cancelScheduledClose = function cancelScheduledClose() {
+        cancelScheduledClose = function cancelScheduledClose(): void {
           if (!closeTimeoutReference.current) {
             return;
           }
@@ -351,39 +384,39 @@ const { tableTagClass } = tagChipPlanModule,
           clearTimeout(closeTimeoutReference.current);
           closeTimeoutReference.current = undefined;
         },
-        handleTriggerMouseEnter = function handleTriggerMouseEnter() {
+        handleTriggerMouseEnter = function handleTriggerMouseEnter(): void {
           cancelScheduledClose();
           cancelScheduledOpen();
           openTimeoutReference.current = setTimeout(() => {
             setIsOpen(true);
           }, tagsPopoverOpenDelay);
         },
-        handleMouseLeave = function handleMouseLeave() {
+        handleMouseLeave = function handleMouseLeave(): void {
           cancelScheduledOpen();
           cancelScheduledClose();
           closeTimeoutReference.current = setTimeout(() => {
             setIsOpen(false);
           }, tagsPopoverCloseDelay);
         },
-        handleMouseEnterAgain = function handleMouseEnterAgain() {
+        handleMouseEnterAgain = function handleMouseEnterAgain(): void {
           cancelScheduledClose();
         },
-        handleTriggerFocus = function handleTriggerFocus() {
+        handleTriggerFocus = function handleTriggerFocus(): void {
           cancelScheduledOpen();
           cancelScheduledClose();
           setIsOpen(true);
         },
         handleTriggerClick = function handleTriggerClick(
-          event: React.MouseEvent<HTMLButtonElement>,
-        ) {
+          event: LockedReactMouseEvent<LockedHTMLButtonElement>,
+        ): void {
           event.stopPropagation();
           cancelScheduledOpen();
           cancelScheduledClose();
           setIsOpen((current) => !current);
         },
         handleTriggerKeyDown = function handleTriggerKeyDown(
-          event: React.KeyboardEvent<HTMLButtonElement>,
-        ) {
+          event: LockedReactKeyboardEvent<LockedHTMLButtonElement>,
+        ): void {
           if (!(event.key === "Tab" && !event.shiftKey && isOpen)) {
             return;
           }
@@ -400,12 +433,12 @@ const { tableTagClass } = tagChipPlanModule,
           event.preventDefault();
           firstButton.focus();
         },
-        handlePopoverFocus = function handlePopoverFocus() {
+        handlePopoverFocus = function handlePopoverFocus(): void {
           cancelScheduledClose();
         },
         handlePopoverKeyDown = function handlePopoverKeyDown(
-          event: React.KeyboardEvent<HTMLDivElement>,
-        ) {
+          event: LockedReactKeyboardEvent<LockedHTMLDivElement>,
+        ): void {
           handlePopoverKeyDownEvent({
             event,
             popoverRef: popoverReference,
@@ -427,7 +460,9 @@ const { tableTagClass } = tagChipPlanModule,
                 <button
                   className={tableTagClass}
                   key={tag.id || tag.name}
-                  onClick={(event) => {
+                  onClick={(
+                    event: LockedReactMouseEvent<LockedHTMLButtonElement>,
+                  ) => {
                     event.stopPropagation();
                     onApplyFilter(tag.name, { replace: event.shiftKey });
                   }}
@@ -482,25 +517,20 @@ const { tableTagClass } = tagChipPlanModule,
         );
       }
     }
-  },
-  handleTriggerMouseDown = function handleTriggerMouseDown(
-    event: React.MouseEvent<HTMLButtonElement>,
-  ) {
-    // Clicking an unfocused button fires a native focus event before click.
-    // Without this, handleTriggerFocus's setIsOpen(true) and this same
-    // Click's toggle in handleTriggerClick cancel each other out.
-    event.preventDefault();
   };
 
 interface TagPlan {
-  visibleTags: DomainTypes.Tag[];
-  hiddenTags: DomainTypes.Tag[];
+  readonly visibleTags: readonly DomainTypes.Tag[];
+  readonly hiddenTags: readonly DomainTypes.Tag[];
 }
 
 interface TagsCellProperties {
-  onApplyFilter: (tagName: string, options: { replace: boolean }) => void;
-  tagPlan: TagPlan | undefined;
-  tags: DomainTypes.Tag[];
+  readonly onApplyFilter: (
+    tagName: string,
+    options: { readonly replace: boolean },
+  ) => void;
+  readonly tagPlan: TagPlan | undefined;
+  readonly tags: readonly DomainTypes.Tag[];
 }
 
 export default TagsCell;

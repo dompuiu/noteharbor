@@ -1,9 +1,15 @@
-import { act, renderHook } from "@testing-library/react";
+import { type RenderHookResult, act, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
+import type { WindowKeyHandler } from "../../src/lib/use-window-shortcuts";
 import { createRef } from "react";
+import domTypeGuards from "../../src/lib/dom-guards";
 import useFocusTrap from "../../src/lib/use-focus-trap";
 
-const panel = function panel() {
+const panel = function panel(): {
+    container: HTMLDivElement;
+    first: HTMLButtonElement;
+    last: HTMLButtonElement;
+  } {
     const container = document.createElement("div"),
       first = document.createElement("button"),
       last = document.createElement("button");
@@ -15,14 +21,20 @@ const panel = function panel() {
     return { container, first, last };
   },
   trapFor = function trapFor(
-    container: HTMLElement,
+    container: LockedHTMLElement,
     options: Parameters<typeof useFocusTrap>[1] = {},
-  ) {
+  ): RenderHookResult<WindowKeyHandler, unknown> {
     const reference = createRef<HTMLElement>();
-    reference.current = container;
+    reference.current = domTypeGuards.requireHTMLElement(container);
     return renderHook(() => useFocusTrap(reference, options));
   },
-  setup = function setup(options: Parameters<typeof useFocusTrap>[1] = {}) {
+  setup = function setup(options: Parameters<typeof useFocusTrap>[1] = {}): {
+    first: HTMLButtonElement;
+    last: HTMLButtonElement;
+    rerender: (properties?: unknown) => void;
+    result: { current: WindowKeyHandler };
+    unmount: () => void;
+  } {
     const { container, first, last } = panel(),
       hook = trapFor(container, options);
 
@@ -63,7 +75,7 @@ describe("useFocusTrap", () => {
   test("dismisses on Escape and keeps the press off the surface", () => {
     expect.hasAssertions();
 
-    const onDismiss = vi.fn(),
+    const onDismiss = vi.fn<() => void>(),
       trap = setup({ onDismiss }),
       event = new KeyboardEvent("keydown", {
         cancelable: true,
@@ -81,7 +93,7 @@ describe("useFocusTrap", () => {
   test("holds Escape back while the dialog is not dismissible", () => {
     expect.hasAssertions();
 
-    const onDismiss = vi.fn(),
+    const onDismiss = vi.fn<() => void>(),
       trap = setup({ dismissible: false, onDismiss }),
       event = new KeyboardEvent("keydown", {
         cancelable: true,
@@ -125,7 +137,7 @@ describe("useFocusTrap", () => {
     document.body.append(container);
     {
       const reference = createRef<HTMLElement>();
-      reference.current = container;
+      reference.current = domTypeGuards.requireHTMLElement(container);
       {
         const { result } = renderHook(() => useFocusTrap(reference)),
           event = new KeyboardEvent("keydown", {
@@ -145,7 +157,7 @@ describe("useFocusTrap", () => {
   test("does nothing while disabled", () => {
     expect.hasAssertions();
 
-    const onDismiss = vi.fn(),
+    const onDismiss = vi.fn<() => void>(),
       trap = setup({ enabled: false, onDismiss });
 
     trap.first.focus();

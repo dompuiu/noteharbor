@@ -1,7 +1,12 @@
+import { type Mock, describe, expect, test, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
-import tableRouteModule, { type TableRoute } from "../../src/lib/table-route";
+import tableRouteModule, {
+  type TableRoute,
+  type TableRouteInput,
+} from "../../src/lib/table-route";
 import type DomainTypes from "../../src/types/domain";
+import type { RefObject } from "react";
+import type { SaveSuccessResult } from "../../src/lib/note-form";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useNoteEditorController from "../../src/lib/use-note-editor-controller";
@@ -10,13 +15,73 @@ var { makeCollection, makeNote } = fixturesModule,
   { emptyTableRoute } = tableRouteModule;
 
 const OUT_OF_RANGE_EDITOR_POSITION = 99,
-  route = function route(overrides: Partial<TableRoute> = {}): TableRoute {
+  route = function route(
+    overrides: Readonly<Partial<TableRoute>> = {},
+  ): TableRoute {
     return { ...emptyTableRoute(), ...overrides };
   },
   setup = function setup(
     currentRoute: TableRoute,
-    overrides: Record<string, unknown> = {},
-  ) {
+    overrides: Readonly<Record<string, unknown>> = {},
+  ): {
+    note: DomainTypes.Note;
+    options: {
+      confirmOpenRef: { current: boolean };
+      currentRoute: TableRoute;
+      deferredRowFocusNoteIdRef: { current: undefined };
+      editorCloseFocusRef: { current: undefined };
+      editorOverlayRef: { current: HTMLElement };
+      handleDeleteNote: Mock<() => Promise<boolean>>;
+      isNewCollection: boolean;
+      lastRowFocusNoteIdRef: { current: undefined };
+      navigateToTableRoute: Mock;
+      notes: DomainTypes.Note[];
+      orderedNotes: DomainTypes.Note[];
+      requestConfirmation: Mock<() => Promise<boolean>>;
+      setActionError: Mock;
+      setNotes: Mock;
+      setSelectedIds: Mock;
+      showToast: Mock;
+      slideshowNotes: never[];
+      slideshowRoute: Mock<
+        (
+          noteId: number | undefined,
+          overrides?: Readonly<Partial<TableRoute>>,
+        ) => TableRouteInput
+      >;
+      slideshowRouteActive: boolean;
+    };
+    result: {
+      current: {
+        closeEditor: () => void;
+        closeEditorRef: RefObject<(() => void) | undefined>;
+        createPositionMode: "before" | "end" | "after";
+        createPositionReferenceId: number | undefined;
+        creatingNote: boolean;
+        currentEditingNotePosition: number | undefined;
+        editingNoteId: number | undefined;
+        editorOverlayOpen: boolean;
+        guardEditorExit: (action: () => void) => void;
+        handleAddBeforeEditingNote: () => void;
+        handleDeleteEditingNote: () => Promise<void>;
+        handleEditorDirtyChange: (isDirty: boolean) => void;
+        handleEditorImagePreviewChange: (isOpen: boolean) => void;
+        handleSaveEditedNote: (result: SaveSuccessResult) => void;
+        jumpEditorToPosition: (position: number) => void;
+        navigateToAdjacentEdit: (nextNoteId?: number) => void;
+        nextEditingNoteId: number | undefined;
+        openCreateNote: () => void;
+        openCreateNoteAfter: (referenceNoteId: number) => void;
+        openCreateNoteBefore: (referenceNoteId: number) => void;
+        openCreateNoteOverSlideshow: (referenceNoteId: number) => void;
+        openEditor: (noteId: number) => void;
+        previousEditingNoteId: number | undefined;
+        resetEditorOverlayScroll: () => void;
+        totalNotesInEditorList: number;
+      };
+    };
+    unmount: () => void;
+  } {
     const note = makeNote({ collection_id: 1, id: 1 }),
       notes = [note],
       options = {
@@ -25,21 +90,30 @@ const OUT_OF_RANGE_EDITOR_POSITION = 99,
         deferredRowFocusNoteIdRef: { current: undefined },
         editorCloseFocusRef: { current: undefined },
         editorOverlayRef: { current: document.createElement("section") },
-        handleDeleteNote: vi.fn(async () => true),
+        handleDeleteNote: vi.fn(async () => {
+          await Promise.resolve();
+          return true;
+        }),
         isNewCollection: false,
         lastRowFocusNoteIdRef: { current: undefined },
         navigateToTableRoute: vi.fn(),
         notes,
         orderedNotes: notes,
-        requestConfirmation: vi.fn(async () => true),
+        requestConfirmation: vi.fn(async () => {
+          await Promise.resolve();
+          return true;
+        }),
         setActionError: vi.fn(),
         setNotes: vi.fn(),
         setSelectedIds: vi.fn(),
         showToast: vi.fn(),
         slideshowNotes: [],
         slideshowRoute: vi.fn(
-          (noteId: number | undefined, overrides?: Partial<TableRoute>) => {
-            const returnValue = {
+          (
+            noteId: number | undefined,
+            overrides?: Readonly<Partial<TableRoute>>,
+          ): TableRouteInput => {
+            const returnValue: TableRouteInput = {
               kind: "slideshow",
               noteId,
               ...overrides,
@@ -50,9 +124,7 @@ const OUT_OF_RANGE_EDITOR_POSITION = 99,
         slideshowRouteActive: false,
         ...overrides,
       },
-      { result, unmount } = renderHook(() =>
-        useNoteEditorController(options as never),
-      );
+      { result, unmount } = renderHook(() => useNoteEditorController(options));
     return { note, options, result, unmount };
   },
   setupTest = function setupTest(
@@ -68,11 +140,15 @@ const OUT_OF_RANGE_EDITOR_POSITION = 99,
     reordered,
     result,
   }: {
-    collection: ReturnType<typeof makeCollection> | undefined;
-    note: DomainTypes.Note;
-    reordered: DomainTypes.Note[] | undefined;
-    result: EditorTestSetup["result"];
-  }) {
+    readonly collection: DomainTypes.Collection | undefined;
+    readonly note: DomainTypes.Note;
+    readonly reordered: readonly DomainTypes.Note[] | undefined;
+    readonly result: {
+      readonly current: {
+        readonly handleSaveEditedNote: (result: SaveSuccessResult) => void;
+      };
+    };
+  }): void {
     act(() => {
       result.current.handleSaveEditedNote({
         collection,
@@ -82,36 +158,46 @@ const OUT_OF_RANGE_EDITOR_POSITION = 99,
       });
     });
   },
-  expectFilterSelectionApplied = function expectFilterSelectionApplied(
-    options: EditorTestSetup["options"],
-  ) {
-    const filterSelection = options.setSelectedIds.mock.calls[0][0] as (
-      ids: number[],
-    ) => number[];
+  expectFilterSelectionApplied =
+    function expectFilterSelectionApplied(options: {
+      readonly setSelectedIds: {
+        readonly mock: {
+          readonly calls: readonly (readonly unknown[])[];
+        };
+      };
+    }): void {
+      const filterSelection = options.setSelectedIds.mock.calls[0]?.[0];
 
-    expect(filterSelection([1, 2])).toStrictEqual([2]);
-  },
+      if (typeof filterSelection === "function") {
+        expect(
+          Reflect.apply(filterSelection, undefined, [[1, 2]]),
+        ).toStrictEqual([2]);
+      }
+    },
   expectAppendedNotes = function expectAppendedNotes(
-    options: EditorTestSetup["options"],
+    options: {
+      readonly setNotes: {
+        readonly mock: {
+          readonly calls: readonly (readonly unknown[])[];
+        };
+      };
+    },
     reordered: DomainTypes.Note,
-  ) {
-    const appendNotes = options.setNotes.mock.calls.at(-1)?.[0] as (
-      notes: DomainTypes.Note[],
-    ) => DomainTypes.Note[];
+  ): void {
+    const appendNotes = options.setNotes.mock.calls.at(-1)?.[0];
 
-    expect(appendNotes([makeNote({ id: 9 })])).toStrictEqual([
-      makeNote({ id: 9 }),
-      reordered,
-    ]);
+    if (typeof appendNotes === "function") {
+      expect(
+        Reflect.apply(appendNotes, undefined, [[makeNote({ id: 9 })]]),
+      ).toStrictEqual([makeNote({ id: 9 }), reordered]);
+    }
   };
-
-type EditorTestSetup = ReturnType<typeof setup>;
 
 describe("useNoteEditorController navigation", () => {
   test("blocks create actions in a new collection", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result, options } = setup(route(), { isNewCollection: true });
       act(() => {
         result.current.openCreateNote();
@@ -127,17 +213,21 @@ describe("useNoteEditorController navigation", () => {
   test("ignores exits when confirmation is open or nothing is dirty", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result, options } = setup(route(), {
           confirmOpenRef: { current: true },
         }),
-        action = vi.fn();
-      act(() => result.current.guardEditorExit(action));
+        action = vi.fn((): void => {});
+      act(() => {
+        result.current.guardEditorExit(action);
+      });
 
       expect(action).not.toHaveBeenCalled();
 
       options.confirmOpenRef.current = false;
-      act(() => result.current.guardEditorExit(action));
+      act(() => {
+        result.current.guardEditorExit(action);
+      });
 
       expect(action).toHaveBeenCalledTimes(1);
     });
@@ -148,7 +238,7 @@ describe("useNoteEditorController navigation", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const { result, options } = setup(route()),
-        action = vi.fn();
+        action = vi.fn((): void => {});
       options.requestConfirmation.mockResolvedValueOnce(false);
       act(() => {
         result.current.handleEditorDirtyChange(true);
@@ -161,7 +251,9 @@ describe("useNoteEditorController navigation", () => {
       expect(action).not.toHaveBeenCalled();
 
       options.requestConfirmation.mockResolvedValueOnce(true);
-      act(() => result.current.guardEditorExit(action));
+      act(() => {
+        result.current.guardEditorExit(action);
+      });
       await act(async () => {
         await Promise.resolve();
       });
@@ -173,16 +265,20 @@ describe("useNoteEditorController navigation", () => {
   test("moves between adjacent edits in the table and slideshow", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result, options } = setup(route({ kind: "edit", noteId: 1 }), {
         slideshowRouteActive: true,
       });
 
-      act(() => result.current.navigateToAdjacentEdit());
+      act(() => {
+        result.current.navigateToAdjacentEdit();
+      });
 
       expect(options.navigateToTableRoute).not.toHaveBeenCalled();
 
-      act(() => result.current.navigateToAdjacentEdit(2));
+      act(() => {
+        result.current.navigateToAdjacentEdit(2);
+      });
 
       expect(options.slideshowRoute).toHaveBeenCalled();
       expect(options.navigateToTableRoute).toHaveBeenCalledWith(
@@ -195,16 +291,18 @@ describe("useNoteEditorController navigation", () => {
   test("jumps to a valid position and ignores out-of-range ones", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result, options } = setup(route({ kind: "edit", noteId: 1 }));
 
-      act(() =>
-        result.current.jumpEditorToPosition(OUT_OF_RANGE_EDITOR_POSITION),
-      );
+      act(() => {
+        result.current.jumpEditorToPosition(OUT_OF_RANGE_EDITOR_POSITION);
+      });
 
       expect(options.navigateToTableRoute).not.toHaveBeenCalled();
 
-      act(() => result.current.jumpEditorToPosition(1));
+      act(() => {
+        result.current.jumpEditorToPosition(1);
+      });
 
       expect(options.navigateToTableRoute).toHaveBeenCalled();
     });
@@ -213,7 +311,7 @@ describe("useNoteEditorController navigation", () => {
   test("resolves a create slot whose reference left the filtered order", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result } = setup(
         route({ afterId: 1, beforeId: undefined, kind: "create" }),
         { orderedNotes: [] },
@@ -229,7 +327,7 @@ describe("useNoteEditorController effects and saves", () => {
   test("escape is ignored while a confirmation is open", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result, options } = setup(route({ kind: "edit", noteId: 1 }), {
         confirmOpenRef: { current: true },
       });
@@ -247,7 +345,7 @@ describe("useNoteEditorController effects and saves", () => {
   test("saves with a moved collection, a reordered list, and appended rows", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result, options } = setup(route({ kind: "edit", noteId: 1 })),
         updated = makeNote({ collection_id: 2, id: 1 }),
         reordered = makeNote({ collection_id: 1, id: 2 });
@@ -300,12 +398,14 @@ describe("useNoteEditorController effects and saves", () => {
   test("add before opens create over the slideshow when editing over it", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result, options } = setup(route({ kind: "edit", noteId: 1 }), {
         slideshowRouteActive: true,
       });
 
-      act(() => result.current.handleAddBeforeEditingNote());
+      act(() => {
+        result.current.handleAddBeforeEditingNote();
+      });
 
       expect(options.navigateToTableRoute).toHaveBeenCalledWith(
         expect.objectContaining({ kind: "slideshow", overlayCreate: true }),

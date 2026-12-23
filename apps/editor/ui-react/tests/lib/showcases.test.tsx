@@ -1,3 +1,4 @@
+import { type JSX, useEffect } from "react";
 import { act, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import type DomainTypes from "../../src/types/domain";
@@ -5,7 +6,6 @@ import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import showcasesModule from "../../src/lib/showcases";
-import { useEffect } from "react";
 
 var { ShowcasesProvider, useShowcases } = showcasesModule,
   {
@@ -40,9 +40,7 @@ vi.mock("../../src/lib/api", () => {
 });
 
 type TestShowcasesContext = ReturnType<typeof useShowcases> & {
-  // The provider forwards the optional name to `createShowcase`'s API, which
-  // Defaults it; the context type is stricter than the call it wraps.
-  createShowcase: (name?: string) => Promise<DomainTypes.Showcase>;
+  readonly createShowcase: (name?: string) => Promise<DomainTypes.Showcase>;
 };
 
 // A tiny consumer that surfaces the context controls so tests can drive them
@@ -50,7 +48,7 @@ type TestShowcasesContext = ReturnType<typeof useShowcases> & {
 const contextState: { current: TestShowcasesContext | undefined } = {
     current: undefined,
   },
-  Probe = function Probe() {
+  Probe = function Probe(): JSX.Element {
     const value = useShowcases() as TestShowcasesContext;
     useEffect(() => {
       contextState.current = value;
@@ -63,7 +61,7 @@ const contextState: { current: TestShowcasesContext | undefined } = {
       </>
     );
   },
-  renderProvider = function renderProvider() {
+  renderProvider = function renderProvider(): ReturnType<typeof render> {
     return render(
       <ShowcasesProvider>
         <Probe />
@@ -145,20 +143,20 @@ describe("showcases provider", () => {
       renderProvider();
       await screen.findByText("Summer,Vienna");
 
-      const loadsBefore = vi.mocked(getShowcases).mock.calls.length;
+      const loadsBefore = vi.mocked(getShowcases).mock.calls.length,
+        results: (
+          | Awaited<ReturnType<TestShowcasesContext["deleteShowcase"]>>
+          | undefined
+        )[] = [];
       vi.mocked(deleteShowcase).mockResolvedValue({
         showcase: makeShowcase(),
       });
 
-      let result:
-        | Awaited<ReturnType<TestShowcasesContext["deleteShowcase"]>>
-        | undefined;
-
       await act(async () => {
-        result = await requireContext().deleteShowcase(1);
+        results.push(await requireContext().deleteShowcase(1));
       });
 
-      expect(result).toStrictEqual({ nextShowcaseId: 2 });
+      expect(results[0]).toStrictEqual({ nextShowcaseId: 2 });
       expect(screen.getByTestId("names")).toHaveTextContent("Vienna");
       expect(vi.mocked(getShowcases)).toHaveBeenCalledTimes(loadsBefore);
     });
@@ -171,19 +169,19 @@ describe("showcases provider", () => {
       renderProvider();
       await screen.findByText("Summer,Vienna");
 
+      const results: (
+        | Awaited<ReturnType<TestShowcasesContext["deleteShowcase"]>>
+        | undefined
+      )[] = [];
       vi.mocked(deleteShowcase).mockResolvedValue({
         showcase: makeShowcase(),
       });
 
-      let result:
-        | Awaited<ReturnType<TestShowcasesContext["deleteShowcase"]>>
-        | undefined;
-
       await act(async () => {
-        result = await requireContext().deleteShowcase(2);
+        results.push(await requireContext().deleteShowcase(2));
       });
 
-      expect(result).toStrictEqual({ nextShowcaseId: undefined });
+      expect(results[0]).toStrictEqual({ nextShowcaseId: undefined });
       expect(screen.getByTestId("names")).toHaveTextContent("Summer");
     });
   });

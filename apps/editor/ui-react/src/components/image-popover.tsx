@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef } from "react";
+import { type JSX, useId, useLayoutEffect, useRef } from "react";
 import ImagePopoverSurface from "./image-popover-surface";
 import ModalBackdrop from "./modal-backdrop";
 import imagePopoverChromeModule from "./image-popover-chrome";
@@ -7,33 +7,33 @@ import useImagePopoverKeys from "../lib/use-image-popover-keys";
 import usePopoverImage from "../lib/use-popover-image";
 
 interface ImagePopoverProperties {
-  alt: string;
-  availableSides?: string[];
-  canGoNext: boolean;
-  canGoPrevious: boolean;
-  collectionName?: string;
-  counterPosition: number;
-  counterTotal: number;
-  noteKey: number;
-  noteLabel: string;
-  onClose: () => void;
-  onEdit?: () => void;
-  onJump: (position: number) => void;
-  onNext: () => void;
-  onPrevious: () => void;
-  onPreviewEnd?: () => boolean | void;
-  onPreviewStart?: () => boolean | void;
-  onSelectSide?: (kind: string) => void;
-  placeholderText?: string;
-  side?: string;
-  src: string | undefined;
-  thumb: string | undefined;
+  readonly alt: string;
+  readonly availableSides?: readonly string[];
+  readonly canGoNext: boolean;
+  readonly canGoPrevious: boolean;
+  readonly collectionName?: string;
+  readonly counterPosition: number;
+  readonly counterTotal: number;
+  readonly noteKey: number;
+  readonly noteLabel: string;
+  readonly onClose: () => void;
+  readonly onEdit?: () => void;
+  readonly onJump: (position: number) => void;
+  readonly onNext: () => void;
+  readonly onPrevious: () => void;
+  readonly onPreviewEnd?: () => boolean | undefined;
+  readonly onPreviewStart?: () => boolean | undefined;
+  readonly onSelectSide?: (kind: string) => void;
+  readonly placeholderText?: string;
+  readonly side?: string;
+  readonly src: string | undefined;
+  readonly thumb: string | undefined;
 }
 
 const { ImagePopoverChrome, POPOVER_SIDES } = imagePopoverChromeModule,
   popoverAvailability = function popoverAvailability(image: {
-    hasSource: boolean;
-    imageFailed: boolean;
+    readonly hasSource: boolean;
+    readonly imageFailed: boolean;
   }): string | undefined {
     if (image.imageFailed) {
       return "image unavailable";
@@ -57,7 +57,9 @@ const { ImagePopoverChrome, POPOVER_SIDES } = imagePopoverChromeModule,
     side: string | undefined,
   ): string | undefined {
     return (
-      POPOVER_SIDES.find((option) => option.kind === side)?.label ?? undefined
+      POPOVER_SIDES.find(
+        (option: { readonly kind: string }) => option.kind === side,
+      )?.label ?? undefined
     );
   },
   popoverAnnouncement = function popoverAnnouncement({
@@ -67,18 +69,18 @@ const { ImagePopoverChrome, POPOVER_SIDES } = imagePopoverChromeModule,
     positionText,
     sideLabel,
   }: {
-    availability: string | undefined;
-    collection: string;
-    noteLabel: string;
-    positionText: string | undefined;
-    sideLabel: string | undefined;
+    readonly availability: string | undefined;
+    readonly collection: string;
+    readonly noteLabel: string;
+    readonly positionText: string | undefined;
+    readonly sideLabel: string | undefined;
   }): string {
     return [noteLabel, collection, sideLabel, positionText, availability]
       .filter(Boolean)
       .join(", ");
   },
   clickPopoverScrim = function clickPopoverScrim(
-    panZoom: { resetZoom: () => void; zoomed: boolean },
+    panZoom: { readonly resetZoom: () => void; readonly zoomed: boolean },
     onClose: () => void,
   ): void {
     if (panZoom.zoomed) {
@@ -110,7 +112,7 @@ const { ImagePopoverChrome, POPOVER_SIDES } = imagePopoverChromeModule,
     side,
     src,
     thumb,
-  }: ImagePopoverProperties) {
+  }: ImagePopoverProperties): JSX.Element {
     const titleId = useId(),
       statusId = useId(),
       escapeHintId = useId(),
@@ -125,7 +127,7 @@ const { ImagePopoverChrome, POPOVER_SIDES } = imagePopoverChromeModule,
         src,
         thumb,
       }),
-      collection = String(collectionName).trim(),
+      collection = collectionName.trim(),
       sideLabel = popoverSideLabel(side),
       positionText = popoverPositionAnnouncement(counterPosition, counterTotal),
       availability = popoverAvailability(image),
@@ -184,7 +186,9 @@ const { ImagePopoverChrome, POPOVER_SIDES } = imagePopoverChromeModule,
         ariaDescribedBy={`${escapeHintId} ${statusId}`}
         ariaLabelledBy={titleId}
         backdropClassName="image-popover-overlay"
-        onBackdropClick={() => clickPopoverScrim(panZoom, onClose)}
+        onBackdropClick={() => {
+          clickPopoverScrim(panZoom, onClose);
+        }}
         panelClassName="image-popover-content"
         panelRef={overlayReference}
       >
@@ -218,7 +222,11 @@ const { ImagePopoverChrome, POPOVER_SIDES } = imagePopoverChromeModule,
           onEdit={onEdit}
           onNext={onNext}
           onPrevious={onPrevious}
-          panZoom={panZoom}
+          panZoom={{
+            ...panZoom,
+            getImageStyle: () => panZoom.imageStyle,
+            getImageWrapStyle: () => panZoom.imageWrapStyle,
+          }}
           placeholderText={placeholderText}
           src={src}
           thumb={thumb}

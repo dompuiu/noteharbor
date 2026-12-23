@@ -1,15 +1,43 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
+import domTypeGuards from "../../src/lib/dom-guards";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
-import userEvent from "@testing-library/user-event";
+
+class FakeResizeObserver {
+  public observe(): void {}
+  public unobserve(): void {}
+  public disconnect(): void {}
+}
 
 const { makeCollection, makeNote } = fixturesModule,
   { getNotes } = apiModule,
+  ROW_HEIGHT = 48,
+  THIRD_NOTE_ID = 3,
+  THIRD_DISPLAY_ORDER = 3,
+  note = function note({
+    denomination,
+    displayOrder,
+    id,
+    overrides = {},
+  }: {
+    readonly denomination: string;
+    readonly displayOrder: number;
+    readonly id: number;
+    readonly overrides?: Readonly<Partial<DomainTypes.Note>>;
+  }): DomainTypes.Note {
+    return makeNote({
+      denomination,
+      display_order: displayOrder,
+      id,
+      ...overrides,
+    });
+  },
   setupTest = function setupTest(): void {
     localStorage.clear();
     vi.clearAllMocks();
@@ -56,27 +84,6 @@ const { makeCollection, makeNote } = fixturesModule,
       ],
     });
   },
-  ROW_HEIGHT = 48,
-  THIRD_NOTE_ID = 3,
-  THIRD_DISPLAY_ORDER = 3,
-  note = function note({
-    denomination,
-    displayOrder,
-    id,
-    overrides = {},
-  }: {
-    denomination: string;
-    displayOrder: number;
-    id: number;
-    overrides?: Partial<DomainTypes.Note>;
-  }): DomainTypes.Note {
-    return makeNote({
-      denomination,
-      display_order: displayOrder,
-      id,
-      ...overrides,
-    });
-  },
   requireElement = function requireElement<T extends Element>(
     element: T | null | undefined,
   ): T {
@@ -85,7 +92,7 @@ const { makeCollection, makeNote } = fixturesModule,
     }
     return element;
   },
-  renderTable = function renderTable() {
+  renderTable = function renderTable(): ReturnType<typeof render> {
     return render(
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
         <NotesTable
@@ -107,14 +114,20 @@ const { makeCollection, makeNote } = fixturesModule,
     );
   },
   bodyDenominations = function bodyDenominations(
-    container: HTMLElement,
-  ): (string | undefined)[] {
+    container: LockedHTMLElement,
+  ): readonly (string | undefined)[] {
     return within(requireElement(container.querySelector("tbody")))
       .getAllByRole("row")
-      .map((row) => row.querySelector(".table-col-denomination")?.textContent)
+      .map(
+        (row: LockedHTMLElement) =>
+          row.querySelector(".table-col-denomination")?.textContent,
+      )
       .filter(Boolean);
   },
-  renderLoadedTable = async function renderLoadedTable() {
+  renderLoadedTable = async function renderLoadedTable(): Promise<{
+    container: HTMLElement;
+    user: UserEvent;
+  }> {
     const user = userEvent.setup(),
       { container } = renderTable();
 
@@ -123,19 +136,19 @@ const { makeCollection, makeNote } = fixturesModule,
     return { container, user };
   },
   expectSortableHeader = function expectSortableHeader(
-    header: HTMLElement,
+    header: LockedHTMLElement,
     isActive: boolean,
-  ) {
+  ): void {
     expect(header.querySelector(".sort-chevron")).not.toBeNull();
     expect(
-      within(header)
+      within(domTypeGuards.requireHTMLElement(header))
         .getByRole("button")
         .classList.contains("sort-button--active"),
     ).toBe(isActive);
   },
   expectRowTranslationAlignment = function expectRowTranslationAlignment(
     denomination: string,
-  ) {
+  ): void {
     const row = rowFor(denomination),
       orderCell = within(row).getByText("1");
 
@@ -157,39 +170,72 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
         getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[];
+        measureElement: () => void;
+        scrollToIndex: () => void;
+        scrollToOffset: () => void;
+      } => {
+        const returnValue = {
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[] => {
+            const returnValue = Array.from({ length: count }, (_, index) => {
+              const returnValue = {
+                end: (index + 1) * ROW_HEIGHT,
+                index,
+                key: index,
+                size: ROW_HEIGHT,
+                start: index * ROW_HEIGHT,
+              };
+              return returnValue;
+            });
             return returnValue;
-          });
-          return returnValue;
-        },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
-      };
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
-
-class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
+          },
+          measureElement: (): void => {},
+          scrollToIndex: (): void => {},
+          scrollToOffset: (): void => {},
+        };
+        return returnValue;
+      },
+    };
+    return returnValue;
+  },
+);
 
 describe("notes table scanning", () => {
   test("the # header sorts by display order", async () => {

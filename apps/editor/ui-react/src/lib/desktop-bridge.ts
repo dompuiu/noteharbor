@@ -1,5 +1,4 @@
 import type DesktopTypes from "../types/desktop";
-import type { MouseEvent } from "react";
 
 // The browser build has no bridge. The scrape launcher and the editor's text
 // Menu both check the two methods they call before using it.
@@ -22,7 +21,9 @@ const getDesktopBridge = function getDesktopBridge():
     return bridge;
   },
   handleNoteEditorTextContextMenu = function handleNoteEditorTextContextMenu(
-    event: MouseEvent<HTMLInputElement | HTMLTextAreaElement>,
+    event: LockedReactMouseEvent<
+      LockedHTMLInputElement | LockedHTMLTextAreaElement
+    >,
   ): void {
     const bridge = getDesktopBridge();
 

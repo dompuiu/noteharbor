@@ -1,23 +1,59 @@
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { type Location, MemoryRouter, useLocation } from "react-router-dom";
+import type {
+  PresentationNote,
+  PreviewKind,
+  ShowcasePreviewItem,
+} from "../../src/lib/showcase-screen";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import type DomainTypes from "../../src/types/domain";
-import type { ReactNode } from "react";
+import type { JSX } from "react";
 import fixturesModule from "../support/fixtures";
 import useShowcasePreview from "../../src/lib/use-showcase-preview";
+
+interface PreviewController {
+  readonly activePreviewItem: ShowcasePreviewItem | undefined;
+  readonly changePresentIndex: (
+    updater: number | ((current: number) => number),
+  ) => void;
+  readonly closePresentation: () => void;
+  readonly closeShowcasePreview: () => void;
+  readonly endShowcasePreview: () => boolean;
+  readonly jumpShowcasePreview: (position: number) => boolean;
+  readonly moveShowcasePreview: (offset: number) => void;
+  readonly openPresentation: (nodeId?: number) => void;
+  readonly openShowcasePreview: (
+    node: DomainTypes.ShowcaseNode | undefined,
+    kind: PreviewKind,
+  ) => void;
+  readonly presentIndex: number | undefined;
+  readonly presentationNotes: readonly PresentationNote[];
+  readonly previewIndex: number;
+  readonly previewItems: readonly ShowcasePreviewItem[];
+  readonly previewOpen: boolean;
+  readonly selectShowcaseSide: (kind: string) => void;
+  readonly startShowcasePreview: () => boolean;
+}
+
+interface PreviewHarness {
+  readonly current: {
+    readonly location: { readonly search: string };
+    readonly preview: PreviewController;
+  };
+}
 
 const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
   OUT_OF_RANGE_INDEX = 99,
   SECOND_NOTE_NODE_ID = 11,
   UNKNOWN_NODE_ID = 999,
-  image = function image(type: "front" | "back") {
+  image = function image(type: "front" | "back"): DomainTypes.ImageRecord {
     return makeImage({
       localPath: `/api/images/notes/1/${type}.jpg`,
       type,
       variant: "full",
     });
   },
-  buildNodes = function buildNodes(): DomainTypes.ShowcaseNode[] {
+  buildNodes = function buildNodes(): readonly DomainTypes.ShowcaseNode[] {
     const first = makeNote({
         denomination: "20 lei",
         id: 100,
@@ -69,12 +105,47 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
     initialEntry = "/showcases/1",
     nodes = buildNodes(),
   }: {
-    initialEntry?: string;
-    nodes?: DomainTypes.ShowcaseNode[];
-  } = {}) {
+    readonly initialEntry?: string;
+    readonly nodes?: readonly DomainTypes.ShowcaseNode[];
+  } = {}): {
+    result: {
+      current: {
+        location: Location;
+        preview: {
+          activePreviewItem: ShowcasePreviewItem | undefined;
+          changePresentIndex: (
+            updater: number | ((current: number) => number),
+          ) => void;
+          closePresentation: () => void;
+          closeShowcasePreview: () => void;
+          endShowcasePreview: () => boolean;
+          jumpShowcasePreview: (position: number) => boolean;
+          moveShowcasePreview: (offset: number) => void;
+          openPresentation: (nodeId?: number) => void;
+          openShowcasePreview: (
+            node: DomainTypes.ShowcaseNode | undefined,
+            kind: PreviewKind,
+          ) => void;
+          presentIndex: number | undefined;
+          presentationNotes: readonly PresentationNote[];
+          previewIndex: number;
+          previewItems: readonly ShowcasePreviewItem[];
+          previewOpen: boolean;
+          selectShowcaseSide: (kind: string) => void;
+          startShowcasePreview: () => boolean;
+        };
+      };
+    };
+    section: HTMLElement;
+    unmount: () => void;
+  } {
     const section = document.createElement("section"),
       sectionReference = { current: section },
-      wrapper = ({ children }: { children: ReactNode }) => {
+      wrapper = ({
+        children,
+      }: {
+        readonly children: LockedReactNode;
+      }): JSX.Element => {
         const returnValue = (
           <MemoryRouter initialEntries={[initialEntry]}>
             {children}
@@ -100,8 +171,8 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
     return { result, section, unmount };
   },
   doesPreviewJumpAttempt = function doesPreviewJumpAttempt(
-    result: ReturnType<typeof setup>["result"],
-    isAction: (preview: ReturnType<typeof useShowcasePreview>) => boolean,
+    result: PreviewHarness,
+    isAction: (preview: PreviewController) => boolean,
   ): boolean {
     let isMoved = false;
 
@@ -112,22 +183,26 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
     return isMoved;
   },
   previewPagingStates = function previewPagingStates(
-    result: ReturnType<typeof setup>["result"],
-  ) {
+    result: PreviewHarness,
+  ): void {
     expect(result.current.preview.previewIndex).toBe(0);
     expect(result.current.preview.previewOpen).toBe(true);
 
-    act(() => result.current.preview.moveShowcasePreview(1));
+    act(() => {
+      result.current.preview.moveShowcasePreview(1);
+    });
 
     expect(result.current.location.search).toBe("?node=5&preview=10%3Aback");
 
-    act(() => result.current.preview.selectShowcaseSide("front"));
+    act(() => {
+      result.current.preview.selectShowcaseSide("front");
+    });
 
     expect(result.current.location.search).toBe("?node=5&preview=10%3Afront");
   },
   previewStartSequence = function previewStartSequence(
-    result: ReturnType<typeof setup>["result"],
-  ) {
+    result: PreviewHarness,
+  ): void {
     const isStarted = doesPreviewJumpAttempt(result, (preview) =>
       preview.startShowcasePreview(),
     );
@@ -144,8 +219,8 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
     }
   },
   previewEndSequence = function previewEndSequence(
-    result: ReturnType<typeof setup>["result"],
-  ) {
+    result: PreviewHarness,
+  ): void {
     const isEnded = doesPreviewJumpAttempt(result, (preview) =>
       preview.endShowcasePreview(),
     );
@@ -162,26 +237,34 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
     }
   },
   presentationStep = function presentationStep(
-    result: ReturnType<typeof setup>["result"],
-    action: (preview: ReturnType<typeof useShowcasePreview>) => void,
+    result: PreviewHarness,
+    action: (preview: PreviewController) => void,
     expectedIndex: number | undefined,
-  ) {
-    act(() => action(result.current.preview));
+  ): void {
+    act(() => {
+      action(result.current.preview);
+    });
 
     expect(result.current.preview.presentIndex).toBe(expectedIndex);
   },
   closePresentationAfterAdvance = function closePresentationAfterAdvance(
-    result: ReturnType<typeof setup>["result"],
-  ) {
-    act(() => result.current.preview.changePresentIndex((index) => index + 1));
-    act(() => result.current.preview.closePresentation());
+    result: PreviewHarness,
+  ): void {
+    act(() => {
+      result.current.preview.changePresentIndex((index) => index + 1);
+    });
+    act(() => {
+      result.current.preview.closePresentation();
+    });
 
     expect(result.current.preview.presentIndex).toBeUndefined();
   },
   previewReturnToSecond = function previewReturnToSecond(
-    result: ReturnType<typeof setup>["result"],
-  ) {
-    act(() => result.current.preview.moveShowcasePreview(1));
+    result: PreviewHarness,
+  ): void {
+    act(() => {
+      result.current.preview.moveShowcasePreview(1);
+    });
 
     expect(result.current.location.search).toBe("?preview=11%3Afront");
   };
@@ -193,12 +276,14 @@ describe("useShowcasePreview navigation", () => {
     const { result } = setup(),
       nodes = buildNodes();
 
-    act(() => result.current.preview.openShowcasePreview(nodes[0], "front"));
+    act(() => {
+      result.current.preview.openShowcasePreview(nodes[0], "front");
+    });
 
     expect(result.current.location.search).toBe("");
 
     act(() => {
-      const returnValue = result.current.preview.openShowcasePreview(
+      result.current.preview.openShowcasePreview(
         makeShowcaseNode({
           id: 13,
           node_type: "note",
@@ -206,13 +291,12 @@ describe("useShowcasePreview navigation", () => {
         }),
         "front",
       );
-      return returnValue;
     });
 
     expect(result.current.location.search).toBe("");
 
     act(() => {
-      const returnValue = result.current.preview.openShowcasePreview(
+      result.current.preview.openShowcasePreview(
         makeShowcaseNode({
           id: 10,
           node_type: "note",
@@ -220,7 +304,6 @@ describe("useShowcasePreview navigation", () => {
         }),
         "back",
       );
-      return returnValue;
     });
 
     expect(result.current.location.search).toBe("?preview=10%3Aback");
@@ -287,7 +370,9 @@ describe("useShowcasePreview navigation", () => {
       initialEntry: "/showcases/1?node=5&preview=10:front",
     });
 
-    act(() => result.current.preview.closeShowcasePreview());
+    act(() => {
+      result.current.preview.closeShowcasePreview();
+    });
 
     expect(result.current.location.search).toBe("?node=5");
   });
@@ -299,7 +384,9 @@ describe("useShowcasePreview navigation", () => {
       initialEntry: "/showcases/1?node=999&preview=10:front",
     });
 
-    act(() => result.current.preview.closeShowcasePreview());
+    act(() => {
+      result.current.preview.closeShowcasePreview();
+    });
 
     expect(result.current.location.search).toBe("?node=5");
   });
@@ -311,7 +398,9 @@ describe("useShowcasePreview navigation", () => {
       initialEntry: "/showcases/1?node=999&preview=10:wat",
     });
 
-    act(() => result.current.preview.closeShowcasePreview());
+    act(() => {
+      result.current.preview.closeShowcasePreview();
+    });
 
     expect(result.current.location.search).toBe("");
   });
@@ -340,18 +429,30 @@ describe("useShowcasePreview presentation", () => {
 
     presentationStep(
       result,
-      (preview) => preview.openPresentation(SECOND_NOTE_NODE_ID),
+      (preview) => {
+        preview.openPresentation(SECOND_NOTE_NODE_ID);
+      },
       1,
     );
     presentationStep(
       result,
-      (preview) => preview.changePresentIndex((index) => index + 1),
+      (preview) => {
+        preview.changePresentIndex((index) => index + 1);
+      },
       2,
     );
-    presentationStep(result, (preview) => preview.changePresentIndex(0), 0);
     presentationStep(
       result,
-      (preview) => preview.openPresentation(UNKNOWN_NODE_ID),
+      (preview) => {
+        preview.changePresentIndex(0);
+      },
+      0,
+    );
+    presentationStep(
+      result,
+      (preview) => {
+        preview.openPresentation(UNKNOWN_NODE_ID);
+      },
       0,
     );
 
@@ -362,7 +463,9 @@ describe("useShowcasePreview presentation", () => {
     expect.hasAssertions();
 
     const { result } = setup({ nodes: [] });
-    act(() => result.current.preview.openPresentation(1));
+    act(() => {
+      result.current.preview.openPresentation(1);
+    });
 
     expect(result.current.preview.presentIndex).toBeUndefined();
   });
@@ -371,7 +474,9 @@ describe("useShowcasePreview presentation", () => {
     expect.hasAssertions();
 
     const { result } = setup();
-    act(() => result.current.preview.changePresentIndex((index) => index + 2));
+    act(() => {
+      result.current.preview.changePresentIndex((index) => index + 2);
+    });
 
     expect(result.current.preview.presentIndex).toBe(2);
   });

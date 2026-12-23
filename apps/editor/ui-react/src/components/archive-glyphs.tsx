@@ -1,8 +1,8 @@
-import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 interface GlyphProperties {
-  children?: ReactNode;
-  strokeWidth?: number;
+  readonly children?: LockedReactNode;
+  readonly strokeWidth?: number;
 }
 
 const DEFAULT_GLYPH_STROKE_WIDTH = 1.7,
@@ -11,7 +11,7 @@ const DEFAULT_GLYPH_STROKE_WIDTH = 1.7,
   Glyph = function Glyph({
     children,
     strokeWidth = DEFAULT_GLYPH_STROKE_WIDTH,
-  }: GlyphProperties) {
+  }: GlyphProperties): JSX.Element {
     return (
       <svg
         aria-hidden="true"
@@ -26,7 +26,7 @@ const DEFAULT_GLYPH_STROKE_WIDTH = 1.7,
       </svg>
     );
   },
-  ImportGlyph = function ImportGlyph() {
+  ImportGlyph = function ImportGlyph(): JSX.Element {
     return (
       <Glyph>
         <path d="M12 3v10.5" />
@@ -35,7 +35,7 @@ const DEFAULT_GLYPH_STROKE_WIDTH = 1.7,
       </Glyph>
     );
   },
-  ExportGlyph = function ExportGlyph() {
+  ExportGlyph = function ExportGlyph(): JSX.Element {
     return (
       <Glyph>
         <path d="M12 13.5V3" />
@@ -44,7 +44,7 @@ const DEFAULT_GLYPH_STROKE_WIDTH = 1.7,
       </Glyph>
     );
   },
-  ArchiveGlyph = function ArchiveGlyph() {
+  ArchiveGlyph = function ArchiveGlyph(): JSX.Element {
     return (
       <Glyph strokeWidth={1.6}>
         <path d="M4 7.5h16v12a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5Z" />

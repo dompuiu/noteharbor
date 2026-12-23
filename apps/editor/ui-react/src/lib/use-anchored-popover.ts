@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import domTypeGuards from "./dom-guards";
 import { useLocation } from "react-router-dom";
 
 // Gap between the anchor button and the floating menu, and the margin the
@@ -22,8 +23,8 @@ const menuOffset = 6,
   // Horizontal scroller further until the anchor keeps `revealMargin` on the
   // Side it landed closest to (clamped by the scroller's own scroll range).
   revealNodeHorizontally = function revealNodeHorizontally(
-    node: HTMLElement,
-    anchorBox: DOMRect,
+    node: LockedHTMLElement,
+    anchorBox: LockedDOMRect,
   ): void {
     if (node.scrollWidth <= node.clientWidth) {
       return;
@@ -33,7 +34,7 @@ const menuOffset = 6,
       shortfallRight = anchorBox.right + revealMargin - box.right;
 
     if (shortfallRight > 0) {
-      node.scrollLeft += shortfallRight;
+      Reflect.set(node, "scrollLeft", node.scrollLeft + shortfallRight);
       return;
     }
 
@@ -41,13 +42,13 @@ const menuOffset = 6,
       const shortfallLeft = box.left + revealMargin - anchorBox.left;
 
       if (shortfallLeft > 0) {
-        node.scrollLeft -= shortfallLeft;
+        Reflect.set(node, "scrollLeft", node.scrollLeft - shortfallLeft);
       }
     }
   },
   addRevealMargin = function addRevealMargin(
-    anchor: HTMLElement,
-    ancestors: HTMLElement[],
+    anchor: LockedHTMLElement,
+    ancestors: readonly LockedHTMLElement[],
   ): void {
     const anchorBox = anchor.getBoundingClientRect();
 
@@ -56,9 +57,9 @@ const menuOffset = 6,
     }
   },
   collectAncestors = function collectAncestors(
-    anchor: HTMLElement,
-  ): HTMLElement[] {
-    const ancestors: HTMLElement[] = [];
+    anchor: LockedHTMLElement,
+  ): readonly LockedHTMLElement[] {
+    const ancestors: LockedHTMLElement[] = [];
 
     for (let node = anchor.parentElement; node; node = node.parentElement) {
       ancestors.push(node);
@@ -67,9 +68,9 @@ const menuOffset = 6,
     return ancestors;
   },
   recordMovedAncestors = function recordMovedAncestors(
-    ancestors: HTMLElement[],
-    before: [number, number][],
-    targets: Set<EventTarget>,
+    ancestors: readonly LockedHTMLElement[],
+    before: readonly (readonly [number, number])[],
+    targets: Readonly<Set<LockedEventTarget>>,
   ): void {
     for (const [index, node] of ancestors.entries()) {
       if (
@@ -83,17 +84,17 @@ const menuOffset = 6,
 
       // A document scroll dispatches its event with the document as target,
       // Not its scrolling element.
-      if (node === document.scrollingElement) {
+      if (domTypeGuards.requireElement(node) === document.scrollingElement) {
         targets.add(document);
       }
     }
   },
   scrollAnchorIntoView = function scrollAnchorIntoView(
-    anchor: HTMLElement,
-    targets: Set<EventTarget>,
+    anchor: LockedHTMLElement,
+    targets: Readonly<Set<LockedEventTarget>>,
   ): void {
     const ancestors = collectAncestors(anchor),
-      before = ancestors.map((node): [number, number] => {
+      before = ancestors.map((node): readonly [number, number] => {
         const returnValue: [number, number] = [node.scrollLeft, node.scrollTop];
         return returnValue;
       });
@@ -107,7 +108,7 @@ const menuOffset = 6,
   // Menu opens they record the reveal rather than the collector panning away
   // From it.
   moveAnchorIntoView = function moveAnchorIntoView(
-    anchor: HTMLElement | undefined,
+    anchor: LockedHTMLElement | undefined,
   ): Set<EventTarget> {
     const targets = new Set<EventTarget>();
 
@@ -120,24 +121,24 @@ const menuOffset = 6,
     return targets;
   },
   isNode = function isNode(
-    target: EventTarget | null | undefined,
+    target: LockedEventTarget | null | undefined,
   ): target is Node {
     return target instanceof Node;
   },
   closeOnOutsidePress = function closeOnOutsidePress(
-    event: Event,
+    event: LockedDOMEvent,
     context: PopoverDismissContext,
   ): void {
     if (
       isNode(event.target) &&
-      context.menuRef.current?.contains(event.target)
+      context.menuRef.current?.contains(event.target) === true
     ) {
       return;
     }
 
     if (
       isNode(event.target) &&
-      context.buttonRef.current?.contains(event.target)
+      context.buttonRef.current?.contains(event.target) === true
     ) {
       return;
     }
@@ -145,7 +146,7 @@ const menuOffset = 6,
     context.setOpen(false);
   },
   closeOnMove = function closeOnMove(
-    event: Event,
+    event: LockedDOMEvent,
     context: PopoverDismissContext,
   ): void {
     // The reveal that opened this menu moved these targets; ignore their
@@ -162,8 +163,8 @@ const menuOffset = 6,
     context.setOpen(false);
   },
   popoverTop = function popoverTop(
-    buttonRect: DOMRect,
-    menuRect: DOMRect,
+    buttonRect: LockedDOMRect,
+    menuRect: LockedDOMRect,
   ): number {
     let top = buttonRect.bottom + menuOffset;
 
@@ -177,16 +178,14 @@ const menuOffset = 6,
     return top;
   },
   popoverLeft = function popoverLeft(
-    buttonRect: DOMRect,
-    menuRect: DOMRect,
+    buttonRect: LockedDOMRect,
+    menuRect: LockedDOMRect,
     align: "start" | "end",
   ): number {
-    let desiredLeft;
+    let desiredLeft = buttonRect.left;
 
     if (align === "end") {
       desiredLeft = buttonRect.right - menuRect.width;
-    } else {
-      desiredLeft = buttonRect.left;
     }
 
     return Math.min(
@@ -198,8 +197,8 @@ const menuOffset = 6,
     );
   },
   positionPopover = function positionPopover(
-    button: HTMLButtonElement,
-    menu: HTMLDivElement,
+    button: LockedHTMLButtonElement,
+    menu: LockedHTMLDivElement,
     align: "start" | "end",
   ): PopoverPosition {
     const buttonRect = button.getBoundingClientRect(),
@@ -218,7 +217,7 @@ const menuOffset = 6,
       return position;
     }
 
-    return;
+    return undefined;
   },
   useRouteChangeClose = function useRouteChangeClose(
     isCloseOnRouteChange: boolean,
@@ -243,17 +242,19 @@ const menuOffset = 6,
     open,
     revealScrollTargetsRef,
     setOpen,
-  }: PopoverDismissContext & { open: boolean }): void {
-    useEffect(() => {
+  }: PopoverDismissContext & { readonly open: boolean }): void {
+    useEffect((): undefined | (() => void) => {
       if (!open) {
-        return;
+        return undefined;
       }
 
       const context = { buttonRef, menuRef, revealScrollTargetsRef, setOpen },
-        handleOutsidePress = function handleOutsidePress(event: Event): void {
+        handleOutsidePress = function handleOutsidePress(
+          event: LockedDOMEvent,
+        ): void {
           closeOnOutsidePress(event, context);
         },
-        handleMove = function handleMove(event: Event): void {
+        handleMove = function handleMove(event: LockedDOMEvent): void {
           closeOnMove(event, context);
         };
 
@@ -262,7 +263,7 @@ const menuOffset = 6,
       window.addEventListener("scroll", handleMove, { capture: true });
       window.addEventListener("resize", handleMove);
 
-      return () => {
+      return (): void => {
         document.removeEventListener("mousedown", handleOutsidePress);
         document.removeEventListener("touchstart", handleOutsidePress);
         window.removeEventListener("scroll", handleMove, true);
@@ -296,7 +297,14 @@ const menuOffset = 6,
     align = "start",
     closeOnRouteChange = false,
     revealOnOpen = false,
-  }: UseAnchoredPopoverOptions = {}) {
+  }: UseAnchoredPopoverOptions = {}): {
+    buttonRef: RefObject<HTMLButtonElement | null>;
+    menuRef: RefObject<HTMLDivElement | null>;
+    open: boolean;
+    openPopover: () => void;
+    position: PopoverPosition | undefined;
+    setOpen: Dispatch<SetStateAction<boolean>>;
+  } {
     // Every open path goes through here so the anchor is in view before the
     // Menu measures and positions itself against it.
     const [open, setOpen] = useState<boolean>(false),
@@ -308,7 +316,7 @@ const menuOffset = 6,
       ),
       location = useLocation(),
       locationKey = `${location.pathname}${location.search}${location.hash}`,
-      openPopover = function openPopover() {
+      openPopover = function openPopover(): void {
         if (revealOnOpen) {
           revealScrollTargetsReference.current = moveAnchorIntoView(
             buttonReference.current ?? undefined,
@@ -352,29 +360,31 @@ const menuOffset = 6,
 // Floating over a new screen; `revealOnOpen` scrolls the anchor into view
 // First, for anchors that can sit outside the viewport when it opens.
 interface UseAnchoredPopoverOptions {
-  align?: "start" | "end";
-  closeOnRouteChange?: boolean;
-  revealOnOpen?: boolean;
+  readonly align?: "start" | "end";
+  readonly closeOnRouteChange?: boolean;
+  readonly revealOnOpen?: boolean;
 }
 
 interface PopoverPosition {
-  left: number;
-  top: number;
+  readonly left: number;
+  readonly top: number;
 }
 
 interface PopoverDismissContext {
-  buttonRef: RefObject<HTMLButtonElement | null>;
-  menuRef: RefObject<HTMLDivElement | null>;
-  revealScrollTargetsRef: RefObject<Set<EventTarget>>;
-  setOpen: Dispatch<SetStateAction<boolean>>;
+  readonly buttonRef: LockedReferenceObject<LockedHTMLButtonElement | null>;
+  readonly menuRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly revealScrollTargetsRef: LockedReferenceObject<
+    Readonly<Set<LockedEventTarget>>
+  >;
+  readonly setOpen: Dispatch<SetStateAction<boolean>>;
 }
 
 interface PopoverPositioningOptions {
-  align: "start" | "end";
-  buttonRef: RefObject<HTMLButtonElement | null>;
-  menuRef: RefObject<HTMLDivElement | null>;
-  open: boolean;
-  setPosition: Dispatch<SetStateAction<PopoverPosition | undefined>>;
+  readonly align: "start" | "end";
+  readonly buttonRef: LockedReferenceObject<LockedHTMLButtonElement | null>;
+  readonly menuRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly open: boolean;
+  readonly setPosition: Dispatch<SetStateAction<PopoverPosition | undefined>>;
 }
 
 export default useAnchoredPopover;

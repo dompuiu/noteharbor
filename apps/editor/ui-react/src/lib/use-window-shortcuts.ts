@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-type WindowKeyHandler = (event: KeyboardEvent) => void;
+type WindowKeyHandler = (event: LockedDOMKeyboardEvent) => void;
 
 // One window keydown listener for the handlers a component opts into, run in
 // The order they are listed. Ordering that used to depend on which effect ran
@@ -11,7 +11,7 @@ type WindowKeyHandler = (event: KeyboardEvent) => void;
 // The listener is attached once and reads the latest handlers through a ref,
 // So a re-render with new closures does not detach and re-attach it.
 const useWindowShortcuts = function useWindowShortcuts(
-  handlers: WindowKeyHandler[],
+  handlers: readonly WindowKeyHandler[],
 ): void {
   const handlersReference = useRef(handlers);
 
@@ -20,14 +20,18 @@ const useWindowShortcuts = function useWindowShortcuts(
   });
 
   useEffect(() => {
-    const handleKeyDown = function handleKeyDown(event: KeyboardEvent) {
+    const handleKeyDown = function handleKeyDown(
+      event: LockedDOMKeyboardEvent,
+    ): void {
       for (const handler of handlersReference.current) {
         handler(event);
       }
     };
 
     addEventListener("keydown", handleKeyDown);
-    return () => removeEventListener("keydown", handleKeyDown);
+    return (): void => {
+      removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 };
 

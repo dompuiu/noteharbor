@@ -1,5 +1,5 @@
-import type { ReactNode, RefObject } from "react";
 import type DomainTypes from "../types/domain";
+import type { JSX } from "react";
 import NoteEditorOverlay from "./note-editor-overlay";
 import type { SaveSuccessHandler } from "../lib/note-form";
 import Slideshow from "./slideshow";
@@ -53,7 +53,7 @@ const floatingThumbClass =
     slideshowOpen,
     thumbPreview,
     totalNotesInEditorList,
-  }: NotesTableLayersProperties) {
+  }: NotesTableLayersProperties): JSX.Element {
     return (
       <>
         {confirmDialog}
@@ -77,7 +77,7 @@ const floatingThumbClass =
             document.body,
           )}
 
-        {Boolean(slideshowOpen) && (
+        {slideshowOpen && (
           <Slideshow
             collectionName={collection?.name}
             currentIndex={slideshowIndex}
@@ -89,7 +89,9 @@ const floatingThumbClass =
             onClose={closeSlideshow}
             onCopy={onCopyError}
             onEdit={onEdit}
-            onJump={(position) => changeSlideshowIndex(position - 1)}
+            onJump={(position) => {
+              changeSlideshowIndex(position - 1);
+            }}
             onOpenPreview={onOpenPreview}
             onClosePreview={closePreview}
             onMovePreview={movePreview}
@@ -100,7 +102,7 @@ const floatingThumbClass =
           />
         )}
 
-        {Boolean(editorOverlayOpen) && (
+        {editorOverlayOpen && (
           <NoteEditorOverlay
             collectionId={collectionId}
             currentNotePosition={currentEditingNotePosition}
@@ -129,55 +131,55 @@ const floatingThumbClass =
   };
 
 interface NotesTableLayersProperties {
-  changeSlideshowIndex: (
+  readonly changeSlideshowIndex: (
     updater: number | ((currentIndex: number) => number),
   ) => void;
-  closePreview: (noteId: number) => void;
-  closeSlideshow: () => void;
-  collection: DomainTypes.Collection | undefined;
-  collectionId: number | undefined;
-  confirmDialog: ReactNode;
-  createPositionMode: "after" | "before" | "end";
-  createPositionReferenceId: number | undefined;
-  currentEditingNotePosition: number | undefined;
-  currentPreviewKind: string | undefined;
-  editorOverlayOpen: boolean;
-  editorOverlayRef: RefObject<HTMLElement | null>;
-  editingNoteId: number | undefined;
-  filterConditions: DomainTypes.FilterCondition[];
-  frontThumb: string | undefined;
-  handleAddBeforeEditingNote: () => void;
-  handleDeleteEditingNote: () => void | Promise<void>;
-  handleEditorDirtyChange: (isDirty: boolean) => void;
-  handleEditorImagePreviewChange: (isOpen: boolean) => void;
-  handleSaveEditedNote: SaveSuccessHandler;
-  jumpPreview: (edge: "start" | "end") => boolean;
-  jumpToPreview: (position: number) => void;
-  movePreview: (offset: number) => void;
-  nextEditingNoteId: number | undefined;
-  notes: DomainTypes.Note[];
-  onAdd: (noteId: number) => void;
-  onCancelEditor: () => void;
-  onCopyError: (message: string) => void;
-  onEdit: (noteId: number) => void;
-  onEditorReady: () => void;
-  onJumpEditor: (position: number) => void;
-  onNavigateNext: () => void;
-  onNavigatePrevious: () => void;
-  onOpenPreview: (noteId: number, kind: string) => void;
-  onThumbPreviewError: () => void;
-  previousEditingNoteId: number | undefined;
-  shortcutsDisabled: boolean;
-  slideshowIndex: number;
-  slideshowOpen: boolean;
-  thumbPreview:
+  readonly closePreview: (noteId: number) => void;
+  readonly closeSlideshow: () => void;
+  readonly collection: DomainTypes.Collection | undefined;
+  readonly collectionId: number | undefined;
+  readonly confirmDialog: LockedReactNode;
+  readonly createPositionMode: "after" | "before" | "end";
+  readonly createPositionReferenceId: number | undefined;
+  readonly currentEditingNotePosition: number | undefined;
+  readonly currentPreviewKind: string | undefined;
+  readonly editorOverlayOpen: boolean;
+  readonly editorOverlayRef: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly editingNoteId: number | undefined;
+  readonly filterConditions: readonly DomainTypes.FilterCondition[];
+  readonly frontThumb: string | undefined;
+  readonly handleAddBeforeEditingNote: () => void;
+  readonly handleDeleteEditingNote: () => void | Promise<void>;
+  readonly handleEditorDirtyChange: (isDirty: boolean) => void;
+  readonly handleEditorImagePreviewChange: (isOpen: boolean) => void;
+  readonly handleSaveEditedNote: SaveSuccessHandler;
+  readonly jumpPreview: (edge: "start" | "end") => boolean;
+  readonly jumpToPreview: (position: number) => void;
+  readonly movePreview: (offset: number) => void;
+  readonly nextEditingNoteId: number | undefined;
+  readonly notes: readonly DomainTypes.Note[];
+  readonly onAdd: (noteId: number) => void;
+  readonly onCancelEditor: () => void;
+  readonly onCopyError: (message: string) => void;
+  readonly onEdit: (noteId: number) => void;
+  readonly onEditorReady: () => void;
+  readonly onJumpEditor: (position: number) => void;
+  readonly onNavigateNext: () => void;
+  readonly onNavigatePrevious: () => void;
+  readonly onOpenPreview: (noteId: number, kind: string) => void;
+  readonly onThumbPreviewError: () => void;
+  readonly previousEditingNoteId: number | undefined;
+  readonly shortcutsDisabled: boolean;
+  readonly slideshowIndex: number;
+  readonly slideshowOpen: boolean;
+  readonly thumbPreview:
     | {
-        left: number | undefined;
-        noteId: number;
-        top: number | undefined;
+        readonly left: number | undefined;
+        readonly noteId: number;
+        readonly top: number | undefined;
       }
     | undefined;
-  totalNotesInEditorList: number;
+  readonly totalNotesInEditorList: number;
 }
 
 export default NotesTableLayers;

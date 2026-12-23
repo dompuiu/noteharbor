@@ -6,12 +6,12 @@ import type DomainTypes from "../../src/types/domain";
 // Shape the Rust server sends.
 
 const makeTag = function makeTag(
-    overrides: Partial<DomainTypes.Tag> = {},
+    overrides: Readonly<Partial<DomainTypes.Tag>> = {},
   ): DomainTypes.Tag {
     return { id: 1, name: "tag", ...overrides };
   },
   makeImage = function makeImage(
-    overrides: Partial<DomainTypes.ImageRecord> = {},
+    overrides: Readonly<Partial<DomainTypes.ImageRecord>> = {},
   ): DomainTypes.ImageRecord {
     return {
       localPath: "/api/images/notes/1/front-full.jpg",
@@ -23,7 +23,7 @@ const makeTag = function makeTag(
     };
   },
   makeNote = function makeNote(
-    overrides: Partial<DomainTypes.Note> = {},
+    overrides: Readonly<Partial<DomainTypes.Note>> = {},
   ): DomainTypes.Note {
     return {
       catalog_number: "",
@@ -48,7 +48,7 @@ const makeTag = function makeTag(
     };
   },
   makeCollection = function makeCollection(
-    overrides: Partial<DomainTypes.Collection> = {},
+    overrides: Readonly<Partial<DomainTypes.Collection>> = {},
   ): DomainTypes.Collection {
     return {
       created_at: "",
@@ -61,7 +61,7 @@ const makeTag = function makeTag(
     };
   },
   makeCategory = function makeCategory(
-    overrides: Partial<DomainTypes.Category> = {},
+    overrides: Readonly<Partial<DomainTypes.Category>> = {},
   ): DomainTypes.Category {
     return {
       created_at: undefined,
@@ -73,7 +73,7 @@ const makeTag = function makeTag(
     };
   },
   makeCatalogEntry = function makeCatalogEntry(
-    overrides: Partial<DomainTypes.CatalogEntry> = {},
+    overrides: Readonly<Partial<DomainTypes.CatalogEntry>> = {},
   ): DomainTypes.CatalogEntry {
     return {
       catalog_number: "",
@@ -85,7 +85,7 @@ const makeTag = function makeTag(
     };
   },
   makeShowcaseNode = function makeShowcaseNode(
-    overrides: Partial<DomainTypes.ShowcaseNode> = {},
+    overrides: Readonly<Partial<DomainTypes.ShowcaseNode>> = {},
   ): DomainTypes.ShowcaseNode {
     return {
       category_id: undefined,
@@ -103,7 +103,7 @@ const makeTag = function makeTag(
     };
   },
   makeShowcase = function makeShowcase(
-    overrides: Partial<DomainTypes.Showcase> = {},
+    overrides: Readonly<Partial<DomainTypes.Showcase>> = {},
   ): DomainTypes.Showcase {
     return {
       catalog_entry_count: 0,
@@ -121,7 +121,7 @@ const makeTag = function makeTag(
     };
   },
   makeCondition = function makeCondition(
-    overrides: Partial<DomainTypes.FilterCondition> = {},
+    overrides: Readonly<Partial<DomainTypes.FilterCondition>> = {},
   ): DomainTypes.FilterCondition {
     return {
       field: "denomination",
@@ -132,7 +132,7 @@ const makeTag = function makeTag(
     };
   },
   makeNoteInput = function makeNoteInput(
-    overrides: Partial<ApiTypes.NoteInput> = {},
+    overrides: Readonly<Partial<ApiTypes.NoteInput>> = {},
   ): ApiTypes.NoteInput {
     return {
       catalog_number: "",
@@ -149,12 +149,74 @@ const makeTag = function makeTag(
       ...overrides,
     };
   },
+  noop = function noop(): void {},
+  isAlwaysFalse = function isAlwaysFalse(): boolean {
+    return false;
+  },
+  makeKeyboardEvent = function makeKeyboardEvent(
+    overrides: Readonly<
+      Partial<LockedReactKeyboardEvent<LockedHTMLElement>>
+    > = {},
+  ): LockedReactKeyboardEvent<LockedHTMLElement> {
+    const nativeEvent: LockedDOMKeyboardEvent = {
+      altKey: false,
+      bubbles: true,
+      cancelable: true,
+      code: "",
+      ctrlKey: false,
+      currentTarget: document.body,
+      defaultPrevented: false,
+      getModifierState: isAlwaysFalse,
+      key: "",
+      metaKey: false,
+      preventDefault: noop,
+      repeat: false,
+      shiftKey: false,
+      stopPropagation: noop,
+      target: document.body,
+      timeStamp: 0,
+      type: "keydown",
+    };
+    return {
+      altKey: false,
+      bubbles: true,
+      cancelable: true,
+      charCode: 0,
+      code: "",
+      ctrlKey: false,
+      currentTarget: document.body,
+      defaultPrevented: false,
+      detail: 0,
+      eventPhase: 0,
+      getModifierState: isAlwaysFalse,
+      isDefaultPrevented: isAlwaysFalse,
+      isPropagationStopped: isAlwaysFalse,
+      isTrusted: false,
+      key: "",
+      keyCode: 0,
+      locale: "",
+      location: 0,
+      metaKey: false,
+      nativeEvent,
+      persist: noop,
+      preventDefault: noop,
+      repeat: false,
+      shiftKey: false,
+      stopPropagation: noop,
+      target: document.body,
+      timeStamp: 0,
+      type: "keydown",
+      which: 0,
+      ...overrides,
+    };
+  },
   fixturesModule = {
     makeCatalogEntry,
     makeCategory,
     makeCollection,
     makeCondition,
     makeImage,
+    makeKeyboardEvent,
     makeNote,
     makeNoteInput,
     makeShowcase,

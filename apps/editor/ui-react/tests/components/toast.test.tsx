@@ -1,7 +1,7 @@
+import { type JSX, type RefObject, createRef } from "react";
 import { act, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import type UiTypes from "../../src/types/ui";
-import { createRef } from "react";
 import toastModule from "../../src/components/toast";
 import userEvent from "@testing-library/user-event";
 
@@ -9,18 +9,19 @@ var { TOAST_DURATION_MS, Toast, ToastHost, ToastProvider, useToastHost } =
   toastModule;
 
 const ONE_SECOND_MS = 1000,
-  setupTimedToastHost = function setupTimedToastHost() {
-    vi.useFakeTimers();
-    const toastReference = createRef<UiTypes.ToastHandle>();
-    render(<ToastHost toastRef={toastReference} />);
-    return toastReference;
-  },
+  setupTimedToastHost =
+    function setupTimedToastHost(): RefObject<UiTypes.ToastHandle | null> {
+      vi.useFakeTimers();
+      const toastReference = createRef<UiTypes.ToastHandle>();
+      render(<ToastHost toastRef={toastReference} />);
+      return toastReference;
+    },
   advanceTimers = function advanceTimers(ms: number): void {
     act(() => {
       vi.advanceTimersByTime(ms);
     });
   },
-  Raiser = function Raiser() {
+  Raiser = function Raiser(): JSX.Element {
     const toastHost = useToastHost();
 
     return (

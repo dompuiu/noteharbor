@@ -1,68 +1,68 @@
 import type DomainTypes from "../types/domain";
-import type { MouseEvent as ReactMouseEvent } from "react";
+import type { JSX } from "react";
 import showcaseImagesModule from "../lib/showcase-images";
 import showcaseNoteLabelsModule from "../lib/showcase-note-labels";
 import textValue from "../lib/text";
 
 interface NoteImage {
-  path: string;
-  type: string;
-  variant: string;
+  readonly path: string;
+  readonly type: string;
+  readonly variant: string;
 }
 
 interface TrayNoteCardProperties {
-  collections: DomainTypes.Collection[];
-  current?: boolean;
-  inShowcase?: boolean;
-  note: DomainTypes.Note;
-  onOpenPhoto?: (
-    trigger: HTMLElement | undefined,
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly current?: boolean;
+  readonly inShowcase?: boolean;
+  readonly note: DomainTypes.Note;
+  readonly onOpenPhoto?: (
+    trigger: LockedHTMLElement | undefined,
     image: NoteImage | undefined,
   ) => void;
-  onSelect?: (
+  readonly onSelect?: (
     note: DomainTypes.Note,
-    event: ReactMouseEvent<HTMLButtonElement>,
+    event: LockedReactMouseEvent<LockedHTMLButtonElement>,
   ) => void;
-  selected?: boolean;
+  readonly selected?: boolean;
 }
 
 interface TrayBodyProperties {
-  collections: DomainTypes.Collection[];
-  note: DomainTypes.Note;
-  ownership: string;
-  selection: string;
-  tags: string[];
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly note: DomainTypes.Note;
+  readonly ownership: string;
+  readonly selection: string;
+  readonly tags: readonly string[];
 }
 
 interface TraySelectAreaProperties {
-  body: TrayBodyProperties;
-  current: boolean;
-  inShowcase: boolean;
-  label: string;
-  onSelect?: (
+  readonly body: TrayBodyProperties;
+  readonly current: boolean;
+  readonly inShowcase: boolean;
+  readonly label: string;
+  readonly onSelect?: (
     note: DomainTypes.Note,
-    event: ReactMouseEvent<HTMLButtonElement>,
+    event: LockedReactMouseEvent<LockedHTMLButtonElement>,
   ) => void;
-  selected: boolean;
+  readonly selected: boolean;
 }
 
 const { firstAvailableNoteImage } = showcaseImagesModule,
   { showcaseNoteTitleParts } = showcaseNoteLabelsModule,
-  text = function text(value: unknown) {
+  text = function text(value: unknown): string {
     return textValue(value ?? "").trim();
   },
-  gradeLabel = function gradeLabel(note: DomainTypes.Note | undefined) {
+  gradeLabel = function gradeLabel(note: DomainTypes.Note | undefined): string {
     const grade = text(note?.grade),
       company = text(note?.grading_company);
 
     return [grade, company].filter(Boolean).join(" ") || "No grade";
   },
-  tagNames = function tagNames(note: DomainTypes.Note | undefined): string[] {
-    let value: DomainTypes.Note["tags"];
+  tagNames = function tagNames(
+    note: DomainTypes.Note | undefined,
+  ): readonly string[] {
+    let value: DomainTypes.Note["tags"] = [];
     if (Array.isArray(note?.tags)) {
       value = note.tags;
-    } else {
-      value = [];
     }
     return value
       .map((tag) => {
@@ -137,6 +137,15 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     }
     return undefined;
   },
+  collectionName = function collectionName(
+    collections: readonly DomainTypes.Collection[] | undefined,
+    id: number | undefined,
+  ): string {
+    return (
+      collections?.find((collection) => collection.id === id)?.name ??
+      "Collection"
+    );
+  },
   selectButtonAriaLabel = function selectButtonAriaLabel(
     isInShowcase: boolean,
     isSelected: boolean,
@@ -156,7 +165,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     ownership,
     selection,
     tags,
-  }: TrayBodyProperties) {
+  }: TrayBodyProperties): JSX.Element {
     return (
       <>
         <span className="showcase-tray-collection">
@@ -188,8 +197,8 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
   TrayPhotoContent = function TrayPhotoContent({
     image,
   }: {
-    image: NoteImage | undefined;
-  }) {
+    readonly image: NoteImage | undefined;
+  }): JSX.Element {
     if (image) {
       return <img alt="" draggable="false" src={image.path} />;
     }
@@ -201,18 +210,20 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     label,
     onOpenPhoto,
   }: {
-    current: boolean;
-    image: NoteImage | undefined;
-    label: string;
-    onOpenPhoto?: TrayNoteCardProperties["onOpenPhoto"];
-  }) {
+    readonly current: boolean;
+    readonly image: NoteImage | undefined;
+    readonly label: string;
+    readonly onOpenPhoto?: TrayNoteCardProperties["onOpenPhoto"];
+  }): JSX.Element {
     return (
       <button
         aria-label={photoAriaLabel(current, label)}
         className={`showcase-tray-photo${photoButtonClassName(current)}`}
         data-showcase-tray-stop={photoTrayStop(current)}
         disabled={!image}
-        onClick={(event) => onOpenPhoto?.(event.currentTarget, image)}
+        onClick={(event: LockedReactMouseEvent<LockedHTMLButtonElement>) =>
+          onOpenPhoto?.(event.currentTarget, image)
+        }
         type="button"
       >
         <TrayPhotoContent image={image} />
@@ -226,7 +237,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     label,
     onSelect,
     selected,
-  }: TraySelectAreaProperties) {
+  }: TraySelectAreaProperties): JSX.Element {
     if (current) {
       return (
         <div className="showcase-tray-select showcase-tray-select--current">
@@ -241,24 +252,17 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
         className="showcase-tray-select"
         data-showcase-tray-stop=""
         disabled={inShowcase}
-        onClick={(event) => onSelect?.(body.note, event)}
+        onClick={(event: LockedReactMouseEvent<LockedHTMLButtonElement>) =>
+          onSelect?.(body.note, event)
+        }
         type="button"
       >
         <TrayNoteBody {...body} />
       </button>
     );
   },
-  noteLabel = function noteLabel(note: DomainTypes.Note | undefined) {
+  noteLabel = function noteLabel(note: DomainTypes.Note | undefined): string {
     return showcaseNoteTitleParts(note).join(" · ") || "Untitled note";
-  },
-  collectionName = function collectionName(
-    collections: DomainTypes.Collection[] | undefined,
-    id: number | undefined,
-  ) {
-    return (
-      collections?.find((collection) => collection.id === id)?.name ??
-      "Collection"
-    );
   },
   // One sibling card, and the pinned current Note in the same anatomy. The
   // Current card has no select action; it names itself instead.
@@ -270,7 +274,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     onOpenPhoto,
     onSelect,
     selected = false,
-  }: TrayNoteCardProperties) {
+  }: TrayNoteCardProperties): JSX.Element {
     const image: NoteImage | undefined = firstAvailableNoteImage(note),
       label = noteLabel(note),
       tags = tagNames(note),

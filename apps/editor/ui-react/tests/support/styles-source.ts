@@ -1,7 +1,10 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
-const stylesSourceModule = (function loadStylesSource() {
+const stylesSourceModule = (function loadStylesSource(): {
+  STYLE_FILES: string[];
+  styles: string;
+} {
   const stylesDirection = path.join(process.cwd(), "src", "styles"),
     // The feature files concatenate in the order main.tsx imports them, so a
     // Static assertion searches the same cascade the app ships. Reading the order
@@ -9,7 +12,7 @@ const stylesSourceModule = (function loadStylesSource() {
     main = readFileSync(path.join(process.cwd(), "src", "main.tsx"), "utf8"),
     STYLE_FILES = Array.from(
       main.matchAll(/^import ['"]\.\/styles\/(?<file>.+\.css)['"];$/gm),
-      (match) => match[1],
+      (match: readonly (string | undefined)[]) => match[1] ?? "",
     ),
     onDisk = readdirSync(stylesDirection).filter((file) =>
       file.endsWith(".css"),

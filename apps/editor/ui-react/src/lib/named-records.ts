@@ -1,32 +1,31 @@
 import type { DropPlacement } from "./reorder-ids";
-import type { ReactNode } from "react";
 
 interface NamedRecord {
-  id: number;
-  name: string;
-  isDefault: boolean;
+  readonly id: number;
+  readonly name: string;
+  readonly isDefault: boolean;
 }
 
 interface NamedRecordsColumn<T extends NamedRecord> {
-  key: string;
-  header: ReactNode;
-  elementClass?: string;
-  render: (record: T) => ReactNode;
+  readonly key: string;
+  readonly header: LockedReactNode;
+  readonly elementClass?: string;
+  readonly render: (record: T) => LockedReactNode;
 }
 
 // Where the cursor has to land once a change has been applied: on a row by
 // `id`, back on the Add button, or on the table anchor. A missing row means
 // "not yet", so the request survives until it lands.
 interface FocusRequest {
-  add?: boolean;
-  anchor?: boolean;
-  id?: number;
+  readonly add?: boolean;
+  readonly anchor?: boolean;
+  readonly id?: number;
 }
 
 // The edge a drag hovers on one record row.
 interface NamedRecordDropTarget {
-  recordId: number;
-  placement: DropPlacement;
+  readonly recordId: number;
+  readonly placement: DropPlacement;
 }
 
 // The banknote table's page keys land on the first row of the next screenful.
@@ -39,7 +38,7 @@ const PAGE_FALLBACK_ROWS = 10,
   // A cursor that sits nowhere starts at the first row going down, and at the
   // Last row going up, so the first press is never a no-op.
   nextFocusIndex = function nextFocusIndex(
-    recordIds: number[],
+    recordIds: readonly number[],
     focusedId: number | undefined,
     offset: number,
   ): number {
@@ -48,13 +47,11 @@ const PAGE_FALLBACK_ROWS = 10,
     }
 
     const currentIndex = recordIds.indexOf(focusedId ?? -1);
-    let baseIndex;
+    let baseIndex = 0;
     if (currentIndex !== -1) {
       baseIndex = currentIndex;
     } else if (offset > 0) {
       baseIndex = -1;
-    } else {
-      baseIndex = 0;
     }
 
     return Math.min(Math.max(baseIndex + offset, 0), recordIds.length - 1);
@@ -62,13 +59,17 @@ const PAGE_FALLBACK_ROWS = 10,
   // PgUp/PgDn move one viewport of rows. The viewport is the scroll region
   // Minus its (sticky) header, measured in rows; when it cannot be measured (a
   // Zero-height box) a fixed page keeps the keys useful.
-  pageRowCount = function pageRowCount(wrap?: HTMLElement): number {
+  pageRowCount = function pageRowCount(wrap?: LockedHTMLElement): number {
     const headerHeight =
         wrap?.querySelector<HTMLElement>("thead")?.offsetHeight ?? 0,
-      rowHeight =
-        wrap?.querySelector<HTMLElement>(":scope tbody tr.named-record-row")
-          ?.offsetHeight || DEFAULT_ROW_HEIGHT,
+      measuredRowHeight = wrap?.querySelector<HTMLElement>(
+        ":scope tbody tr.named-record-row",
+      )?.offsetHeight,
       viewport = (wrap?.clientHeight ?? 0) - headerHeight;
+    let rowHeight = DEFAULT_ROW_HEIGHT;
+    if (measuredRowHeight !== undefined && measuredRowHeight !== 0) {
+      rowHeight = measuredRowHeight;
+    }
 
     if (viewport > 0) {
       return Math.max(1, Math.floor(viewport / rowHeight));
@@ -92,9 +93,9 @@ const PAGE_FALLBACK_ROWS = 10,
     isAdding,
     loading,
   }: {
-    count: number;
-    isAdding: boolean;
-    loading: boolean;
+    readonly count: number;
+    readonly isAdding: boolean;
+    readonly loading: boolean;
   }): boolean {
     return count === 0 && !isAdding && !loading;
   },

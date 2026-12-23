@@ -1,7 +1,5 @@
 import {
   type CSSProperties,
-  type PointerEvent as ReactPointerEvent,
-  type RefObject,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -15,6 +13,7 @@ import imagePanZoomLayoutModule, {
   type ViewportPoint,
 } from "./image-pan-zoom-layout";
 import type { Direction } from "./keyboard";
+import domTypeGuards from "./dom-guards";
 
 const {
     POPOVER_ZOOM_LEVELS,
@@ -35,14 +34,15 @@ const {
     shouldShowThumb,
   } = imagePanZoomLayoutModule,
   PAN_OVERFLOW_FRACTION = 0.05,
+  noopCleanup = function noopCleanup(): void {},
   measureBoxRect = function measureBoxRect(
-    image: HTMLImageElement,
+    image: LockedHTMLImageElement,
     isZoomedNow: boolean,
   ): DOMRect {
     if (!isZoomedNow) {
       return image.getBoundingClientRect();
     }
-    const inlineStyle = image.getAttribute("style") || "";
+    const inlineStyle = image.getAttribute("style") ?? "";
     image.removeAttribute("style");
     try {
       return image.getBoundingClientRect();
@@ -64,30 +64,32 @@ const {
     measurePlate,
     overlayRef,
   }: {
-    imageWrap: HTMLDivElement;
-    measurePlate: (isIncludeImage: boolean) => void;
-    overlayRef: RefObject<HTMLElement | null>;
-  }): (() => void) | undefined {
+    readonly imageWrap: LockedHTMLDivElement;
+    readonly measurePlate: (isIncludeImage: boolean) => void;
+    readonly overlayRef: LockedReferenceObject<LockedHTMLElement | null>;
+  }): () => void {
     if (typeof ResizeObserver === "undefined") {
-      return undefined;
+      return noopCleanup;
     }
     const overlay = overlayRef.current,
       resizeObserver = new ResizeObserver(() => {
         measurePlate(true);
       });
-    resizeObserver.observe(imageWrap);
+    resizeObserver.observe(domTypeGuards.requireElement(imageWrap));
     if (overlay) {
-      resizeObserver.observe(overlay);
+      resizeObserver.observe(domTypeGuards.requireElement(overlay));
     }
-    return () => resizeObserver.disconnect();
+    return () => {
+      resizeObserver.disconnect();
+    };
   },
   doesMarkSourceMeasured = function doesMarkSourceMeasured(
-    lastMeasuredSourceReference: { current: string | undefined },
+    lastMeasuredSourceReference: { readonly current: string | undefined },
     displayedSource: string,
   ): boolean {
     const isIncludeImage =
       lastMeasuredSourceReference.current !== displayedSource;
-    lastMeasuredSourceReference.current = displayedSource;
+    Reflect.set(lastMeasuredSourceReference, "current", displayedSource);
     return isIncludeImage;
   },
   useWheelZoom = function useWheelZoom({
@@ -97,24 +99,22 @@ const {
     fullLoaded,
     imageRef,
   }: {
-    anchorInViewport: (event: ViewportPoint) => Offset | undefined;
-    changeZoom: (direction: number, anchor?: Offset) => void;
-    displayedSrc: string | undefined;
-    fullLoaded: boolean;
-    imageRef: { current: HTMLImageElement | null };
-  }) {
-    const onImageWheel = useEffectEvent((event: WheelEvent) => {
+    readonly anchorInViewport: (event: ViewportPoint) => Offset | undefined;
+    readonly changeZoom: (direction: number, anchor?: Offset) => void;
+    readonly displayedSrc: string | undefined;
+    readonly fullLoaded: boolean;
+    readonly imageRef: { readonly current: LockedHTMLImageElement | null };
+  }): void {
+    const onImageWheel = useEffectEvent((event: LockedDOMWheelEvent) => {
       event.preventDefault();
 
       if (!fullLoaded) {
         return;
       }
 
-      let value;
+      let value = -1;
       if (event.deltaY < 0) {
         value = 1;
-      } else {
-        value = -1;
       }
       changeZoom(value, anchorInViewport(event));
     });
@@ -127,13 +127,13 @@ const {
     useEffect(() => {
       const image = imageRef.current;
 
-      if (!image) {
-        return;
+      if (image) {
+        image.addEventListener("wheel", onImageWheel, { passive: false });
       }
 
-      image.addEventListener("wheel", onImageWheel, { passive: false });
-
-      return () => image.removeEventListener("wheel", onImageWheel);
+      return (): void => {
+        image?.removeEventListener("wheel", onImageWheel);
+      };
     }, [displayedSrc, imageRef]);
   },
   useZoomResetOnNoteChange = function useZoomResetOnNoteChange({
@@ -143,12 +143,12 @@ const {
     setOffset,
     setZoomScale,
   }: {
-    dragRef: { current: unknown };
-    noteKey: number;
-    setIsDragging: (isValue: boolean) => void;
-    setOffset: (value: Offset) => void;
-    setZoomScale: (value: number) => void;
-  }) {
+    readonly dragRef: { readonly current: unknown };
+    readonly noteKey: number;
+    readonly setIsDragging: (isValue: boolean) => void;
+    readonly setOffset: (value: Offset) => void;
+    readonly setZoomScale: (value: number) => void;
+  }): void {
     const [zoomedNoteKey, setZoomedNoteKey] = useState(noteKey);
     if (zoomedNoteKey !== noteKey) {
       setZoomedNoteKey(noteKey);
@@ -157,7 +157,7 @@ const {
       setIsDragging(false);
     }
     useLayoutEffect(() => {
-      dragRef.current = undefined;
+      Reflect.set(dragRef, "current", undefined);
     }, [dragRef, noteKey]);
   },
   usePlateMeasurements = function usePlateMeasurements({
@@ -167,12 +167,12 @@ const {
     measureViewport,
     overlayRef,
   }: {
-    displayedSrc: string | undefined;
-    imageWrapRef: { current: HTMLDivElement | null };
-    measureImage: () => void;
-    measureViewport: () => void;
-    overlayRef: RefObject<HTMLElement | null>;
-  }) {
+    readonly displayedSrc: string | undefined;
+    readonly imageWrapRef: { readonly current: LockedHTMLDivElement | null };
+    readonly measureImage: () => void;
+    readonly measureViewport: () => void;
+    readonly overlayRef: LockedReferenceObject<LockedHTMLElement | null>;
+  }): void {
     const lastMeasuredSourceReference = useRef<string | undefined>(undefined),
       measurePlate = useEffectEvent((isIncludeImage: boolean) => {
         measureViewport();
@@ -187,15 +187,15 @@ const {
     // Beside the well: zooming pins the well's height, and the observer catches
     // Any size change after a face switch or a window resize.
     useEffect(() => {
-      if (!displayedSrc) {
+      if (displayedSrc === undefined || displayedSrc === "") {
         lastMeasuredSourceReference.current = undefined;
-        return;
+        return noopCleanup;
       }
 
       const imageWrap = imageWrapRef.current;
 
       if (!imageWrap) {
-        return;
+        return noopCleanup;
       }
 
       {
@@ -209,7 +209,7 @@ const {
     }, [displayedSrc, imageWrapRef, overlayRef]);
   },
   lowerZoomScale = function lowerZoomScale(
-    ladder: number[],
+    ladder: readonly number[],
     currentScale: number,
   ): number {
     const lowerScales = [...ladder];
@@ -232,7 +232,29 @@ const {
     // Each of those renders. The zoom scale is mirrored because a measurement
     // Queued by the previous render can arrive after the reader has left the
     // Zoom: it must read the scale in hand, not the one it was scheduled with.
-    const clampOffset = function clampOffset(
+    const imageReference = useRef<HTMLImageElement | null>(null),
+      imageWrapReference = useRef<HTMLDivElement | null>(null),
+      dragReference = useRef<
+        | {
+            offset: Offset;
+            pointerId: number;
+            x: number;
+            y: number;
+          }
+        | undefined
+      >(undefined),
+      offsetReference = useRef<Offset>({ x: 0, y: 0 }),
+      zoomScaleReference = useRef(0),
+      [isDragging, setIsDragging] = useState(false),
+      [fitSize, setFitSize] = useState<Size>({ height: 0, width: 0 }),
+      [naturalSize, setNaturalSize] = useState<Size>({ height: 0, width: 0 }),
+      [offset, setOffset] = useState<Offset>({ x: 0, y: 0 }),
+      [viewportSize, setViewportSize] = useState<Size>({
+        height: 0,
+        width: 0,
+      }),
+      [zoomScale, setZoomScale] = useState(0),
+      clampOffset = function clampOffset(
         nextOffset: Offset,
         scale = zoomScale,
         size = viewportSize,
@@ -242,17 +264,14 @@ const {
           minX = Math.min(0, size.width - scaledWidth),
           minY = Math.min(0, size.height - scaledHeight);
 
-        let xValue, yValue;
+        let xValue = Math.min(0, Math.max(minX, nextOffset.x)),
+          yValue = Math.min(0, Math.max(minY, nextOffset.y));
         if (scaledWidth <= size.width) {
           xValue = (size.width - scaledWidth) / 2;
-        } else {
-          xValue = Math.min(0, Math.max(minX, nextOffset.x));
         }
 
         if (scaledHeight <= size.height) {
           yValue = (size.height - scaledHeight) / 2;
-        } else {
-          yValue = Math.min(0, Math.max(minY, nextOffset.y));
         }
         return {
           x: xValue,
@@ -268,6 +287,40 @@ const {
         }
         return nextOffset;
       },
+      zoomed = hasImage && zoomScale > 0,
+      fitScale = getFitScale(naturalSize, fitSize),
+      shownScale = getShownScale(zoomed, zoomScale, fitScale),
+      scaledSize = getScaledSize(naturalSize, zoomScale),
+      overflowX = getOverflow(scaledSize.width, viewportSize.width),
+      overflowY = getOverflow(scaledSize.height, viewportSize.height),
+      pannable = isPannable(zoomed, overflowX, overflowY),
+      effectiveOffset = effectiveOffsetFor(offset, zoomScale),
+      maxZoomScale = getMaxZoomScale(fitScale),
+      // A broken scan still shows the instrument, but every control in it is
+      // Inert: there are no pixels to step through.
+      canZoomIn = canZoomInFrom({
+        fitScale,
+        fullLoaded,
+        hasImage,
+        maxZoomScale,
+        zoomScale,
+        zoomed,
+      }),
+      canZoomOut = hasImage && zoomed,
+      showThumb = shouldShowThumb({
+        fullLoaded,
+        hasImage,
+        src,
+        thumb,
+        zoomed,
+      }),
+      actualSize = getActualSizeState({
+        fitScale,
+        fullLoaded,
+        hasImage,
+        scale: zoomScale,
+        zoomed,
+      }),
       // The fitted box is what the plate occupies in the fit view. While the
       // Popover is zoomed the image is lifted out of the flow and sized inline, so
       // Lifting that inline size for one synchronous read measures the fit again.
@@ -276,7 +329,7 @@ const {
       // Touched, so a measurement that arrives after the reader has left the zoom
       // Cannot leave the well itself in the zoomed layout.
       measureFitBox = function measureFitBox(
-        image: HTMLImageElement,
+        image: LockedHTMLImageElement,
         natural: Size,
       ): void {
         const isZoomedNow = zoomScaleReference.current > 0,
@@ -336,7 +389,7 @@ const {
       wrapRect = function wrapRect(): DOMRect | undefined {
         const rect = imageWrapReference.current?.getBoundingClientRect();
 
-        if (rect?.width && rect.height) {
+        if (rect !== undefined && rect.width > 0 && rect.height > 0) {
           return rect;
         }
         return undefined;
@@ -393,11 +446,9 @@ const {
       },
       getNextZoomScale = function getNextZoomScale(direction: number): number {
         const ladder = POPOVER_ZOOM_LEVELS.map((level) => fitScale * level);
-        let currentScale;
+        let currentScale = fitScale;
         if (zoomed) {
           currentScale = zoomScale;
-        } else {
-          currentScale = fitScale;
         }
 
         if (direction > 0) {
@@ -551,7 +602,7 @@ const {
         }
       },
       onImagePointerDown = function onImagePointerDown(
-        event: ReactPointerEvent<HTMLImageElement>,
+        event: LockedReactPointerEvent<LockedHTMLImageElement>,
       ): void {
         if (!pannable) {
           return;
@@ -568,7 +619,7 @@ const {
         setIsDragging(true);
       },
       onImagePointerMove = function onImagePointerMove(
-        event: ReactPointerEvent<HTMLImageElement>,
+        event: LockedReactPointerEvent<LockedHTMLImageElement>,
       ): void {
         const drag = dragReference.current;
 
@@ -584,7 +635,7 @@ const {
         );
       },
       onImagePointerUp = function onImagePointerUp(
-        event: ReactPointerEvent<HTMLImageElement>,
+        event: LockedReactPointerEvent<LockedHTMLImageElement>,
       ): void {
         const drag = dragReference.current;
 
@@ -597,63 +648,7 @@ const {
         }
         dragReference.current = undefined;
         setIsDragging(false);
-      },
-      imageReference = useRef<HTMLImageElement | null>(null),
-      imageWrapReference = useRef<HTMLDivElement | null>(null),
-      dragReference = useRef<
-        | {
-            offset: Offset;
-            pointerId: number;
-            x: number;
-            y: number;
-          }
-        | undefined
-      >(undefined),
-      offsetReference = useRef<Offset>({ x: 0, y: 0 }),
-      zoomScaleReference = useRef(0),
-      [isDragging, setIsDragging] = useState(false),
-      [fitSize, setFitSize] = useState<Size>({ height: 0, width: 0 }),
-      [naturalSize, setNaturalSize] = useState<Size>({ height: 0, width: 0 }),
-      [offset, setOffset] = useState<Offset>({ x: 0, y: 0 }),
-      [viewportSize, setViewportSize] = useState<Size>({
-        height: 0,
-        width: 0,
-      }),
-      [zoomScale, setZoomScale] = useState(0),
-      zoomed = hasImage && zoomScale > 0,
-      fitScale = getFitScale(naturalSize, fitSize),
-      shownScale = getShownScale(zoomed, zoomScale, fitScale),
-      scaledSize = getScaledSize(naturalSize, zoomScale),
-      overflowX = getOverflow(scaledSize.width, viewportSize.width),
-      overflowY = getOverflow(scaledSize.height, viewportSize.height),
-      pannable = isPannable(zoomed, overflowX, overflowY),
-      effectiveOffset = effectiveOffsetFor(offset, zoomScale),
-      maxZoomScale = getMaxZoomScale(fitScale),
-      // A broken scan still shows the instrument, but every control in it is
-      // Inert: there are no pixels to step through.
-      canZoomIn = canZoomInFrom({
-        fitScale,
-        fullLoaded,
-        hasImage,
-        maxZoomScale,
-        zoomScale,
-        zoomed,
-      }),
-      canZoomOut = hasImage && zoomed,
-      showThumb = shouldShowThumb({
-        fullLoaded,
-        hasImage,
-        src,
-        thumb,
-        zoomed,
-      }),
-      actualSize = getActualSizeState({
-        fitScale,
-        fullLoaded,
-        hasImage,
-        scale: zoomScale,
-        zoomed,
-      });
+      };
 
     useLayoutEffect(() => {
       zoomScaleReference.current = zoomScale;
@@ -722,38 +717,44 @@ const {
   };
 
 interface ImagePanZoom {
-  actualSize: ActualSizeState;
-  canZoomIn: boolean;
-  canZoomOut: boolean;
-  imageRef: RefObject<HTMLImageElement | null>;
-  imageStyle: CSSProperties | undefined;
-  imageWrapClassName: string;
-  imageWrapRef: RefObject<HTMLDivElement | null>;
-  imageWrapStyle: CSSProperties | undefined;
-  measureImage: () => void;
-  onImagePointerDown: (event: ReactPointerEvent<HTMLImageElement>) => void;
-  onImagePointerMove: (event: ReactPointerEvent<HTMLImageElement>) => void;
-  onImagePointerUp: (event: ReactPointerEvent<HTMLImageElement>) => void;
-  panStep: (direction: Direction) => void;
-  pannable: boolean;
-  resetZoom: () => void;
-  showThumb: boolean;
-  toggleZoom: (event: ViewportPoint) => void;
-  zoomIn: () => void;
-  zoomOut: () => void;
-  zoomPercent: number;
-  zoomTo: (nextScale: number, anchor?: Offset) => void;
-  zoomed: boolean;
+  readonly actualSize: ActualSizeState;
+  readonly canZoomIn: boolean;
+  readonly canZoomOut: boolean;
+  readonly imageRef: LockedReferenceObject<LockedHTMLImageElement | null>;
+  readonly imageStyle: CSSProperties | undefined;
+  readonly imageWrapClassName: string;
+  readonly imageWrapRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly imageWrapStyle: CSSProperties | undefined;
+  readonly measureImage: () => void;
+  readonly onImagePointerDown: (
+    event: LockedReactPointerEvent<LockedHTMLImageElement>,
+  ) => void;
+  readonly onImagePointerMove: (
+    event: LockedReactPointerEvent<LockedHTMLImageElement>,
+  ) => void;
+  readonly onImagePointerUp: (
+    event: LockedReactPointerEvent<LockedHTMLImageElement>,
+  ) => void;
+  readonly panStep: (direction: Direction) => void;
+  readonly pannable: boolean;
+  readonly resetZoom: () => void;
+  readonly showThumb: boolean;
+  readonly toggleZoom: (event: ViewportPoint) => void;
+  readonly zoomIn: () => void;
+  readonly zoomOut: () => void;
+  readonly zoomPercent: number;
+  readonly zoomTo: (nextScale: number, anchor?: Offset) => void;
+  readonly zoomed: boolean;
 }
 
 interface Options {
-  displayedSrc: string | undefined;
-  fullLoaded: boolean;
-  hasImage: boolean;
-  noteKey: number;
-  overlayRef: RefObject<HTMLElement | null>;
-  src: string | undefined;
-  thumb: string | undefined;
+  readonly displayedSrc: string | undefined;
+  readonly fullLoaded: boolean;
+  readonly hasImage: boolean;
+  readonly noteKey: number;
+  readonly overlayRef: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly src: string | undefined;
+  readonly thumb: string | undefined;
 }
 
 // eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.

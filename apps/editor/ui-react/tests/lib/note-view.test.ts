@@ -17,7 +17,7 @@ const { applyNoteView, sortNotesBySort } = noteViewModule,
   NOTE_COUNT = 100,
   note = function note(
     id: number,
-    overrides: Partial<DomainTypes.Note> = {},
+    overrides: Readonly<Partial<DomainTypes.Note>> = {},
   ): DomainTypes.Note {
     return makeNote({
       catalog_number: "",

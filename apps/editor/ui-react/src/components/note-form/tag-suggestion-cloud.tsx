@@ -1,11 +1,12 @@
 import DEFAULT_SUGGESTION_LIMIT from "../../lib/tag-suggestions";
+import type { JSX } from "react";
 
 interface TagSuggestionProperties {
-  limit?: number;
-  onSelect: (tag: string) => void;
-  query?: string;
-  selected?: string[];
-  vocabulary?: string[];
+  readonly limit?: number;
+  readonly onSelect: (tag: string) => void;
+  readonly query?: string;
+  readonly selected?: readonly string[];
+  readonly vocabulary?: readonly string[];
 }
 
 const TagSuggestionCloud = function TagSuggestionCloud({
@@ -14,7 +15,7 @@ const TagSuggestionCloud = function TagSuggestionCloud({
   query = "",
   selected = [],
   vocabulary = [],
-}: TagSuggestionProperties) {
+}: TagSuggestionProperties): JSX.Element | undefined {
   const selectedKeys = new Set(selected.map((tag) => tag.toLowerCase())),
     searchValue = query.trim().toLowerCase(),
     items = vocabulary
@@ -27,7 +28,7 @@ const TagSuggestionCloud = function TagSuggestionCloud({
       .slice(0, limit);
 
   if (items.length === 0) {
-    return;
+    return undefined;
   }
 
   return (
@@ -37,7 +38,9 @@ const TagSuggestionCloud = function TagSuggestionCloud({
           <button
             className="suggestion-tag table-filter-chip"
             key={tag}
-            onClick={() => onSelect(tag)}
+            onClick={() => {
+              onSelect(tag);
+            }}
             type="button"
           >
             {tag}

@@ -30,21 +30,26 @@ const {
   },
   normalizeVisibleColumnKeys = function normalizeVisibleColumnKeys(
     value: unknown,
-  ): string[] {
+  ): readonly string[] {
     return normalizeVisibleColumnKeysFor(tableColumns, value);
   },
-  storedTableStateKeys = function storedTableStateKeys(): string[] {
+  storedTableStateKeys = function storedTableStateKeys(): readonly string[] {
     const keys: string[] = [];
 
     for (let index = 0; index < localStorage.length; index += 1) {
       const key = localStorage.key(index);
 
-      if (key?.startsWith(`${tableStateStorageKeyPrefix}.`)) {
+      if (key?.startsWith(`${tableStateStorageKeyPrefix}.`) === true) {
         keys.push(key);
       }
     }
 
     return keys;
+  },
+  tableStateStorageKey = function tableStateStorageKey(
+    collectionId: number,
+  ): string {
+    return `${tableStateStorageKeyPrefix}.${collectionId}`;
   },
   hydrateStoredTableState = function hydrateStoredTableState(
     rawCollectionId: string,
@@ -57,7 +62,7 @@ const {
     if (
       String(collectionId) !== rawCollectionId ||
       !isPersistableCollectionId(collectionId) ||
-      !tableState ||
+      tableState == undefined ||
       typeof tableState !== "object" ||
       Array.isArray(tableState) ||
       localStorage.getItem(storageKey) != undefined
@@ -89,7 +94,7 @@ const {
     );
 
     if (!parsedValue) {
-      return;
+      return undefined;
     }
 
     return {
@@ -99,11 +104,6 @@ const {
         parsedValue.visibleColumnKeys,
       ),
     };
-  },
-  tableStateStorageKey = function tableStateStorageKey(
-    collectionId: number,
-  ): string {
-    return `${tableStateStorageKeyPrefix}.${collectionId}`;
   },
   // Runs once before the app mounts. A `localStorage` key already present wins,
   // Because it belongs to the current session and is at least as new as the
@@ -126,9 +126,10 @@ const {
         hydrateStoredTableState(rawCollectionId, storedTableState);
       }
     },
-  defaultVisibleColumnKeys = function defaultVisibleColumnKeys(): string[] {
-    return defaultVisibleColumnKeysFor(tableColumns);
-  },
+  defaultVisibleColumnKeys =
+    function defaultVisibleColumnKeys(): readonly string[] {
+      return defaultVisibleColumnKeysFor(tableColumns);
+    },
   defaultTableState =
     function defaultTableState(): DomainTypes.VisibleTableState {
       return {
@@ -185,8 +186,10 @@ const {
   // A deleted collection cannot be visited again, so its saved structure would
   // Only leak. Pruning against the live collection list keeps one key per
   // Collection and no more.
-  pruneTableStates = function pruneTableStates(collectionIds: number[]): void {
-    if (!Array.isArray(collectionIds) || typeof window === "undefined") {
+  pruneTableStates = function pruneTableStates(
+    collectionIds: readonly number[],
+  ): void {
+    if (typeof window === "undefined") {
       return;
     }
 
@@ -210,6 +213,31 @@ const {
       }
     }
   },
+  // The state this module replaces was written under a global key (with filters
+  // And selection in it) and a per-collection column key. Nothing reads them any
+  // More, so a single sweep keeps `localStorage` free of dead settings.
+  clearLegacyTableState = function clearLegacyTableState(): void {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    const legacyKeys: string[] = [];
+
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+
+      if (
+        key === tableStateStorageKeyPrefix ||
+        key?.startsWith(`${legacyColumnsStorageKeyPrefix}.`) === true
+      ) {
+        legacyKeys.push(key);
+      }
+    }
+
+    for (const key of legacyKeys) {
+      localStorage.removeItem(key);
+    }
+  },
   // An import renumbers collections (and the archive itself renumbers them on
   // Export), so an id-keyed payload would attach to whatever collection lands on
   // That id next. Every collection's table structure starts fresh after a
@@ -226,31 +254,6 @@ const {
 
     clearDesktopCollectionTableStates();
     clearLegacyTableState();
-  },
-  // The state this module replaces was written under a global key (with filters
-  // And selection in it) and a per-collection column key. Nothing reads them any
-  // More, so a single sweep keeps `localStorage` free of dead settings.
-  clearLegacyTableState = function clearLegacyTableState(): void {
-    if (typeof window === "undefined") {
-      return;
-    }
-
-    const legacyKeys: string[] = [];
-
-    for (let index = 0; index < localStorage.length; index += 1) {
-      const key = localStorage.key(index);
-
-      if (
-        key === tableStateStorageKeyPrefix ||
-        key?.startsWith(`${legacyColumnsStorageKeyPrefix}.`)
-      ) {
-        legacyKeys.push(key);
-      }
-    }
-
-    for (const key of legacyKeys) {
-      localStorage.removeItem(key);
-    }
   },
   notesTableStateModule = {
     clearAllTableStates,

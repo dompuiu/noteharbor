@@ -35,7 +35,7 @@ const NON_TEXT_INPUT_TYPES = new Set([
   // For itself: text entry needs the letter for typing, and a modal surface
   // Owns every key until it closes.
   doesOwnPrintableShortcut = function doesOwnPrintableShortcut(
-    element: Element | undefined,
+    element: LockedElement | undefined,
   ): boolean {
     if (!(element instanceof HTMLElement)) {
       return false;

@@ -1,38 +1,38 @@
 import {
-  type FormEvent,
-  type KeyboardEvent as ReactKeyboardEvent,
+  type Dispatch,
   type RefObject,
+  type SetStateAction,
   useEffect,
   useId,
   useRef,
   useState,
 } from "react";
-import type ApiTypes from "../types/api";
 import type DomainTypes from "../types/domain";
 import collectionDeleteConfirmation from "./collection-actions";
+import errorsModule from "./errors";
 
 interface ConfirmOptions {
-  body?: string;
-  cancelLabel?: string;
-  confirmLabel?: string;
-  title: string;
+  readonly body?: string;
+  readonly cancelLabel?: string;
+  readonly confirmLabel?: string;
+  readonly title: string;
 }
 
 interface UseCollectionRenameOptions {
-  collection: DomainTypes.Collection | undefined;
-  collectionId: number | undefined;
-  confirm: (options: ConfirmOptions) => Promise<boolean>;
-  isNewCollection: boolean;
-  onCancelNewCollection?: () => void;
-  onDeleteCollection?: () => void | Promise<void>;
-  onRenameCollection?: (name: string) => void | Promise<void>;
-  onSaveNewCollection?: () => void | Promise<void>;
+  readonly collection: DomainTypes.Collection | undefined;
+  readonly collectionId: number | undefined;
+  readonly confirm: (options: ConfirmOptions) => Promise<boolean>;
+  readonly isNewCollection: boolean;
+  readonly onCancelNewCollection?: () => void;
+  readonly onDeleteCollection?: () => void | Promise<void>;
+  readonly onRenameCollection?: (name: string) => void | Promise<void>;
+  readonly onSaveNewCollection?: () => void | Promise<void>;
 }
 
 const useRenameFieldFocus = function useRenameFieldFocus(
-    fieldReference: RefObject<HTMLInputElement | null>,
+    fieldReference: LockedReferenceObject<LockedHTMLInputElement | null>,
     isActive: boolean,
-  ) {
+  ): void {
     useEffect(() => {
       if (!isActive) {
         return;
@@ -51,7 +51,7 @@ const useRenameFieldFocus = function useRenameFieldFocus(
   useCollectionSwitchReset = function useCollectionSwitchReset(
     collectionId: number | undefined,
     resetCollectionForm: () => void,
-  ) {
+  ): void {
     // A collection switch abandons an open rename: its draft belongs to the
     // Collection that was on screen.
     const [renderedCollectionId, setRenderedCollectionId] =
@@ -66,6 +66,7 @@ const useRenameFieldFocus = function useRenameFieldFocus(
   // The heading's own state: the inline rename draft, the new-collection form
   // And their focus hand-offs. The screen under it only renders what this
   // Returns.
+  { errorDetail } = errorsModule,
   useCollectionRename = function useCollectionRename({
     collection,
     collectionId,
@@ -75,7 +76,34 @@ const useRenameFieldFocus = function useRenameFieldFocus(
     onDeleteCollection,
     onRenameCollection,
     onSaveNewCollection,
-  }: UseCollectionRenameOptions) {
+  }: UseCollectionRenameOptions): {
+    cancelCollectionRename: () => void;
+    collectionActionError: string;
+    collectionNameFieldRef: RefObject<HTMLInputElement | null>;
+    collectionRenameDraft: string;
+    collectionRenameErrorId: string;
+    collectionRenameFieldRef: RefObject<HTMLInputElement | null>;
+    collectionTitleButtonRef: RefObject<HTMLButtonElement | null>;
+    handleCollectionRenameKeyDown: (
+      event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+    ) => void;
+    handleDeleteCollectionAction: () => Promise<void>;
+    handleNewCollectionNameKeyDown: (
+      event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+    ) => void;
+    handleNewCollectionSubmit: (
+      event: LockedReactFormEvent<LockedHTMLFormElement>,
+    ) => void;
+    renamingCollection: boolean;
+    savingCollectionRename: boolean;
+    setCollectionActionError: Dispatch<SetStateAction<string>>;
+    setCollectionRenameDraft: Dispatch<SetStateAction<string>>;
+    showingNewCollectionForm: boolean;
+    startCollectionRename: () => void;
+    submitCollectionRename: (
+      event: LockedReactFormEvent<LockedHTMLFormElement>,
+    ) => Promise<void>;
+  } {
     const collectionNameFieldReference = useRef<HTMLInputElement | null>(null),
       // Inline collection rename in the view header. Edit mode keeps its own
       // Draft and form props; this state is only ever used from the view route.
@@ -116,15 +144,15 @@ const useRenameFieldFocus = function useRenameFieldFocus(
 
     {
       const handleNewCollectionSubmit = function handleNewCollectionSubmit(
-          event: FormEvent<HTMLFormElement>,
-        ) {
+          event: LockedReactFormEvent<LockedHTMLFormElement>,
+        ): void {
           event.preventDefault();
           void onSaveNewCollection?.();
         },
         handleNewCollectionNameKeyDown =
           function handleNewCollectionNameKeyDown(
-            event: ReactKeyboardEvent<HTMLInputElement>,
-          ) {
+            event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+          ): void {
             if (event.key !== "Escape") {
               return;
             }
@@ -133,7 +161,7 @@ const useRenameFieldFocus = function useRenameFieldFocus(
             event.stopPropagation();
             onCancelNewCollection?.();
           },
-        startCollectionRename = function startCollectionRename() {
+        startCollectionRename = function startCollectionRename(): void {
           if (!collection || !onRenameCollection) {
             return;
           }
@@ -142,7 +170,7 @@ const useRenameFieldFocus = function useRenameFieldFocus(
           setCollectionRenameDraft(collection.name);
           setCollectionActionError("");
         },
-        cancelCollectionRename = function cancelCollectionRename() {
+        cancelCollectionRename = function cancelCollectionRename(): void {
           if (savingCollectionRename) {
             return;
           }
@@ -154,7 +182,7 @@ const useRenameFieldFocus = function useRenameFieldFocus(
         commitCollectionRename = async function commitCollectionRename(
           renameCollection: (name: string) => void | Promise<void>,
           trimmed: string,
-        ) {
+        ): Promise<void> {
           setSavingCollectionRename(true);
           setCollectionActionError("");
 
@@ -164,8 +192,7 @@ const useRenameFieldFocus = function useRenameFieldFocus(
             setCollectionRenameDraft("");
           } catch (error) {
             setCollectionActionError(
-              (error as ApiTypes.ApiError).message ||
-                "Could not rename the collection.",
+              errorDetail(error) || "Could not rename the collection.",
             );
           }
           setSavingCollectionRename(false);
@@ -174,7 +201,7 @@ const useRenameFieldFocus = function useRenameFieldFocus(
           renameCollection: (name: string) => void | Promise<void>,
           trimmed: string,
           collectionName: string,
-        ) {
+        ): Promise<void> {
           if (!trimmed) {
             setCollectionActionError("A collection name is required.");
             return;
@@ -188,8 +215,8 @@ const useRenameFieldFocus = function useRenameFieldFocus(
           await commitCollectionRename(renameCollection, trimmed);
         },
         submitCollectionRename = async function submitCollectionRename(
-          event: FormEvent<HTMLFormElement>,
-        ) {
+          event: LockedReactFormEvent<LockedHTMLFormElement>,
+        ): Promise<void> {
           event.preventDefault();
 
           if (!collection || !onRenameCollection || savingCollectionRename) {
@@ -204,8 +231,8 @@ const useRenameFieldFocus = function useRenameFieldFocus(
           );
         },
         handleCollectionRenameKeyDown = function handleCollectionRenameKeyDown(
-          event: ReactKeyboardEvent<HTMLInputElement>,
-        ) {
+          event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+        ): void {
           if (event.key !== "Escape") {
             return;
           }
@@ -215,7 +242,7 @@ const useRenameFieldFocus = function useRenameFieldFocus(
           cancelCollectionRename();
         },
         handleDeleteCollectionAction =
-          async function handleDeleteCollectionAction() {
+          async function handleDeleteCollectionAction(): Promise<void> {
             if (!collection || !onDeleteCollection) {
               return;
             }
@@ -235,8 +262,7 @@ const useRenameFieldFocus = function useRenameFieldFocus(
               await onDeleteCollection();
             } catch (error) {
               setCollectionActionError(
-                (error as ApiTypes.ApiError).message ||
-                  "Could not delete the collection.",
+                errorDetail(error) || "Could not delete the collection.",
               );
             }
           };

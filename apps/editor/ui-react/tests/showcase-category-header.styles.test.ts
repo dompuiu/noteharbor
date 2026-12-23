@@ -7,11 +7,13 @@ import stylesSourceModule from "./support/styles-source";
 // Property so the header and the rule can never drift apart.
 
 const { styles } = stylesSourceModule,
-  requireMatch = function requireMatch(pattern: RegExp): RegExpMatchArray {
+  requireMatch = function requireMatch(
+    pattern: Readonly<RegExp>,
+  ): RegExpMatchArray {
     const match = styles.match(pattern);
 
     if (!match) {
-      throw new Error(`Expected the stylesheet to match ${String(pattern)}`);
+      throw new Error(`Expected the stylesheet to match ${pattern.source}`);
     }
 
     return match;

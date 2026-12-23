@@ -5,60 +5,12 @@ import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
+import domTypeGuards from "../../src/lib/dom-guards";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 
 var { makeCollection, makeNote } = fixturesModule,
-  { getNotes, updateNotesOwned } = apiModule,
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-      font: "",
-      measureText: (text: string) => ({ width: text.length * CHAR_WIDTH_PX }),
-    } as unknown as CanvasRenderingContext2D);
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      bottom: 600,
-      height: 600,
-      left: 0,
-      right: 1000,
-      toJSON: () => ({}),
-      top: 0,
-      width: 1000,
-      x: 0,
-      y: 0,
-    });
-
-    notesDatabase.notes = [
-      note(1, "AAAA"),
-      note(2, "BBBB"),
-      note(THIRD_NOTE_ID, "CCCC"),
-    ];
-
-    vi.mocked(getNotes).mockImplementation(async () => {
-      const returnValue = {
-        notes: [...notesDatabase.notes],
-      };
-      return returnValue;
-    });
-    vi.mocked(updateNotesOwned).mockImplementation(
-      async (collectionId: number, ids: number[], isOwned: boolean) => {
-        notesDatabase.notes = notesDatabase.notes.map((entry) => {
-          if (ids.includes(entry.id)) {
-            return { ...entry, owned: isOwned };
-          }
-          return entry;
-        });
-
-        return {
-          notes: ids.flatMap((id) =>
-            notesDatabase.notes.filter((entry) => entry.id === id),
-          ),
-        };
-      },
-    );
-  };
+  { getNotes, updateNotesOwned } = apiModule;
 
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
@@ -74,6 +26,12 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
+class FakeResizeObserver {
+  public observe(): void {}
+  public unobserve(): void {}
+  public disconnect(): void {}
+}
+
 const ROW_HEIGHT = 43,
   CHAR_WIDTH_PX = 7,
   THIRD_NOTE_ID = 3,
@@ -83,6 +41,13 @@ const ROW_HEIGHT = 43,
     makeCollection({ id: 1, name: "Test" }),
     makeCollection({ id: 2, name: "Other" }),
   ],
+  measureText = function measureText(text: string): {
+    readonly width: number;
+  } {
+    return {
+      width: text.length * CHAR_WIDTH_PX,
+    };
+  },
   note = function note(
     id: number,
     denomination: string,
@@ -90,7 +55,7 @@ const ROW_HEIGHT = 43,
   ): DomainTypes.Note {
     return makeNote({ denomination, display_order: id, id, owned: isOwned });
   },
-  renderTable = function renderTable() {
+  renderTable = function renderTable(): ReturnType<typeof render> {
     return render(
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
         <NotesTable
@@ -105,7 +70,7 @@ const ROW_HEIGHT = 43,
   },
   selectRows = async function selectRows(
     user: UserEvent,
-    denominations: string[],
+    denominations: readonly string[],
   ): Promise<void> {
     await screen.findByText(denominations[0]);
 
@@ -127,20 +92,22 @@ const ROW_HEIGHT = 43,
     panel,
     user,
   }: {
-    count: number;
-    label: string;
-    panel: HTMLElement;
-    user: UserEvent;
+    readonly count: number;
+    readonly label: string;
+    readonly panel: LockedHTMLElement;
+    readonly user: UserEvent;
   }): Promise<void> {
-    await user.click(within(panel).getByRole("radio", { name: label }));
-    let nameText;
-    if (count === 1) {
-      nameText = "";
-    } else {
+    await user.click(
+      within(domTypeGuards.requireHTMLElement(panel)).getByRole("radio", {
+        name: label,
+      }),
+    );
+    let nameText = "";
+    if (count !== 1) {
       nameText = "s";
     }
     await user.click(
-      within(panel).getByRole("button", {
+      within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
         name: `Apply to ${count} note${nameText}`,
       }),
     );
@@ -159,22 +126,28 @@ const ROW_HEIGHT = 43,
     return screen.getByRole("region", { name: "Selection actions" });
   },
   expectNoLegacyOwnershipButtons = function expectNoLegacyOwnershipButtons(
-    bar: HTMLElement,
+    bar: LockedHTMLElement,
   ): void {
     // The pair of write-on-click buttons is gone: one panel stages the state.
     expect(
-      within(bar).queryByRole("button", { name: "Mark owned" }),
+      within(domTypeGuards.requireHTMLElement(bar)).queryByRole("button", {
+        name: "Mark owned",
+      }),
     ).not.toBeInTheDocument();
     expect(
-      within(bar).queryByRole("button", { name: "Mark unowned" }),
+      within(domTypeGuards.requireHTMLElement(bar)).queryByRole("button", {
+        name: "Mark unowned",
+      }),
     ).not.toBeInTheDocument();
   },
   expectOwnershipActionOpensPanel =
     async function expectOwnershipActionOpensPanel(
       user: UserEvent,
-      bar: HTMLElement,
+      bar: LockedHTMLElement,
     ): Promise<void> {
-      const ownershipButton = within(bar).getByRole("button", {
+      const ownershipButton = within(
+        domTypeGuards.requireHTMLElement(bar),
+      ).getByRole("button", {
         name: "Ownership…",
       });
 
@@ -235,41 +208,145 @@ const ROW_HEIGHT = 43,
       await expect(
         within(panel).findByText("Ownership could not be saved."),
       ).resolves.toBeInTheDocument();
+    },
+  isCanvasRenderingContext = function isCanvasRenderingContext(
+    value: unknown,
+  ): value is CanvasRenderingContext2D {
+    return (
+      value != undefined && typeof value === "object" && "measureText" in value
+    );
+  },
+  mockCanvasTextMetrics = function mockCanvasTextMetrics(): void {
+    const context = {
+      font: "",
+      measureText,
     };
+    if (!isCanvasRenderingContext(context)) {
+      throw new TypeError("Expected a canvas rendering context");
+    }
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      context,
+    );
+  },
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    mockCanvasTextMetrics();
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
+    });
 
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
+    notesDatabase.notes = [
+      note(1, "AAAA"),
+      note(2, "BBBB"),
+      note(THIRD_NOTE_ID, "CCCC"),
+    ];
+
+    vi.mocked(getNotes).mockImplementation(async () => {
+      await Promise.resolve();
       const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
-        getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
-            return returnValue;
-          });
-          return returnValue;
-        },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
+        notes: [...notesDatabase.notes],
       };
       return returnValue;
-    },
-  };
-  return returnValue;
-});
+    });
+    vi.mocked(updateNotesOwned).mockImplementation(
+      async (
+        collectionId: number,
+        ids: readonly number[],
+        isOwned: boolean,
+      ) => {
+        await Promise.resolve();
+        notesDatabase.notes = notesDatabase.notes.map((entry) => {
+          if (ids.includes(entry.id)) {
+            return { ...entry, owned: isOwned };
+          }
+          return entry;
+        });
 
-class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
+        return {
+          notes: ids.flatMap((id) =>
+            notesDatabase.notes.filter((entry) => entry.id === id),
+          ),
+        };
+      },
+    );
+  };
+
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
+        getVirtualItems: () => {
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[];
+        measureElement: () => void;
+        scrollToIndex: () => void;
+        scrollToOffset: () => void;
+      } => {
+        const returnValue = {
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[] => {
+            const returnValue = Array.from({ length: count }, (_, index) => {
+              const returnValue = {
+                end: (index + 1) * ROW_HEIGHT,
+                index,
+                key: index,
+                size: ROW_HEIGHT,
+                start: index * ROW_HEIGHT,
+              };
+              return returnValue;
+            });
+            return returnValue;
+          },
+          measureElement: (): void => {},
+          scrollToIndex: (): void => {},
+          scrollToOffset: (): void => {},
+        };
+        return returnValue;
+      },
+    };
+    return returnValue;
+  },
+);
 
 describe("bulk ownership from the selection bar", () => {
   test("one Ownership… action opens a panel and writes only after Apply", async () => {

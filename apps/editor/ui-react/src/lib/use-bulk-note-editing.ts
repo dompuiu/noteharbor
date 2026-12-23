@@ -1,13 +1,11 @@
 import {
   type Dispatch,
-  type ReactNode,
   type RefObject,
   type SetStateAction,
   useEffect,
   useRef,
   useState,
 } from "react";
-import type ApiTypes from "../types/api";
 import type DomainTypes from "../types/domain";
 import apiModule from "./api";
 import chooseLazy from "./choose-lazy";
@@ -15,82 +13,82 @@ import errorsModule from "./errors";
 import noteRowsModule from "./note-rows";
 
 interface ConfirmOptions {
-  body?: string;
-  children?: ReactNode;
-  confirmLabel?: string;
-  title: string;
+  readonly body?: string;
+  readonly children?: LockedReactNode;
+  readonly confirmLabel?: string;
+  readonly title: string;
 }
 
 interface UseBulkNoteEditingOptions {
-  canMoveNotes: boolean;
-  clearSelection: () => void;
-  collectionId: number | undefined;
-  loadNotes: () => Promise<DomainTypes.Note[]>;
-  onNotesRemoved?: (noteIds: number[]) => void;
-  orderedNotes: DomainTypes.Note[];
-  requestConfirmation: (options: ConfirmOptions) => Promise<boolean>;
-  selectedIds: number[];
-  selectedIdsRef: RefObject<number[]>;
-  selectedNotes: DomainTypes.Note[];
-  setActionError: (message: string) => void;
-  setNotes: Dispatch<SetStateAction<DomainTypes.Note[]>>;
-  showToast: (message: ReactNode) => void;
+  readonly canMoveNotes: boolean;
+  readonly clearSelection: () => void;
+  readonly collectionId: number | undefined;
+  readonly loadNotes: () => Promise<readonly DomainTypes.Note[]>;
+  readonly onNotesRemoved?: (noteIds: readonly number[]) => void;
+  readonly orderedNotes: readonly DomainTypes.Note[];
+  readonly requestConfirmation: (options: ConfirmOptions) => Promise<boolean>;
+  readonly selectedIds: readonly number[];
+  readonly selectedIdsRef: LockedReferenceObject<readonly number[]>;
+  readonly selectedNotes: readonly DomainTypes.Note[];
+  readonly setActionError: (message: string) => void;
+  readonly setNotes: Dispatch<SetStateAction<readonly DomainTypes.Note[]>>;
+  readonly showToast: (message: LockedReactNode) => void;
 }
 
 interface UseBulkNoteEditingStateOptions {
-  collectionId: number | undefined;
-  selectedIds: number[];
+  readonly collectionId: number | undefined;
+  readonly selectedIds: readonly number[];
 }
 
 interface BulkPanelSetters {
-  setOwnershipError: Dispatch<SetStateAction<string>>;
-  setOwnershipOpen: Dispatch<SetStateAction<boolean>>;
-  setTagsError: Dispatch<SetStateAction<string>>;
-  setTagsOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setOwnershipError: Dispatch<SetStateAction<string>>;
+  readonly setOwnershipOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setTagsError: Dispatch<SetStateAction<string>>;
+  readonly setTagsOpen: Dispatch<SetStateAction<boolean>>;
 }
 
 interface TagFetchKeySetters {
-  setPreviousTagFetchKey: Dispatch<SetStateAction<string | undefined>>;
-  setTagVocabularyError: Dispatch<SetStateAction<string>>;
-  setTagVocabularyLoading: Dispatch<SetStateAction<boolean>>;
+  readonly setPreviousTagFetchKey: Dispatch<SetStateAction<string | undefined>>;
+  readonly setTagVocabularyError: Dispatch<SetStateAction<string>>;
+  readonly setTagVocabularyLoading: Dispatch<SetStateAction<boolean>>;
 }
 
 interface WriteRepaintOptions {
-  onRepaintError: (message: string) => void;
-  onWriteError: (message: string) => void;
-  repaint: () => Promise<DomainTypes.Note[]>;
-  write: () => Promise<unknown>;
+  readonly onRepaintError: (message: string) => void;
+  readonly onWriteError: (message: string) => void;
+  readonly repaint: () => Promise<readonly DomainTypes.Note[]>;
+  readonly write: () => Promise<unknown>;
 }
 
 interface TagsEditContext {
-  bulkTagsButtonRef: RefObject<HTMLButtonElement | null>;
-  collectionId: number | undefined;
-  loadNotes: () => Promise<DomainTypes.Note[]>;
-  selectedNotes: DomainTypes.Note[];
-  setActionError: (message: string) => void;
-  setTagsError: Dispatch<SetStateAction<string>>;
-  setTagsOpen: Dispatch<SetStateAction<boolean>>;
-  setTagsSaving: Dispatch<SetStateAction<boolean>>;
-  showToast: (message: ReactNode) => void;
-  tagsSaving: boolean;
+  readonly bulkTagsButtonRef: LockedReferenceObject<LockedHTMLButtonElement | null>;
+  readonly collectionId: number | undefined;
+  readonly loadNotes: () => Promise<readonly DomainTypes.Note[]>;
+  readonly selectedNotes: readonly DomainTypes.Note[];
+  readonly setActionError: (message: string) => void;
+  readonly setTagsError: Dispatch<SetStateAction<string>>;
+  readonly setTagsOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setTagsSaving: Dispatch<SetStateAction<boolean>>;
+  readonly showToast: (message: LockedReactNode) => void;
+  readonly tagsSaving: boolean;
 }
 
 interface OwnershipEditContext {
-  bulkOwnershipButtonRef: RefObject<HTMLButtonElement | null>;
-  collectionId: number | undefined;
-  loadNotes: () => Promise<DomainTypes.Note[]>;
-  ownershipSaving: boolean;
-  selectedNotes: DomainTypes.Note[];
-  setActionError: (message: string) => void;
-  setOwnershipError: Dispatch<SetStateAction<string>>;
-  setOwnershipOpen: Dispatch<SetStateAction<boolean>>;
-  setOwnershipSaving: Dispatch<SetStateAction<boolean>>;
-  showToast: (message: ReactNode) => void;
+  readonly bulkOwnershipButtonRef: LockedReferenceObject<LockedHTMLButtonElement | null>;
+  readonly collectionId: number | undefined;
+  readonly loadNotes: () => Promise<readonly DomainTypes.Note[]>;
+  readonly ownershipSaving: boolean;
+  readonly selectedNotes: readonly DomainTypes.Note[];
+  readonly setActionError: (message: string) => void;
+  readonly setOwnershipError: Dispatch<SetStateAction<string>>;
+  readonly setOwnershipOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setOwnershipSaving: Dispatch<SetStateAction<boolean>>;
+  readonly showToast: (message: LockedReactNode) => void;
 }
 
 interface OwnershipStart {
-  collectionId: number;
-  noteIds: number[];
+  readonly collectionId: number;
+  readonly noteIds: readonly number[];
 }
 
 // The bulk surfaces above the rows: the Move dialog and the Tag and Ownership
@@ -128,17 +126,42 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
   useBulkNoteEditingState = function useBulkNoteEditingState({
     collectionId,
     selectedIds,
-  }: UseBulkNoteEditingStateOptions) {
+  }: UseBulkNoteEditingStateOptions): {
+    bulkOwnershipButtonRef: RefObject<HTMLButtonElement | null>;
+    bulkTagsButtonRef: RefObject<HTMLButtonElement | null>;
+    moveRequest: { noteIds: readonly number[] } | undefined;
+    ownershipError: string;
+    ownershipOpen: boolean;
+    ownershipSaving: boolean;
+    setMoveRequest: Dispatch<
+      SetStateAction<{ noteIds: readonly number[] } | undefined>
+    >;
+    setOwnershipError: Dispatch<SetStateAction<string>>;
+    setOwnershipOpen: Dispatch<SetStateAction<boolean>>;
+    setOwnershipSaving: Dispatch<SetStateAction<boolean>>;
+    setTagVocabulary: Dispatch<SetStateAction<readonly string[]>>;
+    setTagVocabularyError: Dispatch<SetStateAction<string>>;
+    setTagVocabularyLoading: Dispatch<SetStateAction<boolean>>;
+    setTagsError: Dispatch<SetStateAction<string>>;
+    setTagsOpen: Dispatch<SetStateAction<boolean>>;
+    setTagsSaving: Dispatch<SetStateAction<boolean>>;
+    tagVocabulary: readonly string[];
+    tagVocabularyError: string;
+    tagVocabularyLoading: boolean;
+    tagsError: string;
+    tagsOpen: boolean;
+    tagsSaving: boolean;
+  } {
     // The one Move dialog, opened by the bulk bar or a row menu. It holds the
     // Notes as an ordered list, because a bulk move keeps the order the
     // Collector sees in the table.
     const [moveRequest, setMoveRequest] = useState<
-        { noteIds: number[] } | undefined
+        { noteIds: readonly number[] } | undefined
       >(),
       // The bulk Tag panel. The Table owns the open state, the vocabulary fetch and
       // The write; the panel only stages an add/remove set against the selection.
       [tagsOpen, setTagsOpen] = useState(false),
-      [tagVocabulary, setTagVocabulary] = useState<string[]>([]),
+      [tagVocabulary, setTagVocabulary] = useState<readonly string[]>([]),
       [tagVocabularyLoading, setTagVocabularyLoading] = useState(false),
       [tagVocabularyError, setTagVocabularyError] = useState(""),
       [tagsSaving, setTagsSaving] = useState(false),
@@ -185,12 +208,14 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
 
     useEffect(() => {
       if (tagFetchKey == undefined || collectionId == undefined) {
-        return;
+        return (): void => {};
       }
 
       let isActive = true;
 
-      const applyVocabulary = function applyVocabulary(tags: string[]): void {
+      const applyVocabulary = function applyVocabulary(
+          tags: readonly string[],
+        ): void {
           if (isActive) {
             setTagVocabulary(tags);
           }
@@ -219,7 +244,7 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
 
       void loadTagVocabulary();
 
-      return () => {
+      return (): void => {
         isActive = false;
       };
     }, [collectionId, tagFetchKey]);
@@ -274,7 +299,7 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
     } catch (actionError) {
       // Keep the panel and its staged change so the collector can retry
       // Without rebuilding it.
-      onWriteError((actionError as ApiTypes.ApiError).message);
+      onWriteError(errorMessage(actionError));
       return false;
     }
 
@@ -284,13 +309,13 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
       await repaint();
     } catch (error) {
       // The write landed; a failed repaint must not read as a failed write.
-      onRepaintError((error as ApiTypes.ApiError).message);
+      onRepaintError(errorMessage(error));
     }
 
     return true;
   },
   finishTagsUpdate = function finishTagsUpdate(
-    noteIds: number[],
+    noteIds: readonly number[],
     context: TagsEditContext,
   ): void {
     context.setTagsOpen(false);
@@ -301,7 +326,7 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
     requestAnimationFrame(() => context.bulkTagsButtonRef.current?.focus());
   },
   finishOwnershipUpdate = function finishOwnershipUpdate(
-    noteIds: number[],
+    noteIds: readonly number[],
     isOwned: boolean,
     context: OwnershipEditContext,
   ): void {
@@ -315,7 +340,10 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
     );
   },
   applyNoteTagsChange = async function applyNoteTagsChange(
-    { add, remove }: { add: string[]; remove: string[] },
+    {
+      add,
+      remove,
+    }: { readonly add: readonly string[]; readonly remove: readonly string[] },
     context: TagsEditContext,
   ): Promise<void> {
     const { collectionId } = context,
@@ -337,7 +365,8 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
         onRepaintError: context.setActionError,
         onWriteError: context.setTagsError,
         repaint: context.loadNotes,
-        write: () => updateNotesTags({ add, collectionId, noteIds, remove }),
+        write: async () =>
+          updateNotesTags({ add, collectionId, noteIds, remove }),
       }))
     ) {
       context.setTagsSaving(false);
@@ -357,7 +386,7 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
       context.ownershipSaving ||
       noteIds.length === 0
     ) {
-      return;
+      return undefined;
     }
 
     context.setActionError("");
@@ -380,7 +409,7 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
         onRepaintError: context.setActionError,
         onWriteError: context.setOwnershipError,
         repaint: context.loadNotes,
-        write: () =>
+        write: async () =>
           updateNotesOwned(start.collectionId, start.noteIds, isOwned),
       });
 
@@ -406,7 +435,41 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
     setActionError,
     setNotes,
     showToast,
-  }: UseBulkNoteEditingOptions) {
+  }: UseBulkNoteEditingOptions): {
+    applyOwnership: (isOwned: boolean) => Promise<void>;
+    applyTags: (change: {
+      readonly add: readonly string[];
+      readonly remove: readonly string[];
+    }) => Promise<void>;
+    bulkOwnershipButtonRef: RefObject<HTMLButtonElement | null>;
+    bulkTagsButtonRef: RefObject<HTMLButtonElement | null>;
+    closeOwnershipPanel: () => void;
+    closeTagsPanel: () => void;
+    handleClearAllTags: (tagNames: readonly string[]) => Promise<void>;
+    handleMoveStayed: (
+      message?: LockedReactNode,
+      movedIds?: readonly number[],
+    ) => void;
+    moveRequest: { noteIds: readonly number[] } | undefined;
+    openMoveForNote: (noteId: number) => void;
+    openMoveForSelection: () => void;
+    openOwnershipPanel: () => void;
+    openTagsPanel: () => void;
+    ownershipError: string;
+    ownershipOpen: boolean;
+    ownershipSaving: boolean;
+    setMoveRequest: Dispatch<
+      SetStateAction<{ noteIds: readonly number[] } | undefined>
+    >;
+    tagVocabulary: readonly string[];
+    tagVocabularyError: string;
+    tagVocabularyLoading: boolean;
+    tagsError: string;
+    tagsOpen: boolean;
+    tagsSaving: boolean;
+    toggleOwnershipPanel: () => void;
+    toggleTagsPanel: () => void;
+  } {
     const {
         bulkOwnershipButtonRef,
         bulkTagsButtonRef,
@@ -431,7 +494,9 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
         tagsOpen,
         tagsSaving,
       } = useBulkNoteEditingState({ collectionId, selectedIds }),
-      openMoveDialog = function openMoveDialog(noteIds: number[]) {
+      openMoveDialog = function openMoveDialog(
+        noteIds: readonly number[],
+      ): void {
         if (!canMoveNotes || noteIds.length === 0) {
           return;
         }
@@ -439,7 +504,7 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
         setActionError("");
         setMoveRequest({ noteIds });
       },
-      openMoveForSelection = function openMoveForSelection() {
+      openMoveForSelection = function openMoveForSelection(): void {
         // The dialog moves the selection in the order the table shows it, not in
         // The order the checkboxes were ticked.
         const selected = new Set(selectedIdsRef.current);
@@ -449,10 +514,10 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
             .map((note) => note.id),
         );
       },
-      openMoveForNote = function openMoveForNote(noteId: number) {
+      openMoveForNote = function openMoveForNote(noteId: number): void {
         openMoveDialog([noteId]);
       },
-      openTagsPanel = function openTagsPanel() {
+      openTagsPanel = function openTagsPanel(): void {
         setTagVocabulary([]);
         setTagVocabularyError("");
         setTagsError("");
@@ -462,13 +527,13 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
         setOwnershipError("");
         setTagsOpen(true);
       },
-      closeTagsPanel = function closeTagsPanel() {
+      closeTagsPanel = function closeTagsPanel(): void {
         setTagsOpen(false);
         setTagsError("");
         setTagVocabularyLoading(false);
         requestAnimationFrame(() => bulkTagsButtonRef.current?.focus());
       },
-      toggleTagsPanel = function toggleTagsPanel() {
+      toggleTagsPanel = function toggleTagsPanel(): void {
         if (tagsOpen) {
           closeTagsPanel();
           return;
@@ -476,18 +541,18 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
 
         openTagsPanel();
       },
-      openOwnershipPanel = function openOwnershipPanel() {
+      openOwnershipPanel = function openOwnershipPanel(): void {
         setOwnershipError("");
         setTagsOpen(false);
         setTagsError("");
         setOwnershipOpen(true);
       },
-      closeOwnershipPanel = function closeOwnershipPanel() {
+      closeOwnershipPanel = function closeOwnershipPanel(): void {
         setOwnershipOpen(false);
         setOwnershipError("");
         requestAnimationFrame(() => bulkOwnershipButtonRef.current?.focus());
       },
-      toggleOwnershipPanel = function toggleOwnershipPanel() {
+      toggleOwnershipPanel = function toggleOwnershipPanel(): void {
         if (ownershipOpen) {
           closeOwnershipPanel();
           return;
@@ -496,9 +561,9 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
         openOwnershipPanel();
       },
       applyTags = async function applyTags(change: {
-        add: string[];
-        remove: string[];
-      }) {
+        readonly add: readonly string[];
+        readonly remove: readonly string[];
+      }): Promise<void> {
         await applyNoteTagsChange(change, {
           bulkTagsButtonRef,
           collectionId,
@@ -512,7 +577,9 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
           tagsSaving,
         });
       },
-      applyOwnership = async function applyOwnership(isOwned: boolean) {
+      applyOwnership = async function applyOwnership(
+        isOwned: boolean,
+      ): Promise<void> {
         await applyNoteOwnershipChange(isOwned, {
           bulkOwnershipButtonRef,
           collectionId,
@@ -527,8 +594,8 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
         });
       },
       handleClearAllTags = async function handleClearAllTags(
-        tagNames: string[],
-      ) {
+        tagNames: readonly string[],
+      ): Promise<void> {
         if (tagsSaving || tagNames.length === 0) {
           return;
         }
@@ -551,9 +618,9 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
       // With them, and the toast names the destination. A same-collection no-op
       // Passes no ids, so nothing leaves the table.
       handleMoveStayed = function handleMoveStayed(
-        message?: ReactNode,
-        movedIds: number[] = [],
-      ) {
+        message?: LockedReactNode,
+        movedIds: readonly number[] = [],
+      ): void {
         if (movedIds.length > 0) {
           // Renumber like a delete: the backend closes the source gap, so the ID
           // Column must not keep stale values.
@@ -563,7 +630,12 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
 
         clearSelection();
 
-        if (message) {
+        if (
+          message != undefined &&
+          message !== "" &&
+          message !== false &&
+          message !== 0
+        ) {
           showToast(message);
         }
       };

@@ -1,7 +1,54 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import type { PointerEvent as ReactPointerEvent } from "react";
 import useImagePanZoom from "../../src/lib/use-image-pan-zoom";
+
+interface PanZoomStyle {
+  readonly transform?: string;
+  readonly width?: string | number;
+}
+
+interface PanZoomView {
+  readonly imageRef: LockedReferenceObject<LockedHTMLImageElement | null>;
+  readonly imageStyle: PanZoomStyle | undefined;
+  readonly imageWrapClassName: string;
+  readonly imageWrapRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly measureImage: () => void;
+  readonly onImagePointerDown: (
+    event: LockedReactPointerEvent<LockedHTMLImageElement>,
+  ) => void;
+  readonly onImagePointerMove: (
+    event: LockedReactPointerEvent<LockedHTMLImageElement>,
+  ) => void;
+  readonly onImagePointerUp: (
+    event: LockedReactPointerEvent<LockedHTMLImageElement>,
+  ) => void;
+  readonly panStep: (direction: "left" | "right" | "up" | "down") => void;
+  readonly pannable: boolean;
+  readonly toggleZoom: (event: {
+    readonly clientX: number;
+    readonly clientY: number;
+  }) => void;
+  readonly zoomTo: (nextScale: number) => void;
+  readonly zoomed: boolean;
+}
+
+interface PointerTargetView {
+  readonly hasPointerCapture: (pointerId: number) => boolean;
+  readonly releasePointerCapture: (pointerId: number) => void;
+  readonly setPointerCapture: (pointerId: number) => void;
+}
+
+interface SetupPanZoomResult {
+  readonly image: LockedHTMLImageElement;
+  readonly rerender: (properties?: {
+    readonly displayedSrc: string | undefined;
+    readonly fullLoaded: boolean;
+    readonly hasImage: boolean;
+  }) => void;
+  readonly result: { readonly current: PanZoomView };
+  readonly unmount: () => void;
+  readonly wrapper: LockedHTMLDivElement;
+}
 
 const IMAGE_FIT_WIDTH = 500,
   IMAGE_FIT_HEIGHT = 250,
@@ -23,7 +70,7 @@ const IMAGE_FIT_WIDTH = 500,
       y: 0,
     };
   },
-  setupPanZoom = function setupPanZoom() {
+  setupPanZoom = function setupPanZoom(): SetupPanZoomResult {
     const overlay = document.createElement("div"),
       wrapper = document.createElement("div"),
       image = document.createElement("img");
@@ -37,9 +84,10 @@ const IMAGE_FIT_WIDTH = 500,
         value: 2000,
       },
     });
-    image.getBoundingClientRect = () =>
+    image.getBoundingClientRect = (): DOMRect =>
       plate(IMAGE_FIT_WIDTH, IMAGE_FIT_HEIGHT);
-    wrapper.getBoundingClientRect = () => plate(WRAPPER_WIDTH, WRAPPER_HEIGHT);
+    wrapper.getBoundingClientRect = (): DOMRect =>
+      plate(WRAPPER_WIDTH, WRAPPER_HEIGHT);
     {
       const overlayReference = { current: overlay },
         rendered = renderHook(
@@ -48,9 +96,9 @@ const IMAGE_FIT_WIDTH = 500,
             fullLoaded,
             hasImage,
           }: {
-            displayedSrc: string | undefined;
-            fullLoaded: boolean;
-            hasImage: boolean;
+            readonly displayedSrc: string | undefined;
+            readonly fullLoaded: boolean;
+            readonly hasImage: boolean;
           }) => {
             const returnValue = useImagePanZoom({
               displayedSrc,
@@ -78,11 +126,11 @@ const IMAGE_FIT_WIDTH = 500,
   attachAndLoad = function attachAndLoad(
     rendered: ReturnType<typeof setupPanZoom>,
     isFullLoaded = true,
-  ) {
+  ): void {
     const { image, rerender, result, wrapper } = rendered;
     act(() => {
-      result.current.imageRef.current = image;
-      result.current.imageWrapRef.current = wrapper;
+      Reflect.set(result.current.imageRef, "current", image);
+      Reflect.set(result.current.imageWrapRef, "current", wrapper);
     });
     rerender({
       displayedSrc: "/front.jpg",
@@ -90,33 +138,46 @@ const IMAGE_FIT_WIDTH = 500,
       hasImage: true,
     });
   },
+  isLockedPointerEvent = function isLockedPointerEvent(
+    value: unknown,
+  ): value is LockedReactPointerEvent<LockedHTMLImageElement> {
+    return (
+      value != undefined &&
+      typeof value === "object" &&
+      "clientX" in value &&
+      "clientY" in value &&
+      "currentTarget" in value &&
+      "pointerId" in value &&
+      "preventDefault" in value
+    );
+  },
   pointerEvent = function pointerEvent(
-    target: {
-      hasPointerCapture: (pointerId: number) => boolean;
-      releasePointerCapture: (pointerId: number) => void;
-      setPointerCapture: (pointerId: number) => void;
-    },
-    overrides: Record<string, unknown> = {},
-  ): ReactPointerEvent<HTMLImageElement> {
-    return {
+    target: PointerTargetView,
+    overrides: Readonly<Record<string, unknown>> = {},
+  ): LockedReactPointerEvent<LockedHTMLImageElement> {
+    const event = {
       clientX: 100,
       clientY: 100,
       currentTarget: target,
       pointerId: 1,
       preventDefault: vi.fn(),
       ...overrides,
-    } as unknown as ReactPointerEvent<HTMLImageElement>;
+    };
+    if (!isLockedPointerEvent(event)) {
+      throw new TypeError("Expected a pointer event");
+    }
+    return event;
   },
-  pointerTarget = function pointerTarget() {
+  pointerTarget = function pointerTarget(): PointerTargetView {
     return {
-      hasPointerCapture: vi.fn(() => true),
-      releasePointerCapture: vi.fn(),
-      setPointerCapture: vi.fn(),
+      hasPointerCapture: vi.fn((): boolean => true),
+      releasePointerCapture: vi.fn((): void => {}),
+      setPointerCapture: vi.fn((): void => {}),
     };
   },
   translation = function translation(
-    style: { transform?: string } | undefined,
-  ) {
+    style: { readonly transform?: string } | undefined,
+  ): { x: number; y: number } {
     const match = /translate\((?<x>-?\d+)px, (?<y>-?\d+)px\)/.exec(
       style?.transform ?? "",
     );
@@ -126,31 +187,46 @@ const IMAGE_FIT_WIDTH = 500,
       y: Number(match?.[2] ?? Number.NaN),
     };
   },
-  setupZoomedPlate = function setupZoomedPlate() {
+  setupZoomedPlate = function setupZoomedPlate(): SetupPanZoomResult {
     const rendered = setupPanZoom(),
       { result } = rendered;
 
-    act(() => result.current.measureImage());
+    act(() => {
+      result.current.measureImage();
+    });
     attachAndLoad(rendered);
-    act(() => result.current.zoomTo(1));
+    act(() => {
+      result.current.zoomTo(1);
+    });
 
     return rendered;
   },
   panBeforeZoom = function panBeforeZoom(
     rendered: ReturnType<typeof setupPanZoom>,
-  ) {
+  ): {
+    beforePan: { x: number; y: number };
+    initial: { x: number; y: number };
+  } {
     const { result } = rendered,
       beforeZoom = pointerTarget();
 
-    act(() => result.current.onImagePointerDown(pointerEvent(beforeZoom)));
+    act(() => {
+      result.current.onImagePointerDown(pointerEvent(beforeZoom));
+    });
 
     expect(beforeZoom.setPointerCapture).not.toHaveBeenCalled();
 
-    act(() => result.current.panStep("left"));
-    act(() => result.current.zoomTo(1));
+    act(() => {
+      result.current.panStep("left");
+    });
+    act(() => {
+      result.current.zoomTo(1);
+    });
     {
       const beforePan = translation(result.current.imageStyle);
-      act(() => result.current.panStep("left"));
+      act(() => {
+        result.current.panStep("left");
+      });
       return {
         beforePan,
         initial: translation(result.current.imageStyle),
@@ -159,12 +235,14 @@ const IMAGE_FIT_WIDTH = 500,
   },
   dragPlate = function dragPlate(
     rendered: ReturnType<typeof setupPanZoom>,
-    initial: { x: number; y: number },
-  ) {
+    initial: { readonly x: number; readonly y: number },
+  ): PointerTargetView {
     const { result } = rendered,
       target = pointerTarget();
 
-    act(() => result.current.onImagePointerDown(pointerEvent(target)));
+    act(() => {
+      result.current.onImagePointerDown(pointerEvent(target));
+    });
 
     expect(target.setPointerCapture).toHaveBeenCalledWith(1);
     expect(result.current.imageWrapClassName).toContain(
@@ -172,10 +250,9 @@ const IMAGE_FIT_WIDTH = 500,
     );
 
     act(() => {
-      const returnValue = result.current.onImagePointerMove(
+      result.current.onImagePointerMove(
         pointerEvent(target, { clientX: 60, clientY: 80 }),
       );
-      return returnValue;
     });
 
     expect(translation(result.current.imageStyle)).toStrictEqual({
@@ -187,24 +264,23 @@ const IMAGE_FIT_WIDTH = 500,
   },
   ignoreOtherPointers = function ignoreOtherPointers(
     rendered: ReturnType<typeof setupPanZoom>,
-    target: ReturnType<typeof pointerTarget>,
+    target: PointerTargetView,
   ): void {
     const { result } = rendered;
 
     act(() => {
-      const returnValue = result.current.onImagePointerMove(
+      result.current.onImagePointerMove(
         pointerEvent(target, { clientX: 0, clientY: 0, pointerId: 2 }),
       );
-      return returnValue;
     });
-    act(() =>
-      result.current.onImagePointerUp(pointerEvent(target, { pointerId: 2 })),
-    );
+    act(() => {
+      result.current.onImagePointerUp(pointerEvent(target, { pointerId: 2 }));
+    });
   },
   finishDrag = function finishDrag(
     rendered: ReturnType<typeof setupPanZoom>,
-    target: ReturnType<typeof pointerTarget>,
-    initial: { x: number; y: number },
+    target: PointerTargetView,
+    initial: { readonly x: number; readonly y: number },
   ): void {
     const { result } = rendered;
 
@@ -218,7 +294,9 @@ const IMAGE_FIT_WIDTH = 500,
       "image-popover-image-wrap--dragging",
     );
 
-    act(() => result.current.onImagePointerUp(pointerEvent(target)));
+    act(() => {
+      result.current.onImagePointerUp(pointerEvent(target));
+    });
 
     expect(target.releasePointerCapture).toHaveBeenCalledWith(1);
     expect(result.current.imageWrapClassName).not.toContain(
@@ -228,13 +306,15 @@ const IMAGE_FIT_WIDTH = 500,
   zoomWithImageState = function zoomWithImageState(
     rendered: ReturnType<typeof setupPanZoom>,
     properties: {
-      displayedSrc: string;
-      fullLoaded: boolean;
-      hasImage: boolean;
+      readonly displayedSrc: string;
+      readonly fullLoaded: boolean;
+      readonly hasImage: boolean;
     },
   ): void {
     rendered.rerender(properties);
-    act(() => rendered.result.current.zoomTo(1));
+    act(() => {
+      rendered.result.current.zoomTo(1);
+    });
   };
 
 describe("useImagePanZoom", () => {
@@ -247,7 +327,9 @@ describe("useImagePanZoom", () => {
     expect(result.current.pannable).toBe(true);
     expect(result.current.imageStyle?.width).toBe("2000px");
 
-    act(() => result.current.toggleZoom({ clientX: 400, clientY: 300 }));
+    act(() => {
+      result.current.toggleZoom({ clientX: 400, clientY: 300 });
+    });
 
     expect(result.current.zoomed).toBe(false);
     expect(result.current.imageStyle).toBeUndefined();
@@ -281,7 +363,9 @@ describe("useImagePanZoom", () => {
 
     const rendered = setupPanZoom();
 
-    act(() => rendered.result.current.zoomTo(1));
+    act(() => {
+      rendered.result.current.zoomTo(1);
+    });
 
     expect(rendered.result.current.zoomed).toBe(false);
 
@@ -298,9 +382,9 @@ describe("useImagePanZoom", () => {
       fullLoaded: true,
       hasImage: true,
     });
-    act(() =>
-      rendered.result.current.toggleZoom({ clientX: 100, clientY: 100 }),
-    );
+    act(() => {
+      rendered.result.current.toggleZoom({ clientX: 100, clientY: 100 });
+    });
 
     expect(rendered.result.current.zoomed).toBe(false);
   });

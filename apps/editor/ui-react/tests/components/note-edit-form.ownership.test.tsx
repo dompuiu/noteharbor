@@ -25,18 +25,32 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../../src/lib/collections", () => {
-  const returnValue = {
+vi.mock(
+  "../../src/lib/collections",
+  (): {
     default: {
-      useCollections: () => ({ collections: [{ id: 1, name: "Test" }] }),
-    },
-  };
-  return returnValue;
-});
+      useCollections: () => { collections: { id: number; name: string }[] };
+    };
+  } => {
+    const returnValue = {
+      default: {
+        useCollections: (): {
+          collections: { id: number; name: string }[];
+        } => ({ collections: [{ id: 1, name: "Test" }] }),
+      },
+    };
+    return returnValue;
+  },
+);
 
 const { createNote, getNote, getNotes, getTags, reorderNotes, updateNote } =
     apiModule,
   { makeNote } = fixturesModule,
+  notePayload = function notePayload(
+    overrides: Readonly<Partial<DomainTypes.Note>> = {},
+  ): DomainTypes.Note {
+    return makeNote({ denomination: "5 Lei", id: 1, ...overrides });
+  },
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
     vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
@@ -44,26 +58,23 @@ const { createNote, getNote, getNotes, getTags, reorderNotes, updateNote } =
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
     vi.mocked(reorderNotes).mockResolvedValue({ notes: [] });
     vi.mocked(createNote).mockImplementation(async (payload) => {
+      await Promise.resolve();
       const returnValue = {
         note: notePayload({ ...payload, id: 2, tags: [] }),
       };
       return returnValue;
     });
     vi.mocked(updateNote).mockImplementation(async (_id, payload) => {
+      await Promise.resolve();
       const returnValue = {
         note: notePayload({ ...payload, id: 1, tags: [] }),
       };
       return returnValue;
     });
   },
-  notePayload = function notePayload(
-    overrides: Partial<DomainTypes.Note> = {},
-  ): DomainTypes.Note {
-    return makeNote({ denomination: "5 Lei", id: 1, ...overrides });
-  },
   renderForm = function renderForm(
-    properties: Partial<ComponentProps<typeof NoteEditForm>>,
-  ) {
+    properties: Readonly<Partial<ComponentProps<typeof NoteEditForm>>>,
+  ): ReturnType<typeof render> {
     return render(
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
         <NoteEditForm overlay selectedCollectionId={1} {...properties} />
@@ -73,7 +84,7 @@ const { createNote, getNote, getNotes, getTags, reorderNotes, updateNote } =
   toggleOwnership = async function toggleOwnership(
     user: ReturnType<typeof userEvent.setup>,
     isAssertChecked: boolean,
-  ) {
+  ): Promise<void> {
     const toggle = await screen.findByRole("checkbox", {
       name: "I own this note",
     });
@@ -94,12 +105,19 @@ describe("note editor ownership toggle", () => {
     await runWithSetupModule(setupTest, async () => {
       const onSaveSuccess = vi.fn(),
         user = userEvent.setup();
-      renderForm({ noteId: undefined, onSaveSuccess });
+      renderForm({
+        noteId: undefined,
+        onSaveSuccess: () => {
+          onSaveSuccess();
+        },
+      });
 
       await toggleOwnership(user, true);
       await user.click(screen.getByRole("button", { name: "Add" }));
 
-      await waitFor(() => expect(onSaveSuccess).toHaveBeenCalledTimes(1));
+      await waitFor(() => {
+        expect(onSaveSuccess).toHaveBeenCalledTimes(1);
+      });
 
       expect(createNote).toHaveBeenCalledWith(
         expect.objectContaining({ owned: true }),
@@ -114,12 +132,19 @@ describe("note editor ownership toggle", () => {
     await runWithSetupModule(setupTest, async () => {
       const onSaveSuccess = vi.fn(),
         user = userEvent.setup();
-      renderForm({ noteId: undefined, onSaveSuccess });
+      renderForm({
+        noteId: undefined,
+        onSaveSuccess: () => {
+          onSaveSuccess();
+        },
+      });
 
       await screen.findByRole("checkbox", { name: "I own this note" });
       await user.click(screen.getByRole("button", { name: "Add" }));
 
-      await waitFor(() => expect(onSaveSuccess).toHaveBeenCalledTimes(1));
+      await waitFor(() => {
+        expect(onSaveSuccess).toHaveBeenCalledTimes(1);
+      });
 
       expect(createNote).toHaveBeenCalledWith(
         expect.objectContaining({ owned: false }),
@@ -137,12 +162,19 @@ describe("note editor ownership toggle", () => {
       });
       const onSaveSuccess = vi.fn(),
         user = userEvent.setup();
-      renderForm({ noteId: 1, onSaveSuccess });
+      renderForm({
+        noteId: 1,
+        onSaveSuccess: () => {
+          onSaveSuccess();
+        },
+      });
 
       await toggleOwnership(user, false);
       await user.click(screen.getByRole("button", { name: "Save" }));
 
-      await waitFor(() => expect(updateNote).toHaveBeenCalledTimes(1));
+      await waitFor(() => {
+        expect(updateNote).toHaveBeenCalledTimes(1);
+      });
 
       expect(updateNote).toHaveBeenCalledWith(
         1,

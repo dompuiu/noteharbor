@@ -23,14 +23,18 @@ const CONNECTION_REASONS = new Set<string>(["server", "database"]),
       return false;
     }
 
-    listeners.forEach((listener) => listener(reason));
+    listeners.forEach((listener) => {
+      listener(reason);
+    });
     return true;
   },
   subscribeConnectionFailure = function subscribeConnectionFailure(
     listener: (reason: ApiTypes.ConnectionReason) => void,
   ): () => void {
     listeners.add(listener);
-    return () => listeners.delete(listener);
+    return () => {
+      listeners.delete(listener);
+    };
   },
   connectionModule = {
     isConnectionReason,

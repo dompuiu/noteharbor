@@ -1,27 +1,18 @@
-import {
-  type ComponentType,
-  type FormEvent,
-  type RefObject,
-  useRef,
-  useState,
-} from "react";
+import { type JSX, useRef, useState } from "react";
 import type DomainTypes from "../types/domain";
 import ShowcaseCardNotes from "./showcase-card-notes";
 import ShowcaseCatalogWell from "./showcase-catalog-well";
 import showcaseTreeModule from "../lib/showcase-tree";
 import textValue from "../lib/text";
 
-// ShowcaseCatalogWell is still untyped; the form passes it the preview's
-// Identity and the card grid passes no identity.
 const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
     showcaseTreeModule,
-  ShowcaseCatalogWellView = ShowcaseCatalogWell as unknown as ComponentType<{
-    identity?: string;
-  }>,
   // Shared by the merged Add dialog and the Edit details dialog. A catalog shell
   // Is only a planned position: catalog metadata and its own reminder, never a
   // Library note. Commas split several shells that share the remaining fields.
-  parseCatalogNumbers = function parseCatalogNumbers(raw: unknown): string[] {
+  parseCatalogNumbers = function parseCatalogNumbers(
+    raw: unknown,
+  ): readonly string[] {
     return textValue(raw ?? "")
       .split(",")
       .map((value) => value.trim())
@@ -30,7 +21,7 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
   resolveCatalogNumbers = function resolveCatalogNumbers(
     isEditing: boolean,
     catalogs: string,
-  ): string[] {
+  ): readonly string[] {
     if (isEditing) {
       if (catalogs.trim()) {
         return [catalogs.trim()];
@@ -63,10 +54,10 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
     parentLabel,
     previewIdentity,
   }: {
-    editing: boolean;
-    entryCount: number;
-    parentLabel: string;
-    previewIdentity: string;
+    readonly editing: boolean;
+    readonly entryCount: number;
+    readonly parentLabel: string;
+    readonly previewIdentity: string;
   }): string {
     if (editing) {
       return `Updates ${previewIdentity}.`;
@@ -89,11 +80,9 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
   resolveSubmitError = function resolveSubmitError(
     submitError: unknown,
   ): string {
-    let value;
+    let value = "";
     if (Error.isError(submitError)) {
       value = submitError.message;
-    } else {
-      value = "";
     }
     return value || "Could not add the placeholders.";
   },
@@ -105,13 +94,13 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
     notes,
     source,
   }: {
-    catalogNumbers: string[];
-    denomination: string;
-    editing: boolean;
-    issueDate: string;
-    notes: string;
-    source: string;
-  }): DomainTypes.CatalogEntry[] {
+    readonly catalogNumbers: readonly string[];
+    readonly denomination: string;
+    readonly editing: boolean;
+    readonly issueDate: string;
+    readonly notes: string;
+    readonly source: string;
+  }): readonly DomainTypes.CatalogEntry[] {
     const details = { denomination, issue_date: issueDate, notes, source };
     if (editing) {
       return [
@@ -136,19 +125,19 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
     setBusy,
     setError,
   }: {
-    entries: DomainTypes.CatalogEntry[];
-    onAdd:
-      | ((entries: DomainTypes.CatalogEntry[]) => Promise<void> | void)
+    readonly entries: readonly DomainTypes.CatalogEntry[];
+    readonly onAdd:
+      | ((entries: readonly DomainTypes.CatalogEntry[]) => Promise<void> | void)
       | undefined;
-    onClose: (() => void) | undefined;
-    setBusy: (isBusy: boolean) => void;
-    setError: (message: string) => void;
-  }) {
+    readonly onClose: (() => void) | undefined;
+    readonly setBusy: (isBusy: boolean) => void;
+    readonly setError: (message: string) => void;
+  }): Promise<void> {
     setBusy(true);
     setError("");
 
-    const add = onAdd ?? (() => {}),
-      close = onClose ?? (() => {});
+    const add = onAdd ?? ((): void => {}),
+      close = onClose ?? ((): void => {});
 
     try {
       await add(entries);
@@ -167,22 +156,28 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
     onChange,
     value,
   }: {
-    ariaLabel?: string;
-    autoFocus?: boolean;
-    help: string;
-    inputRef?: RefObject<HTMLInputElement | null>;
-    label: string;
-    onChange: (value: string) => void;
-    value: string;
-  }) {
+    readonly ariaLabel?: string;
+    readonly autoFocus?: boolean;
+    readonly help: string;
+    readonly inputRef?: LockedReferenceObject<LockedHTMLInputElement | null>;
+    readonly label: string;
+    readonly onChange: (value: string) => void;
+    readonly value: string;
+  }): JSX.Element {
     return (
       <label className="field-block">
         <span>{label}</span>
         <input
           aria-label={ariaLabel ?? undefined}
           autoFocus={autoFocus}
-          onChange={(event) => onChange(event.target.value)}
-          ref={inputRef}
+          onChange={(event: LockedReactChangeEvent<LockedHTMLInputElement>) => {
+            onChange(event.target.value);
+          }}
+          ref={(element: LockedHTMLInputElement | null): void => {
+            if (inputRef !== undefined) {
+              Reflect.set(inputRef, "current", element);
+            }
+          }}
           type="text"
           value={value}
         />
@@ -196,17 +191,21 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
     onChange,
     value,
   }: {
-    help: string;
-    label: string;
-    onChange: (value: string) => void;
-    value: string;
-  }) {
+    readonly help: string;
+    readonly label: string;
+    readonly onChange: (value: string) => void;
+    readonly value: string;
+  }): JSX.Element {
     return (
       <label className="field-block">
         <span>{label}</span>
         <textarea
           aria-label={label}
-          onChange={(event) => onChange(event.target.value)}
+          onChange={(
+            event: LockedReactChangeEvent<LockedHTMLTextAreaElement>,
+          ) => {
+            onChange(event.target.value);
+          }}
           rows={3}
           value={value}
         />
@@ -220,11 +219,11 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
     onDenominationChange,
     onIssueDateChange,
   }: {
-    denomination: string;
-    issueDate: string;
-    onDenominationChange: (value: string) => void;
-    onIssueDateChange: (value: string) => void;
-  }) {
+    readonly denomination: string;
+    readonly issueDate: string;
+    readonly onDenominationChange: (value: string) => void;
+    readonly onIssueDateChange: (value: string) => void;
+  }): JSX.Element {
     return (
       <div className="showcase-entry-row">
         <CatalogField
@@ -249,13 +248,13 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
     notes,
     previewIdentity,
   }: {
-    caption: string;
-    notes: string;
-    previewIdentity: string;
-  }) {
+    readonly caption: string;
+    readonly notes: string;
+    readonly previewIdentity: string;
+  }): JSX.Element {
     return (
       <div className="showcase-entry-preview-card">
-        <ShowcaseCatalogWellView identity={previewIdentity} />
+        <ShowcaseCatalogWell identity={previewIdentity} />
         <span className="showcase-card-caption-row">
           <span className="showcase-card-caption">{caption}</span>
         </span>
@@ -283,19 +282,19 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
     onNotesChange,
     onSourceChange,
   }: {
-    catalogs: string;
-    denomination: string;
-    editing: boolean;
-    firstFieldRef: RefObject<HTMLInputElement | null>;
-    issueDate: string;
-    notes: string;
-    source: string;
-    onCatalogsChange: (value: string) => void;
-    onDenominationChange: (value: string) => void;
-    onIssueDateChange: (value: string) => void;
-    onNotesChange: (value: string) => void;
-    onSourceChange: (value: string) => void;
-  }) {
+    readonly catalogs: string;
+    readonly denomination: string;
+    readonly editing: boolean;
+    readonly firstFieldRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+    readonly issueDate: string;
+    readonly notes: string;
+    readonly source: string;
+    readonly onCatalogsChange: (value: string) => void;
+    readonly onDenominationChange: (value: string) => void;
+    readonly onIssueDateChange: (value: string) => void;
+    readonly onNotesChange: (value: string) => void;
+    readonly onSourceChange: (value: string) => void;
+  }): JSX.Element {
     return (
       <div className="showcase-entry-fields">
         <CatalogField
@@ -339,12 +338,12 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
     preview,
     previewIdentity,
   }: {
-    editing: boolean;
-    entryCount: number;
-    parentLabel: string;
-    preview: DomainTypes.CatalogEntry;
-    previewIdentity: string;
-  }) {
+    readonly editing: boolean;
+    readonly entryCount: number;
+    readonly parentLabel: string;
+    readonly preview: DomainTypes.CatalogEntry;
+    readonly previewIdentity: string;
+  }): JSX.Element {
     return (
       <div className="showcase-entry-preview">
         <p className="muted showcase-entry-preview-label">
@@ -372,7 +371,7 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
     onClose,
     parentLabel = "this Category or Grouping",
     submitLabel = "Add placeholders",
-  }: ShowcaseCatalogShellFormProperties) {
+  }: ShowcaseCatalogShellFormProperties): JSX.Element {
     const isEditing = entry != undefined,
       [catalogs, setCatalogs] = useState(entry?.catalog_number ?? ""),
       [denomination, setDenomination] = useState(entry?.denomination ?? ""),
@@ -393,7 +392,9 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
       }),
       previewIdentity = catalogEntryIdentity(preview),
       canSubmit = entryCount > 0 && !busy,
-      submit = async function submit(event: FormEvent<HTMLFormElement>) {
+      submit = async function submit(
+        event: LockedReactFormEvent<LockedHTMLFormElement>,
+      ): Promise<void> {
         event.preventDefault();
 
         if (!canSubmit) {
@@ -416,7 +417,12 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
         });
       };
     return (
-      <form className="showcase-shell-form" onSubmit={submit}>
+      <form
+        className="showcase-shell-form"
+        onSubmit={(event: LockedReactFormEvent<LockedHTMLFormElement>) => {
+          void submit(event);
+        }}
+      >
         <div className="showcase-shell-form-grid">
           <CatalogFieldsColumn
             catalogs={catalogs}
@@ -467,11 +473,13 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
   };
 
 interface ShowcaseCatalogShellFormProperties {
-  entry?: DomainTypes.CatalogEntry;
-  onAdd?: (entries: DomainTypes.CatalogEntry[]) => Promise<void> | void;
-  onClose?: () => void;
-  parentLabel?: string;
-  submitLabel?: string;
+  readonly entry?: DomainTypes.CatalogEntry;
+  readonly onAdd?: (
+    entries: readonly DomainTypes.CatalogEntry[],
+  ) => Promise<void> | void;
+  readonly onClose?: () => void;
+  readonly parentLabel?: string;
+  readonly submitLabel?: string;
 }
 
 export default ShowcaseCatalogShellForm;

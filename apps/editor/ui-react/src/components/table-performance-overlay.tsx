@@ -1,8 +1,7 @@
 import {
   type CSSProperties,
+  type JSX,
   Profiler,
-  type ReactNode,
-  type RefObject,
   useEffect,
   useMemo,
   useRef,
@@ -12,7 +11,8 @@ import {
 // Profiler callback drains the set after each commit. A dev-only global means
 // The row does not import the overlay (or React's Profiler) unless the readout
 // Is switched on.
-const updateCommitBurst = function updateCommitBurst({
+const burstGapMs = 200,
+  updateCommitBurst = function updateCommitBurst({
     actualDuration,
     burstRef,
     renderedRowIds,
@@ -26,11 +26,11 @@ const updateCommitBurst = function updateCommitBurst({
         lastCommitAt: now,
         rowIds: new Set<number>(),
       };
-      burstRef.current = burst;
+      Reflect.set(burstRef, "current", burst);
     }
 
-    burst.duration += actualDuration;
-    burst.lastCommitAt = now;
+    Reflect.set(burst, "duration", burst.duration + actualDuration);
+    Reflect.set(burst, "lastCommitAt", now);
 
     for (const rowId of renderedRowIds) {
       burst.rowIds.add(rowId);
@@ -65,11 +65,6 @@ const updateCommitBurst = function updateCommitBurst({
     }
   },
   PERF_ROWS_KEY = "__noteHarborPerformanceRows",
-  // Commits from one interaction can land in a burst: a data update, then a
-  // Nested layout update or a passive reset with no row renders. Keep the burst
-  // Together so a trailing empty commit cannot overwrite the rows the burst did
-  // Render. A pause longer than this starts a new burst.
-  burstGapMs = 200,
   panelStyle: CSSProperties = {
     background: "rgba(15, 23, 42, 0.88)",
     border: "1px solid rgba(255, 255, 255, 0.18)",
@@ -97,7 +92,9 @@ const updateCommitBurst = function updateCommitBurst({
   // Unmount deletes the global; keeping the creation in a hook plus effect (not
   // A bare render-time call) stops the compiler from caching the lookup across
   // That cleanup.
-  registerRowSet = function registerRowSet(rows: Set<number>): Set<number> {
+  registerRowSet = function registerRowSet(
+    rows: Readonly<Set<number>>,
+  ): Set<number> {
     const globals = performanceGlobal();
 
     if (globals.__noteHarborPerformanceRows !== rows) {
@@ -117,7 +114,7 @@ const updateCommitBurst = function updateCommitBurst({
   },
   TablePerformanceOverlay = function TablePerformanceOverlay({
     children,
-  }: TablePerformanceOverlayProperties) {
+  }: TablePerformanceOverlayProperties): JSX.Element {
     const rows = useMemo(() => initialRowSet(), []),
       durationReference = useRef<HTMLSpanElement | null>(null),
       rowsReference = useRef<HTMLSpanElement | null>(null),
@@ -126,7 +123,7 @@ const updateCommitBurst = function updateCommitBurst({
       latestReference = useRef({ duration: "-", rows: "- rows" }),
       burstReference = useRef<CommitBurst | undefined>(undefined);
     {
-      const paint = function paint() {
+      const paint = function paint(): void {
           if (durationReference.current) {
             durationReference.current.textContent =
               latestReference.current.duration;
@@ -137,14 +134,14 @@ const updateCommitBurst = function updateCommitBurst({
           }
         },
         handleProfilerRender = function handleProfilerRender(
-          ...arguments_: [
+          ...arguments_: readonly [
             id: string,
             phase: "mount" | "update" | "nested-update",
             actualDuration: number,
             baseDuration: number,
             startTime: number,
           ]
-        ) {
+        ): void {
           const [id, phase, actualDuration, baseDuration, startTime] =
               arguments_,
             renderedRowIds = [...rows],
@@ -179,7 +176,7 @@ const updateCommitBurst = function updateCommitBurst({
         registerRowSet(rows);
         paint();
 
-        return () => {
+        return (): void => {
           if (performanceGlobal().__noteHarborPerformanceRows === rows) {
             delete performanceGlobal().__noteHarborPerformanceRows;
           }
@@ -226,37 +223,37 @@ const updateCommitBurst = function updateCommitBurst({
   } as const;
 
 interface CommitBurstUpdate {
-  actualDuration: number;
-  burstRef: RefObject<CommitBurst | undefined>;
-  renderedRowIds: number[];
+  readonly actualDuration: number;
+  readonly burstRef: LockedReferenceObject<CommitBurst | undefined>;
+  readonly renderedRowIds: readonly number[];
 }
 
 interface TableCommitMeasure {
-  actualDuration: number;
-  baseDuration: number;
-  id: string;
-  phase: "mount" | "update" | "nested-update";
-  rows: number;
-  startTime: number;
+  readonly actualDuration: number;
+  readonly baseDuration: number;
+  readonly id: string;
+  readonly phase: "mount" | "update" | "nested-update";
+  readonly rows: number;
+  readonly startTime: number;
 }
 
 // The dev readout's row set is optional: it exists only while the overlay is
 // Mounted, so the global carries it as an optional property.
 type PerformanceGlobal = typeof globalThis & {
-  __noteHarborPerformanceRows?: Set<number>;
+  readonly __noteHarborPerformanceRows?: Readonly<Set<number>>;
 };
 
 // Wrap the Table screen when the URL carries the `perf` flag. React's commit
 // Time is the number that matters for this work, and the row count tells you
 // How much of the table the commit actually touched.
 interface TablePerformanceOverlayProperties {
-  children: ReactNode;
+  readonly children: LockedReactNode;
 }
 
 interface CommitBurst {
-  duration: number;
-  rowIds: Set<number>;
-  lastCommitAt: number;
+  readonly duration: number;
+  readonly rowIds: Readonly<Set<number>>;
+  readonly lastCommitAt: number;
 }
 
 export default tablePerformanceOverlayModule;

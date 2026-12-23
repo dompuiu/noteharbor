@@ -23,7 +23,20 @@ import textValue from "./text";
 // Rendered string. Null means "cannot be read" and always sorts last, so a
 // Missing field never floats to the top of a view labelled "sorted by date".
 
-const addThousandsSeparators = function addThousandsSeparators(
+const MONTH_FIRST_DATE = /^(?<month>\d{1,2})\/(?<day>\d{1,2})\/(?<year>\d{4})$/,
+  ISO_DATE = /^(?<year>\d{4})-(?<month>\d{1,2})-(?<day>\d{1,2})$/,
+  YEAR_ONLY = /^\d{4}$/,
+  DATE_YEAR_WEIGHT = 10_000,
+  DATE_MONTH_WEIGHT = 100,
+  YEAR_ONLY_DATE_SUFFIX = 101,
+  DATE_MAX_MONTH = 12,
+  DATE_MAX_DAY = 31,
+  BANI_PER_LEU = 100,
+  UNCIRCULATED_GRADE_MIN = 65,
+  CHOICE_GRADE_MIN = 50,
+  DENOMINATION_PATTERN = /^(?<amount>\d[\d.,]*)\s*(?<unit>.*)$/,
+  GRADE_NUMBER = /(?<grade>\d+(?:\.\d+)?)/,
+  addThousandsSeparators = function addThousandsSeparators(
     value: string,
   ): string {
     return value.replaceAll(/\B(?=(?:\d{3})+(?!\d))/g, ",");
@@ -33,7 +46,7 @@ const addThousandsSeparators = function addThousandsSeparators(
   normalizeDenominationFilterValue = function normalizeDenominationFilterValue(
     value?: string,
   ): string {
-    const trimmed = String(value ?? "").trim(),
+    const trimmed = (value ?? "").trim(),
       match = /^(?<integer>\d[\d,]*)(?<decimal>\.\d+)?(?<suffix>.*)$/.exec(
         trimmed,
       );
@@ -61,7 +74,7 @@ const addThousandsSeparators = function addThousandsSeparators(
     const match = MONTH_FIRST_DATE.exec(raw) ?? ISO_DATE.exec(raw);
 
     if (!match?.groups) {
-      return;
+      return undefined;
     }
 
     return {
@@ -71,9 +84,9 @@ const addThousandsSeparators = function addThousandsSeparators(
     };
   },
   formatParsedDate = function formatParsedDate(parts: {
-    day: string;
-    month: string;
-    year: string;
+    readonly day: string;
+    readonly month: string;
+    readonly year: string;
   }): number | undefined {
     const monthNumber = Number(parts.month),
       dayNumber = Number(parts.day);
@@ -84,7 +97,7 @@ const addThousandsSeparators = function addThousandsSeparators(
       dayNumber < 1 ||
       dayNumber > DATE_MAX_DAY
     ) {
-      return;
+      return undefined;
     }
 
     return (
@@ -94,11 +107,11 @@ const addThousandsSeparators = function addThousandsSeparators(
     );
   },
   parseNoteDate = function parseNoteDate(value?: string): number | undefined {
-    const raw = String(value ?? "").trim(),
+    const raw = (value ?? "").trim(),
       parts = extractDateParts(raw);
 
     if (!raw) {
-      return;
+      return undefined;
     }
 
     if (YEAR_ONLY.test(raw)) {
@@ -106,7 +119,7 @@ const addThousandsSeparators = function addThousandsSeparators(
     }
 
     if (!parts) {
-      return;
+      return undefined;
     }
 
     return formatParsedDate(parts);
@@ -132,17 +145,17 @@ const addThousandsSeparators = function addThousandsSeparators(
   parseDenominationValue = function parseDenominationValue(
     value: string | undefined,
   ): number | undefined {
-    const match = DENOMINATION_PATTERN.exec(String(value ?? "").trim());
+    const match = DENOMINATION_PATTERN.exec((value ?? "").trim());
 
     if (!match) {
-      return;
+      return undefined;
     }
 
     {
       const amount = Number(match[1].replaceAll(",", ""));
 
       if (!Number.isFinite(amount)) {
-        return;
+        return undefined;
       }
 
       return amount * denominationUnitMultiplier(match[2]);
@@ -154,10 +167,10 @@ const addThousandsSeparators = function addThousandsSeparators(
   parseGradeValue = function parseGradeValue(
     value: string | undefined,
   ): number | undefined {
-    const match = GRADE_NUMBER.exec(String(value ?? ""));
+    const match = GRADE_NUMBER.exec(value ?? "");
 
     if (!match) {
-      return;
+      return undefined;
     }
 
     {
@@ -166,7 +179,7 @@ const addThousandsSeparators = function addThousandsSeparators(
       if (Number.isFinite(numeric)) {
         return numeric;
       }
-      return;
+      return undefined;
     }
   },
   // The three bands the catalogue trade uses: uncirculated (65+), choice (50–64),
@@ -189,299 +202,16 @@ const addThousandsSeparators = function addThousandsSeparators(
     }
     return "circulated";
   },
-  getTableColumn = function getTableColumn(
-    key: string,
-  ): DomainTypes.TableColumn | undefined {
-    return byKey.get(key) ?? undefined;
-  },
-  // Permanent columns always render; a hideable column renders only while the
-  // Collector's per-collection choice includes it.
-  columnsVisibleIn = function columnsVisibleIn(
-    columns: readonly DomainTypes.TableColumn[],
-    visibleColumnKeys: string[],
-  ): DomainTypes.TableColumn[] {
-    return columns.filter(
-      (column) => !column.hideable || visibleColumnKeys.includes(column.key),
-    );
-  },
-  // The All-fields search sees only the columns the collector has not hidden,
-  // So a hidden column can never keep hiding rows.
-  searchColumnsFor = function searchColumnsFor(
-    visibleColumnKeys: string[],
-  ): DomainTypes.TableColumn[] {
-    return columnsVisibleIn(dataColumns, visibleColumnKeys);
-  },
-  /**
-  Column keys are dynamic (they come from the table model), so read the wire
-  shape through one string-keyed view instead of repeating the cast.
-  */
-  noteField = function noteField(note: DomainTypes.Note, key: string): unknown {
-    return (note as unknown as Record<string, unknown>)[key];
-  },
-  columnSearchValue = function columnSearchValue(
-    note: DomainTypes.Note,
-    column: DomainTypes.TableColumn,
-  ): string {
-    if (column.isTags) {
-      return note.tags.map((tag) => String(tag.name).trim()).join(" ");
-    }
-
-    return textValue(noteField(note, column.key) ?? "");
-  },
-  doesColumnSearchMatches = function doesColumnSearchMatches(
-    note: DomainTypes.Note,
-    column: DomainTypes.TableColumn,
-    term: string | undefined,
-  ): boolean {
-    const needle = String(term ?? "")
-      .trim()
-      .toLowerCase();
-
-    if (!needle) {
-      return false;
-    }
-
-    {
-      const value = columnSearchValue(note, column);
-
-      // Denominations are stored with thousands separators, so the query goes
-      // Through the same normaliser as the column filter: `1000` finds `$1,000`.
-      if (column.normalize) {
-        return String(column.normalize(value))
-          .toLowerCase()
-          .includes(String(column.normalize(needle)).toLowerCase());
-      }
-
-      return value.toLowerCase().includes(needle);
-    }
-  },
-  doesMatchSearchQuery = function doesMatchSearchQuery(
-    note: DomainTypes.Note,
-    query?: string,
-    columns: readonly DomainTypes.TableColumn[] = dataColumns,
-  ): boolean {
-    const terms = String(query ?? "")
-      .trim()
-      .toLowerCase()
-      .split(/\s+/)
-      .filter(Boolean);
-
-    if (terms.length === 0) {
-      return true;
-    }
-
-    return terms.every((term) =>
-      columns.some((column) => doesColumnSearchMatches(note, column, term)),
-    );
-  },
-  // Computes the rendered width of every visible column for a table of
-  // `tableWidth` px. Control columns keep their declared width exactly; the data
-  // Columns share the leftover in proportion to their declared width, so they
-  // Flex with the viewport while the identity columns stay put. `reservedWidth`
-  // Covers cells outside the model, such as the scrollbar gutter.
-  flexibleColumnWidth = function flexibleColumnWidth({
-    column,
-    columnCount,
-    index,
-    remaining,
-    totalAvailable,
-    weightTotal,
-  }: {
-    column: Pick<DomainTypes.TableColumn, "width">;
-    columnCount: number;
-    index: number;
-    remaining: number;
-    totalAvailable: number;
-    weightTotal: number;
-  }): number {
-    if (index === columnCount - 1) {
-      return remaining;
-    }
-
-    if (weightTotal > 0) {
-      return (totalAvailable * (column.width ?? 0)) / weightTotal;
-    }
-
-    return totalAvailable / columnCount;
-  },
-  assignFixedColumnWidths = function assignFixedColumnWidths(
-    widths: Record<string, number>,
-    columns: readonly Pick<DomainTypes.TableColumn, "key" | "kind" | "width">[],
-  ): void {
-    for (const column of columns) {
-      if (column.kind !== "data") {
-        widths[column.key] = column.width ?? 0;
-      }
-    }
-  },
-  assignFlexibleColumnWidths = function assignFlexibleColumnWidths(
-    widths: Record<string, number>,
-    columns: readonly Pick<DomainTypes.TableColumn, "key" | "width">[],
-    layout: { available: number; weightTotal: number },
-  ): void {
-    // Give the last flexible column whatever rounding is left, so the columns
-    // Always add up to the table width and the browser has no leftover to
-    // Spread across — and thereby stretch — the fixed columns.
-    let remaining = layout.available;
-
-    for (const [index, column] of columns.entries()) {
-      const width = flexibleColumnWidth({
-        column,
-        columnCount: columns.length,
-        index,
-        remaining,
-        totalAvailable: layout.available,
-        weightTotal: layout.weightTotal,
-      });
-
-      widths[column.key] = Math.max(0, width);
-      remaining -= width;
-    }
-  },
-  tableColumnWidths = function tableColumnWidths(
-    visibleColumns: readonly Pick<
-      DomainTypes.TableColumn,
-      "key" | "kind" | "width"
-    >[],
-    tableWidth: number,
-    reservedWidth = 0,
-  ): Record<string, number> {
-    const widths: Record<string, number> = {},
-      fixedTotal = visibleColumns
-        .filter((column) => column.kind !== "data")
-        .reduce((sum, column) => sum + (column.width ?? 0), 0),
-      available = Math.max(0, tableWidth - reservedWidth - fixedTotal),
-      flexibleColumns = visibleColumns.filter(
-        (column) => column.kind === "data",
-      ),
-      weightTotal = flexibleColumns.reduce(
-        (sum, column) => sum + (column.width ?? 0),
-        0,
-      );
-
-    assignFixedColumnWidths(widths, visibleColumns);
-    assignFlexibleColumnWidths(widths, flexibleColumns, {
-      available,
-      weightTotal,
-    });
-
-    return widths;
-  },
-  // Pinned columns stay put while the table pans, so each needs the sum of the
-  // Declared widths of the pinned columns that come before it. Only *visible*
-  // Pinned columns count: a hidden column must leave no gap in the pinned block.
-  // A pinned data column flexes, so the caller may pass the rendered widths
-  // Instead of the model's preferred widths.
-  findColumn = function findColumn(
-    isPredicate: (column: DomainTypes.TableColumn) => boolean,
-    missing: string,
-  ): DomainTypes.TableColumn {
-    const column = tableColumns.find((entry) => isPredicate(entry));
-
-    if (!column) {
-      throw new Error(missing);
-    }
-
-    return column;
-  },
-  stickyOffsets = function stickyOffsets(
-    visibleColumns: readonly Pick<
-      DomainTypes.TableColumn,
-      "key" | "sticky" | "width"
-    >[] = tableColumns,
-    widths?: Record<string, number>,
-  ): Record<string, number> {
-    const offsets: Record<string, number> = {};
-    let left = 0;
-
-    for (const column of visibleColumns) {
-      if (!column.sticky) {
-        continue;
-      }
-
-      offsets[column.key] = left;
-      left += widths?.[column.key] ?? column.width ?? 0;
-    }
-
-    return offsets;
-  },
-  // The right-most pinned column carries the pan shadow. It is derived from the
-  // Visible set rather than document order so a hidden column moves the marker
-  // With the block.
-  lastStickyKey = function lastStickyKey(
-    visibleColumns: readonly Pick<
-      DomainTypes.TableColumn,
-      "key" | "sticky"
-    >[] = tableColumns,
-  ): string | undefined {
-    for (let index = visibleColumns.length - 1; index >= 0; index -= 1) {
-      if (visibleColumns[index].sticky) {
-        return visibleColumns[index].key;
-      }
-    }
-
-    return;
-  },
-  // Pinned-end columns stay put against the card's right edge while the data
-  // Columns pan underneath them. Each needs the sum of the declared widths of
-  // The end-pinned columns *after* it, so the block stacks from the right.
-  stickyRightOffsets = function stickyRightOffsets(
-    visibleColumns: readonly (Pick<DomainTypes.TableColumn, "key" | "width"> & {
-      pin?: DomainTypes.TableColumn["pin"];
-    })[] = tableColumns,
-    widths?: Record<string, number>,
-  ): Record<string, number> {
-    const offsets: Record<string, number> = {};
-    let right = 0;
-
-    for (let index = visibleColumns.length - 1; index >= 0; index -= 1) {
-      const column = visibleColumns[index];
-
-      if (column.pin !== "end") {
-        continue;
-      }
-
-      offsets[column.key] = right;
-      right += widths?.[column.key] ?? column.width ?? 0;
-    }
-
-    return offsets;
-  },
-  // The left-most end-pinned column carries the mirrored pan shadow: it is the
-  // Edge the panned data slides under. With one pinned-end column this is that
-  // Column; the helper keeps the rule honest if the model ever pins two.
-  firstPinnedEndKey = function firstPinnedEndKey(
-    visibleColumns: readonly (Pick<DomainTypes.TableColumn, "key"> & {
-      pin?: DomainTypes.TableColumn["pin"];
-    })[] = tableColumns,
-  ): string | undefined {
-    for (const column of visibleColumns) {
-      if (column.pin === "end") {
-        return column.key;
-      }
-    }
-
-    return;
-  },
-  MONTH_FIRST_DATE = /^(?<month>\d{1,2})\/(?<day>\d{1,2})\/(?<year>\d{4})$/,
-  ISO_DATE = /^(?<year>\d{4})-(?<month>\d{1,2})-(?<day>\d{1,2})$/,
-  YEAR_ONLY = /^\d{4}$/,
-  DATE_YEAR_WEIGHT = 10_000,
-  DATE_MONTH_WEIGHT = 100,
-  YEAR_ONLY_DATE_SUFFIX = 101,
-  DATE_MAX_MONTH = 12,
-  DATE_MAX_DAY = 31,
-  BANI_PER_LEU = 100,
-  UNCIRCULATED_GRADE_MIN = 65,
-  CHOICE_GRADE_MIN = 50,
-  DENOMINATION_PATTERN = /^(?<amount>\d[\d.,]*)\s*(?<unit>.*)$/,
-  GRADE_NUMBER = /(?<grade>\d+(?:\.\d+)?)/,
   scalarColumn = <K extends string>(
     key: K,
     label: string,
-    overrides: Omit<Partial<DomainTypes.TableColumn>, "key"> = {},
-  ): DomainTypes.TableColumn & { key: K } => {
-    const returnValue: DomainTypes.TableColumn & { key: K } = {
+    overrides: Readonly<
+      Omit<Readonly<Partial<DomainTypes.TableColumn>>, "key">
+    > = {},
+  ): Readonly<DomainTypes.TableColumn> & { readonly key: K } => {
+    const returnValue: Readonly<DomainTypes.TableColumn> & {
+      readonly key: K;
+    } = {
       align: "left",
       filterable: true,
       hideable: true,
@@ -655,6 +385,11 @@ const addThousandsSeparators = function addThousandsSeparators(
   byKey = new Map<string, DomainTypes.TableColumn>(
     tableColumns.map((column) => [column.key, column]),
   ),
+  getTableColumn = function getTableColumn(
+    key: string,
+  ): DomainTypes.TableColumn | undefined {
+    return byKey.get(key) ?? undefined;
+  },
   dataColumns = tableColumns.filter((column) => column.kind === "data"),
   // The columns the collector may hide, in table order. Everything else
   // (selection, thumbnail, catalog number, actions, reorder) is permanent.
@@ -669,6 +404,213 @@ const addThousandsSeparators = function addThousandsSeparators(
   // Terms are ANDed; each term is ORed across the columns, so `22a PMG` reads as
   // "both words appear somewhere in the row".
   searchColumnKeys = dataColumns.map((column) => column.key),
+  // Permanent columns always render; a hideable column renders only while the
+  // Collector's per-collection choice includes it.
+  columnsVisibleIn = function columnsVisibleIn(
+    columns: readonly DomainTypes.TableColumn[],
+    visibleColumnKeys: readonly string[],
+  ): readonly DomainTypes.TableColumn[] {
+    return columns.filter(
+      (column) => !column.hideable || visibleColumnKeys.includes(column.key),
+    );
+  },
+  // The All-fields search sees only the columns the collector has not hidden,
+  // So a hidden column can never keep hiding rows.
+  searchColumnsFor = function searchColumnsFor(
+    visibleColumnKeys: readonly string[],
+  ): readonly DomainTypes.TableColumn[] {
+    return columnsVisibleIn(dataColumns, visibleColumnKeys);
+  },
+  // Computes the rendered width of every visible column for a table of
+  // `tableWidth` px. Control columns keep their declared width exactly; the data
+  // Columns share the leftover in proportion to their declared width, so they
+  // Flex with the viewport while the identity columns stay put. `reservedWidth`
+  // Covers cells outside the model, such as the scrollbar gutter.
+  flexibleColumnWidth = function flexibleColumnWidth({
+    column,
+    columnCount,
+    index,
+    remaining,
+    totalAvailable,
+    weightTotal,
+  }: {
+    readonly column: Readonly<Pick<DomainTypes.TableColumn, "width">>;
+    readonly columnCount: number;
+    readonly index: number;
+    readonly remaining: number;
+    readonly totalAvailable: number;
+    readonly weightTotal: number;
+  }): number {
+    if (index === columnCount - 1) {
+      return remaining;
+    }
+
+    if (weightTotal > 0) {
+      return (totalAvailable * (column.width ?? 0)) / weightTotal;
+    }
+
+    return totalAvailable / columnCount;
+  },
+  assignFixedColumnWidths = function assignFixedColumnWidths(
+    widths: Readonly<Record<string, number>>,
+    columns: readonly Readonly<
+      Pick<DomainTypes.TableColumn, "key" | "kind" | "width">
+    >[],
+  ): void {
+    for (const column of columns) {
+      if (column.kind !== "data") {
+        Reflect.set(widths, column.key, column.width ?? 0);
+      }
+    }
+  },
+  assignFlexibleColumnWidths = function assignFlexibleColumnWidths(
+    widths: Readonly<Record<string, number>>,
+    columns: readonly Readonly<
+      Pick<DomainTypes.TableColumn, "key" | "width">
+    >[],
+    layout: { readonly available: number; readonly weightTotal: number },
+  ): void {
+    // Give the last flexible column whatever rounding is left, so the columns
+    // Always add up to the table width and the browser has no leftover to
+    // Spread across — and thereby stretch — the fixed columns.
+    let remaining = layout.available;
+
+    for (const [index, column] of columns.entries()) {
+      const width = flexibleColumnWidth({
+        column,
+        columnCount: columns.length,
+        index,
+        remaining,
+        totalAvailable: layout.available,
+        weightTotal: layout.weightTotal,
+      });
+
+      Reflect.set(widths, column.key, Math.max(0, width));
+      remaining -= width;
+    }
+  },
+  tableColumnWidths = function tableColumnWidths(
+    visibleColumns: readonly Readonly<
+      Pick<DomainTypes.TableColumn, "key" | "kind" | "width">
+    >[],
+    tableWidth: number,
+    reservedWidth = 0,
+  ): Record<string, number> {
+    const widths: Record<string, number> = {},
+      fixedTotal = visibleColumns
+        .filter((column) => column.kind !== "data")
+        .reduce((sum, column) => sum + (column.width ?? 0), 0),
+      available = Math.max(0, tableWidth - reservedWidth - fixedTotal),
+      flexibleColumns = visibleColumns.filter(
+        (column) => column.kind === "data",
+      ),
+      weightTotal = flexibleColumns.reduce(
+        (sum, column) => sum + (column.width ?? 0),
+        0,
+      );
+
+    assignFixedColumnWidths(widths, visibleColumns);
+    assignFlexibleColumnWidths(widths, flexibleColumns, {
+      available,
+      weightTotal,
+    });
+
+    return widths;
+  },
+  // Pinned columns stay put while the table pans, so each needs the sum of the
+  // Declared widths of the pinned columns that come before it. Only *visible*
+  // Pinned columns count: a hidden column must leave no gap in the pinned block.
+  // A pinned data column flexes, so the caller may pass the rendered widths
+  // Instead of the model's preferred widths.
+  findColumn = function findColumn(
+    isPredicate: (column: DomainTypes.TableColumn) => boolean,
+    missing: string,
+  ): DomainTypes.TableColumn {
+    const column = tableColumns.find((entry) => isPredicate(entry));
+
+    if (!column) {
+      throw new Error(missing);
+    }
+
+    return column;
+  },
+  stickyOffsets = function stickyOffsets(
+    visibleColumns: readonly Readonly<
+      Pick<DomainTypes.TableColumn, "key" | "sticky" | "width">
+    >[] = tableColumns,
+    widths?: Readonly<Record<string, number>>,
+  ): Record<string, number> {
+    const offsets: Record<string, number> = {};
+    let left = 0;
+
+    for (const column of visibleColumns) {
+      if (!column.sticky) {
+        continue;
+      }
+
+      offsets[column.key] = left;
+      left += widths?.[column.key] ?? column.width ?? 0;
+    }
+
+    return offsets;
+  },
+  // The right-most pinned column carries the pan shadow. It is derived from the
+  // Visible set rather than document order so a hidden column moves the marker
+  // With the block.
+  lastStickyKey = function lastStickyKey(
+    visibleColumns: readonly Readonly<
+      Pick<DomainTypes.TableColumn, "key" | "sticky">
+    >[] = tableColumns,
+  ): string | undefined {
+    for (let index = visibleColumns.length - 1; index >= 0; index -= 1) {
+      if (visibleColumns[index].sticky) {
+        return visibleColumns[index].key;
+      }
+    }
+
+    return undefined;
+  },
+  // Pinned-end columns stay put against the card's right edge while the data
+  // Columns pan underneath them. Each needs the sum of the declared widths of
+  // The end-pinned columns *after* it, so the block stacks from the right.
+  stickyRightOffsets = function stickyRightOffsets(
+    visibleColumns: readonly (Readonly<
+      Pick<DomainTypes.TableColumn, "key" | "width">
+    > & { readonly pin?: DomainTypes.TableColumn["pin"] })[] = tableColumns,
+    widths?: Readonly<Record<string, number>>,
+  ): Record<string, number> {
+    const offsets: Record<string, number> = {};
+    let right = 0;
+
+    for (let index = visibleColumns.length - 1; index >= 0; index -= 1) {
+      const column = visibleColumns[index];
+
+      if (column.pin !== "end") {
+        continue;
+      }
+
+      offsets[column.key] = right;
+      right += widths?.[column.key] ?? column.width ?? 0;
+    }
+
+    return offsets;
+  },
+  // The left-most end-pinned column carries the mirrored pan shadow: it is the
+  // Edge the panned data slides under. With one pinned-end column this is that
+  // Column; the helper keeps the rule honest if the model ever pins two.
+  firstPinnedEndKey = function firstPinnedEndKey(
+    visibleColumns: readonly (Readonly<Pick<DomainTypes.TableColumn, "key">> & {
+      readonly pin?: DomainTypes.TableColumn["pin"];
+    })[] = tableColumns,
+  ): string | undefined {
+    for (const column of visibleColumns) {
+      if (column.pin === "end") {
+        return column.key;
+      }
+    }
+
+    return undefined;
+  },
   displayOrderColumn = findColumn(
     (column) => column.kind === "order",
     "The Table model has no display-order column.",
@@ -690,6 +632,74 @@ const addThousandsSeparators = function addThousandsSeparators(
   sortableColumns = tableColumns.filter((column) => column.sortable),
   sortableColumnKeys = sortableColumns.map((column) => column.key),
   validSortKeys: ReadonlySet<string> = new Set(sortableColumnKeys),
+  /**
+  Column keys are dynamic (they come from the table model), so read the wire
+  shape through one string-keyed view instead of repeating the cast.
+  */
+  noteField = function noteField(note: DomainTypes.Note, key: string): unknown {
+    for (const [field, value] of Object.entries(note)) {
+      if (field === key) {
+        return value;
+      }
+    }
+
+    return undefined;
+  },
+  columnSearchValue = function columnSearchValue(
+    note: DomainTypes.Note,
+    column: DomainTypes.TableColumn,
+  ): string {
+    if (column.isTags) {
+      return note.tags.map((tag) => tag.name.trim()).join(" ");
+    }
+
+    return textValue(noteField(note, column.key) ?? "");
+  },
+  doesColumnSearchMatches = function doesColumnSearchMatches(
+    note: DomainTypes.Note,
+    column: DomainTypes.TableColumn,
+    term: string | undefined,
+  ): boolean {
+    const needle = (term ?? "").trim().toLowerCase();
+
+    if (!needle) {
+      return false;
+    }
+
+    {
+      const value = columnSearchValue(note, column);
+
+      // Denominations are stored with thousands separators, so the query goes
+      // Through the same normaliser as the column filter: `1000` finds `$1,000`.
+      if (column.normalize) {
+        return column
+          .normalize(value)
+          .toLowerCase()
+          .includes(column.normalize(needle).toLowerCase());
+      }
+
+      return value.toLowerCase().includes(needle);
+    }
+  },
+  doesMatchSearchQuery = function doesMatchSearchQuery(
+    note: DomainTypes.Note,
+    query?: string,
+    columns: readonly DomainTypes.TableColumn[] = dataColumns,
+  ): boolean {
+    const terms = (query ?? "")
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+
+    if (terms.length === 0) {
+      return true;
+    }
+
+    return terms.every((term) =>
+      columns.some((column) => doesColumnSearchMatches(note, column, term)),
+    );
+  },
   tableColumnsModule = {
     columnSearchMatches: doesColumnSearchMatches,
     columnsVisibleIn,

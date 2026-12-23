@@ -1,9 +1,5 @@
 import {
-  type FocusEvent as ReactFocusEvent,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type MouseEvent as ReactMouseEvent,
   type ReactNode,
-  type Ref,
   type RefObject,
   forwardRef,
   useEffect,
@@ -46,94 +42,110 @@ import useAnchoredPopover from "../lib/use-anchored-popover";
 // Included, for a shortcut that opens the menu from outside the trigger.
 
 interface AnchoredPopoverCloseOptions {
-  returnFocus?: boolean;
+  readonly returnFocus?: boolean;
 }
 
 interface AnchoredPopoverRenderArguments {
-  open: boolean;
-  triggerProps: {
-    "aria-controls": string | undefined;
-    "aria-expanded": boolean;
-    "aria-haspopup": "dialog" | "menu";
-    id: string;
-    onBlur: (event: ReactFocusEvent<HTMLButtonElement>) => void;
-    onClick: (event: ReactMouseEvent<HTMLButtonElement>) => void;
-    onKeyDown: (event: ReactKeyboardEvent<HTMLButtonElement>) => void;
-    ref: Ref<HTMLButtonElement>;
+  readonly open: boolean;
+  readonly triggerProps: {
+    readonly "aria-controls": string | undefined;
+    readonly "aria-expanded": boolean;
+    readonly "aria-haspopup": "dialog" | "menu";
+    readonly id: string;
+    readonly onBlur: (
+      event: LockedReactFocusEvent<LockedHTMLButtonElement>,
+    ) => void;
+    readonly onClick: (
+      event: LockedReactMouseEvent<LockedHTMLButtonElement>,
+    ) => void;
+    readonly onKeyDown: (
+      event: LockedReactKeyboardEvent<LockedHTMLButtonElement>,
+    ) => void;
+    readonly ref: (element: LockedHTMLButtonElement | null) => void;
   };
 }
 
 interface AnchoredPopoverProperties {
-  align?: "start" | "end";
-  children?:
-    | ReactNode
+  readonly align?: "start" | "end";
+  readonly children?:
+    | LockedReactNode
     | ((arguments_: {
-        close: (options?: AnchoredPopoverCloseOptions) => void;
-      }) => ReactNode);
-  panelClass: string;
-  closeOnRouteChange?: boolean;
-  initialFocus?: (panel: HTMLElement) => Element | undefined;
-  panelLabel: string;
-  onKeyDown?: (
-    event: ReactKeyboardEvent<HTMLDivElement>,
-    panel: HTMLDivElement | undefined,
+        readonly close: (options?: AnchoredPopoverCloseOptions) => void;
+      }) => LockedReactNode);
+  readonly panelClass: string;
+  readonly closeOnRouteChange?: boolean;
+  readonly initialFocus?: (
+    panel: LockedHTMLElement,
+  ) => LockedElement | undefined;
+  readonly panelLabel: string;
+  readonly onKeyDown?: (
+    event: LockedReactKeyboardEvent<LockedHTMLDivElement>,
+    panel: LockedHTMLDivElement | undefined,
   ) => void;
-  renderTrigger: (arguments_: AnchoredPopoverRenderArguments) => ReactNode;
-  revealOnOpen?: boolean;
-  role?: "dialog" | "menu";
+  readonly renderTrigger: (
+    arguments_: AnchoredPopoverRenderArguments,
+  ) => LockedReactNode;
+  readonly revealOnOpen?: boolean;
+  readonly role?: "dialog" | "menu";
 }
 
 interface AnchoredPopoverHandle {
-  open: () => void;
+  readonly open: () => void;
 }
 
 type PanelKeyDownHandler = AnchoredPopoverProperties["onKeyDown"];
 type ClosePanelHandler = (options?: AnchoredPopoverCloseOptions) => void;
 type TriggerKeyDownHandler = (
-  event: ReactKeyboardEvent<HTMLButtonElement>,
+  event: LockedReactKeyboardEvent<LockedHTMLButtonElement>,
 ) => void;
-type TriggerBlurHandler = (event: ReactFocusEvent<HTMLButtonElement>) => void;
+type TriggerBlurHandler = (
+  event: LockedReactFocusEvent<LockedHTMLButtonElement>,
+) => void;
 type PanelKeyDownEventListener = (
-  event: ReactKeyboardEvent<HTMLDivElement>,
+  event: LockedReactKeyboardEvent<LockedHTMLDivElement>,
 ) => void;
-type PanelBlurHandler = (event: ReactFocusEvent<HTMLDivElement>) => void;
+type PanelBlurHandler = (
+  event: LockedReactFocusEvent<LockedHTMLDivElement>,
+) => void;
 
 interface AnchoredPopoverHandlers {
-  closePanel: ClosePanelHandler;
-  handlePanelBlur: PanelBlurHandler;
-  handlePanelKeyDown: PanelKeyDownEventListener;
-  handleTriggerBlur: TriggerBlurHandler;
-  handleTriggerKeyDown: TriggerKeyDownHandler;
-  toggle: () => void;
+  readonly closePanel: ClosePanelHandler;
+  readonly handlePanelBlur: PanelBlurHandler;
+  readonly handlePanelKeyDown: PanelKeyDownEventListener;
+  readonly handleTriggerBlur: TriggerBlurHandler;
+  readonly handleTriggerKeyDown: TriggerKeyDownHandler;
+  readonly toggle: () => void;
 }
 
 interface AnchoredPopoverHandlerArguments {
-  buttonRef: RefObject<HTMLButtonElement | null>;
-  menuRef: RefObject<HTMLDivElement | null>;
-  open: boolean;
-  openPopover: () => void;
-  panelKeyDownRef: RefObject<PanelKeyDownHandler>;
-  setOpen: (isOpen: boolean) => void;
-  triggerId: string;
+  readonly buttonRef: LockedReferenceObject<LockedHTMLButtonElement | null>;
+  readonly menuRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly open: boolean;
+  readonly openPopover: () => void;
+  readonly panelKeyDownRef: LockedReferenceObject<PanelKeyDownHandler>;
+  readonly setOpen: (isOpen: boolean) => void;
+  readonly triggerId: string;
 }
 
 interface RenderAnchoredPanelArguments {
-  children: AnchoredPopoverProperties["children"];
-  panelClass: string;
-  closePanel: ClosePanelHandler;
-  menuRef: RefObject<HTMLDivElement | null>;
-  onBlur: PanelBlurHandler;
-  onKeyDown: PanelKeyDownEventListener;
-  open: boolean;
-  panelId: string;
-  panelLabel: string;
-  position: { left: number; top: number } | undefined;
-  role: "dialog" | "menu";
+  readonly children: AnchoredPopoverProperties["children"];
+  readonly panelClass: string;
+  readonly closePanel: ClosePanelHandler;
+  readonly menuRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly onBlur: PanelBlurHandler;
+  readonly onKeyDown: PanelKeyDownEventListener;
+  readonly open: boolean;
+  readonly panelId: string;
+  readonly panelLabel: string;
+  readonly position:
+    | { readonly left: number; readonly top: number }
+    | undefined;
+  readonly role: "dialog" | "menu";
 }
 
 const focusOpenedPanel = function focusOpenedPanel(
     initialFocus: AnchoredPopoverProperties["initialFocus"],
-    panel: HTMLDivElement,
+    panel: LockedHTMLDivElement,
   ): void {
     const focusTarget = initialFocus?.(panel) ?? panel;
 
@@ -150,10 +162,10 @@ const focusOpenedPanel = function focusOpenedPanel(
     onKeyDown,
     open,
   }: {
-    initialFocus: AnchoredPopoverProperties["initialFocus"];
-    menuRef: RefObject<HTMLDivElement | null>;
-    onKeyDown: PanelKeyDownHandler;
-    open: boolean;
+    readonly initialFocus: AnchoredPopoverProperties["initialFocus"];
+    readonly menuRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+    readonly onKeyDown: PanelKeyDownHandler;
+    readonly open: boolean;
   }): { panelKeyDownRef: RefObject<PanelKeyDownHandler> } {
     const initialFocusReference = useRef(initialFocus),
       panelKeyDownReference = useRef(onKeyDown);
@@ -216,7 +228,7 @@ const focusOpenedPanel = function focusOpenedPanel(
     closePanel: ClosePanelHandler,
   ): TriggerKeyDownHandler {
     return function handleTriggerKeyDown(
-      event: ReactKeyboardEvent<HTMLButtonElement>,
+      event: LockedReactKeyboardEvent<LockedHTMLButtonElement>,
     ) {
       // The trigger owns Escape only while the panel is open, where closing it
       // Is the first step. Closed, leaving the event alone lets the table's
@@ -233,11 +245,11 @@ const focusOpenedPanel = function focusOpenedPanel(
   },
   createTriggerBlurHandler = function createTriggerBlurHandler(
     isOpen: boolean,
-    menuReference: RefObject<HTMLDivElement | null>,
+    menuReference: LockedReferenceObject<LockedHTMLDivElement | null>,
     setOpen: (isOpen: boolean) => void,
   ): TriggerBlurHandler {
     return function handleTriggerBlur(
-      event: ReactFocusEvent<HTMLButtonElement>,
+      event: LockedReactFocusEvent<LockedHTMLButtonElement>,
     ) {
       // The panel stays open when focus returns to its trigger for a second
       // Look, so the trigger is the one that has to close it when focus moves
@@ -246,7 +258,7 @@ const focusOpenedPanel = function focusOpenedPanel(
       if (
         !isOpen ||
         (event.relatedTarget instanceof Node &&
-          menuReference.current?.contains(event.relatedTarget))
+          menuReference.current?.contains(event.relatedTarget) === true)
       ) {
         return;
       }
@@ -256,11 +268,11 @@ const focusOpenedPanel = function focusOpenedPanel(
   },
   createPanelKeyDownHandler = function createPanelKeyDownHandler(
     closePanel: ClosePanelHandler,
-    menuReference: RefObject<HTMLDivElement | null>,
-    panelKeyDownReference: RefObject<PanelKeyDownHandler>,
+    menuReference: LockedReferenceObject<LockedHTMLDivElement | null>,
+    panelKeyDownReference: LockedReferenceObject<PanelKeyDownHandler>,
   ): PanelKeyDownEventListener {
     return function handlePanelKeyDown(
-      event: ReactKeyboardEvent<HTMLDivElement>,
+      event: LockedReactKeyboardEvent<LockedHTMLDivElement>,
     ) {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -278,17 +290,19 @@ const focusOpenedPanel = function focusOpenedPanel(
     };
   },
   createPanelBlurHandler = function createPanelBlurHandler(
-    menuReference: RefObject<HTMLDivElement | null>,
-    buttonReference: RefObject<HTMLButtonElement | null>,
+    menuReference: LockedReferenceObject<LockedHTMLDivElement | null>,
+    buttonReference: LockedReferenceObject<LockedHTMLButtonElement | null>,
     setOpen: (isOpen: boolean) => void,
   ): PanelBlurHandler {
-    return function handlePanelBlur(event: ReactFocusEvent<HTMLDivElement>) {
+    return function handlePanelBlur(
+      event: LockedReactFocusEvent<LockedHTMLDivElement>,
+    ) {
       // Tabbing out of the panel closes it; focus moving between its controls,
       // Or back to the trigger for a second look, stays inside.
       if (
         event.relatedTarget instanceof Node &&
-        (menuReference.current?.contains(event.relatedTarget) ||
-          buttonReference.current?.contains(event.relatedTarget))
+        (menuReference.current?.contains(event.relatedTarget) === true ||
+          buttonReference.current?.contains(event.relatedTarget) === true)
       ) {
         return;
       }
@@ -342,13 +356,16 @@ const focusOpenedPanel = function focusOpenedPanel(
       return undefined;
     }
 
-    let content;
-
-    if (typeof children === "function") {
-      content = children({ close: (options) => closePanel(options) });
-    } else {
-      content = children;
-    }
+    const content = (function resolvePanelContent(): LockedReactNode {
+      if (typeof children === "function") {
+        return children({
+          close: (options) => {
+            closePanel(options);
+          },
+        });
+      }
+      return children;
+    })();
 
     return createPortal(
       <div
@@ -357,7 +374,9 @@ const focusOpenedPanel = function focusOpenedPanel(
         id={panelId}
         onBlur={onBlur}
         onKeyDown={onKeyDown}
-        ref={menuRef}
+        ref={(element: LockedHTMLDivElement | null): void => {
+          Reflect.set(menuRef, "current", element);
+        }}
         role={role}
         style={{
           left: position?.left ?? 0,
@@ -395,7 +414,7 @@ const focusOpenedPanel = function focusOpenedPanel(
       revealOnOpen = false,
       role = "dialog",
     }: AnchoredPopoverProperties,
-    reference,
+    reference: LockedForwardedReference<AnchoredPopoverHandle>,
   ) {
     const { buttonRef, menuRef, open, openPopover, position, setOpen } =
         useAnchoredPopover({ align, closeOnRouteChange, revealOnOpen }),
@@ -449,7 +468,9 @@ const focusOpenedPanel = function focusOpenedPanel(
             onBlur: handlers.handleTriggerBlur,
             onClick: handlers.toggle,
             onKeyDown: handlers.handleTriggerKeyDown,
-            ref: buttonRef,
+            ref: (element: LockedHTMLButtonElement | null): void => {
+              Reflect.set(buttonRef, "current", element);
+            },
           },
         })}
         {content}

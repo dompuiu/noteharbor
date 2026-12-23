@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import { Link } from "react-router-dom";
 import routesModule from "../lib/routes";
 
@@ -6,7 +7,7 @@ import routesModule from "../lib/routes";
 // Data can arrive. Uses the shared dashed empty-state box so the collections
 // Home, the note editor, and the table's empty cell all read as one pattern.
 const { CATALOG_ROUTES, NEW_COLLECTION_ID } = routesModule,
-  NoCollectionsPrompt = function NoCollectionsPrompt() {
+  NoCollectionsPrompt = function NoCollectionsPrompt(): JSX.Element {
     return (
       <div className="showcase-empty-box no-collections-prompt">
         <svg

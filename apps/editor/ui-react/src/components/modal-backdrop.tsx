@@ -1,9 +1,4 @@
-import type {
-  ElementType,
-  MouseEvent as ReactMouseEvent,
-  ReactNode,
-  Ref,
-} from "react";
+import type { JSX } from "react";
 
 // The shared modal shell: a dismissible scrim holding one dialog panel. A
 // Click only dismisses when it lands on the scrim itself, so panel content
@@ -12,75 +7,86 @@ import type {
 // Image popover unwinds zoom first, the sibling tray owns arrow keys, the
 // Shortcuts overlay also closes on "?").
 interface ModalBackdropProperties {
-  ariaDescribedBy?: string;
-  ariaLabel?: string;
-  ariaLabelledBy?: string;
-  ariaModal?: boolean;
-  backdropClassName: string;
-  children?: ReactNode;
-  onBackdropClick?: (event: ReactMouseEvent<HTMLDivElement>) => void;
-  onClose?: () => void;
-  panelAs?: ElementType;
-  panelClassName: string;
-  panelRef?: Ref<HTMLElement>;
-  panelTabIndex?: number;
+  readonly ariaDescribedBy?: string;
+  readonly ariaLabel?: string;
+  readonly ariaLabelledBy?: string;
+  readonly ariaModal?: boolean;
+  readonly backdropClassName: string;
+  readonly children?: LockedReactNode;
+  readonly onBackdropClick?: (
+    event: LockedReactMouseEvent<LockedHTMLDivElement>,
+  ) => void;
+  readonly onClose?: () => void;
+  readonly panelAs?: "div" | "section";
+  readonly panelClassName: string;
+  readonly panelRef?: LockedReference<LockedHTMLElement>;
+  readonly panelTabIndex?: number;
 }
 
-const ModalBackdrop = function ModalBackdrop({
-  ariaDescribedBy,
-  ariaLabel,
-  ariaLabelledBy,
-  ariaModal = true,
-  backdropClassName,
-  children,
-  onBackdropClick,
-  onClose,
-  panelAs: Panel = "div",
-  panelClassName,
-  panelRef,
-  panelTabIndex = -1,
-}: ModalBackdropProperties) {
-  const handleBackdropClick = function handleBackdropClick(
-    event: ReactMouseEvent<HTMLDivElement>,
-  ) {
-    if (event.target !== event.currentTarget) {
-      return;
+const resolveAriaModal = function resolveAriaModal(
+    isModal: boolean,
+  ): "true" | undefined {
+    if (isModal) {
+      return "true";
     }
+    return undefined;
+  },
+  ModalBackdrop = function ModalBackdrop({
+    ariaDescribedBy,
+    ariaLabel,
+    ariaLabelledBy,
+    ariaModal = true,
+    backdropClassName,
+    children,
+    onBackdropClick,
+    onClose,
+    panelAs: Panel = "div",
+    panelClassName,
+    panelRef,
+    panelTabIndex = -1,
+  }: ModalBackdropProperties): JSX.Element {
+    const handleBackdropClick = function handleBackdropClick(
+      event: LockedReactMouseEvent<LockedHTMLDivElement>,
+    ): void {
+      if (event.target !== event.currentTarget) {
+        return;
+      }
 
-    if (onBackdropClick) {
-      onBackdropClick(event);
-      return;
-    }
+      if (onBackdropClick) {
+        onBackdropClick(event);
+        return;
+      }
 
-    onClose?.();
-  };
+      onClose?.();
+    };
 
-  let resolvedAriaModal;
-  if (ariaModal) {
-    resolvedAriaModal = "true";
-  } else {
-    resolvedAriaModal = undefined;
-  }
-  return (
-    <div
-      className={backdropClassName}
-      onClick={handleBackdropClick}
-      role="presentation"
-    >
-      <Panel
-        aria-describedby={ariaDescribedBy}
-        aria-label={ariaLabel}
-        aria-labelledby={ariaLabelledBy}
-        aria-modal={resolvedAriaModal}
-        className={panelClassName}
-        ref={panelRef}
-        role="dialog"
-        tabIndex={panelTabIndex}
+    return (
+      <div
+        className={backdropClassName}
+        onClick={handleBackdropClick}
+        role="presentation"
       >
-        {children}
-      </Panel>
-    </div>
-  );
-};
+        <Panel
+          aria-describedby={ariaDescribedBy}
+          aria-label={ariaLabel}
+          aria-labelledby={ariaLabelledBy}
+          aria-modal={resolveAriaModal(ariaModal)}
+          className={panelClassName}
+          ref={(element: LockedHTMLElement | null): void => {
+            const reference = panelRef;
+            if (typeof reference === "function") {
+              reference(element);
+            } else if (reference !== undefined && reference !== null) {
+              Reflect.set(reference, "current", element);
+            }
+          }}
+          role="dialog"
+          tabIndex={panelTabIndex}
+        >
+          {children}
+        </Panel>
+      </div>
+    );
+  };
 
 export default ModalBackdrop;

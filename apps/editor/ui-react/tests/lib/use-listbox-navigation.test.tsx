@@ -1,37 +1,52 @@
+import { type Mock, describe, expect, test, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
-import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import fixturesModule from "../support/fixtures";
 import useListboxNavigation from "../../src/lib/use-listbox-navigation";
 
-const DEFAULT_OPTION_COUNT = 3,
+const { makeKeyboardEvent } = fixturesModule,
+  DEFAULT_OPTION_COUNT = 3,
   STALE_HIGHLIGHT = 3,
-  setup = function setup(initial: Setup = {}) {
+  setup = function setup(initial: Setup = {}): {
+    highlighted: number;
+    onEscape: Mock;
+    onOpen: Mock;
+    onPick: Mock;
+    onTab: Mock;
+    press: (
+      key: string,
+      isShiftKey?: boolean,
+    ) => {
+      event: {
+        key: string;
+        preventDefault: Mock;
+        shiftKey: boolean;
+        stopPropagation: Mock;
+      };
+      handled: boolean;
+    };
+    setOpen: (isOpen: boolean) => void;
+    rerender: (properties?: unknown) => void;
+    result: {
+      current: {
+        readonly handleKeyDown: (
+          event: LockedReactKeyboardEvent<LockedHTMLElement>,
+        ) => boolean;
+        readonly scrollOptionIntoView: (
+          element?: LockedHTMLElement | null,
+        ) => void;
+      };
+    };
+    unmount: () => void;
+  } {
     let state = {
       highlighted: initial.highlighted ?? 0,
       isOpen: initial.isOpen ?? true,
       optionCount: initial.optionCount ?? DEFAULT_OPTION_COUNT,
     };
-    const press = function press(key: string, isShiftKey = false) {
-        const event = {
-          key,
-          preventDefault: vi.fn(),
-          shiftKey: isShiftKey,
-          stopPropagation: vi.fn(),
-        };
-
-        let isHandled = false;
-        act(() => {
-          isHandled = hook.result.current.handleKeyDown(
-            event as unknown as ReactKeyboardEvent<HTMLElement>,
-          );
-        });
-
-        return { event, handled: isHandled };
-      },
-      onOpen = vi.fn(),
-      onPick = vi.fn(),
-      onEscape = vi.fn(),
-      onTab = vi.fn(),
+    const onOpen = vi.fn((): void => {}),
+      onPick = vi.fn((): void => {}),
+      onEscape = vi.fn((): void => {}),
+      onTab = vi.fn((): void => {}),
       hook = renderHook(() => {
         const returnValue = useListboxNavigation({
           closedArrow: initial.closedArrow,
@@ -54,11 +69,42 @@ const DEFAULT_OPTION_COUNT = 3,
           },
         });
         return returnValue;
-      });
+      }),
+      press = function press(
+        key: string,
+        isShiftKey = false,
+      ): {
+        event: {
+          key: string;
+          preventDefault: Mock;
+          shiftKey: boolean;
+          stopPropagation: Mock;
+        };
+        handled: boolean;
+      } {
+        const preventDefault = vi.fn((): void => {}),
+          stopPropagation = vi.fn((): void => {}),
+          event = makeKeyboardEvent({
+            key,
+            preventDefault,
+            shiftKey: isShiftKey,
+            stopPropagation,
+          });
+
+        let isHandled = false;
+        act(() => {
+          isHandled = hook.result.current.handleKeyDown(event);
+        });
+
+        return {
+          event: { key, preventDefault, shiftKey: isShiftKey, stopPropagation },
+          handled: isHandled,
+        };
+      };
 
     return {
       ...hook,
-      get highlighted() {
+      get highlighted(): number {
         return state.highlighted;
       },
       onEscape,
@@ -66,7 +112,7 @@ const DEFAULT_OPTION_COUNT = 3,
       onPick,
       onTab,
       press,
-      setOpen(isOpen: boolean) {
+      setOpen(isOpen: boolean): void {
         state = { ...state, isOpen };
         hook.rerender();
       },
@@ -80,11 +126,11 @@ const DEFAULT_OPTION_COUNT = 3,
   };
 
 interface Setup {
-  isOpen?: boolean;
-  optionCount?: number;
-  highlighted?: number;
-  closedArrow?: "openAtValue" | "openAndMove" | "downOnly";
-  homeEnd?: boolean;
+  readonly isOpen?: boolean;
+  readonly optionCount?: number;
+  readonly highlighted?: number;
+  readonly closedArrow?: "openAtValue" | "openAndMove" | "downOnly";
+  readonly homeEnd?: boolean;
 }
 
 describe("useListboxNavigation", () => {
@@ -218,14 +264,16 @@ describe("useListboxNavigation", () => {
 
     const nav = setup(),
       element = document.createElement("button"),
-      scrollIntoView = vi.fn();
+      scrollIntoView = vi.fn((): void => {});
     element.scrollIntoView = scrollIntoView;
 
     nav.result.current.scrollOptionIntoView(element);
 
     expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
 
-    expect(() => nav.result.current.scrollOptionIntoView()).not.toThrow();
+    expect(() => {
+      nav.result.current.scrollOptionIntoView();
+    }).not.toThrow();
   });
 });
 

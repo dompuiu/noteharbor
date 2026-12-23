@@ -4,7 +4,9 @@ const chooseLazy = function chooseLazy<T>(
   whenTrue: () => T,
   whenFalse: () => T,
 ): T {
-  if (condition) {
+  const isTrue = Boolean(condition);
+
+  if (isTrue) {
     return whenTrue();
   }
   return whenFalse();

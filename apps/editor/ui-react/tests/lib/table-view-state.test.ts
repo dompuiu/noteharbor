@@ -15,7 +15,9 @@ const {
     localStorage.clear();
   },
   column = function column(
-    overrides: Partial<DomainTypes.TableColumn> & { key: string },
+    overrides: Readonly<Partial<DomainTypes.TableColumn>> & {
+      readonly key: string;
+    },
   ): DomainTypes.TableColumn {
     return {
       align: "left",
@@ -45,7 +47,7 @@ describe("tableViewState", () => {
   test("defaults to the hideable columns in model order", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       expect(defaultVisibleColumnKeysFor(columns)).toStrictEqual([
         "catalog",
         "denomination",
@@ -57,7 +59,7 @@ describe("tableViewState", () => {
   test("drops unknown keys and keeps the model order", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       expect(
         normalizeVisibleColumnKeysFor(columns, ["grade", "missing", "catalog"]),
       ).toStrictEqual(["catalog", "grade"]);
@@ -67,7 +69,7 @@ describe("tableViewState", () => {
   test("falls back when no data column would remain", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       expect(normalizeVisibleColumnKeysFor(columns, ["missing"])).toStrictEqual(
         ["catalog", "denomination", "grade"],
       );
@@ -82,7 +84,7 @@ describe("tableViewState", () => {
   test("knows when a saved list keeps a data column", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       expect(keepsADataColumnIn(columns, ["catalog"])).toBe(true);
       expect(keepsADataColumnIn(columns, ["missing"])).toBe(false);
     });
@@ -91,7 +93,7 @@ describe("tableViewState", () => {
   test("names the last visible data column only when it is alone", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       expect(lastVisibleDataColumnKeyIn(columns, ["catalog"])).toBe("catalog");
       expect(
         lastVisibleDataColumnKeyIn(columns, ["catalog", "grade"]),
@@ -102,7 +104,7 @@ describe("tableViewState", () => {
   test("round-trips a stored record and removes invalid JSON", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       writeStoredTableState("test.table", { visibleColumnKeys: ["catalog"] });
 
       expect(readStoredTableState("test.table")).toStrictEqual({

@@ -1,7 +1,10 @@
 import { describe, expect, test } from "vitest";
 import resolveListboxMove from "../../src/lib/listbox-move";
 
-const key = function key(name: string, isShiftKey = false) {
+const key = function key(
+  name: string,
+  isShiftKey = false,
+): { key: string; shiftKey: boolean } {
   return { key: name, shiftKey: isShiftKey };
 };
 

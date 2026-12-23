@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from "vitest";
+import { type Mock, describe, expect, test, vi } from "vitest";
 import pastedImagesModule from "../../src/lib/pasted-images";
 
 const {
@@ -8,7 +8,37 @@ const {
   } = pastedImagesModule,
   SOURCE_BITMAP_WIDTH = 10,
   SOURCE_BITMAP_HEIGHT = 8,
-  convertPngBitmap = async function convertPngBitmap() {
+  isLockedCanvas = function isLockedCanvas(
+    value: unknown,
+  ): value is LockedHTMLCanvasElement {
+    return (
+      value != undefined &&
+      typeof value === "object" &&
+      "getContext" in value &&
+      ("toBlob" in value || "convertToBlob" in value)
+    );
+  },
+  asLockedCanvas = function asLockedCanvas(
+    value: unknown,
+  ): LockedHTMLCanvasElement {
+    if (!isLockedCanvas(value)) {
+      throw new TypeError("Expected a canvas");
+    }
+    return value;
+  },
+  convertPngBitmap = async function convertPngBitmap(): Promise<{
+    bitmap: { close: Mock; height: number; width: number };
+    canvas: {
+      convertToBlob: Mock<() => Promise<Blob>>;
+      getContext: Mock<
+        () => { drawImage: Mock; fillRect: Mock; fillStyle: string }
+      >;
+      height: number;
+      width: number;
+    };
+    converted: File;
+    ctx: { drawImage: Mock; fillRect: Mock; fillStyle: string };
+  }> {
     const png = new File(["png-bytes-0123456789"], "image.png", {
         type: "image/png",
       }),
@@ -20,14 +50,20 @@ const {
       },
       context = { drawImage: vi.fn(), fillRect: vi.fn(), fillStyle: "" },
       canvas = {
-        convertToBlob: vi.fn(async () => jpegBlob),
+        convertToBlob: vi.fn(async () => {
+          await Promise.resolve();
+          return jpegBlob;
+        }),
         getContext: vi.fn(() => context),
         height: 0,
         width: 0,
       },
       converted = await normalizePastedImageFile(png, {
-        createCanvas: () => canvas as unknown as HTMLCanvasElement,
-        createImageBitmap: async () => bitmap,
+        createCanvas: () => asLockedCanvas(canvas),
+        createImageBitmap: async () => {
+          await Promise.resolve();
+          return bitmap;
+        },
       });
 
     return { bitmap, canvas, converted, ctx: context };
@@ -98,7 +134,10 @@ describe("normalizePastedImageFile", () => {
       bitmap = { close: vi.fn(), height: 4, width: 4 },
       context = { drawImage: vi.fn(), fillRect: vi.fn(), fillStyle: "" },
       canvas = {
-        convertToBlob: vi.fn(async () => bigJpeg),
+        convertToBlob: vi.fn(async () => {
+          await Promise.resolve();
+          return bigJpeg;
+        }),
         getContext: vi.fn(() => context),
         height: 0,
         width: 0,
@@ -106,8 +145,11 @@ describe("normalizePastedImageFile", () => {
 
     await expect(
       normalizePastedImageFile(png, {
-        createCanvas: () => canvas as unknown as HTMLCanvasElement,
-        createImageBitmap: async () => bitmap,
+        createCanvas: () => asLockedCanvas(canvas),
+        createImageBitmap: async () => {
+          await Promise.resolve();
+          return bitmap;
+        },
       }),
     ).resolves.toBe(png);
   });
@@ -122,7 +164,7 @@ describe("normalizePastedImageFile", () => {
     ).resolves.toBe(png);
     await expect(
       normalizePastedImageFile(png, {
-        createImageBitmap: async () => {
+        createImageBitmap: () => {
           throw new Error("decode failed");
         },
       }),
@@ -146,8 +188,11 @@ describe("normalizePastedImageFile", () => {
 
     await expect(
       normalizePastedImageFile(png, {
-        createCanvas: () => canvas as unknown as HTMLCanvasElement,
-        createImageBitmap: async () => bitmap,
+        createCanvas: () => asLockedCanvas(canvas),
+        createImageBitmap: async () => {
+          await Promise.resolve();
+          return bitmap;
+        },
       }),
     ).resolves.toBe(png);
   });

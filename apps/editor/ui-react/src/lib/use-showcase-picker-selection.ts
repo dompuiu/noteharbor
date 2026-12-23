@@ -1,11 +1,17 @@
-import { type RefObject, useEffect, useMemo, useState } from "react";
+import {
+  type Dispatch,
+  type SetStateAction,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import type DomainTypes from "../types/domain";
 
 interface UseShowcasePickerSelectionOptions {
-  addedIds: Set<number>;
-  singleSelect: boolean;
-  visible: DomainTypes.Note[];
-  selectAllRef: RefObject<HTMLInputElement | null>;
+  readonly addedIds: Readonly<Set<number>>;
+  readonly singleSelect: boolean;
+  readonly visible: readonly DomainTypes.Note[];
+  readonly selectAllRef: LockedReferenceObject<LockedHTMLInputElement | null>;
 }
 
 // The picker's accumulated selection. It survives a filter change, while the
@@ -15,7 +21,14 @@ const useShowcasePickerSelection = function useShowcasePickerSelection({
   singleSelect,
   visible,
   selectAllRef,
-}: UseShowcasePickerSelectionOptions) {
+}: UseShowcasePickerSelectionOptions): {
+  allVisibleSelected: boolean;
+  selectableVisible: DomainTypes.Note[];
+  selectedIds: Set<number>;
+  setSelectedIds: Dispatch<SetStateAction<Set<number>>>;
+  toggle: (noteId: number) => void;
+  toggleSelectAllVisible: () => void;
+} {
   const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set()),
     // The header's select-all checkbox mirrors the visible window, not the
     // Accumulated selection: a filter change can leave picks from another view
@@ -33,8 +46,11 @@ const useShowcasePickerSelection = function useShowcasePickerSelection({
 
   useEffect(() => {
     if (selectAllRef.current) {
-      selectAllRef.current.indeterminate =
-        someVisibleSelected && !allVisibleSelected;
+      Reflect.set(
+        selectAllRef.current,
+        "indeterminate",
+        someVisibleSelected && !allVisibleSelected,
+      );
     }
   }, [allVisibleSelected, selectAllRef, someVisibleSelected]);
 
@@ -44,7 +60,7 @@ const useShowcasePickerSelection = function useShowcasePickerSelection({
           return;
         }
 
-        setSelectedIds((current) => {
+        setSelectedIds((current: Readonly<Set<number>>) => {
           if (singleSelect) {
             if (current.has(noteId)) {
               return new Set();
@@ -67,8 +83,8 @@ const useShowcasePickerSelection = function useShowcasePickerSelection({
       // Node; Deselect all removes the currently filtered rows from the selection.
       // Neither touches picks made under another filter, so the selection
       // Accumulates across filter changes.
-      selectAll = function selectAll() {
-        setSelectedIds((current) => {
+      selectAll = function selectAll(): void {
+        setSelectedIds((current: Readonly<Set<number>>) => {
           const next = new Set(current);
 
           for (const note of visible) {
@@ -80,8 +96,8 @@ const useShowcasePickerSelection = function useShowcasePickerSelection({
           return next;
         });
       },
-      deselectAll = function deselectAll() {
-        setSelectedIds((current) => {
+      deselectAll = function deselectAll(): void {
+        setSelectedIds((current: Readonly<Set<number>>) => {
           const next = new Set(current);
 
           for (const note of visible) {
@@ -93,7 +109,7 @@ const useShowcasePickerSelection = function useShowcasePickerSelection({
       },
       // The header checkbox is the picker's only bulk control: checked selects
       // Every visible pickable note, unchecked (or indeterminate) clears them.
-      toggleSelectAllVisible = function toggleSelectAllVisible() {
+      toggleSelectAllVisible = function toggleSelectAllVisible(): void {
         if (allVisibleSelected) {
           deselectAll();
         } else {

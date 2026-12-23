@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from "vitest";
+import { type Mock, describe, expect, test, vi } from "vitest";
 import type DomainTypes from "../../src/types/domain";
 import notesTableStateModule from "../../src/lib/notes-table-state";
 import runWithSetupModule from "../support/run-with-setup";
@@ -22,7 +22,7 @@ const collectionId = 7,
   nonObjectStateCollectionId = 3,
   storageKey = "noteharbor.notesTableState.7",
   savedState = function savedState(
-    overrides: Partial<DomainTypes.StoredTableState> = {},
+    overrides: Readonly<Partial<DomainTypes.StoredTableState>> = {},
   ): string {
     return JSON.stringify({
       sortDirection: "desc",
@@ -44,117 +44,118 @@ const collectionId = 7,
     localStorage.clear();
     delete globalThis.noteHarborDesktop;
   },
-  registerStorageRoundTripTests = function registerStorageRoundTripTests() {
-    test("keys one payload per collection", async () => {
-      expect.hasAssertions();
+  registerStorageRoundTripTests =
+    function registerStorageRoundTripTests(): void {
+      test("keys one payload per collection", async () => {
+        expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        expect(tableStateStorageKey(collectionId)).toBe(storageKey);
-        expect(tableStateStorageKey(otherCollectionId)).toBe(
-          "noteharbor.notesTableState.12",
-        );
-      });
-    });
-
-    test("defaults to display order with every column visible", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        expect(loadTableState(collectionId)).toStrictEqual({
-          sortDirection: "asc",
-          sortKey: defaultSortKey,
-          visibleColumnKeys: defaultVisibleColumnKeys(),
+        await runWithSetupModule(setupTest, () => {
+          expect(tableStateStorageKey(collectionId)).toBe(storageKey);
+          expect(tableStateStorageKey(otherCollectionId)).toBe(
+            "noteharbor.notesTableState.12",
+          );
         });
       });
-    });
 
-    test("round-trips sort and columns", async () => {
-      expect.hasAssertions();
+      test("defaults to display order with every column visible", async () => {
+        expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        saveTableState(collectionId, {
-          sortDirection: "desc",
-          sortKey: "denomination",
-          visibleColumnKeys: ["id", "denomination", "serial"],
-        });
-
-        expect(loadTableState(collectionId)).toStrictEqual({
-          sortDirection: "desc",
-          sortKey: "denomination",
-          visibleColumnKeys: ["id", "denomination", "serial"],
+        await runWithSetupModule(setupTest, () => {
+          expect(loadTableState(collectionId)).toStrictEqual({
+            sortDirection: "asc",
+            sortKey: defaultSortKey,
+            visibleColumnKeys: defaultVisibleColumnKeys(),
+          });
         });
       });
-    });
 
-    test("ignores a sort key that no column sorts by", async () => {
-      expect.hasAssertions();
+      test("round-trips sort and columns", async () => {
+        expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        localStorage.setItem(
-          storageKey,
-          savedState({ sortKey: "not_a_column" }),
-        );
+        await runWithSetupModule(setupTest, () => {
+          saveTableState(collectionId, {
+            sortDirection: "desc",
+            sortKey: "denomination",
+            visibleColumnKeys: ["id", "denomination", "serial"],
+          });
 
-        expect(loadTableState(collectionId).sortKey).toBe(defaultSortKey);
+          expect(loadTableState(collectionId)).toStrictEqual({
+            sortDirection: "desc",
+            sortKey: "denomination",
+            visibleColumnKeys: ["id", "denomination", "serial"],
+          });
+        });
       });
-    });
 
-    test("normalises an unknown sort direction to ascending", async () => {
-      expect.hasAssertions();
+      test("ignores a sort key that no column sorts by", async () => {
+        expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        localStorage.setItem(
-          storageKey,
-          savedState({ sortDirection: "sideways" }),
-        );
+        await runWithSetupModule(setupTest, () => {
+          localStorage.setItem(
+            storageKey,
+            savedState({ sortKey: "not_a_column" }),
+          );
 
-        expect(loadTableState(collectionId).sortDirection).toBe("asc");
+          expect(loadTableState(collectionId).sortKey).toBe(defaultSortKey);
+        });
       });
-    });
 
-    test("drops column keys the picker cannot show", async () => {
-      expect.hasAssertions();
+      test("normalises an unknown sort direction to ascending", async () => {
+        expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        localStorage.setItem(
-          storageKey,
-          savedState({
-            visibleColumnKeys: [
-              "id",
-              "denomination",
-              "not_a_column",
-              "selection",
-            ],
-          }),
-        );
+        await runWithSetupModule(setupTest, () => {
+          localStorage.setItem(
+            storageKey,
+            savedState({ sortDirection: "sideways" }),
+          );
 
-        expect(loadTableState(collectionId).visibleColumnKeys).toStrictEqual([
-          "id",
-          "denomination",
-        ]);
+          expect(loadTableState(collectionId).sortDirection).toBe("asc");
+        });
       });
-    });
 
-    test("falls back to every column when none of the saved ones is a field", async () => {
-      expect.hasAssertions();
+      test("drops column keys the picker cannot show", async () => {
+        expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        localStorage.setItem(
-          storageKey,
-          savedState({ visibleColumnKeys: ["id"] }),
-        );
+        await runWithSetupModule(setupTest, () => {
+          localStorage.setItem(
+            storageKey,
+            savedState({
+              visibleColumnKeys: [
+                "id",
+                "denomination",
+                "not_a_column",
+                "selection",
+              ],
+            }),
+          );
 
-        expect(loadTableState(collectionId).visibleColumnKeys).toStrictEqual(
-          defaultVisibleColumnKeys(),
-        );
+          expect(loadTableState(collectionId).visibleColumnKeys).toStrictEqual([
+            "id",
+            "denomination",
+          ]);
+        });
       });
-    });
-  },
-  registerStorageSweepTests = function registerStorageSweepTests() {
+
+      test("falls back to every column when none of the saved ones is a field", async () => {
+        expect.hasAssertions();
+
+        await runWithSetupModule(setupTest, () => {
+          localStorage.setItem(
+            storageKey,
+            savedState({ visibleColumnKeys: ["id"] }),
+          );
+
+          expect(loadTableState(collectionId).visibleColumnKeys).toStrictEqual(
+            defaultVisibleColumnKeys(),
+          );
+        });
+      });
+    },
+  registerStorageSweepTests = function registerStorageSweepTests(): void {
     test("removes a corrupt payload instead of failing", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         localStorage.setItem(storageKey, "{not json");
 
         expect(loadTableState(collectionId).sortKey).toBe(defaultSortKey);
@@ -165,7 +166,7 @@ const collectionId = 7,
     test("keeps filters, query and selection out of the payload", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         saveTableState(collectionId, {
           sortDirection: "desc",
           sortKey: "denomination",
@@ -183,8 +184,8 @@ const collectionId = 7,
     test("does nothing without a saved collection id", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        const missingCollectionId = undefined as unknown as number;
+      await runWithSetupModule(setupTest, () => {
+        const missingCollectionId = 0;
 
         saveTableState(missingCollectionId, {
           sortDirection: "desc",
@@ -202,7 +203,7 @@ const collectionId = 7,
     test("prunes the saved state of a deleted collection", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         saveTableState(1, defaultTableState());
         saveTableState(2, defaultTableState());
         localStorage.setItem(
@@ -223,7 +224,7 @@ const collectionId = 7,
     test("clears every saved table state for an import", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         saveTableState(1, defaultTableState());
         saveTableState(2, defaultTableState());
         localStorage.setItem(
@@ -251,7 +252,7 @@ const collectionId = 7,
     test("sweeps the legacy global and per-collection keys", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         localStorage.setItem(
           "noteharbor.notesTableState",
           JSON.stringify({ filters: { denomination: "AAA" } }),
@@ -272,7 +273,12 @@ const collectionId = 7,
       });
     });
   },
-  installBridge = function installBridge(overrides = {}) {
+  installBridge = function installBridge(overrides = {}): {
+    clearCollectionTableStates: Mock<() => Promise<void>>;
+    getTableStates: Mock;
+    removeTableState: Mock<() => Promise<void>>;
+    setTableState: Mock<() => Promise<void>>;
+  } {
     const bridge = {
       clearCollectionTableStates: vi.fn(async () => {}),
       getTableStates: vi.fn().mockResolvedValue({}),
@@ -356,7 +362,7 @@ describe("desktop-backed table states", () => {
   test("writes every saved change through the desktop bridge", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const bridge = installBridge();
 
       saveTableState(collectionId, defaultTableState());
@@ -371,7 +377,7 @@ describe("desktop-backed table states", () => {
   test("prunes the desktop copy of a deleted collection", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const bridge = installBridge();
       saveTableState(1, defaultTableState());
       saveTableState(2, defaultTableState());
@@ -387,7 +393,7 @@ describe("desktop-backed table states", () => {
   test("clears the desktop copy after an import", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const bridge = installBridge();
 
       clearAllTableStates();

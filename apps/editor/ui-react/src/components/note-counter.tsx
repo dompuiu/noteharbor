@@ -1,10 +1,4 @@
-import {
-  type KeyboardEvent as ReactKeyboardEvent,
-  type RefObject,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type JSX, useEffect, useRef, useState } from "react";
 
 // The previous/next arrows plus the position counter, shared by the Note
 // Editor and the Note slideshow. It is deliberately dumb about routing: the
@@ -15,69 +9,73 @@ import {
 // (the Image popover counts images) passes the counted noun so the pill names
 // Its domain.
 interface NoteCounterProperties {
-  addMode?: boolean;
-  canGoNext?: boolean;
-  canGoPrevious?: boolean;
-  counterTitle?: string;
-  countNoun?: string;
-  jumpLabel?: string;
-  nextLabel?: string;
-  onJump?: (position: number | undefined) => void;
-  onNext?: () => void;
-  onPrevious?: () => void;
-  position?: number;
-  previousLabel?: string;
-  separator?: string;
-  showArrows?: boolean;
-  total?: number;
-  valueRole?: "textbox" | "spinbutton";
-  variant?: "light" | "dark";
+  readonly addMode?: boolean;
+  readonly canGoNext?: boolean;
+  readonly canGoPrevious?: boolean;
+  readonly counterTitle?: string;
+  readonly countNoun?: string;
+  readonly jumpLabel?: string;
+  readonly nextLabel?: string;
+  readonly onJump?: (position: number | undefined) => void;
+  readonly onNext?: () => void;
+  readonly onPrevious?: () => void;
+  readonly position?: number;
+  readonly previousLabel?: string;
+  readonly separator?: string;
+  readonly showArrows?: boolean;
+  readonly total?: number;
+  readonly valueRole?: "textbox" | "spinbutton";
+  readonly variant?: "light" | "dark";
 }
 
 interface NoteCounterEditingOptions {
-  addMode: boolean;
-  onJump?: (position: number | undefined) => void;
-  position?: number;
-  total: number;
+  readonly addMode: boolean;
+  readonly onJump?: (position: number | undefined) => void;
+  readonly position?: number;
+  readonly total: number;
 }
 
 interface NoteCounterEditing {
-  beginEdit: () => void;
-  currentPosition: string;
-  draft: string;
-  editable: boolean;
-  editing: boolean;
-  handleInputKeyDown: (event: ReactKeyboardEvent<HTMLInputElement>) => void;
-  inputRef: RefObject<HTMLInputElement | null>;
-  setDraft: (draft: string) => void;
-  setEditing: (isEditing: boolean) => void;
+  readonly beginEdit: () => void;
+  readonly currentPosition: string;
+  readonly draft: string;
+  readonly editable: boolean;
+  readonly editing: boolean;
+  readonly handleInputKeyDown: (
+    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+  ) => void;
+  readonly inputRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+  readonly setDraft: (draft: string) => void;
+  readonly setEditing: (isEditing: boolean) => void;
 }
 
 interface SpinbuttonProperties {
-  "aria-valuemax": number;
-  "aria-valuemin": number;
-  "aria-valuenow": number;
-  "aria-valuetext": string;
+  readonly "aria-valuemax": number;
+  readonly "aria-valuemin": number;
+  readonly "aria-valuenow": number;
+  readonly "aria-valuetext": string;
 }
 
 interface EditableCounterPropertiesOptions {
-  beginEdit: () => void;
-  editable: boolean;
-  editing: boolean;
-  jumpLabel: string;
-  spinbuttonProps: SpinbuttonProperties | undefined;
-  valueRole: "textbox" | "spinbutton";
+  readonly beginEdit: () => void;
+  readonly editable: boolean;
+  readonly editing: boolean;
+  readonly jumpLabel: string;
+  readonly spinbuttonProps: SpinbuttonProperties | undefined;
+  readonly valueRole: "textbox" | "spinbutton";
 }
 
 interface NoteCounterContentOptions {
-  currentPosition: string;
-  draft: string;
-  editing: boolean;
-  handleInputKeyDown: (event: ReactKeyboardEvent<HTMLInputElement>) => void;
-  inputRef: RefObject<HTMLInputElement | null>;
-  jumpLabel: string;
-  setDraft: (draft: string) => void;
-  setEditing: (isEditing: boolean) => void;
+  readonly currentPosition: string;
+  readonly draft: string;
+  readonly editing: boolean;
+  readonly handleInputKeyDown: (
+    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+  ) => void;
+  readonly inputRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+  readonly jumpLabel: string;
+  readonly setDraft: (draft: string) => void;
+  readonly setEditing: (isEditing: boolean) => void;
 }
 
 const clampPosition = function clampPosition(
@@ -85,7 +83,7 @@ const clampPosition = function clampPosition(
     total: number,
   ): number | undefined {
     if (!Number.isFinite(value)) {
-      return;
+      return undefined;
     }
 
     return Math.min(Math.max(value, 1), total);
@@ -103,7 +101,7 @@ const clampPosition = function clampPosition(
     return String(position);
   },
   stopCaretArrowPropagation = function stopCaretArrowPropagation(
-    event: ReactKeyboardEvent<HTMLInputElement>,
+    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
   ): void {
     if (
       event.key.startsWith("Arrow") ||
@@ -123,7 +121,7 @@ const clampPosition = function clampPosition(
       [draft, setDraft] = useState(""),
       inputReference = useRef<HTMLInputElement>(null),
       isEditable = typeof onJump === "function" && total > 0,
-      beginEdit = function beginEdit() {
+      beginEdit = function beginEdit(): void {
         if (!isEditable || editing) {
           return;
         }
@@ -131,7 +129,7 @@ const clampPosition = function clampPosition(
         setDraft("");
         setEditing(true);
       },
-      commitJump = function commitJump() {
+      commitJump = function commitJump(): void {
         const draftValue = draft.trim(),
           parsedValue = Math.trunc(Number(draftValue));
         setEditing(false);
@@ -143,8 +141,8 @@ const clampPosition = function clampPosition(
         onJump?.(clampPosition(parsedValue, total));
       },
       handleInputKeyDown = function handleInputKeyDown(
-        event: ReactKeyboardEvent<HTMLInputElement>,
-      ) {
+        event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+      ): void {
         if (event.key === "Enter") {
           event.preventDefault();
           commitJump();
@@ -217,7 +215,7 @@ const clampPosition = function clampPosition(
     position: number | undefined,
   ): SpinbuttonProperties | undefined {
     if (valueRole !== "spinbutton") {
-      return;
+      return undefined;
     }
 
     return {
@@ -234,9 +232,24 @@ const clampPosition = function clampPosition(
     jumpLabel,
     spinbuttonProps,
     valueRole,
-  }: EditableCounterPropertiesOptions) {
+  }: EditableCounterPropertiesOptions):
+    | {
+        attributes: {
+          onClick: () => void;
+          onFocus: () => void;
+          role: "spinbutton" | "textbox";
+          tabIndex: number;
+          "aria-valuemax"?: number | undefined;
+          "aria-valuemin"?: number | undefined;
+          "aria-valuenow"?: number | undefined;
+          "aria-valuetext"?: string | undefined;
+          "aria-label": string;
+        };
+        elementClass: string;
+      }
+    | undefined {
     if (!editable || editing) {
-      return;
+      return undefined;
     }
 
     return {
@@ -260,7 +273,7 @@ const clampPosition = function clampPosition(
     jumpLabel,
     setDraft,
     setEditing,
-  }: NoteCounterContentOptions) {
+  }: NoteCounterContentOptions): string | JSX.Element {
     if (!editing) {
       return currentPosition;
     }
@@ -271,11 +284,17 @@ const clampPosition = function clampPosition(
         className="note-counter-input"
         data-note-counter-input="true"
         inputMode="numeric"
-        onBlur={() => setEditing(false)}
-        onChange={(event) => setDraft(event.target.value.replaceAll(/\D/g, ""))}
+        onBlur={() => {
+          setEditing(false);
+        }}
+        onChange={(event: LockedReactChangeEvent<LockedHTMLInputElement>) => {
+          setDraft(event.target.value.replaceAll(/\D/g, ""));
+        }}
         onKeyDown={handleInputKeyDown}
         placeholder={currentPosition}
-        ref={inputRef}
+        ref={(element: LockedHTMLInputElement | null): void => {
+          Reflect.set(inputRef, "current", element);
+        }}
         value={draft}
       />
     );
@@ -283,8 +302,8 @@ const clampPosition = function clampPosition(
   CounterArrowIcon = function CounterArrowIcon({
     pathData,
   }: {
-    pathData: string;
-  }) {
+    readonly pathData: string;
+  }): JSX.Element {
     return (
       <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
         <path d={pathData} fill="none" stroke="currentColor" strokeWidth="2" />
@@ -309,7 +328,7 @@ const clampPosition = function clampPosition(
     total = 0,
     valueRole = "textbox",
     variant = "light",
-  }: NoteCounterProperties) {
+  }: NoteCounterProperties): JSX.Element {
     const {
         beginEdit,
         currentPosition,
@@ -350,7 +369,7 @@ const clampPosition = function clampPosition(
 
     return (
       <div className={rootClassName}>
-        {Boolean(showArrowControls) && (
+        {showArrowControls && (
           <button
             aria-label={previousLabel}
             className="icon-link note-nav-arrow"
@@ -374,7 +393,7 @@ const clampPosition = function clampPosition(
           </span>
           {`${separator}${total}`}
         </span>
-        {Boolean(showArrowControls) && (
+        {showArrowControls && (
           <button
             aria-label={nextLabel}
             className="icon-link note-nav-arrow"

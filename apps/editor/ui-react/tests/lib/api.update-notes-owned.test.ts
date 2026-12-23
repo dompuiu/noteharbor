@@ -7,9 +7,15 @@ const { updateNotesOwned } = apiModule,
   HTTP_MULTIPLE_CHOICES = 300,
   COLLECTION_ID = 7,
   BULK_NOTE_ID = 3,
-  jsonResponse = function jsonResponse(status: number, body: unknown) {
+  jsonResponse = function jsonResponse(
+    status: number,
+    body: unknown,
+  ): { json: () => Promise<unknown>; ok: boolean; status: number } {
     return {
-      json: async () => body,
+      json: async (): Promise<unknown> => {
+        await Promise.resolve();
+        return body;
+      },
       ok: status >= HTTP_OK && status < HTTP_MULTIPLE_CHOICES,
       status,
     };
@@ -19,8 +25,9 @@ describe("updateNotesOwned", () => {
   test("posts the ids and the flag to the scoped bulk route", async () => {
     expect.hasAssertions();
 
-    const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
-      jsonResponse(HTTP_OK, { notes: [{ id: BULK_NOTE_ID }, { id: 1 }] }),
+    const fetchMock = vi.fn(
+      (_url: string, _options: Readonly<Record<string, unknown>>) =>
+        jsonResponse(HTTP_OK, { notes: [{ id: BULK_NOTE_ID }, { id: 1 }] }),
     );
     vi.stubGlobal("fetch", fetchMock);
 
@@ -31,7 +38,7 @@ describe("updateNotesOwned", () => {
     });
 
     {
-      const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+      const [url, options] = fetchMock.mock.calls[0];
 
       expect(url).toBe(`/api/collections/${COLLECTION_ID}/notes/ownership`);
       expect(options.method).toBe("POST");

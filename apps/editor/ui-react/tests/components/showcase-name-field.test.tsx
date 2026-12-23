@@ -1,9 +1,9 @@
+import { type JSX, useState } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type DomainTypes from "../../src/types/domain";
 import ShowcaseNameField from "../../src/components/showcase-name-field";
 import fixturesModule from "../support/fixtures";
-import { useState } from "react";
 import userEvent from "@testing-library/user-event";
 
 var { makeCategory } = fixturesModule;
@@ -15,7 +15,7 @@ const CATEGORIES: DomainTypes.Category[] = [
   Harness = function Harness({
     onDelete,
     suggestions = [],
-  }: HarnessProperties) {
+  }: HarnessProperties): JSX.Element {
     const [value, setValue] = useState("");
 
     return (
@@ -33,7 +33,7 @@ const CATEGORIES: DomainTypes.Category[] = [
     user: ReturnType<typeof userEvent.setup>,
     query: string,
     keys = "{ArrowDown}",
-  ) {
+  ): Promise<HTMLElement> {
     const input = screen.getByRole("combobox", { name: "Category name" });
     await user.type(input, query);
     await user.keyboard(keys);
@@ -41,8 +41,8 @@ const CATEGORIES: DomainTypes.Category[] = [
   };
 
 interface HarnessProperties {
-  onDelete?: (suggestion: DomainTypes.Category) => void;
-  suggestions?: DomainTypes.Category[];
+  readonly onDelete?: (suggestion: DomainTypes.Category) => void;
+  readonly suggestions?: readonly DomainTypes.Category[];
 }
 
 describe("showcase name field", () => {
@@ -90,7 +90,7 @@ describe("showcase name field", () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),
-      onDelete = vi.fn();
+      onDelete = vi.fn<(suggestion: DomainTypes.Category) => void>();
     render(<Harness onDelete={onDelete} suggestions={CATEGORIES} />);
 
     {
@@ -115,7 +115,7 @@ describe("showcase name field", () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),
-      onDelete = vi.fn();
+      onDelete = vi.fn<(suggestion: DomainTypes.Category) => void>();
     render(<Harness onDelete={onDelete} suggestions={CATEGORIES} />);
 
     {
@@ -132,7 +132,7 @@ describe("showcase name field", () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),
-      onDelete = vi.fn();
+      onDelete = vi.fn<(suggestion: DomainTypes.Category) => void>();
     render(
       <Harness
         onDelete={onDelete}

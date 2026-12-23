@@ -4,47 +4,53 @@ import type DomainTypes from "./domain";
 // Section passes them through to its inline grid, so both levels keep one
 // Contract.
 export default interface ShowcaseGridActionProperties {
-  catalogLayout?: string;
-  photoSize: string;
-  reorderEnabled?: boolean;
-  onReorder: (parentId: number | undefined, orderedIds: number[]) => void;
-  onMove: (
+  readonly catalogLayout?: string;
+  readonly photoSize: string;
+  readonly reorderEnabled?: boolean;
+  readonly onReorder: (
+    parentId: number | undefined,
+    orderedIds: readonly number[],
+  ) => void;
+  readonly onMove: (
     sourceId: number,
     parentId: number | undefined,
     position: number,
-  ) => Promise<boolean> | void;
-  onMoveOut?: (node: DomainTypes.ShowcaseNode) => void;
-  onMoveInto?: (node: DomainTypes.ShowcaseNode) => void;
-  onDragState?: (state: unknown) => void;
-  onDuplicate?: (node: DomainTypes.ShowcaseNode) => void;
-  canDuplicate?: boolean;
-  onAdd: (parent: DomainTypes.ShowcaseNode | undefined) => void;
-  onAddNoteAfter: (
+  ) => Promise<boolean> | boolean;
+  readonly onMoveOut?: (node: DomainTypes.ShowcaseNode) => void;
+  readonly onMoveInto?: (node: DomainTypes.ShowcaseNode) => void;
+  readonly onDragState?: (state: unknown) => void;
+  readonly onDuplicate?: (node: DomainTypes.ShowcaseNode) => void;
+  readonly canDuplicate?: boolean;
+  readonly onAdd: (parent: DomainTypes.ShowcaseNode | undefined) => void;
+  readonly onAddNoteAfter: (
     parent: DomainTypes.ShowcaseNode | undefined,
     node: DomainTypes.ShowcaseNode,
   ) => void;
-  onAddGroupingAfter: (
+  readonly onAddGroupingAfter: (
     parent: DomainTypes.ShowcaseNode | undefined,
     node: DomainTypes.ShowcaseNode,
   ) => void;
-  onAddShellAfter: (
+  readonly onAddShellAfter: (
     parent: DomainTypes.ShowcaseNode | undefined,
     node: DomainTypes.ShowcaseNode,
   ) => void;
-  onEditShell: (node: DomainTypes.ShowcaseNode) => void;
-  onEditNote?: (note: DomainTypes.Note, nodeId: number) => void;
-  onReplaceNote?: (node: DomainTypes.ShowcaseNode) => void;
-  onOpenGrouping: (node: DomainTypes.ShowcaseNode) => void;
-  onOpenNote: (node: DomainTypes.ShowcaseNode, side: "front" | "back") => void;
-  onOpenSiblings?: (node: DomainTypes.ShowcaseNode) => void;
-  onOpenShell: (node: DomainTypes.ShowcaseNode) => void;
-  onOwnershipToggle?: (
+  readonly onEditShell: (node: DomainTypes.ShowcaseNode) => void;
+  readonly onEditNote?: (note: DomainTypes.Note, nodeId: number) => void;
+  readonly onReplaceNote?: (node: DomainTypes.ShowcaseNode) => void;
+  readonly onOpenGrouping: (node: DomainTypes.ShowcaseNode) => void;
+  readonly onOpenNote: (
+    node: DomainTypes.ShowcaseNode,
+    side: "front" | "back",
+  ) => void;
+  readonly onOpenSiblings?: (node: DomainTypes.ShowcaseNode) => void;
+  readonly onOpenShell: (node: DomainTypes.ShowcaseNode) => void;
+  readonly onOwnershipToggle?: (
     note: DomainTypes.Note | undefined,
     isOwned: boolean,
     nodeId: number,
   ) => void;
-  onPresent?: (node: DomainTypes.ShowcaseNode) => void;
-  onRemove: (node: DomainTypes.ShowcaseNode) => void;
-  onSetCover: (node: DomainTypes.ShowcaseNode) => void;
-  onClearCover: (node: DomainTypes.ShowcaseNode) => void;
+  readonly onPresent?: (node: DomainTypes.ShowcaseNode) => void;
+  readonly onRemove: (node: DomainTypes.ShowcaseNode) => void;
+  readonly onSetCover: (node: DomainTypes.ShowcaseNode) => void;
+  readonly onClearCover: (node: DomainTypes.ShowcaseNode) => void;
 }

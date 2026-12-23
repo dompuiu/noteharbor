@@ -4,46 +4,46 @@ import editableElementModule from "./editable-element";
 import useWindowShortcuts from "./use-window-shortcuts";
 
 interface UseNoteEditorShortcutsOptions {
-  canNavigateNext: boolean;
-  canNavigatePrevious: boolean;
-  imagePreviewOpen: boolean;
-  isCreateMode: boolean;
-  loading: boolean;
-  onAddBefore?: () => void;
-  onDelete?: () => void;
-  onNavigateNext?: () => void;
-  onNavigatePrevious?: () => void;
-  onSaveRequest: (intent: SaveIntent) => void;
-  positionInvalid: boolean;
-  saving: boolean;
-  scrapeConflictOpen: boolean;
-  shortcutsDisabled: boolean;
+  readonly canNavigateNext: boolean;
+  readonly canNavigatePrevious: boolean;
+  readonly imagePreviewOpen: boolean;
+  readonly isCreateMode: boolean;
+  readonly loading: boolean;
+  readonly onAddBefore?: () => void;
+  readonly onDelete?: () => void;
+  readonly onNavigateNext?: () => void;
+  readonly onNavigatePrevious?: () => void;
+  readonly onSaveRequest: (intent: SaveIntent) => void;
+  readonly positionInvalid: boolean;
+  readonly saving: boolean;
+  readonly scrapeConflictOpen: boolean;
+  readonly shortcutsDisabled: boolean;
 }
 
 interface NoteNavigationShortcutContext {
-  canNavigateNext: boolean;
-  canNavigatePrevious: boolean;
-  imagePreviewOpen: boolean;
-  onNavigateNext?: () => void;
-  onNavigatePrevious?: () => void;
+  readonly canNavigateNext: boolean;
+  readonly canNavigatePrevious: boolean;
+  readonly imagePreviewOpen: boolean;
+  readonly onNavigateNext?: () => void;
+  readonly onNavigatePrevious?: () => void;
 }
 
 interface EditorShortcutContext {
-  imagePreviewOpen: boolean;
-  isCreateMode: boolean;
-  loading: boolean;
-  onAddBefore?: () => void;
-  onDelete?: () => void;
-  positionInvalid: boolean;
-  requestSave: (intent: SaveIntent) => void;
-  saving: boolean;
-  scrapeConflictOpen: boolean;
-  shortcutsDisabled: boolean;
+  readonly imagePreviewOpen: boolean;
+  readonly isCreateMode: boolean;
+  readonly loading: boolean;
+  readonly onAddBefore?: () => void;
+  readonly onDelete?: () => void;
+  readonly positionInvalid: boolean;
+  readonly requestSave: (intent: SaveIntent) => void;
+  readonly saving: boolean;
+  readonly scrapeConflictOpen: boolean;
+  readonly shortcutsDisabled: boolean;
 }
 
 const { isEditableElement } = editableElementModule,
   blockImagePreviewArrow = function blockImagePreviewArrow(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
   ): void {
     // The Image popover is a layer of its own: while it is open the editor's
     // Note walk would swap the note behind the scan the reader is
@@ -60,7 +60,7 @@ const { isEditableElement } = editableElementModule,
     }
   },
   runNavigationShortcut = function runNavigationShortcut(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     canNavigate: boolean,
     onNavigate?: () => void,
   ): void {
@@ -72,7 +72,7 @@ const { isEditableElement } = editableElementModule,
     onNavigate?.();
   },
   handleNoteNavigationShortcut = function handleNoteNavigationShortcut(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     context: NoteNavigationShortcutContext,
   ): void {
     if (context.imagePreviewOpen) {
@@ -106,32 +106,40 @@ const { isEditableElement } = editableElementModule,
       );
     }
   },
+  resolveNonAddShortcutKey = function resolveNonAddShortcutKey(
+    key: string,
+  ): "d" | "s" | undefined {
+    if (key === "d") {
+      return "d";
+    }
+    if (key === "s") {
+      return "s";
+    }
+    return undefined;
+  },
   resolveEditorShortcutKey = function resolveEditorShortcutKey(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     context: EditorShortcutContext,
   ): "a" | "d" | "s" | undefined {
     if (event.altKey || !(event.ctrlKey || event.metaKey)) {
       return undefined;
     }
+    if (context.scrapeConflictOpen || context.imagePreviewOpen) {
+      return undefined;
+    }
 
     const key = event.key.toLowerCase();
 
-    if (
-      !["a", "d", "s"].includes(key) ||
-      context.scrapeConflictOpen ||
-      context.imagePreviewOpen
-    ) {
-      return undefined;
+    if (key === "a") {
+      if (isEditableElement(event.target)) {
+        return undefined;
+      }
+      return "a";
     }
-
-    if (key === "a" && isEditableElement(event.target)) {
-      return undefined;
-    }
-
-    return key as "a" | "d" | "s";
+    return resolveNonAddShortcutKey(key);
   },
   isEditorShortcutBlocked = function isEditorShortcutBlocked(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     context: EditorShortcutContext,
   ): boolean {
     return (
@@ -142,18 +150,16 @@ const { isEditableElement } = editableElementModule,
     );
   },
   applySaveShortcut = function applySaveShortcut(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     context: EditorShortcutContext,
   ): void {
     if (context.positionInvalid) {
       return;
     }
 
-    let value: SaveIntent;
+    let value: SaveIntent = "stay";
     if (event.shiftKey) {
       value = "return";
-    } else {
-      value = "stay";
     }
     context.requestSave(value);
   },
@@ -173,7 +179,7 @@ const { isEditableElement } = editableElementModule,
     context.onAddBefore?.();
   },
   handleEditorShortcut = function handleEditorShortcut(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     context: EditorShortcutContext,
   ): void {
     const key = resolveEditorShortcutKey(event, context);
@@ -221,7 +227,7 @@ const { isEditableElement } = editableElementModule,
       // Note navigation runs first, exactly as its effect ran before the save
       // Keys: Alt+Left/Right while an image is open only blocks the WebView's
       // History move.
-      (event) => {
+      (event): void => {
         handleNoteNavigationShortcut(event, {
           canNavigateNext,
           canNavigatePrevious,
@@ -236,7 +242,7 @@ const { isEditableElement } = editableElementModule,
       // Field focused (inside a field Ctrl+A belongs to the text, as select-all).
       // The confirmation dialog, the scrape-conflict overlay, and the Image
       // Popover take priority: while any is open the shortcuts are ignored.
-      (event) => {
+      (event): void => {
         handleEditorShortcut(event, {
           imagePreviewOpen,
           isCreateMode,
@@ -244,7 +250,9 @@ const { isEditableElement } = editableElementModule,
           onAddBefore,
           onDelete,
           positionInvalid,
-          requestSave: (intent) => saveRequestReference.current(intent),
+          requestSave: (intent) => {
+            saveRequestReference.current(intent);
+          },
           saving,
           scrapeConflictOpen,
           shortcutsDisabled,

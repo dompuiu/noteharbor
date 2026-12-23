@@ -9,11 +9,13 @@ const isEmptyLibrary = function isEmptyLibrary({
   collectionsError,
   loadingCollections,
 }: {
-  collections: DomainTypes.Collection[];
-  collectionsError: unknown;
-  loadingCollections: boolean;
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly collectionsError: unknown;
+  readonly loadingCollections: boolean;
 }): boolean {
-  return !loadingCollections && !collectionsError && collections.length === 0;
+  const hasError = Boolean(collectionsError);
+
+  return !loadingCollections && !hasError && collections.length === 0;
 };
 
 export default isEmptyLibrary;

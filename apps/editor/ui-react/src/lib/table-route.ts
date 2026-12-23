@@ -18,6 +18,22 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
   previewKinds = ["front", "back"] as const,
   validPreviewKinds = new Set<string>(previewKinds),
   slideshowFilterParameterPrefix = "f_",
+  filterFieldNames = new Set<string>([
+    "all",
+    "collection_name",
+    "catalog_number",
+    "denomination",
+    "issue_date",
+    "grading_company",
+    "grade",
+    "serial",
+    "tags",
+  ]),
+  isFilterField = function isFilterField(
+    value: string,
+  ): value is DomainTypes.FilterField {
+    return filterFieldNames.has(value);
+  },
   emptyTableRoute = function emptyTableRoute(): TableRoute {
     return {
       afterId: undefined,
@@ -37,29 +53,25 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
   },
   // A route whose overlay is creating a new Note, or a top-level create route.
   isCreateRoute = function isCreateRoute(route: TableRoute): boolean {
-    return route.kind === "create" || Boolean(route.overlayCreate);
+    return route.kind === "create" || route.overlayCreate;
   },
   // A route that edits an existing Note, either directly or over the slideshow.
   isEditNoteRoute = function isEditNoteRoute(route: TableRoute): boolean {
-    return (
-      (route.kind === "edit" || Boolean(route.overlayEdit)) &&
-      !route.overlayCreate
-    );
+    return (route.kind === "edit" || route.overlayEdit) && !route.overlayCreate;
   },
   // Whether a slideshow URL carries the filter and sort snapshot it was opened
   // With. A plain slideshow link walks the table's own order instead.
   hasSlideshowContext = function hasSlideshowContext(
     route?: TableRoute,
   ): boolean {
-    return Boolean(
-      route &&
-      route.kind === "slideshow" &&
+    return (
+      route?.kind === "slideshow" &&
       (route.slideshowCollectionId != undefined ||
         route.slideshowConditions != undefined ||
         route.slideshowFilters != undefined ||
         route.slideshowQuery != undefined ||
         route.slideshowSortKey != undefined ||
-        route.slideshowSortDirection != undefined),
+        route.slideshowSortDirection != undefined)
     );
   },
   // The table behind a cold-opened slideshow mirrors the URL's chip snapshot.
@@ -67,7 +79,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
   filterConditionsValue = function filterConditionsValue(
     field: DomainTypes.FilterField,
     raw: string,
-  ): DomainTypes.FilterCondition[] {
+  ): readonly DomainTypes.FilterCondition[] {
     const { conditions, tooWide } = parseFilterInput(field, raw);
 
     // A hand-written link can only carry a range past the cap by accident;
@@ -80,7 +92,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
   },
   conditionsFromRoute = function conditionsFromRoute(
     route: TableRoute,
-  ): DomainTypes.FilterCondition[] {
+  ): readonly DomainTypes.FilterCondition[] {
     if (route.kind !== "slideshow") {
       return [];
     }
@@ -89,12 +101,12 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
       rawFilters = Object.entries(route.slideshowFilters ?? {});
 
     for (const [key, raw] of rawFilters) {
-      parsed.push(
-        ...filterConditionsValue(key as DomainTypes.FilterField, raw),
-      );
+      if (isFilterField(key)) {
+        parsed.push(...filterConditionsValue(key, raw));
+      }
     }
 
-    if (route.slideshowQuery) {
+    if (route.slideshowQuery != undefined && route.slideshowQuery !== "") {
       parsed.push(makeCondition("all", route.slideshowQuery));
     }
 
@@ -107,7 +119,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
     if (Number.isInteger(parsedValue) && parsedValue > 0) {
       return parsedValue;
     }
-    return;
+    return undefined;
   },
   slideshowFilterParameterName = function slideshowFilterParameterName(
     key: string,
@@ -115,20 +127,20 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
     return `${slideshowFilterParameterPrefix}${key}`;
   },
   slideshowFilterRawValue = function slideshowFilterRawValue(
-    parameters: URLSearchParams,
+    parameters: Readonly<URLSearchParams>,
     key: string,
   ): string {
-    return String(parameters.get(slideshowFilterParameterName(key)) ?? "");
+    return parameters.get(slideshowFilterParameterName(key)) ?? "";
   },
   parseSlideshowFilters = function parseSlideshowFilters(
-    parameters: URLSearchParams,
+    parameters: Readonly<URLSearchParams>,
   ): Record<string, string> | undefined {
     const hasFilterParameter = slideshowFilterKeys.some((key) =>
       parameters.has(slideshowFilterParameterName(key)),
     );
 
     if (!hasFilterParameter) {
-      return;
+      return undefined;
     }
 
     {
@@ -152,7 +164,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
     if (validSortKeys.has(normalized)) {
       return normalized;
     }
-    return;
+    return undefined;
   },
   parseSlideshowSortDirection = function parseSlideshowSortDirection(
     value: unknown,
@@ -163,7 +175,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
     if (normalized === "asc" || normalized === "desc") {
       return normalized;
     }
-    return;
+    return undefined;
   },
   parseSlideshowQuery = function parseSlideshowQuery(
     value: unknown,
@@ -172,7 +184,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
     return normalized || undefined;
   },
   parseCreateHash = function parseCreateHash(
-    parameters: URLSearchParams,
+    parameters: Readonly<URLSearchParams>,
   ): TableRoute {
     return {
       ...emptyTableRoute(),
@@ -182,29 +194,29 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
     };
   },
   parsePreviewKind = function parsePreviewKind(
-    segments: string[],
+    segments: readonly string[],
   ): string | undefined {
     const previewKind = segments[PREVIEW_KIND_SEGMENT_INDEX];
     if (segments[2] === "preview" && previewKind) {
       return previewKind.toLowerCase();
     }
-    return;
+    return undefined;
   },
   parseSlideshowConditions = function parseSlideshowConditions(
-    parameters: URLSearchParams,
-  ): DomainTypes.FilterCondition[] | undefined {
+    parameters: Readonly<URLSearchParams>,
+  ): readonly DomainTypes.FilterCondition[] | undefined {
     if (parameters.has("fc")) {
       return parseConditionsParam(parameters.get("fc"));
     }
-    return;
+    return undefined;
   },
   parseSlideshowHash = function parseSlideshowHash(
-    segments: string[],
-    parameters: URLSearchParams,
+    segments: readonly string[],
+    parameters: Readonly<URLSearchParams>,
   ): TableRoute {
     const noteId = parsePositiveInteger(segments[1]);
 
-    if (!noteId) {
+    if (noteId == undefined) {
       return emptyTableRoute();
     }
 
@@ -237,7 +249,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
         noteId: editedNoteId,
       };
     }
-    return;
+    return undefined;
   },
   parseHashSegments = function parseHashSegments(
     normalizedHash: string,
@@ -266,7 +278,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
     return parseEditedHash(normalizedHash) ?? parseHashSegments(normalizedHash);
   },
   hashQuerySuffix = function hashQuerySuffix(
-    parameters: URLSearchParams,
+    parameters: Readonly<URLSearchParams>,
   ): string {
     const query = parameters.toString();
     if (query) {
@@ -277,28 +289,28 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
   buildCreateHash = function buildCreateHash(route: TableRouteInput): string {
     const parameters = new URLSearchParams();
 
-    if (route.afterId) {
+    if (route.afterId != undefined && route.afterId !== 0) {
       parameters.set("after", String(route.afterId));
-    } else if (route.beforeId) {
+    } else if (route.beforeId != undefined && route.beforeId !== 0) {
       parameters.set("before", String(route.beforeId));
     }
 
     return `#new${hashQuerySuffix(parameters)}`;
   },
   setSlideshowOverlayParameter = function setSlideshowOverlayParameter(
-    parameters: URLSearchParams,
+    parameters: Readonly<URLSearchParams>,
     route: TableRouteInput,
   ): void {
-    if (route.overlayEdit) {
+    if (route.overlayEdit === true) {
       parameters.set("overlay", "edit");
       return;
     }
-    if (route.overlayCreate) {
+    if (route.overlayCreate === true) {
       parameters.set("overlay", "create");
     }
   },
   setSlideshowCollectionParameter = function setSlideshowCollectionParameter(
-    parameters: URLSearchParams,
+    parameters: Readonly<URLSearchParams>,
     route: TableRouteInput,
   ): void {
     if (Number.isInteger(route.slideshowCollectionId)) {
@@ -306,7 +318,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
     }
   },
   setSlideshowConditionsParameter = function setSlideshowConditionsParameter(
-    parameters: URLSearchParams,
+    parameters: Readonly<URLSearchParams>,
     route: TableRouteInput,
   ): void {
     if (route.slideshowConditions) {
@@ -314,15 +326,15 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
     }
   },
   setSlideshowSortParameters = function setSlideshowSortParameters(
-    parameters: URLSearchParams,
+    parameters: Readonly<URLSearchParams>,
     route: TableRouteInput,
   ): void {
-    if (route.slideshowSortKey) {
-      parameters.set("sort", String(route.slideshowSortKey));
+    if (route.slideshowSortKey != undefined && route.slideshowSortKey !== "") {
+      parameters.set("sort", route.slideshowSortKey);
     }
 
-    if (route.slideshowSortDirection) {
-      parameters.set("dir", String(route.slideshowSortDirection));
+    if (route.slideshowSortDirection != undefined) {
+      parameters.set("dir", route.slideshowSortDirection);
     }
   },
   buildSlideshowParameters = function buildSlideshowParameters(
@@ -342,7 +354,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
   ): string {
     let path = `#slideshow/${route.noteId}`;
 
-    if (route.previewKind) {
+    if (route.previewKind != undefined && route.previewKind !== "") {
       path += `/preview/${route.previewKind}`;
     }
 
@@ -364,11 +376,19 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
       return buildCreateHash(route);
     }
 
-    if (route.kind === "edit" && route.noteId) {
+    if (
+      route.kind === "edit" &&
+      route.noteId != undefined &&
+      route.noteId !== 0
+    ) {
       return noteEditorHash(route.noteId);
     }
 
-    if (route.kind === "slideshow" && route.noteId) {
+    if (
+      route.kind === "slideshow" &&
+      route.noteId != undefined &&
+      route.noteId !== 0
+    ) {
       return buildSlideshowHash(route);
     }
 
@@ -389,30 +409,35 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
 type TableRouteKind = "table" | "create" | "edit" | "slideshow";
 
 interface TableRoute {
-  afterId: number | undefined;
-  beforeId: number | undefined;
-  kind: TableRouteKind;
-  noteId: number | undefined;
-  overlayCreate: boolean;
-  overlayEdit: boolean;
-  previewKind: string | undefined;
-  slideshowCollectionId: number | undefined;
-  slideshowConditions: DomainTypes.FilterCondition[] | undefined;
-  slideshowFilters: Record<string, string> | undefined;
-  slideshowQuery: string | undefined;
-  slideshowSortDirection: DomainTypes.SortDirection | undefined;
-  slideshowSortKey: string | undefined;
+  readonly afterId: number | undefined;
+  readonly beforeId: number | undefined;
+  readonly kind: TableRouteKind;
+  readonly noteId: number | undefined;
+  readonly overlayCreate: boolean;
+  readonly overlayEdit: boolean;
+  readonly previewKind: string | undefined;
+  readonly slideshowCollectionId: number | undefined;
+  readonly slideshowConditions:
+    | readonly DomainTypes.FilterCondition[]
+    | undefined;
+  readonly slideshowFilters: Readonly<Record<string, string>> | undefined;
+  readonly slideshowQuery: string | undefined;
+  readonly slideshowSortDirection: DomainTypes.SortDirection | undefined;
+  readonly slideshowSortKey: string | undefined;
 }
 
 /** A route input: any subset of the full route plus the one required kind. */
-type TableRouteInput = Partial<TableRoute> & Pick<TableRoute, "kind">;
+type TableRouteInput = Readonly<Partial<TableRoute>> &
+  Readonly<Pick<TableRoute, "kind">>;
 
-type TableSlideshowContext = Pick<
-  TableRoute,
-  | "slideshowCollectionId"
-  | "slideshowConditions"
-  | "slideshowSortDirection"
-  | "slideshowSortKey"
+type TableSlideshowContext = Readonly<
+  Pick<
+    TableRoute,
+    | "slideshowCollectionId"
+    | "slideshowConditions"
+    | "slideshowSortDirection"
+    | "slideshowSortKey"
+  >
 >;
 
 // eslint-disable-next-line import/no-named-export -- Named type exports: the module default is its runtime value.

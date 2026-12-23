@@ -1,8 +1,10 @@
+import type { JSX } from "react";
+
 const DEFAULT_CLOSE_ICON_SIZE = 16,
   CloseIcon = function CloseIcon({
     size = DEFAULT_CLOSE_ICON_SIZE,
     strokeLinejoin,
-  }: CloseIconProperties) {
+  }: CloseIconProperties): JSX.Element {
     return (
       <svg
         aria-hidden="true"
@@ -24,8 +26,8 @@ const DEFAULT_CLOSE_ICON_SIZE = 16,
   };
 
 interface CloseIconProperties {
-  size?: number;
-  strokeLinejoin?: "round";
+  readonly size?: number;
+  readonly strokeLinejoin?: "round";
 }
 
 export default CloseIcon;

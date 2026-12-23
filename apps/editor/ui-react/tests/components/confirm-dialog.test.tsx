@@ -1,12 +1,15 @@
-import { describe, expect, test, vi } from "vitest";
+import { type Mock, describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import confirmDialogModule from "../../src/components/confirm-dialog";
 import userEvent from "@testing-library/user-event";
 
 const { ConfirmDialog } = confirmDialogModule,
-  renderDialog = function renderDialog(properties = {}) {
-    const onCancel = vi.fn(),
-      onConfirm = vi.fn();
+  renderDialog = function renderDialog(properties = {}): {
+    onCancel: Mock;
+    onConfirm: Mock;
+  } {
+    const onCancel = vi.fn((): void => {}),
+      onConfirm = vi.fn((): void => {});
     render(
       <ConfirmDialog
         cancelLabel="Keep editing"

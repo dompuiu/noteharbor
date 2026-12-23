@@ -3,9 +3,16 @@ import apiModule from "../../src/lib/api";
 
 const { getNote, getOperationStatus } = apiModule,
   HTTP_OK = 200,
-  jsonResponse = function jsonResponse(body: unknown) {
+  jsonResponse = function jsonResponse(body: unknown): {
+    json: () => Promise<unknown>;
+    ok: boolean;
+    status: number;
+  } {
     return {
-      json: async () => body,
+      json: async (): Promise<unknown> => {
+        await Promise.resolve();
+        return body;
+      },
       ok: true,
       status: HTTP_OK,
     };
@@ -47,7 +54,7 @@ describe("wire normalization", () => {
 
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => jsonResponse({ note: wireNote })),
+      vi.fn(() => jsonResponse({ note: wireNote })),
     );
 
     {

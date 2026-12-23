@@ -1,4 +1,3 @@
-import type ApiTypes from "../types/api";
 import type DomainTypes from "../types/domain";
 import apiModule from "./api";
 import connectionModule from "./connection";
@@ -6,9 +5,9 @@ import noteFieldsModule from "./note-fields";
 import useAsyncResource from "./use-async-resource";
 
 interface UseAllNotesOptions {
-  collections: DomainTypes.Collection[];
-  collectionsError: string;
-  loadingCollections: boolean;
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly collectionsError: string;
+  readonly loadingCollections: boolean;
 }
 
 // The All notes list: one fetch across every collection, its retry token, and
@@ -17,8 +16,8 @@ const { allNotesListFields } = noteFieldsModule,
   { getAllNotes } = apiModule,
   { reportConnectionFailure } = connectionModule,
   loadAllNotes = async function loadAllNotes(
-    collections: DomainTypes.Collection[],
-  ): Promise<DomainTypes.Note[]> {
+    collections: readonly DomainTypes.Collection[],
+  ): Promise<readonly DomainTypes.Note[]> {
     const payload = await getAllNotes(collections, allNotesListFields);
     return payload.notes;
   },
@@ -26,19 +25,26 @@ const { allNotesListFields } = noteFieldsModule,
     collections,
     collectionsError,
     loadingCollections,
-  }: UseAllNotesOptions) {
+  }: UseAllNotesOptions): {
+    loadError: string;
+    notes: readonly DomainTypes.Note[];
+    notesLoading: boolean;
+    reload: () => void;
+    reloadToken: number;
+  } {
     const {
       data: notes,
       error: loadError,
       loading: notesLoading,
       reload,
       reloadToken,
-    } = useAsyncResource<DomainTypes.Note[]>(
-      () => {
+    } = useAsyncResource<readonly DomainTypes.Note[]>(
+      async (): Promise<readonly DomainTypes.Note[] | undefined> => {
         if (collections.length > 0) {
-          return loadAllNotes(collections);
+          const loadedNotes = await loadAllNotes(collections);
+          return loadedNotes;
         }
-        return;
+        return undefined;
       },
       [collections],
       {
@@ -49,7 +55,12 @@ const { allNotesListFields } = noteFieldsModule,
         ready: !loadingCollections && !collectionsError,
         suppressError: (error) => {
           const returnValue = reportConnectionFailure(
-            (error as Partial<ApiTypes.ApiError> | undefined)?.reason,
+            (function readReason(): unknown {
+              if (Error.isError(error) && "reason" in error) {
+                return error.reason;
+              }
+              return undefined;
+            })(),
           );
           return returnValue;
         },

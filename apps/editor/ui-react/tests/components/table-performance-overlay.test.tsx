@@ -1,4 +1,4 @@
-import { StrictMode, memo, useState } from "react";
+import { type JSX, StrictMode, memo, useState } from "react";
 import { describe, expect, test } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import runWithSetupModule from "../support/run-with-setup";
@@ -11,22 +11,27 @@ const { PERF_ROWS_KEY, TablePerformanceOverlay } =
     registerCleanup: (cleanup: () => void) => void,
   ): void {
     registerCleanup(() => {
-      delete globalThis[PERF_ROWS_KEY];
+      Reflect.deleteProperty(globalThis, PERF_ROWS_KEY);
     });
   },
-  StableRow = memo(function StableRow({ rowId }: { rowId: number }) {
+  StableRow = memo(function StableRow({ rowId }: { readonly rowId: number }) {
     globalThis[PERF_ROWS_KEY]?.add(rowId);
     return <span>stable row {rowId}</span>;
   }),
   BURST_SEPARATION_MS = 250,
   // Stands in for a note row: it announces the id exactly the way NoteRow does
   // And re-renders only when its own state changes.
-  Probe = function Probe() {
+  Probe = function Probe(): JSX.Element {
     const [rowId, setRowId] = useState(1);
     globalThis[PERF_ROWS_KEY]?.add(rowId);
 
     return (
-      <button type="button" onClick={() => setRowId(rowId + 1)}>
+      <button
+        type="button"
+        onClick={() => {
+          setRowId(rowId + 1);
+        }}
+      >
         row {rowId}
       </button>
     );
@@ -34,15 +39,13 @@ const { PERF_ROWS_KEY, TablePerformanceOverlay } =
   // A click renders the memoized row once, then schedules a follow-up commit
   // That re-renders only its parent: the second commit renders zero rows, like
   // The trailing commits seen in the real table.
-  BurstProbe = function BurstProbe() {
+  BurstProbe = function BurstProbe(): JSX.Element {
     const [tick, setTick] = useState(0),
       [extra, setExtra] = useState(0);
 
-    let content;
+    let content = "idle";
     if (extra) {
       content = "extra";
-    } else {
-      content = "idle";
     }
     return (
       <>
@@ -50,7 +53,9 @@ const { PERF_ROWS_KEY, TablePerformanceOverlay } =
           type="button"
           onClick={() => {
             setTick(tick + 1);
-            setTimeout(() => setExtra((value) => value + 1), 0);
+            setTimeout(() => {
+              setExtra((value) => value + 1);
+            }, 0);
           }}
         >
           bump
@@ -60,23 +65,32 @@ const { PERF_ROWS_KEY, TablePerformanceOverlay } =
       </>
     );
   },
-  StableProbe = function StableProbe() {
+  StableProbe = function StableProbe(): JSX.Element {
     const [tick, setTick] = useState(0);
     globalThis[PERF_ROWS_KEY]?.add(1);
 
     return (
-      <button type="button" onClick={() => setTick(tick + 1)}>
+      <button
+        type="button"
+        onClick={() => {
+          setTick(tick + 1);
+        }}
+      >
         stable {tick}
       </button>
     );
   },
-  durationValue = function durationValue(container: HTMLElement) {
+  durationValue = function durationValue(
+    container: LockedHTMLElement,
+  ): string | undefined {
     return container.querySelector(".table-perf-overlay-duration")?.textContent;
   },
-  rowsValue = function rowsValue(container: HTMLElement) {
+  rowsValue = function rowsValue(
+    container: LockedHTMLElement,
+  ): string | undefined {
     return container.querySelector(".table-perf-overlay-rows")?.textContent;
   },
-  wait = function wait() {
+  wait = async function wait(): Promise<unknown> {
     return new Promise((resolve) => {
       setTimeout(resolve, BURST_SEPARATION_MS);
     });
@@ -174,7 +188,7 @@ describe("table perf overlay", () => {
   test("removes its row counter global when it unmounts", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { unmount } = render(
         <TablePerformanceOverlay>
           <Probe />

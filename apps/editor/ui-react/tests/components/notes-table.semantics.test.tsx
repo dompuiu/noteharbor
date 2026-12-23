@@ -2,6 +2,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import type DomainTypes from "../../src/types/domain";
+import type { JSX } from "react";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -9,7 +10,32 @@ import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
 var { makeCollection, makeNote } = fixturesModule,
-  { deleteNote, getNote, getNotes, getTags } = apiModule,
+  { deleteNote, getNote, getNotes, getTags } = apiModule;
+
+class FakeResizeObserver {
+  public observe(): void {}
+  public unobserve(): void {}
+  public disconnect(): void {}
+}
+
+const ROW_HEIGHT = 43,
+  notesState = { notes: [] as DomainTypes.Note[] },
+  THIRD_NOTE_ID = 3,
+  INITIAL_NOTE_COUNT = 3,
+  note = function note(
+    id: number,
+    denomination: string,
+    overrides: Readonly<Partial<DomainTypes.Note>> = {},
+  ): DomainTypes.Note {
+    return makeNote({ denomination, display_order: id, id, ...overrides });
+  },
+  requireNotesNote = function requireNotesNote(id: number): DomainTypes.Note {
+    const found = notesState.notes.find((entry) => entry.id === id);
+    if (!found) {
+      throw new Error(`Missing note ${id}`);
+    }
+    return found;
+  },
   setupTest = function setupTest(): void {
     localStorage.clear();
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
@@ -33,42 +59,26 @@ var { makeCollection, makeNote } = fixturesModule,
       note(THIRD_NOTE_ID, "CCCC"),
     ];
     vi.mocked(getNotes).mockImplementation(async () => {
+      await Promise.resolve();
       const returnValue = {
         notes: notesState.notes.map((entry) => ({ ...entry })),
       };
       return returnValue;
     });
     vi.mocked(getNote).mockImplementation(async (id) => {
+      await Promise.resolve();
       const returnValue = {
         note: { ...requireNotesNote(id) },
       };
       return returnValue;
     });
     vi.mocked(deleteNote).mockImplementation(async (id) => {
+      await Promise.resolve();
       const removed = requireNotesNote(id);
       notesState.notes = notesState.notes.filter((entry) => entry.id !== id);
       return { note: removed };
     });
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
-  };
-
-const ROW_HEIGHT = 43,
-  notesState = { notes: [] as DomainTypes.Note[] },
-  THIRD_NOTE_ID = 3,
-  INITIAL_NOTE_COUNT = 3,
-  note = function note(
-    id: number,
-    denomination: string,
-    overrides: Partial<DomainTypes.Note> = {},
-  ): DomainTypes.Note {
-    return makeNote({ denomination, display_order: id, id, ...overrides });
-  },
-  requireNotesNote = function requireNotesNote(id: number): DomainTypes.Note {
-    const found = notesState.notes.find((entry) => entry.id === id);
-    if (!found) {
-      throw new Error(`Missing note ${id}`);
-    }
-    return found;
   },
   requireElement = function requireElement<T extends Element>(
     element: T | null | undefined,
@@ -78,11 +88,11 @@ const ROW_HEIGHT = 43,
     }
     return element;
   },
-  LocationProbe = function LocationProbe() {
+  LocationProbe = function LocationProbe(): JSX.Element {
     const location = useLocation();
     return <output data-testid="route-hash">{location.hash}</output>;
   },
-  renderTable = function renderTable() {
+  renderTable = function renderTable(): ReturnType<typeof render> {
     return render(
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
         <LocationProbe />
@@ -96,7 +106,7 @@ const ROW_HEIGHT = 43,
       </MemoryRouter>,
     );
   },
-  currentHash = function currentHash() {
+  currentHash = function currentHash(): string {
     return screen.getByTestId("route-hash").textContent;
   },
   rowFor = function rowFor(denomination: string): HTMLTableRowElement {
@@ -115,13 +125,19 @@ const ROW_HEIGHT = 43,
 
     // Stop `jsdom` from attempting the new-tab navigation; the click must still
     // Bubble so this proves the row's slideshow handler is suppressed.
-    link.addEventListener("click", (event) => event.preventDefault(), {
-      once: true,
-    });
+    link.addEventListener(
+      "click",
+      (event: LockedDOMEvent) => {
+        event.preventDefault();
+      },
+      {
+        once: true,
+      },
+    );
     await user.click(link);
     return link;
   },
-  registerInteractionTests = function registerInteractionTests() {
+  registerInteractionTests = function registerInteractionTests(): void {
     test("every header cell is a column header", async () => {
       expect.hasAssertions();
 
@@ -342,53 +358,97 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../../src/lib/collections", () => {
-  const returnValue = {
+vi.mock(
+  "../../src/lib/collections",
+  (): {
     default: {
       useCollections: () => {
+        collections: { id: number; is_default: number; name: string }[];
+      };
+    };
+  } => {
+    const returnValue = {
+      default: {
+        useCollections: (): {
+          collections: { id: number; is_default: number; name: string }[];
+        } => {
+          const returnValue = {
+            collections: [{ id: 1, is_default: 1, name: "Test" }],
+          };
+          return returnValue;
+        },
+      },
+    };
+    return returnValue;
+  },
+);
+
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
+        getVirtualItems: () => {
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[];
+        measureElement: () => void;
+        scrollToIndex: () => void;
+        scrollToOffset: () => void;
+      } => {
         const returnValue = {
-          collections: [{ id: 1, is_default: 1, name: "Test" }],
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[] => {
+            const returnValue = Array.from({ length: count }, (_, index) => {
+              const returnValue = {
+                end: (index + 1) * ROW_HEIGHT,
+                index,
+                key: index,
+                size: ROW_HEIGHT,
+                start: index * ROW_HEIGHT,
+              };
+              return returnValue;
+            });
+            return returnValue;
+          },
+          measureElement: (): void => {},
+          scrollToIndex: (): void => {},
+          scrollToOffset: (): void => {},
         };
         return returnValue;
       },
-    },
-  };
-  return returnValue;
-});
-
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
-        getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
-            return returnValue;
-          });
-          return returnValue;
-        },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
-      };
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
-
-class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
+    };
+    return returnValue;
+  },
+);
 
 describe("notes table semantics", () => {
   test("announces body rows as rows, not as buttons", async () => {

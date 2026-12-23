@@ -1,6 +1,6 @@
 import {
   type Dispatch,
-  type FormEvent,
+  type JSX,
   type SetStateAction,
   useEffect,
   useId,
@@ -18,10 +18,13 @@ import showcaseDuplicateChoicesModule from "./showcase-duplicate-choices";
 import showcaseTreeModule from "../lib/showcase-tree";
 
 interface ShowcaseDuplicateDialogProperties {
-  source: DomainTypes.ShowcaseNode;
-  showcases?: DomainTypes.Showcase[];
-  onClose?: () => void;
-  onDuplicate: (showcaseId: number, parentId?: number) => Promise<void> | void;
+  readonly source: DomainTypes.ShowcaseNode;
+  readonly showcases?: readonly DomainTypes.Showcase[];
+  readonly onClose?: () => void;
+  readonly onDuplicate: (
+    showcaseId: number,
+    parentId?: number,
+  ) => Promise<void> | void;
 }
 
 const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
@@ -31,10 +34,10 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
   { getShowcaseTree } = apiModule,
   { placesCategory } = showcaseDuplicateModule,
   initialShowcaseId = function initialShowcaseId(
-    showcases: DomainTypes.Showcase[],
+    showcases: readonly DomainTypes.Showcase[],
     isGrouping: boolean,
     source: DomainTypes.ShowcaseNode,
-  ) {
+  ): number | undefined {
     if (isGrouping) {
       return showcases[0]?.id ?? undefined;
     }
@@ -52,20 +55,20 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
     if (isGrouping) {
       return parentId;
     }
-    return;
+    return undefined;
   },
   duplicateSubmitTarget = function duplicateSubmitTarget(options: {
-    busy: boolean;
-    isGrouping: boolean;
-    parentId: number | undefined;
-    selectedId: number | undefined;
+    readonly busy: boolean;
+    readonly isGrouping: boolean;
+    readonly parentId: number | undefined;
+    readonly selectedId: number | undefined;
   }): { parentId: number | undefined; selectedId: number } | undefined {
     const { busy, isGrouping, parentId, selectedId } = options;
     if (selectedId == undefined || busy) {
-      return;
+      return undefined;
     }
     if (isGrouping && parentId == undefined) {
-      return;
+      return undefined;
     }
     return {
       parentId: duplicateParentIdFor(isGrouping, parentId),
@@ -82,18 +85,21 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
     return `Could not duplicate the ${noun}.`;
   },
   performDuplicateRequest = async function performDuplicateRequest(options: {
-    noun: string;
-    onClose?: () => void;
-    onDuplicate: (
+    readonly noun: string;
+    readonly onClose?: () => void;
+    readonly onDuplicate: (
       showcaseId: number,
       parentId?: number,
     ) => Promise<void> | void;
-    setBusy: (isBusy: boolean) => void;
-    setError: (message: string) => void;
-    target: { parentId: number | undefined; selectedId: number };
+    readonly setBusy: (isBusy: boolean) => void;
+    readonly setError: (message: string) => void;
+    readonly target: {
+      readonly parentId: number | undefined;
+      readonly selectedId: number;
+    };
   }): Promise<void> {
     const { noun, onClose, onDuplicate, setBusy, setError, target } = options,
-      close = onClose ?? (() => {});
+      close = onClose ?? ((): void => {});
     setBusy(true);
     setError("");
     try {
@@ -130,11 +136,11 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
     content,
     onClose,
   }: {
-    busy: boolean;
-    canSubmit: boolean;
-    content: string;
-    onClose: (() => void) | undefined;
-  }) {
+    readonly busy: boolean;
+    readonly canSubmit: boolean;
+    readonly content: string;
+    readonly onClose: (() => void) | undefined;
+  }): JSX.Element {
     return (
       <div className="showcase-shell-form-actions">
         <button
@@ -163,7 +169,7 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
     showcases = [],
     onClose,
     onDuplicate,
-  }: ShowcaseDuplicateDialogProperties) {
+  }: ShowcaseDuplicateDialogProperties): JSX.Element {
     const headingId = useId(),
       parentHeadingId = useId(),
       isGrouping = source.node_type === "grouping",
@@ -192,9 +198,9 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
 
     usePreparedTreeQuery(treeQueryKey, setTree, setParentId);
 
-    useEffect(() => {
+    useEffect((): (() => void) | undefined => {
       if (treeQueryKey == undefined || selectedId == undefined) {
-        return;
+        return undefined;
       }
 
       let isActive = true;
@@ -226,13 +232,15 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
 
       void loadTree();
 
-      return () => {
+      return (): void => {
         isActive = false;
       };
     }, [isGrouping, retryCount, selectedId, treeQueryKey]);
 
     {
-      const submit = async function submit(event: FormEvent<HTMLFormElement>) {
+      const submit = async function submit(
+        event: LockedReactFormEvent<LockedHTMLFormElement>,
+      ): Promise<void> {
         event.preventDefault();
         const target = duplicateSubmitTarget({
           busy,
@@ -277,7 +285,14 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
             subtitle={`Copies the ${noun} and everything inside it. The copy is independent.`}
             title={`Duplicate “${source.name ?? `this ${noun}`}”`}
           >
-            <form className="showcase-name-dialog" onSubmit={submit}>
+            <form
+              className="showcase-name-dialog"
+              onSubmit={(
+                event: LockedReactFormEvent<LockedHTMLFormElement>,
+              ) => {
+                void submit(event);
+              }}
+            >
               <p className="muted" id={headingId}>
                 {`Copy “${source.name ?? `this ${noun}`}” into another showcase.`}
               </p>
@@ -295,14 +310,16 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
                 }}
               />
 
-              {Boolean(isGrouping) && (
+              {isGrouping && (
                 <ShowcaseDuplicateParents
                   busy={busy}
                   headingId={parentHeadingId}
                   parentId={parentId}
                   selectedShowcaseName={selectedShowcaseName}
                   tree={tree}
-                  onRetry={() => setRetryCount((count) => count + 1)}
+                  onRetry={() => {
+                    setRetryCount((count) => count + 1);
+                  }}
                   onSelect={(choiceId) => {
                     setError("");
                     setParentId(choiceId);

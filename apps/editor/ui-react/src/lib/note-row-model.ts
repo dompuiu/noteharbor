@@ -1,4 +1,5 @@
 import type DomainTypes from "../types/domain";
+import type TableViewTypes from "../types/table-view";
 import tableCellsModule from "./table-cells";
 import tableColumnsModule from "./table-columns";
 import tagChipPlanModule from "./tag-chip-plan";
@@ -13,8 +14,8 @@ const { cellClass, noteThumbnailPath, stickyCellAttributes } = tableCellsModule,
   TAGS_CELL_HORIZONTAL_PADDING = 24,
   noteRowLabel = function noteRowLabel(note: DomainTypes.Note): string {
     return (
-      String(note.denomination ?? "").trim() ||
-      String(note.catalog_number ?? "").trim() ||
+      (note.denomination ?? "").trim() ||
+      (note.catalog_number ?? "").trim() ||
       `note ${note.id}`
     );
   },
@@ -32,15 +33,25 @@ const { cellClass, noteThumbnailPath, stickyCellAttributes } = tableCellsModule,
     stickyLeftByColumn,
     stickyRightByColumn,
   }: {
-    columnWidths: Record<string, number>;
-    columns: readonly DomainTypes.TableColumn[];
-    firstPinnedEndColumnKey?: string;
-    lastStickyColumnKey: string | undefined;
-    marks?: Record<string, string[]>;
-    note: DomainTypes.Note;
-    stickyLeftByColumn: Record<string, number>;
-    stickyRightByColumn?: Record<string, number>;
-  }) {
+    readonly columnWidths: Readonly<Record<string, number>>;
+    readonly columns: readonly DomainTypes.TableColumn[];
+    readonly firstPinnedEndColumnKey?: string;
+    readonly lastStickyColumnKey: string | undefined;
+    readonly marks?: Readonly<Record<string, readonly string[]>>;
+    readonly note: DomainTypes.Note;
+    readonly stickyLeftByColumn: Readonly<Record<string, number>>;
+    readonly stickyRightByColumn?: Readonly<Record<string, number>>;
+  }): {
+    cells: Map<string, TableViewTypes.StickyCellAttributes>;
+    frontThumb: string | undefined;
+    marks: Readonly<Record<string, readonly string[]>>;
+    tagPlan:
+      | {
+          visibleTags: readonly DomainTypes.Tag[];
+          hiddenTags: readonly DomainTypes.Tag[];
+        }
+      | undefined;
+  } {
     const cells = new Map<string, ReturnType<typeof stickyCellAttributes>>(),
       tagsWidth = columnWidths[tagsColumnKey] ?? 0,
       // Body cells carry 12px of horizontal padding on each side; the tags plan
@@ -69,14 +80,10 @@ const { cellClass, noteThumbnailPath, stickyCellAttributes } = tableCellsModule,
     }
 
     {
-      const tagsColumn = columns.find((column) => column.isTags);
+      const tagsColumn = columns.find((column) => column.isTags),
+        tagPlanValue =
+          tagsColumn && computeVisibleTagPlan(note.tags, tagsAvailableWidth);
 
-      let tagPlanValue;
-      if (tagsColumn) {
-        tagPlanValue = computeVisibleTagPlan(note.tags, tagsAvailableWidth);
-      } else {
-        tagPlanValue = undefined;
-      }
       return {
         cells,
         frontThumb: noteThumbnailPath(note),

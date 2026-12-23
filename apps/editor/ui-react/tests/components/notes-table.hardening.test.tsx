@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import type ApiTypes from "../../src/types/api";
 import type DomainTypes from "../../src/types/domain";
+import type { JSX } from "react";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
@@ -48,35 +49,80 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
     return Object.assign(new Error(message), { reason });
   };
 
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
         getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[];
+        measureElement: () => void;
+        scrollToIndex: () => void;
+        scrollToOffset: () => void;
+      } => {
+        const returnValue = {
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[] => {
+            const returnValue = Array.from({ length: count }, (_, index) => {
+              const returnValue = {
+                end: (index + 1) * ROW_HEIGHT,
+                index,
+                key: index,
+                size: ROW_HEIGHT,
+                start: index * ROW_HEIGHT,
+              };
+              return returnValue;
+            });
             return returnValue;
-          });
-          return returnValue;
-        },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
-      };
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
+          },
+          measureElement: (): void => {},
+          scrollToIndex: (): void => {},
+          scrollToOffset: (): void => {},
+        };
+        return returnValue;
+      },
+    };
+    return returnValue;
+  },
+);
 
 {
+  class FakeResizeObserver {
+    public observe(): void {}
+    public unobserve(): void {}
+    public disconnect(): void {}
+  }
+
   const { makeCollection, makeImage, makeNote } = fixturesModule,
     { chooseFilterField } = filterBarModule,
     { CollectionsProvider, useCollections } = collectionsModule,
@@ -88,7 +134,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     SLOW_TEST_TIMEOUT_MS = 10_000,
     note = function note(
       id: number,
-      overrides: Partial<DomainTypes.Note> = {},
+      overrides: Readonly<Partial<DomainTypes.Note>> = {},
     ): DomainTypes.Note {
       return makeNote({
         denomination: `NOTE-${id}`,
@@ -97,7 +143,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
         ...overrides,
       });
     },
-    renderTable = function renderTable() {
+    renderTable = function renderTable(): ReturnType<typeof render> {
       return render(
         <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
           <NotesTable
@@ -111,14 +157,16 @@ vi.mock("../../src/lib/use-virtualizer", () => {
       );
     },
     // The shell's live connection state, surfaced the way App reads it.
-    ConnectionProbe = function ConnectionProbe() {
+    ConnectionProbe = function ConnectionProbe(): JSX.Element | undefined {
       const { connectionLostReason } = useCollections();
       if (connectionLostReason) {
         return <p>{`shell:${connectionLostReason}`}</p>;
       }
-      return;
+      return undefined;
     },
-    renderTableInsideShell = function renderTableInsideShell() {
+    renderTableInsideShell = function renderTableInsideShell(): ReturnType<
+      typeof render
+    > {
       return render(
         <CollectionsProvider>
           <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
@@ -136,7 +184,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     },
     reportedConnectionFailures =
       async function reportedConnectionFailures(): Promise<
-        ApiTypes.ConnectionReason[]
+        readonly ApiTypes.ConnectionReason[]
       > {
         const reported: ApiTypes.ConnectionReason[] = [],
           unsubscribe = subscribeConnectionFailure((failure) => {
@@ -176,12 +224,6 @@ vi.mock("../../src/lib/use-virtualizer", () => {
         y: 0,
       });
     };
-
-  class FakeResizeObserver {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
 
   describe("notes table hardening: a failed load", () => {
     test("names the failure and offers the one recovery instead of a bare error line", async () => {

@@ -1,23 +1,60 @@
+import { type Mock, describe, expect, test, vi } from "vitest";
 import { act, fireEvent, render, renderHook } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
+import type DomainTypes from "../../src/types/domain";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useTableNoteDeletion from "../../src/lib/use-table-note-deletion";
 
 const { api, DEFERRED_ROW_FOCUS_NOTE_ID } = vi.hoisted(() => {
-  const returnValue = {
-    DEFERRED_ROW_FOCUS_NOTE_ID: 5,
-    api: {
-      deleteNote: vi.fn(),
+    const returnValue = {
+      DEFERRED_ROW_FOCUS_NOTE_ID: 5,
+      api: {
+        deleteNote: vi.fn(),
+      },
+    };
+    return returnValue;
+  }),
+  runDeleteNote = async function runDeleteNote(
+    result: {
+      readonly current: {
+        readonly handleDeleteNote: (
+          noteId: number,
+          options?: { readonly fromSlideshow?: boolean },
+        ) => Promise<boolean>;
+      };
     },
-  };
-  return returnValue;
-});
+    options?: { readonly fromSlideshow?: boolean },
+  ): Promise<void> {
+    await act(async () => {
+      await result.current.handleDeleteNote(1, options);
+    });
+  },
+  expectSelectedFilterDropsDeleted =
+    function expectSelectedFilterDropsDeleted(confirming: {
+      readonly options: {
+        readonly setSelectedIds: (
+          updater:
+            | readonly number[]
+            | ((current: readonly number[]) => readonly number[]),
+        ) => void;
+      };
+    }): void {
+      const filterSelected = vi.mocked(confirming.options.setSelectedIds).mock
+        .calls[0]?.[0];
+
+      if (typeof filterSelected !== "function") {
+        throw new TypeError("Expected a selection updater");
+      }
+
+      expect(filterSelected([1, 2])).toStrictEqual([2]);
+    };
 
 vi.mock("../../src/lib/api", () => ({ default: api }));
 
 {
+  type ConfirmOptions = Parameters<
+    Parameters<typeof useTableNoteDeletion>[0]["requestConfirmation"]
+  >[0];
   const { makeImage, makeNote } = fixturesModule,
     note = makeNote({
       id: 1,
@@ -41,18 +78,51 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
       vi.clearAllMocks();
       api.deleteNote.mockResolvedValue({ note });
     },
-    setup = function setup(overrides: Record<string, unknown> = {}) {
+    setup = function setup(overrides: Readonly<Record<string, unknown>> = {}): {
+      options: {
+        collectionId: number;
+        deferredRowFocusNoteIdRef: { current: number | undefined };
+        landFocusAfterDelete: Mock;
+        loadNotes: Mock<() => Promise<never[]>>;
+        notes: DomainTypes.Note[];
+        orderedNotes: DomainTypes.Note[];
+        pendingSlideshowLandingRef: { current: undefined };
+        requestConfirmation: Mock<(_options: unknown) => Promise<boolean>>;
+        selectedIdSet: Set<number>;
+        selectedIds: number[];
+        setActionError: Mock;
+        setNotes: Mock;
+        setSelectedIds: Mock;
+        slideshowNotes: DomainTypes.Note[];
+      };
+      result: {
+        current: {
+          handleBulkDelete: (reportWorkStarted?: () => void) => Promise<void>;
+          handleCopyNoteDetails: (note: DomainTypes.Note) => Promise<void>;
+          handleDeleteNote: (
+            noteId: number,
+            { fromSlideshow }?: { readonly fromSlideshow?: boolean },
+          ) => Promise<boolean>;
+        };
+      };
+    } {
       const options = {
         collectionId: 1,
         deferredRowFocusNoteIdRef: {
           current: DEFERRED_ROW_FOCUS_NOTE_ID as number | undefined,
         },
         landFocusAfterDelete: vi.fn(),
-        loadNotes: vi.fn(async () => []),
+        loadNotes: vi.fn(async () => {
+          await Promise.resolve();
+          return [];
+        }),
         notes: [note],
         orderedNotes: [note],
         pendingSlideshowLandingRef: { current: undefined },
-        requestConfirmation: vi.fn(async (_options: unknown) => true),
+        requestConfirmation: vi.fn(async (_options: unknown) => {
+          await Promise.resolve();
+          return true;
+        }),
         selectedIdSet: new Set([1]),
         selectedIds: [1],
         setActionError: vi.fn(),
@@ -62,24 +132,17 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
         ...overrides,
       };
       {
-        const { result } = renderHook(() =>
-          useTableNoteDeletion(options as never),
-        );
+        const { result } = renderHook(() => useTableNoteDeletion(options));
         return { options, result };
       }
     },
-    runDeleteNote = async function runDeleteNote(
-      result: SetupResult["result"],
-      options?: { fromSlideshow?: boolean },
-    ): Promise<void> {
-      await act(async () => {
-        await result.current.handleDeleteNote(1, options);
-      });
-    },
     deleteSlideshowOnly = async function deleteSlideshowOnly(
-      requestConfirmation: ReturnType<typeof vi.fn>,
+      shouldConfirmDelete: (options: ConfirmOptions) => Promise<boolean>,
     ): Promise<void> {
-      const { result } = setup({ notes: [], requestConfirmation });
+      const { result } = setup({
+        notes: [],
+        requestConfirmation: shouldConfirmDelete,
+      });
       await runDeleteNote(result, { fromSlideshow: true });
     },
     confirmSingleDelete =
@@ -88,25 +151,23 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
         await runDeleteNote(confirming.result);
         return confirming;
       },
-    expectThumbnailHidesOnError = function expectThumbnailHidesOnError(
-      confirming: SetupResult,
-    ): void {
-      const confirmation = confirming.options.requestConfirmation.mock
-          .calls[0]?.[0] as {
-          children?: ReactNode;
-        },
-        view = render(confirmation.children),
-        image = view.container.querySelector("img")!;
-      fireEvent.error(image);
+    expectThumbnailHidesOnError =
+      function expectThumbnailHidesOnError(confirming: {
+        readonly options: {
+          readonly requestConfirmation: (
+            options: ConfirmOptions,
+          ) => Promise<boolean>;
+        };
+      }): void {
+        const confirmation = vi.mocked(confirming.options.requestConfirmation)
+            .mock.calls[0]?.[0],
+          image = render(confirmation.children).container.querySelector("img");
+        if (!image) {
+          throw new Error("missing confirmation thumbnail");
+        }
+        fireEvent.error(image);
 
-      expect(image).toHaveProperty("hidden", true);
-    },
-    expectSelectedFilterDropsDeleted =
-      function expectSelectedFilterDropsDeleted(confirming: SetupResult): void {
-        const filterSelected = confirming.options.setSelectedIds.mock
-          .calls[0]?.[0] as (ids: number[]) => number[];
-
-        expect(filterSelected([1, 2])).toStrictEqual([2]);
+        expect(image).toHaveProperty("hidden", true);
       };
 
   type SetupResult = ReturnType<typeof setup>;
@@ -125,7 +186,10 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
 
         {
           const declined = setup({
-            requestConfirmation: vi.fn(async () => false),
+            requestConfirmation: vi.fn(async () => {
+              await Promise.resolve();
+              return false;
+            }),
           });
           await act(async () => {
             await declined.result.current.handleBulkDelete();
@@ -165,10 +229,15 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        const requestConfirmation = vi.fn(async (_options: unknown) => false);
-        await deleteSlideshowOnly(requestConfirmation);
+        const shouldConfirmDelete = vi.fn<
+          (options: ConfirmOptions) => Promise<boolean>
+        >(async () => {
+          await Promise.resolve();
+          return false;
+        });
+        await deleteSlideshowOnly(shouldConfirmDelete);
 
-        expect(requestConfirmation).toHaveBeenCalled();
+        expect(shouldConfirmDelete).toHaveBeenCalled();
         expect(api.deleteNote).not.toHaveBeenCalled();
 
         {
@@ -197,7 +266,7 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
         Object.defineProperty(navigator, "clipboard", {
           configurable: true,
           value: {
-            writeText: vi.fn(async () => {
+            writeText: vi.fn(() => {
               throw new Error("denied");
             }),
           },

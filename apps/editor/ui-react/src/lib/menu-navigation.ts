@@ -1,3 +1,4 @@
+import domTypeGuards from "./dom-guards";
 // Roving focus for a menu panel: Arrow Down/Up move through the items and
 // Wrap at the ends, Home/End jump to the first and last. The menu is
 // Portalled, so the key would otherwise bubble through the component tree
@@ -7,21 +8,36 @@
 // `itemSelector` is the menu's item role (`menuitem`, `menuitemradio`), so
 // Every menu caller shares one implementation of the traversal.
 
-type MenuItem = HTMLElement & { disabled?: boolean };
+type MenuItem = LockedHTMLElement & { readonly disabled?: boolean };
 
 // A disabled item is not a stop: native focus() refuses it, which would
 // Otherwise leave the arrow key stuck on its neighbour.
-const menuItems = function menuItems(
-    panel: Element | undefined,
-    itemSelector: string,
-  ): MenuItem[] {
-    const items = panel?.querySelectorAll<MenuItem>(itemSelector) ?? [];
-    return [...items].filter(
-      (item) => !item.disabled && item.getAttribute("aria-disabled") !== "true",
-    );
+const isMenuItem = function isMenuItem(element: unknown): element is MenuItem {
+    return element instanceof HTMLElement;
   },
-  activeItemIndex = function activeItemIndex(items: MenuItem[]): number {
-    const activeItem = items.find((item) => item === document.activeElement);
+  menuItems = function menuItems(
+    panel: LockedElement | undefined,
+    itemSelector: string,
+  ): readonly MenuItem[] {
+    const items = panel?.querySelectorAll(itemSelector) ?? [],
+      result: MenuItem[] = [];
+    for (const item of items) {
+      if (
+        isMenuItem(item) &&
+        item.disabled !== true &&
+        item.getAttribute("aria-disabled") !== "true"
+      ) {
+        result.push(item);
+      }
+    }
+    return result;
+  },
+  activeItemIndex = function activeItemIndex(
+    items: readonly MenuItem[],
+  ): number {
+    const activeItem = items.find(
+      (item) => domTypeGuards.requireElement(item) === document.activeElement,
+    );
     if (activeItem) {
       return items.indexOf(activeItem);
     }
@@ -47,8 +63,8 @@ const menuItems = function menuItems(
     return undefined;
   },
   handleMenuNavigation = function handleMenuNavigation(
-    event: KeyboardEvent,
-    panel: Element | undefined,
+    event: LockedDOMKeyboardEvent,
+    panel: LockedElement | undefined,
     itemSelector: string,
   ): void {
     const items = menuItems(panel, itemSelector),

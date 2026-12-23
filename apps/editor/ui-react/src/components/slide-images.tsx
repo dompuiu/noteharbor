@@ -1,16 +1,17 @@
 import slideshowPreviewModule, {
   type PreviewItem,
 } from "../lib/slideshow-preview";
+import type { JSX } from "react";
 import SlidePlate from "./slide-plate";
 
 interface SlideImagesProperties {
-  failedSources: Set<string>;
-  holdFull: boolean;
-  items: PreviewItem[];
-  onFail: (source: string) => void;
-  onOpen: (kind: string, trigger: HTMLButtonElement) => void;
-  onPreload: (item: PreviewItem) => void;
-  readOnly: boolean;
+  readonly failedSources: Readonly<Set<string>>;
+  readonly holdFull: boolean;
+  readonly items: readonly PreviewItem[];
+  readonly onFail: (source: string) => void;
+  readonly onOpen: (kind: string, trigger: LockedHTMLButtonElement) => void;
+  readonly onPreload: (item: PreviewItem) => void;
+  readonly readOnly: boolean;
 }
 
 // The room's plate strip. Each face is a button that enlarges the image in the
@@ -19,7 +20,7 @@ interface SlideImagesProperties {
 const { fileNameFromPath } = slideshowPreviewModule,
   plateDetailsFor = function plateDetailsFor(
     item: PreviewItem,
-    failedSources: Set<string>,
+    failedSources: Readonly<Set<string>>,
   ): {
     ariaLabel: string;
     failed: boolean;
@@ -55,21 +56,23 @@ const { fileNameFromPath } = slideshowPreviewModule,
     onFail,
     thumb,
   }: {
-    failed: boolean;
-    fileName: string | undefined;
-    holdFull: boolean;
-    item: PreviewItem;
-    onFail: (source: string) => void;
-    thumb: string | undefined;
-  }) {
-    if (thumb) {
+    readonly failed: boolean;
+    readonly fileName: string | undefined;
+    readonly holdFull: boolean;
+    readonly item: PreviewItem;
+    readonly onFail: (source: string) => void;
+    readonly thumb: string | undefined;
+  }): JSX.Element {
+    if (thumb !== undefined && thumb !== "") {
       return (
         <SlidePlate
           alt={item.alt}
           failed={failed}
           fileName={fileName}
           holdFull={holdFull}
-          onError={() => onFail(thumb)}
+          onError={() => {
+            onFail(thumb);
+          }}
           src={item.slide}
           thumb={thumb}
         />
@@ -85,13 +88,13 @@ const { fileNameFromPath } = slideshowPreviewModule,
     onOpen,
     onPreload,
   }: {
-    failedSources: Set<string>;
-    holdFull: boolean;
-    item: PreviewItem;
-    onFail: (source: string) => void;
-    onOpen: (kind: string, trigger: HTMLButtonElement) => void;
-    onPreload: (item: PreviewItem) => void;
-  }) {
+    readonly failedSources: Readonly<Set<string>>;
+    readonly holdFull: boolean;
+    readonly item: PreviewItem;
+    readonly onFail: (source: string) => void;
+    readonly onOpen: (kind: string, trigger: LockedHTMLButtonElement) => void;
+    readonly onPreload: (item: PreviewItem) => void;
+  }): JSX.Element {
     const details = plateDetailsFor(item, failedSources),
       content = slidePlateContent({
         failed: details.failed,
@@ -108,9 +111,15 @@ const { fileNameFromPath } = slideshowPreviewModule,
         aria-label={details.ariaLabel}
         className="slide-thumb-btn"
         disabled={details.failed}
-        onClick={(event) => onOpen(item.kind, event.currentTarget)}
-        onFocus={() => onPreload(item)}
-        onMouseEnter={() => onPreload(item)}
+        onClick={(event: LockedReactMouseEvent<LockedHTMLButtonElement>) => {
+          onOpen(item.kind, event.currentTarget);
+        }}
+        onFocus={() => {
+          onPreload(item);
+        }}
+        onMouseEnter={() => {
+          onPreload(item);
+        }}
         title={details.title}
         type="button"
       >
@@ -119,11 +128,11 @@ const { fileNameFromPath } = slideshowPreviewModule,
       </button>
     );
   },
-  slideEmptyContent = function slideEmptyContent(isReadOnly: boolean) {
-    let content;
-    if (isReadOnly) {
-      content = "This note has no images.";
-    } else {
+  slideEmptyContent = function slideEmptyContent(
+    isReadOnly: boolean,
+  ): JSX.Element {
+    let content = "This note has no images.";
+    if (!isReadOnly) {
       content =
         "No images yet. Press E to edit this note and add the front and back.";
     }
@@ -142,10 +151,12 @@ const { fileNameFromPath } = slideshowPreviewModule,
     onOpen,
     onPreload,
     readOnly,
-  }: SlideImagesProperties) {
-    const hasSlideImages = items.some((item) => item.thumb);
+  }: SlideImagesProperties): JSX.Element {
+    const hasSlideImages = items.some(
+      (item) => item.thumb !== undefined && item.thumb !== "",
+    );
 
-    let content;
+    let content: JSX.Element | JSX.Element[] = slideEmptyContent(readOnly);
     if (hasSlideImages) {
       content = items.map((item) => {
         const returnValue = slideThumbButton({
@@ -158,8 +169,6 @@ const { fileNameFromPath } = slideshowPreviewModule,
         });
         return returnValue;
       });
-    } else {
-      content = slideEmptyContent(readOnly);
     }
     return <div className="slide-images">{content}</div>;
   };

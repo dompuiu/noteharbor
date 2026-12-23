@@ -11,24 +11,74 @@ import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
+import domTypeGuards from "../../src/lib/dom-guards";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 
 var { makeCollection, makeNote, makeTag } = fixturesModule,
-  { getNotes, getTags, updateNotesTags } = apiModule,
+  { getNotes, getTags, updateNotesTags } = apiModule;
+
+class FakeResizeObserver {
+  public observe(): void {}
+  public unobserve(): void {}
+  public disconnect(): void {}
+}
+
+const ROW_HEIGHT = 43,
+  notesState = { notes: [] as DomainTypes.Note[] },
+  TAG_ID_STRIDE = 10,
+  ADDED_TAG_ID_STRIDE = 100,
+  CANVAS_CHAR_WIDTH = 7,
+  THIRD_NOTE_ID = 3,
+  collections = [
+    makeCollection({ id: 1, name: "Test" }),
+    makeCollection({ id: 2, name: "Other" }),
+  ],
+  measureText = function measureText(text: string): {
+    readonly width: number;
+  } {
+    return {
+      width: text.length * CANVAS_CHAR_WIDTH,
+    };
+  },
+  note = function note(
+    id: number,
+    denomination: string,
+    tags: readonly string[] = [],
+  ): DomainTypes.Note {
+    return makeNote({
+      denomination,
+      display_order: id,
+      id,
+      tags: tags.map((name, index) =>
+        makeTag({ id: id * TAG_ID_STRIDE + index, name }),
+      ),
+    });
+  },
+  isCanvasRenderingContext = function isCanvasRenderingContext(
+    value: unknown,
+  ): value is CanvasRenderingContext2D {
+    return (
+      value != undefined && typeof value === "object" && "measureText" in value
+    );
+  },
+  mockTextMetrics = function mockTextMetrics(): void {
+    const context = {
+      font: "",
+      measureText,
+    };
+    if (!isCanvasRenderingContext(context)) {
+      throw new TypeError("Expected a canvas rendering context");
+    }
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      context,
+    );
+  },
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
     localStorage.clear();
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-      font: "",
-      measureText: (text: string) => {
-        const returnValue = {
-          width: text.length * CANVAS_CHAR_WIDTH,
-        };
-        return returnValue;
-      },
-    } as unknown as CanvasRenderingContext2D);
+    mockTextMetrics();
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
       bottom: 600,
       height: 600,
@@ -48,6 +98,7 @@ var { makeCollection, makeNote, makeTag } = fixturesModule,
     ];
 
     vi.mocked(getNotes).mockImplementation(async () => {
+      await Promise.resolve();
       const returnValue = {
         notes: [...notesState.notes],
       };
@@ -61,6 +112,7 @@ var { makeCollection, makeNote, makeTag } = fixturesModule,
     });
     vi.mocked(updateNotesTags).mockImplementation(
       async ({ add, noteIds: ids, remove }) => {
+        await Promise.resolve();
         const removeKeys = new Set(remove.map((name) => name.toLowerCase()));
 
         notesState.notes = notesState.notes.map((entry) => {
@@ -92,36 +144,11 @@ var { makeCollection, makeNote, makeTag } = fixturesModule,
         };
       },
     );
-  };
-
-const ROW_HEIGHT = 43,
-  notesState = { notes: [] as DomainTypes.Note[] },
-  TAG_ID_STRIDE = 10,
-  ADDED_TAG_ID_STRIDE = 100,
-  CANVAS_CHAR_WIDTH = 7,
-  THIRD_NOTE_ID = 3,
-  collections = [
-    makeCollection({ id: 1, name: "Test" }),
-    makeCollection({ id: 2, name: "Other" }),
-  ],
-  note = function note(
-    id: number,
-    denomination: string,
-    tags: string[] = [],
-  ): DomainTypes.Note {
-    return makeNote({
-      denomination,
-      display_order: id,
-      id,
-      tags: tags.map((name, index) =>
-        makeTag({ id: id * TAG_ID_STRIDE + index, name }),
-      ),
-    });
   },
-  tagNames = function tagNames(note: DomainTypes.Note): string[] {
+  tagNames = function tagNames(note: DomainTypes.Note): readonly string[] {
     return note.tags.map((tag) => tag.name);
   },
-  renderTable = function renderTable() {
+  renderTable = function renderTable(): ReturnType<typeof render> {
     return render(
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
         <NotesTable
@@ -136,7 +163,7 @@ const ROW_HEIGHT = 43,
   },
   selectRows = async function selectRows(
     user: UserEvent,
-    denominations: string[],
+    denominations: readonly string[],
   ): Promise<void> {
     await screen.findByText(denominations[0]);
 
@@ -152,8 +179,11 @@ const ROW_HEIGHT = 43,
     await user.click(screen.getByRole("button", { name: "Tags…" }));
     return screen.findByRole("dialog", { name: "Tags" });
   },
-  tagRow = function tagRow(panel: HTMLElement, name: string): HTMLElement {
-    const row = within(panel)
+  tagRow = function tagRow(
+    panel: LockedHTMLElement,
+    name: string,
+  ): HTMLElement {
+    const row = within(domTypeGuards.requireHTMLElement(panel))
       .getByRole("button", {
         name: `Remove ${name} from the selected notes`,
       })
@@ -167,9 +197,9 @@ const ROW_HEIGHT = 43,
   },
   addTagThroughInput = async function addTagThroughInput(
     user: UserEvent,
-    input: HTMLElement,
+    input: LockedHTMLElement,
   ): Promise<void> {
-    await user.type(input, "Hoard");
+    await user.type(domTypeGuards.requireElement(input), "Hoard");
     await user.keyboard("{Enter}");
   },
   selectNotesAndExpectTagsBar = async function selectNotesAndExpectTagsBar(
@@ -180,7 +210,8 @@ const ROW_HEIGHT = 43,
       labels = within(bar)
         .getAllByRole("button")
         .map(
-          (button) => button.getAttribute("aria-label") ?? button.textContent,
+          (button: LockedHTMLElement) =>
+            button.getAttribute("aria-label") ?? button.textContent,
         ),
       tagsButton = within(bar).getByRole("button", { name: "Tags…" });
 
@@ -198,10 +229,10 @@ const ROW_HEIGHT = 43,
   },
   expectCoverageCountsForAllNotesSelection =
     function expectCoverageCountsForAllNotesSelection(
-      panel: HTMLElement,
+      panel: LockedHTMLElement,
     ): void {
       expect(
-        within(panel).getByText(
+        within(domTypeGuards.requireHTMLElement(panel)).getByText(
           "3 selected notes · staged changes apply together",
         ),
       ).toBeInTheDocument();
@@ -214,19 +245,22 @@ const ROW_HEIGHT = 43,
       expect(tagRow(panel, "Silver")).toHaveTextContent("1/3");
     },
   expectForSaleCoverage = function expectForSaleCoverage(
-    panel: HTMLElement,
+    panel: LockedHTMLElement,
   ): void {
     expect(tagRow(panel, "For sale")).toHaveTextContent("1/3");
   },
   expectTagSuggestionsOpenWithCoverage =
     async function expectTagSuggestionsOpenWithCoverage(
       user: UserEvent,
-      panel: HTMLElement,
+      panel: LockedHTMLElement,
     ): Promise<void> {
       {
-        const input = within(panel).getByRole("combobox", {
-          name: "Add a tag",
-        });
+        const input = within(domTypeGuards.requireHTMLElement(panel)).getByRole(
+          "combobox",
+          {
+            name: "Add a tag",
+          },
+        );
 
         expect(input).toHaveFocus();
       }
@@ -236,7 +270,9 @@ const ROW_HEIGHT = 43,
       ).not.toBeInTheDocument();
 
       await user.click(
-        within(panel).getByRole("button", { name: "Show tag suggestions" }),
+        within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
+          name: "Show tag suggestions",
+        }),
       );
       const silverOption = await screen.findByRole("option", {
         name: /Silver/,
@@ -247,36 +283,42 @@ const ROW_HEIGHT = 43,
         screen.findByRole("option", { name: /Gold/ }),
       ).resolves.toBeInTheDocument();
       expect(
-        within(panel).getByRole("button", { name: "Show tag suggestions" }),
+        within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
+          name: "Show tag suggestions",
+        }),
       ).toHaveAttribute("aria-expanded", "true");
     },
   stageHoardAndSwitchToRemoval = async function stageHoardAndSwitchToRemoval(
     user: UserEvent,
-    panel: HTMLElement,
-    input: HTMLElement,
+    panel: LockedHTMLElement,
+    input: LockedHTMLElement,
   ): Promise<void> {
     await addTagThroughInput(user, input);
 
     expect(
-      within(panel).getByText("Hoard", {
+      within(domTypeGuards.requireHTMLElement(panel)).getByText("Hoard", {
         selector: ".table-filter-chip-value",
       }),
     ).toBeInTheDocument();
     expect(
-      within(panel).getByRole("button", { name: "Apply to 1 note" }),
+      within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
+        name: "Apply to 1 note",
+      }),
     ).toBeEnabled();
 
     await user.click(
-      within(panel).getByRole("button", {
+      within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
         name: "Remove Hoard from the selected notes",
       }),
     );
 
     expect(
-      within(panel).getByRole("button", { name: "Undo removal of Hoard" }),
+      within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
+        name: "Undo removal of Hoard",
+      }),
     ).toBeInTheDocument();
     expect(
-      within(panel).queryByText("Hoard", {
+      within(domTypeGuards.requireHTMLElement(panel)).queryByText("Hoard", {
         selector: ".table-filter-chip-value",
       }),
     ).not.toBeInTheDocument();
@@ -284,30 +326,33 @@ const ROW_HEIGHT = 43,
     await addTagThroughInput(user, input);
 
     expect(
-      within(panel).queryByRole("button", {
+      within(domTypeGuards.requireHTMLElement(panel)).queryByRole("button", {
         name: "Undo removal of Hoard",
       }),
     ).not.toBeInTheDocument();
 
-    await user.type(input, "Brand New");
+    await user.type(domTypeGuards.requireElement(input), "Brand New");
   },
   stageRemovalAndGold = async function stageRemovalAndGold(
     user: UserEvent,
-    panel: HTMLElement,
+    panel: LockedHTMLElement,
   ): Promise<void> {
     await user.click(
-      within(panel).getByRole("button", {
+      within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
         name: "Remove Silver from the selected notes",
       }),
     );
-    const input = within(panel).getByRole("combobox", {
-      name: "Add a tag",
-    });
+    const input = within(domTypeGuards.requireHTMLElement(panel)).getByRole(
+      "combobox",
+      {
+        name: "Add a tag",
+      },
+    );
     await user.type(input, "Gold");
     await user.keyboard("{Enter}");
   },
   expectBulkTagsApplied = async function expectBulkTagsApplied(
-    container: HTMLElement,
+    container: LockedHTMLElement,
   ): Promise<void> {
     await expect(
       screen.findByText("Tags updated on 2 notes"),
@@ -321,7 +366,7 @@ const ROW_HEIGHT = 43,
     await waitFor(() => {
       const row = [
         ...container.querySelectorAll(":scope tbody tr.table-row-link"),
-      ].find((entry) => entry.textContent.includes("AAAA"));
+      ].find((entry: LockedElement) => entry.textContent.includes("AAAA"));
 
       expect(row).toBeDefined();
 
@@ -338,46 +383,59 @@ const ROW_HEIGHT = 43,
   },
   stageFailedApply = async function stageFailedApply(
     user: UserEvent,
-    panel: HTMLElement,
+    panel: LockedHTMLElement,
   ): Promise<void> {
     await user.click(
-      within(panel).getByRole("button", {
+      within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
         name: "Remove Silver from the selected notes",
       }),
     );
-    const input = within(panel).getByRole("combobox", {
-      name: "Add a tag",
-    });
+    const input = within(domTypeGuards.requireHTMLElement(panel)).getByRole(
+      "combobox",
+      {
+        name: "Add a tag",
+      },
+    );
     await user.type(input, "Gold");
     await user.keyboard("{Enter}");
     await user.click(
-      within(panel).getByRole("button", { name: "Apply to 1 note" }),
+      within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
+        name: "Apply to 1 note",
+      }),
     );
   },
   expectFailedApplyKeepsStagedState =
-    function expectFailedApplyKeepsStagedState(panel: HTMLElement): void {
+    function expectFailedApplyKeepsStagedState(panel: LockedHTMLElement): void {
       expect(
-        within(panel).getByText("Tags could not be saved."),
+        within(domTypeGuards.requireHTMLElement(panel)).getByText(
+          "Tags could not be saved.",
+        ),
       ).toBeInTheDocument();
       expect(screen.getByRole("dialog", { name: "Tags" })).toBeInTheDocument();
       expect(
-        within(panel).getByText("Gold", {
+        within(domTypeGuards.requireHTMLElement(panel)).getByText("Gold", {
           selector: ".table-filter-chip-value",
         }),
       ).toBeInTheDocument();
       expect(
-        within(panel).getByRole("button", { name: "Undo removal of Silver" }),
+        within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
+          name: "Undo removal of Silver",
+        }),
       ).toBeInTheDocument();
       expect(
-        within(panel).getByRole("button", { name: "Apply to 1 note" }),
+        within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
+          name: "Apply to 1 note",
+        }),
       ).toBeEnabled();
     },
   openClearAllTagConfirmation = async function openClearAllTagConfirmation(
     user: UserEvent,
-    panel: HTMLElement,
+    panel: LockedHTMLElement,
   ): Promise<HTMLElement> {
     await user.click(
-      within(panel).getByRole("button", { name: "Clear all tags…" }),
+      within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
+        name: "Clear all tags…",
+      }),
     );
     return screen.findByRole("dialog", {
       name: "Remove all tags from 2 notes?",
@@ -385,7 +443,7 @@ const ROW_HEIGHT = 43,
   },
   cancelClearAllAndReopen = async function cancelClearAllAndReopen(
     user: UserEvent,
-    panel: HTMLElement,
+    panel: LockedHTMLElement,
   ): Promise<void> {
     const confirm = await openClearAllTagConfirmation(user, panel);
     await user.click(within(confirm).getByRole("button", { name: "Cancel" }));
@@ -394,7 +452,9 @@ const ROW_HEIGHT = 43,
     expect(screen.getByRole("dialog", { name: "Tags" })).toBeInTheDocument();
 
     await user.click(
-      within(panel).getByRole("button", { name: "Clear all tags…" }),
+      within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
+        name: "Clear all tags…",
+      }),
     );
   },
   expectClearAllPayloadAndToast =
@@ -412,10 +472,12 @@ const ROW_HEIGHT = 43,
   expectSuggestionListDismissedFirst =
     async function expectSuggestionListDismissedFirst(
       user: UserEvent,
-      panel: HTMLElement,
+      panel: LockedHTMLElement,
     ): Promise<void> {
       await user.click(
-        within(panel).getByRole("button", { name: "Show tag suggestions" }),
+        within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
+          name: "Show tag suggestions",
+        }),
       );
 
       await expect(
@@ -430,50 +492,58 @@ const ROW_HEIGHT = 43,
       ).not.toBeInTheDocument();
       expect(screen.getByRole("dialog", { name: "Tags" })).toBeInTheDocument();
       expect(
-        within(panel).getByRole("combobox", { name: "Add a tag" }),
+        within(domTypeGuards.requireHTMLElement(panel)).getByRole("combobox", {
+          name: "Add a tag",
+        }),
       ).toHaveFocus();
     },
   expectKeyboardStagesAndUnstagesTag =
     async function expectKeyboardStagesAndUnstagesTag(
       user: UserEvent,
-      panel: HTMLElement,
-      input: HTMLElement,
+      panel: LockedHTMLElement,
+      input: LockedHTMLElement,
     ): Promise<void> {
       expect(input).toHaveFocus();
       // Type, move through the suggestions, stage with Enter, un-stage with
       // Backspace on the empty input.
 
-      await user.type(input, "Go");
+      await user.type(domTypeGuards.requireElement(input), "Go");
       await user.keyboard("{ArrowDown}{Enter}");
 
       expect(
-        within(panel).getByText("Gold", {
+        within(domTypeGuards.requireHTMLElement(panel)).getByText("Gold", {
           selector: ".table-filter-chip-value",
         }),
       ).toBeInTheDocument();
 
-      await user.type(input, "{Backspace}");
+      await user.type(domTypeGuards.requireElement(input), "{Backspace}");
 
       expect(
-        within(panel).queryByText("Gold", {
+        within(domTypeGuards.requireHTMLElement(panel)).queryByText("Gold", {
           selector: ".table-filter-chip-value",
         }),
       ).not.toBeInTheDocument();
       // Stage again so Apply is focusable, then prove focus wraps.
 
-      await user.type(input, "Gold");
+      await user.type(domTypeGuards.requireElement(input), "Gold");
       await user.keyboard("{Enter}");
     },
   expectFocusTrapsInsidePanel = function expectFocusTrapsInsidePanel(
-    panel: HTMLElement,
+    panel: LockedHTMLElement,
   ): void {
-    const apply = within(panel).getByRole("button", {
-      name: "Apply to 1 note",
-    });
+    const apply = within(domTypeGuards.requireHTMLElement(panel)).getByRole(
+      "button",
+      {
+        name: "Apply to 1 note",
+      },
+    );
     apply.focus();
     fireEvent.keyDown(apply, { key: "Tab" });
     {
-      const close = within(panel).getByRole("button", { name: "Close" });
+      const close = within(domTypeGuards.requireHTMLElement(panel)).getByRole(
+        "button",
+        { name: "Close" },
+      );
 
       expect(close).toHaveFocus();
 
@@ -514,10 +584,12 @@ const ROW_HEIGHT = 43,
   },
   expectFallbackTagsWithoutVocabulary =
     async function expectFallbackTagsWithoutVocabulary(
-      panel: HTMLElement,
+      panel: LockedHTMLElement,
     ): Promise<void> {
       await expect(
-        within(panel).findByText(/Suggestions unavailable/),
+        within(domTypeGuards.requireHTMLElement(panel)).findByText(
+          /Suggestions unavailable/,
+        ),
       ).resolves.toBeInTheDocument();
       expect(tagRow(panel, "Hoard")).toHaveTextContent("1/1");
       expect(tagRow(panel, "Silver")).toHaveTextContent("1/1");
@@ -804,10 +876,32 @@ vi.mock("../../src/lib/api", () => {
 
 vi.mock("../../src/lib/use-virtualizer", () => {
   const returnValue = {
-    default: ({ count }: { count: number }) => {
+    default: ({
+      count,
+    }: {
+      readonly count: number;
+    }): {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    } => {
       const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
-        getVirtualItems: () => {
+        getTotalSize: (): number => count * ROW_HEIGHT,
+        getVirtualItems: (): {
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[] => {
           const returnValue = Array.from({ length: count }, (_, index) => {
             const returnValue = {
               end: (index + 1) * ROW_HEIGHT,
@@ -820,21 +914,15 @@ vi.mock("../../src/lib/use-virtualizer", () => {
           });
           return returnValue;
         },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
+        measureElement: (): void => {},
+        scrollToIndex: (): void => {},
+        scrollToOffset: (): void => {},
       };
       return returnValue;
     },
   };
   return returnValue;
 });
-
-class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
 
 describe("bulk Tag editing from the selection bar", () => {
   registerBulkTagsGroup1();

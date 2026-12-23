@@ -30,17 +30,17 @@ const { makeCollection, makeShowcase } = fixturesModule,
     }),
   ],
   options = function options(
-    overrides: Partial<Parameters<typeof useArchiveExport>[0]> = {},
+    overrides: Readonly<Partial<Parameters<typeof useArchiveExport>[0]>> = {},
   ): Parameters<typeof useArchiveExport>[0] {
     return {
       busyMessage: "",
       collections,
       exportingArchive: false,
       isBusy: false,
-      onClearResult: vi.fn(),
-      onExported: vi.fn(),
-      setError: vi.fn(),
-      setExportingArchive: vi.fn(),
+      onClearResult: vi.fn((): void => {}),
+      onExported: vi.fn((): void => {}),
+      setError: vi.fn((): void => {}),
+      setExportingArchive: vi.fn((): void => {}),
       showcases,
       ...overrides,
     };
@@ -53,7 +53,7 @@ describe("useArchiveExport selection", () => {
   test("starts with every collection and showcase selected", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result } = renderHook(() => useArchiveExport(options()));
 
       expect(result.current.selectedExportCollectionIds).toStrictEqual([1, 2]);
@@ -69,7 +69,7 @@ describe("useArchiveExport selection", () => {
   test("keeps the ids that survive a reload of the lists", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result, rerender } = renderHook(
         (properties: Parameters<typeof useArchiveExport>[0]) =>
           useArchiveExport(properties),
@@ -97,7 +97,7 @@ describe("useArchiveExport selection", () => {
   test("selecting a showcase pulls in the collections it needs", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result } = renderHook(() => {
         const returnValue = useArchiveExport(
           options({
@@ -135,7 +135,7 @@ describe("useArchiveExport selection", () => {
   test("blocks the export while a selected showcase misses a collection", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result } = renderHook(() => useArchiveExport(options()));
 
       act(() => {
@@ -155,7 +155,7 @@ describe("useArchiveExport run", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      const onExported = vi.fn();
+      const onExported = vi.fn((): void => {});
       vi.mocked(exportArchive).mockResolvedValue({
         filename: "archive.zip",
         omittedShowcases: [],
@@ -186,7 +186,7 @@ describe("useArchiveExport run", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      const onExported = vi.fn();
+      const onExported = vi.fn((): void => {});
       vi.mocked(exportArchive).mockImplementation(
         async (): Promise<undefined> => {},
       );
@@ -208,7 +208,7 @@ describe("useArchiveExport run", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      const setError = vi.fn(),
+      const setError = vi.fn((): void => {}),
         { result } = renderHook(() => {
           const returnValue = useArchiveExport(
             options({ busyMessage: "busy now", isBusy: true, setError }),
@@ -229,7 +229,7 @@ describe("useArchiveExport run", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      const setError = vi.fn(),
+      const setError = vi.fn((): void => {}),
         { result } = renderHook(() => useArchiveExport(options({ setError })));
 
       act(() => {
@@ -250,7 +250,7 @@ describe("useArchiveExport run", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      const setError = vi.fn();
+      const setError = vi.fn((): void => {});
       vi.mocked(exportArchive).mockRejectedValue(new Error("disk full"));
       {
         const { result } = renderHook(() =>

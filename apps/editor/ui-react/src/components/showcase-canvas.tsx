@@ -3,26 +3,32 @@ import ShowcaseItemsGrid, {
 } from "./showcase-items-grid";
 import type { CardFilterOption } from "../lib/showcase-screen";
 import type DomainTypes from "../types/domain";
+import type { JSX } from "react";
 import ShowcaseBreadcrumb from "./showcase-breadcrumb";
 import ShowcaseCategorySection from "./showcase-category-section";
 import ShowcaseCategoryTile from "./showcase-category-tile";
 
 interface ShowcaseCanvasProperties {
-  activeFilter: CardFilterOption;
-  displayNode: DomainTypes.ShowcaseNode | undefined;
-  displayPath: DomainTypes.ShowcaseNode[];
-  filterEmpty: boolean;
-  filteredDisplayChildren: DomainTypes.ShowcaseNode[];
-  gridProps: Omit<ShowcaseItemsGridProperties, "parent" | "items">;
-  isRootExpanded: boolean;
-  nodes: DomainTypes.ShowcaseNode[];
-  showcaseName: string;
-  showEmpty: boolean;
-  onNavigate: (targetIndex: number) => void;
-  onOpenAddCategory: () => void;
-  onShowAllCards: () => void;
-  onMoveCategory: (node: DomainTypes.ShowcaseNode, direction: number) => void;
-  onRename: (node: DomainTypes.ShowcaseNode) => void;
+  readonly activeFilter: CardFilterOption;
+  readonly displayNode: DomainTypes.ShowcaseNode | undefined;
+  readonly displayPath: readonly DomainTypes.ShowcaseNode[];
+  readonly filterEmpty: boolean;
+  readonly filteredDisplayChildren: readonly DomainTypes.ShowcaseNode[];
+  readonly gridProps: Readonly<
+    Omit<ShowcaseItemsGridProperties, "parent" | "items">
+  >;
+  readonly isRootExpanded: boolean;
+  readonly nodes: readonly DomainTypes.ShowcaseNode[];
+  readonly showcaseName: string;
+  readonly showEmpty: boolean;
+  readonly onNavigate: (targetIndex: number) => void;
+  readonly onOpenAddCategory: () => void;
+  readonly onShowAllCards: () => void;
+  readonly onMoveCategory: (
+    node: DomainTypes.ShowcaseNode,
+    direction: number,
+  ) => void;
+  readonly onRename: (node: DomainTypes.ShowcaseNode) => void;
 }
 
 // The canvas below the rail: the empty invitations, the drill breadcrumb, and
@@ -43,7 +49,7 @@ const ShowcaseCanvas = function ShowcaseCanvas({
   onShowAllCards,
   onMoveCategory,
   onRename,
-}: ShowcaseCanvasProperties) {
+}: ShowcaseCanvasProperties): JSX.Element {
   if (showEmpty) {
     return (
       <div className="showcase-empty-box">
@@ -57,7 +63,13 @@ const ShowcaseCanvas = function ShowcaseCanvas({
     );
   }
 
-  let content;
+  let content = (
+    <ShowcaseItemsGrid
+      items={filteredDisplayChildren}
+      parent={displayNode}
+      {...gridProps}
+    />
+  );
   if (filterEmpty) {
     content = (
       <div className="showcase-empty-box showcase-empty-box--quiet">
@@ -73,9 +85,9 @@ const ShowcaseCanvas = function ShowcaseCanvas({
   } else if (isRootExpanded) {
     content = (
       <>
-        {filteredDisplayChildren.map((node) => {
+        {filteredDisplayChildren.map((node): JSX.Element | undefined => {
           if (node.node_type !== "category") {
-            return;
+            return undefined;
           }
 
           const rootIndex = nodes.findIndex((entry) => entry.id === node.id);
@@ -87,12 +99,12 @@ const ShowcaseCanvas = function ShowcaseCanvas({
               category={node}
               key={node.id}
               {...gridProps}
-              onMoveDown={(target: DomainTypes.ShowcaseNode) =>
-                onMoveCategory(target, 1)
-              }
-              onMoveUp={(target: DomainTypes.ShowcaseNode) =>
-                onMoveCategory(target, -1)
-              }
+              onMoveDown={(target: DomainTypes.ShowcaseNode) => {
+                onMoveCategory(target, 1);
+              }}
+              onMoveUp={(target: DomainTypes.ShowcaseNode) => {
+                onMoveCategory(target, -1);
+              }}
               onRemove={gridProps.onRemove}
               onRename={onRename}
             />
@@ -100,14 +112,6 @@ const ShowcaseCanvas = function ShowcaseCanvas({
         })}
         <ShowcaseCategoryTile onOpen={onOpenAddCategory} />
       </>
-    );
-  } else {
-    content = (
-      <ShowcaseItemsGrid
-        items={filteredDisplayChildren}
-        parent={displayNode}
-        {...gridProps}
-      />
     );
   }
   return (

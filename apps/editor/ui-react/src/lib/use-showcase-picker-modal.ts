@@ -1,13 +1,14 @@
-import type { RefObject } from "react";
 import editableElementModule from "./editable-element";
 import useFocusTrap from "./use-focus-trap";
 import useWindowShortcuts from "./use-window-shortcuts";
 
 interface UseShowcasePickerModalOptions {
-  embedded: boolean;
-  filterBarRef: RefObject<{ focus: () => void } | null>;
-  onClose: () => void;
-  panelRef: RefObject<HTMLDivElement | null>;
+  readonly embedded: boolean;
+  readonly filterBarRef: LockedReferenceObject<{
+    readonly focus: () => void;
+  } | null>;
+  readonly onClose: () => void;
+  readonly panelRef: LockedReferenceObject<LockedHTMLDivElement | null>;
 }
 
 // The picker's window-level keys: `/` reaches the one filter input from
@@ -19,7 +20,7 @@ const { isEditableElement } = editableElementModule,
     filterBarRef,
     onClose,
     panelRef,
-  }: UseShowcasePickerModalOptions) {
+  }: UseShowcasePickerModalOptions): void {
     const focusTrap = useFocusTrap(panelRef, {
       enabled: !embedded,
       onDismiss: onClose,
@@ -29,7 +30,7 @@ const { isEditableElement } = editableElementModule,
     useWindowShortcuts([
       // The picker filter bar owns the only filter input, so `/` focuses it from
       // Anywhere in the popup except a field the user is already typing in.
-      (event) => {
+      (event): void => {
         const typing = isEditableElement(event.target);
 
         if (

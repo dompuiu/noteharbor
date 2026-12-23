@@ -1,14 +1,14 @@
-import { type ReactNode, useEffect, useId, useRef } from "react";
+import { type JSX, useEffect, useId, useRef } from "react";
 import ModalBackdrop from "./modal-backdrop";
 import useFocusTrap from "../lib/use-focus-trap";
 import useWindowShortcuts from "../lib/use-window-shortcuts";
 
 interface ShowcaseDialogProperties {
-  children: ReactNode;
-  panelClass?: string;
-  onClose?: () => void;
-  subtitle?: string;
-  title: string;
+  readonly children: LockedReactNode;
+  readonly panelClass?: string;
+  readonly onClose?: () => void;
+  readonly subtitle?: string;
+  readonly title: string;
 }
 
 // A small modal shell for the showcase's one-off forms (rename, catalog shell
@@ -20,7 +20,7 @@ const ShowcaseDialog = function ShowcaseDialog({
   onClose,
   subtitle = "",
   title,
-}: ShowcaseDialogProperties) {
+}: ShowcaseDialogProperties): JSX.Element {
   const titleId = useId(),
     panelReference = useRef<HTMLDivElement | null>(null),
     focusTrap = useFocusTrap(panelReference, { onDismiss: onClose });
@@ -36,11 +36,9 @@ const ShowcaseDialog = function ShowcaseDialog({
     }
   }, []);
 
-  let resolvedPanelClassName;
-  if (panelClass) {
+  let resolvedPanelClassName = "";
+  if (panelClass.length > 0) {
     resolvedPanelClassName = ` ${panelClass}`;
-  } else {
-    resolvedPanelClassName = "";
   }
   return (
     <ModalBackdrop

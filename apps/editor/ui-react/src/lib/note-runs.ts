@@ -5,16 +5,16 @@ import type DomainTypes from "../types/domain";
 // Shortcuts speak the same unit.
 
 interface NoteRun {
-  start: number;
-  end: number;
-  length: number;
-  canMoveUp: boolean;
-  canMoveDown: boolean;
+  readonly start: number;
+  readonly end: number;
+  readonly length: number;
+  readonly canMoveUp: boolean;
+  readonly canMoveDown: boolean;
 }
 
 // A single row's run: one step up or down, bounded by the table's edges.
 const rowRunAt = function rowRunAt(
-    notes: DomainTypes.Note[],
+    notes: readonly DomainTypes.Note[],
     index: number,
   ): NoteRun {
     return {
@@ -29,8 +29,8 @@ const rowRunAt = function rowRunAt(
   // Selection has no unambiguous bulk move, so it is refused rather than
   // Partially moving. This is the one unit the bulk bar and the shortcut share.
   selectedRunBounds = function selectedRunBounds(
-    notes: DomainTypes.Note[],
-    selectedIdSet: Set<number>,
+    notes: readonly DomainTypes.Note[],
+    selectedIdSet: Readonly<Set<number>>,
   ): { count: number; first: number; last: number } {
     let first = -1,
       last = -1,
@@ -52,8 +52,8 @@ const rowRunAt = function rowRunAt(
     return { count, first, last };
   },
   selectedRunFor = function selectedRunFor(
-    notes: DomainTypes.Note[],
-    selectedIdSet: Set<number>,
+    notes: readonly DomainTypes.Note[],
+    selectedIdSet: Readonly<Set<number>>,
   ): NoteRun | undefined {
     const { count, first, last } = selectedRunBounds(notes, selectedIdSet);
 
@@ -73,10 +73,10 @@ const rowRunAt = function rowRunAt(
   // A run at the boundary has nowhere to go and returns undefined, which the callers
   // Read as a no-op (no save, no request).
   moveNotesRun = function moveNotesRun(
-    notes: DomainTypes.Note[],
+    notes: readonly DomainTypes.Note[],
     run: NoteRun | undefined,
     direction: number,
-  ): DomainTypes.Note[] | undefined {
+  ): readonly DomainTypes.Note[] | undefined {
     if (!run) {
       return undefined;
     }
@@ -108,8 +108,8 @@ const rowRunAt = function rowRunAt(
   // The display order follows the painted row order, and the backend closes the
   // Gap the same way after a delete or a move.
   withDisplayOrder = function withDisplayOrder(
-    notes: DomainTypes.Note[],
-  ): DomainTypes.Note[] {
+    notes: readonly DomainTypes.Note[],
+  ): readonly DomainTypes.Note[] {
     return notes.map((note, index) => {
       const returnValue = {
         ...note,

@@ -1,8 +1,4 @@
-import {
-  type KeyboardEvent as ReactKeyboardEvent,
-  useRef,
-  useState,
-} from "react";
+import { type JSX, useRef, useState } from "react";
 import showcaseScreenModule, {
   type ActionMenuItem,
   type CardFilter,
@@ -54,11 +50,11 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
     onRename,
     showcase,
   }: {
-    deleting: boolean;
-    onDelete: () => void;
-    onRename: () => void;
-    showcase: DomainTypes.Showcase | undefined;
-  }): ActionMenuItem[] {
+    readonly deleting: boolean;
+    readonly onDelete: () => void;
+    readonly onRename: () => void;
+    readonly showcase: DomainTypes.Showcase | undefined;
+  }): readonly ActionMenuItem[] {
     if (!showcase) {
       return [];
     }
@@ -89,7 +85,7 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
     }
     return "Add an owned note to start a slideshow";
   },
-  ShowcaseScreen = function ShowcaseScreen() {
+  ShowcaseScreen = function ShowcaseScreen(): JSX.Element {
     const { id } = useParams(),
       navigate = useNavigate(),
       { showcases, deleteShowcase, renameShowcase, refreshShowcases } =
@@ -180,9 +176,13 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
         drillDepth: view.urlDrillIds.length,
         enabled: isShortcutsEnabled,
         nodesRef: tree.nodesRef,
-        onAddAfter: (parent, node) => dialogs.openAdd(parent, node.id, "notes"),
+        onAddAfter: (parent, node) => {
+          dialogs.openAdd(parent, node.id, "notes");
+        },
         onNavigateUp: view.navigateTo,
-        onShowHelp: () => setShowShortcutsHelp(true),
+        onShowHelp: () => {
+          setShowShortcutsHelp(true);
+        },
         sectionRef: sectionReference,
       }),
       dnd = useShowcaseDnd({
@@ -196,7 +196,18 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
           void navigate(SHOWCASE_ROUTES.showcase(nextShowcaseId));
         }
       },
-      handleDelete = async function handleDelete() {
+      deleteAndNavigate = async function deleteAndNavigate(
+        showcaseId: number,
+      ): Promise<void> {
+        try {
+          const { nextShowcaseId } = await deleteShowcase(showcaseId);
+          openNext(nextShowcaseId);
+        } catch (error) {
+          name.setNameError(errorText(error, "Could not delete the showcase."));
+          setDeleting(false);
+        }
+      },
+      handleDelete = async function handleDelete(): Promise<void> {
         if (!showcase || deleting) {
           return;
         }
@@ -214,18 +225,9 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
         setDeleting(true);
         await deleteAndNavigate(showcase.id);
       },
-      deleteAndNavigate = async function deleteAndNavigate(showcaseId: number) {
-        try {
-          const { nextShowcaseId } = await deleteShowcase(showcaseId);
-          openNext(nextShowcaseId);
-        } catch (error) {
-          name.setNameError(errorText(error, "Could not delete the showcase."));
-          setDeleting(false);
-        }
-      },
       handleNameKeyDown = function handleNameKeyDown(
-        event: ReactKeyboardEvent<HTMLInputElement>,
-      ) {
+        event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+      ): void {
         if (event.key === "ArrowDown") {
           event.preventDefault();
           focusCardAt(0);
@@ -240,14 +242,16 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
         event.stopPropagation();
         name.cancelRename();
       },
-      handlePhotoSizeChange = function handlePhotoSizeChange(value: string) {
+      handlePhotoSizeChange = function handlePhotoSizeChange(
+        value: string,
+      ): void {
         if (isPhotoSize(value)) {
           setPhotoSize(value);
         }
       },
       handleCatalogLayoutChange = function handleCatalogLayoutChange(
         value: string,
-      ) {
+      ): void {
         if (isCatalogLayout(value)) {
           setCatalogLayout(value);
         }
@@ -257,14 +261,15 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
       const collectionNames: Record<number, string> = Object.fromEntries(
           collections.map((collection) => [collection.id, collection.name]),
         ),
-        showcaseNoteIds: number[] = collectShowcaseNoteIds(nodes),
+        showcaseNoteIds: readonly number[] = collectShowcaseNoteIds(nodes),
         isSlideshowReady = preview.presentationNotes.length > 0,
         isReorderEnabled = !view.filterActive,
         gridProperties = {
           canDuplicate: dialogs.otherShowcases.length > 0,
           catalogLayout,
-          onAdd: (parent: DomainTypes.ShowcaseNode | undefined) =>
-            dialogs.openAdd(parent),
+          onAdd: (parent: DomainTypes.ShowcaseNode | undefined): void => {
+            dialogs.openAdd(parent);
+          },
           onAddGroupingAfter: dialogs.addAfter("grouping"),
           onAddNoteAfter: dialogs.addAfter("notes"),
           onAddShellAfter: dialogs.addAfter("catalog"),
@@ -272,19 +277,22 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
           onDragState: dnd.handleDragState,
           onDuplicate: dialogs.openDuplicate,
           onEditNote: noteEditor.openNoteEditor,
-          onEditShell: (node: DomainTypes.ShowcaseNode) =>
-            dialogs.setEditShellId(node.id),
+          onEditShell: (node: DomainTypes.ShowcaseNode): void => {
+            dialogs.setEditShellId(node.id);
+          },
           onMove: actions.handleMoveNode,
-          onMoveInto: (node: DomainTypes.ShowcaseNode) =>
-            dialogs.setMoveTargetId(node.id),
+          onMoveInto: (node: DomainTypes.ShowcaseNode): void => {
+            dialogs.setMoveTargetId(node.id);
+          },
           onMoveOut: actions.handleMoveOut,
           onOpenGrouping: view.openNode,
           onOpenNote: preview.openShowcasePreview,
           onOpenShell: dialogs.openReplaceFinder,
           onOpenSiblings: dialogs.openSiblingTray,
           onOwnershipToggle: actions.handleOwnershipToggle,
-          onPresent: (node: DomainTypes.ShowcaseNode) =>
-            preview.openPresentation(node.id),
+          onPresent: (node: DomainTypes.ShowcaseNode): void => {
+            preview.openPresentation(node.id);
+          },
           onRemove: actions.handleRemove,
           onRenameGrouping: dialogs.openRename,
           onReorder: actions.handleReorder,
@@ -324,7 +332,11 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
               }}
               onNameKeyDown={handleNameKeyDown}
               onStartRename={name.startRename}
-              onSubmitName={name.submitRename}
+              onSubmitName={(
+                event: LockedReactFormEvent<LockedHTMLFormElement>,
+              ) => {
+                void name.submitRename(event);
+              }}
             />
 
             <ShowcaseStatus
@@ -332,7 +344,9 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
               announcement={tree.announcement}
               loadError={loadError}
               loading={loading}
-              onRetry={() => tree.setLoadAttempt((attempt) => attempt + 1)}
+              onRetry={() => {
+                tree.setLoadAttempt((attempt) => attempt + 1);
+              }}
             />
 
             {!loadError && (
@@ -348,8 +362,12 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
                 onChangeCardFilter={setCardFilter}
                 onChangeCatalogLayout={handleCatalogLayoutChange}
                 onChangePhotoSize={handlePhotoSizeChange}
-                onFocusFirstCard={() => focusCardAt(0)}
-                onOpenPresentation={() => preview.openPresentation()}
+                onFocusFirstCard={() => {
+                  focusCardAt(0);
+                }}
+                onOpenPresentation={() => {
+                  preview.openPresentation();
+                }}
               />
             )}
 
@@ -367,8 +385,15 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
                 showEmpty={nodes.length === 0}
                 onNavigate={view.navigateTo}
                 onOpenAddCategory={dialogs.openAddCategory}
-                onShowAllCards={() => setCardFilter("all")}
-                onMoveCategory={actions.handleMoveCategory}
+                onShowAllCards={() => {
+                  setCardFilter("all");
+                }}
+                onMoveCategory={(
+                  node: DomainTypes.ShowcaseNode,
+                  direction: number,
+                ) => {
+                  void actions.handleMoveCategory(node, direction);
+                }}
                 onRename={dialogs.openRename}
               />
             )}
@@ -396,12 +421,22 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
             onAddGrouping={actions.handleAddGrouping}
             onAddNotes={actions.handleAddNotes}
             onAddShells={actions.handleAddShells}
-            onCloseAdd={() => dialogs.setAddTarget(undefined)}
+            onCloseAdd={() => {
+              dialogs.setAddTarget(undefined);
+            }}
             onCloseDuplicate={dialogs.closeDuplicate}
-            onCloseEditShell={() => dialogs.setEditShellId(undefined)}
-            onCloseMove={() => dialogs.setMoveTargetId(undefined)}
-            onCloseName={() => dialogs.setNameDialog(undefined)}
-            onCloseReplace={() => dialogs.setReplaceNodeId(undefined)}
+            onCloseEditShell={() => {
+              dialogs.setEditShellId(undefined);
+            }}
+            onCloseMove={() => {
+              dialogs.setMoveTargetId(undefined);
+            }}
+            onCloseName={() => {
+              dialogs.setNameDialog(undefined);
+            }}
+            onCloseReplace={() => {
+              dialogs.setReplaceNodeId(undefined);
+            }}
             onDuplicate={actions.handleDuplicateNode}
             onEditShell={actions.handleEditShell}
             onMove={actions.handleMoveNode}
@@ -434,10 +469,12 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
             onJumpPreview={preview.jumpShowcasePreview}
             onMovePreview={preview.moveShowcasePreview}
             onNoteDirtyChange={noteEditor.handleNoteEditorDirtyChange}
-            onNoteSaved={noteEditor.handleNoteSaved}
-            onOpenCurrentImage={(node) =>
-              preview.openShowcasePreview(node, "front")
-            }
+            onNoteSaved={(result) => {
+              void noteEditor.handleNoteSaved(result);
+            }}
+            onOpenCurrentImage={(node) => {
+              preview.openShowcasePreview(node, "front");
+            }}
             onPreviewEnd={preview.endShowcasePreview}
             onPreviewStart={preview.startShowcasePreview}
             onReplaceSibling={actions.handleSiblingReplace}

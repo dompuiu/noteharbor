@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import ShowcaseGhostAdd from "./showcase-ghost-add";
 
 // The one add action at the end of a level. It closes the grid as a slim bar
@@ -5,12 +6,12 @@ import ShowcaseGhostAdd from "./showcase-ghost-add";
 // Missing specimen. The label names the things the collector adds, never the
 // Screen's internal "level".
 interface ShowcaseAddCardProperties {
-  onAdd: () => void;
+  readonly onAdd: () => void;
 }
 
 const ShowcaseAddCard = function ShowcaseAddCard({
   onAdd,
-}: ShowcaseAddCardProperties) {
+}: ShowcaseAddCardProperties): JSX.Element {
   return (
     <ShowcaseGhostAdd
       ariaLabel="Add a note or placeholder"

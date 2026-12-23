@@ -19,7 +19,7 @@ const {
   { getTableColumn, validSortKeys } = tableColumnsModule,
   noteColumn = (
     key: string,
-    overrides: Partial<DomainTypes.TableColumn> = {},
+    overrides: Readonly<Partial<DomainTypes.TableColumn>> = {},
   ): DomainTypes.TableColumn => {
     const base = getTableColumn(key);
 
@@ -67,12 +67,12 @@ const {
   allNotesTableStateStorageKey = "noteharbor.allNotesTableState",
   desktopAllNotesTableStateKey = "allNotes",
   defaultAllNotesVisibleColumnKeys =
-    function defaultAllNotesVisibleColumnKeys(): string[] {
+    function defaultAllNotesVisibleColumnKeys(): readonly string[] {
       return defaultVisibleColumnKeysFor(allNotesColumns);
     },
   normalizeVisibleColumnKeys = function normalizeVisibleColumnKeys(
     value: unknown,
-  ): string[] {
+  ): readonly string[] {
     return normalizeVisibleColumnKeysFor(allNotesColumns, value);
   },
   defaultAllNotesTableState =
@@ -100,7 +100,7 @@ const {
     // A fixed column is always on screen; a hideable one must still be visible
     // For its header to carry the sort.
     if (
-      !column?.sortable ||
+      column?.sortable !== true ||
       (column.hideable && !visibleColumnKeys.includes(value))
     ) {
       return undefined;
@@ -125,11 +125,9 @@ const {
           parsedValue.visibleColumnKeys,
         );
 
-        let sortDirectionValue: DomainTypes.SortDirection;
+        let sortDirectionValue: DomainTypes.SortDirection = "asc";
         if (parsedValue.sortDirection === "desc") {
           sortDirectionValue = "desc";
-        } else {
-          sortDirectionValue = "asc";
         }
         return {
           sortDirection: sortDirectionValue,
@@ -144,12 +142,10 @@ const {
   saveAllNotesTableState = function saveAllNotesTableState(
     tableState: DomainTypes.VisibleTableState,
   ): void {
-    let sortDirectionValue: DomainTypes.SortDirection;
+    let sortDirectionValue: DomainTypes.SortDirection = "asc";
 
     if (tableState.sortDirection === "desc") {
       sortDirectionValue = "desc";
-    } else {
-      sortDirectionValue = "asc";
     }
     const storedState = {
       sortDirection: sortDirectionValue,

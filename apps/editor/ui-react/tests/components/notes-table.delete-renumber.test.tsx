@@ -8,6 +8,21 @@ import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 
+const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
+  openRowMenu = async function openRowMenu(user: UserEvent): Promise<void> {
+    await user.click(screen.getByRole("button", { name: "Actions for BBBB" }));
+  },
+  requireElement = function requireElement<T extends Element>(
+    element: T | null | undefined,
+    label: string,
+  ): T {
+    if (element == undefined) {
+      throw new Error(`missing ${label}`);
+    }
+
+    return element;
+  };
+
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
     default: {
@@ -25,66 +40,115 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../../src/lib/collections", () => {
-  const returnValue = {
+vi.mock(
+  "../../src/lib/collections",
+  (): {
     default: {
       useCollections: () => {
+        collections: { id: number; is_default: number; name: string }[];
+      };
+    };
+  } => {
+    const returnValue = {
+      default: {
+        useCollections: (): {
+          collections: { id: number; is_default: number; name: string }[];
+        } => {
+          const returnValue = {
+            collections: [{ id: 1, is_default: 1, name: "Test" }],
+          };
+          return returnValue;
+        },
+      },
+    };
+    return returnValue;
+  },
+);
+
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
+        getVirtualItems: () => {
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[];
+        measureElement: () => void;
+        scrollToIndex: () => void;
+        scrollToOffset: () => void;
+      } => {
         const returnValue = {
-          collections: [{ id: 1, is_default: 1, name: "Test" }],
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[] => {
+            const returnValue = Array.from({ length: count }, (_, index) => {
+              const returnValue = {
+                end: (index + 1) * ROW_HEIGHT,
+                index,
+                key: index,
+                size: ROW_HEIGHT,
+                start: index * ROW_HEIGHT,
+              };
+              return returnValue;
+            });
+            return returnValue;
+          },
+          measureElement: (): void => {},
+          scrollToIndex: (): void => {},
+          scrollToOffset: (): void => {},
         };
         return returnValue;
       },
-    },
-  };
-  return returnValue;
-});
-
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
-        getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
-            return returnValue;
-          });
-          return returnValue;
-        },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
-      };
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
-
-const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
-  openRowMenu = async function openRowMenu(user: UserEvent) {
-    await user.click(screen.getByRole("button", { name: "Actions for BBBB" }));
+    };
+    return returnValue;
   },
-  requireElement = function requireElement<T extends Element>(
-    element: T | null | undefined,
-    label: string,
-  ): T {
-    if (element == undefined) {
-      throw new Error(`missing ${label}`);
-    }
+);
 
-    return element;
-  };
+class FakeResizeObserver {
+  public observe(): void {}
+  public unobserve(): void {}
+  public disconnect(): void {}
+}
 
 {
   const { makeCollection, makeNote } = fixturesModule,
     { deleteNote, getNotes, getTags } = apiModule,
+    THIRD_NOTE_ID = 3,
+    note = function note(id: number, denomination: string): DomainTypes.Note {
+      return makeNote({
+        denomination,
+        display_order: id,
+        id,
+      });
+    },
     setupTest = function setupTest(): void {
       localStorage.clear();
       vi.stubGlobal("ResizeObserver", FakeResizeObserver);
@@ -105,15 +169,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       vi.mocked(getTags).mockResolvedValue({ tags: [] });
       vi.mocked(deleteNote).mockResolvedValue({ note: note(1, "AAAA") });
     },
-    THIRD_NOTE_ID = 3,
-    note = function note(id: number, denomination: string): DomainTypes.Note {
-      return makeNote({
-        denomination,
-        display_order: id,
-        id,
-      });
-    },
-    renderTable = function renderTable() {
+    renderTable = function renderTable(): ReturnType<typeof render> {
       return render(
         <MemoryRouter>
           <NotesTable
@@ -126,7 +182,9 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
         </MemoryRouter>,
       );
     },
-    deleteFromEditor = async function deleteFromEditor(user: UserEvent) {
+    deleteFromEditor = async function deleteFromEditor(
+      user: UserEvent,
+    ): Promise<void> {
       renderTable();
       await screen.findByText("BBBB");
 
@@ -140,26 +198,22 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
         }),
       );
     },
-    idCells = function idCells() {
-      const checks = screen.getAllByRole("checkbox").filter((element) => {
-        const label = element.getAttribute("aria-label") || "";
-        return (
-          label.startsWith("Select ") && label !== "Select all visible rows"
-        );
-      });
+    idCells = function idCells(): string[] {
+      const checks = screen
+        .getAllByRole("checkbox")
+        .filter((element: LockedHTMLElement) => {
+          const label = element.getAttribute("aria-label") ?? "";
+          return (
+            label.startsWith("Select ") && label !== "Select all visible rows"
+          );
+        });
 
-      return checks.map((check) => {
+      return checks.map((check: LockedHTMLElement) => {
         const row = requireElement(check.closest("tr"), "checkbox row"),
           cells = row.querySelectorAll("td");
         return cells[2].textContent;
       });
     };
-
-  class FakeResizeObserver {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
 
   describe("deleting a note renumbers the ID column", () => {
     test("row delete closes the gap", async () => {

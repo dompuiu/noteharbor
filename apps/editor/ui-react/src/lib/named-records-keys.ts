@@ -1,26 +1,29 @@
 import type { NamedRecord } from "./named-records";
+import domTypeGuards from "./dom-guards";
 import editableElementModule from "./editable-element";
 
 interface NamedRecordsKeyContext<T extends NamedRecord> {
-  anchor: HTMLElement | undefined;
-  clearCursor: () => void;
-  confirmOpen: boolean;
-  focusRow: (id: number) => void;
-  focusedId: number | undefined;
-  isAdding: boolean;
-  moveFocus: (offset: number) => void;
-  onAdd: () => void;
-  onDelete: (record: T) => void;
-  onEdit: (record: T) => void;
-  pageFocus: (direction: number) => void;
-  records: T[];
-  rowFor: (id: number) => HTMLTableRowElement | undefined;
+  readonly anchor: LockedHTMLElement | undefined;
+  readonly clearCursor: () => void;
+  readonly confirmOpen: boolean;
+  readonly focusRow: (id: number) => void;
+  readonly focusedId: number | undefined;
+  readonly isAdding: boolean;
+  readonly moveFocus: (offset: number) => void;
+  readonly onAdd: () => void;
+  readonly onDelete: (record: T) => void;
+  readonly onEdit: (record: T) => void;
+  readonly pageFocus: (direction: number) => void;
+  readonly records: readonly T[];
+  readonly rowFor: (id: number) => LockedHTMLTableRowElement | undefined;
 }
 
 // Editable fields keep their own keys, and the sidebar owns its keys while it
 // Holds focus.
 const { isEditableElement } = editableElementModule,
-  doesOwnKeyTarget = function doesOwnKeyTarget(event: KeyboardEvent): boolean {
+  doesOwnKeyTarget = function doesOwnKeyTarget(
+    event: LockedDOMKeyboardEvent,
+  ): boolean {
     return (
       isEditableElement(event.target) ||
       (event.target instanceof Element &&
@@ -29,7 +32,7 @@ const { isEditableElement } = editableElementModule,
   },
   focusedRow = function focusedRow<T extends NamedRecord>(
     context: NamedRecordsKeyContext<T>,
-  ): HTMLTableRowElement | undefined {
+  ): LockedHTMLTableRowElement | undefined {
     if (context.focusedId == undefined) {
       return undefined;
     }
@@ -39,12 +42,15 @@ const { isEditableElement } = editableElementModule,
     context: NamedRecordsKeyContext<T>,
   ): boolean {
     const row = focusedRow(context);
-    return row != undefined && document.activeElement === row;
+    return (
+      row != undefined &&
+      document.activeElement === domTypeGuards.requireElement(row)
+    );
   },
   // Row focus only moves for the plain keys: a held Shift rests the cursor
   // Where it is, matching the banknote table.
   doesHandleVerticalKey = function doesHandleVerticalKey<T extends NamedRecord>(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     context: NamedRecordsKeyContext<T>,
   ): boolean {
     if (event.shiftKey) {
@@ -64,7 +70,7 @@ const { isEditableElement } = editableElementModule,
     return false;
   },
   doesHandlePageKey = function doesHandlePageKey<T extends NamedRecord>(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     context: NamedRecordsKeyContext<T>,
   ): boolean {
     if (event.key === "PageDown") {
@@ -79,18 +85,23 @@ const { isEditableElement } = editableElementModule,
 
     return false;
   },
+  edgeRecord = function edgeRecord<T extends NamedRecord>(
+    records: readonly T[],
+    key: string,
+  ): T | undefined {
+    if (key === "Home") {
+      return records[0];
+    }
+    if (key === "End") {
+      return records.at(-1);
+    }
+    return undefined;
+  },
   doesHandleEdgeKey = function doesHandleEdgeKey<T extends NamedRecord>(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     context: NamedRecordsKeyContext<T>,
   ): boolean {
-    let target;
-    if (event.key === "Home") {
-      target = context.records[0];
-    } else if (event.key === "End") {
-      target = context.records.at(-1);
-    } else {
-      target = undefined;
-    }
+    const target = edgeRecord(context.records, event.key);
 
     if (!target) {
       // Home and End still belong to the table when it has no rows, so the page
@@ -107,7 +118,7 @@ const { isEditableElement } = editableElementModule,
   // Escape parks the cursor on the table anchor and hands focus back, so the
   // Page can pick the keys up again.
   doesHandleEscapeKey = function doesHandleEscapeKey<T extends NamedRecord>(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     context: NamedRecordsKeyContext<T>,
   ): boolean {
     if (event.key !== "Escape") {
@@ -116,7 +127,7 @@ const { isEditableElement } = editableElementModule,
 
     const row = focusedRow(context);
 
-    if (!row || document.activeElement !== row) {
+    if (!row || document.activeElement !== domTypeGuards.requireElement(row)) {
       return false;
     }
 
@@ -125,7 +136,7 @@ const { isEditableElement } = editableElementModule,
     return true;
   },
   doesHandleAddKey = function doesHandleAddKey<T extends NamedRecord>(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     context: NamedRecordsKeyContext<T>,
   ): boolean {
     if (event.key !== "a" || context.isAdding) {
@@ -138,7 +149,7 @@ const { isEditableElement } = editableElementModule,
   // `e/d` only fire on the focused row itself; a control inside the row keeps its
   // Own keys.
   applyRowAction = function applyRowAction<T extends NamedRecord>(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     context: NamedRecordsKeyContext<T>,
     record: T,
   ): void {
@@ -150,7 +161,10 @@ const { isEditableElement } = editableElementModule,
   },
   doesHandleRowActionKey = function doesHandleRowActionKey<
     T extends NamedRecord,
-  >(event: KeyboardEvent, context: NamedRecordsKeyContext<T>): boolean {
+  >(
+    event: LockedDOMKeyboardEvent,
+    context: NamedRecordsKeyContext<T>,
+  ): boolean {
     if (event.key !== "e" && event.key !== "d") {
       return false;
     }
@@ -174,7 +188,7 @@ const { isEditableElement } = editableElementModule,
   // Virtualizes. Editable fields keep their own keys; nested controls hold focus
   // So their Enter/Space wins.
   handleNamedRecordsKey = function handleNamedRecordsKey<T extends NamedRecord>(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     context: NamedRecordsKeyContext<T>,
   ): void {
     if (

@@ -2,27 +2,37 @@ import sidebarModelModule, {
   type RowScope,
   type SidebarItem,
 } from "../lib/sidebar-model";
+import type { JSX } from "react";
 import { Link } from "react-router-dom";
-import type { DragEvent as ReactDragEvent } from "react";
 import chooseLazy from "../lib/choose-lazy";
 import reorderIdsModule from "../lib/reorder-ids";
 import sidebarIconModule from "./sidebar-icon";
 import type useSidebarController from "../lib/use-sidebar-controller";
 
-type SidebarController = ReturnType<typeof useSidebarController>;
+type SidebarController = Readonly<
+  Omit<
+    ReturnType<typeof useSidebarController>,
+    "linksRef" | "navRef" | "stopIndexByKey"
+  >
+> & {
+  readonly linksRef: LockedReferenceObject<
+    readonly (LockedHTMLElement | null)[]
+  >;
+  readonly navRef: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly stopIndexByKey: Readonly<Map<string, number>>;
+};
 
 interface SidebarRowProperties {
-  controller: SidebarController;
-  item: SidebarItem;
+  readonly controller: SidebarController;
+  readonly item: SidebarItem;
   /** The item's position in the rail's cursor sequence. */
-  stopIndex: number;
-  pathname: string;
+  readonly stopIndex: number;
+  readonly pathname: string;
 }
 
-type SidebarRowShapeProperties = Omit<SidebarRowProperties, "pathname"> & {
-  active: boolean;
-  elementClass: string;
-};
+type SidebarRowShapeProperties = Readonly<
+  Omit<SidebarRowProperties, "pathname">
+> & { readonly active: boolean; readonly elementClass: string };
 
 // The link classes for one row: the active route, the keyboard cursor, the
 // Create actions and a pending draft each add their own marker.
@@ -36,7 +46,7 @@ const { ItemIcon, RailMark } = sidebarIconModule,
     {
       cursorIndex,
       stopIndex,
-    }: { cursorIndex: number | undefined; stopIndex: number },
+    }: { readonly cursorIndex: number | undefined; readonly stopIndex: number },
   ): string {
     let text = "sidebar-link";
     if (isActive) {
@@ -48,7 +58,7 @@ const { ItemIcon, RailMark } = sidebarIconModule,
     if (item.type === "action") {
       text += " sidebar-link--action";
     }
-    if (item.pending) {
+    if (item.pending === true) {
       text += " sidebar-link--pending";
     }
     return text;
@@ -78,8 +88,10 @@ const { ItemIcon, RailMark } = sidebarIconModule,
     controller: SidebarController,
     stopIndex: number,
   ) {
-    return (node: HTMLAnchorElement | HTMLButtonElement | null) => {
-      controller.linksRef.current[stopIndex] = node;
+    return (
+      node: LockedHTMLAnchorElement | LockedHTMLButtonElement | null,
+    ): void => {
+      Reflect.set(controller.linksRef.current, stopIndex, node);
     };
   },
   /* A create action: a button, never a destination. */
@@ -88,13 +100,15 @@ const { ItemIcon, RailMark } = sidebarIconModule,
     controller,
     item,
     stopIndex,
-  }: SidebarRowShapeProperties) {
+  }: SidebarRowShapeProperties): JSX.Element {
     return (
       <button
         aria-label={item.label}
         className={elementClass}
         data-sidebar-index={stopIndex}
-        onClick={() => controller.handleActionClick(item)}
+        onClick={() => {
+          controller.handleActionClick(item);
+        }}
         ref={registerLink(controller, stopIndex)}
         title={item.label}
         type="button"
@@ -112,7 +126,7 @@ keyboard cursor and the 24px Move up/down pair beside the link. */
     controller,
     item,
     stopIndex,
-  }: SidebarRowShapeProperties) {
+  }: SidebarRowShapeProperties): JSX.Element {
     const {
         clearDrag,
         draggedRow,
@@ -136,7 +150,9 @@ keyboard cursor and the 24px Move up/down pair beside the link. */
       { canMoveDown, canMoveUp } = moveBounds(item),
       rowClassName = rowClassNameFor(dropPlacement, isDragging),
       resolvedAriaCurrent = ariaCurrentFor(active),
-      handleDrop = function handleDrop(event: ReactDragEvent<HTMLDivElement>) {
+      handleDrop = function handleDrop(
+        event: LockedReactDragEvent<LockedHTMLDivElement>,
+      ): void {
         event.preventDefault();
 
         void dropRow(
@@ -152,7 +168,7 @@ keyboard cursor and the 24px Move up/down pair beside the link. */
         data-sidebar-index={stopIndex}
         draggable
         onDragEnd={clearDrag}
-        onDragLeave={(event) => {
+        onDragLeave={(event: LockedReactDragEvent<LockedHTMLDivElement>) => {
           // The pointer stays inside the row while it crosses a child; only a
           // Real exit clears the edge marker.
           if (
@@ -164,8 +180,12 @@ keyboard cursor and the 24px Move up/down pair beside the link. */
 
           leaveDropTarget(scope, rowId);
         }}
-        onDragOver={(event) => updateDropTarget(scope, rowId, event)}
-        onDragStart={(event) => startDrag(scope, rowId, event)}
+        onDragOver={(event: LockedReactDragEvent<LockedHTMLDivElement>) => {
+          updateDropTarget(scope, rowId, event);
+        }}
+        onDragStart={(event: LockedReactDragEvent<LockedHTMLDivElement>) => {
+          startDrag(scope, rowId, event);
+        }}
         onDrop={handleDrop}
         title="Drag to reorder"
       >
@@ -175,7 +195,9 @@ keyboard cursor and the 24px Move up/down pair beside the link. */
           className={elementClass}
           data-sidebar-index={stopIndex}
           draggable={false}
-          onClick={() => handleLinkClick(item.to ?? "")}
+          onClick={() => {
+            handleLinkClick(item.to ?? "");
+          }}
           ref={registerLink(controller, stopIndex)}
           title={item.label}
           to={item.to ?? ""}
@@ -224,7 +246,7 @@ shift for reordering. */
     controller,
     item,
     stopIndex,
-  }: SidebarRowShapeProperties) {
+  }: SidebarRowShapeProperties): JSX.Element {
     const resolvedAriaCurrent = ariaCurrentFor(active);
     return (
       <Link
@@ -233,7 +255,9 @@ shift for reordering. */
         className={elementClass}
         data-sidebar-index={stopIndex}
         draggable={false}
-        onClick={() => controller.handleLinkClick(item.to ?? "")}
+        onClick={() => {
+          controller.handleLinkClick(item.to ?? "");
+        }}
         ref={registerLink(controller, stopIndex)}
         title={item.label}
         to={item.to ?? ""}
@@ -255,7 +279,7 @@ shift for reordering. */
     item,
     pathname,
     stopIndex,
-  }: SidebarRowProperties) {
+  }: SidebarRowProperties): JSX.Element {
     const active = item.type !== "action" && isItemActive(item, pathname),
       elementClass = linkClass(item, active, {
         cursorIndex: controller.cursorIndex,

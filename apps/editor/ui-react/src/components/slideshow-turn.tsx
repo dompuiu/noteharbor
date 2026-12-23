@@ -1,11 +1,12 @@
 import type DomainTypes from "../types/domain";
+import type { JSX } from "react";
 import noteLabelsModule from "../lib/note-labels";
 
 interface SlideshowTurnProperties {
-  direction: "previous" | "next";
-  edgeCopy: string;
-  note: DomainTypes.Note | undefined;
-  onTurn: () => void;
+  readonly direction: "previous" | "next";
+  readonly edgeCopy: string;
+  readonly note: DomainTypes.Note | undefined;
+  readonly onTurn: () => void;
 }
 
 // One foot turn. The direction decides the arrow side and the label; the
@@ -39,7 +40,7 @@ const { getNeighbourLabel } = noteLabelsModule,
     edgeCopy,
     note,
     onTurn,
-  }: SlideshowTurnProperties) {
+  }: SlideshowTurnProperties): JSX.Element {
     const isNext = direction === "next",
       directionLabel = resolveDirectionLabel(isNext),
       name = resolveTurnName(note, edgeCopy),
@@ -62,7 +63,7 @@ const { getNeighbourLabel } = noteLabelsModule,
           <span className="slideshow-turn-direction">{directionLabel}</span>
           <span className="slideshow-turn-name">{name}</span>
         </span>
-        {Boolean(isNext) && (
+        {isNext && (
           <span aria-hidden="true" className="slideshow-turn-arrow">
             &rarr;
           </span>

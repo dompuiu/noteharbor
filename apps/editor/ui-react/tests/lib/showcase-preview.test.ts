@@ -28,7 +28,7 @@ const {
   THIRD_NOTE_ID = 300,
   note = function note(
     id: number,
-    types: string[] = ["front"],
+    types: readonly string[] = ["front"],
   ): DomainTypes.Note {
     return makeNote({
       denomination: `${id}`,
@@ -58,7 +58,7 @@ const {
   },
   grouping = function grouping(
     id: number,
-    children: DomainTypes.ShowcaseNode[] = [],
+    children: readonly DomainTypes.ShowcaseNode[] = [],
   ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       children,
@@ -69,7 +69,7 @@ const {
   },
   category = function category(
     id: number,
-    children: DomainTypes.ShowcaseNode[] = [],
+    children: readonly DomainTypes.ShowcaseNode[] = [],
   ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       children,

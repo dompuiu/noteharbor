@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
+import noteScrapeModule, { type ScrapePlan } from "../../src/lib/note-scrape";
 import noteFormModule from "../../src/lib/note-form";
-import noteScrapeModule from "../../src/lib/note-scrape";
 
 const {
     formatScrapeSummary,
@@ -12,7 +12,7 @@ const {
     urlHostname,
   } = noteScrapeModule,
   { emptyNoteForm } = noteFormModule,
-  planExampleScrape = function planExampleScrape() {
+  planExampleScrape = function planExampleScrape(): ScrapePlan {
     return planScrapeResult({
       currentForm: {
         ...emptyNoteForm,

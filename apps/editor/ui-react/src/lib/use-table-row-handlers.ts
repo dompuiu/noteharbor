@@ -1,8 +1,5 @@
 import {
   type Dispatch,
-  type FocusEvent as ReactFocusEvent,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type MouseEvent as ReactMouseEvent,
   type RefObject,
   type SetStateAction,
   useInsertionEffect,
@@ -10,29 +7,38 @@ import {
 } from "react";
 import type DomainTypes from "../types/domain";
 import type TableViewTypes from "../types/table-view";
+import domTypeGuards from "./dom-guards";
 
 interface UseTableRowHandlersOptions {
-  applyTagFilter: (tagName: string, options?: { replace?: boolean }) => void;
-  focusedRowIdRef: RefObject<number | undefined>;
-  handleCopyNoteDetails: (note: DomainTypes.Note) => void;
-  handleDeleteNote: (noteId: number) => Promise<boolean>;
-  handleRowReorder: (noteId: number, direction: number) => void;
-  hideThumbPreview: (noteId: number) => void;
-  lastRowFocusNoteIdRef: RefObject<number | undefined>;
-  mouseFocusSuppressRef: RefObject<boolean>;
-  openCreateNoteAfter: (referenceNoteId: number) => void;
-  openEditor: (noteId: number) => void;
-  openMoveForNote: (noteId: number) => void;
-  openSlideshow: (noteId?: number) => void;
-  registerRowElement: (noteId: number, element: HTMLElement | null) => void;
-  setActiveNoteId: Dispatch<SetStateAction<number | undefined>>;
-  showThumbPreview: (noteId: number) => void;
-  thumbPreviewElementMapRef: RefObject<Map<number, HTMLElement>>;
-  toggleNote: (noteId: number) => void;
+  readonly applyTagFilter: (
+    tagName: string,
+    options?: { readonly replace?: boolean },
+  ) => void;
+  readonly focusedRowIdRef: LockedReferenceObject<number | undefined>;
+  readonly handleCopyNoteDetails: (note: DomainTypes.Note) => void;
+  readonly handleDeleteNote: (noteId: number) => Promise<boolean>;
+  readonly handleRowReorder: (noteId: number, direction: number) => void;
+  readonly hideThumbPreview: (noteId: number) => void;
+  readonly lastRowFocusNoteIdRef: LockedReferenceObject<number | undefined>;
+  readonly mouseFocusSuppressRef: LockedReferenceObject<boolean>;
+  readonly openCreateNoteAfter: (referenceNoteId: number) => void;
+  readonly openEditor: (noteId: number) => void;
+  readonly openMoveForNote: (noteId: number) => void;
+  readonly openSlideshow: (noteId?: number) => void;
+  readonly registerRowElement: (
+    noteId: number,
+    element: LockedHTMLElement | null,
+  ) => void;
+  readonly setActiveNoteId: Dispatch<SetStateAction<number | undefined>>;
+  readonly showThumbPreview: (noteId: number) => void;
+  readonly thumbPreviewElementMapRef: LockedReferenceObject<
+    Readonly<Map<number, LockedHTMLElement>>
+  >;
+  readonly toggleNote: (noteId: number) => void;
 }
 
 const isRowSpaceToggleTarget = function isRowSpaceToggleTarget(
-    event: ReactKeyboardEvent<HTMLElement>,
+    event: LockedReactKeyboardEvent<LockedHTMLElement>,
   ): boolean {
     if (
       event.target instanceof HTMLInputElement &&
@@ -74,32 +80,37 @@ const isRowSpaceToggleTarget = function isRowSpaceToggleTarget(
     showThumbPreview,
     thumbPreviewElementMapRef,
     toggleNote,
-  }: UseTableRowHandlersOptions) {
+  }: UseTableRowHandlersOptions): {
+    rowActionsMenuMapRef: RefObject<
+      Map<number, TableViewTypes.ActionsMenuHandle>
+    >;
+    rowHandlers: TableViewTypes.RowHandlers;
+  } {
     const rowActionsMenuMapReference = useRef(
         new Map<number, TableViewTypes.ActionsMenuHandle>(),
       ),
       rowHandlerImplReference = useRef<TableViewTypes.RowHandlers | undefined>(
         undefined,
       ),
-      handleRowFocus = function handleRowFocus(note: DomainTypes.Note) {
-        focusedRowIdRef.current = note.id;
-        lastRowFocusNoteIdRef.current = note.id;
+      handleRowFocus = function handleRowFocus(note: DomainTypes.Note): void {
+        Reflect.set(focusedRowIdRef, "current", note.id);
+        Reflect.set(lastRowFocusNoteIdRef, "current", note.id);
 
         if (mouseFocusSuppressRef.current) {
-          mouseFocusSuppressRef.current = false;
+          Reflect.set(mouseFocusSuppressRef, "current", false);
         } else {
           setActiveNoteId(note.id);
         }
       },
       handleRowBlur = function handleRowBlur(
         note: DomainTypes.Note,
-        event: ReactFocusEvent<HTMLElement>,
-      ) {
+        event: LockedReactFocusEvent<LockedHTMLElement>,
+      ): void {
         // The selection bar belongs to the row's tab cycle, so moving focus into
         // It keeps the cursor (and the bar's exit target) alive.
         const toBulkBar =
             event.relatedTarget instanceof Element &&
-            event.relatedTarget.closest(".table-bulk-bar"),
+            Boolean(event.relatedTarget.closest(".table-bulk-bar")),
           // Opening the sidebar with "b" keeps the row cursor lit, so the page still
           // Shows where the keyboard was while the rail is open.
           toSidebar =
@@ -109,26 +120,29 @@ const isRowSpaceToggleTarget = function isRowSpaceToggleTarget(
         if (
           toBulkBar ||
           toSidebar ||
-          event.currentTarget.contains(event.relatedTarget)
+          (event.relatedTarget instanceof Node &&
+            event.currentTarget.contains(
+              domTypeGuards.requireNode(event.relatedTarget),
+            ))
         ) {
           return;
         }
 
         if (focusedRowIdRef.current === note.id) {
-          focusedRowIdRef.current = undefined;
+          Reflect.set(focusedRowIdRef, "current", undefined);
         }
 
-        setActiveNoteId((current) => {
+        setActiveNoteId((current): number | undefined => {
           if (current === note.id) {
-            return;
+            return undefined;
           }
           return current;
         });
       },
       handleRowClick = function handleRowClick(
         note: DomainTypes.Note,
-        event: ReactMouseEvent<HTMLElement>,
-      ) {
+        event: LockedReactMouseEvent<LockedHTMLElement>,
+      ): void {
         // Controls inside the row (the checkbox, drag handle, links and the
         // Actions button) handle their own activation. A click that reaches the
         // Row itself, or one of its plain cells, opens the note.
@@ -144,8 +158,8 @@ const isRowSpaceToggleTarget = function isRowSpaceToggleTarget(
       // eslint-disable-next-line eslint/max-statements -- Early-return guard adds a statement.
       handleRowKeyDown = function handleRowKeyDown(
         note: DomainTypes.Note,
-        event: ReactKeyboardEvent<HTMLElement>,
-      ) {
+        event: LockedReactKeyboardEvent<LockedHTMLElement>,
+      ): void {
         // Space toggles the row's selection, like the checkbox it shares a row
         // With. On the denomination link it would otherwise scroll the table, and
         // On the actions button it would open the menu. The checkbox already
@@ -214,7 +228,7 @@ const isRowSpaceToggleTarget = function isRowSpaceToggleTarget(
       // So mirror the handlers during mutation to be ready for the first rows.
       useInsertionEffect(() => {
         rowHandlerImplReference.current = {
-          onActionsRef(noteId, instance) {
+          onActionsRef(noteId, instance): void {
             if (instance) {
               rowActionsMenuMapReference.current.set(noteId, instance);
             } else {
@@ -222,10 +236,10 @@ const isRowSpaceToggleTarget = function isRowSpaceToggleTarget(
             }
           },
           onApplyTagFilter: applyTagFilter,
-          onCopyNote(note) {
+          onCopyNote(note): void {
             handleCopyNoteDetails(note);
           },
-          onDeleteNote(noteId) {
+          onDeleteNote(noteId): void {
             void handleDeleteNote(noteId);
           },
           onEditNote: openEditor,
@@ -238,13 +252,13 @@ const isRowSpaceToggleTarget = function isRowSpaceToggleTarget(
           onRowElement: registerRowElement,
           onRowFocus: handleRowFocus,
           onRowKeyDown: handleRowKeyDown,
-          onRowMouseDown() {
-            mouseFocusSuppressRef.current = true;
+          onRowMouseDown(): void {
+            Reflect.set(mouseFocusSuppressRef, "current", true);
           },
-          onRowMouseUp() {
-            mouseFocusSuppressRef.current = false;
+          onRowMouseUp(): void {
+            Reflect.set(mouseFocusSuppressRef, "current", false);
           },
-          onThumbElement(noteId, element) {
+          onThumbElement(noteId, element): void {
             if (element) {
               thumbPreviewElementMapRef.current.set(noteId, element);
             } else {

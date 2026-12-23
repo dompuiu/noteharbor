@@ -7,9 +7,15 @@ const { getAllNotes } = apiModule,
   HTTP_OK_STATUS = 200,
   HTTP_REDIRECT_STATUS = 300,
   HTTP_INTERNAL_SERVER_ERROR_STATUS = 500,
-  jsonResponse = function jsonResponse(status: number, body: unknown) {
+  jsonResponse = function jsonResponse(
+    status: number,
+    body: unknown,
+  ): { json: () => Promise<unknown>; ok: boolean; status: number } {
     return {
-      json: async () => body,
+      json: async (): Promise<unknown> => {
+        await Promise.resolve();
+        return body;
+      },
       ok: status >= HTTP_OK_STATUS && status < HTTP_REDIRECT_STATUS,
       status,
     };
@@ -30,7 +36,7 @@ describe("getAllNotes", () => {
           notes: [{ catalog_number: "P-22a", id: 3 }],
         }),
       },
-      fetchMock = vi.fn(async (url: string) => responsesByUrl[url]);
+      fetchMock = vi.fn((url: string) => responsesByUrl[url]);
     vi.stubGlobal("fetch", fetchMock);
 
     {
@@ -67,10 +73,9 @@ describe("getAllNotes", () => {
       ]);
     }
 
-    expect(fetchMock.mock.calls.map(([url]) => url)).toStrictEqual([
-      "/api/collections/1/notes",
-      "/api/collections/2/notes",
-    ]);
+    expect(
+      fetchMock.mock.calls.map(([url]: readonly [string, unknown?]) => url),
+    ).toStrictEqual(["/api/collections/1/notes", "/api/collections/2/notes"]);
   });
 
   test("rejects the whole list when one collection fails", async () => {
@@ -87,7 +92,7 @@ describe("getAllNotes", () => {
     };
     vi.stubGlobal(
       "fetch",
-      vi.fn(async (url: string) => responsesByUrl[url]),
+      vi.fn((url: string) => responsesByUrl[url]),
     );
 
     await expect(
@@ -111,7 +116,7 @@ describe("getAllNotes", () => {
   test("a field projection narrows every per-collection request", async () => {
     expect.hasAssertions();
 
-    const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
+    const fetchMock = vi.fn((_url: string, _options?: unknown) =>
       jsonResponse(HTTP_OK_STATUS, { notes: [] }),
     );
     vi.stubGlobal("fetch", fetchMock);
@@ -124,7 +129,9 @@ describe("getAllNotes", () => {
       ["id", "catalog_number"],
     );
 
-    expect(fetchMock.mock.calls.map(([url]) => url)).toStrictEqual([
+    expect(
+      fetchMock.mock.calls.map(([url]: readonly [string, unknown?]) => url),
+    ).toStrictEqual([
       "/api/collections/1/notes?fields=id,catalog_number",
       "/api/collections/2/notes?fields=id,catalog_number",
     ]);

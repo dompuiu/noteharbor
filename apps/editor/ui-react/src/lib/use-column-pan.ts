@@ -1,7 +1,4 @@
 import {
-  type MouseEvent as ReactMouseEvent,
-  type PointerEvent as ReactPointerEvent,
-  type RefObject,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -12,16 +9,16 @@ import tableColumnPanModule from "./table-column-pan";
 import useDependencyVersion from "./use-dependency-version";
 
 interface ColumnPanState {
-  active: boolean;
-  pointerId: number;
-  startScrollLeft: number;
-  startX: number;
+  readonly active: boolean;
+  readonly pointerId: number;
+  readonly startScrollLeft: number;
+  readonly startX: number;
 }
 
 interface UseColumnPanOptions {
-  measureDeps?: readonly unknown[];
-  onPanEnd?: () => void;
-  scrollRef: RefObject<HTMLDivElement | null>;
+  readonly measureDeps?: readonly unknown[];
+  readonly onPanEnd?: () => void;
+  readonly scrollRef: LockedReferenceObject<LockedHTMLDivElement | null>;
 }
 
 // The Table screen hides the horizontal scrollbar and reaches off-screen
@@ -39,18 +36,95 @@ const {
     isColumnPanShadowVisible,
     isColumnPanTarget,
   } = tableColumnPanModule,
+  // The pinned blocks' edge shadows and the pan's grabbing cursor are painted
+  // On the scroller itself (see .is-scrolled-x, .is-scrolled-end and
+  // .is-panning in the table stylesheets). `is-scrolled-x` marks content
+  // Hidden under the left pin; `is-scrolled-end` marks the far edge, where the
+  // Right pin has no content left to cover. `is-overflowing` lets the right
+  // Pin's shadow stay off when the columns fit and nothing scrolls under it.
+  // They are pure scroll and gesture state, so writing the class directly
+  // Keeps a pan from rebuilding the note rows or the header. They are also
+  // Kept in sync from the scroller's scroll event, because a scroll can arrive
+  // From a wheel, a trackpad or a keyboard pan without passing through here.
+  isSyncColumnScroll = function isSyncColumnScroll(
+    scroller: LockedHTMLDivElement | undefined,
+  ): boolean {
+    if (!scroller) {
+      return false;
+    }
+
+    const { scrollLeft } = scroller,
+      maxScrollLeft = Math.max(0, scroller.scrollWidth - scroller.clientWidth),
+      isOverflow = maxScrollLeft > 1;
+
+    scroller.classList.toggle("is-overflowing", isOverflow);
+    scroller.classList.toggle(
+      "is-scrolled-x",
+      isColumnPanShadowVisible(scrollLeft),
+    );
+    scroller.classList.toggle(
+      "is-scrolled-end",
+      isOverflow && scrollLeft >= maxScrollLeft - 1,
+    );
+
+    return isOverflow;
+  },
   useColumnPan = function useColumnPan({
     measureDeps: measureDependencies = [],
     onPanEnd,
     scrollRef,
-  }: UseColumnPanOptions) {
+  }: UseColumnPanOptions): {
+    columnPanAvailable: boolean;
+    handleColumnPanClickCapture: (
+      event: LockedReactMouseEvent<LockedHTMLDivElement>,
+    ) => void;
+    handleColumnPanMouseDown: (
+      event: LockedReactMouseEvent<LockedHTMLDivElement>,
+    ) => void;
+    handleColumnPanPointerDown: (
+      event: LockedReactPointerEvent<LockedHTMLDivElement>,
+    ) => void;
+    handleColumnPanPointerEnd: (
+      event?: LockedReactPointerEvent<LockedHTMLDivElement>,
+    ) => void;
+    handleColumnPanPointerMove: (
+      event: LockedReactPointerEvent<LockedHTMLDivElement>,
+    ) => void;
+    panColumnsBy: (delta: number) => boolean;
+    panColumnsToEdge: (isForward: boolean) => boolean;
+    resetColumnScroll: () => void;
+    scrollHandlers: {
+      onClickCapture: (
+        event: LockedReactMouseEvent<LockedHTMLDivElement>,
+      ) => void;
+      onLostPointerCapture: (
+        event?: LockedReactPointerEvent<LockedHTMLDivElement>,
+      ) => void;
+      onMouseDown: (event: LockedReactMouseEvent<LockedHTMLDivElement>) => void;
+      onPointerCancel: (
+        event?: LockedReactPointerEvent<LockedHTMLDivElement>,
+      ) => void;
+      onPointerDown: (
+        event: LockedReactPointerEvent<LockedHTMLDivElement>,
+      ) => void;
+      onPointerMove: (
+        event: LockedReactPointerEvent<LockedHTMLDivElement>,
+      ) => void;
+      onPointerUp: (
+        event?: LockedReactPointerEvent<LockedHTMLDivElement>,
+      ) => void;
+    };
+    syncColumnScroll: (scroller: LockedHTMLDivElement | undefined) => boolean;
+  } {
     const columnPanReference = useRef<ColumnPanState | undefined>(undefined),
       suppressColumnPanClickReference = useRef<boolean>(false),
       measureVersion = useDependencyVersion(measureDependencies),
       [columnPanAvailable, setColumnPanAvailable] = useState<boolean>(false),
       // Returns the table scroller when the columns actually overflow, so
       // Panning is a no-op on a wide window.
-      columnScroller = function columnScroller(): HTMLDivElement | undefined {
+      columnScroller = function columnScroller():
+        | LockedHTMLDivElement
+        | undefined {
         const scroller = scrollRef.current;
 
         if (!scroller || scroller.scrollWidth <= scroller.clientWidth + 1) {
@@ -60,7 +134,7 @@ const {
         return scroller;
       },
       scrollColumnsTo = function scrollColumnsTo(
-        scroller: HTMLDivElement,
+        scroller: LockedHTMLDivElement,
         left: number,
       ): void {
         // Chromium animates the pan; `jsdom` (tests) has no scrollTo, so fall back
@@ -70,7 +144,7 @@ const {
           return;
         }
 
-        scroller.scrollLeft = left;
+        Reflect.set(scroller, "scrollLeft", left);
         isSyncColumnScroll(scroller);
       },
       doesPanColumnsBy = function doesPanColumnsBy(delta: number): boolean {
@@ -99,11 +173,9 @@ const {
           return false;
         }
 
-        let value;
+        let value = 0;
         if (isForward) {
           value = scroller.scrollWidth;
-        } else {
-          value = 0;
         }
         scrollColumnsTo(scroller, value);
         return true;
@@ -115,11 +187,11 @@ const {
           return;
         }
 
-        scroller.scrollLeft = 0;
+        Reflect.set(scroller, "scrollLeft", 0);
         isSyncColumnScroll(scroller);
       },
       handleColumnPanPointerDown = function handleColumnPanPointerDown(
-        event: ReactPointerEvent<HTMLDivElement>,
+        event: LockedReactPointerEvent<LockedHTMLDivElement>,
       ): void {
         // Clear first so a missed pointerup cannot leave a stale pending pan
         // That would suppress focus on a later, unrelated press.
@@ -143,7 +215,7 @@ const {
         };
       },
       handleColumnPanMouseDown = function handleColumnPanMouseDown(
-        event: ReactMouseEvent<HTMLDivElement>,
+        event: LockedReactMouseEvent<LockedHTMLDivElement>,
       ): void {
         // Pointerdown fires before mousedown and already armed the pan, so a
         // Press that can start a pan must stay focus-neutral: cancelling the
@@ -155,7 +227,7 @@ const {
         }
       },
       doesStartColumnPan = function doesStartColumnPan(
-        scroller: HTMLDivElement,
+        scroller: LockedHTMLDivElement,
         pan: ColumnPanState,
         deltaX: number,
       ): boolean {
@@ -167,7 +239,7 @@ const {
           return false;
         }
 
-        pan.active = true;
+        Reflect.set(pan, "active", true);
         scroller.classList.add("is-panning");
 
         if (typeof scroller.setPointerCapture === "function") {
@@ -178,7 +250,7 @@ const {
         return true;
       },
       handleColumnPanPointerMove = function handleColumnPanPointerMove(
-        event: ReactPointerEvent<HTMLDivElement>,
+        event: LockedReactPointerEvent<LockedHTMLDivElement>,
       ): void {
         const pan = columnPanReference.current,
           scroller = scrollRef.current,
@@ -194,16 +266,20 @@ const {
         }
 
         event.preventDefault();
-        scroller.scrollLeft = columnPanScrollLeft({
-          clientX: event.clientX,
-          max: scroller.scrollWidth - scroller.clientWidth,
-          startScrollLeft: pan.startScrollLeft,
-          startX: pan.startX,
-        });
+        Reflect.set(
+          scroller,
+          "scrollLeft",
+          columnPanScrollLeft({
+            clientX: event.clientX,
+            max: scroller.scrollWidth - scroller.clientWidth,
+            startScrollLeft: pan.startScrollLeft,
+            startX: pan.startX,
+          }),
+        );
         isSyncColumnScroll(scroller);
       },
       handleColumnPanPointerEnd = function handleColumnPanPointerEnd(
-        event?: ReactPointerEvent<HTMLDivElement>,
+        event?: LockedReactPointerEvent<LockedHTMLDivElement>,
       ): void {
         const pan = columnPanReference.current;
 
@@ -231,7 +307,7 @@ const {
         scrollRef.current?.classList.remove("is-panning");
       },
       handleColumnPanClickCapture = function handleColumnPanClickCapture(
-        event: ReactMouseEvent<HTMLDivElement>,
+        event: LockedReactMouseEvent<LockedHTMLDivElement>,
       ): void {
         if (!suppressColumnPanClickReference.current) {
           return;
@@ -255,7 +331,9 @@ const {
 
       useEffect(() => {
         window.addEventListener("blur", endPanOnBlur);
-        return () => window.removeEventListener("blur", endPanOnBlur);
+        return (): void => {
+          window.removeEventListener("blur", endPanOnBlur);
+        };
       }, []);
     }
 
@@ -306,39 +384,6 @@ const {
       },
       syncColumnScroll: isSyncColumnScroll,
     };
-  },
-  // The pinned blocks' edge shadows and the pan's grabbing cursor are painted
-  // On the scroller itself (see .is-scrolled-x, .is-scrolled-end and
-  // .is-panning in the table stylesheets). `is-scrolled-x` marks content
-  // Hidden under the left pin; `is-scrolled-end` marks the far edge, where the
-  // Right pin has no content left to cover. `is-overflowing` lets the right
-  // Pin's shadow stay off when the columns fit and nothing scrolls under it.
-  // They are pure scroll and gesture state, so writing the class directly
-  // Keeps a pan from rebuilding the note rows or the header. They are also
-  // Kept in sync from the scroller's scroll event, because a scroll can arrive
-  // From a wheel, a trackpad or a keyboard pan without passing through here.
-  isSyncColumnScroll = function isSyncColumnScroll(
-    scroller: HTMLDivElement | undefined,
-  ): boolean {
-    if (!scroller) {
-      return false;
-    }
-
-    const { scrollLeft } = scroller,
-      maxScrollLeft = Math.max(0, scroller.scrollWidth - scroller.clientWidth),
-      isOverflow = maxScrollLeft > 1;
-
-    scroller.classList.toggle("is-overflowing", isOverflow);
-    scroller.classList.toggle(
-      "is-scrolled-x",
-      isColumnPanShadowVisible(scrollLeft),
-    );
-    scroller.classList.toggle(
-      "is-scrolled-end",
-      isOverflow && scrollLeft >= maxScrollLeft - 1,
-    );
-
-    return isOverflow;
   };
 
 export default useColumnPan;

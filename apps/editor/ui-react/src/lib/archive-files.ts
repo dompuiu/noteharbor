@@ -1,12 +1,17 @@
 import type ApiTypes from "../types/api";
-import type { DragEvent as ReactDragEvent } from "react";
+
+interface ArchiveDropEvent {
+  readonly dataTransfer: {
+    readonly files: { readonly [Symbol.iterator]: () => Iterator<LockedFile> };
+  };
+}
 
 // An archive is a .zip, and the browser's MIME guess is not reliable enough to
 // Trust alone: a file dragged from a file manager can arrive with an empty
 // Type, and the extension is what the import expects.
 const BYTES_PER_KILOBYTE = 1024,
   BYTES_PER_MEGABYTE = BYTES_PER_KILOBYTE * BYTES_PER_KILOBYTE,
-  isArchiveFile = function isArchiveFile(file?: File): boolean {
+  isArchiveFile = function isArchiveFile(file?: LockedFile): boolean {
     return Boolean(
       file &&
       (file.type === "application/zip" ||
@@ -16,11 +21,13 @@ const BYTES_PER_KILOBYTE = 1024,
   // A drop can carry several files; the first archive among them is the one the
   // Import takes. Anything else on the drop is ignored.
   getDroppedArchiveFile = function getDroppedArchiveFile(
-    event: ReactDragEvent<HTMLDivElement>,
+    event: ArchiveDropEvent,
   ): File | undefined {
     const files = [...event.dataTransfer.files];
 
-    return files.find((file) => isArchiveFile(file)) ?? undefined;
+    return (
+      files.find((file: Readonly<File>) => isArchiveFile(file)) ?? undefined
+    );
   },
   formatOperationLabel = function formatOperationLabel(
     operation: string,

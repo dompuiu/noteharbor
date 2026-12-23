@@ -13,22 +13,22 @@ import { chmodSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import nodePath from "node:path";
 
-const functions = {
+const { join, resolve } = nodePath,
+  repositoryRoot = resolve(import.meta.dirname, ".."),
+  { git } = {
     /**
-    @param {string[]} arguments_
+    @param {readonly string[]} arguments_
     @returns {string}
     */
-    git: function git(arguments_) {
-      return execFileSync("git", arguments_, {
+    git: (arguments_) => {
+      const output = execFileSync("git", [...arguments_], {
         cwd: repositoryRoot,
         encoding: "utf8",
         stdio: ["ignore", "pipe", "ignore"],
       }).trim();
+      return output;
     },
   },
-  { git } = functions,
-  { join, resolve } = nodePath,
-  repositoryRoot = resolve(import.meta.dirname, ".."),
   HOOK_FILE_MODE = 0o755;
 
 let isGitCheckout = true;

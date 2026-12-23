@@ -3,9 +3,9 @@ import type {
   PresentationNote,
   ShowcasePreviewItem,
 } from "../lib/showcase-screen";
-import type { ReactNode, RefObject } from "react";
 import type DomainTypes from "../types/domain";
 import ImagePopover from "./image-popover";
+import type { JSX } from "react";
 import KeyboardShortcutsHelp from "./keyboard-shortcuts-help";
 import NoteEditForm from "./note-edit-form";
 import type { SaveSuccessHandler } from "../lib/note-form";
@@ -13,39 +13,41 @@ import ShowcaseSiblingTray from "./showcase-sibling-tray";
 import Slideshow from "./slideshow";
 
 interface ShowcaseScreenOverlaysProperties {
-  activePreviewItem: ShowcasePreviewItem | undefined;
-  collectionNames: Record<number, string>;
-  collections?: DomainTypes.Collection[];
-  confirmDialog: ReactNode;
-  confirmOpen: boolean;
-  editingNote: EditingNote | undefined;
-  noteEditorOverlayRef: RefObject<HTMLElement | null>;
-  presentationNotes: PresentationNote[];
-  presentIndex: number | undefined;
-  previewIndex: number;
-  previewItems: ShowcasePreviewItem[];
-  previewOpen: boolean;
-  showcaseName: string;
-  showcaseNoteIds: number[];
-  showShortcutsHelp: boolean;
-  siblingTrayNode: DomainTypes.ShowcaseNode | undefined;
-  onBrowseAllSiblings: (node: DomainTypes.ShowcaseNode) => void;
-  onCloseNoteEditor: () => void;
-  onClosePresentation: () => void;
-  onCloseSiblingTray: () => void;
-  onGuardNoteEditorExit: (action: () => void) => void;
-  onJumpPreview: (position: number) => boolean;
-  onMovePreview: (offset: number) => void;
-  onNoteDirtyChange: (isDirty: boolean) => void;
-  onNoteSaved: SaveSuccessHandler;
-  onOpenCurrentImage: (node: DomainTypes.ShowcaseNode) => void;
-  onPreviewEnd: () => boolean;
-  onPreviewStart: () => boolean;
-  onReplaceSibling: (note: DomainTypes.Note) => Promise<void> | void;
-  onSelectPreviewSide: (kind: string) => void;
-  onSetPresentIndex: (updater: number | ((current: number) => number)) => void;
-  onShowShortcutsHelp: (isShow: boolean) => void;
-  onClosePreview: () => void;
+  readonly activePreviewItem: ShowcasePreviewItem | undefined;
+  readonly collectionNames: Readonly<Record<number, string>>;
+  readonly collections?: readonly DomainTypes.Collection[];
+  readonly confirmDialog: LockedReactNode;
+  readonly confirmOpen: boolean;
+  readonly editingNote: EditingNote | undefined;
+  readonly noteEditorOverlayRef: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly presentationNotes: readonly PresentationNote[];
+  readonly presentIndex: number | undefined;
+  readonly previewIndex: number;
+  readonly previewItems: readonly ShowcasePreviewItem[];
+  readonly previewOpen: boolean;
+  readonly showcaseName: string;
+  readonly showcaseNoteIds: readonly number[];
+  readonly showShortcutsHelp: boolean;
+  readonly siblingTrayNode: DomainTypes.ShowcaseNode | undefined;
+  readonly onBrowseAllSiblings: (node: DomainTypes.ShowcaseNode) => void;
+  readonly onCloseNoteEditor: () => void;
+  readonly onClosePresentation: () => void;
+  readonly onCloseSiblingTray: () => void;
+  readonly onGuardNoteEditorExit: (action: () => void) => void;
+  readonly onJumpPreview: (position: number) => boolean;
+  readonly onMovePreview: (offset: number) => void;
+  readonly onNoteDirtyChange: (isDirty: boolean) => void;
+  readonly onNoteSaved: SaveSuccessHandler;
+  readonly onOpenCurrentImage: (node: DomainTypes.ShowcaseNode) => void;
+  readonly onPreviewEnd: () => boolean;
+  readonly onPreviewStart: () => boolean;
+  readonly onReplaceSibling: (note: DomainTypes.Note) => Promise<void> | void;
+  readonly onSelectPreviewSide: (kind: string) => void;
+  readonly onSetPresentIndex: (
+    updater: number | ((current: number) => number),
+  ) => void;
+  readonly onShowShortcutsHelp: (isShow: boolean) => void;
+  readonly onClosePreview: () => void;
 }
 
 // Every full-screen layer above the canvas: the slideshow, the shared Note
@@ -55,11 +57,16 @@ const NoteEditOverlay = function NoteEditOverlay({
     children,
     overlayRef,
   }: {
-    children: ReactNode;
-    overlayRef: RefObject<HTMLElement | null>;
-  }) {
+    readonly children: LockedReactNode;
+    readonly overlayRef: LockedReferenceObject<LockedHTMLElement | null>;
+  }): JSX.Element {
     return (
-      <section className="edit-note-overlay" ref={overlayRef}>
+      <section
+        className="edit-note-overlay"
+        ref={(element: LockedHTMLElement | null): void => {
+          Reflect.set(overlayRef, "current", element);
+        }}
+      >
         <div className="edit-note-overlay-frame">{children}</div>
       </section>
     );
@@ -98,28 +105,34 @@ const NoteEditOverlay = function NoteEditOverlay({
     onSetPresentIndex,
     onShowShortcutsHelp,
     onClosePreview,
-  }: ShowcaseScreenOverlaysProperties) {
+  }: ShowcaseScreenOverlaysProperties): JSX.Element {
     return (
       <>
-        {presentIndex != undefined && presentationNotes[presentIndex] && (
-          <Slideshow
-            collectionName={showcaseName}
-            collectionNames={collectionNames}
-            currentIndex={presentIndex}
-            notes={presentationNotes.map((item) => item.note)}
-            onChangeIndex={onSetPresentIndex}
-            onClose={onClosePresentation}
-            onJump={(position: number) => onSetPresentIndex(position - 1)}
-            readOnly
-          />
-        )}
+        {presentIndex !== undefined &&
+          presentIndex >= 0 &&
+          presentIndex < presentationNotes.length && (
+            <Slideshow
+              collectionName={showcaseName}
+              collectionNames={collectionNames}
+              currentIndex={presentIndex}
+              notes={presentationNotes.map((item) => item.note)}
+              onChangeIndex={onSetPresentIndex}
+              onClose={onClosePresentation}
+              onJump={(position: number) => {
+                onSetPresentIndex(position - 1);
+              }}
+              readOnly
+            />
+          )}
 
         {editingNote && (
           <NoteEditOverlay overlayRef={noteEditorOverlayRef}>
             <NoteEditForm
               cancelLabel="Close"
               noteId={editingNote.id}
-              onCancel={() => onGuardNoteEditorExit(onCloseNoteEditor)}
+              onCancel={() => {
+                onGuardNoteEditorExit(onCloseNoteEditor);
+              }}
               onDirtyChange={onNoteDirtyChange}
               onSaveSuccess={onNoteSaved}
               overlay
@@ -130,8 +143,12 @@ const NoteEditOverlay = function NoteEditOverlay({
           </NoteEditOverlay>
         )}
 
-        {Boolean(showShortcutsHelp) && (
-          <KeyboardShortcutsHelp onClose={() => onShowShortcutsHelp(false)} />
+        {showShortcutsHelp && (
+          <KeyboardShortcutsHelp
+            onClose={() => {
+              onShowShortcutsHelp(false);
+            }}
+          />
         )}
 
         {siblingTrayNode != undefined &&
@@ -158,7 +175,7 @@ const NoteEditOverlay = function NoteEditOverlay({
             canGoNext={previewItems.length > 1}
             canGoPrevious={previewItems.length > 1}
             collectionName={
-              String(activePreviewItem.note.collection_name ?? "").trim() ||
+              (activePreviewItem.note.collection_name ?? "").trim() ||
               collectionNames[activePreviewItem.note.collection_id] ||
               ""
             }
@@ -167,9 +184,15 @@ const NoteEditOverlay = function NoteEditOverlay({
             noteKey={activePreviewItem.noteId}
             noteLabel={activePreviewItem.noteLabel}
             onClose={onClosePreview}
-            onJump={onJumpPreview}
-            onNext={() => onMovePreview(1)}
-            onPrevious={() => onMovePreview(-1)}
+            onJump={(position) => {
+              onJumpPreview(position);
+            }}
+            onNext={() => {
+              onMovePreview(1);
+            }}
+            onPrevious={() => {
+              onMovePreview(-1);
+            }}
             onPreviewEnd={onPreviewEnd}
             onPreviewStart={onPreviewStart}
             onSelectSide={onSelectPreviewSide}

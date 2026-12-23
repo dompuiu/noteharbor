@@ -1,3 +1,4 @@
+import { type JSX, useEffect } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import apiModule from "../../src/lib/api";
@@ -5,7 +6,6 @@ import collectionsModule from "../../src/lib/collections";
 import connectionModule from "../../src/lib/connection";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
-import { useEffect } from "react";
 
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
@@ -23,7 +23,7 @@ vi.mock("../../src/lib/api", () => {
 // A tiny consumer that surfaces the context controls so tests can drive them
 // And read back the state the provider hands out.
 type CollectionsContext = ReturnType<typeof useCollections> & {
-  setDefaultCollection?: unknown;
+  readonly setDefaultCollection?: unknown;
 };
 
 const contextState: { current: CollectionsContext | undefined } = {
@@ -36,7 +36,7 @@ const contextState: { current: CollectionsContext | undefined } = {
   { reportConnectionFailure } = connectionModule,
   LANDED_NOTE_COUNT = 5,
   UNKNOWN_COLLECTION_ID = 99,
-  Probe = function Probe() {
+  Probe = function Probe(): JSX.Element {
     const value = useCollections();
     useEffect(() => {
       contextState.current = value;
@@ -66,45 +66,47 @@ const contextState: { current: CollectionsContext | undefined } = {
       </>
     );
   },
-  renderProvider = function renderProvider() {
+  renderProvider = function renderProvider(): ReturnType<typeof render> {
     return render(
       <CollectionsProvider>
         <Probe />
       </CollectionsProvider>,
     );
   },
-  renderProviderAndWait = async function renderProviderAndWait() {
-    renderProvider();
-    await screen.findByText("Default,Archive");
-  },
-  discardPendingCollection = async function discardPendingCollection() {
-    let discarded;
-    await act(async () => {
-      discarded = requireContext().discardPendingCollection();
-    });
-    return discarded;
-  },
-  beginAndUpdatePendingDraft = async function beginAndUpdatePendingDraft() {
-    await act(async () => {
-      requireContext().beginPendingCollection();
-    });
-
-    expect(screen.getByTestId("pending")).toHaveTextContent("Collection");
-
-    await act(async () => {
-      requireContext().updatePendingCollectionName("Winter");
-    });
-
-    expect(screen.getByTestId("pending")).toHaveTextContent("Winter");
-    // Nothing POSTs while the draft name changes.
-    expect(createCollection).not.toHaveBeenCalled();
-  },
+  renderProviderAndWait =
+    async function renderProviderAndWait(): Promise<void> {
+      renderProvider();
+      await screen.findByText("Default,Archive");
+    },
   requireContext = function requireContext(): CollectionsContext {
     if (!contextState.current) {
       throw new Error("Collections context is not mounted");
     }
 
     return contextState.current;
+  },
+  doesDiscardPendingCollection =
+    function doesDiscardPendingCollection(): boolean {
+      let isDiscarded = false;
+      act(() => {
+        isDiscarded = requireContext().discardPendingCollection();
+      });
+      return isDiscarded;
+    },
+  beginAndUpdatePendingDraft = function beginAndUpdatePendingDraft(): void {
+    act(() => {
+      requireContext().beginPendingCollection();
+    });
+
+    expect(screen.getByTestId("pending")).toHaveTextContent("Collection");
+
+    act(() => {
+      requireContext().updatePendingCollectionName("Winter");
+    });
+
+    expect(screen.getByTestId("pending")).toHaveTextContent("Winter");
+    // Nothing POSTs while the draft name changes.
+    expect(createCollection).not.toHaveBeenCalled();
   },
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
@@ -180,21 +182,20 @@ describe("collections provider mutations", () => {
       renderProvider();
       await screen.findByText("Default,Archive");
 
-      const loadsBefore = vi.mocked(getCollections).mock.calls.length;
+      const loadsBefore = vi.mocked(getCollections).mock.calls.length,
+        captured: {
+          result?: Awaited<ReturnType<CollectionsContext["deleteCollection"]>>;
+        } = {};
       vi.mocked(deleteCollection).mockResolvedValue({
         collection: makeCollection(),
       });
-
-      let result:
-        | Awaited<ReturnType<CollectionsContext["deleteCollection"]>>
-        | undefined;
       await act(async () => {
-        result = await requireContext().deleteCollection(1);
+        captured.result = await requireContext().deleteCollection(1);
       });
 
       expect(screen.getByTestId("names")).toHaveTextContent("Archive");
       expect(vi.mocked(getCollections)).toHaveBeenCalledTimes(loadsBefore);
-      expect(result?.nextCollectionId).toBe(2);
+      expect(captured.result?.nextCollectionId).toBe(2);
     });
   });
 });
@@ -243,19 +244,19 @@ describe("collections provider pending draft", () => {
 
     await runWithSetupModule(setupTest, async () => {
       await renderProviderAndWait();
-      await beginAndUpdatePendingDraft();
+      beginAndUpdatePendingDraft();
 
-      const discarded = await discardPendingCollection();
+      const isDiscarded = doesDiscardPendingCollection();
 
-      expect(discarded).toBe(true);
+      expect(isDiscarded).toBe(true);
       expect(screen.getByTestId("pending")).toHaveTextContent("");
 
       // Only the call that dropped the row reports a discard; a stale second
       // Call (a Save and the route change landing together) stays quiet.
       {
-        const staleDiscard = await discardPendingCollection();
+        const isStaleDiscard = doesDiscardPendingCollection();
 
-        expect(staleDiscard).toBe(false);
+        expect(isStaleDiscard).toBe(false);
       }
     });
   });

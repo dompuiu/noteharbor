@@ -1,68 +1,19 @@
+import { type Mock, describe, expect, test, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
 import type DomainTypes from "../../src/types/domain";
-import type { DragEvent } from "react";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useShowcaseReorder from "../../src/lib/showcase-reorder";
 
+type ShowcaseReorderController = Readonly<
+  ReturnType<typeof useShowcaseReorder>
+>;
+
+interface ReorderResult {
+  readonly current: ShowcaseReorderController;
+}
+
 const { makeShowcaseNode } = fixturesModule,
-  rect = function rect() {
-    return {
-      bottom: DEFAULT_RECT_HEIGHT,
-      height: DEFAULT_RECT_HEIGHT,
-      left: 0,
-      right: DEFAULT_RECT_WIDTH,
-      toJSON: () => ({}),
-      top: 0,
-      width: DEFAULT_RECT_WIDTH,
-      x: 0,
-      y: 0,
-    } as DOMRect;
-  },
-  dragEvent = function dragEvent({
-    clientX = 0,
-    clientY = 0,
-    currentTarget = document.createElement("div"),
-    relatedTarget,
-  }: {
-    clientX?: number;
-    clientY?: number;
-    currentTarget?: HTMLElement;
-    relatedTarget?: EventTarget;
-  } = {}) {
-    const element = currentTarget;
-    element.getBoundingClientRect = () => rect();
-    return {
-      clientX,
-      clientY,
-      currentTarget: element,
-      dataTransfer: {
-        dropEffect: "",
-        effectAllowed: "",
-        setData: vi.fn(),
-      },
-      preventDefault: vi.fn(),
-      relatedTarget,
-      stopPropagation: vi.fn(),
-    } as unknown as DragEvent<HTMLElement>;
-  },
-  node = function node(
-    id: number,
-    overrides: Partial<DomainTypes.ShowcaseNode> = {},
-  ) {
-    return makeShowcaseNode({
-      id,
-      node_type: "note",
-      note_id: id,
-      ...overrides,
-    });
-  },
-  advance = function advance() {
-    act(() => {
-      vi.advanceTimersByTime(DRAWER_SPRING_DELAY_MS);
-    });
-  },
   THIRD_NODE_ID = 3,
   FOURTH_NODE_ID = 4,
   FIFTH_NODE_ID = 5,
@@ -82,6 +33,77 @@ const { makeShowcaseNode } = fixturesModule,
   AUTO_SCROLL_TOP_CLIENT_Y = 10,
   AUTO_SCROLL_BOTTOM_CLIENT_Y = 90,
   AUTO_SCROLL_WINDOW_BOTTOM_CLIENT_Y = 450,
+  rect = function rect(): DOMRect {
+    return {
+      bottom: DEFAULT_RECT_HEIGHT,
+      height: DEFAULT_RECT_HEIGHT,
+      left: 0,
+      right: DEFAULT_RECT_WIDTH,
+      toJSON: () => ({}),
+      top: 0,
+      width: DEFAULT_RECT_WIDTH,
+      x: 0,
+      y: 0,
+    };
+  },
+  isDragEvent = function isDragEvent(
+    value: unknown,
+  ): value is LockedReactDragEvent<LockedHTMLElement> {
+    return (
+      value != undefined &&
+      typeof value === "object" &&
+      "currentTarget" in value &&
+      "dataTransfer" in value &&
+      "preventDefault" in value
+    );
+  },
+  dragEvent = function dragEvent({
+    clientX = 0,
+    clientY = 0,
+    currentTarget = document.createElement("div"),
+    relatedTarget,
+  }: {
+    readonly clientX?: number;
+    readonly clientY?: number;
+    readonly currentTarget?: LockedHTMLElement;
+    readonly relatedTarget?: LockedEventTarget;
+  } = {}): LockedReactDragEvent<LockedHTMLElement> {
+    const element = currentTarget,
+      event = {
+        clientX,
+        clientY,
+        currentTarget: element,
+        dataTransfer: {
+          dropEffect: "",
+          effectAllowed: "",
+          setData: vi.fn<() => void>(),
+        },
+        preventDefault: vi.fn<() => void>(),
+        relatedTarget,
+        stopPropagation: vi.fn<() => void>(),
+      };
+    Reflect.set(element, "getBoundingClientRect", () => rect());
+    if (!isDragEvent(event)) {
+      throw new TypeError("Expected a drag event");
+    }
+    return event;
+  },
+  node = function node(
+    id: number,
+    overrides: Readonly<Partial<DomainTypes.ShowcaseNode>> = {},
+  ): DomainTypes.ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "note",
+      note_id: id,
+      ...overrides,
+    });
+  },
+  advance = function advance(): void {
+    act(() => {
+      vi.advanceTimersByTime(DRAWER_SPRING_DELAY_MS);
+    });
+  },
   nodes = [node(1), node(2), node(THIRD_NODE_ID)],
   originalScrollHeight = Object.getOwnPropertyDescriptor(
     document.documentElement,
@@ -97,7 +119,7 @@ const { makeShowcaseNode } = fixturesModule,
     });
   },
   containerDragOver = function containerDragOver(
-    result: { current: ReturnType<typeof useShowcaseReorder> },
+    result: ReorderResult,
     clientX: number,
     nodeId: number,
   ): void {
@@ -108,7 +130,7 @@ const { makeShowcaseNode } = fixturesModule,
     });
   },
   openSpringOnContainer = function openSpringOnContainer(
-    result: { current: ReturnType<typeof useShowcaseReorder> },
+    result: ReorderResult,
     nodeId: number,
   ): void {
     act(() => {
@@ -117,24 +139,24 @@ const { makeShowcaseNode } = fixturesModule,
     containerDragOver(result, CONTAINER_CLIENT_X, nodeId);
   },
   advanceAndExpectDrawer = function advanceAndExpectDrawer(
-    result: { current: ReturnType<typeof useShowcaseReorder> },
+    result: ReorderResult,
     nodeId: number,
   ): void {
     advance();
 
     expect(result.current.drawerId).toBe(nodeId);
   },
-  closeDrawerWithEscape = function closeDrawerWithEscape(result: {
-    current: ReturnType<typeof useShowcaseReorder>;
-  }): void {
+  closeDrawerWithEscape = function closeDrawerWithEscape(
+    result: ReorderResult,
+  ): void {
     pressEscape();
 
     expect(result.current.drawerId).toBeUndefined();
     expect(result.current.draggedId).toBe(1);
   },
-  expectEdgeDropPlacement = function expectEdgeDropPlacement(result: {
-    current: ReturnType<typeof useShowcaseReorder>;
-  }): void {
+  expectEdgeDropPlacement = function expectEdgeDropPlacement(
+    result: ReorderResult,
+  ): void {
     act(() => {
       result.current.handleDragStart(dragEvent(), 1);
     });
@@ -155,7 +177,7 @@ const { makeShowcaseNode } = fixturesModule,
     });
   },
   dragLeaveToChild = function dragLeaveToChild(
-    result: { current: ReturnType<typeof useShowcaseReorder> },
+    result: ReorderResult,
     nodeId: number,
   ): void {
     const cell = document.createElement("div"),
@@ -169,11 +191,11 @@ const { makeShowcaseNode } = fixturesModule,
     });
   },
   dropAndExpectReorder = function dropAndExpectReorder(
-    result: { current: ReturnType<typeof useShowcaseReorder> },
-    onReorder: ReturnType<typeof vi.fn>,
+    result: ReorderResult,
+    onReorder: unknown,
   ): void {
     act(() => {
-      void result.current.handleDrop(
+      result.current.handleDrop(
         dragEvent({ clientX: EDGE_INSIDE_CLIENT_X }),
         THIRD_NODE_ID,
       );
@@ -181,9 +203,9 @@ const { makeShowcaseNode } = fixturesModule,
 
     expect(onReorder).toHaveBeenCalledWith([2, THIRD_NODE_ID, 1]);
   },
-  hoverContainerPair = function hoverContainerPair(result: {
-    current: ReturnType<typeof useShowcaseReorder>;
-  }): void {
+  hoverContainerPair = function hoverContainerPair(
+    result: ReorderResult,
+  ): void {
     act(() => {
       result.current.handleDragOver(
         dragEvent({ clientX: 50 }),
@@ -195,9 +217,9 @@ const { makeShowcaseNode } = fixturesModule,
       });
     });
   },
-  expectSpringClearsOnLeave = function expectSpringClearsOnLeave(result: {
-    current: ReturnType<typeof useShowcaseReorder>;
-  }): void {
+  expectSpringClearsOnLeave = function expectSpringClearsOnLeave(
+    result: ReorderResult,
+  ): void {
     act(() => {
       result.current.handleDragStart(dragEvent(), 1);
     });
@@ -216,16 +238,16 @@ const { makeShowcaseNode } = fixturesModule,
 
     expect(result.current.springId).toBeUndefined();
   },
-  expectContainerDrawerOpens = function expectContainerDrawerOpens(result: {
-    current: ReturnType<typeof useShowcaseReorder>;
-  }): void {
+  expectContainerDrawerOpens = function expectContainerDrawerOpens(
+    result: ReorderResult,
+  ): void {
     containerDragOver(result, CONTAINER_CLIENT_X, FIFTH_NODE_ID);
     advance();
 
     expect(result.current.drawerId).toBe(FIFTH_NODE_ID);
   },
   dragLeaveChildThenSelf = function dragLeaveChildThenSelf(
-    result: { current: ReturnType<typeof useShowcaseReorder> },
+    result: ReorderResult,
     nodeId: number,
   ): void {
     const cell = document.createElement("div"),
@@ -243,7 +265,7 @@ const { makeShowcaseNode } = fixturesModule,
     });
   },
   armContainerDrawer = function armContainerDrawer(
-    result: { current: ReturnType<typeof useShowcaseReorder> },
+    result: ReorderResult,
     dragNodeId: number,
   ): void {
     act(() => {
@@ -253,7 +275,7 @@ const { makeShowcaseNode } = fixturesModule,
     advance();
   },
   drawerRowDragOver = function drawerRowDragOver(
-    result: { current: ReturnType<typeof useShowcaseReorder> },
+    result: ReorderResult,
     clientY: number,
     childId: number,
   ): void {
@@ -264,9 +286,9 @@ const { makeShowcaseNode } = fixturesModule,
       });
     });
   },
-  drawerRowRehoverAndUnknown = function drawerRowRehoverAndUnknown(result: {
-    current: ReturnType<typeof useShowcaseReorder>;
-  }): void {
+  drawerRowRehoverAndUnknown = function drawerRowRehoverAndUnknown(
+    result: ReorderResult,
+  ): void {
     act(() => {
       result.current.handleDrawerDragOver(
         dragEvent({ clientY: 80 }),
@@ -279,9 +301,9 @@ const { makeShowcaseNode } = fixturesModule,
       });
     });
   },
-  expectDrawerRowDragTargets = function expectDrawerRowDragTargets(result: {
-    current: ReturnType<typeof useShowcaseReorder>;
-  }): void {
+  expectDrawerRowDragTargets = function expectDrawerRowDragTargets(
+    result: ReorderResult,
+  ): void {
     drawerRowDragOver(result, DRAWER_AFTER_ROW_CLIENT_Y, THIRD_NODE_ID);
 
     expect(result.current.drawerTarget).toStrictEqual({
@@ -294,9 +316,9 @@ const { makeShowcaseNode } = fixturesModule,
 
     expect(result.current.drawerTarget?.childId).toBe(THIRD_NODE_ID);
   },
-  surfaceAndIntoDragOver = function surfaceAndIntoDragOver(result: {
-    current: ReturnType<typeof useShowcaseReorder>;
-  }): void {
+  surfaceAndIntoDragOver = function surfaceAndIntoDragOver(
+    result: ReorderResult,
+  ): void {
     act(() => {
       result.current.handleDrawerSurfaceDragOver(dragEvent());
       result.current.handleDrawerSurfaceDragOver(dragEvent());
@@ -305,7 +327,7 @@ const { makeShowcaseNode } = fixturesModule,
     });
   },
   dropIntoDrawer = function dropIntoDrawer(
-    result: { current: ReturnType<typeof useShowcaseReorder> },
+    result: ReorderResult,
     nodeId: number,
   ): void {
     act(() => {
@@ -315,7 +337,7 @@ const { makeShowcaseNode } = fixturesModule,
     });
   },
   armAndDropDrawerRow = function armAndDropDrawerRow(
-    result: { current: ReturnType<typeof useShowcaseReorder> },
+    result: ReorderResult,
     clientY: number,
     childId: number,
   ): void {
@@ -327,9 +349,9 @@ const { makeShowcaseNode } = fixturesModule,
       });
     });
   },
-  armAndDropDrawerSurface = function armAndDropDrawerSurface(result: {
-    current: ReturnType<typeof useShowcaseReorder>;
-  }): void {
+  armAndDropDrawerSurface = function armAndDropDrawerSurface(
+    result: ReorderResult,
+  ): void {
     armContainerDrawer(result, 1);
     act(() => {
       result.current.handleDrawerSurfaceDrop(dragEvent(), {
@@ -337,7 +359,10 @@ const { makeShowcaseNode } = fixturesModule,
       });
     });
   },
-  scrollableScroller = function scrollableScroller() {
+  scrollableScroller = function scrollableScroller(): {
+    scrollBy: Mock;
+    scroller: HTMLDivElement;
+  } {
     const scrollBy = vi.fn(),
       scroller = document.createElement("div");
     Object.defineProperties(scroller, {
@@ -351,13 +376,11 @@ const { makeShowcaseNode } = fixturesModule,
       },
     });
     scroller.style.overflowY = "auto";
-    scroller.scrollBy = scrollBy;
-    scroller.getBoundingClientRect = () => rect();
+    Reflect.set(scroller, "scrollBy", scrollBy);
+    scroller.getBoundingClientRect = (): DOMRect => rect();
     return { scrollBy, scroller };
   },
-  stubWindowAutoScroll = function stubWindowAutoScroll(): ReturnType<
-    typeof vi.fn
-  > {
+  stubWindowAutoScroll = function stubWindowAutoScroll(): Mock {
     const windowScroll = vi.fn();
     vi.stubGlobal("scrollBy", windowScroll);
     vi.spyOn(document.documentElement, "scrollHeight", "get").mockReturnValue(
@@ -368,7 +391,11 @@ const { makeShowcaseNode } = fixturesModule,
     );
     return windowScroll;
   },
-  autoScrollFixture = function autoScrollFixture() {
+  autoScrollFixture = function autoScrollFixture(): {
+    card: HTMLDivElement;
+    scrollBy: Mock;
+    windowScroll: Mock;
+  } {
     const { scrollBy, scroller } = scrollableScroller(),
       card = document.createElement("div");
 
@@ -380,9 +407,9 @@ const { makeShowcaseNode } = fixturesModule,
     }
   },
   expectCardAutoScroll = function expectCardAutoScroll(
-    result: { current: ReturnType<typeof useShowcaseReorder> },
-    card: HTMLElement,
-    scrollBy: ReturnType<typeof vi.fn>,
+    result: ReorderResult,
+    card: LockedHTMLElement,
+    scrollBy: unknown,
   ): void {
     act(() => {
       result.current.handleDragStart(dragEvent(), 1);
@@ -409,8 +436,8 @@ const { makeShowcaseNode } = fixturesModule,
     expect(scrollBy).toHaveBeenLastCalledWith(0, AUTO_SCROLL_STEP);
   },
   expectWindowFallbackScroll = function expectWindowFallbackScroll(
-    result: { current: ReturnType<typeof useShowcaseReorder> },
-    windowScroll: ReturnType<typeof vi.fn>,
+    result: ReorderResult,
+    windowScroll: unknown,
   ): void {
     const plain = document.createElement("div");
     document.body.append(plain);
@@ -432,9 +459,9 @@ const { makeShowcaseNode } = fixturesModule,
     expect(windowScroll).toHaveBeenLastCalledWith(0, AUTO_SCROLL_STEP);
   },
   expectAutoScroll = function expectAutoScroll(
-    card: HTMLElement,
-    scrollBy: ReturnType<typeof vi.fn>,
-    windowScroll: ReturnType<typeof vi.fn>,
+    card: LockedHTMLElement,
+    scrollBy: unknown,
+    windowScroll: unknown,
   ): void {
     const { result } = renderHook(() =>
       useShowcaseReorder({ nodes: [node(1), node(FOURTH_NODE_ID)] }),
@@ -454,14 +481,12 @@ const { makeShowcaseNode } = fixturesModule,
           originalScrollHeight,
         );
       } else {
-        delete (
-          document.documentElement as unknown as { scrollHeight?: number }
-        ).scrollHeight;
+        Reflect.deleteProperty(document.documentElement, "scrollHeight");
       }
       if (originalInnerHeight) {
         Object.defineProperty(globalThis, "innerHeight", originalInnerHeight);
       } else {
-        delete (globalThis as unknown as { innerHeight?: number }).innerHeight;
+        Reflect.deleteProperty(globalThis, "innerHeight");
       }
     });
   };
@@ -470,16 +495,16 @@ describe("useShowcaseReorder drag lifecycle", () => {
   test("ignores drops and drawer handlers before a drag starts", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const onMove = vi.fn(),
-        onReorder = vi.fn(),
+    await runWithSetupModule(setupTest, () => {
+      const onMove = vi.fn<() => void>(),
+        onReorder = vi.fn<() => void>(),
         { result } = renderHook(() =>
           useShowcaseReorder({ nodes, onMove, onReorder }),
         );
 
       act(() => {
         result.current.handleDragOver(dragEvent(), 2);
-        void result.current.handleDrop(dragEvent(), 2);
+        result.current.handleDrop(dragEvent(), 2);
         result.current.handleDrawerDragOver(dragEvent(), 2, {
           children: nodes,
           parentId: 1,
@@ -502,8 +527,8 @@ describe("useShowcaseReorder drag lifecycle", () => {
   test("starts a drag, cancels it with Escape twice, and reports drag state", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const onDragState = vi.fn(),
+    await runWithSetupModule(setupTest, () => {
+      const onDragState = vi.fn<() => void>(),
         { result } = renderHook(() =>
           useShowcaseReorder({ nodes, onDragState }),
         );
@@ -529,7 +554,7 @@ describe("useShowcaseReorder drag lifecycle", () => {
   test("closes an open drawer on Escape before cancelling the drag", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       vi.useFakeTimers();
       const { result } = renderHook(() => useShowcaseReorder({ nodes }));
 
@@ -549,8 +574,8 @@ describe("useShowcaseReorder drag lifecycle", () => {
   test("handles edge drops, non-last after drops, and no-op leaves", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const onReorder = vi.fn(),
+    await runWithSetupModule(setupTest, () => {
+      const onReorder = vi.fn<() => void>(),
         { result } = renderHook(() => useShowcaseReorder({ nodes, onReorder }));
 
       expectEdgeDropPlacement(result);
@@ -562,7 +587,7 @@ describe("useShowcaseReorder drag lifecycle", () => {
   test("springs into a container, clears on leave, and restarts on another", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       vi.useFakeTimers();
       const { result } = renderHook(() => {
         const returnValue = useShowcaseReorder({
@@ -585,9 +610,9 @@ describe("useShowcaseReorder drawers and drops", () => {
   test("tracks drawer row targets, appends on surface, and moves into a container", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       vi.useFakeTimers();
-      const onMove = vi.fn(),
+      const onMove = vi.fn<() => void>(),
         grouping = node(FIFTH_NODE_ID, {
           children: nodes,
           node_type: "grouping",
@@ -616,9 +641,9 @@ describe("useShowcaseReorder drawers and drops", () => {
   test("drops drawer rows, rejects missing rows, and appends on the drawer surface", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       vi.useFakeTimers();
-      const onMove = vi.fn(),
+      const onMove = vi.fn<() => void>(),
         grouping = node(FIFTH_NODE_ID, {
           children: nodes,
           node_type: "grouping",
@@ -644,8 +669,8 @@ describe("useShowcaseReorder drawers and drops", () => {
   test("drops into a container on the card middle", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const onMove = vi.fn(),
+    await runWithSetupModule(setupTest, () => {
+      const onMove = vi.fn<() => void>(),
         grouping = node(FIFTH_NODE_ID, {
           children: nodes,
           node_type: "grouping",
@@ -667,13 +692,9 @@ describe("useShowcaseReorder drawers and drops", () => {
         );
       });
       act(() => {
-        void result.current.handleDrop(
-          dragEvent({ clientX: 50 }),
-          FIFTH_NODE_ID,
-          {
-            children: nodes,
-          },
-        );
+        result.current.handleDrop(dragEvent({ clientX: 50 }), FIFTH_NODE_ID, {
+          children: nodes,
+        });
       });
 
       expect(onMove).toHaveBeenCalledWith(1, FIFTH_NODE_ID, 2);
@@ -683,7 +704,7 @@ describe("useShowcaseReorder drawers and drops", () => {
   test("auto-scrolls a scrollable ancestor and falls back to window scroll", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { card, scrollBy, windowScroll } = autoScrollFixture();
 
       expectAutoScroll(card, scrollBy, windowScroll);

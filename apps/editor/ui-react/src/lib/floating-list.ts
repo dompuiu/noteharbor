@@ -14,7 +14,7 @@ const LIST_GAP = 4,
     return Math.max(1, optionCount) * OPTION_ROW_HEIGHT + LIST_PADDING;
   },
   floatingListLayout = function floatingListLayout(
-    anchor: Element,
+    anchor: LockedElement,
     contentHeight = FLOATING_LIST_MAX_HEIGHT,
   ): {
     bottom?: number;
@@ -31,12 +31,10 @@ const LIST_GAP = 4,
       spaceAbove = top - LIST_GAP - VIEWPORT_MARGIN,
       desired = Math.min(contentHeight, FLOATING_LIST_MAX_HEIGHT),
       isOpenUp = spaceBelow < desired && spaceAbove > spaceBelow;
-    let value;
+    let value = spaceBelow;
 
     if (isOpenUp) {
       value = spaceAbove;
-    } else {
-      value = spaceBelow;
     }
     {
       const maxHeight = Math.max(0, Math.min(FLOATING_LIST_MAX_HEIGHT, value)),

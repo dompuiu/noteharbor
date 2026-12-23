@@ -4,7 +4,7 @@ const SHIFT_ARROW_DIRECTIONS: Record<string, number> = {
     ArrowUp: -1,
   },
   outsideSidebarCommand = function outsideSidebarCommand(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
   ): SidebarKeyCommand {
     // "b" opens the rail from anywhere: table rows, the selection actions
     // Bar, buttons, links. Text-entry controls keep it for typing, and modal
@@ -15,25 +15,8 @@ const SHIFT_ARROW_DIRECTIONS: Record<string, number> = {
     }
     return "none";
   },
-  insideSidebarCommand = function insideSidebarCommand(
-    event: KeyboardEvent,
-    isCursorOpen: boolean,
-  ): SidebarKeyCommand {
-    // Tab only takes over once the cursor is active ("b" opened the rail);
-    // Otherwise it keeps its native tab order. With the cursor on, Tab mirrors
-    // The arrows and wraps off the ends, so Escape is the way out.
-    if (isNextKey(event, isCursorOpen)) {
-      return "next";
-    }
-
-    if (isPreviousKey(event, isCursorOpen)) {
-      return "previous";
-    }
-
-    return remainingSidebarCommand(event);
-  },
   remainingSidebarCommand = function remainingSidebarCommand(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
   ): SidebarKeyCommand {
     if (event.key === "Home") {
       return "first";
@@ -50,7 +33,7 @@ const SHIFT_ARROW_DIRECTIONS: Record<string, number> = {
     return "none";
   },
   isNextKey = function isNextKey(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     isCursorOpen: boolean,
   ): boolean {
     const isTabActive = event.key === "Tab" && isCursorOpen;
@@ -61,7 +44,7 @@ const SHIFT_ARROW_DIRECTIONS: Record<string, number> = {
     );
   },
   isPreviousKey = function isPreviousKey(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     isCursorOpen: boolean,
   ): boolean {
     const isTabActive = event.key === "Tab" && isCursorOpen;
@@ -71,8 +54,25 @@ const SHIFT_ARROW_DIRECTIONS: Record<string, number> = {
       (isTabActive && event.shiftKey)
     );
   },
+  insideSidebarCommand = function insideSidebarCommand(
+    event: LockedDOMKeyboardEvent,
+    isCursorOpen: boolean,
+  ): SidebarKeyCommand {
+    // Tab only takes over once the cursor is active ("b" opened the rail);
+    // Otherwise it keeps its native tab order. With the cursor on, Tab mirrors
+    // The arrows and wraps off the ends, so Escape is the way out.
+    if (isNextKey(event, isCursorOpen)) {
+      return "next";
+    }
+
+    if (isPreviousKey(event, isCursorOpen)) {
+      return "previous";
+    }
+
+    return remainingSidebarCommand(event);
+  },
   shiftArrowDirection = function shiftArrowDirection(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
   ): number | undefined {
     if (event.shiftKey) {
       return SHIFT_ARROW_DIRECTIONS[event.key] ?? undefined;
@@ -82,7 +82,7 @@ const SHIFT_ARROW_DIRECTIONS: Record<string, number> = {
   // Shift is part of Shift+Tab and the Shift+↑/↓ row jump, which the rail
   // Handles; every other shifted key is left to the browser.
   shouldIgnoreSidebarKey = function shouldIgnoreSidebarKey(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
   ): boolean {
     if (event.metaKey || event.ctrlKey || event.altKey) {
       return true;
@@ -98,7 +98,7 @@ const SHIFT_ARROW_DIRECTIONS: Record<string, number> = {
   // Before this because it can both end a drag and close the cursor, and a
   // Shift+arrow jump is resolved first because it is not a cursor move.
   sidebarKeyCommand = function sidebarKeyCommand(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     { cursorOpen, inSidebar }: SidebarKeyState,
   ): SidebarKeyCommand {
     if (!inSidebar) {
@@ -123,8 +123,8 @@ type SidebarKeyCommand =
   | "activate";
 
 interface SidebarKeyState {
-  cursorOpen: boolean;
-  inSidebar: boolean;
+  readonly cursorOpen: boolean;
+  readonly inSidebar: boolean;
 }
 
 export default sidebarKeysModule;

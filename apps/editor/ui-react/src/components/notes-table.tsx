@@ -1,5 +1,8 @@
 import {
+  type Dispatch,
+  type JSX,
   type ReactNode,
+  type SetStateAction,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -8,8 +11,19 @@ import {
   useRef,
   useState,
 } from "react";
-import tableRouteModule, { type TableRoute } from "../lib/table-route";
-import { useLocation, useNavigate } from "react-router-dom";
+import {
+  type NavigateFunction,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
+import noteRunsModule, { type NoteRun } from "../lib/note-runs";
+import tableRouteModule, {
+  type TableRoute,
+  type TableRouteInput,
+} from "../lib/table-route";
+import useTableSlideshow, {
+  type PendingSlideshowLanding,
+} from "../lib/use-table-slideshow";
 import AddNoteButton from "./add-note-button";
 import NotesTableBody from "./notes-table-body";
 import type { NotesTableController } from "./notes-table-view";
@@ -18,7 +32,6 @@ import type UiTypes from "../types/ui";
 import chooseLazy from "../lib/choose-lazy";
 import confirmDialogModule from "./confirm-dialog";
 import isEmptyLibrary from "../lib/library-state";
-import noteRunsModule from "../lib/note-runs";
 import tableColumnsModule from "../lib/table-columns";
 import toastModule from "./toast";
 import useBulkNoteEditing from "../lib/use-bulk-note-editing";
@@ -37,11 +50,31 @@ import useTableReorder from "../lib/use-table-reorder";
 import useTableRowHandlers from "../lib/use-table-row-handlers";
 import useTableSelection from "../lib/use-table-selection";
 import useTableShortcuts from "../lib/use-table-shortcuts";
-import useTableSlideshow from "../lib/use-table-slideshow";
 import useTableViewState from "../lib/use-table-view-state";
 import useThumbPreview from "../lib/use-thumb-preview";
+import type useVirtualizer from "../lib/use-virtualizer";
 
+import type {
+  ReactVirtualizerOptions,
+  ScrollToOptions,
+  VirtualItem,
+} from "@tanstack/react-virtual";
+import type DomainTypes from "../types/domain";
 import type NotesTableProperties from "./notes-table.types";
+import type { SaveSuccessResult } from "../lib/note-form";
+import type TableViewTypes from "../types/table-view";
+
+interface NotesTableHandoffState {
+  readonly highlightNoteIds?: number[];
+  readonly toast?: ReactNode;
+}
+
+interface NotesTableLocation {
+  readonly hash: string;
+  readonly pathname: string;
+  readonly search: string;
+  readonly state: unknown;
+}
 
 const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
     tableRouteModule,
@@ -49,11 +82,33 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
   { selectedRunFor } = noteRunsModule,
   { useConfirmation } = confirmDialogModule,
   { useToastHost } = toastModule,
+  isNotesTableHandoffState = function isNotesTableHandoffState(
+    value: unknown,
+  ): value is NotesTableHandoffState {
+    if (value == undefined || typeof value !== "object") {
+      return false;
+    }
+    if (!("highlightNoteIds" in value) || value.highlightNoteIds == undefined) {
+      return true;
+    }
+    return (
+      Array.isArray(value.highlightNoteIds) &&
+      value.highlightNoteIds.every((id: unknown) => typeof id === "number")
+    );
+  },
+  handoffStateFor = function handoffStateFor(
+    value: unknown,
+  ): NotesTableHandoffState | undefined {
+    if (isNotesTableHandoffState(value)) {
+      return value;
+    }
+    return undefined;
+  },
   clearCursorSelection = function clearCursorSelection(
-    focusedRowIdReference: NotesTableController["cursor"]["focusedRowIdRef"],
+    focusedRowIdReference: LockedReferenceObject<number | undefined>,
     setActiveNoteId: NotesTableController["cursor"]["setActiveNoteId"],
   ): void {
-    focusedRowIdReference.current = undefined;
+    Reflect.set(focusedRowIdReference, "current", undefined);
     setActiveNoteId(undefined);
   },
   useNotesTableData = function useNotesTableData({
@@ -65,18 +120,90 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
     loadingCollections,
     location,
     onNoteCountChange,
-  }: Pick<
-    NotesTableProperties,
-    | "collectionId"
-    | "collections"
-    | "collectionsError"
-    | "loadingCollections"
-    | "onNoteCountChange"
+  }: Readonly<
+    Pick<
+      NotesTableProperties,
+      | "collectionId"
+      | "collections"
+      | "collectionsError"
+      | "loadingCollections"
+      | "onNoteCountChange"
+    >
   > & {
-    currentRoute: TableRoute;
-    initialRoute: TableRoute;
-    location: ReturnType<typeof useLocation>;
-  }) {
+    readonly currentRoute: TableRoute;
+    readonly initialRoute: TableRoute;
+    readonly location: NotesTableLocation;
+  }): {
+    readonly actionError: string;
+    readonly applyTagFilter: (
+      tagName: string,
+      options?: { readonly replace?: boolean },
+    ) => void;
+    readonly bulkBarRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+    readonly bumpCollectionNoteCount: (
+      destinationCollectionId: number,
+      delta: number,
+    ) => void;
+    readonly clearAllFilters: () => void;
+    readonly clearFiltersAndResetDraft: () => void;
+    readonly conditions: readonly DomainTypes.FilterCondition[];
+    readonly currentRoute: TableRoute;
+    readonly deferredAnchorFocusRef: LockedReferenceObject<boolean>;
+    readonly deferredRowFocusNoteIdRef: LockedReferenceObject<
+      number | undefined
+    >;
+    readonly dragStateRef: LockedReferenceObject<TableViewTypes.DragState>;
+    readonly editorCloseFocusRef: LockedReferenceObject<
+      { readonly noteId: number | undefined } | undefined
+    >;
+    readonly editorOverlayRef: LockedReferenceObject<LockedHTMLElement | null>;
+    readonly escapeResumeNoteIdRef: LockedReferenceObject<number | undefined>;
+    readonly filterBarRef: LockedReferenceObject<{
+      readonly focus: () => void;
+      readonly reset: () => void;
+    } | null>;
+    readonly focusRestoreNoteIdRef: LockedReferenceObject<number | undefined>;
+    readonly handleConditionsChange: (
+      next: TableViewTypes.ConditionsUpdater,
+    ) => void;
+    readonly hasActiveFilters: boolean;
+    readonly lastRowFocusNoteIdRef: LockedReferenceObject<number | undefined>;
+    readonly loadError: string;
+    readonly loadNotes: () => Promise<readonly DomainTypes.Note[]>;
+    readonly loading: boolean;
+    readonly localToastRef: LockedReferenceObject<UiTypes.ToastHandle | null>;
+    readonly location: NotesTableLocation;
+    readonly mouseFocusSuppressRef: LockedReferenceObject<boolean>;
+    readonly navigate: NavigateFunction;
+    readonly notes: readonly DomainTypes.Note[];
+    readonly notesCollectionIdRef: LockedReferenceObject<number | undefined>;
+    readonly notesRef: LockedReferenceObject<readonly DomainTypes.Note[]>;
+    readonly pendingHighlightNoteIdsRef: LockedReferenceObject<
+      readonly number[] | undefined
+    >;
+    readonly resetColumnScrollRef: LockedReferenceObject<
+      (() => void) | undefined
+    >;
+    readonly resetSort: () => void;
+    readonly retryNotesLoad: () => void;
+    readonly setActionError: Dispatch<SetStateAction<string>>;
+    readonly setConditions: Dispatch<
+      SetStateAction<readonly DomainTypes.FilterCondition[]>
+    >;
+    readonly setNotes: Dispatch<SetStateAction<readonly DomainTypes.Note[]>>;
+    readonly shellToastRef:
+      | LockedReferenceObject<UiTypes.ToastHandle | null>
+      | undefined;
+    readonly sortDirection: DomainTypes.SortDirection;
+    readonly sortKey: string | undefined;
+    readonly tableFocusAnchorRef: LockedReferenceObject<LockedHTMLElement | null>;
+    readonly tableScreenRef: LockedReferenceObject<LockedHTMLElement | null>;
+    readonly tableShellRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+    readonly toastRef: LockedReferenceObject<UiTypes.ToastHandle | null>;
+    readonly toggleColumnVisibility: (key: string) => void;
+    readonly toggleSort: (key: string) => void;
+    readonly visibleColumnKeys: readonly string[];
+  } {
     const {
         bulkBarRef,
         deferredAnchorFocusRef,
@@ -164,18 +291,13 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
       // Also reopens the destination fresh: default sort, no filters, no search.
       // The route state is cleared at once so a refresh or a back-navigation does
       // Not replay it.
-      handoffState = location.state as
-        | {
-            toast?: ReactNode;
-            highlightNoteIds?: number[];
-          }
-        | undefined,
+      handoffState = handoffStateFor(location.state),
       consumeHandoff = useEffectEvent(() => {
         if (!handoffState) {
           return;
         }
 
-        if (handoffState.toast) {
+        if (handoffState.toast != undefined) {
           toastReference.current?.show(handoffState.toast);
         }
 
@@ -266,21 +388,84 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
       onDeleteCollection,
       onRenameCollection,
       onSaveNewCollection,
-    }: Pick<
-      NotesTableProperties,
-      | "collection"
-      | "collectionId"
-      | "collections"
-      | "collectionsError"
-      | "isNewCollection"
-      | "loadingCollections"
-      | "onCancelNewCollection"
-      | "onDeleteCollection"
-      | "onRenameCollection"
-      | "onSaveNewCollection"
+    }: Readonly<
+      Pick<
+        NotesTableProperties,
+        | "collection"
+        | "collectionId"
+        | "collections"
+        | "collectionsError"
+        | "isNewCollection"
+        | "loadingCollections"
+        | "onCancelNewCollection"
+        | "onDeleteCollection"
+        | "onRenameCollection"
+        | "onSaveNewCollection"
+      >
     >,
-    data: ReturnType<typeof useNotesTableData>,
-  ) {
+    data: Readonly<ReturnType<typeof useNotesTableData>>,
+  ): {
+    readonly allVisibleSelected: boolean;
+    readonly canMoveNotes: boolean;
+    readonly cancelCollectionRename: () => void;
+    readonly clearSelection: () => void;
+    readonly collectionActionError: string;
+    readonly collectionNameFieldRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+    readonly collectionRenameDraft: string;
+    readonly collectionRenameErrorId: string;
+    readonly collectionRenameFieldRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+    readonly collectionTitleButtonRef: LockedReferenceObject<LockedHTMLButtonElement | null>;
+    readonly confirmDialog: LockedReactNode;
+    readonly confirmOpen: boolean;
+    readonly confirmOpenRef: LockedReferenceObject<boolean>;
+    readonly deferredConditions: readonly DomainTypes.FilterCondition[];
+    readonly deferredOrderedNotes: readonly DomainTypes.Note[];
+    readonly focusTableAnchor: () => void;
+    readonly handleCollectionRenameKeyDown: (
+      event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+    ) => void;
+    readonly handleDeleteCollectionAction: () => Promise<void>;
+    readonly handleNewCollectionNameKeyDown: (
+      event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+    ) => void;
+    readonly handleNewCollectionSubmit: (
+      event: LockedReactFormEvent<LockedHTMLFormElement>,
+    ) => void;
+    readonly lastVisibleDataColumnKey: string | undefined;
+    readonly noCollections: boolean;
+    readonly orderedNotes: readonly DomainTypes.Note[];
+    readonly renamingCollection: boolean;
+    readonly reorderHint: string | undefined;
+    readonly reorderRail: boolean;
+    readonly requestConfirmation: (
+      options: UiTypes.ConfirmationOptions,
+    ) => Promise<boolean>;
+    readonly resetTableState: () => void;
+    readonly rowsPending: boolean;
+    readonly savingCollectionRename: boolean;
+    readonly searchColumns: readonly DomainTypes.TableColumn[];
+    readonly selectAllRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+    readonly selectedIdSet: Readonly<Set<number>>;
+    readonly selectedIds: readonly number[];
+    readonly selectedIdsRef: LockedReferenceObject<readonly number[]>;
+    readonly selectedNotes: readonly DomainTypes.Note[];
+    readonly selectionTabArmedRef: LockedReferenceObject<boolean>;
+    readonly setCollectionActionError: Dispatch<SetStateAction<string>>;
+    readonly setCollectionRenameDraft: Dispatch<SetStateAction<string>>;
+    readonly setRemovedNoteIds: Dispatch<SetStateAction<readonly number[]>>;
+    readonly setSelectedIds: Dispatch<SetStateAction<readonly number[]>>;
+    readonly setShowShortcutsHelp: Dispatch<SetStateAction<boolean>>;
+    readonly showShortcutsHelp: boolean;
+    readonly showingNewCollectionForm: boolean;
+    readonly someVisibleSelected: boolean;
+    readonly startCollectionRename: () => void;
+    readonly submitCollectionRename: (
+      event: LockedReactFormEvent<LockedHTMLFormElement>,
+    ) => Promise<void>;
+    readonly toggleAllVisible: () => void;
+    readonly toggleNote: (noteId: number) => void;
+    readonly visibleColumns: readonly DomainTypes.TableColumn[];
+  } {
     const canMoveNotes = Array.isArray(collections) && collections.length > 1,
       [showShortcutsHelp, setShowShortcutsHelp] = useState<boolean>(false),
       selectAllReference = useRef<HTMLInputElement | null>(null),
@@ -317,7 +502,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
         } = useCollectionRename({
           collection,
           collectionId,
-          confirm: (options) => requestConfirmation(options),
+          confirm: async (options) => requestConfirmation(options),
           isNewCollection,
           onCancelNewCollection,
           onDeleteCollection,
@@ -331,7 +516,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
           collectionsError,
           loadingCollections,
         }),
-        [removedNoteIds, setRemovedNoteIds] = useState<number[]>([]),
+        [removedNoteIds, setRemovedNoteIds] = useState<readonly number[]>([]),
         {
           deferredConditions,
           deferredOrderedNotes,
@@ -363,7 +548,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
           toggleAllVisible,
           toggleNote,
         } = useTableSelection({ notes: data.notes, orderedNotes }),
-        focusTableAnchor = function focusTableAnchor() {
+        focusTableAnchor = function focusTableAnchor(): void {
           // With no rows left there is no row to land on. Keeping focus on the
           // Anchor rather than letting it fall to <body> preserves the table's
           // Escape and Tab behaviour.
@@ -371,7 +556,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
         },
         // Reset view only undoes view state; the column choice is structure and
         // Stays put.
-        resetTableState = function resetTableState() {
+        resetTableState = function resetTableState(): void {
           data.clearFiltersAndResetDraft();
           data.resetSort();
           setSelectedIds([]);
@@ -432,10 +617,432 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
     }
   },
   useNotesTableController = function useNotesTableController(
-    { collectionId }: Pick<NotesTableProperties, "collectionId">,
-    data: ReturnType<typeof useNotesTableData>,
-    ui: ReturnType<typeof useNotesTableUiState>,
-  ) {
+    { collectionId }: Readonly<Pick<NotesTableProperties, "collectionId">>,
+    data: Readonly<ReturnType<typeof useNotesTableData>>,
+    ui: Readonly<ReturnType<typeof useNotesTableUiState>>,
+  ): {
+    readonly activeNoteId: number | undefined;
+    readonly clearRowCursor: () => void;
+    readonly columnPan: {
+      readonly columnPanAvailable: boolean;
+      readonly handleColumnPanClickCapture: (
+        event: LockedReactMouseEvent<LockedHTMLDivElement>,
+      ) => void;
+      readonly handleColumnPanMouseDown: (
+        event: LockedReactMouseEvent<LockedHTMLDivElement>,
+      ) => void;
+      readonly handleColumnPanPointerDown: (
+        event: LockedReactPointerEvent<LockedHTMLDivElement>,
+      ) => void;
+      readonly handleColumnPanPointerEnd: (
+        event?: LockedReactPointerEvent<LockedHTMLDivElement>,
+      ) => void;
+      readonly handleColumnPanPointerMove: (
+        event: LockedReactPointerEvent<LockedHTMLDivElement>,
+      ) => void;
+      readonly panColumnsBy: (delta: number) => boolean;
+      readonly panColumnsToEdge: (isForward: boolean) => boolean;
+      readonly resetColumnScroll: () => void;
+      readonly scrollHandlers: {
+        readonly onClickCapture: (
+          event: LockedReactMouseEvent<LockedHTMLDivElement>,
+        ) => void;
+        readonly onLostPointerCapture: (
+          event?: LockedReactPointerEvent<LockedHTMLDivElement>,
+        ) => void;
+        readonly onMouseDown: (
+          event: LockedReactMouseEvent<LockedHTMLDivElement>,
+        ) => void;
+        readonly onPointerCancel: (
+          event?: LockedReactPointerEvent<LockedHTMLDivElement>,
+        ) => void;
+        readonly onPointerDown: (
+          event: LockedReactPointerEvent<LockedHTMLDivElement>,
+        ) => void;
+        readonly onPointerMove: (
+          event: LockedReactPointerEvent<LockedHTMLDivElement>,
+        ) => void;
+        readonly onPointerUp: (
+          event?: LockedReactPointerEvent<LockedHTMLDivElement>,
+        ) => void;
+      };
+      readonly syncColumnScroll: (
+        scroller: LockedHTMLDivElement | undefined,
+      ) => boolean;
+    };
+    readonly cursor: {
+      readonly activeNoteId: number | undefined;
+      readonly bottomSpacerHeight: number;
+      readonly cancelPendingFocus: () => void;
+      readonly clearRowCursor: () => void;
+      readonly ensureRowVisible: (element: LockedHTMLElement) => void;
+      readonly focusFirstRow: () => void;
+      readonly focusLastRow: () => void;
+      readonly focusRowByNoteId: (
+        noteId: number | undefined,
+        options?: {
+          readonly after?: () => void;
+          readonly pinToTop?: boolean;
+          readonly selector?: string;
+        },
+      ) => void;
+      readonly focusedRowIdRef: LockedReferenceObject<number | undefined>;
+      readonly lastActiveNoteIdRef: LockedReferenceObject<number | undefined>;
+      readonly markActiveNote: (noteId: number) => void;
+      readonly moveRowFocus: (
+        offset: number,
+        {
+          onAfterFocus,
+          onBeforeFirst,
+        }?: {
+          readonly onAfterFocus?: (noteId: number) => void;
+          readonly onBeforeFirst?: () => void;
+        },
+      ) => number | undefined;
+      readonly pageRows: (
+        direction: number,
+        { onAfterFocus }?: { readonly onAfterFocus?: (noteId: number) => void },
+      ) => number | undefined;
+      readonly pinRowToTop: (element: LockedHTMLElement) => void;
+      readonly registerRowElement: (
+        noteId: number,
+        element: LockedHTMLElement | null | undefined,
+      ) => void;
+      readonly requestFocus: (
+        noteId: number | undefined,
+        {
+          after,
+          pinToTop,
+          selector,
+        }?: {
+          readonly after?: () => void;
+          readonly pinToTop?: boolean;
+          readonly selector?: string;
+        },
+      ) => void;
+      readonly revealRow: (noteId: number) => void;
+      readonly rowElementMapRef: LockedReferenceObject<
+        Readonly<Map<number, LockedHTMLElement>>
+      >;
+      readonly rowVirtualizer: {
+        readonly getTotalSize: () => number;
+        readonly getVirtualItems: () => readonly Readonly<VirtualItem>[];
+        readonly measureElement: ReturnType<
+          typeof useVirtualizer<HTMLDivElement, HTMLTableRowElement>
+        >["measureElement"];
+        readonly options: Readonly<
+          Pick<
+            ReactVirtualizerOptions<HTMLDivElement, HTMLTableRowElement>,
+            "count" | "estimateSize" | "getScrollElement"
+          >
+        >;
+        readonly renderVersion: number;
+        readonly scrollToIndex: (
+          index: number,
+          options?: Readonly<ScrollToOptions>,
+        ) => void;
+        readonly scrollToOffset: (
+          toOffset: number,
+          options?: Readonly<ScrollToOptions>,
+        ) => void;
+      };
+      readonly scrollRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+      readonly setActiveNoteId: Dispatch<SetStateAction<number | undefined>>;
+      readonly topSpacerHeight: number;
+      readonly virtualRows: readonly Readonly<VirtualItem>[];
+    };
+    readonly find: {
+      readonly barProps: {
+        readonly canSearchAll: boolean;
+        readonly currentIndex: number;
+        readonly filtersActive: boolean;
+        readonly inputRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+        readonly matchCount: number;
+        readonly onClose: () => void;
+        readonly onQueryChange: Dispatch<SetStateAction<string>>;
+        readonly onSearchAll: () => void;
+        readonly onStep: (direction: number) => void;
+        readonly pending: boolean;
+        readonly query: string;
+      };
+      readonly canSearchAll: boolean;
+      readonly close: () => void;
+      readonly currentIndex: number;
+      readonly currentMatchId: number | undefined;
+      readonly handleShortcut: (event: LockedDOMKeyboardEvent) => boolean;
+      readonly inputRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+      readonly isOpen: boolean;
+      readonly marksByNoteId: Readonly<
+        Map<number, Readonly<Record<string, readonly string[]>>>
+      >;
+      readonly matches: readonly DomainTypes.Note[];
+      readonly open: () => void;
+      readonly pending: boolean;
+      readonly query: string;
+      readonly queryActive: boolean;
+      readonly searchAll: () => void;
+      readonly setQuery: Dispatch<SetStateAction<string>>;
+      readonly status: string;
+      readonly step: (direction: number) => void;
+    };
+    readonly focusRowByNoteId: (
+      noteId: number | undefined,
+      options?: {
+        readonly after?: () => void;
+        readonly pinToTop?: boolean;
+        readonly selector?: string;
+      },
+    ) => void;
+    readonly focusedRowIdRef: LockedReferenceObject<number | undefined>;
+    readonly moveCursorFocus: (
+      offset: number,
+      {
+        onAfterFocus,
+        onBeforeFirst,
+      }?: {
+        readonly onAfterFocus?: (noteId: number) => void;
+        readonly onBeforeFirst?: () => void;
+      },
+    ) => number | undefined;
+    readonly pageCursor: (
+      direction: number,
+      { onAfterFocus }?: { readonly onAfterFocus?: (noteId: number) => void },
+    ) => number | undefined;
+    readonly panColumnsBy: (delta: number) => boolean;
+    readonly panColumnsToEdge: (isForward: boolean) => boolean;
+    readonly resetColumnScroll: () => void;
+    readonly rowElementMapRef: LockedReferenceObject<
+      Readonly<Map<number, LockedHTMLElement>>
+    >;
+    readonly rowModelsByNoteId: {
+      readonly get: (noteId: number) =>
+        | {
+            readonly cells: Map<string, TableViewTypes.StickyCellAttributes>;
+            readonly frontThumb: string | undefined;
+            readonly marks: Readonly<Record<string, readonly string[]>>;
+            readonly tagPlan:
+              | {
+                  readonly visibleTags: readonly DomainTypes.Tag[];
+                  readonly hiddenTags: readonly DomainTypes.Tag[];
+                }
+              | undefined;
+          }
+        | undefined;
+    };
+    readonly rowVirtualizer: {
+      readonly getTotalSize: () => number;
+      readonly getVirtualItems: () => readonly Readonly<VirtualItem>[];
+      readonly measureElement: ReturnType<
+        typeof useVirtualizer<HTMLDivElement, HTMLTableRowElement>
+      >["measureElement"];
+      readonly options: Readonly<
+        Pick<
+          ReactVirtualizerOptions<HTMLDivElement, HTMLTableRowElement>,
+          "count" | "estimateSize" | "getScrollElement"
+        >
+      >;
+      readonly renderVersion: number;
+      readonly scrollToIndex: (
+        index: number,
+        options?: Readonly<ScrollToOptions>,
+      ) => void;
+      readonly scrollToOffset: (
+        toOffset: number,
+        options?: Readonly<ScrollToOptions>,
+      ) => void;
+    };
+    readonly setActiveNoteId: Dispatch<SetStateAction<number | undefined>>;
+    readonly table: {
+      readonly columnPan: {
+        readonly columnPanAvailable: boolean;
+        readonly handleColumnPanClickCapture: (
+          event: LockedReactMouseEvent<LockedHTMLDivElement>,
+        ) => void;
+        readonly handleColumnPanMouseDown: (
+          event: LockedReactMouseEvent<LockedHTMLDivElement>,
+        ) => void;
+        readonly handleColumnPanPointerDown: (
+          event: LockedReactPointerEvent<LockedHTMLDivElement>,
+        ) => void;
+        readonly handleColumnPanPointerEnd: (
+          event?: LockedReactPointerEvent<LockedHTMLDivElement>,
+        ) => void;
+        readonly handleColumnPanPointerMove: (
+          event: LockedReactPointerEvent<LockedHTMLDivElement>,
+        ) => void;
+        readonly panColumnsBy: (delta: number) => boolean;
+        readonly panColumnsToEdge: (isForward: boolean) => boolean;
+        readonly resetColumnScroll: () => void;
+        readonly scrollHandlers: {
+          readonly onClickCapture: (
+            event: LockedReactMouseEvent<LockedHTMLDivElement>,
+          ) => void;
+          readonly onLostPointerCapture: (
+            event?: LockedReactPointerEvent<LockedHTMLDivElement>,
+          ) => void;
+          readonly onMouseDown: (
+            event: LockedReactMouseEvent<LockedHTMLDivElement>,
+          ) => void;
+          readonly onPointerCancel: (
+            event?: LockedReactPointerEvent<LockedHTMLDivElement>,
+          ) => void;
+          readonly onPointerDown: (
+            event: LockedReactPointerEvent<LockedHTMLDivElement>,
+          ) => void;
+          readonly onPointerMove: (
+            event: LockedReactPointerEvent<LockedHTMLDivElement>,
+          ) => void;
+          readonly onPointerUp: (
+            event?: LockedReactPointerEvent<LockedHTMLDivElement>,
+          ) => void;
+        };
+        readonly syncColumnScroll: (
+          scroller: LockedHTMLDivElement | undefined,
+        ) => boolean;
+      };
+      readonly columnWidths: Readonly<Record<string, number>>;
+      readonly cursor: {
+        readonly activeNoteId: number | undefined;
+        readonly bottomSpacerHeight: number;
+        readonly cancelPendingFocus: () => void;
+        readonly clearRowCursor: () => void;
+        readonly ensureRowVisible: (element: LockedHTMLElement) => void;
+        readonly focusFirstRow: () => void;
+        readonly focusLastRow: () => void;
+        readonly focusRowByNoteId: (
+          noteId: number | undefined,
+          options?: {
+            readonly after?: () => void;
+            readonly pinToTop?: boolean;
+            readonly selector?: string;
+          },
+        ) => void;
+        readonly focusedRowIdRef: LockedReferenceObject<number | undefined>;
+        readonly lastActiveNoteIdRef: LockedReferenceObject<number | undefined>;
+        readonly markActiveNote: (noteId: number) => void;
+        readonly moveRowFocus: (
+          offset: number,
+          {
+            onAfterFocus,
+            onBeforeFirst,
+          }?: {
+            readonly onAfterFocus?: (noteId: number) => void;
+            readonly onBeforeFirst?: () => void;
+          },
+        ) => number | undefined;
+        readonly pageRows: (
+          direction: number,
+          {
+            onAfterFocus,
+          }?: { readonly onAfterFocus?: (noteId: number) => void },
+        ) => number | undefined;
+        readonly pinRowToTop: (element: LockedHTMLElement) => void;
+        readonly registerRowElement: (
+          noteId: number,
+          element: LockedHTMLElement | null | undefined,
+        ) => void;
+        readonly requestFocus: (
+          noteId: number | undefined,
+          {
+            after,
+            pinToTop,
+            selector,
+          }?: {
+            readonly after?: () => void;
+            readonly pinToTop?: boolean;
+            readonly selector?: string;
+          },
+        ) => void;
+        readonly revealRow: (noteId: number) => void;
+        readonly rowElementMapRef: LockedReferenceObject<
+          Readonly<Map<number, LockedHTMLElement>>
+        >;
+        readonly rowVirtualizer: {
+          readonly getTotalSize: () => number;
+          readonly getVirtualItems: () => readonly Readonly<VirtualItem>[];
+          readonly measureElement: ReturnType<
+            typeof useVirtualizer<HTMLDivElement, HTMLTableRowElement>
+          >["measureElement"];
+          readonly options: Readonly<
+            Pick<
+              ReactVirtualizerOptions<HTMLDivElement, HTMLTableRowElement>,
+              "count" | "estimateSize" | "getScrollElement"
+            >
+          >;
+          readonly renderVersion: number;
+          readonly scrollToIndex: (
+            index: number,
+            options?: Readonly<ScrollToOptions>,
+          ) => void;
+          readonly scrollToOffset: (
+            toOffset: number,
+            options?: Readonly<ScrollToOptions>,
+          ) => void;
+        };
+        readonly scrollRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+        readonly setActiveNoteId: Dispatch<SetStateAction<number | undefined>>;
+        readonly topSpacerHeight: number;
+        readonly virtualRows: readonly Readonly<VirtualItem>[];
+      };
+      readonly find: {
+        readonly barProps: {
+          readonly canSearchAll: boolean;
+          readonly currentIndex: number;
+          readonly filtersActive: boolean;
+          readonly inputRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+          readonly matchCount: number;
+          readonly onClose: () => void;
+          readonly onQueryChange: Dispatch<SetStateAction<string>>;
+          readonly onSearchAll: () => void;
+          readonly onStep: (direction: number) => void;
+          readonly pending: boolean;
+          readonly query: string;
+        };
+        readonly canSearchAll: boolean;
+        readonly close: () => void;
+        readonly currentIndex: number;
+        readonly currentMatchId: number | undefined;
+        readonly handleShortcut: (event: LockedDOMKeyboardEvent) => boolean;
+        readonly inputRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+        readonly isOpen: boolean;
+        readonly marksByNoteId: Readonly<
+          Map<number, Readonly<Record<string, readonly string[]>>>
+        >;
+        readonly matches: readonly DomainTypes.Note[];
+        readonly open: () => void;
+        readonly pending: boolean;
+        readonly query: string;
+        readonly queryActive: boolean;
+        readonly searchAll: () => void;
+        readonly setQuery: Dispatch<SetStateAction<string>>;
+        readonly status: string;
+        readonly step: (direction: number) => void;
+      };
+      readonly rowModelsByNoteId: {
+        readonly get: (noteId: number) =>
+          | {
+              readonly cells: Map<string, TableViewTypes.StickyCellAttributes>;
+              readonly frontThumb: string | undefined;
+              readonly marks: Readonly<Record<string, readonly string[]>>;
+              readonly tagPlan:
+                | {
+                    readonly visibleTags: readonly DomainTypes.Tag[];
+                    readonly hiddenTags: readonly DomainTypes.Tag[];
+                  }
+                | undefined;
+            }
+          | undefined;
+      };
+      readonly setVScrollVisible: Dispatch<SetStateAction<boolean>>;
+      readonly tableCellAttributes: (
+        column: DomainTypes.TableColumn,
+      ) => TableViewTypes.StickyCellAttributes;
+      readonly tableWidth: number | undefined;
+      readonly totalColumnCount: number;
+      readonly vScrollVisible: boolean;
+    };
+    readonly tableScrollRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  } {
     const mouseFocusSuppressReference = data.mouseFocusSuppressRef,
       { resetColumnScrollRef } = data,
       table = useNotesTable({
@@ -450,7 +1057,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
           // A pan captures the pointer to the scroller, so the row's mouseup may
           // Never run. Reset here so a stale press flag cannot suppress a later
           // Keyboard paint.
-          mouseFocusSuppressReference.current = false;
+          Reflect.set(mouseFocusSuppressReference, "current", false);
         },
         onSearchAll: data.clearFiltersAndResetDraft,
         resetKey: collectionId,
@@ -484,7 +1091,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
       }, [focusedRowIdRef, setActiveNoteId]);
     // The filter reset effects run in the passive phase.
     useLayoutEffect(() => {
-      resetColumnScrollRef.current = resetColumnScroll;
+      Reflect.set(resetColumnScrollRef, "current", resetColumnScroll);
     }, [resetColumnScroll, resetColumnScrollRef]);
 
     return {
@@ -514,11 +1121,167 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
     props: { collectionId, isNewCollection = false },
     ui,
   }: {
-    controller: ReturnType<typeof useNotesTableController>;
-    data: ReturnType<typeof useNotesTableData>;
-    props: Pick<NotesTableProperties, "collectionId" | "isNewCollection">;
-    ui: ReturnType<typeof useNotesTableUiState>;
-  }) {
+    readonly controller: Readonly<ReturnType<typeof useNotesTableController>>;
+    readonly data: Readonly<ReturnType<typeof useNotesTableData>>;
+    readonly props: Readonly<
+      Pick<NotesTableProperties, "collectionId" | "isNewCollection">
+    >;
+    readonly ui: Readonly<ReturnType<typeof useNotesTableUiState>>;
+  }): {
+    readonly announceReorderBlock: (message: string | undefined) => void;
+    readonly applyOwnership: (isOwned: boolean) => Promise<void>;
+    readonly applyTags: (change: {
+      readonly add: readonly string[];
+      readonly remove: readonly string[];
+    }) => Promise<void>;
+    readonly bulkBarExitNoteId: () => number | undefined;
+    readonly bulkOwnershipButtonRef: LockedReferenceObject<LockedHTMLButtonElement | null>;
+    readonly bulkTagsButtonRef: LockedReferenceObject<LockedHTMLButtonElement | null>;
+    readonly canReorder: boolean;
+    readonly changeSlideshowIndex: (
+      updater: number | ((currentIndex: number) => number),
+    ) => void;
+    readonly clearRowCursor: () => void;
+    readonly closeEditorRef: LockedReferenceObject<(() => void) | undefined>;
+    readonly closeOwnershipPanel: () => void;
+    readonly closePreview: (noteId: number) => void;
+    readonly closeSlideshow: () => void;
+    readonly closeTagsPanel: () => void;
+    readonly createPositionMode: "before" | "end" | "after";
+    readonly createPositionReferenceId: number | undefined;
+    readonly currentEditingNotePosition: number | undefined;
+    readonly editingNoteId: number | undefined;
+    readonly editorOverlayOpen: boolean;
+    readonly focusRowActionsButtonByNoteId: (
+      noteId: number | undefined,
+    ) => void;
+    readonly focusRowCheckboxByNoteId: (noteId: number | undefined) => void;
+    readonly guardEditorExit: (action: () => void) => void;
+    readonly handleAddBeforeEditingNote: () => void;
+    readonly handleBulkDelete: (
+      reportWorkStarted?: () => void,
+    ) => Promise<void>;
+    readonly handleClearAllTags: (tagNames: readonly string[]) => Promise<void>;
+    readonly handleCopyNoteDetails: (note: DomainTypes.Note) => Promise<void>;
+    readonly handleDeleteEditingNote: () => Promise<void>;
+    readonly handleDeleteNote: (
+      noteId: number,
+      { fromSlideshow }?: { readonly fromSlideshow?: boolean },
+    ) => Promise<boolean>;
+    readonly handleEditorDirtyChange: (isDirty: boolean) => void;
+    readonly handleEditorImagePreviewChange: (isOpen: boolean) => void;
+    readonly handleKeyboardReorder: (direction: number) => void;
+    readonly handleMoveStayed: (
+      message?: LockedReactNode,
+      movedIds?: readonly number[],
+    ) => void;
+    readonly handleReorder: (
+      draggedNoteId: number | undefined,
+      targetNoteId: number | undefined,
+      placement: "before" | "after",
+    ) => Promise<void>;
+    readonly handleRowReorder: (noteId: number, direction: number) => void;
+    readonly handleSaveEditedNote: (result: SaveSuccessResult) => void;
+    readonly handleSelectionReorder: (direction: number) => void;
+    readonly handleUndoReorder: () => void;
+    readonly hideThumbPreview: (noteId: number) => void;
+    readonly jumpEditorToPosition: (position: number) => void;
+    readonly jumpPreview: (edge: "start" | "end") => boolean;
+    readonly jumpToPreview: (position: number) => void;
+    readonly landFocusAfterDelete: ({
+      rowNoteId,
+      emptiesView,
+    }: {
+      readonly rowNoteId: number | undefined;
+      readonly emptiesView: boolean;
+    }) => void;
+    readonly movePreview: (offset: number) => void;
+    readonly moveRequest: { readonly noteIds: readonly number[] } | undefined;
+    readonly moveRowFocus: (
+      offset: number,
+      onAfterFocus?: (noteId: number) => void,
+    ) => void;
+    readonly navigateToAdjacentEdit: (nextNoteId?: number) => void;
+    readonly navigateToTableRoute: (
+      nextRoute: TableRouteInput,
+      { replace }?: { readonly replace?: boolean },
+    ) => void;
+    readonly nextEditingNoteId: number | undefined;
+    readonly openCreateNote: () => void;
+    readonly openCreateNoteAfter: (referenceNoteId: number) => void;
+    readonly openCreateNoteOverSlideshow: (referenceNoteId: number) => void;
+    readonly openEditor: (noteId: number) => void;
+    readonly openMoveForNote: (noteId: number) => void;
+    readonly openMoveForSelection: () => void;
+    readonly openPreview: (noteId: number, previewKind: string) => void;
+    readonly openSlideshow: (startId?: number) => void;
+    readonly ownershipError: string;
+    readonly ownershipOpen: boolean;
+    readonly ownershipSaving: boolean;
+    readonly pageTable: (
+      direction: number,
+      onAfterFocus?: (noteId: number) => void,
+    ) => void;
+    readonly pendingSlideshowLandingRef: LockedReferenceObject<
+      PendingSlideshowLanding | undefined
+    >;
+    readonly previousEditingNoteId: number | undefined;
+    readonly reorderAnnouncement: string;
+    readonly reorderLoading: boolean;
+    readonly reorderSaveInFlightRef: LockedReferenceObject<boolean>;
+    readonly reorderUndo:
+      | {
+          readonly committedIds: readonly number[];
+          readonly noteId: number;
+          readonly position: number;
+          readonly previousNotes: readonly DomainTypes.Note[];
+        }
+      | undefined;
+    readonly reorderUndoAvailable: boolean;
+    readonly resetEditorOverlayScroll: () => void;
+    readonly setMoveRequest: Dispatch<
+      SetStateAction<{ readonly noteIds: readonly number[] } | undefined>
+    >;
+    readonly setThumbPreviewState: Dispatch<
+      SetStateAction<
+        | {
+            readonly noteId: number;
+            readonly top: number | undefined;
+            readonly left: number | undefined;
+          }
+        | undefined
+      >
+    >;
+    readonly showThumbPreview: (noteId: number) => void;
+    readonly slideshowFilterConditions: readonly DomainTypes.FilterCondition[];
+    readonly slideshowIndex: number;
+    readonly slideshowNotes: readonly DomainTypes.Note[];
+    readonly slideshowOpen: boolean;
+    readonly slideshowRoute: (
+      noteId: number | undefined,
+      overrides?: Readonly<Partial<TableRoute>>,
+    ) => TableRouteInput;
+    readonly slideshowRouteActive: boolean;
+    readonly tagVocabulary: readonly string[];
+    readonly tagVocabularyError: string;
+    readonly tagVocabularyLoading: boolean;
+    readonly tagsError: string;
+    readonly tagsOpen: boolean;
+    readonly tagsSaving: boolean;
+    readonly thumbPreviewElementMapRef: LockedReferenceObject<
+      Readonly<Map<number, LockedHTMLElement>>
+    >;
+    readonly thumbPreviewState:
+      | {
+          readonly noteId: number;
+          readonly top: number | undefined;
+          readonly left: number | undefined;
+        }
+      | undefined;
+    readonly toggleOwnershipPanel: () => void;
+    readonly toggleTagsPanel: () => void;
+    readonly totalNotesInEditorList: number;
+  } {
     const {
         hideThumbPreview,
         setThumbPreviewState,
@@ -572,9 +1335,13 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
         deferredRowFocusNoteIdRef: data.deferredRowFocusNoteIdRef,
         filterBarRef: data.filterBarRef,
         focusTableAnchor: ui.focusTableAnchor,
-        moveCursorFocus: controller.moveCursorFocus,
+        moveCursorFocus: (offset, options) => {
+          controller.moveCursorFocus(offset, options);
+        },
         orderedNotes: ui.orderedNotes,
-        pageCursor: controller.pageCursor,
+        pageCursor: (direction, options) => {
+          controller.pageCursor(direction, options);
+        },
         selectedIdsRef: ui.selectedIdsRef,
       }),
       { handleBulkDelete, handleCopyNoteDetails, handleDeleteNote } =
@@ -808,11 +1575,19 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
     interactions,
     ui,
   }: {
-    controller: ReturnType<typeof useNotesTableController>;
-    data: ReturnType<typeof useNotesTableData>;
-    interactions: ReturnType<typeof useNotesTableInteractions>;
-    ui: ReturnType<typeof useNotesTableUiState>;
-  }) {
+    readonly controller: Readonly<ReturnType<typeof useNotesTableController>>;
+    readonly data: Readonly<ReturnType<typeof useNotesTableData>>;
+    readonly interactions: Readonly<
+      ReturnType<typeof useNotesTableInteractions>
+    >;
+    readonly ui: Readonly<ReturnType<typeof useNotesTableUiState>>;
+  }): {
+    readonly rowActionsMenuMapRef: LockedReferenceObject<
+      Readonly<Map<number, TableViewTypes.ActionsMenuHandle>>
+    >;
+    readonly rowHandlers: TableViewTypes.RowHandlers;
+    readonly selectionReorderRun: NoteRun | undefined;
+  } {
     // The bulk bar and Alt+Up/Down share one unit: the whole selection when it
     // Is contiguous, nothing when it has gaps. The run stays computed while an
     // Order save is in flight so the bar's arrows never unmount under focus.
@@ -845,11 +1620,17 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
     return { rowActionsMenuMapRef, rowHandlers, selectionReorderRun };
   },
   resolveFrontThumb = function resolveFrontThumb(
-    thumbPreviewState: ReturnType<typeof useThumbPreview>["thumbPreviewState"],
-    rowModelsByNoteId: NotesTableController["rowModelsByNoteId"],
-  ) {
+    thumbPreviewState: Readonly<
+      ReturnType<typeof useThumbPreview>
+    >["thumbPreviewState"],
+    rowModelsByNoteId: {
+      readonly get: (
+        noteId: number,
+      ) => { readonly frontThumb: string | undefined } | undefined;
+    },
+  ): string | undefined {
     if (!thumbPreviewState) {
-      return;
+      return undefined;
     }
     return rowModelsByNoteId.get(thumbPreviewState.noteId)?.frontThumb;
   },
@@ -863,26 +1644,48 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
     onNoteCountChange,
     setMoveRequest,
   }: {
-    bumpCollectionNoteCount: ReturnType<
-      typeof useTableNotes
-    >["bumpCollectionNoteCount"];
-    collectionId: number | undefined;
-    collections: NotesTableProperties["collections"];
-    handleMoveStayed: ReturnType<typeof useBulkNoteEditing>["handleMoveStayed"];
-    moveRequest: ReturnType<typeof useBulkNoteEditing>["moveRequest"];
-    notes: ReturnType<typeof useTableNotes>["notes"];
-    onNoteCountChange: NotesTableProperties["onNoteCountChange"];
-    setMoveRequest: ReturnType<typeof useBulkNoteEditing>["setMoveRequest"];
-  }) {
+    readonly bumpCollectionNoteCount: (
+      destinationCollectionId: number,
+      delta: number,
+    ) => void;
+    readonly collectionId: number | undefined;
+    readonly collections: readonly DomainTypes.Collection[];
+    readonly handleMoveStayed: (
+      message?: LockedReactNode,
+      movedIds?: readonly number[],
+    ) => void;
+    readonly moveRequest: { readonly noteIds: readonly number[] } | undefined;
+    readonly notes: readonly DomainTypes.Note[];
+    readonly onNoteCountChange:
+      | ((collectionId: number, count: number) => void)
+      | undefined;
+    readonly setMoveRequest: Dispatch<
+      SetStateAction<{ readonly noteIds: readonly number[] } | undefined>
+    >;
+  }):
+    | {
+        readonly collections: readonly DomainTypes.Collection[];
+        readonly currentCollectionId: number;
+        readonly noteIds: readonly number[];
+        readonly onClose: () => void;
+        readonly onMoved: (destinationId: number, movedCount: number) => void;
+        readonly onStayed: (
+          message?: LockedReactNode,
+          movedIds?: readonly number[],
+        ) => void;
+      }
+    | undefined {
     if (!moveRequest || collectionId == undefined) {
-      return;
+      return undefined;
     }
     return {
       collections,
       currentCollectionId: collectionId,
       noteIds: moveRequest.noteIds,
-      onClose: () => setMoveRequest(undefined),
-      onMoved: (destinationId: number, movedCount: number) => {
+      onClose: (): void => {
+        setMoveRequest(undefined);
+      },
+      onMoved: (destinationId: number, movedCount: number): void => {
         // Both sides of the move: this table drops the rows and the
         // Destination gains them, whether the move stays here or
         // Opens the destination's table next.
@@ -898,10 +1701,10 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
   resolveFooterHint = function resolveFooterHint(
     reorderHint: string | undefined,
   ): ReactNode {
-    if (reorderHint) {
+    if (reorderHint != undefined && reorderHint !== "") {
       return <span className="table-footer-segment">{reorderHint}</span>;
     }
-    return;
+    return undefined;
   },
   resolveFooterStatus = function resolveFooterStatus({
     handleUndoReorder,
@@ -909,10 +1712,14 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
     reorderUndo,
     reorderUndoAvailable,
   }: {
-    handleUndoReorder: ReturnType<typeof useTableReorder>["handleUndoReorder"];
-    reorderLoading: boolean;
-    reorderUndo: ReturnType<typeof useTableReorder>["reorderUndo"];
-    reorderUndoAvailable: boolean;
+    readonly handleUndoReorder: Readonly<
+      ReturnType<typeof useTableReorder>
+    >["handleUndoReorder"];
+    readonly reorderLoading: boolean;
+    readonly reorderUndo: Readonly<
+      ReturnType<typeof useTableReorder>
+    >["reorderUndo"];
+    readonly reorderUndoAvailable: boolean;
   }): ReactNode {
     if (reorderLoading) {
       return (
@@ -935,7 +1742,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
         </span>
       );
     }
-    return;
+    return undefined;
   },
   resolveRailStart = function resolveRailStart({
     isCollectionEditing,
@@ -944,11 +1751,11 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
     openCreateNote,
     showingNewCollectionForm,
   }: {
-    isCollectionEditing: boolean;
-    isNewCollection: boolean;
-    noCollections: boolean;
-    openCreateNote: () => void;
-    showingNewCollectionForm: boolean;
+    readonly isCollectionEditing: boolean;
+    readonly isNewCollection: boolean;
+    readonly noCollections: boolean;
+    readonly openCreateNote: () => void;
+    readonly showingNewCollectionForm: boolean;
   }): ReactNode {
     if (!isCollectionEditing && !showingNewCollectionForm) {
       return (
@@ -959,7 +1766,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
         />
       );
     }
-    return;
+    return undefined;
   },
   NotesTableScreen = function NotesTableScreen({
     collection,
@@ -996,12 +1803,14 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
     rowState,
     ui,
   }: NotesTableProperties & {
-    controller: ReturnType<typeof useNotesTableController>;
-    data: ReturnType<typeof useNotesTableData>;
-    interactions: ReturnType<typeof useNotesTableInteractions>;
-    rowState: ReturnType<typeof useNotesTableRowState>;
-    ui: ReturnType<typeof useNotesTableUiState>;
-  }) {
+    readonly controller: Readonly<ReturnType<typeof useNotesTableController>>;
+    readonly data: Readonly<ReturnType<typeof useNotesTableData>>;
+    readonly interactions: Readonly<
+      ReturnType<typeof useNotesTableInteractions>
+    >;
+    readonly rowState: Readonly<ReturnType<typeof useNotesTableRowState>>;
+    readonly ui: Readonly<ReturnType<typeof useNotesTableUiState>>;
+  }): JSX.Element {
     const autoScrollTableShell = useTableDragScroll({
         dragStateRef: data.dragStateRef,
         tableScrollRef: controller.tableScrollRef,
@@ -1180,7 +1989,12 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
       });
 
     return (
-      <section className="screen-stack" ref={tableScreenRef}>
+      <section
+        className="screen-stack"
+        ref={(element: LockedHTMLElement | null): void => {
+          Reflect.set(tableScreenRef, "current", element);
+        }}
+      >
         <NotesTableLayers
           changeSlideshowIndex={changeSlideshowIndex}
           closePreview={closePreview}
@@ -1208,21 +2022,27 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
           nextEditingNoteId={nextEditingNoteId}
           notes={slideshowNotes}
           onAdd={openCreateNoteOverSlideshow}
-          onCancelEditor={() =>
-            guardEditorExit(() => closeEditorRef.current?.())
-          }
+          onCancelEditor={() => {
+            guardEditorExit(() => closeEditorRef.current?.());
+          }}
           onCopyError={setActionError}
           onEdit={openEditor}
           onEditorReady={resetEditorOverlayScroll}
           onJumpEditor={jumpEditorToPosition}
-          onNavigateNext={() =>
-            guardEditorExit(() => navigateToAdjacentEdit(nextEditingNoteId))
-          }
-          onNavigatePrevious={() =>
-            guardEditorExit(() => navigateToAdjacentEdit(previousEditingNoteId))
-          }
+          onNavigateNext={() => {
+            guardEditorExit(() => {
+              navigateToAdjacentEdit(nextEditingNoteId);
+            });
+          }}
+          onNavigatePrevious={() => {
+            guardEditorExit(() => {
+              navigateToAdjacentEdit(previousEditingNoteId);
+            });
+          }}
           onOpenPreview={openPreview}
-          onThumbPreviewError={() => setThumbPreviewState(undefined)}
+          onThumbPreviewError={() => {
+            setThumbPreviewState(undefined);
+          }}
           previousEditingNoteId={previousEditingNoteId}
           shortcutsDisabled={confirmOpen}
           slideshowIndex={slideshowIndex}
@@ -1242,16 +2062,20 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
             onClear: clearSelection,
             onDelete: handleBulkDelete,
             onLeaveBackward: () => {
-              selectionTabArmedRef.current = false;
+              Reflect.set(selectionTabArmedRef, "current", false);
               focusRowActionsButtonByNoteId(bulkBarExitNoteId());
             },
             onLeaveForward: () => {
-              selectionTabArmedRef.current = false;
+              Reflect.set(selectionTabArmedRef, "current", false);
               focusRowCheckboxByNoteId(bulkBarExitNoteId());
             },
             onMove: openMoveForSelection,
-            onMoveSelectionDown: () => handleSelectionReorder(1),
-            onMoveSelectionUp: () => handleSelectionReorder(-1),
+            onMoveSelectionDown: () => {
+              handleSelectionReorder(1);
+            },
+            onMoveSelectionUp: () => {
+              handleSelectionReorder(-1);
+            },
             onOwnership: toggleOwnershipPanel,
             onTags: toggleTagsPanel,
             ownershipOpen,
@@ -1363,7 +2187,9 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
             hideableColumns,
             lastVisibleDataColumnKey,
             loading,
-            onCloseShortcuts: () => setShowShortcutsHelp(false),
+            onCloseShortcuts: () => {
+              setShowShortcutsHelp(false);
+            },
             onConditionsChange: handleConditionsChange,
             onDragOver: autoScrollTableShell,
             onReorder: handleReorder,
@@ -1391,7 +2217,9 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
       </section>
     );
   },
-  NotesTable = function NotesTable(properties: NotesTableProperties) {
+  NotesTable = function NotesTable(
+    properties: NotesTableProperties,
+  ): JSX.Element {
     const initialRoute = useMemo<TableRoute>(() => {
         if (typeof window === "undefined") {
           return emptyTableRoute();

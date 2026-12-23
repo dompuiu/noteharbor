@@ -3,14 +3,22 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type DomainTypes from "../src/types/domain";
-import type { ReactNode } from "react";
+import type { JSX } from "react";
 import apiModule from "../src/lib/api";
 import appModule from "../src/app";
 import collectionsModule from "../src/lib/collections";
+import domTypeGuards from "../src/lib/dom-guards";
 import fixturesModule from "./support/fixtures";
 import routesModule from "../src/lib/routes";
 import runWithSetupModule from "./support/run-with-setup";
 import showcasesModule from "../src/lib/showcases";
+
+interface TestDataTransfer {
+  readonly effectAllowed: string;
+  readonly getData: () => string;
+  readonly setData: () => void;
+  readonly setDragImage: () => void;
+}
 
 vi.mock("../src/lib/api", () => {
   const returnValue = {
@@ -41,30 +49,39 @@ vi.mock("../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../src/components/notes-table", () => {
+vi.mock("../src/components/notes-table", (): { default: () => JSX.Element } => {
   const returnValue = {
-    default: () => <div>Banknotes screen</div>,
+    default: (): JSX.Element => <div>Banknotes screen</div>,
   };
   return returnValue;
 });
-vi.mock("../src/components/collection-screen", () => {
-  const returnValue = {
-    default: () => <div>Collection screen</div>,
-  };
-  return returnValue;
-});
-vi.mock("../src/components/import-screen", () => {
-  const returnValue = {
-    default: () => <div>Import and export screen</div>,
-  };
-  return returnValue;
-});
-vi.mock("../src/components/note-edit-form", () => {
-  const returnValue = {
-    default: () => <div>Note editor screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/collection-screen",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Collection screen</div>,
+    };
+    return returnValue;
+  },
+);
+vi.mock(
+  "../src/components/import-screen",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Import and export screen</div>,
+    };
+    return returnValue;
+  },
+);
+vi.mock(
+  "../src/components/note-edit-form",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Note editor screen</div>,
+    };
+    return returnValue;
+  },
+);
 
 const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
     fixturesModule,
@@ -80,24 +97,6 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
   { CollectionsProvider } = collectionsModule,
   { ShellContent } = appModule,
   { ShowcasesProvider } = showcasesModule,
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    vi.useRealTimers();
-    localStorage.clear();
-    vi.mocked(getHealth).mockResolvedValue({ connected: true });
-    vi.mocked(getCollections).mockResolvedValue({
-      collections: [makeCollection({ id: 1, name: "Default" })],
-    });
-    vi.mocked(getShowcases).mockResolvedValue({
-      showcases: [makeShowcase({ id: 1, name: "My showcase" })],
-    });
-    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
-    vi.mocked(getShowcaseTree).mockResolvedValue({
-      nodes: [summerTree()],
-      showcase_id: 1,
-    });
-    vi.mocked(moveNode).mockResolvedValue({ node: makeShowcaseNode() });
-  },
   CATEGORY_NODE_ID = 10,
   NOTE_A_NODE_ID = 11,
   NOTE_B_NODE_ID = 12,
@@ -126,7 +125,7 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
   requireElement = function requireElement<E>(
     element: E | null | undefined,
   ): E {
-    if (!element) {
+    if (element === null || element === undefined) {
       throw new Error("Expected element to exist");
     }
     return element;
@@ -149,9 +148,9 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
     name,
     children = [],
   }: {
-    id: number;
-    name: string;
-    children?: DomainTypes.ShowcaseNode[];
+    readonly id: number;
+    readonly name: string;
+    readonly children?: readonly DomainTypes.ShowcaseNode[];
   }): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       children,
@@ -182,18 +181,40 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
       node_type: "category",
     });
   },
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    vi.useRealTimers();
+    localStorage.clear();
+    vi.mocked(getHealth).mockResolvedValue({ connected: true });
+    vi.mocked(getCollections).mockResolvedValue({
+      collections: [makeCollection({ id: 1, name: "Default" })],
+    });
+    vi.mocked(getShowcases).mockResolvedValue({
+      showcases: [makeShowcase({ id: 1, name: "My showcase" })],
+    });
+    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      nodes: [summerTree()],
+      showcase_id: 1,
+    });
+    vi.mocked(moveNode).mockResolvedValue({ node: makeShowcaseNode() });
+  },
   ShowcaseProviders = function ShowcaseProviders({
     children,
   }: {
-    children: ReactNode;
-  }) {
+    readonly children: LockedReactNode;
+  }): JSX.Element {
     return (
       <CollectionsProvider>
         <ShowcasesProvider>{children}</ShowcasesProvider>
       </CollectionsProvider>
     );
   },
-  renderAt = function renderAt(path: string) {
+  LocationProbe = function LocationProbe(): JSX.Element {
+    const location = useLocation();
+    return <output data-testid="pathname">{location.pathname}</output>;
+  },
+  renderAt = function renderAt(path: string): ReturnType<typeof render> {
     return render(
       <MemoryRouter initialEntries={[path]}>
         <LocationProbe />
@@ -203,25 +224,21 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
       </MemoryRouter>,
     );
   },
-  LocationProbe = function LocationProbe() {
-    const location = useLocation();
-    return <output data-testid="pathname">{location.pathname}</output>;
-  },
   dragEvent = function dragEvent(
     type: string,
-    properties: Record<string, unknown>,
-  ) {
+    properties: Readonly<Record<string, unknown>>,
+  ): Event {
     const event = new Event(type, { bubbles: true, cancelable: true });
     Object.assign(event, properties);
     return event;
   },
-  makeDataTransfer = function makeDataTransfer(): DataTransfer {
+  makeTestDataTransfer = function makeTestDataTransfer(): TestDataTransfer {
     return {
       effectAllowed: "",
       getData: vi.fn(() => ""),
-      setData: vi.fn(),
-      setDragImage: vi.fn(),
-    } as unknown as DataTransfer;
+      setData: vi.fn<() => void>(),
+      setDragImage: vi.fn<() => void>(),
+    };
   },
   cellFor = function cellFor(label: string): HTMLElement {
     return requireElement(
@@ -231,10 +248,10 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
     );
   },
   mockRect = function mockRect(
-    element: Element,
+    element: LockedElement,
     width = DEFAULT_RECT_WIDTH,
     height = DEFAULT_RECT_HEIGHT,
-  ) {
+  ): void {
     vi.spyOn(element, "getBoundingClientRect").mockReturnValue({
       bottom: height,
       height,
@@ -247,16 +264,16 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
       y: 0,
     });
   },
-  drag = async function drag(
-    source: Element,
-    target: Element,
-  ): Promise<DataTransfer> {
-    const dataTransfer = makeDataTransfer();
+  drag = function drag(
+    source: LockedElement,
+    target: LockedElement,
+  ): TestDataTransfer {
+    const dataTransfer = makeTestDataTransfer();
 
-    await act(async () => {
+    act(() => {
       source.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
     });
-    await act(async () => {
+    act(() => {
       target.dispatchEvent(
         dragEvent("dragover", {
           clientX: DEFAULT_CLIENT_X,
@@ -268,8 +285,11 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
 
     return dataTransfer;
   },
-  drop = async function drop(target: Element, dataTransfer: DataTransfer) {
-    await act(async () => {
+  drop = function drop(
+    target: LockedElement,
+    dataTransfer: TestDataTransfer,
+  ): void {
+    act(() => {
       target.dispatchEvent(
         dragEvent("drop", {
           clientX: DEFAULT_CLIENT_X,
@@ -294,16 +314,17 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
       });
     });
   },
-  dragCellOnto = async function dragCellOnto(
-    targetLabel: string,
-  ): Promise<{ dataTransfer: DataTransfer; target: HTMLElement }> {
+  dragCellOnto = function dragCellOnto(targetLabel: string): {
+    dataTransfer: TestDataTransfer;
+    target: HTMLElement;
+  } {
     const source = cellFor("2020 · 1"),
       target = cellFor(targetLabel);
 
     mockRect(target);
 
     {
-      const dataTransfer = await drag(source, target);
+      const dataTransfer = drag(source, target);
 
       return { dataTransfer, target };
     }
@@ -317,28 +338,30 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
       expect(moveNode).toHaveBeenCalledWith(nodeId, parentId, position);
     });
   },
-  waitForSpringHoldDrawer = async function waitForSpringHoldDrawer() {
-    const meter = requireElement(
-      document.querySelector(".showcase-spring-meter"),
-    );
+  waitForSpringHoldDrawer =
+    async function waitForSpringHoldDrawer(): Promise<HTMLElement> {
+      const meter = requireElement(
+        document.querySelector(".showcase-spring-meter"),
+      );
 
-    expect(meter).not.toBeNull();
-    // The hold fills under the picture, inside the grouping's photo well.
-    expect(meter.closest(".showcase-grouping-well")).not.toBeNull();
-    expect(document.querySelector(".showcase-spring-hold")).toHaveTextContent(
-      /hold to open/i,
-    );
+      expect(meter).not.toBeNull();
+      // The hold fills under the picture, inside the grouping's photo well.
+      expect(meter.closest(".showcase-grouping-well")).not.toBeNull();
+      expect(document.querySelector(".showcase-spring-hold")).toHaveTextContent(
+        /hold to open/i,
+      );
 
-    await waitForSpringHold();
+      await waitForSpringHold();
 
-    return requireElement(
-      document.querySelector<HTMLElement>(".showcase-spring-drawer"),
-    );
-  },
+      return requireElement(
+        document.querySelector<HTMLElement>(".showcase-spring-drawer"),
+      );
+    },
   dropOnDrawerRow = async function dropOnDrawerRow(
-    drawer: HTMLElement,
-    dataTransfer: DataTransfer,
+    drawer: LockedHTMLElement,
+    dataTransfer: TestDataTransfer,
   ): Promise<void> {
+    await Promise.resolve();
     const row = requireElement(drawer.querySelector(".showcase-spring-row"));
 
     mockRect(row, DRAWER_WIDTH, DRAWER_ROW_HEIGHT);
@@ -353,11 +376,13 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
         dragEvent("drop", { clientX: 100, clientY: 10, dataTransfer }),
       );
     });
+    return;
   },
   dropOnDrawerSurface = async function dropOnDrawerSurface(
-    drawer: HTMLElement,
-    dataTransfer: DataTransfer,
+    drawer: LockedHTMLElement,
+    dataTransfer: TestDataTransfer,
   ): Promise<void> {
+    await Promise.resolve();
     mockRect(drawer, DRAWER_WIDTH, DRAWER_HEIGHT);
 
     act(() => {
@@ -370,15 +395,16 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
         dragEvent("drop", { clientX: 100, clientY: 10, dataTransfer }),
       );
     });
+    return;
   },
-  dragOverEmptyGroupingCell = async function dragOverEmptyGroupingCell(
-    dataTransfer: DataTransfer,
-  ): Promise<void> {
+  dragOverEmptyGroupingCell = function dragOverEmptyGroupingCell(
+    dataTransfer: TestDataTransfer,
+  ): void {
     const other = cellFor("Open grouping Empty");
 
     mockRect(other);
 
-    await act(async () => {
+    act(() => {
       other.dispatchEvent(
         dragEvent("dragover", { clientX: 100, clientY: 50, dataTransfer }),
       );
@@ -390,23 +416,24 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
         tree.children.find((node) => node.id === GOLD_GROUP_NODE_ID),
       );
 
-    gold.children = [
+    Reflect.set(gold, "children", [
       noteNode(NESTED_NOTE_NODE_ID, NOTE_C, GOLD_GROUP_NODE_ID),
       groupingNode({
         children: [noteNode(DEEP_NOTE_NODE_ID, NOTE_B, DEEP_GROUP_NODE_ID)],
         id: 31,
         name: "Deep",
       }),
-    ];
+    ]);
     vi.mocked(getShowcaseTree).mockResolvedValue({
       nodes: [tree],
       showcase_id: 1,
     });
   },
   dropOnSpringIntoRow = async function dropOnSpringIntoRow(
-    drawer: HTMLElement,
-    dataTransfer: DataTransfer,
+    drawer: LockedHTMLElement,
+    dataTransfer: TestDataTransfer,
   ): Promise<void> {
+    await Promise.resolve();
     const into = requireElement(drawer.querySelector(".showcase-spring-into"));
 
     expect(into).not.toBeNull();
@@ -423,6 +450,7 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
         dragEvent("drop", { clientX: 20, clientY: 10, dataTransfer }),
       );
     });
+    return;
   },
   clickActionsMenu = async function clickActionsMenu(
     user: UserEvent,
@@ -441,21 +469,24 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
     return screen.getByRole("dialog");
   },
   moveOption = function moveOption(
-    dialog: HTMLElement,
+    dialog: LockedHTMLElement,
     name: string,
   ): HTMLElement {
     return requireElement(
-      within(dialog)
+      within(domTypeGuards.requireHTMLElement(dialog))
         .getAllByRole("radio")
         .find(
-          (radio) =>
+          (radio: LockedHTMLElement) =>
             radio.closest("label")?.textContent.includes(name) ?? false,
         ),
     );
   },
-  dragNestedNoteToAncestorRail = async function dragNestedNoteToAncestorRail() {
+  dragNestedNoteToAncestorRail = function dragNestedNoteToAncestorRail(): {
+    dataTransfer: TestDataTransfer;
+    rail: HTMLElement;
+  } {
     const source = cellFor("1910 · 10"),
-      dataTransfer = await drag(source, source),
+      dataTransfer = drag(source, source),
       rail = requireElement(
         document.querySelector<HTMLElement>(".showcase-drag-levels"),
       );
@@ -465,30 +496,30 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
 
     return { dataTransfer, rail };
   },
-  dropOnAncestorLevelChip = async function dropOnAncestorLevelChip(
-    rail: HTMLElement,
-    dataTransfer: DataTransfer,
-  ): Promise<void> {
+  dropOnAncestorLevelChip = function dropOnAncestorLevelChip(
+    rail: LockedHTMLElement,
+    dataTransfer: TestDataTransfer,
+  ): void {
     const chip = requireElement(
       [...rail.querySelectorAll<HTMLElement>(".showcase-drag-level")].find(
-        (button) => button.textContent === "Summer",
+        (button: LockedHTMLElement) => button.textContent === "Summer",
       ),
     );
 
     mockRect(chip, LEVEL_CHIP_WIDTH, LEVEL_CHIP_HEIGHT);
 
-    await act(async () => {
+    act(() => {
       chip.dispatchEvent(
         dragEvent("dragover", { clientX: 60, clientY: 12, dataTransfer }),
       );
     });
-    await act(async () => {
+    act(() => {
       chip.dispatchEvent(
         dragEvent("drop", { clientX: 60, clientY: 12, dataTransfer }),
       );
     });
   },
-  registerMenuNestingTests = function registerMenuNestingTests() {
+  registerMenuNestingTests = function registerMenuNestingTests(): void {
     test("the item menu moves a card into another grouping", async () => {
       expect.hasAssertions();
 
@@ -555,11 +586,9 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
       await runWithSetupModule(setupTest, async () => {
         await renderShowcaseWithGrouping("Empty");
 
-        const { dataTransfer, target } = await dragCellOnto(
-          "Open grouping Empty",
-        );
+        const { dataTransfer, target } = dragCellOnto("Open grouping Empty");
 
-        await drop(target, dataTransfer);
+        drop(target, dataTransfer);
         await waitForMoveNodeCall(NOTE_A_NODE_ID, EMPTY_GROUP_NODE_ID, 0);
 
         await userEvent
@@ -590,9 +619,9 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
         await screen.findByRole("button", { name: "1910 · 10" });
 
         {
-          const { dataTransfer, rail } = await dragNestedNoteToAncestorRail();
+          const { dataTransfer, rail } = dragNestedNoteToAncestorRail();
 
-          await dropOnAncestorLevelChip(rail, dataTransfer);
+          dropOnAncestorLevelChip(rail, dataTransfer);
           await waitForMoveNodeCall(
             NESTED_NOTE_NODE_ID,
             CATEGORY_NODE_ID,
@@ -641,11 +670,9 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
 
         await renderShowcaseWithGrouping("Empty");
 
-        const { dataTransfer, target } = await dragCellOnto(
-          "Open grouping Empty",
-        );
+        const { dataTransfer, target } = dragCellOnto("Open grouping Empty");
 
-        await drop(target, dataTransfer);
+        drop(target, dataTransfer);
 
         await waitFor(() => {
           expect(
@@ -668,11 +695,9 @@ describe("showcase nesting", () => {
       await runWithSetupModule(setupTest, async () => {
         await renderShowcaseWithGrouping("Empty");
 
-        const { dataTransfer, target } = await dragCellOnto(
-          "Open grouping Empty",
-        );
+        const { dataTransfer, target } = dragCellOnto("Open grouping Empty");
 
-        await drop(target, dataTransfer);
+        drop(target, dataTransfer);
         await waitForMoveNodeCall(NOTE_A_NODE_ID, EMPTY_GROUP_NODE_ID, 0);
 
         {
@@ -692,7 +717,7 @@ describe("showcase nesting", () => {
       await runWithSetupModule(setupTest, async () => {
         await renderShowcaseWithGrouping("Gold");
 
-        const { dataTransfer } = await dragCellOnto("Open grouping Gold"),
+        const { dataTransfer } = dragCellOnto("Open grouping Gold"),
           drawer = await waitForSpringHoldDrawer();
 
         expect(drawer).not.toBeNull();
@@ -709,8 +734,7 @@ describe("showcase nesting", () => {
       await runWithSetupModule(setupTest, async () => {
         await renderShowcaseWithGrouping("Gold");
 
-        const { dataTransfer, target } =
-          await dragCellOnto("Open grouping Gold");
+        const { dataTransfer, target } = dragCellOnto("Open grouping Gold");
 
         await waitForSpringHold();
 
@@ -723,7 +747,7 @@ describe("showcase nesting", () => {
 
           // The card ends above its drawer and a gap separates them; the browser
           // Fires a leave on the cell there, which must not unmount the rows.
-          await act(async () => {
+          act(() => {
             target.dispatchEvent(
               dragEvent("dragleave", {
                 dataTransfer,
@@ -750,7 +774,7 @@ describe("showcase nesting", () => {
       await runWithSetupModule(setupTest, async () => {
         await renderShowcaseWithGrouping("Gold");
 
-        const { dataTransfer } = await dragCellOnto("Open grouping Gold");
+        const { dataTransfer } = dragCellOnto("Open grouping Gold");
 
         await waitForSpringHold();
 
@@ -758,7 +782,7 @@ describe("showcase nesting", () => {
           document.querySelector(".showcase-spring-drawer"),
         ).toHaveAttribute("data-showcase-spring", "21");
 
-        await dragOverEmptyGroupingCell(dataTransfer);
+        dragOverEmptyGroupingCell(dataTransfer);
 
         // The new spring is still filling; the rows already open must not unmount
         // Until the 450 ms swap.
@@ -774,7 +798,7 @@ describe("showcase nesting", () => {
       await runWithSetupModule(setupTest, async () => {
         await renderShowcaseWithGrouping("Gold");
 
-        await dragCellOnto("Open grouping Gold");
+        dragCellOnto("Open grouping Gold");
         await waitForSpringHold();
 
         expect(
@@ -799,7 +823,7 @@ describe("showcase nesting", () => {
 
       await renderShowcaseWithGrouping("Gold");
 
-      const { dataTransfer } = await dragCellOnto("Open grouping Gold");
+      const { dataTransfer } = dragCellOnto("Open grouping Gold");
 
       await waitForSpringHold();
 

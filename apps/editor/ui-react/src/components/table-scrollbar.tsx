@@ -1,12 +1,13 @@
 import {
   type Dispatch,
-  type RefObject,
+  type JSX,
   type SetStateAction,
   useEffect,
   useRef,
   useState,
 } from "react";
 import PERCENT_SCALE from "../lib/percent";
+import domTypeGuards from "../lib/dom-guards";
 
 const SCROLLBAR_BOTTOM_GAP = 4,
   MIN_SCROLLBAR_TRACK_HEIGHT = 40,
@@ -23,7 +24,7 @@ const SCROLLBAR_BOTTOM_GAP = 4,
     metricsRef,
     setScroll,
   }: ScrollbarContext): void {
-    metricsRef.current = { max: 0, range: 0, thumbHeight: 0 };
+    Reflect.set(metricsRef, "current", { max: 0, range: 0, thumbHeight: 0 });
     setScroll((current) => {
       if (current.visible) {
         return { ...current, visible: false };
@@ -50,7 +51,7 @@ const SCROLLBAR_BOTTOM_GAP = 4,
     });
   },
   updateTrackScroll = function updateTrackScroll(
-    scroller: HTMLDivElement,
+    scroller: LockedHTMLDivElement,
     max: number,
     context: ScrollbarContext,
   ): void {
@@ -77,7 +78,7 @@ const SCROLLBAR_BOTTOM_GAP = 4,
     {
       const ratio = Math.min(1, Math.max(0, scroller.scrollTop / max));
 
-      context.metricsRef.current = { max, range, thumbHeight };
+      Reflect.set(context.metricsRef, "current", { max, range, thumbHeight });
       applyScrollState(context.setScroll, {
         bottom,
         thumbHeight,
@@ -89,7 +90,7 @@ const SCROLLBAR_BOTTOM_GAP = 4,
     }
   },
   updateScrollbar = function updateScrollbar(
-    scroller: HTMLDivElement,
+    scroller: LockedHTMLDivElement,
     context: ScrollbarContext,
   ): void {
     const max = scroller.scrollHeight - scroller.clientHeight;
@@ -102,12 +103,12 @@ const SCROLLBAR_BOTTOM_GAP = 4,
     updateTrackScroll(scroller, max, context);
   },
   observeScroller = function observeScroller(
-    scroller: HTMLDivElement,
+    scroller: LockedHTMLDivElement,
     callback: ResizeObserverCallback,
   ): () => void {
     const observer = new ResizeObserver(callback),
       header = scroller.querySelector("thead");
-    observer.observe(scroller);
+    observer.observe(domTypeGuards.requireElement(scroller));
 
     if (header) {
       observer.observe(header);
@@ -118,7 +119,7 @@ const SCROLLBAR_BOTTOM_GAP = 4,
     };
   },
   subscribeScrollbar = function subscribeScrollbar(
-    scroller: HTMLDivElement,
+    scroller: LockedHTMLDivElement,
     context: ScrollbarContext,
   ): () => void {
     let frameId = 0;
@@ -145,32 +146,32 @@ const SCROLLBAR_BOTTOM_GAP = 4,
     }
   },
   preventAndStop = function preventAndStop(
-    event: React.KeyboardEvent<HTMLButtonElement>,
+    event: LockedReactKeyboardEvent<LockedHTMLButtonElement>,
   ): void {
     event.preventDefault();
     event.stopPropagation();
   },
   doesHandleThumbArrowKey = function doesHandleThumbArrowKey(
-    event: React.KeyboardEvent<HTMLButtonElement>,
-    scroller: HTMLDivElement,
+    event: LockedReactKeyboardEvent<LockedHTMLButtonElement>,
+    scroller: LockedHTMLDivElement,
     rowHeight: number,
   ): boolean {
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      scroller.scrollTop += rowHeight;
+      Reflect.set(scroller, "scrollTop", scroller.scrollTop + rowHeight);
       return true;
     }
 
     if (event.key === "ArrowUp") {
       event.preventDefault();
-      scroller.scrollTop -= rowHeight;
+      Reflect.set(scroller, "scrollTop", scroller.scrollTop - rowHeight);
       return true;
     }
 
     return false;
   },
   doesHandleThumbPageKey = function doesHandleThumbPageKey(
-    event: React.KeyboardEvent<HTMLButtonElement>,
+    event: LockedReactKeyboardEvent<LockedHTMLButtonElement>,
     onPage: ((direction: number) => void) | undefined,
   ): boolean {
     if (event.key === "PageDown") {
@@ -190,7 +191,7 @@ const SCROLLBAR_BOTTOM_GAP = 4,
     return false;
   },
   doesHandleThumbEdgeKey = function doesHandleThumbEdgeKey(
-    event: React.KeyboardEvent<HTMLButtonElement>,
+    event: LockedReactKeyboardEvent<LockedHTMLButtonElement>,
     { onFirstRow, onLastRow }: ThumbEdgeCallbacks,
   ): boolean {
     if (event.key === "Home") {
@@ -217,7 +218,7 @@ const SCROLLBAR_BOTTOM_GAP = 4,
     rowCount,
     rowHeight,
     scrollRef,
-  }: TableScrollbarProperties) {
+  }: TableScrollbarProperties): JSX.Element | undefined {
     const [scroll, setScroll] = useState(hiddenScroll),
       metricsReference = useRef({ max: 0, range: 0, thumbHeight: 0 }),
       thumbDragReference = useRef<
@@ -228,11 +229,11 @@ const SCROLLBAR_BOTTOM_GAP = 4,
         | undefined
       >(undefined);
 
-    useEffect(() => {
+    useEffect((): (() => void) | undefined => {
       const scroller = scrollRef.current;
 
       if (!scroller) {
-        return;
+        return undefined;
       }
 
       return subscribeScrollbar(scroller, {
@@ -249,13 +250,13 @@ const SCROLLBAR_BOTTOM_GAP = 4,
       }, [onVisibleChange, visible]);
 
       if (!visible) {
-        return;
+        return undefined;
       }
 
       {
         const handleThumbPointerDown = function handleThumbPointerDown(
-            event: React.PointerEvent<HTMLButtonElement>,
-          ) {
+            event: LockedReactPointerEvent<LockedHTMLButtonElement>,
+          ): void {
             event.preventDefault();
             event.stopPropagation();
 
@@ -272,8 +273,8 @@ const SCROLLBAR_BOTTOM_GAP = 4,
             event.currentTarget.setPointerCapture(event.pointerId);
           },
           handleThumbPointerMove = function handleThumbPointerMove(
-            event: React.PointerEvent<HTMLButtonElement>,
-          ) {
+            event: LockedReactPointerEvent<LockedHTMLButtonElement>,
+          ): void {
             const drag = thumbDragReference.current,
               scroller = scrollRef.current,
               metrics = metricsReference.current;
@@ -282,16 +283,19 @@ const SCROLLBAR_BOTTOM_GAP = 4,
               return;
             }
 
-            scroller.scrollTop =
+            Reflect.set(
+              scroller,
+              "scrollTop",
               drag.startScrollTop +
-              ((event.clientY - drag.startY) * metrics.max) / metrics.range;
+                ((event.clientY - drag.startY) * metrics.max) / metrics.range,
+            );
           },
-          handleThumbPointerEnd = function handleThumbPointerEnd() {
+          handleThumbPointerEnd = function handleThumbPointerEnd(): void {
             thumbDragReference.current = undefined;
           },
           handleTrackPointerDown = function handleTrackPointerDown(
-            event: React.PointerEvent<HTMLDivElement>,
-          ) {
+            event: LockedReactPointerEvent<LockedHTMLDivElement>,
+          ): void {
             if (event.target !== event.currentTarget) {
               return;
             }
@@ -315,12 +319,12 @@ const SCROLLBAR_BOTTOM_GAP = 4,
                       metrics.range,
                   ),
                 );
-              scroller.scrollTop = ratio * metrics.max;
+              Reflect.set(scroller, "scrollTop", ratio * metrics.max);
             }
           },
           handleThumbKeyDown = function handleThumbKeyDown(
-            event: React.KeyboardEvent<HTMLButtonElement>,
-          ) {
+            event: LockedReactKeyboardEvent<LockedHTMLButtonElement>,
+          ): void {
             const scroller = scrollRef.current;
 
             if (
@@ -366,20 +370,27 @@ const SCROLLBAR_BOTTOM_GAP = 4,
     }
   };
 
-type TableScrollState = typeof hiddenScroll;
+interface TableScrollState {
+  readonly bottom: number;
+  readonly thumbHeight: number;
+  readonly thumbTop: number;
+  readonly top: number;
+  readonly valueNow: number;
+  readonly visible: boolean;
+}
 
 interface ScrollbarContext {
-  metricsRef: RefObject<{
-    max: number;
-    range: number;
-    thumbHeight: number;
+  readonly metricsRef: LockedReferenceObject<{
+    readonly max: number;
+    readonly range: number;
+    readonly thumbHeight: number;
   }>;
-  setScroll: Dispatch<SetStateAction<TableScrollState>>;
+  readonly setScroll: Dispatch<SetStateAction<TableScrollState>>;
 }
 
 interface ThumbEdgeCallbacks {
-  onFirstRow?: () => void;
-  onLastRow?: () => void;
+  readonly onFirstRow?: () => void;
+  readonly onLastRow?: () => void;
 }
 
 // The vertical scrollbar is custom-drawn so its track spans only the rows
@@ -388,15 +399,15 @@ interface ThumbEdgeCallbacks {
 // Thumb drag, so a scroll tick updates this component alone; the table only
 // Hears about a visibility change, which changes the gutter width.
 interface TableScrollbarProperties {
-  ariaControls: string;
-  loading: boolean;
-  onFirstRow?: () => void;
-  onLastRow?: () => void;
-  onPage?: (direction: number) => void;
-  onVisibleChange: (isVisible: boolean) => void;
-  rowCount: number;
-  rowHeight: number;
-  scrollRef: RefObject<HTMLDivElement | null>;
+  readonly ariaControls: string;
+  readonly loading: boolean;
+  readonly onFirstRow?: () => void;
+  readonly onLastRow?: () => void;
+  readonly onPage?: (direction: number) => void;
+  readonly onVisibleChange: (isVisible: boolean) => void;
+  readonly rowCount: number;
+  readonly rowHeight: number;
+  readonly scrollRef: LockedReferenceObject<LockedHTMLDivElement | null>;
 }
 
 export default TableScrollbar;

@@ -20,11 +20,11 @@ const {
     return new File(["data"], name, { type });
   },
   dropEvent = function dropEvent(
-    files: File[],
+    files: readonly LockedFile[],
   ): Parameters<typeof getDroppedArchiveFile>[0] {
     return {
       dataTransfer: { files },
-    } as unknown as Parameters<typeof getDroppedArchiveFile>[0];
+    };
   };
 
 describe("isArchiveFile", () => {

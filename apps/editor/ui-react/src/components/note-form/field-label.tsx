@@ -1,11 +1,11 @@
-import type { ReactNode } from "react";
+import type { JSX } from "react";
 
 interface FieldLabelProperties {
-  children?: ReactNode;
-  htmlFor: string;
-  label: string;
-  scrapedFrom?: string;
-  sourceId?: string;
+  readonly children?: LockedReactNode;
+  readonly htmlFor: string;
+  readonly label: string;
+  readonly scrapedFrom?: string;
+  readonly sourceId?: string;
 }
 
 const FieldLabel = function FieldLabel({
@@ -14,7 +14,7 @@ const FieldLabel = function FieldLabel({
   label,
   scrapedFrom,
   sourceId,
-}: FieldLabelProperties) {
+}: FieldLabelProperties): JSX.Element {
   return (
     <div className="field-label-row">
       <label htmlFor={htmlFor}>{label}</label>

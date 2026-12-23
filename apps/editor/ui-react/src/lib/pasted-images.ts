@@ -7,9 +7,9 @@ import textValue from "./text";
 const PASTED_IMAGE_JPEG_QUALITY = 0.92,
   PASTED_IMAGE_FALLBACK_NAME = "pasted-image.jpg",
   shouldConvertPastedImage = function shouldConvertPastedImage(
-    file?: File,
+    file?: LockedFile,
   ): boolean {
-    return file != undefined && file.type === "image/png";
+    return file?.type === "image/png";
   },
   pastedFileNameToJpeg = function pastedFileNameToJpeg(name?: unknown): string {
     const base = textValue(name ?? "").trim();
@@ -25,16 +25,13 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
   defaultCreateCanvas = function defaultCreateCanvas():
     | HTMLCanvasElement
     | undefined {
-    if (
-      typeof document === "undefined" ||
-      typeof document.createElement !== "function"
-    ) {
+    if (typeof document === "undefined" || !("createElement" in document)) {
       return undefined;
     }
     return document.createElement("canvas");
   },
-  canvasToJpegBlob = function canvasToJpegBlob(
-    canvas: CanvasWithConvert,
+  canvasToJpegBlob = async function canvasToJpegBlob(
+    canvas: LockedHTMLCanvasElement,
     quality: number,
   ): Promise<Blob | undefined> {
     if (typeof canvas.convertToBlob === "function") {
@@ -43,7 +40,9 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
     return new Promise((resolve, reject) => {
       try {
         canvas.toBlob(
-          (blob) => resolve(blob ?? undefined),
+          (blob) => {
+            resolve(blob ?? undefined);
+          },
           "image/jpeg",
           quality,
         );
@@ -64,8 +63,8 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
     return undefined;
   },
   doesFlattenBitmapOnCanvas = function doesFlattenBitmapOnCanvas(
-    canvas: HTMLCanvasElement,
-    bitmap: ImageBitmap,
+    canvas: LockedHTMLCanvasElement,
+    bitmap: Readonly<ImageBitmap>,
   ): boolean {
     const context = canvas.getContext("2d");
 
@@ -82,9 +81,9 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
     return true;
   },
   bitmapToJpegFile = async function bitmapToJpegFile(
-    bitmap: ImageBitmap,
-    file: File,
-    canvas: HTMLCanvasElement,
+    bitmap: Readonly<ImageBitmap>,
+    file: LockedFile,
+    canvas: LockedHTMLCanvasElement,
   ): Promise<File> {
     if (!doesFlattenBitmapOnCanvas(canvas, bitmap)) {
       return file;
@@ -103,9 +102,9 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
     }
   },
   convertBitmapToFile = async function convertBitmapToFile(
-    bitmap: ImageBitmap,
-    file: File,
-    createCanvas: () => HTMLCanvasElement | undefined,
+    bitmap: Readonly<ImageBitmap>,
+    file: LockedFile,
+    createCanvas: () => LockedHTMLCanvasElement | undefined,
   ): Promise<File> {
     const canvas = createCanvas();
 
@@ -113,21 +112,29 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
       return file;
     }
 
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
+    Reflect.set(canvas, "width", bitmap.width);
+    Reflect.set(canvas, "height", bitmap.height);
 
     return bitmapToJpegFile(bitmap, file, canvas);
   },
-  tryConvertPastedImage = async function tryConvertPastedImage(
-    file: File,
+  createPastedBitmap = async function createPastedBitmap(
     createImageBitmapFunction: typeof createImageBitmap,
-    createCanvas: () => HTMLCanvasElement | undefined,
-  ): Promise<File> {
-    let bitmap: ImageBitmap;
-
+    file: LockedFile,
+  ): Promise<ImageBitmap | undefined> {
     try {
-      bitmap = await createImageBitmapFunction(file);
+      return await createImageBitmapFunction(file);
     } catch {
+      return undefined;
+    }
+  },
+  tryConvertPastedImage = async function tryConvertPastedImage(
+    file: LockedFile,
+    createImageBitmapFunction: typeof createImageBitmap,
+    createCanvas: () => LockedHTMLCanvasElement | undefined,
+  ): Promise<File> {
+    const bitmap = await createPastedBitmap(createImageBitmapFunction, file);
+
+    if (bitmap === undefined) {
       return file;
     }
 
@@ -142,7 +149,7 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
     }
   },
   normalizePastedImageFile = async function normalizePastedImageFile(
-    file: File,
+    file: LockedFile,
     dependencies: PastedImageDependencies = {},
   ): Promise<File> {
     if (!shouldConvertPastedImage(file)) {
@@ -167,16 +174,9 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
     shouldConvertPastedImage,
   };
 
-interface CanvasWithConvert extends HTMLCanvasElement {
-  convertToBlob?: (options?: {
-    type?: string;
-    quality?: number;
-  }) => Promise<Blob>;
-}
-
 interface PastedImageDependencies {
-  createImageBitmap?: typeof createImageBitmap;
-  createCanvas?: () => HTMLCanvasElement | undefined;
+  readonly createImageBitmap?: typeof createImageBitmap;
+  readonly createCanvas?: () => LockedHTMLCanvasElement | undefined;
 }
 
 export default pastedImagesModule;

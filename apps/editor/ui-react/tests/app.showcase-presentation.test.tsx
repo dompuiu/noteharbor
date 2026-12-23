@@ -9,9 +9,11 @@ import {
 } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import type DomainTypes from "../src/types/domain";
+import type { JSX } from "react";
 import apiModule from "../src/lib/api";
 import appModule from "../src/app";
 import collectionsModule from "../src/lib/collections";
+import domTypeGuards from "../src/lib/dom-guards";
 import fixturesModule from "./support/fixtures";
 import routesModule from "../src/lib/routes";
 import runWithSetupModule from "./support/run-with-setup";
@@ -65,59 +67,80 @@ vi.mock("../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../src/components/notes-table", () => {
+vi.mock("../src/components/notes-table", (): { default: () => JSX.Element } => {
   const returnValue = {
-    default: () => <div>Banknotes screen</div>,
+    default: (): JSX.Element => <div>Banknotes screen</div>,
   };
   return returnValue;
 });
 
-vi.mock("../src/components/collection-screen", () => {
-  const returnValue = {
-    default: () => <div>Collection screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/collection-screen",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Collection screen</div>,
+    };
+    return returnValue;
+  },
+);
 
-vi.mock("../src/components/import-screen", () => {
-  const returnValue = {
-    default: () => <div>Import and export screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/import-screen",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Import and export screen</div>,
+    };
+    return returnValue;
+  },
+);
 
-vi.mock("../src/components/note-edit-form", () => {
-  const returnValue = {
+vi.mock(
+  "../src/components/note-edit-form",
+  (): {
     default: ({
       noteId,
       selectedCollectionId,
       onCancel,
       onSaveSuccess,
     }: {
-      noteId?: number;
-      selectedCollectionId?: number;
-      onCancel?: () => void;
-      onSaveSuccess?: (...arguments_: unknown[]) => void;
-    }) => {
-      const returnValue = (
-        <div data-collection-id={selectedCollectionId} data-note-id={noteId}>
-          Note editor screen
-          <button type="button" onClick={onCancel}>
-            Close
-          </button>
-          <button
-            type="button"
-            onClick={() => onSaveSuccess?.({ intent: "return", note: {} })}
-          >
-            Save and return
-          </button>
-        </div>
-      );
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
+      readonly noteId?: number;
+      readonly selectedCollectionId?: number;
+      readonly onCancel?: () => void;
+      readonly onSaveSuccess?: (...arguments_: readonly unknown[]) => void;
+    }) => JSX.Element;
+  } => {
+    const returnValue = {
+      default: ({
+        noteId,
+        selectedCollectionId,
+        onCancel,
+        onSaveSuccess,
+      }: {
+        readonly noteId?: number;
+        readonly selectedCollectionId?: number;
+        readonly onCancel?: () => void;
+        readonly onSaveSuccess?: (...arguments_: readonly unknown[]) => void;
+      }): JSX.Element => {
+        const returnValue = (
+          <div data-collection-id={selectedCollectionId} data-note-id={noteId}>
+            Note editor screen
+            <button type="button" onClick={onCancel}>
+              Close
+            </button>
+            <button
+              type="button"
+              onClick={() => onSaveSuccess?.({ intent: "return", note: {} })}
+            >
+              Save and return
+            </button>
+          </div>
+        );
+        return returnValue;
+      },
+    };
+    return returnValue;
+  },
+);
 
 const required = function required<T>(value: T | null | undefined): T {
     if (value == undefined) {
@@ -125,7 +148,7 @@ const required = function required<T>(value: T | null | undefined): T {
     }
     return value;
   },
-  shell = function shell() {
+  shell = function shell(): JSX.Element {
     return (
       <CollectionsProvider>
         <ShowcasesProvider>
@@ -134,7 +157,7 @@ const required = function required<T>(value: T | null | undefined): T {
       </CollectionsProvider>
     );
   },
-  LocationProbe = function LocationProbe() {
+  LocationProbe = function LocationProbe(): JSX.Element {
     const location = useLocation();
     return (
       <>
@@ -144,7 +167,7 @@ const required = function required<T>(value: T | null | undefined): T {
       </>
     );
   },
-  renderAt = function renderAt(path: string) {
+  renderAt = function renderAt(path: string): ReturnType<typeof render> {
     return render(
       <MemoryRouter initialEntries={[path]}>
         <LocationProbe />
@@ -152,11 +175,33 @@ const required = function required<T>(value: T | null | undefined): T {
       </MemoryRouter>,
     );
   },
-  currentSearch = function currentSearch() {
+  currentSearch = function currentSearch(): string {
     return screen.getByTestId("search").textContent;
   },
-  currentHash = function currentHash() {
+  currentHash = function currentHash(): string {
     return screen.getByTestId("hash").textContent;
+  },
+  NOTE_WITH_BACK_ID = 100,
+  NOTE_FRONT_ONLY_ID = 200,
+  SUB_NOTE_ID = 300,
+  NOTE_WITH_BACK_NODE_ID = 400,
+  SUB_NOTE_NODE_ID = 410,
+  FRONT_ONLY_NODE_ID = 420,
+  FRONT = (id: number): DomainTypes.ImageRecord => {
+    const returnValue = makeImage({
+      localPath: `/api/images/notes/${id}/front.jpg`,
+      type: "front",
+      variant: "thumbnail",
+    });
+    return returnValue;
+  },
+  BACK = (id: number): DomainTypes.ImageRecord => {
+    const returnValue = makeImage({
+      localPath: `/api/images/notes/${id}/back.jpg`,
+      type: "back",
+      variant: "thumbnail",
+    });
+    return returnValue;
   },
   note = function note(
     id: number,
@@ -165,9 +210,9 @@ const required = function required<T>(value: T | null | undefined): T {
       issue_date,
       images,
     }: {
-      denomination: string;
-      issue_date: string;
-      images?: DomainTypes.ImageRecord[];
+      readonly denomination: string;
+      readonly issue_date: string;
+      readonly images?: readonly DomainTypes.ImageRecord[];
     },
   ): DomainTypes.Note {
     return makeNote({
@@ -179,6 +224,19 @@ const required = function required<T>(value: T | null | undefined): T {
       updated_at: `rev-${id}`,
     });
   },
+  NOTE_WITH_BACK = note(NOTE_WITH_BACK_ID, {
+    denomination: "1 leu",
+    images: [FRONT(NOTE_WITH_BACK_ID), BACK(NOTE_WITH_BACK_ID)],
+    issue_date: "1917",
+  }),
+  NOTE_FRONT_ONLY = note(NOTE_FRONT_ONLY_ID, {
+    denomination: "5 lei",
+    issue_date: "1920",
+  }),
+  SUB_NOTE = note(SUB_NOTE_ID, {
+    denomination: "10 lei",
+    issue_date: "1930",
+  }),
   noteNode = function noteNode(
     id: number,
     theNote: DomainTypes.Note,
@@ -203,10 +261,10 @@ const required = function required<T>(value: T | null | undefined): T {
     children = [],
     position = 1,
   }: {
-    id: number;
-    name: string;
-    children?: DomainTypes.ShowcaseNode[];
-    position?: number;
+    readonly id: number;
+    readonly name: string;
+    readonly children?: readonly DomainTypes.ShowcaseNode[];
+    readonly position?: number;
   }): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       category_id: undefined,
@@ -228,10 +286,10 @@ const required = function required<T>(value: T | null | undefined): T {
     children = [],
     position = 1,
   }: {
-    id: number;
-    name: string;
-    children?: DomainTypes.ShowcaseNode[];
-    position?: number;
+    readonly id: number;
+    readonly name: string;
+    readonly children?: readonly DomainTypes.ShowcaseNode[];
+    readonly position?: number;
   }): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       category_id: id,
@@ -247,69 +305,35 @@ const required = function required<T>(value: T | null | undefined): T {
       position,
     });
   },
-  presentationTree = function presentationTree(): DomainTypes.ShowcaseNode[] {
-    return [
-      categoryNode({
-        children: [
-          noteNode(NOTE_WITH_BACK_NODE_ID, NOTE_WITH_BACK),
-          groupingNode({
-            children: [noteNode(SUB_NOTE_NODE_ID, SUB_NOTE)],
-            id: 20,
-            name: "Sub",
-            position: 2,
-          }),
-        ],
-        id: 10,
-        name: "Summer",
-      }),
-      categoryNode({
-        children: [],
-        id: 11,
-        name: "Vienna",
-        position: 2,
-      }),
-    ];
-  },
-  openSub = async function openSub() {
+  presentationTree =
+    function presentationTree(): readonly DomainTypes.ShowcaseNode[] {
+      return [
+        categoryNode({
+          children: [
+            noteNode(NOTE_WITH_BACK_NODE_ID, NOTE_WITH_BACK),
+            groupingNode({
+              children: [noteNode(SUB_NOTE_NODE_ID, SUB_NOTE)],
+              id: 20,
+              name: "Sub",
+              position: 2,
+            }),
+          ],
+          id: 10,
+          name: "Summer",
+        }),
+        categoryNode({
+          children: [],
+          id: 11,
+          name: "Vienna",
+          position: 2,
+        }),
+      ];
+    },
+  openSub = async function openSub(): Promise<void> {
     await userEvent.click(
       await screen.findByRole("button", { name: "Open grouping Sub" }),
     );
   },
-  NOTE_WITH_BACK_ID = 100,
-  NOTE_FRONT_ONLY_ID = 200,
-  SUB_NOTE_ID = 300,
-  NOTE_WITH_BACK_NODE_ID = 400,
-  SUB_NOTE_NODE_ID = 410,
-  FRONT_ONLY_NODE_ID = 420,
-  FRONT = (id: number): DomainTypes.ImageRecord => {
-    const returnValue = makeImage({
-      localPath: `/api/images/notes/${id}/front.jpg`,
-      type: "front",
-      variant: "thumbnail",
-    });
-    return returnValue;
-  },
-  BACK = (id: number): DomainTypes.ImageRecord => {
-    const returnValue = makeImage({
-      localPath: `/api/images/notes/${id}/back.jpg`,
-      type: "back",
-      variant: "thumbnail",
-    });
-    return returnValue;
-  },
-  NOTE_WITH_BACK = note(NOTE_WITH_BACK_ID, {
-    denomination: "1 leu",
-    images: [FRONT(NOTE_WITH_BACK_ID), BACK(NOTE_WITH_BACK_ID)],
-    issue_date: "1917",
-  }),
-  NOTE_FRONT_ONLY = note(NOTE_FRONT_ONLY_ID, {
-    denomination: "5 lei",
-    issue_date: "1920",
-  }),
-  SUB_NOTE = note(SUB_NOTE_ID, {
-    denomination: "10 lei",
-    issue_date: "1930",
-  }),
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
     localStorage.clear();
@@ -326,29 +350,27 @@ const required = function required<T>(value: T | null | undefined): T {
       showcase_id: 1,
     });
   },
-  openWithNote = async function openWithNote() {
+  openWithNote = async function openWithNote(): Promise<HTMLElement> {
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     return screen.findByRole("button", { name: "1917 · 1 leu" });
   },
-  expectCardFront = function expectCardFront(card: HTMLElement) {
+  expectCardFront = function expectCardFront(card: LockedHTMLElement): void {
     expect(card).toHaveAttribute("aria-pressed", "false");
-    expect(within(card).getByRole("img")).toHaveAttribute(
-      "src",
-      "/api/images/notes/100/front.jpg?v=rev-100",
-    );
+    expect(
+      within(domTypeGuards.requireHTMLElement(card)).getByRole("img"),
+    ).toHaveAttribute("src", "/api/images/notes/100/front.jpg?v=rev-100");
   },
-  expectCardBack = function expectCardBack(card: HTMLElement) {
+  expectCardBack = function expectCardBack(card: LockedHTMLElement): void {
     expect(card).toHaveAttribute("aria-pressed", "true");
-    expect(within(card).getByRole("img")).toHaveAttribute(
-      "src",
-      "/api/images/notes/100/back.jpg?v=rev-100",
-    );
+    expect(
+      within(domTypeGuards.requireHTMLElement(card)).getByRole("img"),
+    ).toHaveAttribute("src", "/api/images/notes/100/back.jpg?v=rev-100");
   },
   hoverAndAssertFlipControl = async function hoverAndAssertFlipControl(
-    card: HTMLElement,
-  ) {
-    await userEvent.hover(card);
+    card: LockedHTMLElement,
+  ): Promise<void> {
+    await userEvent.hover(domTypeGuards.requireElement(card));
 
     const flip = card.querySelector(".showcase-card-flip");
 
@@ -356,28 +378,41 @@ const required = function required<T>(value: T | null | undefined): T {
 
     await userEvent.click(required(flip));
   },
-  flipCardWithPointer = async function flipCardWithPointer(card: HTMLElement) {
-    await userEvent.hover(card);
+  flipCardWithPointer = async function flipCardWithPointer(
+    card: LockedHTMLElement,
+  ): Promise<void> {
+    await userEvent.hover(domTypeGuards.requireElement(card));
     await userEvent.click(
       required(card.querySelector<HTMLElement>(".showcase-card-flip")),
     );
   },
   focusAndExpectFrontOnly = function focusAndExpectFrontOnly(
-    card: HTMLElement,
-  ) {
-    act(() => card.focus());
+    card: LockedHTMLElement,
+  ): void {
+    act(() => {
+      card.focus();
+    });
 
     expect(card.querySelector(".showcase-card-flip")).not.toBeNull();
 
     expectCardFront(card);
   },
-  expectBlurReturnsFront = function expectBlurReturnsFront(card: HTMLElement) {
-    fireEvent.keyDown(card, { key: "ArrowRight", shiftKey: true });
-    act(() => card.blur());
+  expectBlurReturnsFront = function expectBlurReturnsFront(
+    card: LockedHTMLElement,
+  ): void {
+    fireEvent.keyDown(domTypeGuards.requireElement(card), {
+      key: "ArrowRight",
+      shiftKey: true,
+    });
+    act(() => {
+      card.blur();
+    });
     expectCardFront(card);
   },
-  openPreviewAtBack = async function openPreviewAtBack(card: HTMLElement) {
-    fireEvent.click(card);
+  openPreviewAtBack = async function openPreviewAtBack(
+    card: LockedHTMLElement,
+  ): Promise<void> {
+    fireEvent.click(domTypeGuards.requireElement(card));
     await screen.findByRole("heading", { name: "1 leu, 1917" });
     fireEvent.click(screen.getByRole("button", { name: "Show next image" }));
     await waitFor(() => {
@@ -387,7 +422,7 @@ const required = function required<T>(value: T | null | undefined): T {
       );
     });
   },
-  openSubPreview = async function openSubPreview() {
+  openSubPreview = async function openSubPreview(): Promise<void> {
     renderAt(`${SHOWCASE_ROUTES.showcase(1)}?node=20`);
 
     const subNote = await screen.findByRole("button", {
@@ -396,7 +431,7 @@ const required = function required<T>(value: T | null | undefined): T {
     fireEvent.click(subNote);
     await screen.findByRole("heading", { name: "10 lei, 1930" });
   },
-  registerNoteCardFlipTests = function registerNoteCardFlipTests() {
+  registerNoteCardFlipTests = function registerNoteCardFlipTests(): void {
     test("hovering reveals the flip control but keeps the front", async () => {
       expect.hasAssertions();
 
@@ -441,7 +476,9 @@ const required = function required<T>(value: T | null | undefined): T {
 
         expect(card).toHaveAttribute("aria-pressed", "true");
 
-        act(() => card.blur());
+        act(() => {
+          card.blur();
+        });
 
         expectCardFront(card);
       });
@@ -470,7 +507,7 @@ const required = function required<T>(value: T | null | undefined): T {
       });
     });
   },
-  registerNoteCardPreviewTests = function registerNoteCardPreviewTests() {
+  registerNoteCardPreviewTests = function registerNoteCardPreviewTests(): void {
     test("a tap opens the showcase-wide image preview at the front", async () => {
       expect.hasAssertions();
 
@@ -647,7 +684,7 @@ const required = function required<T>(value: T | null | undefined): T {
       });
     });
   },
-  registerNoteCardEditorTests = function registerNoteCardEditorTests() {
+  registerNoteCardEditorTests = function registerNoteCardEditorTests(): void {
     test("a card is focusable and reports its label and pressed state", async () => {
       expect.hasAssertions();
 
@@ -704,17 +741,18 @@ const required = function required<T>(value: T | null | undefined): T {
 
         await userEvent.click(screen.getByRole("button", { name: "Close" }));
 
-        await waitFor(() => expect(currentHash()).toBe(""));
+        await waitFor(() => {
+          expect(currentHash()).toBe("");
+        });
 
         expect(
           screen.queryByText("Note editor screen"),
         ).not.toBeInTheDocument();
 
         await waitFor(() => {
-          const returnValue = expect(
+          expect(
             screen.getByRole("button", { name: "1917 · 1 leu" }),
           ).toHaveFocus();
-          return returnValue;
         });
       });
     });
@@ -730,7 +768,9 @@ const required = function required<T>(value: T | null | undefined): T {
           screen.getByRole("button", { name: "Save and return" }),
         );
 
-        await waitFor(() => expect(currentHash()).toBe(""));
+        await waitFor(() => {
+          expect(currentHash()).toBe("");
+        });
 
         expect(
           screen.queryByText("Note editor screen"),
@@ -751,10 +791,9 @@ const required = function required<T>(value: T | null | undefined): T {
         );
 
         await waitFor(() => {
-          const returnValue = expect(
-            vi.mocked(getShowcases).mock.calls.length,
-          ).toBeGreaterThan(loadsBefore);
-          return returnValue;
+          expect(vi.mocked(getShowcases).mock.calls.length).toBeGreaterThan(
+            loadsBefore,
+          );
         });
       });
     });
@@ -769,7 +808,9 @@ const required = function required<T>(value: T | null | undefined): T {
           screen.findByText("Note editor screen"),
         ).resolves.toHaveAttribute("data-note-id", "100");
 
-        await waitFor(() => expect(currentSearch()).toBe(""));
+        await waitFor(() => {
+          expect(currentSearch()).toBe("");
+        });
 
         expect(currentHash()).toBe("#edit/100");
       });
@@ -789,7 +830,9 @@ const required = function required<T>(value: T | null | undefined): T {
 
         await userEvent.click(screen.getByRole("button", { name: "Close" }));
 
-        await waitFor(() => expect(currentHash()).toBe(""));
+        await waitFor(() => {
+          expect(currentHash()).toBe("");
+        });
 
         expect(currentSearch()).toBe("?node=20");
       });
@@ -802,7 +845,9 @@ const required = function required<T>(value: T | null | undefined): T {
         renderAt(`${SHOWCASE_ROUTES.showcase(1)}#edit/999`);
 
         await screen.findByRole("heading", { name: "Summer" });
-        await waitFor(() => expect(currentHash()).toBe(""));
+        await waitFor(() => {
+          expect(currentHash()).toBe("");
+        });
 
         expect(
           screen.queryByText("Note editor screen"),
@@ -820,7 +865,9 @@ const required = function required<T>(value: T | null | undefined): T {
           name: "1917 · 1 leu",
         });
         await userEvent.hover(card);
-        act(() => card.focus());
+        act(() => {
+          card.focus();
+        });
 
         expect(within(card).getByRole("img")).toHaveAttribute(
           "src",
@@ -829,7 +876,7 @@ const required = function required<T>(value: T | null | undefined): T {
       });
     });
   },
-  currentPath = function currentPath() {
+  currentPath = function currentPath(): string {
     return screen.getByTestId("pathname").textContent;
   };
 
@@ -1007,7 +1054,7 @@ describe("view-mode URL sync", () => {
         expect(location.search).toBe("?node=20");
       });
 
-      await act(async () => {
+      act(() => {
         history.back();
       });
 

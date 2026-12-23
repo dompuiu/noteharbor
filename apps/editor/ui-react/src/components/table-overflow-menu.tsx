@@ -1,15 +1,16 @@
 import AnchoredPopover from "./anchored-popover";
 import type DomainTypes from "../types/domain";
+import type { JSX } from "react";
 import columnPickerModule from "./column-picker";
 
 interface TableOverflowMenuProperties {
-  canResetView: boolean;
-  columns: DomainTypes.TableColumn[];
-  disabledColumnKey: string | undefined;
-  onResetView?: () => void;
-  onToggleColumn: (key: string) => void;
-  resetTitle: string;
-  visibleColumnKeys: string[];
+  readonly canResetView: boolean;
+  readonly columns: readonly DomainTypes.TableColumn[];
+  readonly disabledColumnKey: string | undefined;
+  readonly onResetView?: () => void;
+  readonly onToggleColumn: (key: string) => void;
+  readonly resetTitle: string;
+  readonly visibleColumnKeys: readonly string[];
 }
 
 // The compact rail's one menu (container < 960px): Reset view and the column
@@ -17,7 +18,7 @@ interface TableOverflowMenuProperties {
 // Controls are the same components the wide rail shows, so nothing about
 // Resetting a view or toggling a column changes with the width.
 const { ColumnMenuBody } = columnPickerModule,
-  OverflowMenuGlyph = function OverflowMenuGlyph() {
+  OverflowMenuGlyph = function OverflowMenuGlyph(): JSX.Element {
     return (
       <svg
         aria-hidden="true"
@@ -44,7 +45,7 @@ const { ColumnMenuBody } = columnPickerModule,
     onToggleColumn,
     resetTitle,
     visibleColumnKeys,
-  }: TableOverflowMenuProperties) {
+  }: TableOverflowMenuProperties): JSX.Element {
     return (
       <AnchoredPopover
         align="end"
@@ -54,11 +55,9 @@ const { ColumnMenuBody } = columnPickerModule,
         }
         panelLabel="View options"
         renderTrigger={({ open, triggerProps }) => {
-          let resolvedClassName;
+          let resolvedClassName = "";
           if (open) {
             resolvedClassName = " table-columns-toggle--open";
-          } else {
-            resolvedClassName = "";
           }
           return (
             <button
@@ -76,7 +75,7 @@ const { ColumnMenuBody } = columnPickerModule,
         {({ close }) => {
           const returnValue = (
             <>
-              {Boolean(canResetView) && (
+              {canResetView && (
                 <button
                   className="table-overflow-reset"
                   onClick={() => {

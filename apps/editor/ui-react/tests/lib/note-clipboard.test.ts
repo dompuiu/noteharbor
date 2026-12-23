@@ -1,5 +1,4 @@
-import { describe, expect, test, vi } from "vitest";
-import type DomainTypes from "../../src/types/domain";
+import { type Mock, describe, expect, test, vi } from "vitest";
 import fixturesModule from "../support/fixtures";
 import noteClipboardModule from "../../src/lib/note-clipboard";
 import runWithSetupModule from "../support/run-with-setup";
@@ -16,13 +15,19 @@ const {
     document,
     "execCommand",
   ),
-  setClipboard = function setClipboard(value: Partial<Clipboard> | undefined) {
+  setClipboard = function setClipboard(
+    value: Readonly<Partial<Clipboard>> | undefined,
+  ): void {
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
       value,
     });
   },
-  setupFallbackClipboard = function setupFallbackClipboard() {
+  setupFallbackClipboard = function setupFallbackClipboard(): {
+    appendChild: Mock<<T extends Node>(node: T) => T>;
+    execCommand: Mock<() => boolean>;
+    removeChild: Mock<<T extends Node>(child: T) => T>;
+  } {
     const execCommand = vi.fn(() => true);
     Object.defineProperty(document, "execCommand", {
       configurable: true,
@@ -34,6 +39,14 @@ const {
         removeChild = vi.spyOn(document.body, "removeChild");
       return { appendChild, execCommand, removeChild };
     }
+  },
+  requireTextArea = function requireTextArea(
+    node: unknown,
+  ): HTMLTextAreaElement {
+    if (!(node instanceof HTMLTextAreaElement)) {
+      throw new TypeError("Expected a textarea");
+    }
+    return node;
   },
   setupTest = function setupTest(
     registerCleanup: (cleanup: () => void) => void,
@@ -47,7 +60,7 @@ const {
           originalExecCommandDescriptor,
         );
       } else {
-        delete (document as unknown as { execCommand?: unknown }).execCommand;
+        Reflect.deleteProperty(document, "execCommand");
       }
     });
   };
@@ -56,7 +69,7 @@ describe("formatNoteAsTsvRow", () => {
   test("joins fields with tabs and flattens whitespace", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const row = formatNoteAsTsvRow(
         makeNote({
           catalog_number: "",
@@ -95,18 +108,17 @@ describe("formatNoteAsTsvRow", () => {
   test("normalizes mixed tag shapes and skips empty ones", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const row = formatNoteAsTsvRow(
-          makeNote({
-            tags: [
-              "plain",
-              undefined,
-              { id: 3, name: "named" },
-              { id: 4 },
-              { id: 5, name: undefined },
-            ] as unknown as DomainTypes.Note["tags"],
-          }),
-        ),
+    await runWithSetupModule(setupTest, () => {
+      const mixedShapeNote = makeNote({}),
+        row =
+          (Reflect.set(mixedShapeNote, "tags", [
+            "plain",
+            undefined,
+            { id: 3, name: "named" },
+            { id: 4 },
+            { id: 5, name: undefined },
+          ]),
+          formatNoteAsTsvRow(mixedShapeNote)),
         tagsCell = row.split("\t", TAGS_CELL_INDEX + 1)[TAGS_CELL_INDEX];
 
       expect(tagsCell).toBe("plain, named");
@@ -116,12 +128,11 @@ describe("formatNoteAsTsvRow", () => {
   test("writes an empty tags cell when the value is not an array", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const row = formatNoteAsTsvRow(
-        makeNote({
-          tags: "silver" as unknown as DomainTypes.Note["tags"],
-        }),
-      );
+    await runWithSetupModule(setupTest, () => {
+      const nonArrayTagsNote = makeNote({}),
+        row =
+          (Reflect.set(nonArrayTagsNote, "tags", "silver"),
+          formatNoteAsTsvRow(nonArrayTagsNote));
 
       expect(row.split("\t", TAGS_CELL_INDEX + 1)[TAGS_CELL_INDEX]).toBe("");
     });
@@ -132,7 +143,7 @@ describe("parseNoteDetailsFromClipboardText", () => {
   test("parses a single tab-separated row and trims fields", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const parsed = parseNoteDetailsFromClipboardText(
         " 20 lei \t1877\tFr. 1\tPMG\t65\t\t123\turl\tone, two , ,three\t note \r\n",
       );
@@ -155,7 +166,7 @@ describe("parseNoteDetailsFromClipboardText", () => {
   test("rejects empty, multi-line, and wrong-width text", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       expect(() => parseNoteDetailsFromClipboardText("")).toThrow(
         "expected format",
       );
@@ -174,7 +185,7 @@ describe("parseNoteDetailsFromClipboardText", () => {
   test("parses an empty tags cell as an empty list", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       // eslint-disable-next-line eslint/no-magic-numbers -- Fixed-width blank input.
       const parsed = parseNoteDetailsFromClipboardText("\t".repeat(9));
 
@@ -208,8 +219,9 @@ describe("clipboard helpers", () => {
       expect(copySetup.appendChild).toHaveBeenCalled();
 
       {
-        const textArea = copySetup.appendChild.mock
-          .calls[0][0] as HTMLTextAreaElement;
+        const textArea = requireTextArea(
+          copySetup.appendChild.mock.calls[0][0],
+        );
 
         expect(textArea.value).toBe("fallback text");
         expect(textArea.getAttribute("readonly")).toBe("");
@@ -228,8 +240,9 @@ describe("clipboard helpers", () => {
       await copyTextToClipboard("fallback text");
 
       {
-        const textArea = copySetup.appendChild.mock
-          .calls[0][0] as HTMLTextAreaElement;
+        const textArea = requireTextArea(
+          copySetup.appendChild.mock.calls[0][0],
+        );
 
         expect(copySetup.removeChild).toHaveBeenCalledWith(textArea);
       }
@@ -240,7 +253,10 @@ describe("clipboard helpers", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      const readText = vi.fn(async () => "clip");
+      const readText = vi.fn(async () => {
+        await Promise.resolve();
+        return "clip";
+      });
       setClipboard({ readText });
 
       await expect(readTextFromClipboard()).resolves.toBe("clip");

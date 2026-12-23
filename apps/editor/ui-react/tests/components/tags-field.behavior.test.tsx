@@ -1,7 +1,8 @@
+import { type Mock, describe, expect, test, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
 import FakeResizeObserver from "../support/fake-resize-observer";
 import { createRef } from "react";
+import domTypeGuards from "../../src/lib/dom-guards";
 import tagsFieldModule from "../../src/components/tags-field";
 
 var { HighlightMatch, TagsField } = tagsFieldModule;
@@ -9,16 +10,18 @@ var { HighlightMatch, TagsField } = tagsFieldModule;
 const MEASURED_HEIGHT = 42,
   SEARCH_DEBOUNCE_MS = 250,
   submitAndExpectNotice = function submitAndExpectNotice(
-    input: HTMLElement,
+    input: LockedHTMLElement,
     value: string,
-    matcher: RegExp,
-  ) {
-    fireEvent.change(input, { target: { value } });
-    fireEvent.keyDown(input, { key: "Enter" });
+    matcher: Readonly<RegExp>,
+  ): void {
+    fireEvent.change(domTypeGuards.requireElement(input), {
+      target: { value },
+    });
+    fireEvent.keyDown(domTypeGuards.requireElement(input), { key: "Enter" });
 
     expect(screen.getByText(matcher)).toBeInTheDocument();
   },
-  exerciseNoticeCases = function exerciseNoticeCases() {
+  exerciseNoticeCases = function exerciseNoticeCases(): void {
     const input = screen.getByRole("combobox");
     submitAndExpectNotice(input, "toolong", /too long/);
     submitAndExpectNotice(input, "alpha", /already attached/);
@@ -28,8 +31,8 @@ const MEASURED_HEIGHT = 42,
     fireEvent.keyDown(input, { key: "Enter" });
   },
   exercisePasteAndCommas = function exercisePasteAndCommas(
-    onChange: ReturnType<typeof vi.fn>,
-  ) {
+    onChange: unknown,
+  ): void {
     const input = screen.getByRole("combobox");
     fireEvent.paste(input, {
       clipboardData: { getData: () => "one, two" },
@@ -45,8 +48,8 @@ const MEASURED_HEIGHT = 42,
     fireEvent.keyDown(input, { key: "Backspace" });
   },
   exerciseSuggestionPicks = function exerciseSuggestionPicks(
-    onChange: ReturnType<typeof vi.fn>,
-  ) {
+    onChange: unknown,
+  ): void {
     const input = screen.getByRole("combobox");
     fireEvent.keyDown(input, { key: "ArrowDown" });
 
@@ -62,7 +65,7 @@ const MEASURED_HEIGHT = 42,
     fireEvent.change(input, { target: { value: "new" } });
     fireEvent.click(screen.getByRole("option", { name: /Create/ }));
   },
-  exerciseRetainedHighlight = function exerciseRetainedHighlight() {
+  exerciseRetainedHighlight = function exerciseRetainedHighlight(): void {
     const input = screen.getByRole("combobox");
     fireEvent.change(input, { target: { value: "g" } });
     fireEvent.keyDown(input, { key: "ArrowDown" });
@@ -74,10 +77,13 @@ const MEASURED_HEIGHT = 42,
 
     fireEvent.keyDown(input, { key: "Enter" });
   },
-  setupHeightField = function setupHeightField() {
+  setupHeightField = function setupHeightField(): {
+    box: Element;
+    onHeightChange: Mock;
+  } {
     FakeResizeObserver.instances = [];
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    const onHeightChange = vi.fn(),
+    const onHeightChange = vi.fn((): void => {}),
       { container } = render(
         <TagsField
           onChange={() => {}}
@@ -113,8 +119,8 @@ describe("tags field behaviors", () => {
   test("exposes focus, select, and add through its ref", () => {
     expect.hasAssertions();
 
-    const onChange = vi.fn(),
-      onCreate = vi.fn(),
+    const onChange = vi.fn((): void => {}),
+      onCreate = vi.fn((): void => {}),
       reference = createRef<{
         focus: () => void;
         select: () => void;
@@ -167,7 +173,7 @@ describe("tags field behaviors", () => {
     expect.hasAssertions();
 
     vi.useFakeTimers();
-    const onSearch = vi.fn();
+    const onSearch = vi.fn((): void => {});
     render(<TagsField onChange={() => {}} onSearch={onSearch} value={[]} />);
 
     fireEvent.change(screen.getByRole("combobox"), {
@@ -183,7 +189,7 @@ describe("tags field behaviors", () => {
   test("reports too-long, duplicate, and limit notices", () => {
     expect.hasAssertions();
 
-    const onChange = vi.fn();
+    const onChange = vi.fn((): void => {});
     render(
       <TagsField
         maxLength={6}
@@ -200,7 +206,7 @@ describe("tags field behaviors", () => {
   test("handles paste with commas and comma/enter commits", () => {
     expect.hasAssertions();
 
-    const onChange = vi.fn();
+    const onChange = vi.fn((): void => {});
     render(<TagsField onChange={onChange} value={["alpha"]} />);
     exercisePasteAndCommas(onChange);
 
@@ -210,8 +216,8 @@ describe("tags field behaviors", () => {
   test("opens suggestions on ArrowDown and picks or creates tags", () => {
     expect.hasAssertions();
 
-    const onChange = vi.fn(),
-      onCreate = vi.fn();
+    const onChange = vi.fn((): void => {}),
+      onCreate = vi.fn((): void => {});
     render(
       <TagsField
         onChange={onChange}
@@ -229,7 +235,7 @@ describe("tags field behaviors", () => {
   test("handles Enter from a closed list with a retained highlight", () => {
     expect.hasAssertions();
 
-    const onChange = vi.fn();
+    const onChange = vi.fn((): void => {});
     render(
       <TagsField
         onChange={onChange}
@@ -270,7 +276,7 @@ describe("tags field behaviors", () => {
   test("hands ArrowDown to the parent when the list cannot open", () => {
     expect.hasAssertions();
 
-    const onArrowDown = vi.fn();
+    const onArrowDown = vi.fn((): void => {});
     render(
       <TagsField
         onChange={() => {}}

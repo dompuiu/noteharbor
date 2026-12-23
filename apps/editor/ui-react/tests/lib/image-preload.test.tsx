@@ -3,21 +3,48 @@ import { describe, expect, test, vi } from "vitest";
 import type imagePreloadModule from "../../src/lib/image-preload";
 import runWithSetupModule from "../support/run-with-setup";
 
-const NON_STRING_SOURCE = 42,
+type ImagePreloadModule = typeof imagePreloadModule;
+
+class FakeImage extends EventTarget {
+  public static createdImages: FakeImage[] = [];
+  public decodeCalls = 0;
+  public decoding = "";
+  public fetchPriority = "";
+  public src = "";
+
+  public constructor() {
+    super();
+    FakeImage.createdImages.push(this);
+  }
+
+  public async decode(): Promise<void> {
+    this.decodeCalls += 1;
+    await Promise.resolve();
+  }
+}
+
+const imagePreloadTestState: { module?: ImagePreloadModule } = {},
+  requireImageModule = function requireImageModule(): ImagePreloadModule {
+    if (!imagePreloadTestState.module) {
+      throw new TypeError("preload module is not loaded");
+    }
+    return imagePreloadTestState.module;
+  },
+  NON_STRING_SOURCE = 42,
   PRELOAD_DELAY_MS = 200,
   requireImage = function requireImage(
-    image: HTMLImageElement | undefined,
+    image: LockedHTMLImageElement | undefined,
   ): FakeImage {
-    if (!image) {
-      throw new Error("expected a preloaded image");
+    if (!(image instanceof FakeImage)) {
+      throw new TypeError("expected a preloaded image");
     }
 
-    return image as unknown as FakeImage;
+    return image;
   },
   setupImagePreloadModule =
     async function setupImagePreloadModule(): Promise<void> {
       vi.resetModules();
-      imagePreloadTestState.createdImages = [];
+      FakeImage.createdImages = [];
       vi.stubGlobal("Image", FakeImage);
       const imagePreloadNamespace = await import("../../src/lib/image-preload");
       imagePreloadTestState.module = imagePreloadNamespace.default;
@@ -29,54 +56,29 @@ const NON_STRING_SOURCE = 42,
       vi.stubGlobal("requestIdleCallback", (callback: () => void) =>
         setTimeout(callback, 0),
       );
-      vi.stubGlobal("cancelIdleCallback", (handle: number) =>
-        clearTimeout(handle),
-      );
-    },
-  imagePreloadTestState: {
-    createdImages: FakeImage[];
-    module: ImagePreloadModule;
-  } = {
-    createdImages: [],
-    module: undefined as unknown as ImagePreloadModule,
-  };
-type ImagePreloadModule = typeof imagePreloadModule;
-
-class FakeImage extends EventTarget {
-  decodeCalls = 0;
-  decoding = "";
-  fetchPriority = "";
-  src = "";
-
-  constructor() {
-    super();
-    imagePreloadTestState.createdImages.push(this);
-  }
-
-  decode(): Promise<void> {
-    this.decodeCalls += 1;
-    return Promise.resolve();
-  }
-}
+      vi.stubGlobal("cancelIdleCallback", (handle: number) => {
+        clearTimeout(handle);
+      });
+    };
 
 describe("preloadImage", () => {
   test("starts one speculative load per URL and dedupes repeats", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupImagePreloadModule, async () => {
-      imagePreloadTestState.module.preloadImage({
+    await runWithSetupModule(setupImagePreloadModule, () => {
+      requireImageModule().preloadImage({
         source: "/api/images/notes/1/front-full.jpg?v=1",
       });
-      imagePreloadTestState.module.preloadImage({
+      requireImageModule().preloadImage({
         source: "/api/images/notes/1/front-full.jpg?v=1",
       });
-      imagePreloadTestState.module.preloadImage({
+      requireImageModule().preloadImage({
         source: "/api/images/notes/2/front-full.jpg?v=1",
       });
 
-      expect(imagePreloadTestState.createdImages).toHaveLength(2);
+      expect(FakeImage.createdImages).toHaveLength(2);
       expect(
-        imagePreloadTestState.createdImages.map((image) => image.src),
+        FakeImage.createdImages.map((image: Readonly<FakeImage>) => image.src),
       ).toStrictEqual([
         "/api/images/notes/1/front-full.jpg?v=1",
         "/api/images/notes/2/front-full.jpg?v=1",
@@ -87,37 +89,37 @@ describe("preloadImage", () => {
   test("marks speculative loads async and low priority", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupImagePreloadModule, async () => {
-      imagePreloadTestState.module.preloadImage({
+    await runWithSetupModule(setupImagePreloadModule, () => {
+      requireImageModule().preloadImage({
         source: "/api/images/notes/1/back-full.jpg?v=1",
       });
 
-      expect(imagePreloadTestState.createdImages[0].decoding).toBe("async");
-      expect(imagePreloadTestState.createdImages[0].fetchPriority).toBe("low");
+      expect(FakeImage.createdImages[0].decoding).toBe("async");
+      expect(FakeImage.createdImages[0].fetchPriority).toBe("low");
     });
   });
 
   test("ignores empty and non-string sources", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupImagePreloadModule, async () => {
-      imagePreloadTestState.module.preloadImage();
-      imagePreloadTestState.module.preloadImage({ source: "" });
-      imagePreloadTestState.module.preloadImage({
+    await runWithSetupModule(setupImagePreloadModule, () => {
+      requireImageModule().preloadImage();
+      requireImageModule().preloadImage({ source: "" });
+      requireImageModule().preloadImage({
         source: NON_STRING_SOURCE,
       });
 
-      expect(imagePreloadTestState.createdImages).toHaveLength(0);
+      expect(FakeImage.createdImages).toHaveLength(0);
     });
   });
 
   test("decodes a warmed image in the background when asked", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupImagePreloadModule, async () => {
+    await runWithSetupModule(setupImagePreloadModule, () => {
       const source = "/api/images/notes/1/front-full.jpg?v=1",
         image = requireImage(
-          imagePreloadTestState.module.preloadImage({
+          requireImageModule().preloadImage({
             decode: true,
             source,
           }),
@@ -125,7 +127,7 @@ describe("preloadImage", () => {
 
       expect(image.decodeCalls).toBe(1);
 
-      imagePreloadTestState.module.preloadImage({ decode: true, source });
+      requireImageModule().preloadImage({ decode: true, source });
 
       expect(image.decodeCalls).toBe(2);
     });
@@ -134,18 +136,18 @@ describe("preloadImage", () => {
   test("drops a failed speculative load so a later open retries", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupImagePreloadModule, async () => {
+    await runWithSetupModule(setupImagePreloadModule, () => {
       const source = "/api/images/notes/1/front-full.jpg?v=1";
 
-      imagePreloadTestState.module.preloadImage({ source });
+      requireImageModule().preloadImage({ source });
 
-      expect(imagePreloadTestState.createdImages).toHaveLength(1);
+      expect(FakeImage.createdImages).toHaveLength(1);
 
-      imagePreloadTestState.createdImages[0].dispatchEvent(new Event("error"));
+      FakeImage.createdImages[0].dispatchEvent(new Event("error"));
 
-      imagePreloadTestState.module.preloadImage({ source });
+      requireImageModule().preloadImage({ source });
 
-      expect(imagePreloadTestState.createdImages).toHaveLength(2);
+      expect(FakeImage.createdImages).toHaveLength(2);
     });
   });
 });
@@ -154,20 +156,18 @@ describe("getPreloadedImage", () => {
   test("returns the warmed element only for its own cache and URL", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupImagePreloadModule, async () => {
+    await runWithSetupModule(setupImagePreloadModule, () => {
       const source = "/api/images/notes/1/front-full.jpg?v=1",
-        image = imagePreloadTestState.module.preloadImage({ source });
+        image = requireImageModule().preloadImage({ source });
 
-      expect(imagePreloadTestState.module.getPreloadedImage({ source })).toBe(
-        image,
-      );
+      expect(requireImageModule().getPreloadedImage({ source })).toBe(image);
       expect(
-        imagePreloadTestState.module.getPreloadedImage({
+        requireImageModule().getPreloadedImage({
           cache: "thumbnail",
           source,
         }),
       ).toBeUndefined();
-      expect(imagePreloadTestState.module.getPreloadedImage()).toBeUndefined();
+      expect(requireImageModule().getPreloadedImage()).toBeUndefined();
     });
   });
 });
@@ -176,15 +176,15 @@ describe("preloadImages", () => {
   test("preloads every source once", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupImagePreloadModule, async () => {
-      imagePreloadTestState.module.preloadImages([
+    await runWithSetupModule(setupImagePreloadModule, () => {
+      requireImageModule().preloadImages([
         "/api/images/notes/1/front-thumbnail.jpg?v=1",
         "/api/images/notes/1/back-thumbnail.jpg?v=1",
         "/api/images/notes/1/front-thumbnail.jpg?v=1",
         undefined,
       ]);
 
-      expect(imagePreloadTestState.createdImages).toHaveLength(2);
+      expect(FakeImage.createdImages).toHaveLength(2);
     });
   });
 });
@@ -201,15 +201,12 @@ describe("neighbouringImageSources", () => {
   test("returns the previous and next source, wrapping at both edges", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupImagePreloadModule, async () => {
+    await runWithSetupModule(setupImagePreloadModule, () => {
       expect(
-        imagePreloadTestState.module.neighbouringImageSources(items, 0),
+        requireImageModule().neighbouringImageSources(items, 0),
       ).toStrictEqual(["/back?v=1", "/next-back?v=1"]);
       expect(
-        imagePreloadTestState.module.neighbouringImageSources(
-          items,
-          lastItemIndex,
-        ),
+        requireImageModule().neighbouringImageSources(items, lastItemIndex),
       ).toStrictEqual(["/front?v=1", "/next-front?v=1"]);
     });
   });
@@ -217,9 +214,9 @@ describe("neighbouringImageSources", () => {
   test("skips a missing source and a neighbour identical to the open image", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupImagePreloadModule, async () => {
+    await runWithSetupModule(setupImagePreloadModule, () => {
       expect(
-        imagePreloadTestState.module.neighbouringImageSources(
+        requireImageModule().neighbouringImageSources(
           [{ src: "/only?v=1" }, { src: undefined }, { src: "/only?v=1" }],
           0,
         ),
@@ -230,15 +227,12 @@ describe("neighbouringImageSources", () => {
   test("returns nothing for a single image or a missing index", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupImagePreloadModule, async () => {
+    await runWithSetupModule(setupImagePreloadModule, () => {
       expect(
-        imagePreloadTestState.module.neighbouringImageSources(
-          [{ src: "/only" }],
-          0,
-        ),
+        requireImageModule().neighbouringImageSources([{ src: "/only" }], 0),
       ).toStrictEqual([]);
       expect(
-        imagePreloadTestState.module.neighbouringImageSources(items, -1),
+        requireImageModule().neighbouringImageSources(items, -1),
       ).toStrictEqual([]);
     });
   });
@@ -252,16 +246,16 @@ describe("useImagePreload", () => {
     srcs,
     options,
   }: {
-    srcs: string[];
-    options?: PreloadHookOptions;
+    readonly srcs: readonly string[];
+    readonly options?: PreloadHookOptions;
   }): undefined {
-    imagePreloadTestState.module.useImagePreload(srcs, options);
+    requireImageModule().useImagePreload(srcs, options);
   };
 
   test("a delayed preload waits before starting a speculative load", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTimedImagePreload, async () => {
+    await runWithSetupModule(setupTimedImagePreload, () => {
       render(
         <PreloadHarness
           srcs={["/api/images/notes/1/front-full.jpg?v=1"]}
@@ -269,13 +263,13 @@ describe("useImagePreload", () => {
         />,
       );
 
-      expect(imagePreloadTestState.createdImages).toHaveLength(0);
+      expect(FakeImage.createdImages).toHaveLength(0);
 
       act(() => {
         vi.advanceTimersByTime(PRELOAD_DELAY_MS - 1);
       });
 
-      expect(imagePreloadTestState.createdImages).toHaveLength(0);
+      expect(FakeImage.createdImages).toHaveLength(0);
 
       act(() => {
         vi.advanceTimersByTime(1);
@@ -284,14 +278,14 @@ describe("useImagePreload", () => {
         vi.advanceTimersByTime(1);
       });
 
-      expect(imagePreloadTestState.createdImages).toHaveLength(1);
+      expect(FakeImage.createdImages).toHaveLength(1);
     });
   });
 
   test("passes the requested priority to the speculative load", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTimedImagePreload, async () => {
+    await runWithSetupModule(setupTimedImagePreload, () => {
       render(
         <PreloadHarness
           srcs={["/api/images/notes/1/front-full.jpg?v=1"]}
@@ -306,7 +300,7 @@ describe("useImagePreload", () => {
         vi.advanceTimersByTime(1);
       });
 
-      expect(imagePreloadTestState.createdImages[0].fetchPriority).toBe("high");
+      expect(FakeImage.createdImages[0].fetchPriority).toBe("high");
     });
   });
 });

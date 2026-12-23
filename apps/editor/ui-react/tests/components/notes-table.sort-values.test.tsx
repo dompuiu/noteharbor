@@ -8,6 +8,12 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
+class FakeResizeObserver {
+  public observe(): void {}
+  public unobserve(): void {}
+  public disconnect(): void {}
+}
+
 const { makeCollection, makeNote } = fixturesModule,
   { getNotes, getTags } = apiModule,
   setupTest = function setupTest(): void {
@@ -31,7 +37,7 @@ const { makeCollection, makeNote } = fixturesModule,
   FOURTH_NOTE_ID = 4,
   note = function note(
     id: number,
-    fields: Partial<DomainTypes.Note>,
+    fields: Readonly<Partial<DomainTypes.Note>>,
   ): DomainTypes.Note {
     return makeNote({
       denomination: `Note ${id}`,
@@ -40,7 +46,7 @@ const { makeCollection, makeNote } = fixturesModule,
       ...fields,
     });
   },
-  renderTable = function renderTable() {
+  renderTable = function renderTable(): ReturnType<typeof render> {
     return render(
       <MemoryRouter>
         <NotesTable
@@ -54,14 +60,14 @@ const { makeCollection, makeNote } = fixturesModule,
     );
   },
   columnValues = function columnValues(
-    container: HTMLElement,
+    container: LockedHTMLElement,
     columnKey: string,
-  ): string[] {
+  ): readonly string[] {
     return [
       ...container.querySelectorAll<HTMLTableCellElement>(
         `tbody td.table-col-${columnKey}`,
       ),
-    ].map((cell) => cell.textContent.trim());
+    ].map((cell: LockedHTMLTableCellElement) => cell.textContent.trim());
   };
 
 vi.mock("../../src/lib/api", () => {
@@ -76,53 +82,97 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../../src/lib/collections", () => {
-  const returnValue = {
+vi.mock(
+  "../../src/lib/collections",
+  (): {
     default: {
       useCollections: () => {
+        collections: { id: number; is_default: number; name: string }[];
+      };
+    };
+  } => {
+    const returnValue = {
+      default: {
+        useCollections: (): {
+          collections: { id: number; is_default: number; name: string }[];
+        } => {
+          const returnValue = {
+            collections: [{ id: 1, is_default: 1, name: "Test" }],
+          };
+          return returnValue;
+        },
+      },
+    };
+    return returnValue;
+  },
+);
+
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
+        getVirtualItems: () => {
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[];
+        measureElement: () => void;
+        scrollToIndex: () => void;
+        scrollToOffset: () => void;
+      } => {
         const returnValue = {
-          collections: [{ id: 1, is_default: 1, name: "Test" }],
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[] => {
+            const returnValue = Array.from({ length: count }, (_, index) => {
+              const returnValue = {
+                end: (index + 1) * ROW_HEIGHT,
+                index,
+                key: index,
+                size: ROW_HEIGHT,
+                start: index * ROW_HEIGHT,
+              };
+              return returnValue;
+            });
+            return returnValue;
+          },
+          measureElement: (): void => {},
+          scrollToIndex: (): void => {},
+          scrollToOffset: (): void => {},
         };
         return returnValue;
       },
-    },
-  };
-  return returnValue;
-});
-
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
-        getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
-            return returnValue;
-          });
-          return returnValue;
-        },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
-      };
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
-
-class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
+    };
+    return returnValue;
+  },
+);
 
 describe("notes table orders a column by its value, not by its text", () => {
   test("date sorts chronologically across mixed date formats", async () => {
@@ -262,7 +312,9 @@ describe("notes table orders a column by its value, not by its text", () => {
       {
         const badges = [...container.querySelectorAll(".table-grade")];
 
-        expect(badges.map((badge) => badge.className)).toStrictEqual([
+        expect(
+          badges.map((badge: LockedElement) => badge.className),
+        ).toStrictEqual([
           expect.stringContaining("table-grade--circulated"),
           expect.stringContaining("table-grade--choice"),
           expect.stringContaining("table-grade--unc"),

@@ -1,27 +1,4 @@
-import type { ReactNode } from "react";
-
-// Shared overlay contracts. They live here so lib hooks can accept toast and
-// Confirmation handles without importing components.
-
-declare namespace UiTypes {
-  type ToastTone = "success" | "danger" | "info";
-
-  interface ToastAction {
-    label: string;
-    onClick: () => void;
-  }
-
-  interface ToastHandle {
-    show(message: ReactNode, tone?: ToastTone, action?: ToastAction): void;
-  }
-
-  interface ConfirmationOptions {
-    body?: string;
-    cancelLabel?: string;
-    children?: ReactNode;
-    confirmLabel?: string;
-    title: string;
-  }
-}
-
+// Shared overlay contracts. They live in ui-types.d.ts so type-only modules
+// Can keep their default namespace shape without declaring a namespace in an
+// ES module.
 export default UiTypes;

@@ -1,6 +1,26 @@
-import { act, renderHook } from "@testing-library/react";
+import type {
+  ReactVirtualizerOptions,
+  ScrollToOptions,
+  VirtualItem,
+} from "@tanstack/react-virtual";
+import { type RenderHookResult, act, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import useVirtualizer from "../../src/lib/use-virtualizer";
+
+interface VirtualizerHandle {
+  readonly getTotalSize: () => number;
+  readonly getVirtualItems: () => VirtualItem[];
+  readonly options: Readonly<
+    Pick<
+      ReactVirtualizerOptions<HTMLDivElement, Element>,
+      "count" | "estimateSize" | "getScrollElement"
+    >
+  >;
+  readonly scrollToIndex: (
+    index: number,
+    options?: Readonly<ScrollToOptions>,
+  ) => void;
+}
 
 const ROW_HEIGHT = 40,
   INITIAL_COUNT = 3,
@@ -11,13 +31,23 @@ const ROW_HEIGHT = 40,
       offsetHeight: { value: 600 },
       offsetWidth: { value: 800 },
     });
-    element.getBoundingClientRect = () => {
+    element.getBoundingClientRect = (): {
+      bottom: number;
+      height: number;
+      left: number;
+      right: number;
+      toJSON: () => Record<string, never>;
+      top: number;
+      width: number;
+      x: number;
+      y: number;
+    } => {
       const returnValue = {
         bottom: 600,
         height: 600,
         left: 0,
         right: 800,
-        toJSON: () => ({}),
+        toJSON: (): Record<string, never> => ({}),
         top: 0,
         width: 800,
         x: 0,
@@ -27,11 +57,15 @@ const ROW_HEIGHT = 40,
     };
     return element;
   },
-  setupVirtualizer = function setupVirtualizer() {
+  setupVirtualizer = function setupVirtualizer(): {
+    firstHandle: VirtualizerHandle;
+    mounted: RenderHookResult<VirtualizerHandle, { readonly count: number }>;
+    removeListener: unknown;
+  } {
     const element = scrollElement(),
       removeListener = vi.spyOn(element, "removeEventListener"),
       mounted = renderHook(
-        ({ count }: { count: number }) => {
+        ({ count }: { readonly count: number }) => {
           const returnValue = useVirtualizer({
             count,
             estimateSize: () => ROW_HEIGHT,
@@ -47,7 +81,7 @@ const ROW_HEIGHT = 40,
     return { firstHandle, mounted, removeListener };
   },
   expectConfiguredVirtualizer = function expectConfiguredVirtualizer(
-    firstHandle: ReturnType<typeof setupVirtualizer>["firstHandle"],
+    firstHandle: VirtualizerHandle,
   ): void {
     expect(firstHandle.options.count).toBe(INITIAL_COUNT);
     expect(firstHandle.getVirtualItems().length).toBeGreaterThan(0);

@@ -1,24 +1,61 @@
 import type { ImagePanZoom } from "../lib/use-image-pan-zoom";
+import type { JSX } from "react";
 import NoteCounter from "./note-counter";
-import type { ReactNode } from "react";
 
 interface SidePickerProperties {
-  availableSides: string[];
-  onSelectSide?: (kind: string) => void;
-  side: string | undefined;
+  readonly availableSides: readonly string[];
+  readonly onSelectSide?: (kind: string) => void;
+  readonly side: string | undefined;
 }
 
 interface ImagePopoverIdentityProperties {
-  children: ReactNode;
-  noteLabel: string;
-  titleId: string;
+  readonly children: LockedReactNode;
+  readonly noteLabel: string;
+  readonly titleId: string;
 }
 
-const renderSidePicker = function renderSidePicker({
+interface PopoverSide {
+  readonly kind: string;
+  readonly label: string;
+}
+
+type ZoomControlsPanZoom = Readonly<
+  Pick<
+    ImagePanZoom,
+    | "actualSize"
+    | "canZoomIn"
+    | "canZoomOut"
+    | "resetZoom"
+    | "zoomIn"
+    | "zoomOut"
+    | "zoomPercent"
+    | "zoomTo"
+    | "zoomed"
+  >
+>;
+
+const POPOVER_SIDES: readonly PopoverSide[] = [
+    { kind: "front", label: "Front" },
+    { kind: "back", label: "Back" },
+  ],
+  popoverSideTitle = function popoverSideTitle(
+    option: PopoverSide,
+    isAvailable: boolean,
+  ): string {
+    if (isAvailable) {
+      return `Show the ${option.label.toLowerCase()} image`;
+    }
+    return `No ${option.label.toLowerCase()} image for this note`;
+  },
+  renderSidePicker = function renderSidePicker({
     availableSides,
     onSelectSide,
     side,
-  }: SidePickerProperties) {
+  }: SidePickerProperties): JSX.Element | undefined {
+    if (side == undefined || side === "") {
+      return undefined;
+    }
+
     const isSideAvailable = function isSideAvailable(kind: string): boolean {
         return availableSides.includes(kind);
       },
@@ -36,27 +73,17 @@ const renderSidePicker = function renderSidePicker({
     return (
       <div aria-label="Image side" className="image-popover-sides" role="group">
         {POPOVER_SIDES.map((option) => {
-          const isAvailable = isSideAvailable(option.kind);
-
-          let resolvedAriaDisabled, resolvedTitle;
-          if (isAvailable) {
-            resolvedAriaDisabled = undefined;
-          } else {
-            resolvedAriaDisabled = true;
-          }
-
-          if (isAvailable) {
-            resolvedTitle = `Show the ${option.label.toLowerCase()} image`;
-          } else {
-            resolvedTitle = `No ${option.label.toLowerCase()} image for this note`;
-          }
+          const isAvailable = isSideAvailable(option.kind),
+            resolvedTitle = popoverSideTitle(option, isAvailable);
           return (
             <button
-              aria-disabled={resolvedAriaDisabled}
+              aria-disabled={!isAvailable || undefined}
               aria-pressed={side === option.kind}
               className="image-popover-side-button"
               key={option.kind}
-              onClick={() => selectSide(option.kind)}
+              onClick={() => {
+                selectSide(option.kind);
+              }}
               title={resolvedTitle}
               type="button"
             >
@@ -67,20 +94,13 @@ const renderSidePicker = function renderSidePicker({
       </div>
     );
   },
-  renderZoomControls = function renderZoomControls(panZoom: ImagePanZoom) {
+  renderZoomControls = function renderZoomControls(
+    panZoom: ZoomControlsPanZoom,
+  ): JSX.Element {
     const { actualSize, canZoomIn, canZoomOut, zoomed, zoomPercent } = panZoom;
-    let resolvedAriaDisabled, content;
-
-    if (actualSize.inert) {
-      resolvedAriaDisabled = true;
-    } else {
-      resolvedAriaDisabled = undefined;
-    }
-
+    let content = "—";
     if (zoomPercent) {
       content = `${zoomPercent}%`;
-    } else {
-      content = "—";
     }
     return (
       <div aria-label="Image zoom" className="image-popover-zoom" role="group">
@@ -95,7 +115,7 @@ const renderSidePicker = function renderSidePicker({
             Fit
           </button>
           <button
-            aria-disabled={resolvedAriaDisabled}
+            aria-disabled={actualSize.inert || undefined}
             aria-pressed={actualSize.pressed}
             className="image-popover-zoom-button"
             onClick={() => {
@@ -147,6 +167,15 @@ const renderSidePicker = function renderSidePicker({
       </div>
     );
   },
+  renderOptionalZoomControls = function renderOptionalZoomControls(
+    panZoom: ZoomControlsPanZoom,
+    hasSource: boolean,
+  ): JSX.Element | undefined {
+    if (!hasSource) {
+      return undefined;
+    }
+    return renderZoomControls(panZoom);
+  },
   dataShortcutLabel = function dataShortcutLabel(isZoomed: boolean): string {
     if (isZoomed) {
       return "Esc ×2";
@@ -158,7 +187,7 @@ const renderSidePicker = function renderSidePicker({
     children,
     noteLabel,
     titleId,
-  }: ImagePopoverIdentityProperties) {
+  }: ImagePopoverIdentityProperties): JSX.Element {
     return (
       <div className="image-popover-identity">
         <h2 className="image-popover-note-label" id={titleId}>
@@ -174,11 +203,11 @@ const renderSidePicker = function renderSidePicker({
     noteLabel,
     titleId,
   }: {
-    collection: string;
-    content: ReactNode;
-    noteLabel: string;
-    titleId: string;
-  }) {
+    readonly collection: string;
+    readonly content: LockedReactNode;
+    readonly noteLabel: string;
+    readonly titleId: string;
+  }): JSX.Element {
     return (
       <div className="image-popover-meta">
         <ImagePopoverIdentity noteLabel={noteLabel} titleId={titleId}>
@@ -198,13 +227,13 @@ const renderSidePicker = function renderSidePicker({
     onJump,
     zoomed,
   }: {
-    content: ReactNode;
-    counterPosition: number;
-    counterTotal: number;
-    onClose: () => void;
-    onJump: (position: number) => void;
-    zoomed: boolean;
-  }) {
+    readonly content: LockedReactNode;
+    readonly counterPosition: number;
+    readonly counterTotal: number;
+    readonly onClose: () => void;
+    readonly onJump: (position: number) => void;
+    readonly zoomed: boolean;
+  }): JSX.Element {
     return (
       <div className="image-popover-actions">
         {content}
@@ -235,10 +264,6 @@ const renderSidePicker = function renderSidePicker({
       </div>
     );
   },
-  POPOVER_SIDES = [
-    { kind: "front", label: "Front" },
-    { kind: "back", label: "Back" },
-  ],
   ImagePopoverChrome = function ImagePopoverChrome({
     announcement,
     availableSides,
@@ -254,21 +279,7 @@ const renderSidePicker = function renderSidePicker({
     side,
     statusId,
     titleId,
-  }: ImagePopoverChromeProperties) {
-    let content, content2;
-
-    if (side) {
-      content = renderSidePicker({ availableSides, onSelectSide, side });
-    } else {
-      content = undefined;
-    }
-
-    if (hasSource) {
-      content2 = renderZoomControls(panZoom);
-    } else {
-      content2 = undefined;
-    }
-
+  }: ImagePopoverChromeProperties): JSX.Element {
     return (
       <>
         <span className="image-popover-announcer" id={statusId} role="status">
@@ -277,12 +288,12 @@ const renderSidePicker = function renderSidePicker({
         <div className="image-popover-topbar">
           <ImagePopoverMeta
             collection={collection}
-            content={content}
+            content={renderSidePicker({ availableSides, onSelectSide, side })}
             noteLabel={noteLabel}
             titleId={titleId}
           />
           <ImagePopoverActions
-            content={content2}
+            content={renderOptionalZoomControls(panZoom, hasSource)}
             counterPosition={counterPosition}
             counterTotal={counterTotal}
             onClose={onClose}
@@ -299,20 +310,20 @@ const renderSidePicker = function renderSidePicker({
   };
 
 interface ImagePopoverChromeProperties {
-  announcement: string;
-  availableSides: string[];
-  collection: string;
-  counterPosition: number;
-  counterTotal: number;
-  hasSource: boolean;
-  noteLabel: string;
-  onClose: () => void;
-  onJump: (position: number) => void;
-  onSelectSide?: (kind: string) => void;
-  panZoom: ImagePanZoom;
-  side: string | undefined;
-  statusId: string;
-  titleId: string;
+  readonly announcement: string;
+  readonly availableSides: readonly string[];
+  readonly collection: string;
+  readonly counterPosition: number;
+  readonly counterTotal: number;
+  readonly hasSource: boolean;
+  readonly noteLabel: string;
+  readonly onClose: () => void;
+  readonly onJump: (position: number) => void;
+  readonly onSelectSide?: (kind: string) => void;
+  readonly panZoom: ZoomControlsPanZoom;
+  readonly side: string | undefined;
+  readonly statusId: string;
+  readonly titleId: string;
 }
 
 export default imagePopoverChromeModule;

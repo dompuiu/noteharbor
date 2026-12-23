@@ -1,6 +1,7 @@
 import {
-  type FormEvent,
+  type Dispatch,
   type RefObject,
+  type SetStateAction,
   useEffect,
   useRef,
   useState,
@@ -9,47 +10,47 @@ import type DomainTypes from "../types/domain";
 import showcaseScreenModule from "./showcase-screen";
 
 interface UseShowcaseNameFieldOptions {
-  showcase: DomainTypes.Showcase | undefined;
-  showcaseName: string;
-  renameShowcase: (
+  readonly showcase: DomainTypes.Showcase | undefined;
+  readonly showcaseName: string;
+  readonly renameShowcase: (
     showcaseId: number,
     name: string,
   ) => Promise<DomainTypes.Showcase>;
 }
 
 interface ApplyShowcaseRenameOptions {
-  cancelRename: () => void;
-  nameDraft: string;
-  onDone: () => void;
-  renameShowcase: (
+  readonly cancelRename: () => void;
+  readonly nameDraft: string;
+  readonly onDone: () => void;
+  readonly renameShowcase: (
     showcaseId: number,
     name: string,
   ) => Promise<DomainTypes.Showcase>;
-  savingName: boolean;
-  setNameDraft: (name: string) => void;
-  setNameError: (message: string) => void;
-  setRenamingName: (isRenaming: boolean) => void;
-  setSavingName: (isSaving: boolean) => void;
-  showcase: DomainTypes.Showcase | undefined;
+  readonly savingName: boolean;
+  readonly setNameDraft: (name: string) => void;
+  readonly setNameError: (message: string) => void;
+  readonly setRenamingName: (isRenaming: boolean) => void;
+  readonly setSavingName: (isSaving: boolean) => void;
+  readonly showcase: DomainTypes.Showcase | undefined;
 }
 
 interface CommitShowcaseRenameOptions {
-  onDone: () => void;
-  renameShowcase: (
+  readonly onDone: () => void;
+  readonly renameShowcase: (
     showcaseId: number,
     name: string,
   ) => Promise<DomainTypes.Showcase>;
-  setNameDraft: (name: string) => void;
-  setNameError: (message: string) => void;
-  setRenamingName: (isRenaming: boolean) => void;
-  setSavingName: (isSaving: boolean) => void;
-  showcaseId: number;
-  trimmed: string;
+  readonly setNameDraft: (name: string) => void;
+  readonly setNameError: (message: string) => void;
+  readonly setRenamingName: (isRenaming: boolean) => void;
+  readonly setSavingName: (isSaving: boolean) => void;
+  readonly showcaseId: number;
+  readonly trimmed: string;
 }
 
 const { errorText } = showcaseScreenModule,
   focusOnNextFrame = function focusOnNextFrame(
-    target: RefObject<HTMLElement | null>,
+    target: LockedReferenceObject<LockedHTMLElement | null>,
   ): void {
     requestAnimationFrame(() => target.current?.focus());
   },
@@ -122,7 +123,21 @@ const { errorText } = showcaseScreenModule,
     showcase,
     showcaseName,
     renameShowcase,
-  }: UseShowcaseNameFieldOptions) {
+  }: UseShowcaseNameFieldOptions): {
+    cancelRename: () => void;
+    nameDraft: string;
+    nameError: string;
+    nameFieldRef: RefObject<HTMLInputElement | null>;
+    nameTitleButtonRef: RefObject<HTMLButtonElement | null>;
+    renamingName: boolean;
+    savingName: boolean;
+    setNameDraft: Dispatch<SetStateAction<string>>;
+    setNameError: Dispatch<SetStateAction<string>>;
+    startRename: () => void;
+    submitRename: (
+      event: LockedReactFormEvent<LockedHTMLFormElement>,
+    ) => Promise<void>;
+  } {
     const [nameDraft, setNameDraft] = useState(showcaseName),
       [nameError, setNameError] = useState(""),
       [renamingName, setRenamingName] = useState(false),
@@ -156,7 +171,7 @@ const { errorText } = showcaseScreenModule,
     }, [renamingName]);
 
     {
-      const startRename = function startRename() {
+      const startRename = function startRename(): void {
           if (!showcase) {
             return;
           }
@@ -165,7 +180,7 @@ const { errorText } = showcaseScreenModule,
           setNameError("");
           setRenamingName(true);
         },
-        cancelRename = function cancelRename() {
+        cancelRename = function cancelRename(): void {
           if (savingName) {
             return;
           }
@@ -176,13 +191,15 @@ const { errorText } = showcaseScreenModule,
           focusOnNextFrame(nameTitleButtonReference);
         },
         submitRename = async function submitRename(
-          event: FormEvent<HTMLFormElement>,
-        ) {
+          event: LockedReactFormEvent<LockedHTMLFormElement>,
+        ): Promise<void> {
           event.preventDefault();
           await applyShowcaseRename({
             cancelRename,
             nameDraft,
-            onDone: () => focusOnNextFrame(nameTitleButtonReference),
+            onDone: () => {
+              focusOnNextFrame(nameTitleButtonReference);
+            },
             renameShowcase,
             savingName,
             setNameDraft,

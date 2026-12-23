@@ -1,6 +1,7 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import type { JSX } from "react";
 import NotesTable from "../../src/components/notes-table";
 import routesModule from "../../src/lib/routes";
 import runWithSetupModule from "../support/run-with-setup";
@@ -15,6 +16,12 @@ vi.mock("../../src/lib/api", () => {
   };
   return returnValue;
 });
+
+class FakeResizeObserver {
+  public observe(): void {}
+  public unobserve(): void {}
+  public disconnect(): void {}
+}
 
 const { CATALOG_ROUTES, NEW_COLLECTION_ID } = routesModule,
   setupTest = function setupTest(): void {
@@ -34,11 +41,13 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID } = routesModule,
     });
   },
   ROW_HEIGHT = 43,
-  HashProbe = function HashProbe() {
+  HashProbe = function HashProbe(): JSX.Element {
     const location = useLocation();
     return <output data-testid="hash">{location.hash}</output>;
   },
-  renderEmptyLibrary = function renderEmptyLibrary() {
+  renderEmptyLibrary = function renderEmptyLibrary(): ReturnType<
+    typeof render
+  > {
     return render(
       <MemoryRouter>
         <HashProbe />
@@ -53,39 +62,72 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID } = routesModule,
     );
   };
 
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
         getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[];
+        measureElement: () => void;
+        scrollToIndex: () => void;
+        scrollToOffset: () => void;
+      } => {
+        const returnValue = {
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[] => {
+            const returnValue = Array.from({ length: count }, (_, index) => {
+              const returnValue = {
+                end: (index + 1) * ROW_HEIGHT,
+                index,
+                key: index,
+                size: ROW_HEIGHT,
+                start: index * ROW_HEIGHT,
+              };
+              return returnValue;
+            });
             return returnValue;
-          });
-          return returnValue;
-        },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
-      };
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
-
-class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
+          },
+          measureElement: (): void => {},
+          scrollToIndex: (): void => {},
+          scrollToOffset: (): void => {},
+        };
+        return returnValue;
+      },
+    };
+    return returnValue;
+  },
+);
 
 describe("notes table with no collections", () => {
   test("shows the empty-library prompt instead of a plain empty table", async () => {

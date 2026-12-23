@@ -1,7 +1,22 @@
-import { useRef, useState } from "react";
+import {
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+  useRef,
+  useState,
+} from "react";
+import type {
+  ReactVirtualizerOptions,
+  ScrollToOptions,
+  VirtualItem,
+} from "@tanstack/react-virtual";
 import type DomainTypes from "../types/domain";
 import shouldHandOffToFilters from "./filter-focus-memory";
 import useVirtualizer from "./use-virtualizer";
+
+type VirtualizerMeasureElement<Item extends Element = HTMLTableRowElement> = (
+  node: Item | null,
+) => void;
 
 // The virtualized row cursor both note tables share: the scroller, the
 // Virtualizer window, the row-element registry, pending focus for rows that
@@ -19,8 +34,8 @@ const DEFAULT_OVERSCAN = 4,
     return "auto";
   },
   resolveBottomSpacerHeight = function resolveBottomSpacerHeight(
-    lastVirtualRow: { end: number } | undefined,
-    rowVirtualizer: { getTotalSize: () => number },
+    lastVirtualRow: { readonly end: number } | undefined,
+    rowVirtualizer: { readonly getTotalSize: () => number },
   ): number {
     if (lastVirtualRow) {
       return rowVirtualizer.getTotalSize() - lastVirtualRow.end;
@@ -28,14 +43,14 @@ const DEFAULT_OVERSCAN = 4,
     return 0;
   },
   resolveCurrentRowElement = function resolveCurrentRowElement(
-    rowElements: Map<number, HTMLElement>,
+    rowElements: Readonly<Map<number, LockedHTMLElement>>,
     focusedRowId: number | undefined,
     currentIndex: number,
-  ): HTMLElement | undefined {
+  ): LockedHTMLElement | undefined {
     if (currentIndex === 0 && focusedRowId != undefined) {
       return rowElements.get(focusedRowId) ?? undefined;
     }
-    return;
+    return undefined;
   },
   resolveMoveBaseIndex = function resolveMoveBaseIndex(
     currentIndex: number,
@@ -71,20 +86,26 @@ const DEFAULT_OVERSCAN = 4,
     onAfterFocus: ((noteId: number) => void) | undefined,
   ): (() => void) | undefined {
     if (onAfterFocus) {
-      return () => onAfterFocus(targetId);
+      return () => {
+        onAfterFocus(targetId);
+      };
     }
-    return;
+    return undefined;
+  },
+  focusControlFor = function focusControlFor(
+    element: LockedHTMLElement,
+    selector: string | undefined,
+  ): LockedHTMLElement | HTMLElement | undefined {
+    if (selector !== undefined && selector.length > 0) {
+      return element.querySelector<HTMLElement>(selector) ?? undefined;
+    }
+    return element;
   },
   focusElement = function focusElement(
-    element: HTMLElement,
+    element: LockedHTMLElement,
     selector: string | undefined,
   ): void {
-    let control;
-    if (selector) {
-      control = element.querySelector<HTMLElement>(selector);
-    } else {
-      control = element;
-    }
+    const control = focusControlFor(element, selector);
 
     (control ?? element).focus({ preventScroll: true });
   },
@@ -93,9 +114,69 @@ const DEFAULT_OVERSCAN = 4,
     overscan = DEFAULT_OVERSCAN,
     rowHeight = DEFAULT_ROW_HEIGHT,
     rows,
-  }: UseTableCursorOptions) {
+  }: UseTableCursorOptions): {
+    activeNoteId: number | undefined;
+    bottomSpacerHeight: number;
+    cancelPendingFocus: () => void;
+    clearRowCursor: () => void;
+    ensureRowVisible: (element: LockedHTMLElement) => void;
+    focusFirstRow: () => void;
+    focusLastRow: () => void;
+    focusRowByNoteId: (
+      noteId: number | undefined,
+      options?: FocusRequestOptions,
+    ) => void;
+    focusedRowIdRef: RefObject<number | undefined>;
+    lastActiveNoteIdRef: RefObject<number | undefined>;
+    markActiveNote: (noteId: number) => void;
+    moveRowFocus: (
+      offset: number,
+      { onAfterFocus, onBeforeFirst }?: MoveRowFocusOptions,
+    ) => number | undefined;
+    pageRows: (
+      direction: number,
+      { onAfterFocus }?: PageRowsOptions,
+    ) => number | undefined;
+    pinRowToTop: (element: LockedHTMLElement) => void;
+    registerRowElement: (
+      noteId: number,
+      element: LockedHTMLElement | null | undefined,
+    ) => void;
+    requestFocus: (
+      noteId: number | undefined,
+      { after, pinToTop, selector }?: FocusRequestOptions,
+    ) => void;
+    revealRow: (noteId: number) => void;
+    rowElementMapRef: RefObject<Map<number, LockedHTMLElement>>;
+    rowVirtualizer: {
+      getTotalSize: () => number;
+      getVirtualItems: () => VirtualItem[];
+      measureElement: VirtualizerMeasureElement;
+      options: Readonly<
+        Omit<
+          ReactVirtualizerOptions<HTMLDivElement, HTMLTableRowElement>,
+          "observeElementRect" | "observeElementOffset" | "scrollToFn"
+        >
+      >;
+      renderVersion: number;
+      scrollToIndex: (
+        index: number,
+        options?: Readonly<ScrollToOptions>,
+      ) => void;
+      scrollToOffset: (
+        toOffset: number,
+        options?: Readonly<ScrollToOptions>,
+      ) => void;
+    };
+    scrollRef: RefObject<HTMLDivElement | null>;
+    setActiveNoteId: Dispatch<SetStateAction<number | undefined>>;
+    topSpacerHeight: number;
+    virtualRows: VirtualItem[];
+  } {
     const scrollReference = useRef<HTMLDivElement | null>(null),
-      rowElementMapReference = useRef<Map<number, HTMLElement>>(new Map()),
+      rowElementMapReference = useRef<Map<number, LockedHTMLElement>>(
+        new Map(),
+      ),
       focusedRowIdReference = useRef<number | undefined>(undefined),
       lastActiveNoteIdReference = useRef<number | undefined>(undefined),
       pendingFocusReference = useRef<PendingFocus | undefined>(undefined),
@@ -118,7 +199,9 @@ const DEFAULT_OVERSCAN = 4,
         lastVirtualRow,
         rowVirtualizer,
       ),
-      ensureRowVisible = function ensureRowVisible(element: HTMLElement): void {
+      ensureRowVisible = function ensureRowVisible(
+        element: LockedHTMLElement,
+      ): void {
         const scroller = scrollReference.current;
 
         if (!scroller) {
@@ -139,7 +222,7 @@ const DEFAULT_OVERSCAN = 4,
           }
         }
       },
-      pinRowToTop = function pinRowToTop(element: HTMLElement): void {
+      pinRowToTop = function pinRowToTop(element: LockedHTMLElement): void {
         const scroller = scrollReference.current;
 
         if (!scroller) {
@@ -155,7 +238,7 @@ const DEFAULT_OVERSCAN = 4,
         }
       },
       revealElement = function revealElement(
-        element: HTMLElement,
+        element: LockedHTMLElement,
         isPinToTop: boolean,
       ): void {
         if (isPinToTop) {
@@ -178,11 +261,11 @@ const DEFAULT_OVERSCAN = 4,
       },
       activateRow = function activateRow(
         noteId: number,
-        element: HTMLElement,
+        element: LockedHTMLElement,
         options: {
-          after?: () => void;
-          pinToTop: boolean;
-          selector: string | undefined;
+          readonly after?: () => void;
+          readonly pinToTop: boolean;
+          readonly selector: string | undefined;
         },
       ): void {
         focusElement(element, options.selector);
@@ -196,9 +279,9 @@ const DEFAULT_OVERSCAN = 4,
         noteId: number,
         index: number,
         request: {
-          after?: () => void;
-          pinToTop: boolean;
-          selector: string | undefined;
+          readonly after?: () => void;
+          readonly pinToTop: boolean;
+          readonly selector: string | undefined;
         },
       ): void {
         pendingFocusReference.current = {
@@ -216,9 +299,9 @@ const DEFAULT_OVERSCAN = 4,
       queueFocusByNoteId = function queueFocusByNoteId(
         noteId: number,
         request: {
-          after?: () => void;
-          pinToTop: boolean;
-          selector: string | undefined;
+          readonly after?: () => void;
+          readonly pinToTop: boolean;
+          readonly selector: string | undefined;
         },
       ): void {
         const index = navigationRows.findIndex((note) => note.id === noteId);
@@ -231,7 +314,7 @@ const DEFAULT_OVERSCAN = 4,
       },
       reclaimFocusedRow = function reclaimFocusedRow(
         noteId: number,
-        element: HTMLElement,
+        element: LockedHTMLElement,
       ): void {
         if (
           focusedRowIdReference.current === noteId &&
@@ -267,7 +350,7 @@ const DEFAULT_OVERSCAN = 4,
         requestFocus(noteId, options);
       },
       focusFirstRow = function focusFirstRow(): void {
-        if (navigationRows[0]) {
+        if (navigationRows.length > 0) {
           focusRowByNoteId(navigationRows[0].id);
         }
       },
@@ -280,7 +363,7 @@ const DEFAULT_OVERSCAN = 4,
       },
       registerRowElement = function registerRowElement(
         noteId: number,
-        element: HTMLElement | null | undefined,
+        element: LockedHTMLElement | null | undefined,
       ): void {
         if (!element) {
           rowElementMapReference.current.delete(noteId);
@@ -310,7 +393,7 @@ const DEFAULT_OVERSCAN = 4,
         { onAfterFocus, onBeforeFirst }: MoveRowFocusOptions = {},
       ): number | undefined {
         if (navigationRows.length === 0) {
-          return;
+          return undefined;
         }
 
         const focusedRowId = focusedRowIdReference.current,
@@ -332,7 +415,7 @@ const DEFAULT_OVERSCAN = 4,
           })
         ) {
           handOffToFilters(onBeforeFirst);
-          return;
+          return undefined;
         }
 
         {
@@ -357,7 +440,7 @@ const DEFAULT_OVERSCAN = 4,
         const scroller = scrollReference.current;
 
         if (!scroller || navigationRows.length === 0) {
-          return;
+          return undefined;
         }
 
         {
@@ -445,32 +528,32 @@ const DEFAULT_OVERSCAN = 4,
   };
 
 interface FocusRequestOptions {
-  after?: () => void;
-  pinToTop?: boolean;
-  selector?: string;
+  readonly after?: () => void;
+  readonly pinToTop?: boolean;
+  readonly selector?: string;
 }
 
 interface PendingFocus {
-  after?: () => void;
-  noteId: number;
-  pinToTop: boolean;
-  selector: string | undefined;
+  readonly after?: () => void;
+  readonly noteId: number;
+  readonly pinToTop: boolean;
+  readonly selector: string | undefined;
 }
 
 interface MoveRowFocusOptions {
-  onAfterFocus?: (noteId: number) => void;
-  onBeforeFirst?: () => void;
+  readonly onAfterFocus?: (noteId: number) => void;
+  readonly onBeforeFirst?: () => void;
 }
 
 interface PageRowsOptions {
-  onAfterFocus?: (noteId: number) => void;
+  readonly onAfterFocus?: (noteId: number) => void;
 }
 
 interface UseTableCursorOptions {
-  indexRows?: readonly DomainTypes.Note[];
-  overscan?: number;
-  rowHeight?: number;
-  rows: readonly DomainTypes.Note[];
+  readonly indexRows?: readonly DomainTypes.Note[];
+  readonly overscan?: number;
+  readonly rowHeight?: number;
+  readonly rows: readonly DomainTypes.Note[];
 }
 
 export default useTableCursor;

@@ -1,8 +1,8 @@
+import { type Mock, describe, expect, test, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
 import FakeResizeObserver from "../support/fake-resize-observer";
-import type { RefObject } from "react";
 import TableScrollbar from "../../src/components/table-scrollbar";
+import domTypeGuards from "../../src/lib/dom-guards";
 import runWithSetupModule from "../support/run-with-setup";
 
 const DEFAULT_CLIENT_HEIGHT = 400,
@@ -14,13 +14,23 @@ const DEFAULT_CLIENT_HEIGHT = 400,
   SHORT_CLIENT_HEIGHT = 60,
   SHORT_SCROLL_HEIGHT = 600,
   TRACK_SCROLL_HEIGHT = 400,
+  defineScrollerProperty = function defineScrollerProperty(
+    element: LockedHTMLElement,
+    name: string,
+    value: number,
+  ): void {
+    Object.defineProperty(element, name, {
+      configurable: true,
+      value,
+    });
+  },
   makeScroller = function makeScroller({
     clientHeight = DEFAULT_CLIENT_HEIGHT,
     scrollHeight = DEFAULT_SCROLL_HEIGHT,
-  }: {
-    clientHeight?: number;
-    scrollHeight?: number;
-  } = {}) {
+  }: { readonly clientHeight?: number; readonly scrollHeight?: number } = {}): {
+    header: HTMLTableSectionElement;
+    scroller: HTMLDivElement;
+  } {
     const header = document.createElement("thead"),
       scroller = document.createElement("div");
 
@@ -29,13 +39,15 @@ const DEFAULT_CLIENT_HEIGHT = 400,
     defineScrollerProperty(scroller, "scrollHeight", scrollHeight);
     scroller.scrollTop = 0;
     {
-      const querySelector = vi.fn((selector: string) => {
-        if (selector === "thead") {
-          return header;
-        }
-        return;
-      });
-      scroller.querySelector = querySelector;
+      const querySelector = vi.fn(
+        (selector: string): HTMLElement | undefined => {
+          if (selector === "thead") {
+            return header;
+          }
+          return undefined;
+        },
+      );
+      Reflect.set(scroller, "querySelector", querySelector);
       return { header, scroller };
     }
   },
@@ -43,12 +55,19 @@ const DEFAULT_CLIENT_HEIGHT = 400,
     overrides = {},
     scroller,
   }: {
-    overrides?: Partial<Parameters<typeof TableScrollbar>[0]>;
-    scroller?: HTMLDivElement;
-  } = {}) {
-    const scrollReference = {
-        current: scroller,
-      } as RefObject<HTMLDivElement | null>,
+    readonly overrides?: Readonly<
+      Partial<Parameters<typeof TableScrollbar>[0]>
+    >;
+    readonly scroller?: LockedHTMLDivElement;
+  } = {}): ReturnType<typeof render> & {
+    readonly onVisibleChange: Mock;
+    readonly props: Parameters<typeof TableScrollbar>[0];
+    readonly scrollRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  } {
+    const scrollReference: LockedReferenceObject<LockedHTMLDivElement | null> =
+        {
+          current: scroller ?? document.documentElement.parentElement,
+        },
       onVisibleChange = vi.fn(),
       properties = {
         ariaControls: "notes-table",
@@ -76,18 +95,8 @@ const DEFAULT_CLIENT_HEIGHT = 400,
     });
     vi.stubGlobal("cancelAnimationFrame", vi.fn());
   },
-  defineScrollerProperty = function defineScrollerProperty(
-    element: HTMLElement,
-    name: string,
-    value: number,
-  ): void {
-    Object.defineProperty(element, name, {
-      configurable: true,
-      value,
-    });
-  },
   setScrollerMetrics = function setScrollerMetrics(
-    scroller: HTMLDivElement,
+    scroller: LockedHTMLDivElement,
     clientHeight: number,
     scrollHeight: number,
   ): void {
@@ -119,7 +128,7 @@ const DEFAULT_CLIENT_HEIGHT = 400,
       expect(second.onVisibleChange).toHaveBeenLastCalledWith(false);
     },
   stubPointerCapture = function stubPointerCapture(
-    thumb: Element,
+    thumb: LockedElement,
   ): ReturnType<typeof vi.fn> {
     const setPointerCapture = vi.fn();
 
@@ -130,84 +139,110 @@ const DEFAULT_CLIENT_HEIGHT = 400,
     return setPointerCapture;
   },
   dragThumb = function dragThumb(
-    thumb: Element,
-    setPointerCapture: ReturnType<typeof vi.fn>,
-    scroller: HTMLDivElement,
+    thumb: LockedElement,
+    setPointerCapture: unknown,
+    scroller: LockedHTMLDivElement,
   ): void {
-    fireEvent.pointerMove(thumb, { clientY: 10 });
-    fireEvent.pointerDown(thumb, { clientY: 50, pointerId: DRAG_POINTER_ID });
+    fireEvent.pointerMove(domTypeGuards.requireElement(thumb), { clientY: 10 });
+    fireEvent.pointerDown(domTypeGuards.requireElement(thumb), {
+      clientY: 50,
+      pointerId: DRAG_POINTER_ID,
+    });
 
     expect(setPointerCapture).toHaveBeenCalledWith(DRAG_POINTER_ID);
 
-    fireEvent.pointerMove(thumb, { clientY: 100 });
+    fireEvent.pointerMove(domTypeGuards.requireElement(thumb), {
+      clientY: 100,
+    });
 
     expect(scroller.scrollTop).toBeGreaterThan(0);
   },
   continueDragAndEnd = function continueDragAndEnd(
-    thumb: Element,
-    scroller: HTMLDivElement,
+    thumb: LockedElement,
+    scroller: LockedHTMLDivElement,
   ): void {
     const afterDrag = scroller.scrollTop;
 
-    fireEvent.pointerMove(thumb, { clientY: 200 });
+    fireEvent.pointerMove(domTypeGuards.requireElement(thumb), {
+      clientY: 200,
+    });
 
     expect(scroller.scrollTop).toBeGreaterThan(afterDrag);
 
-    fireEvent.pointerUp(thumb);
-    fireEvent.pointerMove(thumb, { clientY: 300 });
+    fireEvent.pointerUp(domTypeGuards.requireElement(thumb));
+    fireEvent.pointerMove(domTypeGuards.requireElement(thumb), {
+      clientY: 300,
+    });
 
     expect(scroller.scrollTop).toBeGreaterThan(afterDrag);
     expect(scroller.scrollTop).toBeLessThan(MAX_SCROLL_TOP);
   },
   cancelSecondPointerDrag = function cancelSecondPointerDrag(
-    thumb: Element,
+    thumb: LockedElement,
   ): void {
-    fireEvent.pointerDown(thumb, { clientY: 50, pointerId: 5 });
-    fireEvent.pointerCancel(thumb);
-    fireEvent.pointerMove(thumb, { clientY: 300 });
+    fireEvent.pointerDown(domTypeGuards.requireElement(thumb), {
+      clientY: 50,
+      pointerId: 5,
+    });
+    fireEvent.pointerCancel(domTypeGuards.requireElement(thumb));
+    fireEvent.pointerMove(domTypeGuards.requireElement(thumb), {
+      clientY: 300,
+    });
   },
   pressVerticalArrowKeys = function pressVerticalArrowKeys(
-    thumb: Element,
-    scroller: HTMLDivElement,
+    thumb: LockedElement,
+    scroller: LockedHTMLDivElement,
   ): void {
-    fireEvent.keyDown(thumb, { key: "ArrowDown" });
+    fireEvent.keyDown(domTypeGuards.requireElement(thumb), {
+      key: "ArrowDown",
+    });
 
     expect(scroller.scrollTop).toBe(DEFAULT_ROW_HEIGHT);
 
-    fireEvent.keyDown(thumb, { key: "ArrowUp" });
+    fireEvent.keyDown(domTypeGuards.requireElement(thumb), { key: "ArrowUp" });
 
     expect(scroller.scrollTop).toBe(0);
   },
-  pressPageAndEdgeKeys = function pressPageAndEdgeKeys(thumb: Element): void {
-    fireEvent.keyDown(thumb, { key: "PageDown" });
-    fireEvent.keyDown(thumb, { key: "PageUp" });
-    fireEvent.keyDown(thumb, { key: "Home" });
-    fireEvent.keyDown(thumb, { key: "End" });
+  pressPageAndEdgeKeys = function pressPageAndEdgeKeys(
+    thumb: LockedElement,
+  ): void {
+    fireEvent.keyDown(domTypeGuards.requireElement(thumb), { key: "PageDown" });
+    fireEvent.keyDown(domTypeGuards.requireElement(thumb), { key: "PageUp" });
+    fireEvent.keyDown(domTypeGuards.requireElement(thumb), { key: "Home" });
+    fireEvent.keyDown(domTypeGuards.requireElement(thumb), { key: "End" });
   },
   positionScrollbarTrack = function positionScrollbarTrack(
-    track: HTMLElement,
+    track: LockedHTMLElement,
   ): void {
-    track.getBoundingClientRect = () => {
+    Reflect.set(track, "getBoundingClientRect", () => {
       const returnValue = {
         bottom: 400,
         height: 300,
         left: 0,
         right: 10,
-        toJSON: () => ({}),
+        toJSON: (): Record<string, never> => ({}),
         top: 100,
         width: 10,
         x: 0,
         y: 100,
       };
       return returnValue;
-    };
+    });
+  },
+  requireElement = function requireElement<T extends Element>(
+    element: T | null | undefined,
+  ): T {
+    if (element === null || element === undefined) {
+      throw new Error("Expected element to exist");
+    }
+    return element;
   };
 
 describe("table scrollbar visibility", () => {
   test("reports visibility, observes the header, and cleans up", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { scroller, header } = makeScroller(),
         { onVisibleChange, unmount } = renderScrollbar({ scroller }),
         thumb = screen.getByRole("scrollbar", {
@@ -231,7 +266,7 @@ describe("table scrollbar visibility", () => {
   test("stays hidden with no scroller, no overflow, or a short track", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const noScroller = renderScrollbar();
 
       expect(noScroller.container.firstChild).toBeNull();
@@ -248,7 +283,7 @@ describe("table scrollbar visibility", () => {
   test("updates on scroll, resize, and observer events", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { scroller } = makeScroller(),
         { onVisibleChange } = renderScrollbar({ scroller }),
         thumb = screen.getByRole("scrollbar");
@@ -272,7 +307,7 @@ describe("table scrollbar pointer and keyboard controls", () => {
   test("drags the thumb and ends the drag", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { scroller } = makeScroller();
 
       renderScrollbar({ scroller });
@@ -291,12 +326,12 @@ describe("table scrollbar pointer and keyboard controls", () => {
   test("ignores a thumb press or move without a scroller", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { scroller } = makeScroller(),
         { scrollRef } = renderScrollbar({ scroller }),
         thumb = screen.getByRole("scrollbar");
 
-      scrollRef.current = undefined as unknown as HTMLDivElement;
+      Reflect.set(scrollRef, "current", undefined);
       {
         const notCancelled = fireEvent.pointerDown(thumb, { clientY: 50 });
 
@@ -310,11 +345,11 @@ describe("table scrollbar pointer and keyboard controls", () => {
   test("moves the thumb with keys and pages the table", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { scroller } = makeScroller(),
-        onFirstRow = vi.fn(),
-        onLastRow = vi.fn(),
-        onPage = vi.fn();
+        onFirstRow = vi.fn<() => void>(),
+        onLastRow = vi.fn<() => void>(),
+        onPage = vi.fn<(direction: number) => void>();
 
       renderScrollbar({
         overrides: { onFirstRow, onLastRow, onPage },
@@ -337,13 +372,15 @@ describe("table scrollbar pointer and keyboard controls", () => {
   test("jumps when the track is pressed and ignores child-target presses", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { scroller } = makeScroller();
 
       renderScrollbar({ scroller });
 
       {
-        const track = document.querySelector<HTMLElement>(".table-vtrack")!;
+        const track = requireElement(
+          document.querySelector<HTMLElement>(".table-vtrack"),
+        );
 
         positionScrollbarTrack(track);
         fireEvent.pointerDown(track, { clientY: 250 });

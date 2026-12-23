@@ -1,14 +1,13 @@
-import type { RefObject } from "react";
 import type { WindowKeyHandler } from "./use-window-shortcuts";
 import trapTabKey from "./dialog-focus";
 
 interface UseFocusTrapOptions {
-  enabled?: boolean;
+  readonly enabled?: boolean;
   // False holds Escape back while the dialog finishes a write.
-  dismissible?: boolean;
+  readonly dismissible?: boolean;
   // Skip CSS-hidden controls, for the dialogs that used to filter them out.
-  visibleOnly?: boolean;
-  onDismiss?: () => void;
+  readonly visibleOnly?: boolean;
+  readonly onDismiss?: () => void;
 }
 
 // The dialog keyboard contract as one handler for useWindowShortcuts, so the
@@ -17,7 +16,7 @@ interface UseFocusTrapOptions {
 // Through the shared trap. A dialog that handles other keys as well lists
 // This handler beside its own in the same registry call.
 const useFocusTrap = function useFocusTrap(
-  containerReference: RefObject<HTMLElement | null>,
+  containerReference: LockedReferenceObject<LockedHTMLElement | null>,
   {
     enabled = true,
     dismissible = true,

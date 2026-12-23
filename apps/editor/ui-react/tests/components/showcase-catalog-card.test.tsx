@@ -3,6 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 import type { ComponentProps } from "react";
 import type DomainTypes from "../../src/types/domain";
 import ShowcaseCatalogCard from "../../src/components/showcase-catalog-card";
+import domTypeGuards from "../../src/lib/dom-guards";
 import fixturesModule from "../support/fixtures";
 import userEvent from "@testing-library/user-event";
 
@@ -22,7 +23,7 @@ const NOTE_NODE_ID = 20,
     variant: "thumbnail",
   }),
   note = function note(
-    overrides: Partial<DomainTypes.Note> = {},
+    overrides: Readonly<Partial<DomainTypes.Note>> = {},
   ): DomainTypes.Note {
     return makeNote({
       catalog_number: "22a",
@@ -62,41 +63,45 @@ const NOTE_NODE_ID = 20,
     });
   },
   requireElement = function requireElement(
-    element: Element | null | undefined,
+    element: LockedElement | null | undefined,
   ): Element {
     if (!element) {
       throw new Error("expected element");
     }
 
-    return element;
+    return domTypeGuards.requireElement(element);
   },
-  visibleImage = function visibleImage(card: HTMLElement): HTMLElement {
-    return within(card).getByRole("img");
+  visibleImage = function visibleImage(card: LockedHTMLElement): HTMLElement {
+    return within(domTypeGuards.requireHTMLElement(card)).getByRole("img");
   },
-  cardButton = function cardButton() {
+  cardButton = function cardButton(): HTMLElement {
     return screen.getByRole("button", {
       name: "Pick 22a · 1917 · 1 leu",
     });
   },
   renderNoteCardButton = function renderNoteCardButton(
-    properties: Partial<ComponentProps<typeof ShowcaseCatalogCard>> = {},
+    properties: Readonly<
+      Partial<ComponentProps<typeof ShowcaseCatalogCard>>
+    > = {},
   ): HTMLElement {
     render(<ShowcaseCatalogCard node={noteNode(note())} {...properties} />);
     return cardButton();
   },
-  hoverCardCell = function hoverCardCell(card: HTMLElement) {
+  hoverCardCell = function hoverCardCell(card: LockedHTMLElement): void {
     fireEvent.mouseEnter(requireElement(card.closest(".showcase-cell")));
   },
-  flipCard = async function flipCard(card: HTMLElement) {
+  flipCard = async function flipCard(card: LockedHTMLElement): Promise<void> {
     await userEvent.click(
       requireElement(card.querySelector(".showcase-card-flip")),
     );
   },
-  revealFlipControl = async function revealFlipControl(card: HTMLElement) {
+  revealFlipControl = async function revealFlipControl(
+    card: LockedHTMLElement,
+  ): Promise<void> {
     hoverCardCell(card);
     await flipCard(card);
   },
-  hoverRevealCycle = function hoverRevealCycle(card: HTMLElement) {
+  hoverRevealCycle = function hoverRevealCycle(card: LockedHTMLElement): void {
     const cell = requireElement(card.closest(".showcase-cell"));
 
     fireEvent.mouseEnter(cell);
@@ -106,7 +111,11 @@ const NOTE_NODE_ID = 20,
 
     fireEvent.mouseLeave(cell);
   },
-  renderCardWithCellAndFooter = function renderCardWithCellAndFooter() {
+  renderCardWithCellAndFooter = function renderCardWithCellAndFooter(): {
+    card: HTMLElement;
+    cell: Element;
+    footer: HTMLElement;
+  } {
     const card = renderNoteCardButton(),
       cell = requireElement(card.closest(".showcase-cell")),
       footer = screen.getByRole("button", {
@@ -115,7 +124,7 @@ const NOTE_NODE_ID = 20,
 
     return { card, cell, footer };
   },
-  registerFaceFlipSetupTests = function registerFaceFlipSetupTests() {
+  registerFaceFlipSetupTests = function registerFaceFlipSetupTests(): void {
     test("hover reveals the flip control but keeps the front", () => {
       expect.hasAssertions();
 
@@ -142,7 +151,9 @@ const NOTE_NODE_ID = 20,
       const card = screen.getByRole("button", {
         name: "Pick 22a · 1917 · 1 leu",
       });
-      act(() => card.focus());
+      act(() => {
+        card.focus();
+      });
 
       expect(card.querySelector(".showcase-card-flip")).not.toBeNull();
       expect(card).toHaveAttribute("aria-pressed", "false");
@@ -161,11 +172,15 @@ const NOTE_NODE_ID = 20,
 
       expect(card.querySelector(".showcase-card-flip")).toBeNull();
 
-      act(() => footer.focus());
+      act(() => {
+        footer.focus();
+      });
 
       expect(card.querySelector(".showcase-card-flip")).not.toBeNull();
 
-      act(() => footer.blur());
+      act(() => {
+        footer.blur();
+      });
 
       expect(card.querySelector(".showcase-card-flip")).toBeNull();
     });
@@ -173,7 +188,7 @@ const NOTE_NODE_ID = 20,
     test("the flip control shows the back and never opens the card", async () => {
       expect.hasAssertions();
 
-      const onOpenNote = vi.fn(),
+      const onOpenNote = vi.fn<() => void>(),
         card = renderNoteCardButton({ onOpenNote });
 
       await revealFlipControl(card);
@@ -197,7 +212,7 @@ const NOTE_NODE_ID = 20,
     test("clicking the card body while back opens the note at that face", async () => {
       expect.hasAssertions();
 
-      const onOpenNote = vi.fn();
+      const onOpenNote = vi.fn<() => void>();
       render(
         <ShowcaseCatalogCard node={noteNode(note())} onOpenNote={onOpenNote} />,
       );
@@ -242,7 +257,7 @@ const NOTE_NODE_ID = 20,
       );
     });
 
-    test("blurring the card returns to the front", async () => {
+    test("blurring the card returns to the front", () => {
       expect.hasAssertions();
 
       render(<ShowcaseCatalogCard node={noteNode(note())} />);
@@ -250,126 +265,139 @@ const NOTE_NODE_ID = 20,
       const card = screen.getByRole("button", {
         name: "Pick 22a · 1917 · 1 leu",
       });
-      act(() => card.focus());
+      act(() => {
+        card.focus();
+      });
       fireEvent.keyDown(card, { key: "ArrowRight", shiftKey: true });
 
       expect(card).toHaveAttribute("aria-pressed", "true");
 
-      act(() => card.blur());
+      act(() => {
+        card.blur();
+      });
 
       expect(card).toHaveAttribute("aria-pressed", "false");
     });
   },
-  registerFaceFlipNavigationTests = function registerFaceFlipNavigationTests() {
-    test("shift or ctrl plus an arrow flips; a plain arrow does not", () => {
-      expect.hasAssertions();
+  registerFaceFlipNavigationTests =
+    function registerFaceFlipNavigationTests(): void {
+      test("shift or ctrl plus an arrow flips; a plain arrow does not", () => {
+        expect.hasAssertions();
 
-      const card = renderNoteCardButton();
+        const card = renderNoteCardButton();
 
-      act(() => card.focus());
+        act(() => {
+          card.focus();
+        });
 
-      fireEvent.keyDown(card, { key: "ArrowRight" });
+        fireEvent.keyDown(card, { key: "ArrowRight" });
 
-      expect(card).toHaveAttribute("aria-pressed", "false");
+        expect(card).toHaveAttribute("aria-pressed", "false");
 
-      fireEvent.keyDown(card, { key: "ArrowRight", shiftKey: true });
+        fireEvent.keyDown(card, { key: "ArrowRight", shiftKey: true });
 
-      expect(card).toHaveAttribute("aria-pressed", "true");
-      expect(card).toHaveFocus();
+        expect(card).toHaveAttribute("aria-pressed", "true");
+        expect(card).toHaveFocus();
 
-      fireEvent.keyDown(card, { ctrlKey: true, key: "ArrowLeft" });
+        fireEvent.keyDown(card, { ctrlKey: true, key: "ArrowLeft" });
 
-      expect(card).toHaveAttribute("aria-pressed", "false");
-    });
-
-    test("a front-only note has no flip control and never swaps", () => {
-      expect.hasAssertions();
-
-      render(
-        <ShowcaseCatalogCard node={noteNode(note({ images: [FRONT] }))} />,
-      );
-
-      const card = screen.getByRole("button", {
-        name: "Pick 22a · 1917 · 1 leu",
-      });
-      fireEvent.mouseEnter(requireElement(card.closest(".showcase-cell")));
-      act(() => card.focus());
-
-      expect(card.querySelector(".showcase-card-flip")).toBeNull();
-      expect(card).not.toHaveAttribute("aria-pressed");
-
-      fireEvent.keyDown(card, { key: "ArrowRight", shiftKey: true });
-
-      expect(card).not.toHaveAttribute("aria-pressed");
-    });
-
-    test("a back-only note shows the back and has no flip control", () => {
-      expect.hasAssertions();
-
-      render(<ShowcaseCatalogCard node={noteNode(note({ images: [BACK] }))} />);
-
-      const card = screen.getByRole("button", {
-        name: "Pick 22a · 1917 · 1 leu",
-      });
-      fireEvent.mouseEnter(requireElement(card.closest(".showcase-cell")));
-      act(() => card.focus());
-
-      expect(card.querySelector(".showcase-card-flip")).toBeNull();
-      expect(card).not.toHaveAttribute("aria-pressed");
-      expect(visibleImage(card)).toHaveAttribute(
-        "src",
-        "/api/images/notes/101/back.jpg?v=rev-101",
-      );
-    });
-
-    test("the auction rail layout flips the same way", async () => {
-      expect.hasAssertions();
-
-      render(<ShowcaseCatalogCard layout="rail" node={noteNode(note())} />);
-
-      const card = screen.getByRole("button", {
-        name: "Pick 22a · 1917 · 1 leu",
-      });
-      fireEvent.mouseEnter(requireElement(card.closest(".showcase-cell")));
-      await userEvent.click(
-        requireElement(card.querySelector(".showcase-card-flip")),
-      );
-
-      expect(card).toHaveAttribute("aria-pressed", "true");
-      expect(visibleImage(card)).toHaveAttribute(
-        "src",
-        "/api/images/notes/101/back.jpg?v=rev-101",
-      );
-    });
-
-    test("an entry card draws the well, not a note's notes", () => {
-      expect.hasAssertions();
-
-      render(<ShowcaseCatalogCard node={entryNode()} />);
-
-      const card = screen.getByRole("button", {
-        name: /is unseen\. Replace with note/,
+        expect(card).toHaveAttribute("aria-pressed", "false");
       });
 
-      expect(card.querySelector(".showcase-card-notes")).toBeNull();
-      expect(card.querySelector(".showcase-catalog-wellshot")).not.toBeNull();
-      expect(card).not.toHaveAccessibleDescription(/Note/);
-    });
+      test("a front-only note has no flip control and never swaps", () => {
+        expect.hasAssertions();
 
-    test("the auction rail says a shell holds no specimen", () => {
-      expect.hasAssertions();
+        render(
+          <ShowcaseCatalogCard node={noteNode(note({ images: [FRONT] }))} />,
+        );
 
-      render(<ShowcaseCatalogCard layout="rail" node={entryNode()} />);
+        const card = screen.getByRole("button", {
+          name: "Pick 22a · 1917 · 1 leu",
+        });
+        fireEvent.mouseEnter(requireElement(card.closest(".showcase-cell")));
+        act(() => {
+          card.focus();
+        });
 
-      const card = screen.getByRole("button", {
+        expect(card.querySelector(".showcase-card-flip")).toBeNull();
+        expect(card).not.toHaveAttribute("aria-pressed");
+
+        fireEvent.keyDown(card, { key: "ArrowRight", shiftKey: true });
+
+        expect(card).not.toHaveAttribute("aria-pressed");
+      });
+
+      test("a back-only note shows the back and has no flip control", () => {
+        expect.hasAssertions();
+
+        render(
+          <ShowcaseCatalogCard node={noteNode(note({ images: [BACK] }))} />,
+        );
+
+        const card = screen.getByRole("button", {
+          name: "Pick 22a · 1917 · 1 leu",
+        });
+        fireEvent.mouseEnter(requireElement(card.closest(".showcase-cell")));
+        act(() => {
+          card.focus();
+        });
+
+        expect(card.querySelector(".showcase-card-flip")).toBeNull();
+        expect(card).not.toHaveAttribute("aria-pressed");
+        expect(visibleImage(card)).toHaveAttribute(
+          "src",
+          "/api/images/notes/101/back.jpg?v=rev-101",
+        );
+      });
+
+      test("the auction rail layout flips the same way", async () => {
+        expect.hasAssertions();
+
+        render(<ShowcaseCatalogCard layout="rail" node={noteNode(note())} />);
+
+        const card = screen.getByRole("button", {
+          name: "Pick 22a · 1917 · 1 leu",
+        });
+        fireEvent.mouseEnter(requireElement(card.closest(".showcase-cell")));
+        await userEvent.click(
+          requireElement(card.querySelector(".showcase-card-flip")),
+        );
+
+        expect(card).toHaveAttribute("aria-pressed", "true");
+        expect(visibleImage(card)).toHaveAttribute(
+          "src",
+          "/api/images/notes/101/back.jpg?v=rev-101",
+        );
+      });
+
+      test("an entry card draws the well, not a note's notes", () => {
+        expect.hasAssertions();
+
+        render(<ShowcaseCatalogCard node={entryNode()} />);
+
+        const card = screen.getByRole("button", {
           name: /is unseen\. Replace with note/,
-        }),
-        rail = requireElement(card.querySelector(".showcase-catalog-rail"));
+        });
 
-      expect(rail).toHaveTextContent("No specimen recorded yet.");
-      expect(rail.querySelector(".showcase-card-notes")).toBeNull();
-    });
-  },
+        expect(card.querySelector(".showcase-card-notes")).toBeNull();
+        expect(card.querySelector(".showcase-catalog-wellshot")).not.toBeNull();
+        expect(card).not.toHaveAccessibleDescription(/Note/);
+      });
+
+      test("the auction rail says a shell holds no specimen", () => {
+        expect.hasAssertions();
+
+        render(<ShowcaseCatalogCard layout="rail" node={entryNode()} />);
+
+        const card = screen.getByRole("button", {
+            name: /is unseen\. Replace with note/,
+          }),
+          rail = requireElement(card.querySelector(".showcase-catalog-rail"));
+
+        expect(rail).toHaveTextContent("No specimen recorded yet.");
+        expect(rail.querySelector(".showcase-card-notes")).toBeNull();
+      });
+    },
   unseenEntry = function unseenEntry(): DomainTypes.ShowcaseNode {
     const node = entryNode();
 

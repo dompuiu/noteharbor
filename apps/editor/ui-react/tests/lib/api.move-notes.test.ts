@@ -6,20 +6,43 @@ const { moveNotes } = apiModule,
   HTTP_OK_STATUS = 200,
   SOURCE_COLLECTION_ID = 7,
   TARGET_COLLECTION_ID = 9,
-  jsonResponse = function jsonResponse(body: unknown) {
+  jsonResponse = function jsonResponse(body: unknown): {
+    json: () => Promise<unknown>;
+    ok: boolean;
+    status: number;
+  } {
     return {
-      json: async () => body,
+      json: async (): Promise<unknown> => {
+        await Promise.resolve();
+        return body;
+      },
       ok: true,
       status: HTTP_OK_STATUS,
     };
+  },
+  isRecord = function isRecord(
+    value: unknown,
+  ): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+  },
+  parseJsonRecord = function parseJsonRecord(
+    raw: unknown,
+  ): Record<string, unknown> {
+    const parsed: unknown = JSON.parse(textValue(raw));
+
+    if (!isRecord(parsed)) {
+      throw new TypeError("Expected a JSON object");
+    }
+    return parsed;
   };
 
 describe("moveNotes", () => {
   test("posts the group to the scoped bulk route in the caller's order", async () => {
     expect.hasAssertions();
 
-    const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
-      jsonResponse({ notes: [{ id: 2 }, { id: 1 }] }),
+    const fetchMock = vi.fn(
+      (_url: string, _options: Readonly<Record<string, unknown>>) =>
+        jsonResponse({ notes: [{ id: 2 }, { id: 1 }] }),
     );
     vi.stubGlobal("fetch", fetchMock);
 
@@ -36,7 +59,7 @@ describe("moveNotes", () => {
     ).resolves.toStrictEqual({ notes: [{ id: 2 }, { id: 1 }] });
 
     {
-      const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+      const [url, options] = fetchMock.mock.calls[0];
 
       expect(url).toBe(`/api/collections/${SOURCE_COLLECTION_ID}/notes/move`);
       expect(options.method).toBe("POST");
@@ -52,8 +75,9 @@ describe("moveNotes", () => {
   test("sends no reference for a start/end position", async () => {
     expect.hasAssertions();
 
-    const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
-      jsonResponse({ notes: [] }),
+    const fetchMock = vi.fn(
+      (_url: string, _options: Readonly<Record<string, unknown>>) =>
+        jsonResponse({ notes: [] }),
     );
     vi.stubGlobal("fetch", fetchMock);
 
@@ -67,9 +91,7 @@ describe("moveNotes", () => {
     });
 
     {
-      const body = JSON.parse(
-        textValue(fetchMock.mock.calls[0][1]?.body),
-      ) as Record<string, unknown>;
+      const body = parseJsonRecord(fetchMock.mock.calls[0][1].body);
 
       expect(body).toMatchObject({
         note_ids: [1],

@@ -12,6 +12,6 @@ declare module "vitest" {
     unknown,
     R
   > {
-    toBeInTheDocument(): R;
+    readonly toBeInTheDocument: () => R;
   }
 }

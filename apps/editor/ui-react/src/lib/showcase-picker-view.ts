@@ -48,11 +48,11 @@ const { filterNotesByConditions, noteOrderValue, sortNotesBySort } =
   },
   pickerColumns: readonly DomainTypes.TableColumn[] = [
     pickerColumn("collection_name", "Collection", {
-      sortValue: (note) => {
+      sortValue: (note): number | undefined => {
         if (Number.isFinite(Number(note.collection_order))) {
           return Number(note.collection_order);
         }
-        return;
+        return undefined;
       },
     }),
     // The picker keeps the catalog-family rule it has always used: 22 matches
@@ -92,10 +92,10 @@ const { filterNotesByConditions, noteOrderValue, sortNotesBySort } =
     return noteOrderValue(left) - noteOrderValue(right) || left.id - right.id;
   },
   orderDefaultPickerNotes = function orderDefaultPickerNotes(
-    notes: DomainTypes.Note[],
+    notes: readonly DomainTypes.Note[],
     sortDirection: DomainTypes.SortDirection,
     isOwnedFirst: boolean,
-  ): DomainTypes.Note[] {
+  ): readonly DomainTypes.Note[] {
     const ordered = [...notes];
     ordered.sort(compareDefaultOrder);
 
@@ -107,29 +107,26 @@ const { filterNotesByConditions, noteOrderValue, sortNotesBySort } =
       return ordered;
     }
 
-    ordered.sort(
-      (left, right) =>
-        Number(Boolean(right.owned)) - Number(Boolean(left.owned)),
-    );
+    ordered.sort((left, right) => Number(right.owned) - Number(left.owned));
     return ordered;
   },
   // Choosing a field replaces the default order, so an explicit Date sort reads
   // As a date sort rather than "owned, then date". Owned-first belongs to the
   // Default order only; a chosen field takes over completely.
   applyPickerView = function applyPickerView(
-    noteList: DomainTypes.Note[],
+    noteList: readonly DomainTypes.Note[],
     {
       conditions = [],
       ownedFirst = false,
       sortDirection = "asc",
       sortKey = defaultPickerSortKey,
     }: {
-      conditions?: DomainTypes.FilterCondition[];
-      ownedFirst?: boolean;
-      sortDirection?: DomainTypes.SortDirection;
-      sortKey?: string;
+      readonly conditions?: readonly DomainTypes.FilterCondition[];
+      readonly ownedFirst?: boolean;
+      readonly sortDirection?: DomainTypes.SortDirection;
+      readonly sortKey?: string;
     } = {},
-  ): DomainTypes.Note[] {
+  ): readonly DomainTypes.Note[] {
     const filtered = filterNotesByConditions(noteList, conditions, {
       columns: pickerColumns,
       searchColumns: pickerColumns,
@@ -152,8 +149,8 @@ const { filterNotesByConditions, noteOrderValue, sortNotesBySort } =
   };
 
 interface PickerColumnOverrides {
-  matchMode?: DomainTypes.TableColumn["matchMode"];
-  sortValue?: (note: DomainTypes.Note) => number | undefined;
+  readonly matchMode?: DomainTypes.TableColumn["matchMode"];
+  readonly sortValue?: (note: DomainTypes.Note) => number | undefined;
 }
 
 export default showcasePickerViewModule;

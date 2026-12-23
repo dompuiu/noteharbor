@@ -1,7 +1,7 @@
-import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
-import type ApiTypes from "../types/api";
+import type { Dispatch, JSX, ReactNode, SetStateAction } from "react";
 import type DomainTypes from "../types/domain";
 import apiModule from "./api";
+import errorsModule from "./errors";
 import noteClipboardModule from "./note-clipboard";
 import noteRowsModule from "./note-rows";
 import tableCellsModule from "./table-cells";
@@ -18,12 +18,13 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     slideshowLandingNoteId,
   } = noteRowsModule,
   { deleteNote } = apiModule,
+  { errorMessage } = errorsModule,
   { noteThumbnailPath } = tableCellsModule,
   ConfirmNoteListItem = function ConfirmNoteListItem({
     note,
   }: {
-    note: DomainTypes.Note;
-  }) {
+    readonly note: DomainTypes.Note;
+  }): JSX.Element {
     return (
       <li>
         <span className="confirm-note-name">{noteDisplayName(note)}</span>
@@ -35,9 +36,9 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     listedNotes,
     remainingCount,
   }: {
-    listedNotes: DomainTypes.Note[];
-    remainingCount: number;
-  }) {
+    readonly listedNotes: readonly DomainTypes.Note[];
+    readonly remainingCount: number;
+  }): JSX.Element {
     return (
       <div className="confirm-note-list">
         <ul>
@@ -54,11 +55,25 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
       </div>
     );
   },
+  deletePreviewList = function deletePreviewList(
+    listedNotes: readonly DomainTypes.Note[],
+    remainingCount: number,
+  ): JSX.Element | undefined {
+    if (listedNotes.length === 0) {
+      return undefined;
+    }
+    return (
+      <ConfirmNoteList
+        listedNotes={listedNotes}
+        remainingCount={remainingCount}
+      />
+    );
+  },
   LISTED_DELETE_PREVIEW_COUNT = 3,
   bulkDeleteConfirmationOptions = function bulkDeleteConfirmationOptions(
-    selectedIds: number[],
-    orderedNotes: DomainTypes.Note[],
-    selectedIdSet: Set<number>,
+    selectedIds: readonly number[],
+    orderedNotes: readonly DomainTypes.Note[],
+    selectedIdSet: Readonly<Set<number>>,
   ): ConfirmOptions {
     // Name the rows being destroyed, in the order they appear on screen.
     // "Delete 3 selected notes?" asks the collector to trust a count; the
@@ -67,25 +82,11 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
         selectedIdSet.has(note.id),
       ),
       listedNotes = selectedNotesToDelete.slice(0, LISTED_DELETE_PREVIEW_COUNT),
-      remainingCount = selectedNotesToDelete.length - listedNotes.length;
-
-    let titleText, childrenValue;
-
-    if (selectedIds.length === 1) {
-      titleText = "";
-    } else {
+      remainingCount = selectedNotesToDelete.length - listedNotes.length,
+      childrenValue = deletePreviewList(listedNotes, remainingCount);
+    let titleText = "";
+    if (selectedIds.length !== 1) {
       titleText = "s";
-    }
-
-    if (listedNotes.length > 0) {
-      childrenValue = (
-        <ConfirmNoteList
-          listedNotes={listedNotes}
-          remainingCount={remainingCount}
-        />
-      );
-    } else {
-      childrenValue = undefined;
     }
 
     return {
@@ -131,15 +132,17 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
 
     return (
       <div className="confirm-note">
-        {thumbnail && (
+        {thumbnail !== undefined && thumbnail.length > 0 && (
           <img
             alt=""
             className="confirm-note-thumb"
             // The note's picture is a convenience in a confirmation; a
             // Missing file should leave the identity text alone rather than
             // A broken-image glyph.
-            onError={(event) => {
-              event.currentTarget.hidden = true;
+            onError={(
+              event: LockedReactSyntheticEvent<LockedHTMLImageElement>,
+            ) => {
+              Reflect.set(event.currentTarget, "hidden", true);
             }}
             src={thumbnail}
           />
@@ -170,7 +173,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
   },
   noteDeleteFocusRemoval = function noteDeleteFocusRemoval(
     isFromSlideshow: boolean,
-    orderedNotes: DomainTypes.Note[],
+    orderedNotes: readonly DomainTypes.Note[],
     noteId: number,
   ): ReturnType<typeof deleteFocusAfterRemoval> | undefined {
     if (isFromSlideshow) {
@@ -180,7 +183,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
   },
   noteSlideshowLanding = function noteSlideshowLanding(
     isFromSlideshow: boolean,
-    slideshowNotes: DomainTypes.Note[],
+    slideshowNotes: readonly DomainTypes.Note[],
     noteId: number,
   ): number | undefined {
     if (!isFromSlideshow) {
@@ -190,8 +193,8 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
   },
   applyLocalNoteRemoval = function applyLocalNoteRemoval(
     noteId: number,
-    setNotes: Dispatch<SetStateAction<DomainTypes.Note[]>>,
-    setSelectedIds: Dispatch<SetStateAction<number[]>>,
+    setNotes: Dispatch<SetStateAction<readonly DomainTypes.Note[]>>,
+    setSelectedIds: Dispatch<SetStateAction<readonly number[]>>,
   ): void {
     setNotes((current) => dropNoteAndRenumber(current, noteId));
     setSelectedIds((current) => current.filter((id) => id !== noteId));
@@ -203,9 +206,9 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
       noteId,
       slideshowLanding,
     }: {
-      fromSlideshow: boolean;
-      noteId: number;
-      slideshowLanding: number | undefined;
+      readonly fromSlideshow: boolean;
+      readonly noteId: number;
+      readonly slideshowLanding: number | undefined;
     },
   ): void {
     if (!fromSlideshow) {
@@ -215,14 +218,14 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     // The route-sync effect is the single place that reacts to a route whose
     // Note has left the list, so record the landing intent and let it move the
     // Slideshow on rather than race it with a second route write here.
-    pendingSlideshowLandingReference.current = {
+    Reflect.set(pendingSlideshowLandingReference, "current", {
       landingId: slideshowLanding ?? undefined,
       removedId: noteId,
-    };
+    });
   },
   landNoteDeleteFocus = function landNoteDeleteFocus(
     isFromSlideshow: boolean,
-    removal: ReturnType<typeof deleteFocusAfterRemoval> | undefined,
+    removal: Readonly<ReturnType<typeof deleteFocusAfterRemoval>> | undefined,
     landFocusAfterDelete: UseTableNoteDeletionOptions["landFocusAfterDelete"],
   ): void {
     if (!isFromSlideshow && removal) {
@@ -244,12 +247,19 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     setNotes,
     setSelectedIds,
     slideshowNotes,
-  }: UseTableNoteDeletionOptions) {
+  }: UseTableNoteDeletionOptions): {
+    handleBulkDelete: (reportWorkStarted?: () => void) => Promise<void>;
+    handleCopyNoteDetails: (note: DomainTypes.Note) => Promise<void>;
+    handleDeleteNote: (
+      noteId: number,
+      { fromSlideshow }?: { readonly fromSlideshow?: boolean },
+    ) => Promise<boolean>;
+  } {
     const executeBulkDelete = async function executeBulkDelete(
-        selectedIdsToDelete: number[],
+        selectedIdsToDelete: readonly number[],
         reportWorkStarted?: () => void,
       ): Promise<void> {
-        const reportStarted = reportWorkStarted ?? (() => {});
+        const reportStarted = reportWorkStarted ?? ((): void => {});
 
         try {
           // From here the rows are going away, so the bar may say it is working.
@@ -264,7 +274,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
           );
 
           await Promise.all(
-            selectedIdsToDelete.map((id) => deleteNote(id, collectionId)),
+            selectedIdsToDelete.map(async (id) => deleteNote(id, collectionId)),
           );
           // Request the landing focus before the refetch sets the list, so the
           // Request can never be flushed after the render it belongs to.
@@ -274,13 +284,13 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
         } catch (actionError) {
           // A failed bulk action must not leave a focus request behind for the
           // Next list change to pick up.
-          deferredRowFocusNoteIdRef.current = undefined;
-          setActionError((actionError as ApiTypes.ApiError).message);
+          Reflect.set(deferredRowFocusNoteIdRef, "current", undefined);
+          setActionError(errorMessage(actionError));
         }
       },
       handleBulkDelete = async function handleBulkDelete(
         reportWorkStarted?: () => void,
-      ) {
+      ): Promise<void> {
         if (selectedIds.length === 0) {
           return;
         }
@@ -330,13 +340,13 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
           landNoteDeleteFocus(isFromSlideshow, removal, landFocusAfterDelete);
           return true;
         } catch (deleteError) {
-          setActionError((deleteError as ApiTypes.ApiError).message);
+          setActionError(errorMessage(deleteError));
           return false;
         }
       },
       doesHandleDeleteNote = async function doesHandleDeleteNote(
         noteId: number,
-        { fromSlideshow = false }: { fromSlideshow?: boolean } = {},
+        { fromSlideshow = false }: { readonly fromSlideshow?: boolean } = {},
       ): Promise<boolean> {
         const note =
             notes.find((entry) => entry.id === noteId) ??
@@ -354,7 +364,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
       },
       handleCopyNoteDetails = async function handleCopyNoteDetails(
         note: DomainTypes.Note,
-      ) {
+      ): Promise<void> {
         try {
           await copyTextToClipboard(formatNoteAsTsvRow(note));
           setActionError("");
@@ -371,36 +381,33 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
   };
 
 interface ConfirmOptions {
-  body?: string;
-  children?: ReactNode;
-  confirmLabel?: string;
-  title: string;
+  readonly body?: string;
+  readonly children?: LockedReactNode;
+  readonly confirmLabel?: string;
+  readonly title: string;
 }
 
 interface UseTableNoteDeletionOptions {
-  collectionId: number | undefined;
-  deferredRowFocusNoteIdRef: RefObject<number | undefined>;
-  landFocusAfterDelete: (focus: {
-    rowNoteId: number | undefined;
-    emptiesView: boolean;
+  readonly collectionId: number | undefined;
+  readonly deferredRowFocusNoteIdRef: LockedReferenceObject<number | undefined>;
+  readonly landFocusAfterDelete: (focus: {
+    readonly rowNoteId: number | undefined;
+    readonly emptiesView: boolean;
   }) => void;
-  loadNotes: () => Promise<DomainTypes.Note[]>;
-  notes: DomainTypes.Note[];
-  orderedNotes: DomainTypes.Note[];
-  pendingSlideshowLandingRef: RefObject<
-    | {
-        removedId: number;
-        landingId: number | undefined;
-      }
+  readonly loadNotes: () => Promise<readonly DomainTypes.Note[]>;
+  readonly notes: readonly DomainTypes.Note[];
+  readonly orderedNotes: readonly DomainTypes.Note[];
+  readonly pendingSlideshowLandingRef: LockedReferenceObject<
+    | { readonly removedId: number; readonly landingId: number | undefined }
     | undefined
   >;
-  requestConfirmation: (options: ConfirmOptions) => Promise<boolean>;
-  selectedIdSet: Set<number>;
-  selectedIds: number[];
-  setActionError: (message: string) => void;
-  setNotes: Dispatch<SetStateAction<DomainTypes.Note[]>>;
-  setSelectedIds: Dispatch<SetStateAction<number[]>>;
-  slideshowNotes: DomainTypes.Note[];
+  readonly requestConfirmation: (options: ConfirmOptions) => Promise<boolean>;
+  readonly selectedIdSet: Readonly<Set<number>>;
+  readonly selectedIds: readonly number[];
+  readonly setActionError: (message: string) => void;
+  readonly setNotes: Dispatch<SetStateAction<readonly DomainTypes.Note[]>>;
+  readonly setSelectedIds: Dispatch<SetStateAction<readonly number[]>>;
+  readonly slideshowNotes: readonly DomainTypes.Note[];
 }
 
 export default useTableNoteDeletion;

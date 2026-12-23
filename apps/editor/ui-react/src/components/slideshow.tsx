@@ -1,4 +1,11 @@
-import { type ComponentProps, useEffect, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type JSX,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import slideshowPreviewModule, {
   type PreviewItem,
 } from "../lib/slideshow-preview";
@@ -9,6 +16,7 @@ import SlideMeta from "./slide-meta";
 import SlideshowPreview from "./slideshow-preview";
 import SlideshowTopbar from "./slideshow-topbar";
 import SlideshowTurn from "./slideshow-turn";
+import type UiTypes from "../types/ui";
 import imagePreloadModule from "../lib/image-preload";
 import noteClipboardModule from "../lib/note-clipboard";
 import toastModule from "./toast";
@@ -16,27 +24,29 @@ import usePacedMove from "../lib/use-paced-move";
 import useSlideshowKeys from "../lib/use-slideshow-keys";
 
 interface SlideshowProperties {
-  collectionName?: string;
-  collectionNames?: Record<number, string>;
-  currentIndex: number;
-  filterConditions?: DomainTypes.FilterCondition[];
-  keyboardDisabled?: boolean;
-  notes: DomainTypes.Note[];
-  onAdd?: (noteId: number) => void;
-  onChangeIndex: (updater: number | ((current: number) => number)) => void;
-  onClose: () => void;
-  onCopy?: (message: string) => void;
-  onEdit?: (noteId: number) => void;
-  onJump?: (position: number) => void;
-  onJumpPreview?: (position: number) => void;
-  onClosePreview?: (noteId: number) => void;
-  onMovePreview?: (offset: number) => void;
-  onOpenPreview?: (noteId: number, kind: string) => void;
-  onPreviewEnd?: () => boolean | void;
-  onPreviewStart?: () => boolean | void;
-  perNoteCollection?: boolean;
-  previewKind?: string;
-  readOnly?: boolean;
+  readonly collectionName?: string;
+  readonly collectionNames?: Readonly<Record<number, string>>;
+  readonly currentIndex: number;
+  readonly filterConditions?: readonly DomainTypes.FilterCondition[];
+  readonly keyboardDisabled?: boolean;
+  readonly notes: readonly DomainTypes.Note[];
+  readonly onAdd?: (noteId: number) => void;
+  readonly onChangeIndex: (
+    updater: number | ((current: number) => number),
+  ) => void;
+  readonly onClose: () => void;
+  readonly onCopy?: (message: string) => void;
+  readonly onEdit?: (noteId: number) => void;
+  readonly onJump?: (position: number) => void;
+  readonly onJumpPreview?: (position: number) => void;
+  readonly onClosePreview?: (noteId: number) => void;
+  readonly onMovePreview?: (offset: number) => void;
+  readonly onOpenPreview?: (noteId: number, kind: string) => void;
+  readonly onPreviewEnd?: () => boolean | undefined;
+  readonly onPreviewStart?: () => boolean | undefined;
+  readonly perNoteCollection?: boolean;
+  readonly previewKind?: string;
+  readonly readOnly?: boolean;
 }
 
 const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
@@ -61,35 +71,35 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     if (index >= 0) {
       return items[index];
     }
-    return;
+    return undefined;
   },
   wasPreviewOpen = function wasPreviewOpen(
-    previewOpenReference: { current: boolean },
+    previewOpenReference: { readonly current: boolean },
     previewKind: string | undefined,
   ): boolean {
     const wasPreview = previewOpenReference.current;
-    previewOpenReference.current = Boolean(previewKind);
+    Reflect.set(previewOpenReference, "current", Boolean(previewKind));
     return wasPreview;
   },
   resolvePreviewTrigger = function resolvePreviewTrigger(
-    previewTriggerReference: { current: HTMLButtonElement | undefined },
+    previewTriggerReference: {
+      readonly current: LockedHTMLButtonElement | undefined;
+    },
     wasPreview: boolean,
-  ): HTMLButtonElement | undefined {
-    let trigger;
-    if (wasPreview) {
-      trigger = previewTriggerReference.current;
-    } else {
-      trigger = undefined;
+  ): LockedHTMLButtonElement | undefined {
+    const trigger = previewTriggerReference.current;
+    Reflect.set(previewTriggerReference, "current", undefined);
+    if (!wasPreview) {
+      return undefined;
     }
-    previewTriggerReference.current = undefined;
-    if (trigger?.isConnected) {
+    if (trigger?.isConnected === true) {
       return trigger;
     }
-    return;
+    return undefined;
   },
   restoreRoomFocus = function restoreRoomFocus(
-    screen: HTMLElement,
-    trigger: HTMLButtonElement | undefined,
+    screen: LockedHTMLElement,
+    trigger: LockedHTMLButtonElement | undefined,
   ): void {
     if (trigger) {
       trigger.focus({ preventScroll: true });
@@ -98,11 +108,13 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     screen.focus({ preventScroll: true });
   },
   syncSlideshowFocus = function syncSlideshowFocus(options: {
-    keyboardDisabled: boolean;
-    previewKind: string | undefined;
-    previewTriggerRef: { current: HTMLButtonElement | undefined };
-    screenRef: { current: HTMLElement | null };
-    previewOpenRef: { current: boolean };
+    readonly keyboardDisabled: boolean;
+    readonly previewKind: string | undefined;
+    readonly previewTriggerRef: {
+      readonly current: LockedHTMLButtonElement | undefined;
+    };
+    readonly screenRef: { readonly current: LockedHTMLElement | null };
+    readonly previewOpenRef: { readonly current: boolean };
   }): void {
     const {
         keyboardDisabled,
@@ -113,7 +125,10 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
       } = options,
       wasPreview = wasPreviewOpen(previewOpenRef, previewKind);
 
-    if (keyboardDisabled || previewKind) {
+    if (
+      keyboardDisabled ||
+      (previewKind !== undefined && previewKind.length > 0)
+    ) {
       return;
     }
 
@@ -140,20 +155,27 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
   },
   useSlideshowFoundation = function useSlideshowFoundation(
     previewKind: string | undefined,
-  ) {
+  ): {
+    failedPlateSources: Readonly<Set<string>>;
+    markPlateFailed: (source: string) => void;
+    previewOpenRef: RefObject<boolean>;
+    previewTriggerRef: RefObject<LockedHTMLButtonElement | undefined>;
+    screenRef: RefObject<HTMLElement | null>;
+    shellToastRef: RefObject<UiTypes.ToastHandle | null> | undefined;
+  } {
     const screenReference = useRef<HTMLElement | null>(null),
-      [failedPlateSources, setFailedPlateSources] = useState<Set<string>>(
-        () => new Set(),
-      ),
+      [failedPlateSources, setFailedPlateSources] = useState<
+        Readonly<Set<string>>
+      >(() => new Set()),
       shellToastReference = useToastHost(),
       // The thumbnail the popover was opened from, so closing it returns the
       // Keyboard to that control rather than the room's section.
-      previewTriggerReference = useRef<HTMLButtonElement | undefined>(
+      previewTriggerReference = useRef<LockedHTMLButtonElement | undefined>(
         undefined,
       ),
       previewOpenReference = useRef(Boolean(previewKind));
     {
-      const markPlateFailed = function markPlateFailed(source: string) {
+      const markPlateFailed = function markPlateFailed(source: string): void {
         setFailedPlateSources((current) => {
           if (current.has(source)) {
             return current;
@@ -173,7 +195,13 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
       };
     }
   },
-  useSlideshowPacedMoves = function useSlideshowPacedMoves() {
+  useSlideshowPacedMoves = function useSlideshowPacedMoves(): {
+    cancelPreviewMove: () => void;
+    cancelRoomMove: () => void;
+    requestPreviewMove: (move: () => void) => void;
+    requestRoomMove: (move: () => void) => void;
+    walking: boolean;
+  } {
     const {
         cancelPendingMove: cancelRoomMove,
         requestMove: requestRoomMove,
@@ -195,23 +223,43 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
   resolvePreviewItems = function resolvePreviewItems(
     note: DomainTypes.Note,
     notesLength: number,
-  ): PreviewItem[] {
+  ): readonly PreviewItem[] {
     if (notesLength > 0) {
       return getPreviewItems(note, { includeMissingSides: true });
     }
     return [];
   },
+  resolveSlideshowAriaModal = function resolveSlideshowAriaModal(
+    hasPreview: boolean,
+  ): "true" | undefined {
+    if (hasPreview) {
+      return undefined;
+    }
+    return "true";
+  },
+  preloadPreviewItem = function preloadPreviewItem(item: PreviewItem): void {
+    if (item.src !== undefined && item.src.length > 0) {
+      preloadImage({ priority: "high", source: item.src });
+    }
+  },
   createSlideshowActions = function createSlideshowActions(options: {
-    cancelPreviewMove: () => void;
-    currentIndex: number;
-    note: DomainTypes.Note;
-    notesLength: number;
-    onChangeIndex: SlideshowProperties["onChangeIndex"];
-    onClosePreview: SlideshowProperties["onClosePreview"];
-    onCopy: SlideshowProperties["onCopy"];
-    requestRoomMove: (move: () => void) => void;
-    shellToastRef: ReturnType<typeof useToastHost>;
-  }) {
+    readonly cancelPreviewMove: () => void;
+    readonly currentIndex: number;
+    readonly note: DomainTypes.Note;
+    readonly notesLength: number;
+    readonly onChangeIndex: SlideshowProperties["onChangeIndex"];
+    readonly onClosePreview: SlideshowProperties["onClosePreview"];
+    readonly onCopy: SlideshowProperties["onCopy"];
+    readonly requestRoomMove: (move: () => void) => void;
+    readonly shellToastRef:
+      | LockedReferenceObject<UiTypes.ToastHandle | null>
+      | undefined;
+  }): {
+    handleCopyNoteDetails: () => Promise<void>;
+    leavePreview: () => void;
+    moveSlideshow: (offset: number) => void;
+    preloadPreviewItem: (item: PreviewItem) => void;
+  } {
     const {
         cancelPreviewMove,
         currentIndex,
@@ -236,33 +284,33 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
         }
 
         requestRoomMove(() => {
-          const returnValue = onChangeIndex((current) =>
+          onChangeIndex((current) =>
             Math.min(Math.max(current + offset, 0), notesLength - 1),
           );
-          return returnValue;
         });
       },
       // Closing the popover and stepping out of it to the editor take the same
       // Route: drop any queued page, then strip the preview from the address.
-      leavePreview = function leavePreview() {
+      leavePreview = function leavePreview(): void {
         cancelPreviewMove();
         onClosePreview?.(note.id);
       },
-      showToast = function showToast() {
+      showToast = function showToast(): void {
         // Success confirms with the toast alone: an earlier copy failure's
         // Danger line stays until its own retry clears it.
         shellToastRef?.current?.show("Note fields copied");
       },
-      handleCopyNoteDetails = async function handleCopyNoteDetails() {
-        const clipboardValue = formatNoteAsTsvRow(note);
+      handleCopyNoteDetails =
+        async function handleCopyNoteDetails(): Promise<void> {
+          const clipboardValue = formatNoteAsTsvRow(note);
 
-        try {
-          await copyTextToClipboard(clipboardValue);
-          showToast();
-        } catch {
-          onCopy?.("Could not copy note details to clipboard.");
-        }
-      };
+          try {
+            await copyTextToClipboard(clipboardValue);
+            showToast();
+          } catch {
+            onCopy?.("Could not copy note details to clipboard.");
+          }
+        };
 
     return {
       handleCopyNoteDetails,
@@ -278,11 +326,9 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     previewSequenceIndex: number;
     resolvedAriaModal: "true" | undefined;
   } {
-    let previewSequenceIndex, resolvedAriaModal: "true" | undefined;
-    if (previewItem) {
+    let previewSequenceIndex = 0;
+    if (previewItem !== undefined) {
       previewSequenceIndex = previewIndex + 1;
-    } else {
-      previewSequenceIndex = 0;
     }
 
     // While an editor overlay is open the slideshow is a backdrop: it keeps
@@ -291,11 +337,9 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     // Slideshow or typing a counter jump) while the editor holds unsaved work.
     // The section is the room's dialog; the panel steps aside (but the nested
     // Image popover does not) while a plate is enlarged.
-    if (previewItem) {
-      resolvedAriaModal = undefined;
-    } else {
-      resolvedAriaModal = "true";
-    }
+    const resolvedAriaModal = resolveSlideshowAriaModal(
+      previewItem !== undefined,
+    );
     return { previewSequenceIndex, resolvedAriaModal };
   },
   SlideshowLayout = function SlideshowLayout({
@@ -307,7 +351,9 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     onOpen,
     onPreload,
     readOnly,
-  }: ComponentProps<typeof SlideImages> & { note: DomainTypes.Note }) {
+  }: ComponentProps<typeof SlideImages> & {
+    readonly note: DomainTypes.Note;
+  }): JSX.Element {
     return (
       <div className="slideshow-layout">
         <div className="slide-card">
@@ -331,11 +377,11 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     onTurnPrevious,
     previousNote,
   }: {
-    nextNote: DomainTypes.Note | undefined;
-    onTurnNext: () => void;
-    onTurnPrevious: () => void;
-    previousNote: DomainTypes.Note | undefined;
-  }) {
+    readonly nextNote: DomainTypes.Note | undefined;
+    readonly onTurnNext: () => void;
+    readonly onTurnPrevious: () => void;
+    readonly previousNote: DomainTypes.Note | undefined;
+  }): JSX.Element {
     return (
       <footer className="slideshow-foot">
         <SlideshowTurn
@@ -375,7 +421,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     perNoteCollection = false,
     previewKind,
     readOnly = false,
-  }: SlideshowProperties) {
+  }: SlideshowProperties): JSX.Element | undefined {
     const note = notes[currentIndex],
       noteCollectionName = resolveNoteCollectionName(
         note,
@@ -490,7 +536,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     });
 
     if (notes.length === 0) {
-      return;
+      return undefined;
     }
 
     return (
@@ -538,7 +584,9 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
             notesLength={notes.length}
             onAdd={onAdd}
             onClose={onClose}
-            onCopy={handleCopyNoteDetails}
+            onCopy={() => {
+              void handleCopyNoteDetails();
+            }}
             onEdit={onEdit}
             onJump={(position) => {
               cancelRoomMove();
@@ -567,18 +615,17 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
 
           <SlideshowFoot
             nextNote={nextNote}
-            onTurnNext={() => moveSlideshow(1)}
-            onTurnPrevious={() => moveSlideshow(-1)}
+            onTurnNext={() => {
+              moveSlideshow(1);
+            }}
+            onTurnPrevious={() => {
+              moveSlideshow(-1);
+            }}
             previousNote={previousNote}
           />
         </div>
       </section>
     );
-  },
-  preloadPreviewItem = function preloadPreviewItem(item: PreviewItem): void {
-    if (item.src) {
-      preloadImage({ priority: "high", source: item.src });
-    }
   };
 
 export default Slideshow;

@@ -1,8 +1,8 @@
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { type Location, MemoryRouter, useLocation } from "react-router-dom";
+import { type Mock, describe, expect, test, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
 import type DomainTypes from "../../src/types/domain";
-import type { ReactNode } from "react";
+import type { JSX } from "react";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useShowcaseActions from "../../src/lib/use-showcase-actions";
@@ -40,24 +40,114 @@ const {
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
   },
-  wrapper = ({ children }: { children: ReactNode }) => {
+  wrapper = ({
+    children,
+  }: {
+    readonly children: LockedReactNode;
+  }): JSX.Element => {
     const returnValue = (
       <MemoryRouter initialEntries={["/showcases/1"]}>{children}</MemoryRouter>
     );
     return returnValue;
+  },
+  isUndoAction = function isUndoAction(value: unknown): value is UndoAction {
+    return (
+      value != undefined &&
+      typeof value === "object" &&
+      "onClick" in value &&
+      typeof value.onClick === "function"
+    );
   };
 
 vi.mock("../../src/lib/api", () => ({ default: api }));
 
 interface ShowcaseSetupOverrides {
-  confirm?: () => Promise<boolean>;
-  dialogs?: Record<string, unknown>;
-  displayNode?: DomainTypes.ShowcaseNode;
-  nodes?: DomainTypes.ShowcaseNode[];
-  urlDrillIds?: number[];
+  readonly confirm?: () => Promise<boolean>;
+  readonly dialogs?: Readonly<Record<string, unknown>>;
+  readonly displayNode?: DomainTypes.ShowcaseNode;
+  readonly nodes?: readonly DomainTypes.ShowcaseNode[];
+  readonly urlDrillIds?: readonly number[];
+}
+
+interface ShowcaseActionsController {
+  readonly handleAddCategory: (name: string) => Promise<void>;
+  readonly handleAddGrouping: (name: string) => Promise<void>;
+  readonly handleAddNotes: (
+    noteIds: readonly number[],
+    allNotes: readonly DomainTypes.Note[],
+  ) => Promise<void>;
+  readonly handleAddShells: (
+    entries: readonly DomainTypes.CatalogEntry[],
+  ) => Promise<void>;
+  readonly handleClearCover: (
+    groupingNode: DomainTypes.ShowcaseNode,
+  ) => Promise<void>;
+  readonly handleDuplicateNode: (
+    targetShowcaseId: number,
+    parentId?: number,
+  ) => Promise<void>;
+  readonly handleEditShell: (
+    entries: readonly DomainTypes.CatalogEntry[],
+  ) => Promise<void>;
+  readonly handleMoveCategory: (
+    node: DomainTypes.ShowcaseNode,
+    direction: number,
+  ) => Promise<void>;
+  readonly handleMoveNode: (
+    sourceId: number,
+    parentId: number | undefined,
+    position: number,
+  ) => Promise<boolean>;
+  readonly handleMoveOut: (node: DomainTypes.ShowcaseNode) => void;
+  readonly handleOwnershipToggle: (
+    note: DomainTypes.Note | undefined,
+    isOwned: boolean,
+    nodeId?: number,
+  ) => void;
+  readonly handleRemove: (node?: DomainTypes.ShowcaseNode) => Promise<void>;
+  readonly handleReorder: (
+    parentId: number | undefined,
+    orderedIds: readonly number[],
+  ) => Promise<void>;
+  readonly handleReplaceNode: (noteIds: readonly number[]) => Promise<void>;
+  readonly handleSetCover: (
+    noteNode: DomainTypes.ShowcaseNode,
+  ) => Promise<void>;
+  readonly handleSiblingReplace: (sibling: DomainTypes.Note) => Promise<void>;
+  readonly submitNameDialog: (trimmed: string) => Promise<void>;
+}
+
+interface ShowcaseActionResult {
+  readonly current: {
+    readonly actions: ShowcaseActionsController;
+    readonly location: { readonly search: string };
+  };
+}
+
+interface ShowcaseTreeHarness {
+  readonly refreshCategoryPool: () => Promise<void>;
+  readonly replaceServerNode: (updated: DomainTypes.ShowcaseNode) => void;
+  readonly reportActionError: (error: unknown, fallback: string) => void;
+  readonly setActionError: (message: string) => void;
+  readonly setAnnouncement: (message: string) => void;
+  readonly setNodes: (updater: unknown) => void;
+}
+
+interface ToastCallRecorder {
+  readonly mock: {
+    readonly calls: readonly (readonly unknown[])[];
+  };
+}
+
+interface UndoAction {
+  readonly onClick: () => void;
 }
 
 {
+  type ShowcaseActionsDialogs = Parameters<
+    typeof useShowcaseActions
+  >[0]["dialogs"];
+
   const {
       makeCatalogEntry,
       makeCategory,
@@ -78,7 +168,7 @@ interface ShowcaseSetupOverrides {
       id: 31,
       owned: false,
     }),
-    buildNodes = function buildNodes(): DomainTypes.ShowcaseNode[] {
+    buildNodes = function buildNodes(): readonly DomainTypes.ShowcaseNode[] {
       return [
         makeShowcaseNode({
           category_id: 1,
@@ -107,7 +197,158 @@ interface ShowcaseSetupOverrides {
         }),
       ];
     },
-    setup = function setup(overrides: ShowcaseSetupOverrides = {}) {
+    resolveDisplayNode = function resolveDisplayNode(
+      overrides: ShowcaseSetupOverrides,
+      nodes: readonly DomainTypes.ShowcaseNode[],
+    ): DomainTypes.ShowcaseNode | undefined {
+      if (Object.hasOwn(overrides, "displayNode")) {
+        return overrides.displayNode;
+      }
+      return nodes[1];
+    },
+    buildShowcaseHarness = function buildShowcaseHarness(
+      nodes: readonly DomainTypes.ShowcaseNode[],
+      overrides: ShowcaseSetupOverrides,
+    ): {
+      confirm: Mock<() => Promise<boolean>>;
+      dialogs: ShowcaseActionsDialogs;
+      displayNodeValue: DomainTypes.ShowcaseNode | undefined;
+      refreshShowcases: Mock<() => Promise<void>>;
+      section: HTMLElement;
+      toastShow: Mock;
+      tree: {
+        categories: DomainTypes.Category[];
+        nodes: readonly DomainTypes.ShowcaseNode[];
+        nodesRef: { current: readonly DomainTypes.ShowcaseNode[] };
+        placeCreated: Mock<() => Promise<void>>;
+        refreshCategoryPool: Mock<() => Promise<void>>;
+        replaceServerNode: Mock;
+        reportActionError: Mock;
+        setActionError: Mock;
+        setAnnouncement: Mock;
+        setNodes: Mock;
+      };
+    } {
+      const toastShow = vi.fn(),
+        tree = {
+          categories: [makeCategory({ id: 1, name: "Romania" })],
+          nodes,
+          nodesRef: { current: nodes },
+          placeCreated: vi.fn(async () => {}),
+          refreshCategoryPool: vi.fn(async () => {}),
+          replaceServerNode: vi.fn(),
+          reportActionError: vi.fn(),
+          setActionError: vi.fn(),
+          setAnnouncement: vi.fn(),
+          setNodes: vi.fn(),
+        },
+        dialogs: ShowcaseActionsDialogs = {
+          addTarget: {
+            afterId: undefined,
+            mode: "notes",
+            parent: nodes[1],
+          },
+          duplicateSourceId: undefined,
+          editShellId: undefined,
+          nameDialog: undefined,
+          replaceNodeId: undefined,
+          setReplaceNodeId: vi.fn((): void => {}),
+          setSiblingTrayNodeId: vi.fn((): void => {}),
+          siblingTrayNodeId: undefined,
+          ...overrides.dialogs,
+        },
+        refreshShowcases = vi.fn(async () => {}),
+        confirm = vi.fn(
+          overrides.confirm ??
+            (async (): Promise<boolean> => {
+              await Promise.resolve();
+              return true;
+            }),
+        ),
+        section = document.createElement("section"),
+        displayNodeValue = resolveDisplayNode(overrides, nodes);
+      return {
+        confirm,
+        dialogs,
+        displayNodeValue,
+        refreshShowcases,
+        section,
+        toastShow,
+        tree,
+      };
+    },
+    setup = function setup(overrides: ShowcaseSetupOverrides = {}): {
+      confirm: Mock<() => Promise<boolean>>;
+      dialogs: ShowcaseActionsDialogs;
+      nodes: readonly DomainTypes.ShowcaseNode[];
+      refreshShowcases: Mock<() => Promise<void>>;
+      result: {
+        current: {
+          actions: {
+            handleAddCategory: (name: string) => Promise<void>;
+            handleAddGrouping: (name: string) => Promise<void>;
+            handleAddNotes: (
+              noteIds: readonly number[],
+              allNotes: readonly DomainTypes.Note[],
+            ) => Promise<void>;
+            handleAddShells: (
+              entries: readonly DomainTypes.CatalogEntry[],
+            ) => Promise<void>;
+            handleClearCover: (
+              groupingNode: DomainTypes.ShowcaseNode,
+            ) => Promise<void>;
+            handleDuplicateNode: (
+              targetShowcaseId: number,
+              parentId?: number,
+            ) => Promise<void>;
+            handleEditShell: (
+              entries: readonly DomainTypes.CatalogEntry[],
+            ) => Promise<void>;
+            handleMoveCategory: (
+              node: DomainTypes.ShowcaseNode,
+              direction: number,
+            ) => Promise<void>;
+            handleMoveNode: (
+              sourceId: number,
+              parentId: number | undefined,
+              position: number,
+            ) => Promise<boolean>;
+            handleMoveOut: (node: DomainTypes.ShowcaseNode) => void;
+            handleOwnershipToggle: (
+              note: DomainTypes.Note | undefined,
+              isOwned: boolean,
+              nodeId?: number,
+            ) => void;
+            handleRemove: (node?: DomainTypes.ShowcaseNode) => Promise<void>;
+            handleReorder: (
+              parentId: number | undefined,
+              orderedIds: readonly number[],
+            ) => Promise<void>;
+            handleReplaceNode: (noteIds: readonly number[]) => Promise<void>;
+            handleSetCover: (
+              noteNode: DomainTypes.ShowcaseNode,
+            ) => Promise<void>;
+            handleSiblingReplace: (sibling: DomainTypes.Note) => Promise<void>;
+            submitNameDialog: (trimmed: string) => Promise<void>;
+          };
+          location: Location;
+        };
+      };
+      toastShow: Mock;
+      tree: {
+        categories: DomainTypes.Category[];
+        nodes: readonly DomainTypes.ShowcaseNode[];
+        nodesRef: { current: readonly DomainTypes.ShowcaseNode[] };
+        placeCreated: Mock<() => Promise<void>>;
+        refreshCategoryPool: Mock<() => Promise<void>>;
+        replaceServerNode: Mock;
+        reportActionError: Mock;
+        setActionError: Mock;
+        setAnnouncement: Mock;
+        setNodes: Mock;
+      };
+      unmount: () => void;
+    } {
       const nodes = overrides.nodes ?? buildNodes(),
         {
           confirm,
@@ -138,7 +379,7 @@ interface ShowcaseSetupOverrides {
         { result, unmount } = renderHook(
           () => {
             const returnValue = {
-              actions: useShowcaseActions(options as never),
+              actions: useShowcaseActions(options),
               location: useLocation(),
             };
             return returnValue;
@@ -156,66 +397,11 @@ interface ShowcaseSetupOverrides {
         unmount,
       };
     },
-    resolveDisplayNode = function resolveDisplayNode(
-      overrides: ShowcaseSetupOverrides,
-      nodes: DomainTypes.ShowcaseNode[],
-    ): DomainTypes.ShowcaseNode | undefined {
-      if (Object.hasOwn(overrides, "displayNode")) {
-        return overrides.displayNode;
-      }
-      return nodes[1];
-    },
-    buildShowcaseHarness = function buildShowcaseHarness(
-      nodes: DomainTypes.ShowcaseNode[],
-      overrides: ShowcaseSetupOverrides,
-    ) {
-      const toastShow = vi.fn(),
-        tree = {
-          categories: [makeCategory({ id: 1, name: "Romania" })],
-          nodes,
-          nodesRef: { current: nodes },
-          placeCreated: vi.fn(async () => {}),
-          refreshCategoryPool: vi.fn(async () => {}),
-          replaceServerNode: vi.fn(),
-          reportActionError: vi.fn(),
-          setActionError: vi.fn(),
-          setAnnouncement: vi.fn(),
-          setNodes: vi.fn(),
-        },
-        dialogs: Record<string, unknown> = {
-          addTarget: {
-            afterId: undefined,
-            mode: "notes",
-            parent: nodes[1],
-          },
-          duplicateSourceId: undefined,
-          editShellId: undefined,
-          nameDialog: undefined,
-          replaceNodeId: undefined,
-          setReplaceNodeId: vi.fn(),
-          setSiblingTrayNodeId: vi.fn(),
-          siblingTrayNodeId: undefined,
-          ...overrides.dialogs,
-        },
-        refreshShowcases = vi.fn(async () => {}),
-        confirm = vi.fn(overrides.confirm ?? (async () => true)),
-        section = document.createElement("section"),
-        displayNodeValue = resolveDisplayNode(overrides, nodes);
-      return {
-        confirm,
-        dialogs,
-        displayNodeValue,
-        refreshShowcases,
-        section,
-        toastShow,
-        tree,
-      };
-    },
     assertCategoryMoveRefused = async function assertCategoryMoveRefused(
-      result: ReturnType<typeof setup>["result"],
-      tree: ReturnType<typeof setup>["tree"],
-      toastShow: ReturnType<typeof setup>["toastShow"],
-    ) {
+      result: ShowcaseActionResult,
+      tree: ShowcaseTreeHarness,
+      toastShow: ToastCallRecorder,
+    ): Promise<void> {
       const [category, grouping] = buildNodes();
 
       await expect(
@@ -235,7 +421,7 @@ interface ShowcaseSetupOverrides {
         "danger",
       );
     },
-    exerciseGroupingMoveOut = function exerciseGroupingMoveOut() {
+    exerciseGroupingMoveOut = function exerciseGroupingMoveOut(): void {
       const underCategory = makeShowcaseNode({
           id: 8,
           node_type: "note",
@@ -275,26 +461,27 @@ interface ShowcaseSetupOverrides {
         result.current.actions.handleMoveOut(groupingChild);
       });
     },
-    assertAddRequiresTarget = async function assertAddRequiresTarget() {
-      const notes = [note30, note31],
-        noTarget = setup({ dialogs: { addTarget: undefined } });
+    assertAddRequiresTarget =
+      async function assertAddRequiresTarget(): Promise<void> {
+        const notes = [note30, note31],
+          noTarget = setup({ dialogs: { addTarget: undefined } });
 
-      await expect(
-        noTarget.result.current.actions.handleAddNotes([note30.id], notes),
-      ).rejects.toThrow("Notes need a category or grouping.");
-      await expect(
-        noTarget.result.current.actions.handleAddShells([makeCatalogEntry()]),
-      ).rejects.toThrow("A placeholder needs a category or grouping.");
-      await expect(
-        noTarget.result.current.actions.handleAddGrouping("Group"),
-      ).rejects.toThrow("A grouping needs a category or grouping.");
+        await expect(
+          noTarget.result.current.actions.handleAddNotes([note30.id], notes),
+        ).rejects.toThrow("Notes need a category or grouping.");
+        await expect(
+          noTarget.result.current.actions.handleAddShells([makeCatalogEntry()]),
+        ).rejects.toThrow("A placeholder needs a category or grouping.");
+        await expect(
+          noTarget.result.current.actions.handleAddGrouping("Group"),
+        ).rejects.toThrow("A grouping needs a category or grouping.");
 
-      noTarget.unmount();
-    },
+        noTarget.unmount();
+      },
     assertFailedAddReports = async function assertFailedAddReports(
-      result: ReturnType<typeof setup>["result"],
-      tree: ReturnType<typeof setup>["tree"],
-    ) {
+      result: ShowcaseActionResult,
+      tree: ShowcaseTreeHarness,
+    ): Promise<void> {
       const notes = [note30, note31];
       await act(async () => {
         await result.current.actions.handleAddNotes([UNKNOWN_NOTE_ID], notes);
@@ -323,13 +510,18 @@ interface ShowcaseSetupOverrides {
       );
     },
     runEmptyRemoveAndDecline = async function runEmptyRemoveAndDecline(
-      result: ReturnType<typeof setup>["result"],
+      result: ShowcaseActionResult,
       node: DomainTypes.ShowcaseNode,
-    ) {
+    ): Promise<void> {
       await act(async () => {
         await result.current.actions.handleRemove();
       });
-      const declined = setup({ confirm: async () => false });
+      const declined = setup({
+        confirm: async () => {
+          await Promise.resolve();
+          return false;
+        },
+      });
       await act(async () => {
         await declined.result.current.actions.handleRemove(node);
       });
@@ -339,10 +531,10 @@ interface ShowcaseSetupOverrides {
       declined.unmount();
     },
     runSuccessfulDrilledRemove = async function runSuccessfulDrilledRemove(
-      result: ReturnType<typeof setup>["result"],
-      dialogs: ReturnType<typeof setup>["dialogs"],
+      result: ShowcaseActionResult,
+      dialogs: ShowcaseActionsDialogs,
       node: DomainTypes.ShowcaseNode,
-    ) {
+    ): Promise<void> {
       api.deleteNode.mockResolvedValueOnce({ node });
       await act(async () => {
         await result.current.actions.handleRemove(node);
@@ -350,7 +542,7 @@ interface ShowcaseSetupOverrides {
 
       expect(result.current.location.search).toBe("");
 
-      dialogs.nameDialog = undefined;
+      Reflect.set(dialogs, "nameDialog", undefined);
       const drilled = setup({
         nodes: buildNodes(),
         urlDrillIds: [node.id],
@@ -362,20 +554,21 @@ interface ShowcaseSetupOverrides {
 
       expect(api.deleteNode).toHaveBeenCalledWith(node.id);
     },
-    runCoverWithoutDisplayNode = async function runCoverWithoutDisplayNode() {
-      const none = setup({ displayNode: undefined });
-      await act(async () => {
-        await none.result.current.actions.handleSetCover(buildNodes()[2]);
-      });
+    runCoverWithoutDisplayNode =
+      async function runCoverWithoutDisplayNode(): Promise<void> {
+        const none = setup({ displayNode: undefined });
+        await act(async () => {
+          await none.result.current.actions.handleSetCover(buildNodes()[2]);
+        });
 
-      expect(api.updateNode).not.toHaveBeenCalled();
+        expect(api.updateNode).not.toHaveBeenCalled();
 
-      none.unmount();
-    },
+        none.unmount();
+      },
     assertCoverAndClearFailures = async function assertCoverAndClearFailures(
-      result: ReturnType<typeof setup>["result"],
-      tree: ReturnType<typeof setup>["tree"],
-    ) {
+      result: ShowcaseActionResult,
+      tree: ShowcaseTreeHarness,
+    ): Promise<void> {
       api.updateNode.mockRejectedValueOnce(new Error("cover failed"));
       await act(async () => {
         await result.current.actions.handleSetCover(buildNodes()[2]);
@@ -400,20 +593,21 @@ interface ShowcaseSetupOverrides {
         await result.current.actions.handleEditShell([makeCatalogEntry()]);
       });
     },
-    assertFailedShellEdit = async function assertFailedShellEdit() {
-      const editing = setup({ dialogs: { editShellId: 3 } });
-      api.updateCatalogEntry.mockRejectedValueOnce(new Error("save failed"));
+    assertFailedShellEdit =
+      async function assertFailedShellEdit(): Promise<void> {
+        const editing = setup({ dialogs: { editShellId: 3 } });
+        api.updateCatalogEntry.mockRejectedValueOnce(new Error("save failed"));
 
-      await expect(
-        editing.result.current.actions.handleEditShell([makeCatalogEntry()]),
-      ).rejects.toThrow("save failed");
-      expect(editing.tree.reportActionError).toHaveBeenCalledWith(
-        expect.any(Error),
-        "Could not save the placeholder.",
-      );
-    },
+        await expect(
+          editing.result.current.actions.handleEditShell([makeCatalogEntry()]),
+        ).rejects.toThrow("save failed");
+        expect(editing.tree.reportActionError).toHaveBeenCalledWith(
+          expect.any(Error),
+          "Could not save the placeholder.",
+        );
+      },
     assertUnconvertedReplaceRefetches =
-      async function assertUnconvertedReplaceRefetches() {
+      async function assertUnconvertedReplaceRefetches(): Promise<void> {
         const { result, tree, toastShow } = setup({
             dialogs: { replaceNodeId: 3 },
           }),
@@ -442,33 +636,40 @@ interface ShowcaseSetupOverrides {
         expect(tree.replaceServerNode).toHaveBeenCalledWith(correct);
         expect(toastShow).toHaveBeenCalledWith("Note replaced.", "success");
       },
-    setupAndRunSiblingReplace = async function setupAndRunSiblingReplace() {
-      const { dialogs, result, toastShow } = setup({
-          dialogs: { siblingTrayNodeId: 3 },
-        }),
-        replaced = makeShowcaseNode({
-          id: 3,
-          node_type: "note",
-          note: note31,
-          note_id: 31,
+    setupAndRunSiblingReplace =
+      async function setupAndRunSiblingReplace(): Promise<{
+        dialogs: ShowcaseActionsDialogs;
+        toastShow: Mock;
+      }> {
+        const { dialogs, result, toastShow } = setup({
+            dialogs: { siblingTrayNodeId: 3 },
+          }),
+          replaced = makeShowcaseNode({
+            id: 3,
+            node_type: "note",
+            note: note31,
+            note_id: 31,
+          });
+        api.updateNode.mockResolvedValueOnce({ node: replaced });
+        await act(async () => {
+          await result.current.actions.handleSiblingReplace(note31);
         });
-      api.updateNode.mockResolvedValueOnce({ node: replaced });
-      await act(async () => {
-        await result.current.actions.handleSiblingReplace(note31);
-      });
-      return { dialogs, toastShow };
-    },
+        return { dialogs, toastShow };
+      },
     findSiblingUndo = function findSiblingUndo(
-      toastShow: ReturnType<typeof setup>["toastShow"],
-    ) {
+      toastShow: ToastCallRecorder,
+    ): UndoAction {
       const toastCall = toastShow.mock.calls.find(
           ([, kind]) => kind === "success",
         ),
-        undo = toastCall?.[2] as { onClick: () => void };
+        undo = toastCall?.[2];
 
       expect(toastCall?.[0]).toContain("Replaced");
 
-      return undo;
+      if (isUndoAction(undo)) {
+        return undo;
+      }
+      throw new Error("Expected a toast undo action.");
     };
 
   describe("useShowcaseActions categories and reorder", () => {
@@ -626,7 +827,7 @@ interface ShowcaseSetupOverrides {
     test("steps out of groupings only when a destination level exists", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         exerciseGroupingMoveOut();
 
         expect(api.moveNode).not.toHaveBeenCalled();
@@ -656,22 +857,22 @@ interface ShowcaseSetupOverrides {
           await result.current.actions.submitNameDialog("New");
         });
 
-        dialogs.nameDialog = {
+        Reflect.set(dialogs, "nameDialog", {
           kind: "rename",
           node: makeShowcaseNode({
             id: 999,
             name: "Gone",
             node_type: "grouping",
           }),
-        };
+        });
         await act(async () => {
           await result.current.actions.submitNameDialog("New");
         });
 
-        dialogs.nameDialog = {
+        Reflect.set(dialogs, "nameDialog", {
           kind: "rename",
           node: buildNodes()[1],
-        };
+        });
         await act(async () => {
           await result.current.actions.submitNameDialog("Group");
         });

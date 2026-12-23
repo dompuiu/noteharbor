@@ -1,6 +1,7 @@
+import { type Mock, describe, expect, test, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
 import type DomainTypes from "../../src/types/domain";
+import type { RefObject } from "react";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useTableReorder from "../../src/lib/use-table-reorder";
@@ -17,12 +18,18 @@ const { api, MISSING_NOTE_ID, LAST_NOTE_ID, REORDER_SAVE_DEBOUNCE_MS } =
       };
       return returnValue;
     }),
+  noopResolve = function noopResolve(): void {},
   createPanelReferences = function createPanelReferences(
-    initial: DomainTypes.Note[],
-  ) {
+    initial: readonly DomainTypes.Note[],
+  ): {
+    focusedRowIdRef: { current: number | undefined };
+    notesCollectionIdRef: { current: number | undefined };
+    notesRef: { current: readonly DomainTypes.Note[] };
+    selectedIdsRef: { current: number[] };
+  } {
     return {
-      focusedRowIdRef: { current: 1 as number | undefined },
-      notesCollectionIdRef: { current: 1 as number | undefined },
+      focusedRowIdRef: { current: 1 },
+      notesCollectionIdRef: { current: 1 },
       notesRef: { current: initial },
       selectedIdsRef: { current: [] as number[] },
     };
@@ -39,7 +46,7 @@ vi.mock("../../src/lib/api", () => {
 
 {
   const { makeNote } = fixturesModule,
-    notes = function notes() {
+    notes = function notes(): DomainTypes.Note[] {
       return [
         makeNote({ display_order: 1, id: 1 }),
         makeNote({ display_order: 2, id: 2 }),
@@ -47,9 +54,34 @@ vi.mock("../../src/lib/api", () => {
       ];
     },
     createReorderOptions = function createReorderOptions(
-      initial: DomainTypes.Note[],
-      overrides: Record<string, unknown>,
-    ) {
+      initial: readonly DomainTypes.Note[],
+      overrides: Readonly<Record<string, unknown>>,
+    ): {
+      focusedRowIdRef: { current: number | undefined };
+      notesCollectionIdRef: { current: number | undefined };
+      notesRef: { current: readonly DomainTypes.Note[] };
+      options: {
+        collectionId: number | undefined;
+        focusRowByNoteId: Mock;
+        focusedRowIdRef: { current: number | undefined };
+        notes: readonly DomainTypes.Note[];
+        notesCollectionIdRef: { current: number | undefined };
+        notesRef: { current: readonly DomainTypes.Note[] };
+        reorderRail: boolean;
+        selectedIdsRef: { current: number[] };
+        setActionError: Mock;
+        setNotes: Mock<
+          (
+            next:
+              | readonly DomainTypes.Note[]
+              | ((
+                  current: readonly DomainTypes.Note[],
+                ) => readonly DomainTypes.Note[]),
+          ) => void
+        >;
+      };
+      selectedIdsRef: { current: number[] };
+    } {
       const {
           focusedRowIdRef,
           notesCollectionIdRef,
@@ -69,8 +101,10 @@ vi.mock("../../src/lib/api", () => {
           setNotes: vi.fn(
             (
               next:
-                | DomainTypes.Note[]
-                | ((current: DomainTypes.Note[]) => DomainTypes.Note[]),
+                | readonly DomainTypes.Note[]
+                | ((
+                    current: readonly DomainTypes.Note[],
+                  ) => readonly DomainTypes.Note[]),
             ) => {
               if (typeof next === "function") {
                 notesRef.current = next(notesRef.current);
@@ -90,7 +124,60 @@ vi.mock("../../src/lib/api", () => {
         selectedIdsRef,
       };
     },
-    setup = function setup(overrides: Record<string, unknown> = {}) {
+    setup = function setup(overrides: Readonly<Record<string, unknown>> = {}): {
+      focusedRowIdRef: { current: number | undefined };
+      notesCollectionIdRef: { current: number | undefined };
+      notesRef: { current: readonly DomainTypes.Note[] };
+      options: {
+        collectionId: number | undefined;
+        focusRowByNoteId: Mock;
+        focusedRowIdRef: { current: number | undefined };
+        notes: readonly DomainTypes.Note[];
+        notesCollectionIdRef: { current: number | undefined };
+        notesRef: { current: readonly DomainTypes.Note[] };
+        reorderRail: boolean;
+        selectedIdsRef: { current: number[] };
+        setActionError: Mock;
+        setNotes: Mock<
+          (
+            next:
+              | readonly DomainTypes.Note[]
+              | ((
+                  current: readonly DomainTypes.Note[],
+                ) => readonly DomainTypes.Note[]),
+          ) => void
+        >;
+      };
+      result: {
+        current: {
+          announceReorderBlock: (message: string | undefined) => void;
+          canReorder: boolean;
+          handleKeyboardReorder: (direction: number) => void;
+          handleReorder: (
+            draggedNoteId: number | undefined,
+            targetNoteId: number | undefined,
+            placement: "before" | "after",
+          ) => Promise<void>;
+          handleRowReorder: (noteId: number, direction: number) => void;
+          handleSelectionReorder: (direction: number) => void;
+          handleUndoReorder: () => void;
+          reorderAnnouncement: string;
+          reorderLoading: boolean;
+          reorderSaveInFlightRef: RefObject<boolean>;
+          reorderUndo:
+            | {
+                readonly committedIds: readonly number[];
+                readonly noteId: number;
+                readonly position: number;
+                readonly previousNotes: readonly DomainTypes.Note[];
+              }
+            | undefined;
+          reorderUndoAvailable: boolean;
+        };
+      };
+      selectedIdsRef: { current: number[] };
+      unmount: () => void;
+    } {
       const initial = notes(),
         {
           focusedRowIdRef,
@@ -99,9 +186,7 @@ vi.mock("../../src/lib/api", () => {
           options,
           selectedIdsRef,
         } = createReorderOptions(initial, overrides),
-        { result, unmount } = renderHook(() =>
-          useTableReorder(options as never),
-        );
+        { result, unmount } = renderHook(() => useTableReorder(options));
 
       return {
         focusedRowIdRef,
@@ -113,8 +198,10 @@ vi.mock("../../src/lib/api", () => {
         unmount,
       };
     },
-    deferReorderResponse = function deferReorderResponse() {
-      let resolve!: (value: unknown) => void;
+    deferReorderResponse = function deferReorderResponse(): (
+      value: unknown,
+    ) => void {
+      let resolve: (value: unknown) => void = noopResolve;
       api.reorderNotes.mockReturnValueOnce(
         new Promise((resource) => {
           resolve = resource;
@@ -124,13 +211,13 @@ vi.mock("../../src/lib/api", () => {
     },
     setupTest = function setupTest(): void {
       vi.clearAllMocks();
-      api.reorderNotes.mockImplementation(async (ids: number[]) => {
-        const returnValue = {
+      api.reorderNotes.mockImplementation(async (ids: readonly number[]) => {
+        await Promise.resolve();
+        return {
           notes: ids.map((id, index) =>
             makeNote({ display_order: index + 1, id }),
           ),
         };
-        return returnValue;
       });
     };
 
@@ -138,7 +225,7 @@ vi.mock("../../src/lib/api", () => {
     test("ignores invalid row reorders, selections, keyboard moves, and notches", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         const { result, options } = setup();
 
         act(() => {
@@ -165,7 +252,7 @@ vi.mock("../../src/lib/api", () => {
     test("does nothing for keyboard moves without a collection or focused row", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         const noCollection = setup({ collectionId: undefined });
         act(() => {
           noCollection.result.current.handleKeyboardReorder(1);
@@ -199,7 +286,9 @@ vi.mock("../../src/lib/api", () => {
         act(() => {
           result.current.handleRowReorder(1, 1);
         });
-        await waitFor(() => expect(result.current.reorderLoading).toBe(true));
+        await waitFor(() => {
+          expect(result.current.reorderLoading).toBe(true);
+        });
 
         act(() => {
           result.current.handleSelectionReorder(1);
@@ -208,7 +297,7 @@ vi.mock("../../src/lib/api", () => {
 
         expect(api.reorderNotes).toHaveBeenCalledTimes(1);
 
-        await act(async () => {
+        act(() => {
           resolve({
             notes: [
               makeNote({ display_order: 1, id: 2 }),
@@ -217,7 +306,9 @@ vi.mock("../../src/lib/api", () => {
             ],
           });
         });
-        await waitFor(() => expect(result.current.reorderLoading).toBe(false));
+        await waitFor(() => {
+          expect(result.current.reorderLoading).toBe(false);
+        });
 
         expect(options.setNotes).toHaveBeenCalled();
       });
@@ -228,7 +319,7 @@ vi.mock("../../src/lib/api", () => {
     test("saves a keyboard burst on unmount", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         vi.useFakeTimers();
         const { result, unmount, notesRef } = setup();
 
@@ -266,7 +357,7 @@ vi.mock("../../src/lib/api", () => {
         expect(api.reorderNotes).toHaveBeenCalledWith([2, 1, LAST_NOTE_ID], 1);
         expect(options.setNotes).toHaveBeenCalled();
 
-        await act(async () => {
+        act(() => {
           vi.advanceTimersByTime(0);
         });
 
@@ -334,11 +425,11 @@ vi.mock("../../src/lib/api", () => {
     test("moves selection runs and skips blocked runs", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         const { result, selectedIdsRef } = setup();
 
         selectedIdsRef.current = [1, 2];
-        await act(async () => {
+        act(() => {
           result.current.handleSelectionReorder(1);
         });
 
@@ -346,7 +437,7 @@ vi.mock("../../src/lib/api", () => {
 
         api.reorderNotes.mockClear();
         selectedIdsRef.current = [1, 2, LAST_NOTE_ID];
-        await act(async () => {
+        act(() => {
           result.current.handleSelectionReorder(-1);
         });
 

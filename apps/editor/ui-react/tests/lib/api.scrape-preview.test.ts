@@ -6,6 +6,13 @@ import textValue from "../../src/lib/text";
 const { scrapePreview } = apiModule,
   CLIENT_TIMEOUT_BUFFER_MS = 6000;
 
+interface FetchOptions {
+  readonly body?: unknown;
+  readonly signal?: {
+    readonly addEventListener: (type: string, listener: () => void) => void;
+  } | null;
+}
+
 describe("scrapePreview timeout", () => {
   test("aborts the request and reports a friendly error when it outlives the timeout", async () => {
     expect.hasAssertions();
@@ -13,7 +20,7 @@ describe("scrapePreview timeout", () => {
     vi.useFakeTimers();
     vi.stubGlobal(
       "fetch",
-      vi.fn((_url: string, options: RequestInit) => {
+      vi.fn(async (_url: string, options: FetchOptions) => {
         const returnValue = new Promise((_resolve, reject) => {
           options.signal?.addEventListener("abort", () => {
             const abortError = new Error("aborted");
@@ -37,10 +44,17 @@ describe("scrapePreview timeout", () => {
   test("forwards the timeout to the server and does not abort a fast response", async () => {
     expect.hasAssertions();
 
-    const fetchMock = vi.fn().mockResolvedValue({
-      json: async () => ({ images: [], scraped_data: {} }),
-      ok: true,
-    });
+    const fetchMock = vi.fn(
+      async (_url: string, _options: FetchOptions): Promise<unknown> => {
+        await Promise.resolve();
+        const payload = { images: [], scraped_data: {} },
+          returnValue = {
+            json: (): typeof payload => payload,
+            ok: true,
+          };
+        return returnValue;
+      },
+    );
     vi.stubGlobal("fetch", fetchMock);
 
     await scrapePreview("https://www.pmgnotes.com/certlookup/123", {
@@ -50,7 +64,7 @@ describe("scrapePreview timeout", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     {
-      const [, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+      const [, options] = fetchMock.mock.calls[0];
 
       expect(JSON.parse(textValue(options.body))).toStrictEqual({
         timeoutMs: 45_000,
@@ -66,7 +80,7 @@ describe("scrapePreview timeout", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
-        json: async () => {
+        json: () => {
           const returnValue = {
             error: "page.goto: Timeout 30000ms exceeded.",
           };

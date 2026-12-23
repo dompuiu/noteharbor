@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 import { render, screen } from "@testing-library/react";
 import PositionPicker from "../../src/components/position-picker";
 import fixturesModule from "../support/fixtures";
@@ -29,7 +29,9 @@ describe("position picker", () => {
     render(
       <PositionPicker
         notes={notes}
-        onSelect={vi.fn()}
+        onSelect={() => {
+          // Ignore the selection in this render test.
+        }}
         selectedId={undefined}
       />,
     );
@@ -48,7 +50,9 @@ describe("position picker", () => {
     render(
       <PositionPicker
         notes={notes}
-        onSelect={vi.fn()}
+        onSelect={() => {
+          // Ignore the selection in this render test.
+        }}
         selectedId={undefined}
       />,
     );

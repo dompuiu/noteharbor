@@ -9,10 +9,10 @@ const shouldHandOffToFilters = function shouldHandOffToFilters({
   offset,
   rowElement,
 }: {
-  activeElement: Element | undefined;
-  currentIndex: number;
-  offset: number;
-  rowElement: HTMLElement | undefined;
+  readonly activeElement: LockedElement | undefined;
+  readonly currentIndex: number;
+  readonly offset: number;
+  readonly rowElement: LockedHTMLElement | undefined;
 }): boolean {
   return (
     offset < 0 &&

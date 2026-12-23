@@ -1,16 +1,16 @@
-import type { CSSProperties, RefObject } from "react";
+import type { CSSProperties, JSX } from "react";
 
 interface ShowcaseNotePickerHeaderProperties {
-  allVisibleSelected: boolean;
-  catalogFinder: boolean;
-  scrollbarWidth: number;
-  selectAllRef: RefObject<HTMLInputElement | null>;
-  selectableCount: number;
-  singleSelect: boolean;
-  sortDirection: "asc" | "desc";
-  sortKey: string;
-  onToggleSelectAll: () => void;
-  onToggleSort: (key: string) => void;
+  readonly allVisibleSelected: boolean;
+  readonly catalogFinder: boolean;
+  readonly scrollbarWidth: number;
+  readonly selectAllRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+  readonly selectableCount: number;
+  readonly singleSelect: boolean;
+  readonly sortDirection: "asc" | "desc";
+  readonly sortKey: string;
+  readonly onToggleSelectAll: () => void;
+  readonly onToggleSort: (key: string) => void;
 }
 
 // The picker's visual table header. The accessible name carries the sort
@@ -64,7 +64,7 @@ const withLeadingSpace = function withLeadingSpace(value: string): string {
     }
     return " showcase-picker-sort-button--active";
   },
-  SortChevron = function SortChevron() {
+  SortChevron = function SortChevron(): JSX.Element {
     return (
       <svg
         aria-hidden="true"
@@ -94,51 +94,58 @@ const withLeadingSpace = function withLeadingSpace(value: string): string {
     sortKey,
     onToggleSelectAll,
     onToggleSort,
-  }: ShowcaseNotePickerHeaderProperties) {
+  }: ShowcaseNotePickerHeaderProperties): JSX.Element {
     const sortHeader = function sortHeader(
-      key: string,
-      label: string,
-      elementClass = "",
-    ) {
-      const isSorted = sortKey === key,
-        state = sortState(isSorted, sortDirection),
-        title = sortTitle(isSorted, label, sortDirection),
-        resolvedClassName = withLeadingSpace(elementClass),
-        resolvedAriaLabel = ariaSortSuffix(state),
-        resolvedButtonClassName = sortButtonClassName(isSorted, sortDirection);
-      return (
-        <div className={`showcase-picker-header-cell${resolvedClassName}`}>
-          <button
-            aria-label={`Sort by ${label}${resolvedAriaLabel}`}
-            className={`showcase-picker-sort-button${resolvedButtonClassName}`}
-            onClick={() => onToggleSort(key)}
-            title={title}
-            type="button"
-          >
-            {label}
-            <SortChevron />
-          </button>
-        </div>
-      );
-    };
+        key: string,
+        label: string,
+        elementClass = "",
+      ): JSX.Element {
+        const isSorted = sortKey === key,
+          state = sortState(isSorted, sortDirection),
+          title = sortTitle(isSorted, label, sortDirection),
+          resolvedClassName = withLeadingSpace(elementClass),
+          resolvedAriaLabel = ariaSortSuffix(state),
+          resolvedButtonClassName = sortButtonClassName(
+            isSorted,
+            sortDirection,
+          );
+        return (
+          <div className={`showcase-picker-header-cell${resolvedClassName}`}>
+            <button
+              aria-label={`Sort by ${label}${resolvedAriaLabel}`}
+              className={`showcase-picker-sort-button${resolvedButtonClassName}`}
+              onClick={() => {
+                onToggleSort(key);
+              }}
+              title={title}
+              type="button"
+            >
+              {label}
+              <SortChevron />
+            </button>
+          </div>
+        );
+      },
+      headerStyle: CSSProperties & Readonly<Record<string, string>> = {
+        "--showcase-picker-scrollbar": `${scrollbarWidth}px`,
+      };
 
-    let resolvedClassName4, content;
+    let resolvedClassName4 = "",
+      content: JSX.Element = <span aria-hidden="true" />;
     if (catalogFinder) {
       resolvedClassName4 = " showcase-picker-header--catalog";
-    } else {
-      resolvedClassName4 = "";
     }
 
-    if (singleSelect) {
-      content = <span aria-hidden="true" />;
-    } else {
+    if (!singleSelect) {
       content = (
         <input
           aria-label="Select all visible notes"
           checked={allVisibleSelected}
           disabled={!selectableCount}
           onChange={onToggleSelectAll}
-          ref={selectAllRef}
+          ref={(element: LockedHTMLInputElement | null): void => {
+            Reflect.set(selectAllRef, "current", element);
+          }}
           type="checkbox"
         />
       );
@@ -146,11 +153,7 @@ const withLeadingSpace = function withLeadingSpace(value: string): string {
     return (
       <div
         className={`showcase-picker-header${resolvedClassName4}`}
-        style={
-          {
-            "--showcase-picker-scrollbar": `${scrollbarWidth}px`,
-          } as CSSProperties
-        }
+        style={headerStyle}
       >
         <div className="showcase-picker-header-cell">{content}</div>
         <span aria-hidden="true" />
@@ -162,7 +165,7 @@ const withLeadingSpace = function withLeadingSpace(value: string): string {
           "Collection",
           "showcase-picker-header-collection",
         )}
-        {Boolean(catalogFinder) && (
+        {catalogFinder && (
           <div className="showcase-picker-header-cell">Status</div>
         )}
       </div>

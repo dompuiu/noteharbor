@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { type Dispatch, type SetStateAction, useEffect, useState } from "react";
 import type DomainTypes from "../types/domain";
 import allNotesColumnsModule from "./all-notes-columns";
 
 interface SavedSort {
-  sortKey: string | undefined;
-  sortDirection: DomainTypes.SortDirection;
+  readonly sortKey: string | undefined;
+  readonly sortDirection: DomainTypes.SortDirection;
 }
 
 // The All notes screen's saved structure: the visible columns and the sort a
@@ -12,10 +12,15 @@ interface SavedSort {
 // That carries it, but never overwrites it.
 const { loadAllNotesTableState, saveAllNotesTableState } =
     allNotesColumnsModule,
-  useAllNotesTableState = function useAllNotesTableState() {
-    const [visibleColumnKeys, setVisibleColumnKeys] = useState<string[]>(
-        () => loadAllNotesTableState().visibleColumnKeys,
-      ),
+  useAllNotesTableState = function useAllNotesTableState(): {
+    savedSort: SavedSort;
+    setSavedSort: Dispatch<SetStateAction<SavedSort>>;
+    setVisibleColumnKeys: Dispatch<SetStateAction<readonly string[]>>;
+    visibleColumnKeys: readonly string[];
+  } {
+    const [visibleColumnKeys, setVisibleColumnKeys] = useState<
+        readonly string[]
+      >(() => loadAllNotesTableState().visibleColumnKeys),
       [savedSort, setSavedSort] = useState<SavedSort>(() => {
         const tableState = loadAllNotesTableState();
         return {

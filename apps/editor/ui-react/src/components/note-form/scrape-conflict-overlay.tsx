@@ -1,35 +1,35 @@
 import type { ConflictDecision, ScrapeConflict } from "../../lib/note-scrape";
+import type { JSX } from "react";
 import type { NoteScrapeController } from "../../lib/use-note-scrape";
-import type { ReactNode } from "react";
 
 interface ScrapeControllerProperties {
-  scrape: NoteScrapeController;
+  readonly scrape: NoteScrapeController;
 }
 
 interface ScrapeConflictCardProperties {
-  conflict: ScrapeConflict;
-  scrape: NoteScrapeController;
+  readonly conflict: ScrapeConflict;
+  readonly scrape: NoteScrapeController;
 }
 
 interface ConflictChoice {
-  label: string;
-  value: ConflictDecision;
+  readonly label: string;
+  readonly value: ConflictDecision;
 }
 
 interface ScrapeConflictChoiceProperties {
-  checked: boolean;
-  inputName: string;
-  label: string;
-  onSelect: () => void;
+  readonly checked: boolean;
+  readonly inputName: string;
+  readonly label: string;
+  readonly onSelect: () => void;
 }
 
 interface ScrapeConflictFrameProperties {
-  children: ReactNode;
+  readonly children: LockedReactNode;
 }
 
 interface ScrapeConflictValueProperties {
-  label: string;
-  value: string;
+  readonly label: string;
+  readonly value: string;
 }
 
 const conflictChoices: ConflictChoice[] = [
@@ -38,12 +38,10 @@ const conflictChoices: ConflictChoice[] = [
   ],
   ScrapeConflictHeader = function ScrapeConflictHeader({
     scrape,
-  }: ScrapeControllerProperties) {
-    let filledSuffix;
+  }: ScrapeControllerProperties): JSX.Element {
+    let filledSuffix = "s were";
     if (scrape.scrapeProgress.count === 1) {
       filledSuffix = " was";
-    } else {
-      filledSuffix = "s were";
     }
     return (
       <div className="panel-heading">
@@ -83,7 +81,7 @@ const conflictChoices: ConflictChoice[] = [
   ScrapeConflictValue = function ScrapeConflictValue({
     label,
     value,
-  }: ScrapeConflictValueProperties) {
+  }: ScrapeConflictValueProperties): JSX.Element {
     return (
       <div className="scrape-conflict-value-block">
         <span className="eyebrow">{label}</span>
@@ -96,7 +94,7 @@ const conflictChoices: ConflictChoice[] = [
     inputName,
     label,
     onSelect,
-  }: ScrapeConflictChoiceProperties) {
+  }: ScrapeConflictChoiceProperties): JSX.Element {
     return (
       <label className="scrape-conflict-choice">
         <input
@@ -112,7 +110,7 @@ const conflictChoices: ConflictChoice[] = [
   ScrapeConflictCard = function ScrapeConflictCard({
     conflict,
     scrape,
-  }: ScrapeConflictCardProperties) {
+  }: ScrapeConflictCardProperties): JSX.Element {
     const inputName = `scrape-conflict-${conflict.fieldName}`,
       selection = scrape.scrapeConflictSelections[conflict.fieldName] ?? "keep";
 
@@ -138,11 +136,10 @@ const conflictChoices: ConflictChoice[] = [
                 key={choice.value}
                 label={choice.label}
                 onSelect={() => {
-                  const returnValue = scrape.handleScrapeConflictSelection(
+                  scrape.handleScrapeConflictSelection(
                     conflict.fieldName,
                     choice.value,
                   );
-                  return returnValue;
                 }}
               />
             );
@@ -154,7 +151,7 @@ const conflictChoices: ConflictChoice[] = [
   },
   ScrapeConflictPanel = function ScrapeConflictPanel({
     scrape,
-  }: ScrapeControllerProperties) {
+  }: ScrapeControllerProperties): JSX.Element {
     return (
       <div className="panel scrape-conflict-panel">
         <ScrapeConflictHeader scrape={scrape} />
@@ -193,7 +190,7 @@ const conflictChoices: ConflictChoice[] = [
   },
   ScrapeConflictFrame = function ScrapeConflictFrame({
     children,
-  }: ScrapeConflictFrameProperties) {
+  }: ScrapeConflictFrameProperties): JSX.Element {
     return (
       <div className="edit-note-overlay-frame">
         <div className="edit-note-overlay-content">{children}</div>
@@ -202,7 +199,7 @@ const conflictChoices: ConflictChoice[] = [
   },
   ScrapeConflictOverlay = function ScrapeConflictOverlay({
     scrape,
-  }: ScrapeControllerProperties) {
+  }: ScrapeControllerProperties): JSX.Element {
     return (
       <section className="edit-note-overlay scrape-conflict-overlay">
         <ScrapeConflictFrame>

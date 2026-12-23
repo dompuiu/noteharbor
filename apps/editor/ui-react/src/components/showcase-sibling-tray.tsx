@@ -1,11 +1,4 @@
-import {
-  type MouseEvent as ReactMouseEvent,
-  type RefObject,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type JSX, useId, useMemo, useRef, useState } from "react";
 import CloseIcon from "./close-icon";
 import type DomainTypes from "../types/domain";
 import ImagePopover from "./image-popover";
@@ -20,22 +13,22 @@ import useShowcaseSiblingTrayKeyboard from "../lib/use-showcase-sibling-tray-key
 type SiblingPreviewItem = ReturnType<typeof getSiblingPreviewItems>[number];
 
 interface ShowcaseSiblingTrayProperties {
-  collections: DomainTypes.Collection[];
-  inShowcaseNoteIds?: number[];
-  node: DomainTypes.ShowcaseNode;
-  onBrowseAll?: (node: DomainTypes.ShowcaseNode) => void;
-  onClose: () => void;
-  onOpenCurrentImage?: (node: DomainTypes.ShowcaseNode) => void;
-  onReplace?: (note: DomainTypes.Note) => Promise<void> | void;
-  previewOpen?: boolean;
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly inShowcaseNoteIds?: readonly number[];
+  readonly node: DomainTypes.ShowcaseNode;
+  readonly onBrowseAll?: (node: DomainTypes.ShowcaseNode) => void;
+  readonly onClose: () => void;
+  readonly onOpenCurrentImage?: (node: DomainTypes.ShowcaseNode) => void;
+  readonly onReplace?: (note: DomainTypes.Note) => Promise<void> | void;
+  readonly previewOpen?: boolean;
 }
 
 interface TraySubtitleArguments {
-  alreadyHere: number;
-  available: DomainTypes.Note[];
-  error: string;
-  loading: boolean;
-  siblings: DomainTypes.Note[];
+  readonly alreadyHere: number;
+  readonly available: readonly DomainTypes.Note[];
+  readonly error: string;
+  readonly loading: boolean;
+  readonly siblings: readonly DomainTypes.Note[];
 }
 
 const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
@@ -55,7 +48,7 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
       return `${alreadyHere} already in this showcase`;
     }
 
-    return;
+    return undefined;
   },
   traySubtitle = function traySubtitle({
     alreadyHere,
@@ -63,7 +56,7 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
     error,
     loading,
     siblings,
-  }: TraySubtitleArguments) {
+  }: TraySubtitleArguments): string {
     if (loading) {
       return "Loading siblings…";
     }
@@ -90,11 +83,11 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
     return "Replace note";
   },
   resolvePreviewItem = function resolvePreviewItem(
-    previewItems: SiblingPreviewItem[],
+    previewItems: readonly SiblingPreviewItem[],
     previewIndex: number | undefined,
   ): SiblingPreviewItem | undefined {
     if (previewIndex == undefined) {
-      return;
+      return undefined;
     }
 
     return previewItems[previewIndex] ?? undefined;
@@ -105,11 +98,11 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
     subtitle,
     titleId,
   }: {
-    note: DomainTypes.Note;
-    onClose: () => void;
-    subtitle: string;
-    titleId: string;
-  }) {
+    readonly note: DomainTypes.Note;
+    readonly onClose: () => void;
+    readonly subtitle: string;
+    readonly titleId: string;
+  }): JSX.Element {
     return (
       <header className="showcase-tray-head">
         <div>
@@ -139,12 +132,12 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
     replacing,
     selected,
   }: {
-    onClose: () => void;
-    onConfirm: () => void;
-    replaceButtonRef: RefObject<HTMLButtonElement | null>;
-    replacing: boolean;
-    selected: DomainTypes.Note | undefined;
-  }) {
+    readonly onClose: () => void;
+    readonly onConfirm: () => void;
+    readonly replaceButtonRef: LockedReferenceObject<LockedHTMLButtonElement | null>;
+    readonly replacing: boolean;
+    readonly selected: DomainTypes.Note | undefined;
+  }): JSX.Element {
     return (
       <div className="showcase-tray-actions">
         <button className="button" onClick={onClose} type="button">
@@ -154,7 +147,9 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
           className="button button-primary"
           disabled={!selected || replacing}
           onClick={onConfirm}
-          ref={replaceButtonRef}
+          ref={(element: LockedHTMLButtonElement | null): void => {
+            Reflect.set(replaceButtonRef, "current", element);
+          }}
           type="button"
         >
           {replaceButtonLabel(replacing)}
@@ -179,10 +174,10 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
     onOpenCurrentImage,
     onReplace,
     previewOpen = false,
-  }: ShowcaseSiblingTrayProperties) {
+  }: ShowcaseSiblingTrayProperties): JSX.Element | undefined {
     const titleId = useId(),
       panelReference = useRef<HTMLElement | null>(null),
-      previewReturnReference = useRef<HTMLElement | undefined>(undefined),
+      previewReturnReference = useRef<LockedHTMLElement | undefined>(undefined),
       replaceButtonReference = useRef<HTMLButtonElement | null>(null),
       [selectedId, setSelectedId] = useState<number | undefined>(),
       [previewIndex, setPreviewIndex] = useState<number | undefined>(),
@@ -194,30 +189,33 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
         loading,
         error,
         reload: reloadSiblings,
-      } = useAsyncResource<DomainTypes.Note[]>(
-        () => {
+      } = useAsyncResource<readonly DomainTypes.Note[]>(
+        async (): Promise<readonly DomainTypes.Note[] | undefined> => {
           if (noteId == undefined) {
-            return;
+            return undefined;
           }
-          return getNoteSiblings(noteId);
+          const loadedSiblings = await getNoteSiblings(noteId);
+          return loadedSiblings;
         },
         [noteId],
         {
           clearOnError: true,
           errorFallback: "Could not load the siblings.",
           initial: [],
-          onStart: () => setSelectedId(undefined),
+          onStart: () => {
+            setSelectedId(undefined);
+          },
         },
       ),
       previewItems = useMemo(
-        (): SiblingPreviewItem[] => getSiblingPreviewItems(siblings),
+        (): readonly SiblingPreviewItem[] => getSiblingPreviewItems(siblings),
         [siblings],
       ),
       previewItem = resolvePreviewItem(previewItems, previewIndex),
       selectSibling = function selectSibling(
         sibling: DomainTypes.Note,
-        event: ReactMouseEvent<HTMLButtonElement>,
-      ) {
+        event: LockedReactMouseEvent<LockedHTMLButtonElement>,
+      ): void {
         setSelectedId(sibling.id);
 
         // A keyboard or screen-reader activation (detail 0) hands focus to the
@@ -238,7 +236,7 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
     });
 
     if (!note) {
-      return;
+      return undefined;
     }
 
     {
@@ -257,8 +255,8 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
         openPreview = function openPreview(
           sibling: DomainTypes.Note,
           kind: "front" | "back",
-          trigger: HTMLElement | undefined,
-        ) {
+          trigger: LockedHTMLElement | undefined,
+        ): void {
           const index = findShowcasePreviewIndex(
             previewItems,
             sibling.id,
@@ -272,11 +270,11 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
           previewReturnReference.current = trigger ?? undefined;
           setPreviewIndex(index);
         },
-        closePreview = function closePreview() {
+        closePreview = function closePreview(): void {
           setPreviewIndex(undefined);
           requestAnimationFrame(() => previewReturnReference.current?.focus());
         },
-        stepPreview = function stepPreview(offset: number) {
+        stepPreview = function stepPreview(offset: number): void {
           setPreviewIndex((current) => {
             if (current == undefined) {
               return current;
@@ -286,13 +284,13 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
             );
           });
         },
-        jumpPreview = function jumpPreview(position: number) {
+        jumpPreview = function jumpPreview(position: number): void {
           const previewIndex = position - 1;
           if (previewIndex >= 0 && previewIndex < previewItems.length) {
             setPreviewIndex(previewIndex);
           }
         },
-        selectPreviewSide = function selectPreviewSide(kind: string) {
+        selectPreviewSide = function selectPreviewSide(kind: string): void {
           if (!previewItem) {
             return;
           }
@@ -305,13 +303,13 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
             setPreviewIndex(index);
           }
         },
-        commitReplace = async function commitReplace() {
+        commitReplace = async function commitReplace(): Promise<void> {
           if (!selected || replacing) {
             return;
           }
 
           setReplacing(true);
-          const replace = onReplace ?? (() => {});
+          const replace = onReplace ?? ((): void => {});
 
           try {
             await replace(selected);
@@ -346,13 +344,11 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
             siblings={siblings}
             onOpenCurrentImage={() => onOpenCurrentImage?.(node)}
             onOpenSiblingPhoto={(sibling, trigger, image) => {
-              let value: "back" | "front";
+              let value: "back" | "front" = "front";
               if (image?.type === "back") {
                 value = "back";
-              } else {
-                value = "front";
               }
-              return openPreview(sibling, value, trigger);
+              openPreview(sibling, value, trigger);
             }}
             onRetry={reloadSiblings}
             onSelect={selectSibling}
@@ -368,7 +364,9 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
             </button>
             <ShowcaseTrayActions
               onClose={onClose}
-              onConfirm={commitReplace}
+              onConfirm={() => {
+                void commitReplace();
+              }}
               replaceButtonRef={replaceButtonReference}
               replacing={replacing}
               selected={selected}
@@ -393,8 +391,12 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
               noteLabel={previewItem.noteLabel}
               onClose={closePreview}
               onJump={jumpPreview}
-              onNext={() => stepPreview(1)}
-              onPrevious={() => stepPreview(-1)}
+              onNext={() => {
+                stepPreview(1);
+              }}
+              onPrevious={() => {
+                stepPreview(-1);
+              }}
               onSelectSide={selectPreviewSide}
               placeholderText=""
               side={previewItem.kind}

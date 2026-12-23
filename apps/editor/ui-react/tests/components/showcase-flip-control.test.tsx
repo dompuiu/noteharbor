@@ -6,7 +6,7 @@ describe("showcase flip control", () => {
   test("reports pointer and keyboard toggles", () => {
     expect.hasAssertions();
 
-    const onToggle = vi.fn();
+    const onToggle = vi.fn<(isViaPointer: boolean) => void>();
     render(<ShowcaseFlipControl onToggle={onToggle} swapped={false} />);
     {
       const flip = screen.getByRole("button", { name: "Show back" });

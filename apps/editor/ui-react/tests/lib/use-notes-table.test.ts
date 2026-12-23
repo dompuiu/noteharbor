@@ -1,11 +1,17 @@
+import { type RenderHookResult, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import type DomainTypes from "../../src/types/domain";
 import fixturesModule from "../support/fixtures";
 import noteRowModelModule from "../../src/lib/note-row-model";
-import { renderHook } from "@testing-library/react";
 import runWithSetupModule from "../support/run-with-setup";
 import tableColumnsModule from "../../src/lib/table-columns";
 import useNotesTable from "../../src/lib/use-notes-table";
+
+class FakeResizeObserver {
+  public observe(): void {}
+  public unobserve(): void {}
+  public disconnect(): void {}
+}
 
 const { makeNote } = fixturesModule,
   { dataColumns, tableColumns } = tableColumnsModule,
@@ -26,10 +32,12 @@ const { makeNote } = fixturesModule,
       tags: [],
     });
   },
-  notes = function notes(count: number): DomainTypes.Note[] {
+  notes = function notes(count: number): readonly DomainTypes.Note[] {
     return Array.from({ length: count }, (_, index) => note(index + 1));
   },
-  renderTable = function renderTable(rows: DomainTypes.Note[]) {
+  renderTable = function renderTable(
+    rows: readonly DomainTypes.Note[],
+  ): RenderHookResult<ReturnType<typeof useNotesTable>, unknown> {
     return renderHook(() => {
       const returnValue = useNotesTable({
         allRows: rows,
@@ -42,9 +50,13 @@ const { makeNote } = fixturesModule,
       return returnValue;
     });
   },
-  expectCachedFirstRowModel = function expectCachedFirstRowModel(
-    result: ReturnType<typeof renderTable>["result"],
-  ): void {
+  expectCachedFirstRowModel = function expectCachedFirstRowModel(result: {
+    readonly current: {
+      readonly rowModelsByNoteId: {
+        readonly get: (noteId: number) => unknown;
+      };
+    };
+  }): void {
     const first = result.current.rowModelsByNoteId.get(1);
 
     expect(first).toBeDefined();
@@ -55,21 +67,42 @@ const { makeNote } = fixturesModule,
     expect(result.current.rowModelsByNoteId.get(1)).toBe(first);
   };
 
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
-        getVirtualItems: () => [],
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
-      };
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => never[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
+        getVirtualItems: () => never[];
+        measureElement: () => void;
+        scrollToIndex: () => void;
+        scrollToOffset: () => void;
+      } => {
+        const returnValue = {
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): never[] => [],
+          measureElement: (): void => {},
+          scrollToIndex: (): void => {},
+          scrollToOffset: (): void => {},
+        };
+        return returnValue;
+      },
+    };
+    return returnValue;
+  },
+);
 
 vi.mock("../../src/lib/note-row-model", async (importOriginal) => {
   const actual = await importOriginal<{
@@ -83,17 +116,11 @@ vi.mock("../../src/lib/note-row-model", async (importOriginal) => {
   };
 });
 
-class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-
 describe("useNotesTable row models", () => {
   test("builds a model only when a row asks for it, then reuses it", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const rows = notes(LARGE_ROW_COUNT),
         { result } = renderTable(rows);
 
@@ -116,7 +143,7 @@ describe("useNotesTable row models", () => {
   test("returns no model for a note outside the painted list", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const rows = notes(2),
         { result } = renderTable(rows);
 

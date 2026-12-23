@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import type { JSX } from "react";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
@@ -8,19 +9,7 @@ import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
 var { makeCollection, makeNote } = fixturesModule,
-  { getNotes } = apiModule,
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    vi.mocked(getNotes).mockImplementation((collectionId) => {
-      // eslint-disable-next-line unicorn/prefer-default-parameters -- callback gets null for the default collection
-      const requestedId = collectionId ?? 1;
-      return Promise.resolve({
-        notes: [notePayload(requestedId * NOTE_ID_STRIDE + 1, requestedId)],
-      });
-    });
-  };
+  { getNotes } = apiModule;
 
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
@@ -32,6 +21,12 @@ vi.mock("../../src/lib/api", () => {
   };
   return returnValue;
 });
+
+class FakeResizeObserver {
+  public observe(): void {}
+  public unobserve(): void {}
+  public disconnect(): void {}
+}
 
 const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
   NOTE_ID_STRIDE = 100,
@@ -55,7 +50,9 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
     }
     return "Second";
   },
-  collectionTable = function collectionTable(collectionId: number) {
+  collectionTable = function collectionTable(
+    collectionId: number,
+  ): JSX.Element {
     return (
       <MemoryRouter>
         <NotesTable
@@ -74,7 +71,9 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       </MemoryRouter>
     );
   },
-  panTableScroller = function panTableScroller(container: HTMLElement): void {
+  panTableScroller = function panTableScroller(
+    container: LockedHTMLElement,
+  ): void {
     const scroller = container.querySelector<HTMLElement>(".table-scroll-x");
 
     expect(scroller).not.toBeNull();
@@ -91,7 +90,9 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
     expect(scroller.scrollLeft).toBe(SCROLL_LEFT_OFFSET);
     expect(scroller.scrollTop).toBe(SCROLL_TOP_OFFSET);
   },
-  expectScrollReset = function expectScrollReset(container: HTMLElement): void {
+  expectScrollReset = function expectScrollReset(
+    container: LockedHTMLElement,
+  ): void {
     const next = container.querySelector(".table-scroll-x");
 
     expect(next?.scrollLeft).toBe(0);
@@ -105,15 +106,17 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
     const input = await screen.findByRole("searchbox", {
       name: "Find notes in this view",
     });
-    await waitFor(() => expect(input).toHaveFocus());
+    await waitFor(() => {
+      expect(input).toHaveFocus();
+    });
     await user.type(input, "C1");
   },
   switchCollectionsWithFindOpen = async function switchCollectionsWithFindOpen({
     container,
     rerender,
   }: {
-    container: HTMLElement;
-    rerender: ReturnType<typeof render>["rerender"];
+    readonly container: LockedHTMLElement;
+    readonly rerender: ReturnType<typeof render>["rerender"];
   }): Promise<void> {
     const user = userEvent.setup();
     await openFindBar(user);
@@ -133,43 +136,91 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
 
     // The new collection opens with an empty find, not the last query.
     await user.keyboard("{Control>}f{/Control}");
-  };
-
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
-        getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
-            return returnValue;
-          });
-          return returnValue;
-        },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: (...arguments_: [number]) => {
-          scrollToOffsetMock(...arguments_);
-        },
+  },
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.mocked(getNotes).mockImplementation(async (collectionId) => {
+      await Promise.resolve();
+      let requestedId = 1;
+      if (typeof collectionId === "number") {
+        requestedId = collectionId;
+      }
+      return {
+        notes: [notePayload(requestedId * NOTE_ID_STRIDE + 1, requestedId)],
       };
-      return returnValue;
-    },
+    });
   };
-  return returnValue;
-});
 
-class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: (arguments__0: number) => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
+        getVirtualItems: () => {
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[];
+        measureElement: () => void;
+        scrollToIndex: () => void;
+        scrollToOffset: (arguments__0: number) => void;
+      } => {
+        const returnValue = {
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[] => {
+            const returnValue = Array.from({ length: count }, (_, index) => {
+              const returnValue = {
+                end: (index + 1) * ROW_HEIGHT,
+                index,
+                key: index,
+                size: ROW_HEIGHT,
+                start: index * ROW_HEIGHT,
+              };
+              return returnValue;
+            });
+            return returnValue;
+          },
+          measureElement: (): void => {},
+          scrollToIndex: (): void => {},
+          scrollToOffset: (...arguments_: readonly [number]): void => {
+            scrollToOffsetMock(...arguments_);
+          },
+        };
+        return returnValue;
+      },
+    };
+    return returnValue;
+  },
+);
 
 describe("notes table collection switch scroll reset", () => {
   test("switching collections resets horizontal and vertical scroll to the start", async () => {
@@ -187,7 +238,9 @@ describe("notes table collection switch scroll reset", () => {
 
       await screen.findByText("C2-N201");
 
-      await waitFor(() => expectScrollReset(container));
+      await waitFor(() => {
+        expectScrollReset(container);
+      });
 
       // The virtualized rows render through the table scroller, so its offset
       // Has to reset too — otherwise the new collection opens part-way down its
@@ -228,7 +281,7 @@ describe("notes table collection switch scroll reset", () => {
             makeCollection({ id: 1, name: "First" }),
             makeCollection({ id: 2, name: "Second" }),
           ],
-          tableFor = (collectionIds: number[]) => {
+          tableFor = (collectionIds: readonly number[]): JSX.Element => {
             const returnValue = (
               <MemoryRouter>
                 <NotesTable

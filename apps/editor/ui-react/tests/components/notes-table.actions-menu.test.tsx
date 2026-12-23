@@ -10,13 +10,91 @@ import {
 import { describe, expect, test, vi } from "vitest";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type DomainTypes from "../../src/types/domain";
+import type { JSX } from "react";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 
 var { makeCollection, makeNote } = fixturesModule,
-  { deleteNote, getNote, getNotes, getTags } = apiModule,
+  { deleteNote, getNote, getNotes, getTags } = apiModule;
+
+class FakeResizeObserver {
+  public observe(): void {}
+  public unobserve(): void {}
+  public disconnect(): void {}
+}
+
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      createNote: vi.fn(),
+      deleteNote: vi.fn(),
+      getNote: vi.fn(),
+      getNotes: vi.fn(),
+      getTags: vi.fn(),
+      moveNote: vi.fn(),
+      reorderNotes: vi.fn(),
+      scrapePreview: vi.fn(),
+      updateNote: vi.fn(),
+    },
+  };
+  return returnValue;
+});
+
+vi.mock(
+  "../../src/lib/collections",
+  (): {
+    default: {
+      useCollections: () => {
+        collections: { id: number; is_default: number; name: string }[];
+      };
+    };
+  } => {
+    const returnValue = {
+      default: {
+        useCollections: (): {
+          collections: { id: number; is_default: number; name: string }[];
+        } => {
+          const returnValue = {
+            collections: [{ id: 1, is_default: 1, name: "Test" }],
+          };
+          return returnValue;
+        },
+      },
+    };
+    return returnValue;
+  },
+);
+
+const ROW_HEIGHT = 43,
+  THIRD_NOTE_ID = 3,
+  NOTE_COUNT = 3,
+  ROW_ACTION_COUNT = 8,
+  REVEAL_SCROLL_LEFT = 800,
+  SCROLLBAR_CLEARANCE = 32,
+  REVEALED_SCROLL_LEFT = REVEAL_SCROLL_LEFT + SCROLLBAR_CLEARANCE,
+  POSITION_LABELS: Record<string, string> = {
+    after: "After a note...",
+  },
+  note = function note(
+    id: number,
+    denomination: string,
+    overrides: Readonly<Partial<DomainTypes.Note>> = {},
+  ): DomainTypes.Note {
+    return makeNote({ denomination, display_order: id, id, ...overrides });
+  },
+  requireElement = function requireElement<T>(
+    element: T | null | undefined,
+    what: string,
+  ): T {
+    if (element === null || element === undefined) {
+      throw new Error(`missing ${what}`);
+    }
+
+    return element;
+  },
+  notesState: { database: DomainTypes.Note[] } = { database: [] },
   setupTest = function setupTest(): void {
     localStorage.clear();
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
@@ -40,12 +118,14 @@ var { makeCollection, makeNote } = fixturesModule,
       note(THIRD_NOTE_ID, "CCCC"),
     ];
     vi.mocked(getNotes).mockImplementation(async () => {
+      await Promise.resolve();
       const returnValue = {
         notes: notesState.database.map((entry) => ({ ...entry })),
       };
       return returnValue;
     });
     vi.mocked(getNote).mockImplementation(async (id: number) => {
+      await Promise.resolve();
       const returnValue = {
         note: requireElement(
           notesState.database.find((entry) => entry.id === id),
@@ -55,6 +135,7 @@ var { makeCollection, makeNote } = fixturesModule,
       return returnValue;
     });
     vi.mocked(deleteNote).mockImplementation(async (id: number) => {
+      await Promise.resolve();
       const removed = requireElement(
         notesState.database.find((entry) => entry.id === id),
         `note ${id}`,
@@ -66,71 +147,12 @@ var { makeCollection, makeNote } = fixturesModule,
       return { note: removed };
     });
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
-  };
-
-vi.mock("../../src/lib/api", () => {
-  const returnValue = {
-    default: {
-      createNote: vi.fn(),
-      deleteNote: vi.fn(),
-      getNote: vi.fn(),
-      getNotes: vi.fn(),
-      getTags: vi.fn(),
-      moveNote: vi.fn(),
-      reorderNotes: vi.fn(),
-      scrapePreview: vi.fn(),
-      updateNote: vi.fn(),
-    },
-  };
-  return returnValue;
-});
-
-vi.mock("../../src/lib/collections", () => {
-  const returnValue = {
-    default: {
-      useCollections: () => {
-        const returnValue = {
-          collections: [{ id: 1, is_default: 1, name: "Test" }],
-        };
-        return returnValue;
-      },
-    },
-  };
-  return returnValue;
-});
-
-const ROW_HEIGHT = 43,
-  THIRD_NOTE_ID = 3,
-  NOTE_COUNT = 3,
-  ROW_ACTION_COUNT = 8,
-  REVEAL_SCROLL_LEFT = 800,
-  SCROLLBAR_CLEARANCE = 32,
-  REVEALED_SCROLL_LEFT = REVEAL_SCROLL_LEFT + SCROLLBAR_CLEARANCE,
-  POSITION_LABELS: Record<string, string> = {
-    after: "After a note...",
   },
-  note = function note(
-    id: number,
-    denomination: string,
-    overrides: Partial<DomainTypes.Note> = {},
-  ): DomainTypes.Note {
-    return makeNote({ denomination, display_order: id, id, ...overrides });
-  },
-  requireElement = function requireElement<T>(
-    element: T | null | undefined,
-    what: string,
-  ): T {
-    if (!element) {
-      throw new Error(`missing ${what}`);
-    }
-
-    return element;
-  },
-  LocationProbe = function LocationProbe() {
+  LocationProbe = function LocationProbe(): JSX.Element {
     const location = useLocation();
     return <output data-testid="route-hash">{location.hash}</output>;
   },
-  renderTable = function renderTable() {
+  renderTable = function renderTable(): ReturnType<typeof render> {
     return render(
       <MemoryRouter>
         <LocationProbe />
@@ -144,7 +166,7 @@ const ROW_HEIGHT = 43,
       </MemoryRouter>,
     );
   },
-  currentHash = function currentHash() {
+  currentHash = function currentHash(): string {
     return screen.getByTestId("route-hash").textContent;
   },
   actionsButton = function actionsButton(denomination: string): HTMLElement {
@@ -219,7 +241,7 @@ const ROW_HEIGHT = 43,
   },
   expectFirstMenuItemsFocus = async function expectFirstMenuItemsFocus(
     user: UserEvent,
-    items: HTMLElement[],
+    items: readonly LockedHTMLElement[],
   ): Promise<void> {
     expect(items[0]).toHaveFocus();
 
@@ -233,7 +255,7 @@ const ROW_HEIGHT = 43,
   },
   expectEndHomeMenuFocus = async function expectEndHomeMenuFocus(
     user: UserEvent,
-    items: HTMLElement[],
+    items: readonly LockedHTMLElement[],
   ): Promise<void> {
     await user.keyboard("{End}");
 
@@ -275,16 +297,21 @@ const ROW_HEIGHT = 43,
         value: 1200,
       },
     });
-    scroller.getBoundingClientRect = () =>
-      ({ ...scrollerBox }) as unknown as DOMRect;
-    button.getBoundingClientRect = () => {
-      const returnValue = {
+    scroller.getBoundingClientRect = function getBoundingClientRect(): DOMRect {
+      return {
+        ...scrollerBox,
+        toJSON: () => ({}),
+      };
+    };
+    button.getBoundingClientRect = (): DOMRect => {
+      const returnValue: DOMRect = {
         ...scrollerBox,
         left: 370,
         right: 400,
+        toJSON: () => ({}),
         width: 30,
         x: 370,
-      } as unknown as DOMRect;
+      };
       return returnValue;
     };
     button.scrollIntoView = vi.fn(() => {
@@ -305,12 +332,12 @@ const ROW_HEIGHT = 43,
   },
   expectRevealScrollKeepsMenuOpen =
     async function expectRevealScrollKeepsMenuOpen(
-      scroller: HTMLElement,
+      scroller: LockedHTMLElement,
     ): Promise<void> {
       const menu = await screen.findByRole("menu", {
         name: "Actions for BBBB",
       });
-      await act(async () => {
+      act(() => {
         scroller.dispatchEvent(new Event("scroll"));
       });
 
@@ -319,7 +346,7 @@ const ROW_HEIGHT = 43,
         within(menu).getByRole("menuitem", { name: "Open" }),
       ).toHaveFocus();
 
-      await act(async () => {
+      act(() => {
         scroller.dispatchEvent(new Event("scroll"));
       });
       await waitFor(() => {
@@ -393,7 +420,7 @@ const ROW_HEIGHT = 43,
           expect(
             within(menu)
               .getAllByRole("menuitem")
-              .map((item) => item.textContent),
+              .map((item: LockedHTMLElement) => item.textContent),
           ).toStrictEqual([
             "Open",
             "Edit",
@@ -422,8 +449,12 @@ const ROW_HEIGHT = 43,
           const menu = await openMenu(user, "AAAA"),
             icons = within(menu)
               .getAllByRole("menuitem")
-              .map((item) => item.querySelector("svg.row-actions-menu-icon")),
-            iconGlyphs = new Set(icons.map((icon) => icon?.outerHTML));
+              .map((item: LockedHTMLElement) =>
+                item.querySelector("svg.row-actions-menu-icon"),
+              ),
+            iconGlyphs = new Set(
+              icons.map((icon: LockedElement | null) => icon?.outerHTML),
+            );
 
           expect(icons).toHaveLength(ROW_ACTION_COUNT);
 
@@ -729,7 +760,7 @@ const ROW_HEIGHT = 43,
 
         {
           const button = actionsButton("BBBB"),
-            reveal = vi.fn();
+            reveal = vi.fn<() => void>();
           // `jsdom` does not implement scrolling; hand the button its own spy so the
           // Test can prove the reveal targets this row's actions button.
           button.scrollIntoView = reveal;
@@ -753,7 +784,7 @@ const ROW_HEIGHT = 43,
 
         {
           const button = actionsButton("AAAA"),
-            reveal = vi.fn();
+            reveal = vi.fn<() => void>();
           button.scrollIntoView = reveal;
 
           await user.click(button);
@@ -875,42 +906,74 @@ const ROW_HEIGHT = 43,
         });
       });
     });
-  },
-  notesState: { database: DomainTypes.Note[] } = { database: [] };
-
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
-        getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
-            return returnValue;
-          });
-          return returnValue;
-        },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
-      };
-      return returnValue;
-    },
   };
-  return returnValue;
-});
 
-class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
+        getVirtualItems: () => {
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[];
+        measureElement: () => void;
+        scrollToIndex: () => void;
+        scrollToOffset: () => void;
+      } => {
+        const returnValue = {
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[] => {
+            const returnValue = Array.from({ length: count }, (_, index) => {
+              const returnValue = {
+                end: (index + 1) * ROW_HEIGHT,
+                index,
+                key: index,
+                size: ROW_HEIGHT,
+                start: index * ROW_HEIGHT,
+              };
+              return returnValue;
+            });
+            return returnValue;
+          },
+          measureElement: (): void => {},
+          scrollToIndex: (): void => {},
+          scrollToOffset: (): void => {},
+        };
+        return returnValue;
+      },
+    };
+    return returnValue;
+  },
+);
 
 describe("row actions menu", () => {
   registerRowMenuActions1();

@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
+import type { JSX } from "react";
 import { MemoryRouter } from "react-router-dom";
 import apiModule from "../src/lib/api";
 import appModule from "../src/app";
@@ -42,33 +43,42 @@ vi.mock("../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../src/components/notes-table", () => {
+vi.mock("../src/components/notes-table", (): { default: () => JSX.Element } => {
   const returnValue = {
-    default: () => <div>Banknotes screen</div>,
+    default: (): JSX.Element => <div>Banknotes screen</div>,
   };
   return returnValue;
 });
 
-vi.mock("../src/components/collection-screen", () => {
-  const returnValue = {
-    default: () => <div>Collection screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/collection-screen",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Collection screen</div>,
+    };
+    return returnValue;
+  },
+);
 
-vi.mock("../src/components/import-screen", () => {
-  const returnValue = {
-    default: () => <div>Import and export screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/import-screen",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Import and export screen</div>,
+    };
+    return returnValue;
+  },
+);
 
-vi.mock("../src/components/note-edit-form", () => {
-  const returnValue = {
-    default: () => <div>Note editor screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/note-edit-form",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Note editor screen</div>,
+    };
+    return returnValue;
+  },
+);
 
 const {
     getCategories,
@@ -113,7 +123,7 @@ const {
     vi.mocked(getCategories).mockResolvedValue({ categories: [] });
   },
   PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
-  ShowcaseShellContent = function ShowcaseShellContent() {
+  ShowcaseShellContent = function ShowcaseShellContent(): JSX.Element {
     return (
       <CollectionsProvider>
         <ShowcasesProvider>
@@ -122,23 +132,23 @@ const {
       </CollectionsProvider>
     );
   },
-  renderAt = function renderAt(path: string) {
+  renderAt = function renderAt(path: string): ReturnType<typeof render> {
     return render(
       <MemoryRouter initialEntries={[path]}>
         <ShowcaseShellContent />
       </MemoryRouter>,
     );
   },
-  photoSizeGroup = function photoSizeGroup() {
+  photoSizeGroup = function photoSizeGroup(): Pick<typeof screen, "getByRole"> {
     return within(screen.getByRole("group", { name: "Photo size" }));
   },
-  gridMinWidth = function gridMinWidth() {
+  gridMinWidth = function gridMinWidth(): string {
     return screen
       .getAllByTestId("showcase-grid")[0]
       .style.getPropertyValue("--showcase-card-min");
   },
   reloadShowcase = function reloadShowcase(
-    view: ReturnType<typeof renderAt>,
+    view: { readonly unmount: () => void },
     path: string,
   ): void {
     view.unmount();

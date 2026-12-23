@@ -1,18 +1,16 @@
 import { describe, expect, test } from "vitest";
 import type DomainTypes from "../../src/types/domain";
+import fixturesModule from "../support/fixtures";
 import noteRunsModule from "../../src/lib/note-runs";
 
 const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
     noteRunsModule,
+  { makeNote } = fixturesModule,
   note = function note(
     id: number,
     displayOrder: number | undefined = id,
   ): DomainTypes.Note {
-    return {
-      collection_id: 1,
-      display_order: displayOrder,
-      id,
-    } as DomainTypes.Note;
+    return makeNote({ display_order: displayOrder, id });
   },
   THIRD_NOTE_ID = 3,
   FOURTH_NOTE_ID = 4,
@@ -21,10 +19,11 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
   ORDERED_NOTE_ID = 9,
   EXISTING_DISPLAY_ORDER = 5,
   notes = [note(1), note(2), note(THIRD_NOTE_ID), note(FOURTH_NOTE_ID)],
-  ids = (list: DomainTypes.Note[]) => list.map((entry) => entry.id),
+  ids = (list: readonly DomainTypes.Note[]): number[] =>
+    list.map((entry) => entry.id),
   requireRun = function requireRun(
-    run: DomainTypes.Note[] | undefined,
-  ): DomainTypes.Note[] {
+    run: readonly DomainTypes.Note[] | undefined,
+  ): readonly DomainTypes.Note[] {
     if (!run) {
       throw new Error("Expected a moved run");
     }

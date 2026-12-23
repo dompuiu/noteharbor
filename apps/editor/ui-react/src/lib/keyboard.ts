@@ -19,26 +19,24 @@ const arrowDirections: Record<string, Direction> = {
   NATIVE_CONTROL_SELECTOR =
     "button, a[href], input, select, textarea, summary, [role='button']",
   directionOf = function directionOf(event: {
-    key: string;
+    readonly key: string;
   }): Direction | undefined {
-    let key;
+    let key = event.key;
     if (event.key.length === 1) {
       key = event.key.toLowerCase();
-    } else {
-      key = event.key;
     }
 
     return arrowDirections[key];
   },
   hasModifierPressed = function hasModifierPressed(event: {
-    metaKey: boolean;
-    ctrlKey: boolean;
-    altKey: boolean;
+    readonly metaKey: boolean;
+    readonly ctrlKey: boolean;
+    readonly altKey: boolean;
   }): boolean {
     return event.metaKey || event.ctrlKey || event.altKey;
   },
   isNativeControl = function isNativeControl(
-    target: EventTarget | undefined,
+    target: LockedEventTarget | undefined,
   ): boolean {
     return (
       target instanceof Element &&

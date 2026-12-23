@@ -13,16 +13,26 @@ const HTTP_OK = 200,
   HTTP_INTERNAL_SERVER_ERROR = 500,
   HTTP_SERVICE_UNAVAILABLE = 503,
   COLLECTION_ID = 7,
-  stubFetch = function stubFetch(implementation: () => Promise<unknown>) {
+  stubFetch = function stubFetch(implementation: () => Promise<unknown>): void {
     vi.stubGlobal("fetch", vi.fn(implementation));
   },
-  jsonResponse = function jsonResponse(status: number, body: unknown) {
+  jsonResponse = function jsonResponse(
+    status: number,
+    body: unknown,
+  ): { json: () => Promise<unknown>; ok: boolean; status: number } {
     return {
-      json: async () => body,
+      json: async (): Promise<unknown> => {
+        await Promise.resolve();
+        return body;
+      },
       ok: status >= HTTP_OK && status < HTTP_REDIRECT,
       status,
     };
   },
+  testState: {
+    reported: string[];
+    unsubscribe: (() => void) | undefined;
+  } = { reported: [], unsubscribe: undefined },
   setupTest = function setupTest(
     registerCleanup: (cleanup: () => void) => void,
   ): void {
@@ -33,11 +43,7 @@ const HTTP_OK = 200,
     testState.unsubscribe = subscribeConnectionFailure((reason: string) => {
       testState.reported.push(reason);
     });
-  },
-  testState: {
-    reported: string[];
-    unsubscribe: (() => void) | undefined;
-  } = { reported: [], unsubscribe: undefined };
+  };
 
 // Every request carries the reason it failed for, not just the collections
 // Load: a notes request is how a dead server is usually discovered after boot.
@@ -46,7 +52,10 @@ describe("request connection reason", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      stubFetch(() => Promise.reject(new TypeError("Failed to fetch")));
+      stubFetch(async () => {
+        await Promise.resolve();
+        throw new TypeError("Failed to fetch");
+      });
 
       await expect(getNotes(COLLECTION_ID)).rejects.toMatchObject({
         reason: "server",
@@ -59,6 +68,7 @@ describe("request connection reason", () => {
 
     await runWithSetupModule(setupTest, async () => {
       stubFetch(async () => {
+        await Promise.resolve();
         const returnValue = jsonResponse(HTTP_SERVICE_UNAVAILABLE, {
           error: "Database unavailable.",
         });
@@ -75,9 +85,10 @@ describe("request connection reason", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      stubFetch(async () =>
-        jsonResponse(HTTP_INTERNAL_SERVER_ERROR, { error: "boom" }),
-      );
+      stubFetch(async () => {
+        await Promise.resolve();
+        return jsonResponse(HTTP_INTERNAL_SERVER_ERROR, { error: "boom" });
+      });
 
       await expect(getNotes(COLLECTION_ID)).rejects.toMatchObject({
         message: "boom",
@@ -92,7 +103,10 @@ describe("request connection reason", () => {
     await runWithSetupModule(setupTest, async () => {
       const abort = new Error("aborted");
       abort.name = "AbortError";
-      stubFetch(() => Promise.reject(abort));
+      stubFetch(async () => {
+        await Promise.resolve();
+        throw abort;
+      });
 
       await expect(getNotes(COLLECTION_ID)).rejects.toBe(abort);
     });
@@ -107,7 +121,10 @@ describe("connection failure promotion", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      stubFetch(() => Promise.reject(new TypeError("Failed to fetch")));
+      stubFetch(async () => {
+        await Promise.resolve();
+        throw new TypeError("Failed to fetch");
+      });
 
       await expect(getNotes(COLLECTION_ID)).rejects.toMatchObject({
         reason: "server",
@@ -121,7 +138,10 @@ describe("connection failure promotion", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      stubFetch(() => Promise.reject(new TypeError("Failed to fetch")));
+      stubFetch(async () => {
+        await Promise.resolve();
+        throw new TypeError("Failed to fetch");
+      });
 
       await expect(
         createNote(makeNoteInput(), COLLECTION_ID),

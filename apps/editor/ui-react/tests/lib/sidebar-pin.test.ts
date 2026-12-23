@@ -12,7 +12,7 @@ describe("sidebar pin preference", () => {
   test("defaults to unpinned when nothing is stored", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       expect(loadSidebarPinned()).toBe(false);
     });
   });
@@ -20,7 +20,7 @@ describe("sidebar pin preference", () => {
   test("round-trips through localStorage", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       saveSidebarPinned(true);
 
       expect(localStorage.getItem(sidebarPinStorageKey)).toBe("true");
@@ -37,7 +37,7 @@ describe("sidebar pin preference", () => {
   test("anything but the stored true value reads as unpinned", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       for (const value of ["1", "yes", "TRUE", "", "false"]) {
         localStorage.setItem(sidebarPinStorageKey, value);
 

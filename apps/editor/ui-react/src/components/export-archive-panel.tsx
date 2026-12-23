@@ -1,22 +1,26 @@
 import type DomainTypes from "../types/domain";
+import type { JSX } from "react";
 import archiveGlyphsModule from "./archive-glyphs";
 import type useArchiveExport from "../lib/use-archive-export";
 
 type ArchiveExportController = ReturnType<typeof useArchiveExport>;
 
 interface ExportSelectionListProperties {
-  disabled: boolean;
-  emptyText: string;
-  items: { id: number | string; name: string }[];
-  label: string;
-  onToggle: (id: number, isChecked: boolean) => void;
-  selectedIds: number[];
-  help?: string;
+  readonly disabled: boolean;
+  readonly emptyText: string;
+  readonly items: readonly {
+    readonly id: number | string;
+    readonly name: string;
+  }[];
+  readonly label: string;
+  readonly onToggle: (id: number, isChecked: boolean) => void;
+  readonly selectedIds: readonly number[];
+  readonly help?: string;
 }
 
 interface ArchiveContentsItemProperties {
-  description: string;
-  name: string;
+  readonly description: string;
+  readonly name: string;
 }
 
 /* One record picker: the collections list and the showcases list are the same
@@ -32,8 +36,10 @@ const { ExportGlyph } = archiveGlyphsModule,
     onToggle,
     selectedIds,
     help,
-  }: ExportSelectionListProperties) {
-    let content;
+  }: ExportSelectionListProperties): JSX.Element {
+    let content: JSX.Element | JSX.Element[] = (
+      <p className="import-empty">{emptyText}</p>
+    );
     if (items.length > 0) {
       content = items.map((item) => {
         const id = Number(item.id);
@@ -43,15 +49,17 @@ const { ExportGlyph } = archiveGlyphsModule,
             <input
               checked={selectedIds.includes(id)}
               disabled={disabled}
-              onChange={(event) => onToggle(id, event.target.checked)}
+              onChange={(
+                event: LockedReactChangeEvent<LockedHTMLInputElement>,
+              ) => {
+                onToggle(id, event.target.checked);
+              }}
               type="checkbox"
             />
             <span>{item.name}</span>
           </label>
         );
       });
-    } else {
-      content = <p className="import-empty">{emptyText}</p>;
     }
     return (
       <div className="field-block">
@@ -71,7 +79,7 @@ const { ExportGlyph } = archiveGlyphsModule,
   ArchiveContentsItem = function ArchiveContentsItem({
     description,
     name,
-  }: ArchiveContentsItemProperties) {
+  }: ArchiveContentsItemProperties): JSX.Element {
     return (
       <li>
         <code>{name}</code>
@@ -79,7 +87,7 @@ const { ExportGlyph } = archiveGlyphsModule,
       </li>
     );
   },
-  ExportCardHead = function ExportCardHead() {
+  ExportCardHead = function ExportCardHead(): JSX.Element {
     return (
       <div className="import-card-head">
         <span className="import-card-glyph" aria-hidden="true">
@@ -96,7 +104,7 @@ const { ExportGlyph } = archiveGlyphsModule,
       </div>
     );
   },
-  ArchiveContents = function ArchiveContents() {
+  ArchiveContents = function ArchiveContents(): JSX.Element {
     return (
       <div className="import-archive-contents">
         <p className="import-archive-contents-title">Inside the .zip</p>
@@ -121,7 +129,7 @@ const { ExportGlyph } = archiveGlyphsModule,
     collections,
     showcases,
     transfer,
-  }: ExportArchivePanelProperties) {
+  }: ExportArchivePanelProperties): JSX.Element {
     const {
         blockedExportMessage,
         exportingArchive,
@@ -160,7 +168,7 @@ const { ExportGlyph } = archiveGlyphsModule,
 
         <ArchiveContents />
 
-        {Boolean(isExportBlocked) && (
+        {isExportBlocked && (
           <p className="error-text">{blockedExportMessage}</p>
         )}
 
@@ -176,7 +184,9 @@ const { ExportGlyph } = archiveGlyphsModule,
               isExportBlocked ||
               selectedExportCollectionIds.length === 0
             }
-            onClick={runExport}
+            onClick={() => {
+              void runExport();
+            }}
             type="button"
           >
             Download archive
@@ -187,10 +197,10 @@ const { ExportGlyph } = archiveGlyphsModule,
   };
 
 interface ExportArchivePanelProperties {
-  busy: boolean;
-  collections: DomainTypes.Collection[];
-  showcases: DomainTypes.Showcase[];
-  transfer: ArchiveExportController;
+  readonly busy: boolean;
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly showcases: readonly DomainTypes.Showcase[];
+  readonly transfer: ArchiveExportController;
 }
 
 export default ExportArchivePanel;

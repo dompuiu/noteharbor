@@ -3,6 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type DomainTypes from "../../src/types/domain";
+import type { JSX } from "react";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import filterBarModule from "../support/filter-bar";
@@ -22,9 +23,18 @@ const {
     OFFSCREEN_MATCH_INDEX,
   } = vi.hoisted(() => {
     const virtualizerCalls: {
-        scrollToIndex: (index: number, options?: { align?: string }) => void;
+        scrollToIndex: (
+          index: number,
+          options?: { readonly align?: string },
+        ) => void;
         windowed: number[] | undefined;
-      } = { scrollToIndex: vi.fn(), windowed: undefined },
+      } = {
+        scrollToIndex:
+          vi.fn<
+            (index: number, options?: { readonly align?: string }) => void
+          >(),
+        windowed: undefined,
+      },
       THIRD_NOTE_ID = 3,
       FOURTH_NOTE_ID = 4,
       FIFTH_NOTE_ID = 5,
@@ -40,16 +50,21 @@ const {
       virtualizerCalls,
     };
   }),
-  HashProbe = function HashProbe() {
+  HashProbe = function HashProbe(): JSX.Element {
     const location = useLocation();
     return <output data-testid="hash">{location.hash}</output>;
   },
-  rowFor = function rowFor(container: HTMLElement, text: string): HTMLElement {
+  rowFor = function rowFor(
+    container: LockedHTMLElement,
+    text: string,
+  ): HTMLElement {
     const row = [
       ...container.querySelectorAll<HTMLElement>(
         ":scope tbody tr.table-row-link",
       ),
-    ].find((candidate) => candidate.textContent.includes(text));
+    ].find((candidate: LockedHTMLElement) =>
+      candidate.textContent.includes(text),
+    );
 
     if (!row) {
       throw new Error(`missing table row: ${text}`);
@@ -57,64 +72,115 @@ const {
 
     return row;
   },
-  findBar = function findBar() {
+  findBar = function findBar(): HTMLElement {
     return screen.getByRole("search", { name: "Find in this view" });
   },
-  findInput = function findInput() {
+  findInput = function findInput(): HTMLElement {
     return screen.getByRole("searchbox", { name: "Find notes in this view" });
   },
   currentFindRow = function currentFindRow(
-    container: HTMLElement,
+    container: LockedHTMLElement,
   ): HTMLElement | null {
     return container.querySelector<HTMLElement>(
       ":scope tbody tr.table-row-link--find-current",
     );
   },
-  closeFindWithEscape = async function closeFindWithEscape(user: UserEvent) {
+  closeFindWithEscape = async function closeFindWithEscape(
+    user: UserEvent,
+  ): Promise<void> {
     await user.keyboard("{Escape}");
 
     await waitFor(() => {
-      const returnValue = expect(
+      expect(
         screen.queryByRole("search", { name: "Find in this view" }),
       ).toBeNull();
-      return returnValue;
     });
   },
-  filterField = () => screen.queryByRole("searchbox", { name: /^Filter / });
+  filterField = (): HTMLElement | null =>
+    screen.queryByRole("searchbox", { name: /^Filter / });
 
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: (
+        index: number,
+        options?: { readonly align?: string },
+      ) => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
         getVirtualItems: () => {
-          const indices =
-            virtualizerCalls.windowed ??
-            Array.from({ length: count }, (_, index) => index);
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[];
+        measureElement: () => void;
+        scrollToIndex: (
+          index: number,
+          options?: { readonly align?: string },
+        ) => void;
+        scrollToOffset: () => void;
+      } => {
+        const returnValue = {
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[] => {
+            const indices =
+              virtualizerCalls.windowed ??
+              Array.from({ length: count }, (_, index) => index);
 
-          return indices
-            .filter((index) => index < count)
-            .map((index) => {
-              const returnValue = {
-                end: (index + 1) * ROW_HEIGHT,
-                index,
-                key: index,
-                size: ROW_HEIGHT,
-                start: index * ROW_HEIGHT,
-              };
-              return returnValue;
-            });
-        },
-        measureElement: () => {},
-        scrollToIndex: (index: number, options?: { align?: string }) =>
-          virtualizerCalls.scrollToIndex(index, options),
-        scrollToOffset: () => {},
-      };
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
+            return indices
+              .filter((index) => index < count)
+              .map((index) => {
+                const returnValue = {
+                  end: (index + 1) * ROW_HEIGHT,
+                  index,
+                  key: index,
+                  size: ROW_HEIGHT,
+                  start: index * ROW_HEIGHT,
+                };
+                return returnValue;
+              });
+          },
+          measureElement: (): void => {},
+          scrollToIndex: (
+            index: number,
+            options?: { readonly align?: string },
+          ): void => {
+            virtualizerCalls.scrollToIndex(index, options);
+          },
+          scrollToOffset: (): void => {},
+        };
+        return returnValue;
+      },
+    };
+    return returnValue;
+  },
+);
 
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
@@ -129,9 +195,9 @@ vi.mock("../../src/lib/api", () => {
 
 {
   class FakeResizeObserver {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
+    public observe(): void {}
+    public unobserve(): void {}
+    public disconnect(): void {}
   }
 
   const { makeCollection, makeNote } = fixturesModule,
@@ -140,7 +206,7 @@ vi.mock("../../src/lib/api", () => {
     ENTER_KEY = "{Enter}",
     note = function note(
       id: number,
-      overrides: Partial<DomainTypes.Note> = {},
+      overrides: Readonly<Partial<DomainTypes.Note>> = {},
     ): DomainTypes.Note {
       return makeNote({
         denomination: `NOTE-${id}`,
@@ -149,7 +215,7 @@ vi.mock("../../src/lib/api", () => {
         ...overrides,
       });
     },
-    renderTable = function renderTable() {
+    renderTable = function renderTable(): ReturnType<typeof render> {
       return render(
         <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
           <HashProbe />
@@ -166,7 +232,9 @@ vi.mock("../../src/lib/api", () => {
     openFind = async function openFind(user: UserEvent): Promise<HTMLElement> {
       await user.keyboard("{Control>}f{/Control}");
 
-      await waitFor(() => expect(findInput()).toHaveFocus());
+      await waitFor(() => {
+        expect(findInput()).toHaveFocus();
+      });
       return findInput();
     },
     typeFind = async function typeFind(user: UserEvent): Promise<HTMLElement> {
@@ -209,19 +277,24 @@ vi.mock("../../src/lib/api", () => {
     expectFindPosition = function expectFindPosition(
       position: string,
       rowText: string,
-      container: HTMLElement,
-    ) {
+      container: LockedHTMLElement,
+    ): void {
       expect(within(findBar()).getByText(position)).toBeInTheDocument();
       expect(currentFindRow(container)?.textContent).toContain(rowText);
     },
-    expectNoMatchesInView = async function expectNoMatchesInView() {
-      await waitFor(() => {
-        expect(
-          within(findBar()).getByText("No matches in this view"),
-        ).toBeInTheDocument();
-      });
-    },
-    renderFindLayout = async function renderFindLayout() {
+    expectNoMatchesInView =
+      async function expectNoMatchesInView(): Promise<void> {
+        await waitFor(() => {
+          expect(
+            within(findBar()).getByText("No matches in this view"),
+          ).toBeInTheDocument();
+        });
+      },
+    renderFindLayout = async function renderFindLayout(): Promise<{
+      container: HTMLElement;
+      rail: Element;
+      viewport: Element;
+    }> {
       const { container } = renderTable();
       await screen.findByText("Fr. 2,300 Alpha");
       {
@@ -234,9 +307,9 @@ vi.mock("../../src/lib/api", () => {
       }
     },
     expectFindOverlayPlacement = function expectFindOverlayPlacement(
-      viewport: Element,
-      rail: Element,
-    ) {
+      viewport: LockedElement,
+      rail: LockedElement,
+    ): void {
       const bar = findBar();
 
       expect(viewport.contains(bar)).toBe(true);
@@ -244,7 +317,7 @@ vi.mock("../../src/lib/api", () => {
     },
     exerciseFloatingFindOverlay = async function exerciseFloatingFindOverlay(
       user: UserEvent,
-    ) {
+    ): Promise<void> {
       const { rail, viewport } = await renderFindLayout();
 
       expect(filterField()).not.toBeNull();
@@ -260,8 +333,8 @@ vi.mock("../../src/lib/api", () => {
     },
     exerciseEnterStepping = async function exerciseEnterStepping(
       user: UserEvent,
-      container: HTMLElement,
-    ) {
+      container: LockedHTMLElement,
+    ): Promise<void> {
       const input = await typeFind(user);
 
       await expectFindCount("1 of 3");
@@ -282,8 +355,8 @@ vi.mock("../../src/lib/api", () => {
     },
     exerciseF3Stepping = async function exerciseF3Stepping(
       user: UserEvent,
-      container: HTMLElement,
-    ) {
+      container: LockedHTMLElement,
+    ): Promise<void> {
       const input = await openFindAndType(user, "2300");
 
       await expectFindCount("1 of 3");
@@ -298,8 +371,8 @@ vi.mock("../../src/lib/api", () => {
     },
     exerciseF3WrapAround = async function exerciseF3WrapAround(
       user: UserEvent,
-      container: HTMLElement,
-    ) {
+      container: LockedHTMLElement,
+    ): Promise<void> {
       await user.keyboard("{Shift>}{F3}{/Shift}");
 
       expectFindPosition("1 of 3", "Fr. 2,300 Alpha", container);
@@ -313,7 +386,9 @@ vi.mock("../../src/lib/api", () => {
 
       expectFindPosition("1 of 3", "Fr. 2,300 Alpha", container);
     },
-    exerciseFindEscape = async function exerciseFindEscape(user: UserEvent) {
+    exerciseFindEscape = async function exerciseFindEscape(
+      user: UserEvent,
+    ): Promise<void> {
       const input = await typeFind(user);
 
       await expectFindCount("1 of 3");
@@ -324,7 +399,9 @@ vi.mock("../../src/lib/api", () => {
 
       await user.type(input, "{Escape}");
     },
-    filterToNoMatches = async function filterToNoMatches(user: UserEvent) {
+    filterToNoMatches = async function filterToNoMatches(
+      user: UserEvent,
+    ): Promise<void> {
       renderTable();
       await screen.findByText("Fr. 2,300 Alpha");
       await commitChip(user, "Company", "PMG");
@@ -337,8 +414,8 @@ vi.mock("../../src/lib/api", () => {
     exerciseFindKeepsFiltersAndSort =
       async function exerciseFindKeepsFiltersAndSort(
         user: UserEvent,
-        container: HTMLElement,
-      ) {
+        container: LockedHTMLElement,
+      ): Promise<void> {
         await commitChip(user, "Company", "PMG");
         await user.click(screen.getByRole("button", { name: "Denomination" }));
         const hashBefore = screen.getByTestId("hash").textContent,
@@ -362,8 +439,8 @@ vi.mock("../../src/lib/api", () => {
       },
     exerciseFallbackClearsView = async function exerciseFallbackClearsView(
       user: UserEvent,
-      container: HTMLElement,
-    ) {
+      container: LockedHTMLElement,
+    ): Promise<void> {
       // PCGS keeps Beta and Omega, so Gamma is hidden by the view.
       await commitChip(user, "Company", "PCGS");
       await openFindAndType(user, "Gamma");
@@ -380,36 +457,17 @@ vi.mock("../../src/lib/api", () => {
     },
     exerciseMergedMarks = async function exerciseMergedMarks(
       user: UserEvent,
-      container: HTMLElement,
-    ) {
+      container: LockedHTMLElement,
+    ): Promise<void> {
       await commitChip(user, "Company", "PMG");
       await openFindAndType(user, "2300");
       await expectFindCount("1 of 2");
       const marks = [
         ...(currentFindRow(container)?.querySelectorAll("mark") ?? []),
-      ].map((mark) => mark.textContent);
+      ].map((mark: LockedElement) => mark.textContent);
 
       expect(marks).toContain("PMG");
       expect(marks).toContain("2300");
-    },
-    setupTest = function setupTest(): void {
-      vi.clearAllMocks();
-      virtualizerCalls.windowed = undefined;
-      localStorage.clear();
-      history.replaceState(undefined, "", "/");
-      vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-        bottom: 600,
-        height: 600,
-        left: 0,
-        right: 1000,
-        toJSON: () => ({}),
-        top: 0,
-        width: 1000,
-        x: 0,
-        y: 0,
-      });
-      vi.mocked(getNotes).mockResolvedValue({ notes });
     },
     notes = [
       note(1, {
@@ -442,7 +500,26 @@ vi.mock("../../src/lib/api", () => {
         grading_company: "PCGS",
         serial: "SER-5",
       }),
-    ];
+    ],
+    setupTest = function setupTest(): void {
+      vi.clearAllMocks();
+      virtualizerCalls.windowed = undefined;
+      localStorage.clear();
+      history.replaceState(undefined, "", "/");
+      vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+        bottom: 600,
+        height: 600,
+        left: 0,
+        right: 1000,
+        toJSON: () => ({}),
+        top: 0,
+        width: 1000,
+        x: 0,
+        y: 0,
+      });
+      vi.mocked(getNotes).mockResolvedValue({ notes });
+    };
 
   test("find floats over the view and leaves the field in place", async () => {
     expect.hasAssertions();
@@ -454,7 +531,7 @@ vi.mock("../../src/lib/api", () => {
   });
 
   {
-    const registerFindGroupA = function registerFindGroupA() {
+    const registerFindGroupA = function registerFindGroupA(): void {
         test("ctrl/cmd+F opens an empty find bar and focuses its input", async () => {
           expect.hasAssertions();
 
@@ -491,7 +568,9 @@ vi.mock("../../src/lib/api", () => {
               screen.getByRole("button", { name: "Find in this view" }),
             );
 
-            await waitFor(() => expect(findInput()).toHaveFocus());
+            await waitFor(() => {
+              expect(findInput()).toHaveFocus();
+            });
           });
         });
 
@@ -680,7 +759,7 @@ vi.mock("../../src/lib/api", () => {
           });
         });
       },
-      registerFindGroupB = function registerFindGroupB() {
+      registerFindGroupB = function registerFindGroupB(): void {
         test("leaves filters, sort, selection and the URL untouched", async () => {
           expect.hasAssertions();
 
@@ -834,7 +913,9 @@ vi.mock("../../src/lib/api", () => {
             await screen.findByText("Fr. 2,300 Alpha");
             await user.keyboard("{Meta>}f{/Meta}");
 
-            await waitFor(() => expect(findInput()).toHaveFocus());
+            await waitFor(() => {
+              expect(findInput()).toHaveFocus();
+            });
           });
         });
 
@@ -863,7 +944,7 @@ vi.mock("../../src/lib/api", () => {
           });
         });
       },
-      registerFindGroupC = function registerFindGroupC() {
+      registerFindGroupC = function registerFindGroupC(): void {
         test("a row menu keeps ctrl/cmd+F to the browser", async () => {
           expect.hasAssertions();
 

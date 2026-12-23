@@ -1,14 +1,16 @@
+import { type JSX, useState } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import SelectField from "../../src/components/select-field";
-import { useState } from "react";
 import userEvent from "@testing-library/user-event";
 
 const options = [
     { label: "Start of collection", value: "start" },
     { label: "End of collection", value: "end" },
   ],
-  Harness = function Harness({ onChange = () => {} }: HarnessProperties) {
+  Harness = function Harness({
+    onChange = (): void => {},
+  }: HarnessProperties): JSX.Element {
     const [value, setValue] = useState<string | number>("start");
 
     return (
@@ -23,12 +25,12 @@ const options = [
       />
     );
   },
-  field = function field() {
+  field = function field(): HTMLElement {
     return screen.getByRole("combobox", { name: "Position in collection" });
   },
   openPositionList = async function openPositionList(
     user: ReturnType<typeof userEvent.setup>,
-  ) {
+  ): Promise<HTMLElement> {
     await user.click(field());
     return screen.findByRole("listbox", {
       name: "Position in collection options",
@@ -36,7 +38,7 @@ const options = [
   };
 
 interface HarnessProperties {
-  onChange?: (value: string | number) => void;
+  readonly onChange?: (value: string | number) => void;
 }
 
 describe("select field", () => {
@@ -99,7 +101,13 @@ describe("select field", () => {
 
     const user = userEvent.setup(),
       onChange = vi.fn();
-    render(<Harness onChange={onChange} />);
+    render(
+      <Harness
+        onChange={(value: string | number) => {
+          onChange(value);
+        }}
+      />,
+    );
 
     await user.click(field());
     await user.click(
@@ -115,7 +123,13 @@ describe("select field", () => {
 
     const user = userEvent.setup(),
       onChange = vi.fn();
-    render(<Harness onChange={onChange} />);
+    render(
+      <Harness
+        onChange={(value: string | number) => {
+          onChange(value);
+        }}
+      />,
+    );
 
     await user.click(field());
     await user.keyboard("{ArrowDown}{Enter}");
@@ -128,7 +142,13 @@ describe("select field", () => {
 
     const user = userEvent.setup(),
       onChange = vi.fn();
-    render(<Harness onChange={onChange} />);
+    render(
+      <Harness
+        onChange={(value: string | number) => {
+          onChange(value);
+        }}
+      />,
+    );
 
     await user.click(field());
     await user.clear(field());

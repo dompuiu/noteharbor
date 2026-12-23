@@ -1,8 +1,4 @@
-import {
-  type ChangeEvent as ReactChangeEvent,
-  type ReactNode,
-  useId,
-} from "react";
+import { type JSX, type ReactNode, useId } from "react";
 import type DomainTypes from "../types/domain";
 import PositionPicker from "./position-picker";
 import SelectField from "./select-field";
@@ -13,8 +9,8 @@ import noteFormModule, { type PositionMode } from "../lib/note-form";
 // `never[]`. Keep the real option shapes here and pin the boundary until the
 // Field itself carries types.
 interface SelectFieldOption {
-  label: string;
-  value: number | string;
+  readonly label: string;
+  readonly value: number | string;
 }
 
 // The destination Collection, the position inside it, and the
@@ -26,42 +22,50 @@ interface SelectFieldOption {
 // The component owns no state: the caller decides when the surface opens (and
 // Therefore when the checkbox's default returns).
 interface CollectionPositionFieldsProperties {
-  collections: DomainTypes.Collection[];
-  currentCollectionId: number | undefined;
-  emptyPositionMessage?: string;
-  onCollectionChange: (collectionId: number) => void;
-  onPositionModeChange: (mode: PositionMode) => void;
-  onPositionReferenceChange: (id: number | undefined) => void;
-  onShowCollectionAfterChange: (isChecked: boolean) => void;
-  positionError?: string;
-  positionLoading?: boolean;
-  positionMode: PositionMode;
-  positionNotes: DomainTypes.Note[];
-  positionReferenceId: number | undefined;
-  selectedCollectionId: number | undefined;
-  showAfterAction: string;
-  showCollectionAfter: boolean;
-  showKeepPosition?: boolean;
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly currentCollectionId: number | undefined;
+  readonly emptyPositionMessage?: string;
+  readonly onCollectionChange: (collectionId: number) => void;
+  readonly onPositionModeChange: (mode: PositionMode) => void;
+  readonly onPositionReferenceChange: (id: number | undefined) => void;
+  readonly onShowCollectionAfterChange: (isChecked: boolean) => void;
+  readonly positionError?: string;
+  readonly positionLoading?: boolean;
+  readonly positionMode: PositionMode;
+  readonly positionNotes: readonly DomainTypes.Note[];
+  readonly positionReferenceId: number | undefined;
+  readonly selectedCollectionId: number | undefined;
+  readonly showAfterAction: string;
+  readonly showCollectionAfter: boolean;
+  readonly showKeepPosition?: boolean;
 }
 
 interface PositionFieldsContentOptions {
-  emptyPositionMessage: string | undefined;
-  hasCollection: boolean;
-  onPositionModeChange: (mode: PositionMode) => void;
-  onPositionReferenceChange: (id: number | undefined) => void;
-  positionError: string;
-  positionLoading: boolean;
-  positionMode: PositionMode;
-  positionNeedsReference: boolean;
-  positionNotes: DomainTypes.Note[];
-  positionOptions: SelectFieldOption[];
-  positionReferenceId: number | undefined;
+  readonly emptyPositionMessage: string | undefined;
+  readonly hasCollection: boolean;
+  readonly onPositionModeChange: (mode: PositionMode) => void;
+  readonly onPositionReferenceChange: (id: number | undefined) => void;
+  readonly positionError: string;
+  readonly positionLoading: boolean;
+  readonly positionMode: PositionMode;
+  readonly positionNeedsReference: boolean;
+  readonly positionNotes: readonly DomainTypes.Note[];
+  readonly positionOptions: readonly SelectFieldOption[];
+  readonly positionReferenceId: number | undefined;
 }
 
 const { needsPositionReference } = noteFormModule,
+  isPositionMode = function isPositionMode(
+    value: string | number,
+  ): value is PositionMode {
+    if (typeof value !== "string") {
+      return false;
+    }
+    return ["keep", "start", "end", "before", "after"].includes(value);
+  },
   positionOptionsFor = function positionOptionsFor(
     isShowKeepPosition: boolean,
-  ): SelectFieldOption[] {
+  ): readonly SelectFieldOption[] {
     const keepOptions: SelectFieldOption[] = [];
     if (isShowKeepPosition) {
       keepOptions.push({ label: "Keep current position", value: "keep" });
@@ -73,27 +77,6 @@ const { needsPositionReference } = noteFormModule,
       { label: "Before a note...", value: "before" },
       { label: "After a note...", value: "after" },
     ];
-  },
-  positionFieldsContent = function positionFieldsContent(
-    options: PositionFieldsContentOptions,
-  ): ReactNode {
-    const { hasCollection, positionError, positionLoading } = options;
-    if (!hasCollection) {
-      return (
-        <p className="muted field-block full-span">
-          Select a collection to set the note’s position and save.
-        </p>
-      );
-    }
-    if (positionLoading) {
-      return <p className="muted field-block full-span">Loading notes…</p>;
-    }
-    if (positionError) {
-      return (
-        <p className="error-text field-block full-span">{positionError}</p>
-      );
-    }
-    return positionNotesContent(options);
   },
   positionNotesContent = function positionNotesContent(
     options: PositionFieldsContentOptions,
@@ -116,37 +99,58 @@ const { needsPositionReference } = noteFormModule,
             ariaLabel="Position in collection"
             listboxLabel={undefined}
             onChange={(value) => {
-              if (typeof value === "string") {
-                onPositionModeChange(value as PositionMode);
+              if (isPositionMode(value)) {
+                onPositionModeChange(value);
               }
             }}
             options={positionOptions}
             value={positionMode}
           />
-          {Boolean(
-            positionNeedsReference && positionReferenceId == undefined,
-          ) && (
+          {positionNeedsReference && positionReferenceId == undefined && (
             <p className="error-text">
               Select a reference note from the list below.
             </p>
           )}
-          {Boolean(positionNeedsReference) && (
+          {positionNeedsReference && (
             <PositionPicker
               key={positionMode}
               notes={positionNotes}
-              onSelect={(id) => onPositionReferenceChange(id)}
+              onSelect={(id) => {
+                onPositionReferenceChange(id);
+              }}
               selectedId={positionReferenceId}
             />
           )}
         </div>
       );
     }
-    if (emptyPositionMessage) {
+    if (emptyPositionMessage !== undefined && emptyPositionMessage.length > 0) {
       return (
         <p className="muted field-block full-span">{emptyPositionMessage}</p>
       );
     }
     return undefined;
+  },
+  positionFieldsContent = function positionFieldsContent(
+    options: PositionFieldsContentOptions,
+  ): ReactNode {
+    const { hasCollection, positionError, positionLoading } = options;
+    if (!hasCollection) {
+      return (
+        <p className="muted field-block full-span">
+          Select a collection to set the note’s position and save.
+        </p>
+      );
+    }
+    if (positionLoading) {
+      return <p className="muted field-block full-span">Loading notes…</p>;
+    }
+    if (positionError) {
+      return (
+        <p className="error-text field-block full-span">{positionError}</p>
+      );
+    }
+    return positionNotesContent(options);
   },
   CollectionPositionFields = function CollectionPositionFields({
     collections,
@@ -165,7 +169,7 @@ const { needsPositionReference } = noteFormModule,
     showAfterAction,
     showCollectionAfter,
     showKeepPosition = false,
-  }: CollectionPositionFieldsProperties) {
+  }: CollectionPositionFieldsProperties): JSX.Element {
     const checkboxId = useId(),
       targetCollection =
         collections.find(
@@ -222,9 +226,11 @@ const { needsPositionReference } = noteFormModule,
             checked={showCollectionAfter}
             disabled={!isChoosingDifferentCollection}
             id={checkboxId}
-            onChange={(event: ReactChangeEvent<HTMLInputElement>) =>
-              onShowCollectionAfterChange(event.target.checked)
-            }
+            onChange={(
+              event: LockedReactChangeEvent<LockedHTMLInputElement>,
+            ) => {
+              onShowCollectionAfterChange(event.target.checked);
+            }}
             type="checkbox"
           />
           <span>

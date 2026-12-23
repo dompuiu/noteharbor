@@ -1,6 +1,14 @@
+import type {
+  ConflictDecision,
+  ScrapeConflict,
+  ScrapeProgress,
+  ScrapeSummary,
+} from "../../src/lib/note-scrape";
+import type { Dispatch, SetStateAction } from "react";
+import { type Mock, describe, expect, test, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
 import noteFormModule, { type NoteFormState } from "../../src/lib/note-form";
+import type DomainTypes from "../../src/types/domain";
 import deferred from "../support/deferred";
 import runWithSetupModule from "../support/run-with-setup";
 import useNoteScrape from "../../src/lib/use-note-scrape";
@@ -19,21 +27,27 @@ const { state, api, SCRAPE_TOAST_MS, BROWSER_READY_TIMEOUT_PAST_MS } =
 
 vi.mock("../../src/lib/app-mode", () => {
   const returnValue = {
-    get default() {
+    get default(): boolean {
       return state.desktop;
     },
   };
   return returnValue;
 });
 
-vi.mock("../../src/lib/desktop-bridge", () => {
-  const returnValue = {
-    default: {
-      getDesktopBridge: () => state.bridge,
-    },
-  };
-  return returnValue;
-});
+vi.mock(
+  "../../src/lib/desktop-bridge",
+  (): {
+    default: { getDesktopBridge: () => Record<string, unknown> | undefined };
+  } => {
+    const returnValue = {
+      default: {
+        getDesktopBridge: (): Record<string, unknown> | undefined =>
+          state.bridge,
+      },
+    };
+    return returnValue;
+  },
+);
 
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
@@ -45,25 +59,97 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
+interface ConflictSelectionTarget {
+  readonly handleApplyScrapeConflictSelections: () => void;
+  readonly handleKeepAllScrapedConflictsCurrent: () => void;
+  readonly handleScrapeConflictSelection: (
+    fieldName: string,
+    decision: ConflictDecision,
+  ) => void;
+  readonly handleUseAllScrapedConflicts: () => void;
+  readonly scrapeConflictOverlayOpen: boolean;
+  readonly scrapeConflictSelections: Readonly<Record<string, ConflictDecision>>;
+  readonly scrapeSummary: ScrapeSummary | undefined;
+}
+
 {
   const { emptyNoteForm } = noteFormModule,
-    setup = function setup(form: Partial<NoteFormState> = {}) {
-      let currentForm = { ...emptyNoteForm, ...form } as NoteFormState;
+    mergeNoteForm = function mergeNoteForm(
+      form: Readonly<Partial<NoteFormState>>,
+    ): NoteFormState {
+      const merged: NoteFormState = { ...emptyNoteForm };
+      for (const [field, value] of Object.entries(form)) {
+        if (value !== undefined) {
+          Reflect.set(merged, field, value);
+        }
+      }
+      return merged;
+    },
+    setup = function setup(form: Readonly<Partial<NoteFormState>> = {}): {
+      formRef: { current: NoteFormState };
+      result: {
+        current: {
+          cancelPendingBrowser: () => void;
+          closeScrapeConflictOverlay: () => void;
+          handleApplyScrapeConflictSelections: () => void;
+          handleAutoPopulate: (url: string) => Promise<void>;
+          handleCancelScrapeConflicts: () => void;
+          handleFieldEdited: (fieldName: string) => void;
+          handleKeepAllScrapedConflictsCurrent: () => void;
+          handleScrapeConflictSelection: (
+            fieldName: string,
+            decision: ConflictDecision,
+          ) => void;
+          handleUndoScrape: () => void;
+          handleUseAllScrapedConflicts: () => void;
+          reset: () => void;
+          scrapeConflictOverlayOpen: boolean;
+          scrapeConflictSelections: Record<string, ConflictDecision>;
+          scrapeConflicts: readonly ScrapeConflict[];
+          scrapeDetails: DomainTypes.JsonValue | undefined;
+          scrapeProgress: ScrapeProgress;
+          scrapeSummary: ScrapeSummary | undefined;
+          scrapeToast: string | undefined;
+          scrapeUndo: Record<string, string> | undefined;
+          scrapedCount: number;
+          scrapedFieldSource: (fieldName: string) => string;
+          scraping: boolean;
+          setScrapeDetails: Dispatch<
+            SetStateAction<DomainTypes.JsonValue | undefined>
+          >;
+        };
+      };
+      setForm: Mock<
+        (
+          updater: NoteFormState | ((value: NoteFormState) => NoteFormState),
+        ) => void
+      >;
+      setPendingScrapedImages: Mock;
+      unmount: () => void;
+    } {
+      let currentForm = mergeNoteForm(form);
       const formReference = { current: currentForm };
       {
-        const setForm = vi.fn((updater: unknown) => {
-          if (typeof updater === "function") {
-            currentForm = (updater as (value: NoteFormState) => NoteFormState)(
-              currentForm,
-            );
-          } else {
-            currentForm = updater as NoteFormState;
-          }
+        const setForm = vi.fn(
+          (
+            updater: NoteFormState | ((value: NoteFormState) => NoteFormState),
+          ) => {
+            if (typeof updater === "function") {
+              currentForm = updater(currentForm);
+            } else {
+              currentForm = updater;
+            }
 
-          formReference.current = currentForm;
-        });
+            formReference.current = currentForm;
+          },
+        );
         {
-          const setPendingScrapedImages = vi.fn();
+          const setPendingScrapedImages =
+            vi.fn<
+              Dispatch<
+                SetStateAction<Readonly<Record<string, string | undefined>>>
+              >
+            >();
           {
             const { result, unmount } = renderHook(() => {
               const returnValue = useNoteScrape({
@@ -89,7 +175,48 @@ vi.mock("../../src/lib/api", () => {
       state.desktop = false;
       state.bridge = undefined;
     },
-    runAutoPopulate = async function runAutoPopulate() {
+    runAutoPopulate = async function runAutoPopulate(): Promise<{
+      formRef: { current: NoteFormState };
+      result: {
+        current: {
+          cancelPendingBrowser: () => void;
+          closeScrapeConflictOverlay: () => void;
+          handleApplyScrapeConflictSelections: () => void;
+          handleAutoPopulate: (url: string) => Promise<void>;
+          handleCancelScrapeConflicts: () => void;
+          handleFieldEdited: (fieldName: string) => void;
+          handleKeepAllScrapedConflictsCurrent: () => void;
+          handleScrapeConflictSelection: (
+            fieldName: string,
+            decision: ConflictDecision,
+          ) => void;
+          handleUndoScrape: () => void;
+          handleUseAllScrapedConflicts: () => void;
+          reset: () => void;
+          scrapeConflictOverlayOpen: boolean;
+          scrapeConflictSelections: Record<string, ConflictDecision>;
+          scrapeConflicts: readonly ScrapeConflict[];
+          scrapeDetails: DomainTypes.JsonValue | undefined;
+          scrapeProgress: ScrapeProgress;
+          scrapeSummary: ScrapeSummary | undefined;
+          scrapeToast: string | undefined;
+          scrapeUndo: Record<string, string> | undefined;
+          scrapedCount: number;
+          scrapedFieldSource: (fieldName: string) => string;
+          scraping: boolean;
+          setScrapeDetails: Dispatch<
+            SetStateAction<DomainTypes.JsonValue | undefined>
+          >;
+        };
+      };
+      setForm: Mock<
+        (
+          updater: NoteFormState | ((value: NoteFormState) => NoteFormState),
+        ) => void
+      >;
+      setPendingScrapedImages: Mock;
+      unmount: () => void;
+    }> {
       const scrape = setup();
       await act(async () => {
         await scrape.result.current.handleAutoPopulate("https://example.com");
@@ -97,10 +224,10 @@ vi.mock("../../src/lib/api", () => {
       return scrape;
     },
     expectScrapeToastForBridge = async function expectScrapeToastForBridge(
-      bridge: NonNullable<typeof state.bridge>,
+      bridge: Readonly<NonNullable<typeof state.bridge>>,
       expectedToast: string,
       isUnmount = false,
-    ) {
+    ): Promise<void> {
       state.bridge = bridge;
       const scrape = await runAutoPopulate();
 
@@ -110,7 +237,41 @@ vi.mock("../../src/lib/api", () => {
         scrape.unmount();
       }
     },
-    openConflictScrape = async function openConflictScrape() {
+    openConflictScrape = async function openConflictScrape(): Promise<{
+      result: {
+        current: {
+          cancelPendingBrowser: () => void;
+          closeScrapeConflictOverlay: () => void;
+          handleApplyScrapeConflictSelections: () => void;
+          handleAutoPopulate: (url: string) => Promise<void>;
+          handleCancelScrapeConflicts: () => void;
+          handleFieldEdited: (fieldName: string) => void;
+          handleKeepAllScrapedConflictsCurrent: () => void;
+          handleScrapeConflictSelection: (
+            fieldName: string,
+            decision: ConflictDecision,
+          ) => void;
+          handleUndoScrape: () => void;
+          handleUseAllScrapedConflicts: () => void;
+          reset: () => void;
+          scrapeConflictOverlayOpen: boolean;
+          scrapeConflictSelections: Record<string, ConflictDecision>;
+          scrapeConflicts: readonly ScrapeConflict[];
+          scrapeDetails: DomainTypes.JsonValue | undefined;
+          scrapeProgress: ScrapeProgress;
+          scrapeSummary: ScrapeSummary | undefined;
+          scrapeToast: string | undefined;
+          scrapeUndo: Record<string, string> | undefined;
+          scrapedCount: number;
+          scrapedFieldSource: (fieldName: string) => string;
+          scraping: boolean;
+          setScrapeDetails: Dispatch<
+            SetStateAction<DomainTypes.JsonValue | undefined>
+          >;
+        };
+      };
+      setPendingScrapedImages: Mock;
+    }> {
       api.scrapePreview.mockResolvedValueOnce({
         images: [{ sourceUrl: "/f.jpg", type: "front", variant: "full" }],
         scraped_data: {
@@ -140,33 +301,38 @@ vi.mock("../../src/lib/api", () => {
     },
     exerciseConflictSelectionActions =
       function exerciseConflictSelectionActions(
-        result: ReturnType<typeof setup>["result"],
-      ) {
+        result: Readonly<{ readonly current: ConflictSelectionTarget }>,
+      ): void {
         act(() => {
-          const returnValue = result.current.handleScrapeConflictSelection(
+          result.current.handleScrapeConflictSelection(
             "denomination",
             "replace",
           );
-          return returnValue;
         });
 
         expect(result.current.scrapeConflictSelections.denomination).toBe(
           "replace",
         );
 
-        act(() => result.current.handleKeepAllScrapedConflictsCurrent());
+        act(() => {
+          result.current.handleKeepAllScrapedConflictsCurrent();
+        });
 
         expect(result.current.scrapeConflictSelections.denomination).toBe(
           "keep",
         );
 
-        act(() => result.current.handleUseAllScrapedConflicts());
+        act(() => {
+          result.current.handleUseAllScrapedConflicts();
+        });
 
         expect(result.current.scrapeConflictSelections.denomination).toBe(
           "replace",
         );
 
-        act(() => result.current.handleApplyScrapeConflictSelections());
+        act(() => {
+          result.current.handleApplyScrapeConflictSelections();
+        });
 
         expect(result.current.scrapeConflictOverlayOpen).toBe(false);
         expect(result.current.scrapeSummary).toStrictEqual({
@@ -174,12 +340,14 @@ vi.mock("../../src/lib/api", () => {
         });
       },
     exerciseConcurrentScrapes = async function exerciseConcurrentScrapes(
-      status: ReturnType<typeof deferred<{ available: boolean }>>,
-    ) {
+      status: Readonly<{
+        resolve: (value: Readonly<{ readonly available: boolean }>) => void;
+      }>,
+    ): Promise<void> {
       const { result } = setup();
-      let first!: Promise<void>;
+      let first = Promise.resolve();
       {
-        let second!: Promise<void>;
+        let second = Promise.resolve();
         act(() => {
           first = result.current.handleAutoPopulate("https://example.com/a");
           second = result.current.handleAutoPopulate("https://example.com/b");
@@ -214,7 +382,7 @@ vi.mock("../../src/lib/api", () => {
         await act(async () => {
           await result.current.handleAutoPopulate("https://example.com/x");
         });
-        await act(async () => {
+        act(() => {
           vi.advanceTimersByTime(SCRAPE_TOAST_MS);
         });
 
@@ -258,16 +426,22 @@ vi.mock("../../src/lib/api", () => {
         const { result } = await openConflictScrape();
 
         exerciseConflictSelectionActions(result);
-        act(() => result.current.handleFieldEdited("serial"));
+        act(() => {
+          result.current.handleFieldEdited("serial");
+        });
 
         expect(result.current.scrapeUndo).not.toHaveProperty("serial");
         expect(result.current.scrapeUndo).toHaveProperty("issue_date");
 
-        act(() => result.current.handleFieldEdited("issue_date"));
+        act(() => {
+          result.current.handleFieldEdited("issue_date");
+        });
 
         expect(result.current.scrapeUndo).toHaveProperty("grading_company");
 
-        act(() => result.current.handleFieldEdited("grading_company"));
+        act(() => {
+          result.current.handleFieldEdited("grading_company");
+        });
 
         expect(result.current.scrapeUndo).toHaveProperty("denomination");
       });
@@ -280,15 +454,25 @@ vi.mock("../../src/lib/api", () => {
         const { result } = await openConflictScrape();
 
         exerciseConflictSelectionActions(result);
-        act(() => result.current.handleFieldEdited("serial"));
-        act(() => result.current.handleFieldEdited("issue_date"));
-        act(() => result.current.handleFieldEdited("grading_company"));
-        act(() => result.current.handleFieldEdited("denomination"));
+        act(() => {
+          result.current.handleFieldEdited("serial");
+        });
+        act(() => {
+          result.current.handleFieldEdited("issue_date");
+        });
+        act(() => {
+          result.current.handleFieldEdited("grading_company");
+        });
+        act(() => {
+          result.current.handleFieldEdited("denomination");
+        });
 
         expect(result.current.scrapeUndo).toBeUndefined();
         expect(result.current.scrapeSummary).toBeUndefined();
 
-        act(() => result.current.handleUndoScrape());
+        act(() => {
+          result.current.handleUndoScrape();
+        });
       });
     });
 
@@ -308,12 +492,16 @@ vi.mock("../../src/lib/api", () => {
         await act(async () => {
           await result.current.handleAutoPopulate("https://pmgnotes.com/x");
         });
-        act(() => result.current.handleCancelScrapeConflicts());
+        act(() => {
+          result.current.handleCancelScrapeConflicts();
+        });
 
         expect(result.current.scrapeSummary).toStrictEqual({ reason: "kept" });
         expect(result.current.scrapeConflictOverlayOpen).toBe(false);
 
-        act(() => result.current.handleApplyScrapeConflictSelections());
+        act(() => {
+          result.current.handleApplyScrapeConflictSelections();
+        });
 
         expect(result.current.scrapeSummary).toStrictEqual({ reason: "kept" });
       });
@@ -416,7 +604,7 @@ vi.mock("../../src/lib/api", () => {
         const status = deferred<{ available: boolean }>();
         state.desktop = true;
         state.bridge = {
-          getScrapeBrowserStatus: vi.fn(() => status.promise),
+          getScrapeBrowserStatus: vi.fn(async () => status.promise),
           openScrapeBrowser: vi.fn(),
         };
         api.scrapePreview.mockResolvedValue(okResult);
@@ -440,7 +628,7 @@ vi.mock("../../src/lib/api", () => {
         };
         const { result } = setup();
 
-        let pending!: Promise<void>;
+        let pending = Promise.resolve();
         act(() => {
           pending = result.current.handleAutoPopulate("https://example.com");
         });
@@ -538,10 +726,12 @@ vi.mock("../../src/lib/api", () => {
         await act(async () => {
           await result.current.handleAutoPopulate("https://example.com");
         });
-        act(() => result.current.reset());
-        await waitFor(() =>
-          expect(result.current.scrapeSummary).toBeUndefined(),
-        );
+        act(() => {
+          result.current.reset();
+        });
+        await waitFor(() => {
+          expect(result.current.scrapeSummary).toBeUndefined();
+        });
       });
     });
   });

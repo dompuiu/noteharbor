@@ -1,7 +1,9 @@
+import type { JSX } from "react";
+
 interface AddNoteButtonProperties {
-  disabled?: boolean;
-  onClick?: () => void;
-  shortcut?: string;
+  readonly disabled?: boolean;
+  readonly onClick?: () => void;
+  readonly shortcut?: string;
 }
 
 // The rail's one create action. The Table screen and the All notes screen
@@ -10,7 +12,7 @@ const AddNoteButton = function AddNoteButton({
   disabled = false,
   onClick,
   shortcut,
-}: AddNoteButtonProperties) {
+}: AddNoteButtonProperties): JSX.Element {
   return (
     <button
       aria-label="Add note"

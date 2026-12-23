@@ -1,4 +1,4 @@
-import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import type { JSX } from "react";
 
 // The flip control shared by the Note card and the Catalog card: a small
 // Round control in the photo's bottom-right corner that turns the specimen
@@ -8,14 +8,14 @@ import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 // Reports a request, with `viaPointer` so the card can decide where focus
 // Lands.
 interface ShowcaseFlipControlProperties {
-  onToggle?: (isViaPointer: boolean) => void;
-  swapped: boolean;
+  readonly onToggle?: (isViaPointer: boolean) => void;
+  readonly swapped: boolean;
 }
 
 const focusElement = function focusElement(
-    event: ReactKeyboardEvent<HTMLSpanElement>,
-    element: HTMLElement | null | undefined,
-  ) {
+    event: LockedReactKeyboardEvent<LockedHTMLSpanElement>,
+    element: LockedHTMLElement | null | undefined,
+  ): void {
     if (!element) {
       return;
     }
@@ -24,7 +24,7 @@ const focusElement = function focusElement(
     element.focus();
   },
   nextFocusTarget = function nextFocusTarget(
-    cell: Element | null | undefined,
+    cell: LockedElement | null | undefined,
   ): HTMLElement | null | undefined {
     return (
       cell?.querySelector<HTMLElement>('[data-showcase-focus="siblings"]') ??
@@ -34,8 +34,8 @@ const focusElement = function focusElement(
     );
   },
   moveFocusOnTab = function moveFocusOnTab(
-    event: ReactKeyboardEvent<HTMLSpanElement>,
-  ) {
+    event: LockedReactKeyboardEvent<LockedHTMLSpanElement>,
+  ): void {
     const cell = event.currentTarget.closest(".showcase-catalog-cell");
 
     if (event.shiftKey) {
@@ -53,10 +53,10 @@ const focusElement = function focusElement(
   ShowcaseFlipControl = function ShowcaseFlipControl({
     onToggle,
     swapped,
-  }: ShowcaseFlipControlProperties) {
+  }: ShowcaseFlipControlProperties): JSX.Element {
     const handleKeyDown = function handleKeyDown(
-      event: ReactKeyboardEvent<HTMLSpanElement>,
-    ) {
+      event: LockedReactKeyboardEvent<LockedHTMLSpanElement>,
+    ): void {
       if (event.key === "Tab") {
         moveFocusOnTab(event);
         return;
@@ -71,23 +71,17 @@ const focusElement = function focusElement(
       onToggle?.(false);
     };
 
-    let resolvedAriaLabel, resolvedTitle;
+    let resolvedAriaLabel = "Show back",
+      resolvedTitle = "Show back";
     if (swapped) {
       resolvedAriaLabel = "Show front";
-    } else {
-      resolvedAriaLabel = "Show back";
-    }
-
-    if (swapped) {
       resolvedTitle = "Show front";
-    } else {
-      resolvedTitle = "Show back";
     }
     return (
       <span
         aria-label={resolvedAriaLabel}
         className="showcase-card-flip"
-        onClick={(event) => {
+        onClick={(event: LockedReactMouseEvent<LockedHTMLSpanElement>) => {
           event.preventDefault();
           event.stopPropagation();
           onToggle?.(true);

@@ -15,18 +15,20 @@ const {
     field: DomainTypes.FilterField,
     raw: unknown,
     options?: Parameters<typeof parseFilterInput>[2],
-  ): string[] {
+  ): readonly string[] {
     return parseFilterInput(field, raw, options).conditions.map((condition) => {
-      let text;
+      let text = "";
       if (condition.negated) {
         text = "!";
-      } else {
-        text = "";
       }
       return `${text}${condition.value}`;
     });
   },
-  seq = function seq(prefix: string, from: number, to: number): string[] {
+  seq = function seq(
+    prefix: string,
+    from: number,
+    to: number,
+  ): readonly string[] {
     return Array.from(
       { length: to - from + 1 },
       (_, index) => `${prefix}${from + index}`,
@@ -41,7 +43,7 @@ const {
   },
   identities = function identities(
     conditions: readonly DomainTypes.FilterCondition[],
-  ): string[] {
+  ): readonly string[] {
     return conditions.map((condition) => conditionIdentity(condition));
   };
 
@@ -109,10 +111,13 @@ describe("literal fallbacks", () => {
     ["1-M8", ["1-M8"]],
     ["-5", ["-5"]],
     ["1-", ["1-"]],
-  ])("%s stays one literal value", (raw, expected) => {
-    expect.hasAssertions();
-    expect(values("catalog_number", raw)).toStrictEqual(expected);
-  });
+  ])(
+    "%s stays one literal value",
+    (raw: string, expected: readonly string[]) => {
+      expect.hasAssertions();
+      expect(values("catalog_number", raw)).toStrictEqual(expected);
+    },
+  );
 
   test("a caller that cannot refuse gets the text verbatim", () => {
     expect.hasAssertions();

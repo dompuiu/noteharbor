@@ -1,10 +1,9 @@
-import type { DragEvent as ReactDragEvent, RefObject } from "react";
 import type TableViewTypes from "../types/table-view";
 
 interface UseTableDragScrollOptions {
-  dragStateRef: RefObject<TableViewTypes.DragState>;
-  tableScrollRef: RefObject<HTMLElement | null>;
-  tableShellRef: RefObject<HTMLDivElement | null>;
+  readonly dragStateRef: LockedReferenceObject<TableViewTypes.DragState>;
+  readonly tableScrollRef: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly tableShellRef: LockedReferenceObject<LockedHTMLDivElement | null>;
 }
 
 // Dragging a row near the table's edges scrolls the rows under it. The rail at
@@ -15,7 +14,9 @@ const useTableDragScroll = function useTableDragScroll({
   tableScrollRef,
   tableShellRef,
 }: UseTableDragScrollOptions) {
-  return function autoScrollTableShell(event: ReactDragEvent<HTMLElement>) {
+  return function autoScrollTableShell(
+    event: LockedReactDragEvent<LockedHTMLElement>,
+  ): void {
     const shell = tableShellRef.current,
       scroller = tableScrollRef.current;
 
@@ -35,10 +36,18 @@ const useTableDragScroll = function useTableDragScroll({
 
       if (event.clientY >= top && event.clientY < top + threshold) {
         const ratio = (top + threshold - event.clientY) / threshold;
-        scroller.scrollTop -= Math.ceil(maxStep * Math.min(1, ratio));
+        Reflect.set(
+          scroller,
+          "scrollTop",
+          scroller.scrollTop - Math.ceil(maxStep * Math.min(1, ratio)),
+        );
       } else if (event.clientY > bottom - threshold) {
         const ratio = (event.clientY - (bottom - threshold)) / threshold;
-        scroller.scrollTop += Math.ceil(maxStep * Math.min(1, ratio));
+        Reflect.set(
+          scroller,
+          "scrollTop",
+          scroller.scrollTop + Math.ceil(maxStep * Math.min(1, ratio)),
+        );
       }
     }
   };

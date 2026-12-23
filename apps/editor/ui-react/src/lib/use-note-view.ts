@@ -4,12 +4,12 @@ import tableColumnsModule from "./table-columns";
 import { useDeferredValue } from "react";
 
 interface UseNoteViewOptions {
-  conditions: DomainTypes.FilterCondition[];
-  notes: DomainTypes.Note[];
-  removedNoteIds?: readonly number[];
-  sortDirection: DomainTypes.SortDirection;
-  sortKey: string | undefined;
-  visibleColumnKeys: string[];
+  readonly conditions: readonly DomainTypes.FilterCondition[];
+  readonly notes: readonly DomainTypes.Note[];
+  readonly removedNoteIds?: readonly number[];
+  readonly sortDirection: DomainTypes.SortDirection;
+  readonly sortKey: string | undefined;
+  readonly visibleColumnKeys: readonly string[];
 }
 
 const {
@@ -22,14 +22,16 @@ const {
   } = tableColumnsModule,
   { applyNoteView } = noteViewModule,
   resolveLastVisibleDataColumnKey = function resolveLastVisibleDataColumnKey(
-    visibleColumnKeys: string[],
+    visibleColumnKeys: readonly string[],
   ): string | undefined {
     // The one field column that must stay visible: once it is alone, its
     // Checkbox is disabled so the collector cannot reduce the table to
     // Identity columns only.
     const visibleDataKeys = hideableDataColumns
-      .filter((column) => visibleColumnKeys.includes(column.key))
-      .map((column) => column.key);
+      .filter((column: { readonly key: string }) =>
+        visibleColumnKeys.includes(column.key),
+      )
+      .map((column: { readonly key: string }) => column.key);
 
     if (visibleDataKeys.length === 1) {
       return visibleDataKeys[0];
@@ -37,11 +39,11 @@ const {
     return undefined;
   },
   pruneDeferredNotes = function pruneDeferredNotes(
-    notes: DomainTypes.Note[],
-    liveNoteIds: Set<number>,
-    removedIds: Set<number>,
-  ): DomainTypes.Note[] {
-    const isGone = (note: DomainTypes.Note) =>
+    notes: readonly DomainTypes.Note[],
+    liveNoteIds: Readonly<Set<number>>,
+    removedIds: Readonly<Set<number>>,
+  ): readonly DomainTypes.Note[] {
+    const isGone = (note: DomainTypes.Note): boolean =>
       removedIds.has(note.id) && !liveNoteIds.has(note.id);
 
     if (notes.some((note) => isGone(note))) {
@@ -51,12 +53,16 @@ const {
   },
   useDeferredNoteView = function useDeferredNoteView(
     paintedView: {
-      conditions: DomainTypes.FilterCondition[];
-      notes: DomainTypes.Note[];
+      readonly conditions: readonly DomainTypes.FilterCondition[];
+      readonly notes: readonly DomainTypes.Note[];
     },
-    notes: DomainTypes.Note[],
+    notes: readonly DomainTypes.Note[],
     removedNoteIds: readonly number[],
-  ) {
+  ): {
+    deferredConditions: readonly DomainTypes.FilterCondition[];
+    deferredOrderedNotes: readonly DomainTypes.Note[];
+    rowsPending: boolean;
+  } {
     const deferredView = useDeferredValue(paintedView),
       liveNoteIds = new Set(notes.map((note) => note.id)),
       removedIds = new Set(removedNoteIds);
@@ -107,13 +113,23 @@ const {
     sortDirection,
     sortKey,
     visibleColumnKeys,
-  }: UseNoteViewOptions) {
+  }: UseNoteViewOptions): {
+    deferredConditions: readonly DomainTypes.FilterCondition[];
+    deferredOrderedNotes: readonly DomainTypes.Note[];
+    lastVisibleDataColumnKey: string | undefined;
+    orderedNotes: readonly DomainTypes.Note[];
+    reorderHint: string | undefined;
+    reorderRail: boolean;
+    rowsPending: boolean;
+    searchColumns: readonly DomainTypes.TableColumn[];
+    visibleColumns: readonly DomainTypes.TableColumn[];
+  } {
     // The All-fields chip searches only the columns the collector can see, so a
     // Hidden column can never keep hiding rows.
     const lastVisibleDataColumnKey =
         resolveLastVisibleDataColumnKey(visibleColumnKeys),
       searchColumns = searchColumnsFor(visibleColumnKeys),
-      visibleColumns: DomainTypes.TableColumn[] = columnsVisibleIn(
+      visibleColumns: readonly DomainTypes.TableColumn[] = columnsVisibleIn(
         tableColumns,
         visibleColumnKeys,
       );

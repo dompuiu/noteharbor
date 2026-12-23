@@ -1,14 +1,14 @@
-import type { MouseEventHandler } from "react";
+import type { JSX, MouseEventHandler } from "react";
 
 // The chevron that says a tag field is a combobox. It leaves focus where it
 // Was so the field's own arrow-key handling keeps working after a click.
 interface TagSuggestionsToggleProperties {
-  extraClass?: string;
-  controlsId: string;
-  expanded: boolean;
-  label?: string;
-  onClick: MouseEventHandler<HTMLButtonElement>;
-  strokeWidth?: number;
+  readonly extraClass?: string;
+  readonly controlsId: string;
+  readonly expanded: boolean;
+  readonly label?: string;
+  readonly onClick: MouseEventHandler<LockedHTMLButtonElement>;
+  readonly strokeWidth?: number;
 }
 
 const resolveAriaControls = function resolveAriaControls(
@@ -24,17 +24,14 @@ const resolveAriaControls = function resolveAriaControls(
     isExpanded: boolean,
     elementClass: string,
   ): string {
-    let openClass, extraClass;
+    let openClass = "",
+      extraClass = "";
     if (isExpanded) {
       openClass = " is-open";
-    } else {
-      openClass = "";
     }
 
     if (elementClass) {
       extraClass = ` ${elementClass}`;
-    } else {
-      extraClass = "";
     }
     return `tag-suggestions-toggle${openClass}${extraClass}`;
   },
@@ -45,7 +42,7 @@ const resolveAriaControls = function resolveAriaControls(
     label = "Show tag suggestions",
     onClick,
     strokeWidth = 2,
-  }: TagSuggestionsToggleProperties) {
+  }: TagSuggestionsToggleProperties): JSX.Element {
     const resolvedAriaControls = resolveAriaControls(expanded, controlsId),
       resolvedClassName = resolveToggleClassName(expanded, extraClass);
     return (
@@ -56,7 +53,11 @@ const resolveAriaControls = function resolveAriaControls(
         aria-label={label}
         className={resolvedClassName}
         onClick={onClick}
-        onMouseDown={(event) => event.preventDefault()}
+        onMouseDown={(
+          event: LockedReactMouseEvent<LockedHTMLButtonElement>,
+        ) => {
+          event.preventDefault();
+        }}
         tabIndex={-1}
         type="button"
       >

@@ -5,18 +5,14 @@ import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
 import ShowcaseNotePicker from "../../src/components/showcase-note-picker";
 import apiModule from "../../src/lib/api";
+import domTypeGuards from "../../src/lib/dom-guards";
 import filterBarModule from "../support/filter-bar";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 
 var { chooseFilterField, filterFieldButton } = filterBarModule,
   { makeCollection, makeNote, makeShowcaseNode, makeTag } = fixturesModule,
-  { getAllNotes } = apiModule,
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.mocked(getAllNotes).mockResolvedValue({ notes });
-  };
+  { getAllNotes } = apiModule;
 
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
@@ -29,7 +25,7 @@ vi.mock("../../src/lib/api", () => {
 
 const note = function note(
     id: number,
-    overrides: Partial<DomainTypes.Note> = {},
+    overrides: Readonly<Partial<DomainTypes.Note>> = {},
   ): DomainTypes.Note {
     return makeNote({
       catalog_number: "22",
@@ -43,18 +39,6 @@ const note = function note(
       ...overrides,
     });
   },
-  renderPicker = function renderPicker() {
-    return render(
-      <MemoryRouter>
-        <ShowcaseNotePicker
-          collections={collections}
-          node={makeShowcaseNode({ children: [], id: 10, name: "Group" })}
-          onAdd={vi.fn()}
-          onClose={vi.fn()}
-        />
-      </MemoryRouter>,
-    );
-  },
   filterInput = function filterInput(label: string): HTMLElement {
     return screen.getByRole("searchbox", { name: `Filter ${label}` });
   },
@@ -66,11 +50,13 @@ const note = function note(
     await chooseFilterField(user, label);
     await user.type(filterInput(label), String.raw`${value}{Enter}`);
   },
-  rowLabels = function rowLabels(dialog: HTMLElement): (string | undefined)[] {
-    return within(dialog)
+  rowLabels = function rowLabels(
+    dialog: LockedHTMLElement,
+  ): readonly (string | undefined)[] {
+    return within(domTypeGuards.requireHTMLElement(dialog))
       .getAllByRole("checkbox")
-      .filter((box) => box.closest(".showcase-note-row"))
-      .map((box) => box.getAttribute("aria-label") ?? undefined);
+      .filter((box: LockedElement) => box.closest(".showcase-note-row"))
+      .map((box: LockedElement) => box.getAttribute("aria-label") ?? undefined);
   },
   // The mode control's name gains a `Flip:` prefix while the field has a draft,
   // So both states are found by the part that names the target mode.
@@ -123,6 +109,23 @@ const note = function note(
     makeCollection({ id: 1, name: "Kingdom" }),
     makeCollection({ id: 2, name: "Inflation" }),
   ],
+  renderPicker = function renderPicker(): ReturnType<typeof render> {
+    return render(
+      <MemoryRouter>
+        <ShowcaseNotePicker
+          collections={collections}
+          node={makeShowcaseNode({ children: [], id: 10, name: "Group" })}
+          onAdd={vi.fn()}
+          onClose={vi.fn<() => void>()}
+        />
+      </MemoryRouter>,
+    );
+  },
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.mocked(getAllNotes).mockResolvedValue({ notes });
+  },
   openPicker = async function openPicker(): Promise<HTMLElement> {
     renderPicker();
     return screen.findByRole("dialog", { name: "Add notes" });

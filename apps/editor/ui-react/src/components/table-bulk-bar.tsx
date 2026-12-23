@@ -1,57 +1,57 @@
-import { type Ref, type RefObject, useId, useRef, useState } from "react";
+import { type JSX, useCallback, useId, useRef, useState } from "react";
 
 // The selection actions bar. It sits at the bottom of the table and belongs to
 // The row's tab cycle. It owns the progress of the bulk action it starts, so a
 // Running delete repaints the bar alone instead of committing the Table screen.
 interface TableBulkBarProperties {
-  barRef: RefObject<HTMLDivElement | null>;
-  canMove?: boolean;
-  canMoveSelectionDown?: boolean;
-  canMoveSelectionUp?: boolean;
-  canReorder?: boolean;
-  onClear: () => void;
-  onDelete: (onWorkStarted: () => void) => void | Promise<void>;
-  onLeaveBackward: () => void;
-  onLeaveForward: () => void;
-  onMove: () => void;
-  onMoveSelectionDown: () => void;
-  onMoveSelectionUp: () => void;
-  onOwnership: () => void;
-  onTags: () => void;
-  ownershipButtonRef: Ref<HTMLButtonElement>;
-  ownershipOpen?: boolean;
-  ownershipSaving?: boolean;
-  selectedCount: number;
-  selectionContiguous?: boolean;
-  saving?: boolean;
-  tagsButtonRef: Ref<HTMLButtonElement>;
-  tagsOpen?: boolean;
-  tagsSaving?: boolean;
+  readonly barRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly canMove?: boolean;
+  readonly canMoveSelectionDown?: boolean;
+  readonly canMoveSelectionUp?: boolean;
+  readonly canReorder?: boolean;
+  readonly onClear: () => void;
+  readonly onDelete: (onWorkStarted: () => void) => void | Promise<void>;
+  readonly onLeaveBackward: () => void;
+  readonly onLeaveForward: () => void;
+  readonly onMove: () => void;
+  readonly onMoveSelectionDown: () => void;
+  readonly onMoveSelectionUp: () => void;
+  readonly onOwnership: () => void;
+  readonly onTags: () => void;
+  readonly ownershipButtonRef: LockedReference<LockedHTMLButtonElement>;
+  readonly ownershipOpen?: boolean;
+  readonly ownershipSaving?: boolean;
+  readonly selectedCount: number;
+  readonly selectionContiguous?: boolean;
+  readonly saving?: boolean;
+  readonly tagsButtonRef: LockedReference<LockedHTMLButtonElement>;
+  readonly tagsOpen?: boolean;
+  readonly tagsSaving?: boolean;
 }
 
 interface BulkBarMoveIconProperties {
-  direction: "up" | "down";
+  readonly direction: "up" | "down";
 }
 
 interface BulkBarMoveButtonProperties {
-  direction: "up" | "down";
-  disabled: boolean;
-  onClick: () => void;
-  reason: string | undefined;
-  reasonId: string;
-  selectedNoun: string;
+  readonly direction: "up" | "down";
+  readonly disabled: boolean;
+  readonly onClick: () => void;
+  readonly reason: string | undefined;
+  readonly reasonId: string;
+  readonly selectedNoun: string;
 }
 
 interface BulkBarMoveControlsProperties {
-  moveDownDisabled: boolean;
-  moveDownReason: string | undefined;
-  moveDownReasonId: string;
-  moveUpDisabled: boolean;
-  moveUpReason: string | undefined;
-  moveUpReasonId: string;
-  onMoveSelectionDown: () => void;
-  onMoveSelectionUp: () => void;
-  selectedNoun: string;
+  readonly moveDownDisabled: boolean;
+  readonly moveDownReason: string | undefined;
+  readonly moveDownReasonId: string;
+  readonly moveUpDisabled: boolean;
+  readonly moveUpReason: string | undefined;
+  readonly moveUpReasonId: string;
+  readonly onMoveSelectionDown: () => void;
+  readonly onMoveSelectionUp: () => void;
+  readonly selectedNoun: string;
 }
 
 const selectedNotesNoun = function selectedNotesNoun(
@@ -76,10 +76,10 @@ const selectedNotesNoun = function selectedNotesNoun(
     saving,
     selectionContiguous,
   }: {
-    canMove: boolean;
-    direction: "up" | "down";
-    saving: boolean;
-    selectionContiguous: boolean;
+    readonly canMove: boolean;
+    readonly direction: "up" | "down";
+    readonly saving: boolean;
+    readonly selectionContiguous: boolean;
   }): string | undefined {
     if (!selectionContiguous) {
       return "Select a continuous range to reorder";
@@ -118,11 +118,11 @@ const selectedNotesNoun = function selectedNotesNoun(
     onLeaveBackward,
     onLeaveForward,
   }: {
-    atFirst: boolean;
-    atLast: boolean;
-    event: React.KeyboardEvent<HTMLDivElement>;
-    onLeaveBackward: () => void;
-    onLeaveForward: () => void;
+    readonly atFirst: boolean;
+    readonly atLast: boolean;
+    readonly event: LockedReactKeyboardEvent<LockedHTMLDivElement>;
+    readonly onLeaveBackward: () => void;
+    readonly onLeaveForward: () => void;
   }): void {
     if (event.shiftKey && atFirst) {
       event.preventDefault();
@@ -140,15 +140,15 @@ const selectedNotesNoun = function selectedNotesNoun(
     onLeaveForward();
   },
   handleBulkBarKeyDown = function handleBulkBarKeyDown(
-    event: React.KeyboardEvent<HTMLDivElement>,
+    event: LockedReactKeyboardEvent<LockedHTMLDivElement>,
     {
       barRef,
       onLeaveBackward,
       onLeaveForward,
     }: {
-      barRef: RefObject<HTMLDivElement | null>;
-      onLeaveBackward: () => void;
-      onLeaveForward: () => void;
+      readonly barRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+      readonly onLeaveBackward: () => void;
+      readonly onLeaveForward: () => void;
     },
   ): void {
     if (event.key !== "Tab") {
@@ -177,7 +177,7 @@ const selectedNotesNoun = function selectedNotesNoun(
     reason: string | undefined,
     reasonId: string,
   ): string | undefined {
-    if (reason) {
+    if (reason !== undefined && reason !== "") {
       return reasonId;
     }
     return undefined;
@@ -201,7 +201,7 @@ const selectedNotesNoun = function selectedNotesNoun(
   },
   BulkBarMoveIcon = function BulkBarMoveIcon({
     direction,
-  }: BulkBarMoveIconProperties) {
+  }: BulkBarMoveIconProperties): JSX.Element {
     if (direction === "up") {
       return (
         <svg
@@ -249,7 +249,7 @@ const selectedNotesNoun = function selectedNotesNoun(
     reason,
     reasonId,
     selectedNoun,
-  }: BulkBarMoveButtonProperties) {
+  }: BulkBarMoveButtonProperties): JSX.Element {
     const describedBy = moveButtonDescribedBy(reason, reasonId),
       handleClick = moveButtonOnClick(disabled, onClick),
       tabIndex = moveButtonTabIndex(disabled),
@@ -287,7 +287,7 @@ const selectedNotesNoun = function selectedNotesNoun(
     onMoveSelectionDown,
     onMoveSelectionUp,
     selectedNoun,
-  }: BulkBarMoveControlsProperties) {
+  }: BulkBarMoveControlsProperties): JSX.Element {
     return (
       <>
         <BulkBarMoveButton
@@ -309,7 +309,7 @@ const selectedNotesNoun = function selectedNotesNoun(
       </>
     );
   },
-  BulkBarClearIcon = function BulkBarClearIcon() {
+  BulkBarClearIcon = function BulkBarClearIcon(): JSX.Element {
     return (
       <svg
         aria-hidden="true"
@@ -353,7 +353,7 @@ const selectedNotesNoun = function selectedNotesNoun(
     tagsButtonRef,
     tagsOpen = false,
     tagsSaving = false,
-  }: TableBulkBarProperties) {
+  }: TableBulkBarProperties): JSX.Element {
     const [working, setWorking] = useState(false),
       workingReference = useRef(false),
       busy = working || ownershipSaving,
@@ -375,7 +375,7 @@ const selectedNotesNoun = function selectedNotesNoun(
       }),
       moveUpDisabled = busy || moveUpReason != undefined,
       moveDownDisabled = busy || moveDownReason != undefined,
-      handleDelete = async function handleDelete() {
+      handleDelete = async function handleDelete(): Promise<void> {
         // The disabled button already blocks a second click, but the flag makes the
         // Guard true for the rest of the current task too.
         if (workingReference.current) {
@@ -385,11 +385,11 @@ const selectedNotesNoun = function selectedNotesNoun(
         // A bulk delete asks before it acts, so progress can only start once the
         // Collector answers: flipping the pill to "Working..." while the dialog is
         // Still open reads as though the deletion already began.
-        const reportWorkStarted = function reportWorkStarted() {
+        const reportWorkStarted = function reportWorkStarted(): void {
             workingReference.current = true;
             setWorking(true);
           },
-          runDelete = async () => onDelete(reportWorkStarted);
+          runDelete = async (): Promise<void> => onDelete(reportWorkStarted);
 
         // The delete clears the selection when it finishes, which unmounts this
         // Bar; the reset then lands on an unmounted component and is a no-op.
@@ -401,14 +401,42 @@ const selectedNotesNoun = function selectedNotesNoun(
         }
       },
       handleKeyDown = function handleKeyDown(
-        event: React.KeyboardEvent<HTMLDivElement>,
-      ) {
+        event: LockedReactKeyboardEvent<LockedHTMLDivElement>,
+      ): void {
         handleBulkBarKeyDown(event, {
           barRef,
           onLeaveBackward,
           onLeaveForward,
         });
-      };
+      },
+      barReferenceCallback = useCallback(
+        (element: LockedHTMLDivElement | null): void => {
+          Reflect.set(barRef, "current", element);
+        },
+        [barRef],
+      ),
+      tagsButtonReferenceCallback = useCallback(
+        (element: LockedHTMLButtonElement | null): void => {
+          const reference = tagsButtonRef;
+          if (typeof reference === "function") {
+            reference(element);
+          } else if (reference) {
+            Reflect.set(reference, "current", element);
+          }
+        },
+        [tagsButtonRef],
+      ),
+      ownershipButtonReferenceCallback = useCallback(
+        (element: LockedHTMLButtonElement | null): void => {
+          const reference = ownershipButtonRef;
+          if (typeof reference === "function") {
+            reference(element);
+          } else if (reference) {
+            Reflect.set(reference, "current", element);
+          }
+        },
+        [ownershipButtonRef],
+      );
 
     return (
       <div
@@ -416,12 +444,12 @@ const selectedNotesNoun = function selectedNotesNoun(
         aria-label="Selection actions"
         className="table-bulk-bar"
         onKeyDown={handleKeyDown}
-        ref={barRef}
+        ref={barReferenceCallback}
         role="region"
       >
         <span className="table-bulk-bar-count">{selectedCount} selected</span>
         <span aria-hidden="true" className="table-bulk-bar-separator" />
-        {Boolean(canReorder) && (
+        {canReorder && (
           <BulkBarMoveControls
             moveDownDisabled={moveDownDisabled}
             moveDownReason={moveDownReason}
@@ -434,7 +462,7 @@ const selectedNotesNoun = function selectedNotesNoun(
             selectedNoun={selectedNoun}
           />
         )}
-        {Boolean(canMove) && (
+        {canMove && (
           <button disabled={busy} onClick={onMove} type="button">
             Move to…
           </button>
@@ -446,7 +474,7 @@ const selectedNotesNoun = function selectedNotesNoun(
           className="table-bulk-bar-tags"
           disabled={busy || tagsSaving}
           onClick={onTags}
-          ref={tagsButtonRef}
+          ref={tagsButtonReferenceCallback}
           type="button"
         >
           Tags…
@@ -458,7 +486,7 @@ const selectedNotesNoun = function selectedNotesNoun(
           className="table-bulk-bar-ownership"
           disabled={busy || tagsSaving}
           onClick={onOwnership}
-          ref={ownershipButtonRef}
+          ref={ownershipButtonReferenceCallback}
           type="button"
         >
           Ownership…
@@ -466,7 +494,9 @@ const selectedNotesNoun = function selectedNotesNoun(
         <button
           className="table-bulk-bar-delete"
           disabled={busy}
-          onClick={handleDelete}
+          onClick={() => {
+            void handleDelete();
+          }}
           type="button"
         >
           {deleteButtonLabel(working)}

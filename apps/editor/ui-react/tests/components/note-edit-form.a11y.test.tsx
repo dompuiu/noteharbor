@@ -4,6 +4,7 @@ import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
 import NoteEditForm from "../../src/components/note-edit-form";
 import apiModule from "../../src/lib/api";
+import deferred from "../support/deferred";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
@@ -24,17 +25,23 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../../src/lib/collections", () => {
-  const returnValue = {
-    default: {
-      useCollections: () => ({ collections: [] }),
-    },
-  };
-  return returnValue;
-});
+vi.mock(
+  "../../src/lib/collections",
+  (): { default: { useCollections: () => { collections: never[] } } } => {
+    const returnValue = {
+      default: {
+        useCollections: (): { collections: never[] } => ({ collections: [] }),
+      },
+    };
+    return returnValue;
+  },
+);
 
 const { getNote, getNotes, getTags, updateNote } = apiModule,
   { makeNote } = fixturesModule,
+  notePayload = function notePayload(): DomainTypes.Note {
+    return makeNote({ denomination: "TWOTEST", id: 2 });
+  },
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
     vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
@@ -42,10 +49,9 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
     vi.mocked(updateNote).mockResolvedValue({ note: notePayload() });
   },
-  notePayload = function notePayload(): DomainTypes.Note {
-    return makeNote({ denomination: "TWOTEST", id: 2 });
-  },
-  renderLoadedForm = async function renderLoadedForm(properties = {}) {
+  renderLoadedForm = async function renderLoadedForm(
+    properties = {},
+  ): Promise<void> {
     render(
       <MemoryRouter>
         <NoteEditForm noteId={2} selectedCollectionId={1} {...properties} />
@@ -55,14 +61,14 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
     await screen.findByLabelText("Denomination");
   },
   mockPendingSave = function mockPendingSave() {
-    let resolveSave: ((value: { note: DomainTypes.Note }) => void) | undefined;
-    vi.mocked(updateNote).mockImplementationOnce(() => {
-      const returnValue = new Promise<{ note: DomainTypes.Note }>((resolve) => {
-        resolveSave = resolve;
-      });
-      return returnValue;
+    const pendingSave = deferred<{ note: DomainTypes.Note }>();
+    vi.mocked(updateNote).mockImplementationOnce(async () => {
+      await Promise.resolve();
+      return pendingSave.promise;
     });
-    return () => resolveSave?.({ note: notePayload() });
+    return (): void => {
+      pendingSave.resolve({ note: notePayload() });
+    };
   };
 
 describe("note editor save announcements", () => {
@@ -98,13 +104,17 @@ describe("note editor save announcements", () => {
 
         await user.click(screen.getByRole("button", { name: "Save" }));
 
-        await waitFor(() => expect(form).toHaveAttribute("aria-busy", "true"));
+        await waitFor(() => {
+          expect(form).toHaveAttribute("aria-busy", "true");
+        });
 
-        await act(async () => {
+        act(() => {
           resolveSave();
         });
 
-        await waitFor(() => expect(form).not.toHaveAttribute("aria-busy"));
+        await waitFor(() => {
+          expect(form).not.toHaveAttribute("aria-busy");
+        });
       }
     });
   });
@@ -119,7 +129,9 @@ describe("note editor save announcements", () => {
 
       await user.click(screen.getByRole("button", { name: "Save" }));
 
-      await waitFor(() => expect(onSaveSuccess).toHaveBeenCalledTimes(1));
+      await waitFor(() => {
+        expect(onSaveSuccess).toHaveBeenCalledTimes(1);
+      });
       {
         const announcer = document.querySelector(".note-editor-announcer");
 

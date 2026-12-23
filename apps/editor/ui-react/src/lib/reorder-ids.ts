@@ -1,23 +1,23 @@
 type DropPlacement = "before" | "after";
 
 interface Identified {
-  id: number | string;
+  readonly id: number | string;
 }
 
 interface DropIndices {
-  startIndex: number;
-  targetIndex: number;
+  readonly startIndex: number;
+  readonly targetIndex: number;
 }
 
 interface DroppedOrderOptions<T extends Identified> {
-  draggedId: T["id"] | undefined;
-  placement: DropPlacement;
-  targetId: T["id"];
+  readonly draggedId: T["id"] | undefined;
+  readonly placement: DropPlacement;
+  readonly targetId: T["id"];
 }
 
 interface SteppedTargetOptions {
-  direction: number;
-  jump?: boolean;
+  readonly direction: number;
+  readonly jump?: boolean;
 }
 
 // The order a list takes after one row is dropped above or below another.
@@ -29,7 +29,7 @@ const resolveSteppedTarget = function resolveSteppedTarget(
     index: number,
     step: SteppedTargetOptions,
   ): number {
-    if (!step.jump) {
+    if (step.jump !== true) {
       return index + step.direction;
     }
 
@@ -47,7 +47,7 @@ const resolveSteppedTarget = function resolveSteppedTarget(
     return 0;
   },
   findDropIndices = function findDropIndices<T extends Identified>(
-    records: T[],
+    records: readonly T[],
     draggedId: T["id"] | undefined,
     targetId: T["id"],
   ): DropIndices | undefined {
@@ -81,10 +81,10 @@ const resolveSteppedTarget = function resolveSteppedTarget(
     return rawInsertIndex;
   },
   moveRecord = function moveRecord<T extends Identified>(
-    records: T[],
+    records: readonly T[],
     fromIndex: number,
     toIndex: number,
-  ): T[] {
+  ): readonly T[] {
     const next = [...records],
       [moved] = next.splice(fromIndex, 1);
 
@@ -92,10 +92,10 @@ const resolveSteppedTarget = function resolveSteppedTarget(
     return next;
   },
   buildDroppedArray = function buildDroppedArray<T extends Identified>(
-    records: T[],
+    records: readonly T[],
     indices: DropIndices | undefined,
     placement: DropPlacement,
-  ): T[] | undefined {
+  ): readonly T[] | undefined {
     if (!indices || isSameEdgeDrop(placement, indices)) {
       return undefined;
     }
@@ -113,10 +113,10 @@ const resolveSteppedTarget = function resolveSteppedTarget(
     return next;
   },
   buildSteppedArray = function buildSteppedArray<T extends Identified>(
-    records: T[],
+    records: readonly T[],
     id: T["id"] | undefined,
     step: SteppedTargetOptions,
-  ): T["id"][] | undefined {
+  ): readonly T["id"][] | undefined {
     const index = records.findIndex((record) => record.id === id),
       targetIndex = resolveSteppedTarget(records.length, index, step);
 
@@ -132,9 +132,9 @@ const resolveSteppedTarget = function resolveSteppedTarget(
     return moveRecord(records, index, targetIndex).map((record) => record.id);
   },
   droppedOrder = function droppedOrder<T extends Identified>(
-    records: T[],
+    records: readonly T[],
     { draggedId, placement, targetId }: DroppedOrderOptions<T>,
-  ): T["id"][] | undefined {
+  ): readonly T["id"][] | undefined {
     if (draggedId == undefined) {
       return undefined;
     }
@@ -151,17 +151,19 @@ const resolveSteppedTarget = function resolveSteppedTarget(
   // The order after a Move button or a Shift+arrow jump moves one row by
   // `direction` places, or straight to the matching edge with `jump`.
   steppedOrder = function steppedOrder<T extends Identified>(
-    records: T[],
+    records: readonly T[],
     id: T["id"] | undefined,
     step: SteppedTargetOptions,
-  ): T["id"][] | undefined {
+  ): readonly T["id"][] | undefined {
     return buildSteppedArray(records, id, step);
   },
   // Which edge of a row the pointer sits on. The caller passes the dragging
   // Event and the element it hovers.
   dropPlacementAt = function dropPlacementAt(
-    event: { clientY: number },
-    element: { getBoundingClientRect: () => { height: number; top: number } },
+    event: { readonly clientY: number },
+    element: {
+      readonly getBoundingClientRect: () => { height: number; top: number };
+    },
   ): DropPlacement {
     const bounds = element.getBoundingClientRect();
 

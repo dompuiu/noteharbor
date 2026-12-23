@@ -1,6 +1,7 @@
+import domTypeGuards from "./dom-guards";
 // The elements the browser's own Tab walk would visit, in document order.
 
-// Keep Tab inside an open dialog. A control elsewhere on the page (a sibling
+// Keep Tab isInside an open dialog. A control elsewhere on the page (a sibling
 // Dialog, for instance) keeps its own Tab walk; the app behind the room is
 // Inert, so focus only needs pulling back when it fell to <body> or when the
 // Walk reached the room's own first/last control. `visibleOnly` keeps a
@@ -16,33 +17,40 @@ const FOCUSABLE_SELECTOR = [
     "[tabindex]:not([tabindex='-1'])",
   ].join(","),
   focusableWithin = function focusableWithin(
-    container: HTMLElement | undefined,
+    container: LockedHTMLElement | undefined,
     isVisibleOnly: boolean,
-  ): HTMLElement[] {
+  ): readonly HTMLElement[] {
     if (!container) {
       return [];
     }
 
-    return [...container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)]
-      .filter((element) => {
-        const isReturnValue =
-          element.closest("[hidden], [aria-hidden='true'], [inert]") ==
-          undefined;
-        return isReturnValue;
-      })
-      .filter((element) => !isVisibleOnly || element.offsetParent != undefined);
+    const focusable: HTMLElement[] = [];
+
+    for (const element of container.querySelectorAll<HTMLElement>(
+      FOCUSABLE_SELECTOR,
+    )) {
+      if (
+        element.closest("[hidden], [aria-hidden='true'], [inert]") ==
+          undefined &&
+        (!isVisibleOnly || element.offsetParent != undefined)
+      ) {
+        focusable.push(element);
+      }
+    }
+
+    return focusable;
   },
   doesFocusEmptyContainer = function doesFocusEmptyContainer(
-    event: KeyboardEvent,
-    container: HTMLElement | undefined,
+    event: LockedDOMKeyboardEvent,
+    container: LockedHTMLElement | undefined,
   ): boolean {
     event.preventDefault();
     container?.focus({ preventScroll: true });
     return true;
   },
   doesFocusTarget = function doesFocusTarget(
-    event: KeyboardEvent,
-    target: HTMLElement | undefined,
+    event: LockedDOMKeyboardEvent,
+    target: LockedHTMLElement | undefined,
   ): boolean {
     if (!target) {
       return false;
@@ -52,37 +60,50 @@ const FOCUSABLE_SELECTOR = [
     return true;
   },
   wrapTarget = function wrapTarget(
-    event: KeyboardEvent,
-    container: HTMLElement | undefined,
-    focusable: HTMLElement[],
-  ): HTMLElement | undefined {
+    event: LockedDOMKeyboardEvent,
+    container: LockedHTMLElement | undefined,
+    focusable: readonly LockedHTMLElement[],
+  ): LockedHTMLElement | undefined {
     const active = document.activeElement,
-      isAtRoom = active === container,
-      inside =
-        isAtRoom || (active instanceof Node && container?.contains(active));
+      isAtRoom =
+        container !== undefined &&
+        active === domTypeGuards.requireElement(container),
+      isInside =
+        isAtRoom ||
+        (active instanceof Node && container?.contains(active) === true);
 
-    if (!inside && active !== document.body) {
+    if (!isInside && active !== document.body) {
       return undefined;
     }
 
     {
-      const first = focusable[0],
+      const first = focusable.at(0),
         last = focusable.at(-1),
-        backward = event.shiftKey && (isAtRoom || !inside || active === first);
+        backward =
+          event.shiftKey &&
+          (isAtRoom ||
+            !isInside ||
+            (first !== undefined &&
+              active === domTypeGuards.requireElement(first)));
 
       if (backward) {
         return last;
       }
-      if (!event.shiftKey && (isAtRoom || !inside || active === last)) {
+      if (
+        !event.shiftKey &&
+        (isAtRoom ||
+          !isInside ||
+          (last !== undefined && active === domTypeGuards.requireElement(last)))
+      ) {
         return first;
       }
       return undefined;
     }
   },
   doesTrapTabKey = function doesTrapTabKey(
-    event: KeyboardEvent,
-    container: HTMLElement | undefined,
-    { visibleOnly = false }: { visibleOnly?: boolean } = {},
+    event: LockedDOMKeyboardEvent,
+    container: LockedHTMLElement | undefined,
+    { visibleOnly = false }: { readonly visibleOnly?: boolean } = {},
   ): boolean {
     if (event.key !== "Tab") {
       return false;

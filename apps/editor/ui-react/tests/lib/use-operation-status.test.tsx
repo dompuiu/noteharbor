@@ -14,18 +14,18 @@ vi.mock("../../src/lib/api", () => {
 });
 
 const { getOperationStatus } = apiModule,
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    vi.mocked(getOperationStatus).mockResolvedValue(idle);
-  },
-  SLOW_POLL_JUST_BEFORE_TICK_MS = 1999,
-  FAST_POLL_INTERVAL_MS = 500,
   idle = {
     currentOperation: "idle",
     details: undefined,
     isBusy: false,
     startedAt: undefined,
-  };
+  },
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    vi.mocked(getOperationStatus).mockResolvedValue(idle);
+  },
+  SLOW_POLL_JUST_BEFORE_TICK_MS = 1999,
+  FAST_POLL_INTERVAL_MS = 500;
 
 describe("useOperationStatus", () => {
   test("polls slowly when nothing is transferring", async () => {

@@ -1,4 +1,9 @@
-import { type ComponentType, memo } from "react";
+import {
+  type Component,
+  type NamedExoticComponent,
+  type ReactNode,
+  memo,
+} from "react";
 import type DomainTypes from "../../src/types/domain";
 
 /*
@@ -18,13 +23,24 @@ import type DomainTypes from "../../src/types/domain";
  *     return { default: trackNoteRows(actual.default) };
  *   });
  */
-const recordRowRender = function recordRowRender(noteId: number): void {
-    noteRowRenders.count += 1;
-    noteRowRenders.ids.push(noteId);
-  },
-  noteRowRenders: { count: number; ids: number[] } = {
+type ReadonlyComponent<Properties extends object> =
+  | ((properties: Properties) => ReactNode | Promise<ReactNode>)
+  | (new (
+      properties: Properties,
+      context?: unknown,
+    ) => Component<Properties, unknown>);
+
+interface NoteRowTrackedProperties {
+  readonly note: DomainTypes.Note;
+}
+
+const noteRowRenders: { count: number; ids: number[] } = {
     count: 0,
     ids: [],
+  },
+  recordRowRender = function recordRowRender(noteId: number): void {
+    noteRowRenders.count += 1;
+    noteRowRenders.ids.push(noteId);
   },
   resetNoteRowRenders = function resetNoteRowRenders(): void {
     noteRowRenders.count = 0;
@@ -34,13 +50,11 @@ const recordRowRender = function recordRowRender(noteId: number): void {
     return noteRowRenders.count;
   },
   trackNoteRows = function trackNoteRows(
-    NoteRowComponent: ComponentType<{ note: DomainTypes.Note }>,
-  ) {
+    NoteRowComponent: ReadonlyComponent<NoteRowTrackedProperties>,
+  ): NamedExoticComponent<NoteRowTrackedProperties> {
     // The wrapper is memoized the same way the real row is, so it is called only
     // When that row's props change rather than on every parent render.
-    return memo(function TrackedNoteRow(properties: {
-      note: DomainTypes.Note;
-    }) {
+    return memo(function TrackedNoteRow(properties: NoteRowTrackedProperties) {
       recordRowRender(properties.note.id);
       return <NoteRowComponent {...properties} />;
     });

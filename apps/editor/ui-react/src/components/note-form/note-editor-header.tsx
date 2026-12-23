@@ -1,44 +1,45 @@
 import type DomainTypes from "../../types/domain";
+import type { JSX } from "react";
 import { Link } from "react-router-dom";
 import NoteCounter from "../note-counter";
 import type { SaveIntent } from "../../lib/note-form";
 
 interface NoteEditorHeaderProperties {
-  canNavigateNext: boolean;
-  canNavigatePrevious: boolean;
-  cancelHref: string;
-  cancelLabel: string;
-  captionCollection: DomainTypes.Collection | undefined;
-  currentNotePosition: number | undefined;
-  hasTargetCollection: boolean;
-  isCreateMode: boolean;
-  onAddBefore?: () => void;
-  onCancel?: () => void;
-  onCopyDetails: () => void;
-  onJumpToPosition?: (position: number) => void;
-  onNavigateNext?: () => void;
-  onNavigatePrevious?: () => void;
-  onPasteDetails: () => void;
-  onSaveIntent: (intent: SaveIntent) => void;
-  positionInvalid: boolean;
-  saving: boolean;
-  screenTitle: string;
-  showCounter: boolean;
-  totalNotesInView: number;
+  readonly canNavigateNext: boolean;
+  readonly canNavigatePrevious: boolean;
+  readonly cancelHref: string;
+  readonly cancelLabel: string;
+  readonly captionCollection: DomainTypes.Collection | undefined;
+  readonly currentNotePosition: number | undefined;
+  readonly hasTargetCollection: boolean;
+  readonly isCreateMode: boolean;
+  readonly onAddBefore?: () => void;
+  readonly onCancel?: () => void;
+  readonly onCopyDetails: () => void;
+  readonly onJumpToPosition?: (position: number) => void;
+  readonly onNavigateNext?: () => void;
+  readonly onNavigatePrevious?: () => void;
+  readonly onPasteDetails: () => void;
+  readonly onSaveIntent: (intent: SaveIntent) => void;
+  readonly positionInvalid: boolean;
+  readonly saving: boolean;
+  readonly screenTitle: string;
+  readonly showCounter: boolean;
+  readonly totalNotesInView: number;
 }
 
 interface PositionContextProperties {
-  canNavigateNext: boolean;
-  canNavigatePrevious: boolean;
-  currentNotePosition: number | undefined;
-  isCreateMode: boolean;
-  onAddBefore?: () => void;
-  onJumpToPosition?: (position: number) => void;
-  onNavigateNext?: () => void;
-  onNavigatePrevious?: () => void;
-  saving: boolean;
-  showCounter: boolean;
-  totalNotesInView: number;
+  readonly canNavigateNext: boolean;
+  readonly canNavigatePrevious: boolean;
+  readonly currentNotePosition: number | undefined;
+  readonly isCreateMode: boolean;
+  readonly onAddBefore?: () => void;
+  readonly onJumpToPosition?: (position: number) => void;
+  readonly onNavigateNext?: () => void;
+  readonly onNavigatePrevious?: () => void;
+  readonly saving: boolean;
+  readonly showCounter: boolean;
+  readonly totalNotesInView: number;
 }
 
 const resolveCounterTitle = function resolveCounterTitle(
@@ -77,10 +78,10 @@ const resolveCounterTitle = function resolveCounterTitle(
     cancelLabel,
     onCancel,
   }: {
-    cancelHref: string;
-    cancelLabel: string;
-    onCancel?: () => void;
-  }) {
+    readonly cancelHref: string;
+    readonly cancelLabel: string;
+    readonly onCancel?: () => void;
+  }): JSX.Element {
     if (onCancel) {
       return (
         <button
@@ -111,7 +112,7 @@ const resolveCounterTitle = function resolveCounterTitle(
     saving,
     showCounter,
     totalNotesInView,
-  }: PositionContextProperties) {
+  }: PositionContextProperties): JSX.Element {
     return (
       <div className="note-editor-position">
         {showCounter && (
@@ -146,7 +147,7 @@ const resolveCounterTitle = function resolveCounterTitle(
       </div>
     );
   },
-  PasteDetailsIcon = function PasteDetailsIcon() {
+  PasteDetailsIcon = function PasteDetailsIcon(): JSX.Element {
     return (
       <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
         <path
@@ -186,7 +187,7 @@ const resolveCounterTitle = function resolveCounterTitle(
       </svg>
     );
   },
-  CopyDetailsIcon = function CopyDetailsIcon() {
+  CopyDetailsIcon = function CopyDetailsIcon(): JSX.Element {
     return (
       <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
         <rect
@@ -216,9 +217,9 @@ const resolveCounterTitle = function resolveCounterTitle(
     captionCollection,
     screenTitle,
   }: {
-    captionCollection: DomainTypes.Collection | undefined;
-    screenTitle: string;
-  }) {
+    readonly captionCollection: DomainTypes.Collection | undefined;
+    readonly screenTitle: string;
+  }): JSX.Element {
     return (
       <div className="note-editor-title">
         {captionCollection && (
@@ -231,8 +232,8 @@ const resolveCounterTitle = function resolveCounterTitle(
   PasteDetailsButton = function PasteDetailsButton({
     onPasteDetails,
   }: {
-    onPasteDetails: () => void;
-  }) {
+    readonly onPasteDetails: () => void;
+  }): JSX.Element {
     return (
       <button
         aria-label="Paste note details"
@@ -248,8 +249,8 @@ const resolveCounterTitle = function resolveCounterTitle(
   CopyDetailsButton = function CopyDetailsButton({
     onCopyDetails,
   }: {
-    onCopyDetails: () => void;
-  }) {
+    readonly onCopyDetails: () => void;
+  }): JSX.Element {
     return (
       <button
         aria-label="Copy note details"
@@ -284,7 +285,7 @@ const resolveCounterTitle = function resolveCounterTitle(
     screenTitle,
     showCounter,
     totalNotesInView,
-  }: NoteEditorHeaderProperties) {
+  }: NoteEditorHeaderProperties): JSX.Element {
     const closeDisabled = saving || positionInvalid || !hasTargetCollection,
       closeLabel = resolveCancelLabel(isCreateMode),
       saveLabel = resolveSaveLabel(saving, isCreateMode),
@@ -328,7 +329,9 @@ const resolveCounterTitle = function resolveCounterTitle(
             className="button"
             data-shortcut="Ctrl+Shift+S"
             form="edit-note-form"
-            onClick={() => onSaveIntent("return")}
+            onClick={() => {
+              onSaveIntent("return");
+            }}
             disabled={closeDisabled}
             type="submit"
           >
@@ -338,7 +341,9 @@ const resolveCounterTitle = function resolveCounterTitle(
             className="button button-primary"
             data-shortcut="Ctrl+S"
             form="edit-note-form"
-            onClick={() => onSaveIntent("stay")}
+            onClick={() => {
+              onSaveIntent("stay");
+            }}
             disabled={closeDisabled}
             type="submit"
           >

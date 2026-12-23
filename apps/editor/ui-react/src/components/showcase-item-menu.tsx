@@ -2,6 +2,7 @@ import buildShowcaseItemActions, {
   type ShowcaseItemMenuActionsInput,
 } from "../lib/showcase-item-menu-actions";
 import AnchoredPopover from "./anchored-popover";
+import type { JSX } from "react";
 import MenuIcon from "./menu-icon";
 import handleMenuNavigation from "../lib/menu-navigation";
 
@@ -23,10 +24,10 @@ import handleMenuNavigation from "../lib/menu-navigation";
 // Escape, outside press, focus return).
 
 interface ShowcaseItemMenuProperties extends ShowcaseItemMenuActionsInput {
-  label: string;
+  readonly label: string;
 }
 
-const ItemMenuGlyph = function ItemMenuGlyph() {
+const ItemMenuGlyph = function ItemMenuGlyph(): JSX.Element {
     return (
       <svg
         aria-hidden="true"
@@ -45,14 +46,12 @@ const ItemMenuGlyph = function ItemMenuGlyph() {
     action,
     onSelect,
   }: {
-    action: ReturnType<typeof buildShowcaseItemActions>[number];
-    onSelect: () => void;
-  }) {
-    let resolvedClassName;
-    if (action.danger) {
+    readonly action: ReturnType<typeof buildShowcaseItemActions>[number];
+    readonly onSelect: () => void;
+  }): JSX.Element {
+    let resolvedClassName = "";
+    if (action.danger === true) {
       resolvedClassName = " showcase-item-menu-item--danger";
-    } else {
-      resolvedClassName = "";
     }
     return (
       <button
@@ -70,7 +69,7 @@ const ItemMenuGlyph = function ItemMenuGlyph() {
   ShowcaseItemMenu = function ShowcaseItemMenu({
     label,
     ...properties
-  }: ShowcaseItemMenuProperties) {
+  }: ShowcaseItemMenuProperties): JSX.Element {
     const actions = buildShowcaseItemActions(properties);
 
     return (
@@ -84,9 +83,9 @@ const ItemMenuGlyph = function ItemMenuGlyph() {
             ) ?? panel;
           return returnValue;
         }}
-        onKeyDown={(event, panel) =>
-          handleMenuNavigation(event.nativeEvent, panel, '[role="menuitem"]')
-        }
+        onKeyDown={(event, panel) => {
+          handleMenuNavigation(event.nativeEvent, panel, '[role="menuitem"]');
+        }}
         panelLabel={`Actions for ${label}`}
         role="menu"
         renderTrigger={({ triggerProps }) => {
@@ -95,7 +94,9 @@ const ItemMenuGlyph = function ItemMenuGlyph() {
               {...triggerProps}
               aria-label={`Actions for ${label}`}
               className="showcase-item-menu-trigger"
-              onKeyDown={(event) => {
+              onKeyDown={(
+                event: LockedReactKeyboardEvent<LockedHTMLButtonElement>,
+              ) => {
                 triggerProps.onKeyDown(event);
 
                 // Forward Tab moves into the photo's Show back control before the

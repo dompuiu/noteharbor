@@ -1,13 +1,13 @@
-import { type RefObject, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import floatingListModule from "./floating-list";
 
 // The placement floatingListLayout picks in either of its two orientations.
 interface FloatingListPosition {
-  bottom?: number;
-  left: number;
-  maxHeight: number;
-  top?: number;
-  width: number;
+  readonly bottom?: number;
+  readonly left: number;
+  readonly maxHeight: number;
+  readonly top?: number;
+  readonly width: number;
 }
 
 // Keeps a portalled option list attached to its field. `contentHeight` is the
@@ -16,16 +16,16 @@ interface FloatingListPosition {
 const { floatingListLayout } = floatingListModule,
   useFloatingList = function useFloatingList(
     isOpen: boolean,
-    anchorReference: RefObject<HTMLElement | null>,
+    anchorReference: LockedReferenceObject<LockedHTMLElement | null>,
     contentHeight: number,
   ): FloatingListPosition | undefined {
     const [position, setPosition] = useState<
       FloatingListPosition | undefined
     >();
 
-    useEffect(() => {
+    useEffect((): undefined | (() => void) => {
       if (!isOpen) {
-        return;
+        return undefined;
       }
       const update = (): void => {
         const element = anchorReference.current;
@@ -37,7 +37,7 @@ const { floatingListLayout } = floatingListModule,
       update();
       window.addEventListener("scroll", update, { capture: true });
       window.addEventListener("resize", update);
-      return () => {
+      return (): void => {
         window.removeEventListener("scroll", update, true);
         window.removeEventListener("resize", update);
       };
@@ -46,7 +46,7 @@ const { floatingListLayout } = floatingListModule,
     if (isOpen) {
       return position;
     }
-    return;
+    return undefined;
   };
 
 export default useFloatingList;

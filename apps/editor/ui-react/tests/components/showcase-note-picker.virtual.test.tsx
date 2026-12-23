@@ -32,7 +32,7 @@ const {
       start: number;
       end: number;
       scrollToIndex:
-        | ((index: number, options?: { align?: string }) => void)
+        | ((index: number, options?: { readonly align?: string }) => void)
         | undefined;
     } = {
       end: 10,
@@ -50,7 +50,7 @@ const {
     };
   }),
   requireHtmlElement = function requireHtmlElement(
-    element: Element | null | undefined,
+    element: LockedElement | null | undefined,
   ): HTMLElement {
     if (!(element instanceof HTMLElement)) {
       throw new TypeError("expected HTMLElement");
@@ -59,53 +59,101 @@ const {
     return element;
   },
   virtualHeight = function virtualHeight(
-    dialog: HTMLElement,
+    dialog: LockedHTMLElement,
   ): string | undefined {
     return dialog.querySelector<HTMLElement>(".showcase-picker-virtual")?.style
       .height;
   },
   hoverFirstThumb = async function hoverFirstThumb(
     user: ReturnType<typeof userEvent.setup>,
-    dialog: HTMLElement,
-  ) {
+    dialog: LockedHTMLElement,
+  ): Promise<void> {
     const thumbs = dialog.querySelectorAll(".showcase-note-row-thumb");
 
     await user.hover(thumbs[0]);
   };
 
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: (
+        arguments__0: number,
+        arguments__1?: { readonly align?: string },
+      ) => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
         getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[];
+        measureElement: () => void;
+        scrollToIndex: (
+          arguments__0: number,
+          arguments__1?: { readonly align?: string },
+        ) => void;
+        scrollToOffset: () => void;
+      } => {
+        const returnValue = {
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[] => {
+            const returnValue = Array.from({ length: count }, (_, index) => {
+              const returnValue = {
+                end: (index + 1) * ROW_HEIGHT,
+                index,
+                key: index,
+                size: ROW_HEIGHT,
+                start: index * ROW_HEIGHT,
+              };
+              return returnValue;
+            }).filter((item: { readonly index: number }) => {
+              const isReturnValue =
+                item.index >= virtualWindow.start &&
+                item.index < virtualWindow.end;
+              return isReturnValue;
+            });
             return returnValue;
-          }).filter((item) => {
-            const isReturnValue =
-              item.index >= virtualWindow.start &&
-              item.index < virtualWindow.end;
-            return isReturnValue;
-          });
-          return returnValue;
-        },
-        measureElement: () => {},
-        scrollToIndex: (...arguments_: [number, { align?: string }?]) =>
-          virtualWindow.scrollToIndex?.(...arguments_),
-        scrollToOffset: () => {},
-      };
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
+          },
+          measureElement: (): void => {},
+          scrollToIndex: (
+            ...arguments_: readonly [number, { readonly align?: string }?]
+          ): void => {
+            virtualWindow.scrollToIndex?.(...arguments_);
+          },
+          scrollToOffset: (): void => {},
+        };
+        return returnValue;
+      },
+    };
+    return returnValue;
+  },
+);
 
 {
   const { makeCollection, makeImage, makeNote, makeShowcaseNode } =
@@ -114,7 +162,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     { showcasePickerFields } = noteFieldsModule,
     note = function note(
       id: number,
-      overrides: Partial<DomainTypes.Note> = {},
+      overrides: Readonly<Partial<DomainTypes.Note>> = {},
     ): DomainTypes.Note {
       return makeNote({
         catalog_number: "22",
@@ -132,22 +180,25 @@ vi.mock("../../src/lib/use-virtualizer", () => {
         ...overrides,
       });
     },
+    collections = [makeCollection({ id: 1, name: "Kingdom" })],
     renderPicker = function renderPicker(
-      properties: Partial<ComponentProps<typeof ShowcaseNotePicker>> = {},
-    ) {
+      properties: Readonly<
+        Partial<ComponentProps<typeof ShowcaseNotePicker>>
+      > = {},
+    ): ReturnType<typeof render> {
       return render(
         <MemoryRouter>
           <ShowcaseNotePicker
             collections={collections}
             node={makeShowcaseNode({ children: [], id: 10, name: "Group" })}
             onAdd={vi.fn()}
-            onClose={vi.fn()}
+            onClose={(): void => {}}
             {...properties}
           />
         </MemoryRouter>,
       );
     },
-    largeNotes = function largeNotes(): DomainTypes.Note[] {
+    largeNotes = function largeNotes(): readonly DomainTypes.Note[] {
       return Array.from({ length: LARGE_LIST_SIZE }, (_, index) =>
         note(FIRST_LARGE_NOTE_ID + index),
       );
@@ -171,28 +222,35 @@ vi.mock("../../src/lib/use-virtualizer", () => {
       });
     },
     renderAndOpenPicker = async function renderAndOpenPicker(
-      properties: Partial<ComponentProps<typeof ShowcaseNotePicker>> = {},
+      properties: Readonly<
+        Partial<ComponentProps<typeof ShowcaseNotePicker>>
+      > = {},
     ): Promise<HTMLElement> {
       renderPicker(properties);
 
       return screen.findByRole("dialog", { name: "Add notes" });
     },
-    selectFirstRowInPicker = async function selectFirstRowInPicker() {
-      renderPicker();
+    selectFirstRowInPicker =
+      async function selectFirstRowInPicker(): Promise<void> {
+        renderPicker();
 
-      const user = userEvent.setup(),
-        dialog = await screen.findByRole("dialog", { name: "Add notes" }),
-        first = within(dialog)
-          .getAllByRole("checkbox")
-          .find((box) => box.closest(".showcase-note-row"));
+        const user = userEvent.setup(),
+          dialog = await screen.findByRole("dialog", { name: "Add notes" }),
+          first = within(dialog)
+            .getAllByRole("checkbox")
+            .find((box: LockedHTMLElement) =>
+              box.closest(".showcase-note-row"),
+            );
 
-      await user.click(requireHtmlElement(first ?? undefined));
+        await user.click(requireHtmlElement(first ?? undefined));
 
-      expect(
-        within(dialog).getByRole("button", { name: "Add selected (1)" }),
-      ).toBeInTheDocument();
-    },
-    hoverThumbPreview = async function hoverThumbPreview(dialog: HTMLElement) {
+        expect(
+          within(dialog).getByRole("button", { name: "Add selected (1)" }),
+        ).toBeInTheDocument();
+      },
+    hoverThumbPreview = async function hoverThumbPreview(
+      dialog: LockedHTMLElement,
+    ): Promise<void> {
       const thumb = requireHtmlElement(
           dialog.querySelector(".showcase-note-row-thumb"),
         ),
@@ -213,9 +271,8 @@ vi.mock("../../src/lib/use-virtualizer", () => {
       virtualWindow.start = 0;
       virtualWindow.end = 10;
       virtualWindow.scrollToIndex =
-        vi.fn<(index: number, options?: { align?: string }) => void>();
-    },
-    collections = [makeCollection({ id: 1, name: "Kingdom" })];
+        vi.fn<(index: number, options?: { readonly align?: string }) => void>();
+    };
 
   describe("showcase note picker thumbnails and virtualization", () => {
     test("renders a thumbnail per note and a placeholder when there is no image", async () => {
@@ -264,7 +321,9 @@ vi.mock("../../src/lib/use-virtualizer", () => {
         expect(
           within(dialog)
             .getAllByRole("checkbox")
-            .filter((box) => box.closest(".showcase-note-row")),
+            .filter((box: LockedHTMLElement) =>
+              box.closest(".showcase-note-row"),
+            ),
         ).toHaveLength(VISIBLE_ROW_COUNT);
         expect(virtualHeight(dialog)).toBe(`${LARGE_LIST_SIZE * ROW_HEIGHT}px`);
 
@@ -346,7 +405,9 @@ vi.mock("../../src/lib/use-virtualizer", () => {
           expect(
             within(dialog)
               .getAllByRole("checkbox")
-              .find((box) => box.closest(".showcase-note-row")),
+              .find((box: LockedHTMLElement) =>
+                box.closest(".showcase-note-row"),
+              ),
           ).toHaveFocus();
           expect(
             dialog.querySelector(":scope .showcase-thumb-preview img"),
@@ -438,7 +499,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
 
       await runWithSetupModule(setupTest, async () => {
         vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
-        const onClose = vi.fn();
+        const onClose = vi.fn((): void => {});
         {
           const user = userEvent.setup();
 
@@ -458,7 +519,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
       await runWithSetupModule(setupTest, async () => {
         vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
 
-        const onClose = vi.fn(),
+        const onClose = vi.fn((): void => {}),
           user = userEvent.setup(),
           dialog = await renderAndOpenPicker({ onClose });
 

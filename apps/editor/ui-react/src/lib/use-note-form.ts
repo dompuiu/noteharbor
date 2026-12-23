@@ -1,7 +1,12 @@
+import type {
+  ConflictDecision,
+  ScrapeConflict,
+  ScrapeProgress,
+  ScrapeSummary,
+} from "./note-scrape";
 import {
-  type ChangeEvent,
   type Dispatch,
-  type FormEvent,
+  type RefObject,
   type SetStateAction,
   useEffect,
   useEffectEvent,
@@ -9,16 +14,20 @@ import {
   useState,
 } from "react";
 import noteFormModule, {
+  type ImageSlot,
   type NoteDraftImages,
   type NoteFormState,
   type PositionMode,
   type SaveIntent,
   type SaveSuccessHandler,
   type TextFieldName,
+  type ThumbSide,
 } from "./note-form";
+import type ApiTypes from "../types/api";
 import type DomainTypes from "../types/domain";
 import apiModule from "./api";
 import collectionsModule from "./collections";
+import domTypeGuards from "./dom-guards";
 import errorsModule from "./errors";
 import noteClipboardModule from "./note-clipboard";
 import routesModule from "./routes";
@@ -28,72 +37,91 @@ import useNotePlacement from "./use-note-placement";
 import useNoteScrape from "./use-note-scrape";
 
 interface UseNoteFormOptions {
-  initialPositionMode: PositionMode;
-  initialPositionReferenceId: number | undefined;
-  noteId: number | string | undefined;
-  onDirtyChange?: (isDirty: boolean) => void;
-  onImagePreviewChange?: (isOpen: boolean) => void;
-  onReady?: () => void;
-  onSaveSuccess?: SaveSuccessHandler;
-  selectedCollectionId: number | undefined;
+  readonly initialPositionMode: PositionMode;
+  readonly initialPositionReferenceId: number | undefined;
+  readonly noteId: number | string | undefined;
+  readonly onDirtyChange?: (isDirty: boolean) => void;
+  readonly onImagePreviewChange?: (isOpen: boolean) => void;
+  readonly onReady?: () => void;
+  readonly onSaveSuccess?: SaveSuccessHandler;
+  readonly selectedCollectionId: number | undefined;
 }
 
 interface LoadEditorDataOptions {
-  noteId: number | string | undefined;
-  selectedCollectionId: number | undefined;
-  sourceCollectionSelected: boolean;
+  readonly noteId: number | string | undefined;
+  readonly selectedCollectionId: number | undefined;
+  readonly sourceCollectionSelected: boolean;
 }
 
 interface DirtyEffectsOptions {
-  dirty: boolean;
-  form: NoteFormState;
-  formRef: { current: NoteFormState };
-  imagePreviewKey: ReturnType<typeof useNoteImages>["imagePreviewKey"];
-  onDirtyChange: ((isDirty: boolean) => void) | undefined;
-  onImagePreviewChange: ((isOpen: boolean) => void) | undefined;
+  readonly dirty: boolean;
+  readonly form: NoteFormState;
+  readonly formRef: { readonly current: NoteFormState };
+  readonly imagePreviewKey: ReturnType<typeof useNoteImages>["imagePreviewKey"];
+  readonly onDirtyChange: ((isDirty: boolean) => void) | undefined;
+  readonly onImagePreviewChange: ((isOpen: boolean) => void) | undefined;
+}
+
+interface ResettableService {
+  readonly reset: () => void;
+}
+
+interface NoteDataImages {
+  readonly loadNote: (note: DomainTypes.Note) => void;
+}
+
+interface NoteDataPlacement {
+  readonly setAllNotes: (notes: readonly DomainTypes.Note[]) => void;
+}
+
+interface NoteDataScrape {
+  readonly cancelPendingBrowser: () => void;
+  readonly setScrapeDetails: (
+    details: DomainTypes.JsonValue | undefined,
+  ) => void;
 }
 
 interface LoadKeyResetOptions {
-  images: ReturnType<typeof useNoteImages>;
-  initialPositionMode: PositionMode;
-  initialPositionReferenceId: number | undefined;
-  noteId: number | string | undefined;
-  placement: ReturnType<typeof useNotePlacement>;
-  scrape: ReturnType<typeof useNoteScrape>;
-  selectedCollectionId: number | undefined;
-  setError: Dispatch<SetStateAction<string>>;
-  setForm: Dispatch<SetStateAction<NoteFormState>>;
-  setLoading: Dispatch<SetStateAction<boolean>>;
-  setSaveAnnouncement: Dispatch<SetStateAction<string>>;
+  readonly images: ResettableService;
+  readonly initialPositionMode: PositionMode;
+  readonly initialPositionReferenceId: number | undefined;
+  readonly noteId: number | string | undefined;
+  readonly placement: ResettableService;
+  readonly scrape: ResettableService;
+  readonly selectedCollectionId: number | undefined;
+  readonly setError: Dispatch<SetStateAction<string>>;
+  readonly setForm: Dispatch<SetStateAction<NoteFormState>>;
+  readonly setLoading: Dispatch<SetStateAction<boolean>>;
+  readonly setSaveAnnouncement: Dispatch<SetStateAction<string>>;
 }
 
 interface LoadNoteDataOptions {
-  images: ReturnType<typeof useNoteImages>;
-  initialPositionMode: PositionMode;
-  initialPositionReferenceId: number | undefined;
-  noteId: number | string | undefined;
-  placement: ReturnType<typeof useNotePlacement>;
-  scrape: ReturnType<typeof useNoteScrape>;
-  selectedCollectionId: number | undefined;
-  setError: Dispatch<SetStateAction<string>>;
-  setForm: Dispatch<SetStateAction<NoteFormState>>;
-  setLoading: Dispatch<SetStateAction<boolean>>;
-  setSuggestions: Dispatch<SetStateAction<string[]>>;
-  sourceCollectionSelected: boolean;
+  readonly images: NoteDataImages;
+  readonly initialPositionMode: PositionMode;
+  readonly initialPositionReferenceId: number | undefined;
+  readonly noteId: number | string | undefined;
+  readonly placement: NoteDataPlacement;
+  readonly scrape: NoteDataScrape;
+  readonly selectedCollectionId: number | undefined;
+  readonly setError: Dispatch<SetStateAction<string>>;
+  readonly setForm: Dispatch<SetStateAction<NoteFormState>>;
+  readonly setLoading: Dispatch<SetStateAction<boolean>>;
+  readonly setSuggestions: Dispatch<SetStateAction<readonly string[]>>;
+  readonly sourceCollectionSelected: boolean;
 }
 
 interface ReadyEffectsOptions {
-  firstFieldRef: { current: HTMLInputElement | null };
-  loading: boolean;
-  noteId: number | string | undefined;
-  onReady: (() => void) | undefined;
+  readonly firstFieldRef: { readonly current: LockedHTMLInputElement | null };
+  readonly loading: boolean;
+  readonly noteId: number | string | undefined;
+  readonly onReady: (() => void) | undefined;
 }
 
 interface CompleteSavedNoteOptions {
-  destinationName: string;
-  intent: SaveIntent;
-  result: Awaited<ReturnType<typeof saveNoteDraft>>;
-  targetCollectionId: number;
+  readonly destinationName: string;
+  readonly intent: SaveIntent;
+  readonly result: Awaited<ReturnType<typeof saveNoteDraft>>;
+  readonly targetCollectionId: number;
 }
 
 const {
@@ -125,7 +153,7 @@ const {
     return CATALOG_ROUTES.collections;
   },
   pastedDetailsText = function pastedDetailsText(
-    details: Record<string, string | string[]>,
+    details: Readonly<Record<string, string | readonly string[]>>,
     name: TextFieldName,
   ): string {
     const value = details[name];
@@ -135,16 +163,18 @@ const {
     return String(value);
   },
   pastedTagsFrom = function pastedTagsFrom(
-    details: Record<string, string | string[]>,
-  ): string[] {
+    details: Readonly<Record<string, string | readonly string[]>>,
+  ): readonly string[] {
     const pastedTags = details.tags;
     if (Array.isArray(pastedTags)) {
-      return pastedTags;
+      return pastedTags.filter(
+        (tag: unknown): tag is string => typeof tag === "string",
+      );
     }
     return [];
   },
   pastedFieldsFrom = function pastedFieldsFrom(
-    details: Record<string, string | string[]>,
+    details: Readonly<Record<string, string | readonly string[]>>,
   ): Record<string, string> {
     return Object.fromEntries(
       NOTE_TEXT_FIELD_NAMES.map((name) => {
@@ -156,32 +186,93 @@ const {
       }),
     );
   },
-  loadEditorData = function loadEditorData({
+  isEmptyNoteId = function isEmptyNoteId(
+    noteId: number | string | undefined,
+  ): boolean {
+    if (noteId === undefined) {
+      return true;
+    }
+    if (typeof noteId === "number") {
+      return noteId === 0;
+    }
+    return noteId.length === 0;
+  },
+  loadTagsData = async function loadTagsData(
+    selectedCollectionId: number | undefined,
+    isSourceCollectionSelected: boolean,
+  ): Promise<ApiTypes.TagsPayload> {
+    if (isSourceCollectionSelected) {
+      return getTags(selectedCollectionId);
+    }
+    return { tags: [] };
+  },
+  loadNotesData = async function loadNotesData(
+    selectedCollectionId: number | undefined,
+    isSourceCollectionSelected: boolean,
+  ): Promise<ApiTypes.NotesPayload> {
+    if (isSourceCollectionSelected) {
+      return getNotes(selectedCollectionId);
+    }
+    return { notes: [] };
+  },
+  fetchEditorNote = async function fetchEditorNote(
+    noteId: number | string | undefined,
+    selectedCollectionId: number | undefined,
+  ): Promise<ApiTypes.NotePayload | undefined> {
+    if (isEmptyNoteId(noteId)) {
+      return undefined;
+    }
+    return getNote(Number(noteId), selectedCollectionId);
+  },
+  baselineFor = function baselineFor(
+    isLoading: boolean,
+    currentSignature: string,
+  ): string | undefined {
+    if (isLoading) {
+      return undefined;
+    }
+    return currentSignature;
+  },
+  createFormDataFromElement = function createFormDataFromElement(
+    element: LockedHTMLFormElement | null,
+  ): FormData | undefined {
+    if (!element) {
+      return undefined;
+    }
+    return new FormData(domTypeGuards.requireHTMLFormElement(element));
+  },
+  loadEditorData = async function loadEditorData({
     noteId,
     selectedCollectionId,
     sourceCollectionSelected,
-  }: LoadEditorDataOptions) {
-    let tagsPromise, notesPromise;
-    if (sourceCollectionSelected) {
-      tagsPromise = getTags(selectedCollectionId);
-      notesPromise = getNotes(selectedCollectionId);
-    } else {
-      tagsPromise = Promise.resolve({ tags: [] });
-      notesPromise = Promise.resolve({ notes: [] });
-    }
-    if (noteId) {
-      return Promise.all([
-        getNote(Number(noteId), selectedCollectionId),
-        tagsPromise,
-        notesPromise,
-      ]);
-    }
-    return Promise.all([Promise.resolve({}), tagsPromise, notesPromise]);
+  }: LoadEditorDataOptions): Promise<
+    readonly [
+      ApiTypes.NotePayload | undefined,
+      ApiTypes.TagsPayload,
+      ApiTypes.NotesPayload,
+    ]
+  > {
+    const tagsPromise = loadTagsData(
+        selectedCollectionId,
+        sourceCollectionSelected,
+      ),
+      notesPromise = loadNotesData(
+        selectedCollectionId,
+        sourceCollectionSelected,
+      );
+    return Promise.all([
+      fetchEditorNote(noteId, selectedCollectionId),
+      tagsPromise,
+      notesPromise,
+    ]);
   },
   useDirtyBaseline = function useDirtyBaseline(
     editorSnapshot: () => string,
     isLoading: boolean,
-  ) {
+  ): {
+    dirty: boolean;
+    setBaselineSignature: Dispatch<SetStateAction<string | undefined>>;
+  } {
     const currentSignature = editorSnapshot(),
       [baselineSignature, setBaselineSignature] = useState<
         string | undefined
@@ -189,13 +280,7 @@ const {
       [baselineLoading, setBaselineLoading] = useState(isLoading);
     if (baselineLoading !== isLoading) {
       setBaselineLoading(isLoading);
-      let nextBaseline;
-      if (isLoading) {
-        nextBaseline = undefined;
-      } else {
-        nextBaseline = currentSignature;
-      }
-      setBaselineSignature(nextBaseline);
+      setBaselineSignature(baselineFor(isLoading, currentSignature));
     }
     return {
       dirty:
@@ -212,18 +297,18 @@ const {
     imagePreviewKey,
     onDirtyChange,
     onImagePreviewChange,
-  }: DirtyEffectsOptions) {
+  }: DirtyEffectsOptions): void {
     // The scrape resolves asynchronously, so it reads the latest form from a
     // Mirror rather than from the state captured when it started.
     useEffect(() => {
-      formRef.current = form;
+      Reflect.set(formRef, "current", form);
     }, [form, formRef]);
 
     useEffect(() => {
       onDirtyChange?.(dirty);
     }, [dirty, onDirtyChange]);
 
-    useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
+    useEffect(() => (): void => onDirtyChange?.(false), [onDirtyChange]);
 
     // The editor overlay keys its Escape handling off this: the Image popover
     // Layers above the editor, so the press that closes it must not also close
@@ -233,7 +318,7 @@ const {
     }, [imagePreviewKey, onImagePreviewChange]);
 
     useEffect(
-      () => () => onImagePreviewChange?.(false),
+      () => (): void => onImagePreviewChange?.(false),
       [onImagePreviewChange],
     );
   },
@@ -250,7 +335,7 @@ const {
     setForm,
     setLoading,
     setSaveAnnouncement,
-  }: LoadKeyResetOptions) {
+  }: LoadKeyResetOptions): void {
     const loadKey = `${noteId ?? ""}:${selectedCollectionId ?? ""}:${initialPositionMode}:${initialPositionReferenceId ?? ""}`,
       [preparedLoadKey, setPreparedLoadKey] = useState<string | undefined>();
     if (preparedLoadKey === loadKey) {
@@ -279,17 +364,18 @@ const {
     setLoading,
     setSuggestions,
     sourceCollectionSelected,
-  }: LoadNoteDataOptions) {
+  }: LoadNoteDataOptions): void {
     const applyLoadedNote = useEffectEvent(
         (
-          notePayload: { note?: DomainTypes.Note } | undefined,
-          tags: { tags: { name: string }[] },
-          notesPayload: { notes: DomainTypes.Note[] },
+          notePayload: { readonly note?: DomainTypes.Note } | undefined,
+          tags: { readonly tags: readonly { readonly name: string }[] },
+          notesPayload: { readonly notes: readonly DomainTypes.Note[] },
         ) => {
           if (notePayload?.note) {
+            const hasScrapedData = Boolean(notePayload.note.scraped_data);
             setForm(noteToForm(notePayload.note));
             images.loadNote(notePayload.note);
-            if (notePayload.note.scraped_data) {
+            if (hasScrapedData) {
               scrape.setScrapeDetails(notePayload.note.scraped_data);
             }
           }
@@ -334,7 +420,7 @@ const {
         };
       void loadNoteData();
 
-      return () => {
+      return (): void => {
         isActive = false;
         cancelPendingScrape();
       };
@@ -353,7 +439,7 @@ const {
     loading,
     noteId,
     onReady,
-  }: ReadyEffectsOptions) {
+  }: ReadyEffectsOptions): void {
     useEffect(() => {
       if (!loading) {
         onReady?.();
@@ -377,14 +463,146 @@ const {
     onReady,
     onSaveSuccess,
     selectedCollectionId,
-  }: UseNoteFormOptions) {
+  }: UseNoteFormOptions): {
+    cancelHref: string;
+    collections: readonly DomainTypes.Collection[];
+    dirty: boolean;
+    error: string;
+    firstFieldRef: RefObject<HTMLInputElement | null>;
+    form: NoteFormState;
+    formElementRef: RefObject<HTMLFormElement | null>;
+    handleCopyNoteDetails: () => Promise<void>;
+    handleFieldChange: (
+      event: LockedReactChangeEvent<
+        LockedHTMLInputElement | LockedHTMLTextAreaElement
+      >,
+    ) => void;
+    handleOwnedChange: (isOwned: boolean) => void;
+    handlePasteNoteDetails: () => Promise<void>;
+    handleSubmit: (
+      event: LockedReactFormEvent<LockedHTMLFormElement>,
+    ) => Promise<void>;
+    handleTagsChange: (tags: readonly string[]) => void;
+    images: {
+      activePasteSlot: string | undefined;
+      canPageImagePreview: boolean;
+      clearScrapedImage: (slotKey: string) => void;
+      clearSlotFile: (slot: ImageSlot) => void;
+      closeImagePreview: () => void;
+      currentImages: readonly DomainTypes.ImageRecord[];
+      deletedSlots: Record<string, boolean | undefined>;
+      generatedThumbnails: Record<ThumbSide, boolean>;
+      imagePreviewIndex: number;
+      imagePreviewItem:
+        | {
+            readonly alt: string;
+            readonly key: string;
+            readonly src: string;
+            readonly thumb: string;
+            readonly type: "front" | "back";
+          }
+        | undefined;
+      imagePreviewItems: readonly {
+        readonly alt: string;
+        readonly key: string;
+        readonly src: string;
+        readonly thumb: string;
+        readonly type: "front" | "back";
+      }[];
+      imagePreviewKey: string | undefined;
+      imagePreviews: Record<string, string>;
+      loadNote: (note: DomainTypes.Note) => void;
+      markSlotDeleted: (slot: ImageSlot) => void;
+      moveImagePreview: (offset: number) => void;
+      openImagePreview: (
+        slot: ImageSlot,
+        trigger: LockedHTMLButtonElement,
+      ) => void;
+      pendingImages: Record<string, File | undefined>;
+      pendingScrapedImages: Record<string, string | undefined>;
+      previewNoteLabel: string;
+      reset: () => void;
+      selectImagePreviewSide: (type: string) => void;
+      setActivePasteSlot: Dispatch<SetStateAction<string | undefined>>;
+      setGeneratedThumbnail: (type: ThumbSide, isChecked: boolean) => void;
+      setPendingScrapedImages: Dispatch<
+        SetStateAction<Record<string, string | undefined>>
+      >;
+      setSlotFile: (slot: ImageSlot, file: LockedFile | undefined) => void;
+      showImagePreview: (itemPosition: number) => boolean;
+      slotPreviewSrc: (slot: ImageSlot | undefined) => string;
+      undoSlotDelete: (slot: ImageSlot) => void;
+    };
+    isCreateMode: boolean;
+    loading: boolean;
+    placement: {
+      captionCollection: DomainTypes.Collection | undefined;
+      destinationCollectionId: number | undefined;
+      destinationDiffers: boolean;
+      destinationNotesError: string;
+      destinationNotesLoading: boolean;
+      handleDestinationCollectionChange: (
+        rawCollectionId: string | number,
+      ) => void;
+      handlePositionModeChange: (mode: PositionMode) => void;
+      hasTargetCollection: boolean;
+      movingToDifferentCollection: boolean;
+      otherNotes: DomainTypes.Note[];
+      positionInvalid: boolean;
+      positionMode: PositionMode;
+      positionReferenceId: number | undefined;
+      reset: () => void;
+      setAllNotes: Dispatch<SetStateAction<readonly DomainTypes.Note[]>>;
+      setPositionReferenceId: Dispatch<SetStateAction<number | undefined>>;
+      setShowCollectionAfterSave: Dispatch<SetStateAction<boolean>>;
+      showCollectionAfterSave: boolean;
+      targetCollection: DomainTypes.Collection | undefined;
+      targetCollectionId: number | undefined;
+    };
+    saveAnnouncement: string;
+    saving: boolean;
+    scrape: {
+      cancelPendingBrowser: () => void;
+      closeScrapeConflictOverlay: () => void;
+      handleApplyScrapeConflictSelections: () => void;
+      handleAutoPopulate: (url: string) => Promise<void>;
+      handleCancelScrapeConflicts: () => void;
+      handleFieldEdited: (fieldName: string) => void;
+      handleKeepAllScrapedConflictsCurrent: () => void;
+      handleScrapeConflictSelection: (
+        fieldName: string,
+        decision: ConflictDecision,
+      ) => void;
+      handleUndoScrape: () => void;
+      handleUseAllScrapedConflicts: () => void;
+      reset: () => void;
+      scrapeConflictOverlayOpen: boolean;
+      scrapeConflictSelections: Record<string, ConflictDecision>;
+      scrapeConflicts: readonly ScrapeConflict[];
+      scrapeDetails: DomainTypes.JsonValue | undefined;
+      scrapeProgress: ScrapeProgress;
+      scrapeSummary: ScrapeSummary | undefined;
+      scrapeToast: string | undefined;
+      scrapeUndo: Record<string, string> | undefined;
+      scrapedCount: number;
+      scrapedFieldSource: (fieldName: string) => string;
+      scraping: boolean;
+      setScrapeDetails: Dispatch<
+        SetStateAction<DomainTypes.JsonValue | undefined>
+      >;
+    };
+    setSaveIntent: (intent: SaveIntent) => void;
+    setTagCloudQuery: Dispatch<SetStateAction<string>>;
+    suggestions: readonly string[];
+    tagCloudQuery: string;
+  } {
     const navigate = useNavigate(),
       { collections, setCollectionNoteCount } = useCollections(),
-      isCreateMode = !noteId,
+      isCreateMode = isEmptyNoteId(noteId),
       sourceCollectionSelected = isCollectionId(selectedCollectionId),
       cancelHref = collectionCancelHref(selectedCollectionId),
       [form, setForm] = useState<NoteFormState>(emptyNoteForm),
-      [suggestions, setSuggestions] = useState<string[]>([]),
+      [suggestions, setSuggestions] = useState<readonly string[]>([]),
       [tagCloudQuery, setTagCloudQuery] = useState(""),
       [loading, setLoading] = useState(true),
       [saving, setSaving] = useState(false),
@@ -478,7 +696,9 @@ const {
 
     {
       const handleFieldChange = function handleFieldChange(
-          event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+          event: LockedReactChangeEvent<
+            LockedHTMLInputElement | LockedHTMLTextAreaElement
+          >,
         ): void {
           const { name, value } = event.target;
 
@@ -495,19 +715,17 @@ const {
         handleOwnedChange = function handleOwnedChange(isOwned: boolean): void {
           setForm((current) => ({ ...current, owned: isOwned }));
         },
-        handleTagsChange = function handleTagsChange(tags: string[]): void {
+        handleTagsChange = function handleTagsChange(
+          tags: readonly string[],
+        ): void {
           setForm((current) => ({ ...current, tags }));
         },
         handleCopyNoteDetails =
           async function handleCopyNoteDetails(): Promise<void> {
-            let formData;
-            if (formElementReference.current) {
-              formData = new FormData(formElementReference.current);
-            } else {
-              formData = undefined;
-            }
-
-            const fieldValue = (name: string, fallback = ""): string => {
+            const formData = createFormDataFromElement(
+                formElementReference.current,
+              ),
+              fieldValue = (name: string, fallback = ""): string => {
                 if (!formData) {
                   return fallback;
                 }
@@ -518,26 +736,32 @@ const {
                 }
                 return fallback;
               },
-              // `noteClipboard` is typed against a full Note, but this row is the draft
-              // Form's field subset (the helper reads only those fields).
               clipboardValue = formatNoteAsTsvRow({
                 catalog_number: fieldValue(
                   "catalog_number",
                   form.catalog_number,
                 ),
+                collection_id: selectedCollectionId ?? 0,
+                created_at: undefined,
                 denomination: fieldValue("denomination", form.denomination),
+                display_order: undefined,
                 grade: fieldValue("grade", form.grade),
                 grading_company: fieldValue(
                   "grading_company",
                   form.grading_company,
                 ),
+                id: 0,
+                images: images.currentImages,
                 issue_date: fieldValue("issue_date", form.issue_date),
                 notes: fieldValue("notes", form.notes),
+                owned: form.owned,
+                scraped_data: scrape.scrapeDetails,
                 serial: fieldValue("serial", form.serial),
-                tags: form.tags,
+                tags: form.tags.map((name, index) => ({ id: index, name })),
+                updated_at: undefined,
                 url: fieldValue("url", form.url),
                 watermark: fieldValue("watermark", form.watermark),
-              } as unknown as DomainTypes.Note);
+              });
 
             try {
               await copyTextToClipboard(clipboardValue);
@@ -580,40 +804,6 @@ const {
         // Landing in another collection: the default is to show it there, while the
         // Checkbox's opt-out reports the change here. The edit-move and
         // Create-into-another paths both end here, so the two cannot drift.
-        landInCollection = function landInCollection({
-          collection,
-          collectionId,
-          message,
-          note,
-          removing = false,
-        }: {
-          collection: DomainTypes.Collection | undefined;
-          collectionId: number;
-          message: string;
-          note: DomainTypes.Note;
-          removing?: boolean;
-        }): void {
-          reportLandedCounts(collectionId, { removing });
-
-          if (placement.showCollectionAfterSave) {
-            void navigate(CATALOG_ROUTES.collection(collectionId), {
-              state: { highlightNoteIds: [note.id], toast: message },
-            });
-            return;
-          }
-
-          if (onSaveSuccess) {
-            onSaveSuccess({
-              collection,
-              intent: saveIntentReference.current,
-              message,
-              note,
-            });
-            return;
-          }
-
-          void navigate(CATALOG_ROUTES.collection(collectionId));
-        },
         // A cross-collection save leaves the rail behind: with "show after" on, this
         // Screen navigates away before the source table can report the note leaving,
         // And the showcase editor's table knows nothing about either collection.
@@ -635,7 +825,7 @@ const {
             if (source) {
               setCollectionNoteCount(
                 sourceCollectionId,
-                Math.max(0, Number(source.note_count) - 1),
+                Math.max(0, source.note_count - 1),
               );
             }
           },
@@ -652,15 +842,12 @@ const {
               undefined;
 
             if (destination) {
-              setCollectionNoteCount(
-                collectionId,
-                Number(destination.note_count) + 1,
-              );
+              setCollectionNoteCount(collectionId, destination.note_count + 1);
             }
           },
         reportLandedCounts = function reportLandedCounts(
           collectionId: number,
-          { removing }: { removing: boolean },
+          { removing }: { readonly removing: boolean },
         ): void {
           if (typeof setCollectionNoteCount !== "function") {
             return;
@@ -673,6 +860,40 @@ const {
           }
 
           incrementDestinationCollectionCount(collectionId);
+        },
+        landInCollection = function landInCollection({
+          collection,
+          collectionId,
+          message,
+          note,
+          removing = false,
+        }: {
+          readonly collection: DomainTypes.Collection | undefined;
+          readonly collectionId: number;
+          readonly message: string;
+          readonly note: DomainTypes.Note;
+          readonly removing?: boolean;
+        }): void {
+          reportLandedCounts(collectionId, { removing });
+
+          if (placement.showCollectionAfterSave) {
+            void navigate(CATALOG_ROUTES.collection(collectionId), {
+              state: { highlightNoteIds: [note.id], toast: message },
+            });
+            return;
+          }
+
+          if (onSaveSuccess) {
+            onSaveSuccess({
+              collection,
+              intent: saveIntentReference.current,
+              message,
+              note,
+            });
+            return;
+          }
+
+          void navigate(CATALOG_ROUTES.collection(collectionId));
         },
         navigateAfterSave = function navigateAfterSave(): void {
           if (isCollectionId(selectedCollectionId)) {
@@ -807,7 +1028,7 @@ const {
           setSaving(false);
         },
         handleSubmit = async function handleSubmit(
-          event: FormEvent<HTMLFormElement>,
+          event: LockedReactFormEvent<LockedHTMLFormElement>,
         ): Promise<void> {
           event.preventDefault();
 
@@ -815,7 +1036,7 @@ const {
             targetCollectionId: placement.targetCollectionId,
           });
 
-          if (validationError) {
+          if (validationError !== undefined && validationError.length > 0) {
             setError(validationError);
             return;
           }

@@ -4,21 +4,6 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import tagChipPlanModule from "../../src/lib/tag-chip-plan";
 
-var { computeVisibleTagPlan } = tagChipPlanModule,
-  { makeTag } = fixturesModule,
-  setupTest = function setupTest(): void {
-    measureText.current = vi.fn((text: string) => {
-      const returnValue = {
-        width: text.length * CHAR_WIDTH_PX,
-      };
-      return returnValue;
-    });
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-      font: "",
-      measureText: measureText.current,
-    } as unknown as CanvasRenderingContext2D);
-  };
-
 // `jsdom` has no canvas backend, so the plan's text measure needs a stand-in
 // Whose widths are predictable (CHAR_WIDTH_PX per character).
 const CHAR_WIDTH_PX = 8,
@@ -34,6 +19,34 @@ const CHAR_WIDTH_PX = 8,
       };
       return returnValue;
     }),
+  },
+  isCanvasRenderingContext = function isCanvasRenderingContext(
+    value: unknown,
+  ): value is CanvasRenderingContext2D {
+    return (
+      value != undefined && typeof value === "object" && "measureText" in value
+    );
+  };
+
+var { computeVisibleTagPlan } = tagChipPlanModule,
+  { makeTag } = fixturesModule,
+  setupTest = function setupTest(): void {
+    measureText.current = vi.fn((text: string) => {
+      const returnValue = {
+        width: text.length * CHAR_WIDTH_PX,
+      };
+      return returnValue;
+    });
+    const context = {
+      font: "",
+      measureText: measureText.current,
+    };
+    if (!isCanvasRenderingContext(context)) {
+      throw new TypeError("Expected a canvas rendering context");
+    }
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      context,
+    );
   };
 
 describe("tag chip plan", () => {
@@ -46,7 +59,7 @@ describe("tag chip plan", () => {
   test("a wide column shows every chip", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const plan = computeVisibleTagPlan(tags, WIDE_COLUMN_WIDTH);
 
       expect(plan.visibleTags).toStrictEqual(tags);
@@ -57,7 +70,7 @@ describe("tag chip plan", () => {
   test("a medium column keeps what fits and counts the rest", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const plan = computeVisibleTagPlan(tags, MEDIUM_COLUMN_WIDTH);
 
       expect(plan.visibleTags.map((tag) => tag.name)).toStrictEqual(["aaa"]);
@@ -71,7 +84,7 @@ describe("tag chip plan", () => {
   test("a narrow column keeps the +N counter even with no chip shown", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const plan = computeVisibleTagPlan(tags, NARROW_COLUMN_WIDTH);
 
       expect(plan.visibleTags).toStrictEqual([]);
@@ -82,7 +95,7 @@ describe("tag chip plan", () => {
   test("repeated names reuse the cached measurement", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const first: DomainTypes.Tag[] = [
         makeTag({ id: 1, name: "cache-alpha" }),
         makeTag({ id: 2, name: "cache-beta" }),

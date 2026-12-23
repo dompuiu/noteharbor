@@ -1,12 +1,25 @@
-import { type InputHTMLAttributes, type RefObject, useId, useRef } from "react";
+import {
+  type Dispatch,
+  type InputHTMLAttributes,
+  type JSX,
+  type SetStateAction,
+  useId,
+  useRef,
+} from "react";
+import type {
+  ImageSlot,
+  NoteFormState,
+  PositionMode,
+  SaveSuccessHandler,
+} from "../lib/note-form";
 import NoteTagsSection, {
   type TagsFieldHandle,
 } from "./note-form/note-tags-section";
-import type { PositionMode, SaveSuccessHandler } from "../lib/note-form";
 import noteScrapeModule, {
   type ScrapeProgress,
   type ScrapeSummary,
 } from "../lib/note-scrape";
+import type DomainTypes from "../types/domain";
 import ImagePopover from "./image-popover";
 import NoteEditorHeader from "./note-form/note-editor-header";
 import NoteImageSlots from "./note-form/note-image-slots";
@@ -20,29 +33,107 @@ import toastModule from "./toast";
 import useNoteEditorShortcuts from "../lib/use-note-editor-shortcuts";
 import useNoteForm from "../lib/use-note-form";
 
+interface ReadonlyFormImages {
+  readonly activePasteSlot: string | undefined;
+  readonly clearScrapedImage: (slotKey: string) => void;
+  readonly clearSlotFile: (slot: ImageSlot) => void;
+  readonly currentImages: readonly DomainTypes.ImageRecord[];
+  readonly deletedSlots: Readonly<Record<string, boolean | undefined>>;
+  readonly generatedThumbnails: Readonly<Record<ImageSlot["type"], boolean>>;
+  readonly imagePreviews: Readonly<Record<string, string>>;
+  readonly markSlotDeleted: (slot: ImageSlot) => void;
+  readonly openImagePreview: (
+    slot: ImageSlot,
+    trigger: LockedHTMLButtonElement,
+  ) => void;
+  readonly pendingImages: Readonly<Record<string, LockedFile | undefined>>;
+  readonly pendingScrapedImages: Readonly<Record<string, string | undefined>>;
+  readonly setActivePasteSlot: Dispatch<SetStateAction<string | undefined>>;
+  readonly setGeneratedThumbnail: (
+    type: ImageSlot["type"],
+    isChecked: boolean,
+  ) => void;
+  readonly setSlotFile: (slot: ImageSlot, file: LockedFile | undefined) => void;
+  readonly slotPreviewSrc: (slot: ImageSlot | undefined) => string;
+  readonly undoSlotDelete: (slot: ImageSlot) => void;
+}
+
+interface ReadonlyFormPlacement {
+  readonly destinationCollectionId: number | undefined;
+  readonly destinationNotesError: string;
+  readonly destinationNotesLoading: boolean;
+  readonly handleDestinationCollectionChange: (
+    rawCollectionId: string | number,
+  ) => void;
+  readonly handlePositionModeChange: (mode: PositionMode) => void;
+  readonly movingToDifferentCollection: boolean;
+  readonly otherNotes: readonly DomainTypes.Note[];
+  readonly positionMode: PositionMode;
+  readonly positionReferenceId: number | undefined;
+  readonly setPositionReferenceId: Dispatch<SetStateAction<number | undefined>>;
+  readonly setShowCollectionAfterSave: Dispatch<SetStateAction<boolean>>;
+  readonly showCollectionAfterSave: boolean;
+}
+
+interface ReadonlyFormScrape {
+  readonly handleAutoPopulate: (url: string) => Promise<void>;
+  readonly handleUndoScrape: () => void;
+  readonly scrapeProgress: ScrapeProgress;
+  readonly scrapeSummary: ScrapeSummary | undefined;
+  readonly scrapeUndo: Readonly<Record<string, string>> | undefined;
+  readonly scrapedCount: number;
+  readonly scrapedFieldSource: (fieldName: string) => string;
+  readonly scraping: boolean;
+}
+
+interface ReadonlyFormEditor {
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly firstFieldRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+  readonly form: NoteFormState;
+  readonly formElementRef: LockedReferenceObject<LockedHTMLFormElement | null>;
+  readonly handleFieldChange: (
+    event: LockedReactChangeEvent<
+      LockedHTMLInputElement | LockedHTMLTextAreaElement
+    >,
+  ) => void;
+  readonly handleOwnedChange: (isOwned: boolean) => void;
+  readonly handleSubmit: (
+    event: LockedReactFormEvent<LockedHTMLFormElement>,
+  ) => Promise<void>;
+  readonly handleTagsChange: (tags: readonly string[]) => void;
+  readonly images: ReadonlyFormImages;
+  readonly isCreateMode: boolean;
+  readonly placement: ReadonlyFormPlacement;
+  readonly saving: boolean;
+  readonly scrape: ReadonlyFormScrape;
+  readonly setTagCloudQuery: Dispatch<SetStateAction<string>>;
+  readonly suggestions: readonly string[];
+  readonly tagCloudQuery: string;
+}
+
 interface NoteEditFormProperties {
-  cancelLabel?: string;
-  currentNotePosition?: number;
-  initialPositionMode?: PositionMode;
-  initialPositionReferenceId?: number;
-  nextNoteId?: number;
-  noteId?: number | string;
-  onAddBefore?: () => void;
-  onCancel?: () => void;
-  onDelete?: () => void;
-  onDirtyChange?: (isDirty: boolean) => void;
-  onImagePreviewChange?: (isOpen: boolean) => void;
-  onJumpToPosition?: (position: number) => void;
-  onNavigateNext?: () => void;
-  onNavigatePrevious?: () => void;
-  onReady?: () => void;
-  onSaveSuccess?: SaveSuccessHandler;
-  overlay?: boolean;
-  previousNoteId?: number;
-  selectedCollectionId?: number;
-  showCounter?: boolean;
-  shortcutsDisabled?: boolean;
-  totalNotesInView?: number;
+  readonly cancelLabel?: string;
+  readonly currentNotePosition?: number;
+  readonly initialPositionMode?: PositionMode;
+  readonly initialPositionReferenceId?: number;
+  readonly nextNoteId?: number;
+  readonly noteId?: number | string;
+  readonly onAddBefore?: () => void;
+  readonly onCancel?: () => void;
+  readonly onDelete?: () => void;
+  readonly onDirtyChange?: (isDirty: boolean) => void;
+  readonly onImagePreviewChange?: (isOpen: boolean) => void;
+  readonly onJumpToPosition?: (position: number) => void;
+  readonly onNavigateNext?: () => void;
+  readonly onNavigatePrevious?: () => void;
+  readonly onReady?: () => void;
+  readonly onSaveSuccess?: SaveSuccessHandler;
+  readonly overlay?: boolean;
+  readonly previousNoteId?: number;
+  readonly selectedCollectionId?: number;
+  readonly showCounter?: boolean;
+  readonly shortcutsDisabled?: boolean;
+  readonly totalNotesInView?: number;
 }
 
 const { NoteIdentityFields, NoteNotesField, NoteUrlField } =
@@ -106,12 +197,10 @@ const { NoteIdentityFields, NoteNotesField, NoteUrlField } =
     }
     return undefined;
   },
-  loadingScreen = function loadingScreen(isCreateMode: boolean) {
-    let content;
+  loadingScreen = function loadingScreen(isCreateMode: boolean): JSX.Element {
+    let content = "Loading note...";
     if (isCreateMode) {
       content = "Preparing form...";
-    } else {
-      content = "Loading note...";
     }
     return (
       <section className="panel narrow-stack note-editor-screen">
@@ -125,11 +214,11 @@ const { NoteIdentityFields, NoteNotesField, NoteUrlField } =
     selectedCollectionId,
     tagsFieldRef,
   }: {
-    editor: ReturnType<typeof useNoteForm>;
-    imagesGroupId: string;
-    selectedCollectionId: number | undefined;
-    tagsFieldRef: RefObject<TagsFieldHandle | null>;
-  }) {
+    readonly editor: ReadonlyFormEditor;
+    readonly imagesGroupId: string;
+    readonly selectedCollectionId: number | undefined;
+    readonly tagsFieldRef: LockedReferenceObject<TagsFieldHandle | null>;
+  }): JSX.Element {
     const {
         collections,
         firstFieldRef,
@@ -182,8 +271,12 @@ const { NoteIdentityFields, NoteNotesField, NoteUrlField } =
         className="form-grid"
         id="edit-note-form"
         autoComplete="off"
-        onSubmit={handleSubmit}
-        ref={formElementRef}
+        onSubmit={(event: LockedReactFormEvent<LockedHTMLFormElement>) => {
+          void handleSubmit(event);
+        }}
+        ref={(element: unknown): void => {
+          Reflect.set(formElementRef, "current", element);
+        }}
       >
         <NoteIdentityFields
           firstFieldRef={firstFieldRef}
@@ -198,7 +291,9 @@ const { NoteIdentityFields, NoteNotesField, NoteUrlField } =
           hasUndo={Boolean(scrapeSummary && scrapeUndo)}
           onChange={handleFieldChange}
           onContextMenu={handleNoteEditorTextContextMenu}
-          onScrape={() => handleAutoPopulate(form.url)}
+          onScrape={() => {
+            void handleAutoPopulate(form.url);
+          }}
           onUndo={handleUndoScrape}
           scrapeSummaryText={scrapeSummaryText}
           scraping={scraping}
@@ -262,9 +357,9 @@ const { NoteIdentityFields, NoteNotesField, NoteUrlField } =
     onDelete,
     saving,
   }: {
-    onDelete: (() => void) | undefined;
-    saving: boolean;
-  }) {
+    readonly onDelete: (() => void) | undefined;
+    readonly saving: boolean;
+  }): JSX.Element {
     return (
       <div className="note-editor-danger-zone">
         <button
@@ -302,7 +397,7 @@ const { NoteIdentityFields, NoteNotesField, NoteUrlField } =
     showCounter = true,
     shortcutsDisabled = false,
     totalNotesInView = 0,
-  }: NoteEditFormProperties) {
+  }: NoteEditFormProperties): JSX.Element {
     const imagesGroupId = useId(),
       tagsFieldReference = useRef<TagsFieldHandle | null>(null),
       editor = useNoteForm({
@@ -374,9 +469,7 @@ const { NoteIdentityFields, NoteNotesField, NoteUrlField } =
 
     return (
       <section className={wrapperClassName}>
-        {Boolean(scrapeConflictOverlayOpen) && (
-          <ScrapeConflictOverlay scrape={scrape} />
-        )}
+        {scrapeConflictOverlayOpen && <ScrapeConflictOverlay scrape={scrape} />}
 
         <div className="panel">
           <NoteEditorHeader
@@ -390,11 +483,15 @@ const { NoteIdentityFields, NoteNotesField, NoteUrlField } =
             isCreateMode={isCreateMode}
             onAddBefore={onAddBefore}
             onCancel={onCancel}
-            onCopyDetails={handleCopyNoteDetails}
+            onCopyDetails={() => {
+              void handleCopyNoteDetails();
+            }}
             onJumpToPosition={onJumpToPosition}
             onNavigateNext={onNavigateNext}
             onNavigatePrevious={onNavigatePrevious}
-            onPasteDetails={handlePasteNoteDetails}
+            onPasteDetails={() => {
+              void handlePasteNoteDetails();
+            }}
             onSaveIntent={setSaveIntent}
             positionInvalid={positionInvalid}
             saving={saving}
@@ -450,11 +547,17 @@ const { NoteIdentityFields, NoteNotesField, NoteUrlField } =
             noteKey={Number(noteId) || 0}
             noteLabel={previewNoteLabel}
             onClose={closeImagePreview}
-            onJump={(position) => showImagePreview(position - 1)}
-            onNext={() => moveImagePreview(1)}
+            onJump={(position) => {
+              showImagePreview(position - 1);
+            }}
+            onNext={() => {
+              moveImagePreview(1);
+            }}
             onPreviewEnd={() => showImagePreview(imagePreviewItems.length - 1)}
             onPreviewStart={() => showImagePreview(0)}
-            onPrevious={() => moveImagePreview(-1)}
+            onPrevious={() => {
+              moveImagePreview(-1);
+            }}
             onSelectSide={selectImagePreviewSide}
             side={imagePreviewItem.type}
             src={imagePreviewItem.src}

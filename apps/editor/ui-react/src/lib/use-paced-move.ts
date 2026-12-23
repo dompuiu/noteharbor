@@ -12,24 +12,26 @@
 import { useEffect, useRef, useState } from "react";
 
 const clearMoveTimer = function clearMoveTimer(timerReference: {
-    current: ReturnType<typeof setTimeout> | undefined;
+    readonly current: Readonly<ReturnType<typeof setTimeout>> | undefined;
   }): void {
     if (!timerReference.current) {
       return;
     }
 
     clearTimeout(timerReference.current);
-    timerReference.current = undefined;
+    Reflect.set(timerReference, "current", undefined);
   },
   flushPendingMove = function flushPendingMove(
-    moveTimerReference: { current: ReturnType<typeof setTimeout> | undefined },
-    pendingMoveReference: { current: PendingMove | undefined },
+    moveTimerReference: {
+      readonly current: Readonly<ReturnType<typeof setTimeout>> | undefined;
+    },
+    pendingMoveReference: { readonly current: PendingMove | undefined },
     runMove: (move: () => void, isContinuous: boolean) => void,
   ): void {
-    moveTimerReference.current = undefined;
+    Reflect.set(moveTimerReference, "current", undefined);
     const pending = pendingMoveReference.current;
 
-    pendingMoveReference.current = undefined;
+    Reflect.set(pendingMoveReference, "current", undefined);
 
     if (pending) {
       runMove(pending.move, pending.continuous);
@@ -68,11 +70,9 @@ const clearMoveTimer = function clearMoveTimer(timerReference: {
           clearTimeout(settleTimerReference.current);
         }
 
-        let value;
+        let value = discreteSettleMs;
         if (isContinuous) {
           value = settleMs;
-        } else {
-          value = discreteSettleMs;
         }
         settleTimerReference.current = setTimeout(() => {
           settleTimerReference.current = undefined;
@@ -99,15 +99,9 @@ const clearMoveTimer = function clearMoveTimer(timerReference: {
           // Through notes the collector never sees.
           pendingMoveReference.current = { continuous: isContinuous, move };
 
-          if (!moveTimerReference.current) {
-            moveTimerReference.current = setTimeout(() => {
-              flushPendingMove(
-                moveTimerReference,
-                pendingMoveReference,
-                runMove,
-              );
-            }, remaining);
-          }
+          moveTimerReference.current ??= setTimeout(() => {
+            flushPendingMove(moveTimerReference, pendingMoveReference, runMove);
+          }, remaining);
         };
         {
           const cancelPendingMove = function cancelPendingMove(): void {
@@ -122,7 +116,7 @@ const clearMoveTimer = function clearMoveTimer(timerReference: {
           };
 
           useEffect(() => {
-            const returnValue = () => {
+            const returnValue = (): void => {
               if (moveTimerReference.current) {
                 clearTimeout(moveTimerReference.current);
               }
@@ -141,21 +135,21 @@ const clearMoveTimer = function clearMoveTimer(timerReference: {
   };
 
 interface UsePacedMoveOptions {
-  continuousWindowMs?: number;
-  discreteSettleMs?: number;
-  intervalMs?: number;
-  settleMs?: number;
+  readonly continuousWindowMs?: number;
+  readonly discreteSettleMs?: number;
+  readonly intervalMs?: number;
+  readonly settleMs?: number;
 }
 
 interface PendingMove {
-  continuous: boolean;
-  move: () => void;
+  readonly continuous: boolean;
+  readonly move: () => void;
 }
 
 interface UsePacedMoveResult {
-  cancelPendingMove: () => void;
-  requestMove: (move: () => void) => void;
-  walking: boolean;
+  readonly cancelPendingMove: () => void;
+  readonly requestMove: (move: () => void) => void;
+  readonly walking: boolean;
 }
 
 export default usePacedMove;

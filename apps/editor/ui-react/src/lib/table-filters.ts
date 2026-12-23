@@ -50,11 +50,9 @@ const defaultFilterField: DomainTypes.FilterField = "catalog_number",
   conditionIdentity = function conditionIdentity(
     condition: DomainTypes.FilterCondition,
   ): string {
-    let text;
+    let text = "";
     if (condition.negated) {
       text = "!";
-    } else {
-      text = "";
     }
     return `${condition.field}:${text}${condition.value.toLowerCase()}`;
   },
@@ -86,7 +84,7 @@ const defaultFilterField: DomainTypes.FilterField = "catalog_number",
   // Returns the values a token expands to, or undefined when its range is too wide.
   expandRangeValue = function expandRangeValue(
     value: string,
-  ): string[] | undefined {
+  ): readonly string[] | undefined {
     const range = parseRange(value);
     if (!range) {
       return [value];
@@ -118,7 +116,7 @@ const defaultFilterField: DomainTypes.FilterField = "catalog_number",
   appendConditions = function appendConditions(
     conditions: readonly DomainTypes.FilterCondition[],
     incoming: readonly DomainTypes.FilterCondition[],
-  ): DomainTypes.FilterCondition[] {
+  ): readonly DomainTypes.FilterCondition[] {
     const seen = new Set(
         conditions.map((condition) => conditionIdentity(condition)),
       ),
@@ -143,7 +141,7 @@ const defaultFilterField: DomainTypes.FilterField = "catalog_number",
     conditions: readonly DomainTypes.FilterCondition[],
     incoming: readonly DomainTypes.FilterCondition[],
     mode: string,
-  ): DomainTypes.FilterCondition[] {
+  ): readonly DomainTypes.FilterCondition[] {
     if (mode === "add") {
       return appendConditions(conditions, incoming);
     }
@@ -156,11 +154,9 @@ const defaultFilterField: DomainTypes.FilterField = "catalog_number",
   } {
     const trimmed = token.trim(),
       isNegated = trimmed.startsWith("!");
-    let value;
+    let value = trimmed;
     if (isNegated) {
       value = trimmed.slice(1);
-    } else {
-      value = trimmed;
     }
     return { negated: isNegated, value: value.trim() };
   },
@@ -168,17 +164,15 @@ const defaultFilterField: DomainTypes.FilterField = "catalog_number",
     field: DomainTypes.FilterField,
     token: string,
     isExpandRanges: boolean,
-  ): DomainTypes.FilterCondition[] | undefined {
+  ): readonly DomainTypes.FilterCondition[] | undefined {
     const parsed = parseNegatedToken(token);
     if (!parsed.value) {
       return [];
     }
 
-    let values;
+    let values: readonly string[] | undefined = [parsed.value];
     if (isExpandRanges) {
       values = expandRangeValue(parsed.value);
-    } else {
-      values = [parsed.value];
     }
     if (values == undefined) {
       return undefined;
@@ -193,8 +187,8 @@ const defaultFilterField: DomainTypes.FilterField = "catalog_number",
   parseFilterInput = function parseFilterInput(
     field: DomainTypes.FilterField,
     raw: unknown,
-    { expandRanges = true }: { expandRanges?: boolean } = {},
-  ): { conditions: DomainTypes.FilterCondition[]; tooWide: boolean } {
+    { expandRanges = true }: { readonly expandRanges?: boolean } = {},
+  ): { conditions: readonly DomainTypes.FilterCondition[]; tooWide: boolean } {
     const parsed: DomainTypes.FilterCondition[] = [],
       tokens = textValue(raw ?? "").split(",");
 
@@ -213,9 +207,9 @@ const defaultFilterField: DomainTypes.FilterField = "catalog_number",
   // Chips grouped by field: same-field values OR, different fields AND.
   groupConditions = function groupConditions(
     conditions: readonly DomainTypes.FilterCondition[],
-  ): {
+  ): readonly {
     field: DomainTypes.FilterField;
-    items: DomainTypes.FilterCondition[];
+    items: readonly DomainTypes.FilterCondition[];
   }[] {
     const groups = new Map<
       DomainTypes.FilterField,
@@ -229,7 +223,15 @@ const defaultFilterField: DomainTypes.FilterField = "catalog_number",
       groups.get(condition.field)?.push(condition);
     }
 
-    return Array.from(groups, ([field, items]) => ({ field, items }));
+    return Array.from(
+      groups,
+      (
+        pair: readonly [
+          DomainTypes.FilterField,
+          readonly DomainTypes.FilterCondition[],
+        ],
+      ) => ({ field: pair[0], items: pair[1] }),
+    );
   },
   tableFiltersModule = {
     appendConditions,

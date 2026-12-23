@@ -1,29 +1,32 @@
-import { type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import imagePreloadModule from "./image-preload";
 import slideshowPreviewModule from "./slideshow-preview";
 
 interface FailedImage {
-  file: string;
-  src: string | undefined;
+  readonly file: string;
+  readonly src: string | undefined;
 }
 
 interface PopoverImage {
-  displayedSrc: string | undefined;
-  failImage: (source: string | undefined) => void;
-  fileName: string;
-  fullLoaded: boolean;
-  hasImage: boolean;
-  hasSource: boolean;
-  imageFailed: boolean;
-  keyHeldRef: RefObject<boolean>;
-  pageWithKey: (event: KeyboardEvent, move: () => void) => void;
+  readonly displayedSrc: string | undefined;
+  readonly failImage: (source: string | undefined) => void;
+  readonly fileName: string;
+  readonly fullLoaded: boolean;
+  readonly hasImage: boolean;
+  readonly hasSource: boolean;
+  readonly imageFailed: boolean;
+  readonly keyHeldRef: LockedReferenceObject<boolean>;
+  readonly pageWithKey: (
+    event: LockedDOMKeyboardEvent,
+    move: () => void,
+  ) => void;
 }
 
 interface ShowSequenceContext {
-  keyHeldRef: RefObject<boolean>;
-  requestSeqRef: RefObject<number>;
-  setDisplayedSrc: (source: string | undefined) => void;
-  shownSeqRef: RefObject<number>;
+  readonly keyHeldRef: LockedReferenceObject<boolean>;
+  readonly requestSeqRef: LockedReferenceObject<number>;
+  readonly setDisplayedSrc: (source: string | undefined) => void;
+  readonly shownSeqRef: LockedReferenceObject<number>;
 }
 
 // The visible scan only ever switches to a source that is already decoded.
@@ -31,6 +34,14 @@ interface ShowSequenceContext {
 // Missing file and keep the plates flowing under a held arrow key.
 const { fileNameFromPath } = slideshowPreviewModule,
   { getPreloadedImage } = imagePreloadModule,
+  displaySourceValue = function displaySourceValue(
+    source: string | undefined,
+  ): string | undefined {
+    if (source === undefined || source === "") {
+      return undefined;
+    }
+    return source;
+  },
   showIfLatestSource = function showIfLatestSource(
     context: ShowSequenceContext,
     seq: number,
@@ -45,31 +56,30 @@ const { fileNameFromPath } = slideshowPreviewModule,
       return;
     }
 
-    context.shownSeqRef.current = seq;
-    context.setDisplayedSrc(source || undefined);
+    Reflect.set(context.shownSeqRef, "current", seq);
+    context.setDisplayedSrc(displaySourceValue(source));
   },
   probeImageSource = function probeImageSource(
     source: string,
-    warmed: HTMLImageElement | undefined,
-  ): HTMLImageElement {
-    let probe;
+    warmed: LockedHTMLImageElement | undefined,
+  ): LockedHTMLImageElement {
+    const probe = (function resolveProbeImage(): LockedHTMLImageElement {
+      if (warmed && (warmed.complete || typeof warmed.decode === "function")) {
+        return warmed;
+      }
+      return new Image();
+    })();
 
-    if (warmed && (warmed.complete || typeof warmed.decode === "function")) {
-      probe = warmed;
-    } else {
-      probe = new Image();
-    }
-
-    probe.fetchPriority = "high";
+    Reflect.set(probe, "fetchPriority", "high");
 
     if (probe !== warmed) {
-      probe.src = source;
+      Reflect.set(probe, "src", source);
     }
 
     return probe;
   },
   showWhenProbed = function showWhenProbed(
-    probe: HTMLImageElement,
+    probe: LockedHTMLImageElement,
     show: () => void,
   ): void {
     if (probe.complete && probe.naturalWidth > 0) {
@@ -101,7 +111,7 @@ const { fileNameFromPath } = slideshowPreviewModule,
   ): void {
     const warmed = getPreloadedImage({ source });
 
-    if (warmed?.complete && warmed.naturalWidth > 0) {
+    if (warmed?.complete === true && warmed.naturalWidth > 0) {
       show();
       return;
     }
@@ -112,8 +122,8 @@ const { fileNameFromPath } = slideshowPreviewModule,
     src,
     thumb,
   }: {
-    src: string | undefined;
-    thumb: string | undefined;
+    readonly src: string | undefined;
+    readonly thumb: string | undefined;
   }): PopoverImage {
     const requestSeqReference = useRef(0),
       shownSeqReference = useRef(0),
@@ -144,9 +154,11 @@ const { fileNameFromPath } = slideshowPreviewModule,
           setDisplayedSrc: setDisplayedSource,
           shownSeqRef: shownSeqReference,
         },
-        show = () => showIfLatestSource(context, seq, src);
+        show = (): void => {
+          showIfLatestSource(context, seq, src);
+        };
 
-      if (!src) {
+      if (src === undefined || src === "") {
         show();
         return;
       }
@@ -158,14 +170,14 @@ const { fileNameFromPath } = slideshowPreviewModule,
     }, [src]);
 
     useLayoutEffect(() => {
-      const release = function release() {
+      const release = function release(): void {
         keyHeldReference.current = false;
       };
 
       addEventListener("keyup", release);
       window.addEventListener("blur", release);
 
-      return () => {
+      return (): void => {
         removeEventListener("keyup", release);
         window.removeEventListener("blur", release);
       };
@@ -177,19 +189,23 @@ const { fileNameFromPath } = slideshowPreviewModule,
     // Failure is keyed to the canonical full scan the empty state names.
     {
       const failImage = function failImage(source: string | undefined): void {
-          if (!source || (source !== src && source !== thumb)) {
+          if (
+            source === undefined ||
+            source === "" ||
+            (source !== src && source !== thumb)
+          ) {
             return;
           }
 
           setFailedImage({
             file: fileNameFromPath(source),
-            src: src || undefined,
+            src: displaySourceValue(src),
           });
         },
         // A held key repeats faster than slow machines decode, so repeats wait for
         // The current image. Otherwise the queued repeats keep paging after release.
         isStillDecoding = function isStillDecoding(event: {
-          repeat: boolean;
+          readonly repeat: boolean;
         }): boolean {
           return (
             event.repeat &&
@@ -197,7 +213,7 @@ const { fileNameFromPath } = slideshowPreviewModule,
           );
         },
         pageWithKey = function pageWithKey(
-          event: KeyboardEvent,
+          event: LockedDOMKeyboardEvent,
           move: () => void,
         ): void {
           if (isStillDecoding(event)) {
@@ -207,12 +223,9 @@ const { fileNameFromPath } = slideshowPreviewModule,
 
           move();
         };
-      let fileNameValue;
-
+      let fileNameValue = "";
       if (imageFailed && failedImage) {
         fileNameValue = failedImage.file;
-      } else {
-        fileNameValue = "";
       }
       return {
         displayedSrc: displayedSource,

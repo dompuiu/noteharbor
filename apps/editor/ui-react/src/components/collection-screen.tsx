@@ -1,4 +1,4 @@
-import type { ComponentProps, Ref } from "react";
+import type { ComponentProps, JSX, Ref } from "react";
 import { Link, useParams } from "react-router-dom";
 import NotesTable from "./notes-table";
 import TablePerformanceBoundary from "./table-performance-boundary";
@@ -20,7 +20,7 @@ const { DEFAULT_DESTINATION, NEW_COLLECTION_ID } = routesModule,
   { useToastHost } = toastModule,
   TableWithPerformanceReadout = function TableWithPerformanceReadout(
     properties: ComponentProps<typeof NotesTable>,
-  ) {
+  ): JSX.Element {
     return (
       <TablePerformanceBoundary>
         <NotesTable {...properties} />
@@ -29,16 +29,17 @@ const { DEFAULT_DESTINATION, NEW_COLLECTION_ID } = routesModule,
   },
   // The same panel serves a bad id and a deleted collection: the id resolves to
   // No row, so there is nothing to show but the way back.
-  CollectionNotFoundActions = function CollectionNotFoundActions() {
-    return (
-      <div className="showcase-empty-actions">
-        <Link className="button" to={DEFAULT_DESTINATION}>
-          View collections
-        </Link>
-      </div>
-    );
-  },
-  CollectionNotFoundPanel = function CollectionNotFoundPanel() {
+  CollectionNotFoundActions =
+    function CollectionNotFoundActions(): JSX.Element {
+      return (
+        <div className="showcase-empty-actions">
+          <Link className="button" to={DEFAULT_DESTINATION}>
+            View collections
+          </Link>
+        </div>
+      );
+    },
+  CollectionNotFoundPanel = function CollectionNotFoundPanel(): JSX.Element {
     return (
       <div className="panel">
         <div className="showcase-empty-box">
@@ -59,7 +60,7 @@ const { DEFAULT_DESTINATION, NEW_COLLECTION_ID } = routesModule,
   // Shape that matches the route and the record.
   CollectionScreen = function CollectionScreen({
     mode,
-  }: CollectionScreenProperties) {
+  }: CollectionScreenProperties): JSX.Element {
     const { id } = useParams(),
       {
         collections,
@@ -194,7 +195,9 @@ const { DEFAULT_DESTINATION, NEW_COLLECTION_ID } = routesModule,
           collectionEditError={editing.nameError || editing.saveError}
           onSaveCollectionEdit={editing.handleSave}
           onCancelCollectionEdit={editing.handleCancel}
-          onDeleteCollectionEdit={editing.handleDelete}
+          onDeleteCollectionEdit={() => {
+            void editing.handleDelete();
+          }}
           savingCollectionEdit={editing.saving}
           deletingCollectionEdit={editing.deleting}
           canSaveCollectionEdit={editing.dirty}
@@ -206,7 +209,7 @@ const { DEFAULT_DESTINATION, NEW_COLLECTION_ID } = routesModule,
   };
 
 interface CollectionScreenProperties {
-  mode: "view" | "edit";
+  readonly mode: "view" | "edit";
 }
 
 export default CollectionScreen;

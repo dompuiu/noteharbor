@@ -1,35 +1,35 @@
-import type {
-  Dispatch,
-  KeyboardEvent as ReactKeyboardEvent,
-  SetStateAction,
-} from "react";
+import type { Dispatch, SetStateAction } from "react";
 import scrollIntoViewIfSupported from "./scroll-into-view";
 
 type ListboxArrowKey = "ArrowDown" | "ArrowUp";
 
 interface UseListboxNavigationOptions {
   // Number of options the open list paints.
-  optionCount: number;
-  highlighted: number;
-  setHighlighted: Dispatch<SetStateAction<number>>;
-  isOpen: boolean;
+  readonly optionCount: number;
+  readonly highlighted: number;
+  readonly setHighlighted: Dispatch<SetStateAction<number>>;
+  readonly isOpen: boolean;
   // What a closed list does with an arrow. The Select opens on the current
   // Value, the tag field opens on the arrow's first option, and the Table's
   // Filter opens downward only.
-  closedArrow?: "openAtValue" | "openAndMove" | "downOnly";
+  readonly closedArrow?: "openAtValue" | "openAndMove" | "downOnly";
   // Select opts in; the tag fields leave Home/End alone.
-  homeEnd?: boolean;
-  onOpen?: (key: ListboxArrowKey) => void;
-  onPick?: (index: number) => void;
+  readonly homeEnd?: boolean;
+  readonly onOpen?: (key: ListboxArrowKey) => void;
+  readonly onPick?: (index: number) => void;
   // Called after Escape's default is prevented, so each field keeps its own
   // Propagation rule.
-  onEscape?: (event: ReactKeyboardEvent<HTMLElement>) => void;
-  onTab?: () => void;
+  readonly onEscape?: (
+    event: LockedReactKeyboardEvent<LockedHTMLElement>,
+  ) => void;
+  readonly onTab?: () => void;
 }
 
 interface ListboxNavigation {
-  handleKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => boolean;
-  scrollOptionIntoView: (element?: HTMLElement | null) => void;
+  readonly handleKeyDown: (
+    event: LockedReactKeyboardEvent<LockedHTMLElement>,
+  ) => boolean;
+  readonly scrollOptionIntoView: (element?: LockedHTMLElement | null) => void;
 }
 
 // The combobox key map the three suggestion lists share: ArrowUp/Down walk
@@ -83,7 +83,7 @@ const arrowStep = function arrowStep(key: string): -1 | 1 {
       },
       doesHandleClosedArrow = function doesHandleClosedArrow(
         key: ListboxArrowKey,
-        event: ReactKeyboardEvent<HTMLElement>,
+        event: LockedReactKeyboardEvent<LockedHTMLElement>,
       ): boolean {
         if (!doesOpenOn(key)) {
           return false;
@@ -100,7 +100,7 @@ const arrowStep = function arrowStep(key: string): -1 | 1 {
       },
       doesHandleArrowKey = function doesHandleArrowKey(
         key: ListboxArrowKey,
-        event: ReactKeyboardEvent<HTMLElement>,
+        event: LockedReactKeyboardEvent<LockedHTMLElement>,
       ): boolean {
         if (!isOpen) {
           return doesHandleClosedArrow(key, event);
@@ -112,7 +112,7 @@ const arrowStep = function arrowStep(key: string): -1 | 1 {
       },
       doesHandleHomeEndKey = function doesHandleHomeEndKey(
         key: string,
-        event: ReactKeyboardEvent<HTMLElement>,
+        event: LockedReactKeyboardEvent<LockedHTMLElement>,
       ): boolean {
         if (!homeEnd) {
           return false;
@@ -127,7 +127,7 @@ const arrowStep = function arrowStep(key: string): -1 | 1 {
         return true;
       },
       doesHandleEnterKey = function doesHandleEnterKey(
-        event: ReactKeyboardEvent<HTMLElement>,
+        event: LockedReactKeyboardEvent<LockedHTMLElement>,
       ): boolean {
         if (highlighted < 0 || highlighted >= optionCount) {
           return false;
@@ -138,7 +138,7 @@ const arrowStep = function arrowStep(key: string): -1 | 1 {
         return true;
       },
       doesHandleEscapeOrTab = function doesHandleEscapeOrTab(
-        event: ReactKeyboardEvent<HTMLElement>,
+        event: LockedReactKeyboardEvent<LockedHTMLElement>,
       ): boolean {
         if (event.key === "Escape") {
           event.preventDefault();
@@ -154,7 +154,7 @@ const arrowStep = function arrowStep(key: string): -1 | 1 {
         return false;
       },
       doesHandleKeyDown = function doesHandleKeyDown(
-        event: ReactKeyboardEvent<HTMLElement>,
+        event: LockedReactKeyboardEvent<LockedHTMLElement>,
       ): boolean {
         if (event.key === "ArrowDown" || event.key === "ArrowUp") {
           return doesHandleArrowKey(event.key, event);
@@ -177,7 +177,7 @@ const arrowStep = function arrowStep(key: string): -1 | 1 {
 
     return {
       handleKeyDown: doesHandleKeyDown,
-      scrollOptionIntoView: (element) => {
+      scrollOptionIntoView: (element): void => {
         scrollIntoViewIfSupported(element ?? undefined, { block: "nearest" });
       },
     };

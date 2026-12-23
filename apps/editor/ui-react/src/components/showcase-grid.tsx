@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, JSX } from "react";
 import catalogLayoutModule from "../lib/catalog-layout";
 import photoSizeModule from "../lib/photo-size";
 
@@ -14,34 +14,36 @@ import photoSizeModule from "../lib/photo-size";
 // Respond without reading the preference again. Presentation-only showcases
 // Leave it undefined and keep the plain photo-size grid.
 interface ShowcaseGridProperties {
-  catalogLayout?: string;
-  children: ReactNode;
-  elementClass?: string;
-  size?: string;
+  readonly catalogLayout?: string;
+  readonly children: LockedReactNode;
+  readonly elementClass?: string;
+  readonly size?: string;
 }
 
 const { minWidthForPhotoSize, normalizePhotoSize } = photoSizeModule,
   { normalizeCatalogLayout } = catalogLayoutModule,
+  resolveCatalogLayout = function resolveCatalogLayout(
+    catalogLayout: string | undefined,
+  ): string | undefined {
+    if (catalogLayout !== undefined && catalogLayout.length > 0) {
+      return normalizeCatalogLayout(catalogLayout);
+    }
+    return undefined;
+  },
   ShowcaseGrid = function ShowcaseGrid({
     catalogLayout,
     children,
     elementClass = "",
     size = "small",
-  }: ShowcaseGridProperties) {
-    let layout, resolvedClassName;
-    if (catalogLayout) {
-      layout = normalizeCatalogLayout(catalogLayout);
-    } else {
-      layout = undefined;
-    }
-
-    const minWidth = minWidthForPhotoSize(size),
-      style = { "--showcase-card-min": `${minWidth}px` } as CSSProperties;
-
+  }: ShowcaseGridProperties): JSX.Element {
+    const layout = resolveCatalogLayout(catalogLayout),
+      minWidth = minWidthForPhotoSize(size),
+      style: CSSProperties & { readonly "--showcase-card-min": string } = {
+        "--showcase-card-min": `${minWidth}px`,
+      };
+    let resolvedClassName = "";
     if (elementClass) {
       resolvedClassName = ` ${elementClass}`;
-    } else {
-      resolvedClassName = "";
     }
     return (
       <div

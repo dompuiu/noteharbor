@@ -1,13 +1,13 @@
-import { type ReactNode, useState } from "react";
+import { type JSX, type ReactNode, useState } from "react";
 
 interface SlidePlateProperties {
-  alt: string;
-  fileName?: string;
-  failed?: boolean;
-  holdFull?: boolean;
-  onError: () => void;
-  src: string | undefined;
-  thumb: string | undefined;
+  readonly alt: string;
+  readonly fileName?: string;
+  readonly failed?: boolean;
+  readonly holdFull?: boolean;
+  readonly onError: () => void;
+  readonly src: string | undefined;
+  readonly thumb: string | undefined;
 }
 
 // The slide paints the 500px thumbnail immediately and only reveals the crisp
@@ -25,17 +25,17 @@ const resolveFullSource = function resolveFullSource(
     source: string | undefined,
     thumb: string | undefined,
   ): string | undefined {
-    if (source && source !== thumb) {
+    if (source !== undefined && source.length > 0 && source !== thumb) {
       return source;
     }
-    return;
+    return undefined;
   },
   fullImageContent = function fullImageContent(options: {
-    fullLoaded: boolean;
-    fullSrc: string | undefined;
-    setFailedFullSrc: (source: string | undefined) => void;
-    setLoadedFullSrc: (source: string | undefined) => void;
-    showFull: boolean;
+    readonly fullLoaded: boolean;
+    readonly fullSrc: string | undefined;
+    readonly setFailedFullSrc: (source: string | undefined) => void;
+    readonly setLoadedFullSrc: (source: string | undefined) => void;
+    readonly showFull: boolean;
   }): ReactNode {
     const {
       fullLoaded,
@@ -45,14 +45,12 @@ const resolveFullSource = function resolveFullSource(
       showFull,
     } = options;
     if (!showFull) {
-      return;
+      return undefined;
     }
 
-    let resolvedClassName;
+    let resolvedClassName = "";
     if (fullLoaded) {
       resolvedClassName = " slide-plate-full--loaded";
-    } else {
-      resolvedClassName = "";
     }
     return (
       <>
@@ -63,8 +61,12 @@ const resolveFullSource = function resolveFullSource(
           decoding="async"
           fetchPriority="low"
           key={fullSrc}
-          onError={() => setFailedFullSrc(fullSrc)}
-          onLoad={() => setLoadedFullSrc(fullSrc)}
+          onError={() => {
+            setFailedFullSrc(fullSrc);
+          }}
+          onLoad={() => {
+            setLoadedFullSrc(fullSrc);
+          }}
           src={fullSrc ?? undefined}
         />
         {!fullLoaded && (
@@ -81,7 +83,7 @@ const resolveFullSource = function resolveFullSource(
     onError,
     src,
     thumb,
-  }: SlidePlateProperties) {
+  }: SlidePlateProperties): JSX.Element {
     const [loadedFullSource, setLoadedFullSource] = useState<
         string | undefined
       >(),

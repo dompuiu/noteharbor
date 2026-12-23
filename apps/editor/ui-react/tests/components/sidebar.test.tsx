@@ -1,19 +1,22 @@
+import { type JSX, type RefObject, createRef } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { type ReactNode, createRef } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import APP_VERSION from "../../src/lib/version";
 import type ApiTypes from "../../src/types/api";
+import type DomainTypes from "../../src/types/domain";
 import Sidebar from "../../src/components/sidebar";
 import apiModule from "../../src/lib/api";
 import collectionsModule from "../../src/lib/collections";
+import deferred from "../support/deferred";
+import domTypeGuards from "../../src/lib/dom-guards";
 import fixturesModule from "../support/fixtures";
 import routesModule from "../../src/lib/routes";
 import runWithSetupModule from "../support/run-with-setup";
 import showcasesModule from "../../src/lib/showcases";
 import sidebarPinModule from "../../src/lib/sidebar-pin";
 import toastModule from "../../src/components/toast";
-import userEvent from "@testing-library/user-event";
 
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
@@ -63,21 +66,37 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
     "Summer",
     "Vienna",
   ],
-  LocationProbe = function LocationProbe() {
+  withShowcaseNoteCount = function withShowcaseNoteCount(
+    overrides: Readonly<Partial<DomainTypes.Showcase>>,
+    noteCount?: unknown,
+  ): DomainTypes.Showcase {
+    const showcase = makeShowcase(overrides);
+    Reflect.set(showcase, "note_count", noteCount);
+    return showcase;
+  },
+  withCollectionNoteCount = function withCollectionNoteCount(
+    overrides: Readonly<Partial<DomainTypes.Collection>>,
+    noteCount?: unknown,
+  ): DomainTypes.Collection {
+    const collection = makeCollection(overrides);
+    Reflect.set(collection, "note_count", noteCount);
+    return collection;
+  },
+  LocationProbe = function LocationProbe(): JSX.Element {
     const location = useLocation();
     return <output data-testid="pathname">{location.pathname}</output>;
   },
   requireElement = function requireElement(
-    element: Element | null | undefined,
+    element: LockedElement | null | undefined,
   ): Element {
     if (!element) {
       throw new Error("expected element");
     }
 
-    return element;
+    return domTypeGuards.requireElement(element);
   },
   requireHtmlElement = function requireHtmlElement(
-    element: Element | null | undefined,
+    element: LockedElement | null | undefined,
   ): HTMLElement {
     if (!(element instanceof HTMLElement)) {
       throw new TypeError("expected HTMLElement");
@@ -88,8 +107,8 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
   TestProviders = function TestProviders({
     children,
   }: {
-    children: ReactNode;
-  }) {
+    readonly children: LockedReactNode;
+  }): JSX.Element {
     return (
       <CollectionsProvider>
         <ShowcasesProvider>{children}</ShowcasesProvider>
@@ -99,8 +118,8 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
   SidebarProviders = function SidebarProviders({
     children,
   }: {
-    children: ReactNode;
-  }) {
+    readonly children: LockedReactNode;
+  }): JSX.Element {
     return (
       <ToastProvider>
         <TestProviders>{children}</TestProviders>
@@ -109,7 +128,11 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
   },
   // Mirrors App's shell: the sidebar sits beside a main region whose first
   // Child is the inert focus anchor that Escape hands focus to.
-  renderSidebar = async function renderSidebar(path: string) {
+  renderSidebar = async function renderSidebar(path: string): Promise<
+    ReturnType<typeof render> & {
+      readonly pageFocusRef: RefObject<HTMLSpanElement | null>;
+    }
+  > {
     const pageFocusReference = createRef<HTMLSpanElement>(),
       view = render(
         <MemoryRouter initialEntries={[path]}>
@@ -133,15 +156,15 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
     await screen.findByRole("link", { name: "Default" });
     return { ...view, pageFocusRef: pageFocusReference };
   },
-  showcaseAddButton = function showcaseAddButton() {
+  showcaseAddButton = function showcaseAddButton(): HTMLElement {
     return screen.getByRole("button", { name: "New showcase" });
   },
-  collectionAddButton = function collectionAddButton() {
+  collectionAddButton = function collectionAddButton(): HTMLElement {
     return screen.getByRole("button", { name: "New collection" });
   },
   dragEvent = function dragEvent(
     type: string,
-    properties: Record<string, unknown> = {},
+    properties: Readonly<Record<string, unknown>> = {},
   ): Event {
     const event = new Event(type, { bubbles: true, cancelable: true });
     Object.assign(event, properties);
@@ -151,37 +174,42 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
     return {
       effectAllowed: "",
       getData: vi.fn(() => ""),
-      setData: vi.fn(),
-      setDragImage: vi.fn(),
+      setData: vi.fn((): void => {}),
+      setDragImage: vi.fn((): void => {}),
     };
   },
   showcaseLabels = function showcaseLabels(
-    container: Element,
-  ): (string | undefined)[] {
+    container: LockedElement,
+  ): readonly (string | null)[] {
     return Array.from(
       container.querySelectorAll(
         ':scope .sidebar-group[aria-labelledby="sidebar-group-showcases"] .sidebar-link-label',
       ),
-      (element) => element.textContent,
+      (element: { readonly textContent: string | null }) => element.textContent,
     );
   },
   collectionLabels = function collectionLabels(
-    container: Element,
-  ): (string | undefined)[] {
+    container: LockedElement,
+  ): readonly (string | null)[] {
     return Array.from(
       container.querySelectorAll(
         ':scope .sidebar-group[aria-labelledby="sidebar-group-catalog"] .sidebar-link-label',
       ),
-      (element) => element.textContent,
+      (element: { readonly textContent: string | null }) => element.textContent,
     );
   },
-  renderSidebarWithUser = async function renderSidebarWithUser() {
+  renderSidebarWithUser = async function renderSidebarWithUser(): Promise<
+    ReturnType<typeof render> & {
+      readonly pageFocusRef: RefObject<HTMLSpanElement | null>;
+      readonly user: UserEvent;
+    }
+  > {
     const user = userEvent.setup(),
       view = await renderSidebar(CATALOG_ROUTES.collection(1));
     return { ...view, user };
   },
   expectGroupMarker = function expectGroupMarker(
-    container: Element,
+    container: LockedElement,
     groupId: string,
     label: string,
   ): void {
@@ -192,8 +220,20 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
       groupLabel.querySelector(":scope .sidebar-group-ic svg"),
     ).not.toBeNull();
   },
+  expectVersionFooterPinnedToBottom =
+    function expectVersionFooterPinnedToBottom(
+      nav: LockedElement,
+      container: LockedElement,
+    ): void {
+      expect(container.querySelector(".sidebar-foot")).toBeInTheDocument();
+
+      // The footer sits after the scrolling nav, so it stays pinned bottom.
+      expect(
+        requireElement(nav.lastElementChild).classList.contains("sidebar-foot"),
+      ).toBe(true);
+    },
   expectPinnedVersionFooter = function expectPinnedVersionFooter(
-    container: Element,
+    container: LockedElement,
   ): void {
     // Display-only footer: centered text, not a link or button, so it never
     // Joins the keyboard cursor stops.
@@ -208,20 +248,8 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
 
     expectVersionFooterPinnedToBottom(nav, container);
   },
-  expectVersionFooterPinnedToBottom =
-    function expectVersionFooterPinnedToBottom(
-      nav: Element,
-      container: Element,
-    ): void {
-      expect(container.querySelector(".sidebar-foot")).toBeInTheDocument();
-
-      // The footer sits after the scrolling nav, so it stays pinned bottom.
-      expect(
-        requireElement(nav.lastElementChild).classList.contains("sidebar-foot"),
-      ).toBe(true);
-    },
   expectSidebarPinnedState = function expectSidebarPinnedState(
-    container: HTMLElement,
+    container: LockedHTMLElement,
     isPinned: boolean,
   ): void {
     const dock = container.querySelector(".sidebar-dock--pinned");
@@ -264,7 +292,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
   },
   pressEnterToPin = async function pressEnterToPin(
     user: ReturnType<typeof userEvent.setup>,
-    container: HTMLElement,
+    container: LockedHTMLElement,
   ): Promise<void> {
     await user.keyboard("{Enter}");
     expectSidebarPinnedState(container, true);
@@ -272,7 +300,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
   },
   pressEnterToUnpin = async function pressEnterToUnpin(
     user: ReturnType<typeof userEvent.setup>,
-    container: HTMLElement,
+    container: LockedHTMLElement,
   ): Promise<void> {
     await user.keyboard("{Enter}");
     expectSidebarPinnedState(container, false);
@@ -282,7 +310,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
     async function pressCursorKeyAndExpectDockOpen(
       user: ReturnType<typeof userEvent.setup>,
       key: string,
-      container: HTMLElement,
+      container: LockedHTMLElement,
     ): Promise<void> {
       await user.keyboard(key);
 
@@ -299,7 +327,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
   },
   pressBAndExpectSidebarCursor = async function pressBAndExpectSidebarCursor(
     user: ReturnType<typeof userEvent.setup>,
-    container: HTMLElement,
+    container: LockedHTMLElement,
   ): Promise<void> {
     await user.keyboard("{b}");
 
@@ -308,15 +336,15 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
   },
   pressBAndExpectSidebarClosed = async function pressBAndExpectSidebarClosed(
     user: ReturnType<typeof userEvent.setup>,
-    container: HTMLElement,
-    expectedFocus: Element,
+    container: LockedHTMLElement,
+    expectedFocus: LockedElement,
   ): Promise<void> {
     await user.keyboard("{b}");
 
     expect(container.querySelector(".sidebar-link--cursor")).toBeNull();
     expect(document.activeElement).toBe(expectedFocus);
   },
-  parseHtml = function parseHtml(html: string): Node[] {
+  parseHtml = function parseHtml(html: string): readonly Node[] {
     const parser = new DOMParser(),
       parsed = parser.parseFromString(html, "text/html");
     return [...parsed.body.childNodes];
@@ -329,7 +357,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
     return shell;
   },
   focusElement = function focusElement(
-    root: ParentNode,
+    root: { readonly querySelector: (selectors: string) => Element | null },
     selector: string,
   ): HTMLElement {
     const element = requireHtmlElement(root.querySelector(selector));
@@ -337,15 +365,15 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
     return element;
   },
   appendFocusedControl = function appendFocusedControl(options: {
-    elementClass?: string;
-    html: string;
-    role?: string;
-    tag: string;
+    readonly elementClass?: string;
+    readonly html: string;
+    readonly role?: string;
+    readonly tag: string;
   }): { button: HTMLElement; root: HTMLElement } {
     const { elementClass = "", html, role, tag } = options,
       root = document.createElement(tag);
     root.setAttribute("class", elementClass);
-    if (role) {
+    if (role != undefined && role !== "") {
       root.setAttribute("role", role);
     }
     root.append(...parseHtml(html));
@@ -409,14 +437,14 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
     );
   },
   expectCatalogSidebarLabels = function expectCatalogSidebarLabels(
-    expected: string[],
+    expected: readonly string[],
   ): void {
     const nav = requireElement(document.querySelector(".sidebar-nav"));
 
     expect(collectionLabels(nav)).toStrictEqual(expected);
   },
   expectDraggableSidebarRows = function expectDraggableSidebarRows(
-    container: HTMLElement,
+    container: LockedHTMLElement,
   ): void {
     // Reordering has no mode: no per-group toggle exists.
     expect(
@@ -467,7 +495,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
   },
   expectLongCollectionName = function expectLongCollectionName(
     longName: string,
-    container: Element,
+    container: LockedElement,
   ): void {
     // The visible label truncates via CSS; the full name survives on hover
     // And as the link's accessible name.
@@ -485,50 +513,66 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
   mockPendingCollectionReorder = function mockPendingCollectionReorder(): (
     payload: ApiTypes.CollectionsPayload,
   ) => void {
-    let resolveReorder:
-      | ((payload: ApiTypes.CollectionsPayload) => void)
-      | undefined;
-    vi.mocked(reorderCollections).mockReturnValue(
-      new Promise<ApiTypes.CollectionsPayload>((resolve) => {
-        resolveReorder = resolve;
-      }),
-    );
+    const pendingReorder = deferred<ApiTypes.CollectionsPayload>();
+    vi.mocked(reorderCollections).mockReturnValue(pendingReorder.promise);
     return (payload: ApiTypes.CollectionsPayload): void => {
-      resolveReorder?.(payload);
+      pendingReorder.resolve(payload);
     };
   },
   mockPendingCollectionReorderFailure =
-    function mockPendingCollectionReorderFailure(): (error: Error) => void {
-      let rejectMove: ((error: Error) => void) | undefined;
-      vi.mocked(reorderCollections).mockImplementation(() => {
-        const returnValue = new Promise<ApiTypes.CollectionsPayload>(
-          (_resolve, reject) => {
-            rejectMove = reject;
-          },
-        );
-        return returnValue;
+    function mockPendingCollectionReorderFailure(): (error: unknown) => void {
+      const pendingReorder = deferred<ApiTypes.CollectionsPayload>();
+      vi.mocked(reorderCollections).mockImplementation(async () => {
+        await Promise.resolve();
+        return pendingReorder.promise;
       });
-      return (error: Error): void => {
-        rejectMove?.(error);
+      return (error: unknown): void => {
+        pendingReorder.reject(error);
       };
     },
-  dragCollectionReorder = async function dragCollectionReorder(
-    deferRow: Element,
-    archiveRow: Element,
+  dragCollectionReorder = function dragCollectionReorder(
+    deferRow: LockedElement,
+    archiveRow: LockedElement,
     dataTransfer: TestDataTransfer,
-  ): Promise<void> {
-    await act(async () => {
+  ): void {
+    act(() => {
       deferRow.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
     });
-    await act(async () => {
+    act(() => {
       archiveRow.dispatchEvent(
         dragEvent("dragover", { clientY: 400, dataTransfer }),
       );
     });
-    await act(async () => {
+    act(() => {
       archiveRow.dispatchEvent(
         dragEvent("drop", { clientY: 400, dataTransfer }),
       );
+    });
+  },
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    // `clearAllMocks` keeps implementations; a rejected reorder set by one test
+    // Must not outlive it.
+    vi.mocked(reorderCollections).mockReset();
+    vi.mocked(reorderShowcases).mockReset();
+    localStorage.clear();
+    vi.mocked(getShowcases).mockResolvedValue({
+      showcases: [
+        makeShowcase({ id: 1, name: "Summer", note_count: 7 }),
+        withShowcaseNoteCount({ id: 2, name: "Vienna" }),
+      ],
+    });
+    vi.mocked(createShowcase).mockResolvedValue({
+      showcase: makeShowcase({ id: CREATED_SHOWCASE_ID, name: "Showcase" }),
+    });
+    vi.mocked(getCollections).mockResolvedValue({
+      collections: [
+        makeCollection({ id: 1, name: "Default", note_count: 2 }),
+        makeCollection({ id: 2, name: "Archive", note_count: 0 }),
+      ],
+    });
+    vi.mocked(createCollection).mockResolvedValue({
+      collection: makeCollection({ id: 9, name: "Collection" }),
     });
   },
   registerSidebarNavigationTailTests =
@@ -1090,7 +1134,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
           expect(reorderCollections).toHaveBeenCalledTimes(1);
           expect(reorderCollections).toHaveBeenCalledWith([2, 1]);
 
-          await act(async () => {
+          act(() => {
             resolveReorder({
               collections: [
                 makeCollection({ id: 2, name: "Archive" }),
@@ -1169,15 +1213,15 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
             ),
             dataTransfer = makeDataTransfer();
 
-          await act(async () => {
+          act(() => {
             deferRow.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
           });
-          await act(async () => {
+          act(() => {
             archiveRow.dispatchEvent(
               dragEvent("dragover", { clientY: 400, dataTransfer }),
             );
           });
-          await act(async () => {
+          act(() => {
             archiveRow.dispatchEvent(
               dragEvent("drop", { clientY: 400, dataTransfer }),
             );
@@ -1218,10 +1262,10 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
             ),
             dataTransfer = makeDataTransfer();
 
-          await act(async () => {
+          act(() => {
             deferRow.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
           });
-          await act(async () => {
+          act(() => {
             archiveRow.dispatchEvent(
               dragEvent("drop", { clientY: 400, dataTransfer }),
             );
@@ -1244,41 +1288,13 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
         });
       });
     },
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    // `clearAllMocks` keeps implementations; a rejected reorder set by one test
-    // Must not outlive it.
-    vi.mocked(reorderCollections).mockReset();
-    vi.mocked(reorderShowcases).mockReset();
-    localStorage.clear();
-    vi.mocked(getShowcases).mockResolvedValue({
-      showcases: [
-        makeShowcase({ id: 1, name: "Summer", note_count: 7 }),
-        makeShowcase({
-          id: 2,
-          name: "Vienna",
-          note_count: undefined as unknown as number,
-        }),
-      ],
-    });
-    vi.mocked(createShowcase).mockResolvedValue({
-      showcase: makeShowcase({ id: CREATED_SHOWCASE_ID, name: "Showcase" }),
-    });
-    vi.mocked(getCollections).mockResolvedValue({
-      collections: [
-        makeCollection({ id: 1, name: "Default", note_count: 2 }),
-        makeCollection({ id: 2, name: "Archive", note_count: 0 }),
-      ],
-    });
-    vi.mocked(createCollection).mockResolvedValue({
-      collection: makeCollection({ id: 9, name: "Collection" }),
-    });
-  },
-  CountWriter = function CountWriter() {
+  CountWriter = function CountWriter(): JSX.Element {
     const { setCollectionNoteCount } = useCollections();
     return (
       <button
-        onClick={() => setCollectionNoteCount(1, LANDED_NOTE_COUNT)}
+        onClick={() => {
+          setCollectionNoteCount(1, LANDED_NOTE_COUNT);
+        }}
         type="button"
       >
         Report count
@@ -1440,12 +1456,11 @@ describe("sidebar collapsed identity", () => {
         // And the create actions stay plain icons.
         marks = [...container.querySelectorAll(".sidebar-link-mark")];
 
-      expect(marks.map((mark) => mark.textContent)).toStrictEqual([
-        "2",
-        "0",
-        "7",
-        "VI",
-      ]);
+      expect(
+        marks.map(
+          (mark: { readonly textContent: string | null }) => mark.textContent,
+        ),
+      ).toStrictEqual(["2", "0", "7", "VI"]);
 
       // The mark is decoration: the link's accessible name stays the name.
       for (const mark of marks) {
@@ -1462,16 +1477,8 @@ describe("sidebar collapsed identity", () => {
     await runWithSetupModule(setupTest, async () => {
       vi.mocked(getCollections).mockResolvedValue({
         collections: [
-          makeCollection({
-            id: 1,
-            name: "Default",
-            note_count: undefined as unknown as number,
-          }),
-          makeCollection({
-            id: 2,
-            name: "Summer Postcards",
-            note_count: "4" as unknown as number,
-          }),
+          withCollectionNoteCount({ id: 1, name: "Default" }),
+          withCollectionNoteCount({ id: 2, name: "Summer Postcards" }, "4"),
         ],
       });
       const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
@@ -1482,7 +1489,11 @@ describe("sidebar collapsed identity", () => {
         ),
         marks = [...catalog.querySelectorAll(".sidebar-link-mark")];
 
-      expect(marks.map((mark) => mark.textContent)).toStrictEqual(["DE", "SP"]);
+      expect(
+        marks.map(
+          (mark: { readonly textContent: string | null }) => mark.textContent,
+        ),
+      ).toStrictEqual(["DE", "SP"]);
     });
   });
 
@@ -1506,7 +1517,8 @@ describe("sidebar collapsed identity", () => {
 
       {
         const defaultRow = await screen.findByRole("link", { name: "Default" }),
-          mark = () => defaultRow.querySelector(".sidebar-link-mark");
+          mark = (): Element | null =>
+            defaultRow.querySelector(".sidebar-link-mark");
 
         expect(mark()).toHaveTextContent("2");
 
@@ -1773,14 +1785,14 @@ describe("sidebar keyboard cursor", () => {
 });
 
 interface TestDataTransfer {
-  effectAllowed: string;
-  setData: (format: string, data: string) => void;
-  setDragImage: (
-    image: Element | null | undefined,
+  readonly effectAllowed: string;
+  readonly setData: (format: string, data: string) => void;
+  readonly setDragImage: (
+    image: LockedElement | null | undefined,
     x: number,
     y: number,
   ) => void;
-  getData: (format: string) => string;
+  readonly getData: (format: string) => string;
 }
 
 describe("sidebar collection rows", () => {
@@ -1932,7 +1944,7 @@ describe("sidebar collection reordering", () => {
               .closest(".sidebar-row"),
           );
 
-        await act(async () => {
+        act(() => {
           defaultRow.dispatchEvent(
             dragEvent("dragstart", { dataTransfer: makeDataTransfer() }),
           );
@@ -1947,7 +1959,7 @@ describe("sidebar collection reordering", () => {
 
         // Dispatched natively — it does not bubble, so only a real dock exit
         // Delivers it, with the true outside target attached.
-        await act(async () => {
+        act(() => {
           requireElement(
             container.querySelector(".sidebar-dock"),
           ).dispatchEvent(
@@ -1973,14 +1985,14 @@ describe("sidebar collection reordering", () => {
               .closest(".sidebar-row"),
           );
 
-        await act(async () => {
+        act(() => {
           defaultRow.dispatchEvent(
             dragEvent("dragstart", { dataTransfer: makeDataTransfer() }),
           );
         });
 
         // Focus moves out to the page, as a click on the table would do.
-        await act(async () => {
+        act(() => {
           screen.getByTestId("page-anchor").focus();
         });
 
@@ -2003,7 +2015,7 @@ describe("sidebar collection reordering", () => {
               .closest(".sidebar-row"),
           );
 
-        await act(async () => {
+        act(() => {
           defaultRow.dispatchEvent(
             dragEvent("dragstart", { dataTransfer: makeDataTransfer() }),
           );
@@ -2038,13 +2050,13 @@ describe("sidebar collection reordering", () => {
               .closest(".sidebar-row"),
           );
 
-        await act(async () => {
+        act(() => {
           defaultRow.dispatchEvent(
             dragEvent("dragstart", { dataTransfer: makeDataTransfer() }),
           );
         });
 
-        await act(async () => {
+        act(() => {
           document.body.dispatchEvent(
             new Event("pointerdown", { bubbles: true }),
           );
@@ -2099,15 +2111,15 @@ describe("sidebar showcase reordering", () => {
         ),
         dataTransfer = makeDataTransfer();
 
-      await act(async () => {
+      act(() => {
         summerRow.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
       });
-      await act(async () => {
+      act(() => {
         viennaRow.dispatchEvent(
           dragEvent("dragover", { clientY: 400, dataTransfer }),
         );
       });
-      await act(async () => {
+      act(() => {
         viennaRow.dispatchEvent(
           dragEvent("drop", { clientY: 400, dataTransfer }),
         );
@@ -2171,17 +2183,17 @@ describe("sidebar showcase reordering", () => {
         ),
         dataTransfer = makeDataTransfer();
 
-      await act(async () => {
+      act(() => {
         summerRow.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
       });
-      await act(async () => {
+      act(() => {
         // A negative clientY is above the (all-zero) rect midpoint, so the
         // Placement is "before" — Summer stays immediately ahead of Vienna.
         viennaRow.dispatchEvent(
           dragEvent("dragover", { clientY: -5, dataTransfer }),
         );
       });
-      await act(async () => {
+      act(() => {
         viennaRow.dispatchEvent(
           dragEvent("drop", { clientY: -5, dataTransfer }),
         );
@@ -2295,15 +2307,15 @@ describe("sidebar reorder failures", () => {
         ),
         dataTransfer = makeDataTransfer();
 
-      await act(async () => {
+      act(() => {
         summerRow.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
       });
-      await act(async () => {
+      act(() => {
         viennaRow.dispatchEvent(
           dragEvent("dragover", { clientY: 400, dataTransfer }),
         );
       });
-      await act(async () => {
+      act(() => {
         viennaRow.dispatchEvent(
           dragEvent("drop", { clientY: 400, dataTransfer }),
         );
@@ -2339,12 +2351,12 @@ describe("sidebar reorder failures", () => {
         ),
         dataTransfer = makeDataTransfer();
 
-      await dragCollectionReorder(deferRow, archiveRow, dataTransfer);
+      dragCollectionReorder(deferRow, archiveRow, dataTransfer);
 
       // The request hangs; the collector moves on to the page. The rejection
       // Must report without yanking focus back into the rail.
       screen.getByTestId("page-anchor").focus();
-      await act(async () => {
+      act(() => {
         rejectMove(new Error("The server is unreachable."));
       });
 
@@ -2379,7 +2391,7 @@ describe("sidebar reorder failures", () => {
 
       expect(reorderCollections).toHaveBeenCalledTimes(1);
 
-      await act(async () => {
+      act(() => {
         rejectMove(new Error("The server is unreachable."));
       });
 

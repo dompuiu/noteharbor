@@ -1,12 +1,6 @@
-import {
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { type JSX, useEffect, useId, useRef, useState } from "react";
 import type UiTypes from "../types/ui";
+import domTypeGuards from "../lib/dom-guards";
 
 // The app's own confirmation dialog, used for every destructive action and
 // For the Note editor's unsaved-changes prompt. It takes a title, an optional
@@ -14,17 +8,17 @@ import type UiTypes from "../types/ui";
 // Cancel choice is focused on open, so a stray Enter (or Tab to it) is the
 // Safe one; Escape always abandons.
 interface ConfirmDialogProperties {
-  body?: string;
-  cancelLabel?: string;
-  children?: ReactNode;
-  confirmLabel?: string;
-  onCancel: () => void;
-  onConfirm: () => void;
-  title: string;
+  readonly body?: string;
+  readonly cancelLabel?: string;
+  readonly children?: LockedReactNode;
+  readonly confirmLabel?: string;
+  readonly onCancel: () => void;
+  readonly onConfirm: () => void;
+  readonly title: string;
 }
 
 const doesHandleConfirmEscapeKey = function doesHandleConfirmEscapeKey(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     onCancel: () => void,
   ): boolean {
     if (event.key !== "Escape") {
@@ -36,16 +30,22 @@ const doesHandleConfirmEscapeKey = function doesHandleConfirmEscapeKey(
     return true;
   },
   trapConfirmDialogFocus = function trapConfirmDialogFocus(
-    event: KeyboardEvent,
-    first: HTMLButtonElement,
-    last: HTMLButtonElement,
+    event: LockedDOMKeyboardEvent,
+    first: LockedHTMLButtonElement,
+    last: LockedHTMLButtonElement,
   ): void {
-    if (event.shiftKey && document.activeElement === first) {
+    if (
+      event.shiftKey &&
+      document.activeElement === domTypeGuards.requireElement(first)
+    ) {
       event.preventDefault();
       last.focus();
       return;
     }
-    if (event.shiftKey || document.activeElement !== last) {
+    if (
+      event.shiftKey ||
+      document.activeElement !== domTypeGuards.requireElement(last)
+    ) {
       return;
     }
 
@@ -60,19 +60,21 @@ const doesHandleConfirmEscapeKey = function doesHandleConfirmEscapeKey(
     onCancel,
     onConfirm,
   }: {
-    cancelLabel: string;
-    cancelRef: RefObject<HTMLButtonElement | null>;
-    confirmLabel: string;
-    confirmRef: RefObject<HTMLButtonElement | null>;
-    onCancel: () => void;
-    onConfirm: () => void;
-  }) {
+    readonly cancelLabel: string;
+    readonly cancelRef: LockedReferenceObject<LockedHTMLButtonElement | null>;
+    readonly confirmLabel: string;
+    readonly confirmRef: LockedReferenceObject<LockedHTMLButtonElement | null>;
+    readonly onCancel: () => void;
+    readonly onConfirm: () => void;
+  }): JSX.Element {
     return (
       <div className="confirm-dialog-actions">
         <button
           className="button"
           onClick={onCancel}
-          ref={cancelRef}
+          ref={(element: LockedHTMLButtonElement | null): void => {
+            Reflect.set(cancelRef, "current", element);
+          }}
           type="button"
         >
           {cancelLabel}
@@ -80,7 +82,9 @@ const doesHandleConfirmEscapeKey = function doesHandleConfirmEscapeKey(
         <button
           className="button button-danger"
           onClick={onConfirm}
-          ref={confirmRef}
+          ref={(element: LockedHTMLButtonElement | null): void => {
+            Reflect.set(confirmRef, "current", element);
+          }}
           type="button"
         >
           {confirmLabel}
@@ -96,7 +100,7 @@ const doesHandleConfirmEscapeKey = function doesHandleConfirmEscapeKey(
     onCancel,
     onConfirm,
     title,
-  }: ConfirmDialogProperties) {
+  }: ConfirmDialogProperties): JSX.Element {
     const cancelReference = useRef<HTMLButtonElement>(null),
       confirmReference = useRef<HTMLButtonElement>(null);
 
@@ -105,7 +109,9 @@ const doesHandleConfirmEscapeKey = function doesHandleConfirmEscapeKey(
     }, []);
 
     useEffect(() => {
-      const handleKeyDown = function handleKeyDown(event: KeyboardEvent) {
+      const handleKeyDown = function handleKeyDown(
+        event: LockedDOMKeyboardEvent,
+      ): void {
         if (
           doesHandleConfirmEscapeKey(event, onCancel) ||
           event.key !== "Tab"
@@ -125,17 +131,17 @@ const doesHandleConfirmEscapeKey = function doesHandleConfirmEscapeKey(
 
       document.addEventListener("keydown", handleKeyDown);
 
-      return () => document.removeEventListener("keydown", handleKeyDown);
+      return (): void => {
+        document.removeEventListener("keydown", handleKeyDown);
+      };
     }, [onCancel]);
 
     {
       const titleId = useId(),
         bodyId = `${titleId}-body`;
 
-      let resolvedAriaDescribedby;
-      if (body) {
-        resolvedAriaDescribedby = bodyId;
-      } else {
+      let resolvedAriaDescribedby: string | undefined = bodyId;
+      if (body === undefined || body === "") {
         resolvedAriaDescribedby = undefined;
       }
       return (
@@ -182,7 +188,9 @@ const doesHandleConfirmEscapeKey = function doesHandleConfirmEscapeKey(
       restoreFocusReference = useRef<HTMLElement | undefined>(undefined);
 
     {
-      const confirm = function confirm(options: UiTypes.ConfirmationOptions) {
+      const shouldConfirm = async function shouldConfirm(
+          options: UiTypes.ConfirmationOptions,
+        ): Promise<boolean> {
           return new Promise<boolean>((resolve) => {
             // A second request must never strand the first promise: settle it as
             // A cancel before replacing it.
@@ -198,14 +206,14 @@ const doesHandleConfirmEscapeKey = function doesHandleConfirmEscapeKey(
             previousRequest?.resolve(false);
           });
         },
-        settle = function settle(isResult: boolean) {
+        settle = function settle(isResult: boolean): void {
           const { current } = requestReference,
             previousFocus = restoreFocusReference.current;
           requestReference.current = undefined;
           restoreFocusReference.current = undefined;
           setRequest(undefined);
 
-          if (previousFocus?.isConnected) {
+          if (previousFocus?.isConnected === true) {
             previousFocus.focus();
           }
 
@@ -213,20 +221,26 @@ const doesHandleConfirmEscapeKey = function doesHandleConfirmEscapeKey(
         };
 
       {
-        let dialogValue;
-        if (request) {
-          dialogValue = (
+        const dialogValue = (function resolveDialogValue():
+          | JSX.Element
+          | undefined {
+          if (!request) {
+            return undefined;
+          }
+          return (
             <ConfirmDialog
               {...request.options}
-              onCancel={() => settle(false)}
-              onConfirm={() => settle(true)}
+              onCancel={() => {
+                settle(false);
+              }}
+              onConfirm={() => {
+                settle(true);
+              }}
             />
           );
-        } else {
-          dialogValue = undefined;
-        }
+        })();
         return {
-          confirm,
+          confirm: shouldConfirm,
           dialog: dialogValue,
           isOpen: Boolean(request),
         };
@@ -239,14 +253,14 @@ const doesHandleConfirmEscapeKey = function doesHandleConfirmEscapeKey(
   };
 
 interface ConfirmationRequest {
-  options: UiTypes.ConfirmationOptions;
-  resolve: (isResult: boolean) => void;
+  readonly options: UiTypes.ConfirmationOptions;
+  readonly resolve: (isResult: boolean) => void;
 }
 
 interface ConfirmationApi {
-  confirm: (options: UiTypes.ConfirmationOptions) => Promise<boolean>;
-  dialog: ReactNode;
-  isOpen: boolean;
+  readonly confirm: (options: UiTypes.ConfirmationOptions) => Promise<boolean>;
+  readonly dialog: LockedReactNode;
+  readonly isOpen: boolean;
 }
 
 export default confirmDialogModule;

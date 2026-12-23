@@ -1,36 +1,36 @@
-import { type RefObject, useId } from "react";
+import { type JSX, useId } from "react";
 import CloseIcon from "./close-icon";
 
 // The Table screen's transient find bar. It floats over the current view so
 // Opening it never reflows the rows, and it only ever moves a cursor over the
 // List — filters, sort, selection and the URL stay exactly where they were.
 interface TableFindBarProperties {
-  canSearchAll: boolean;
-  currentIndex: number;
-  filtersActive: boolean;
-  inputRef: RefObject<HTMLInputElement | null>;
-  matchCount: number;
-  onClose: () => void;
-  onQueryChange: (query: string) => void;
-  onSearchAll: () => void;
-  onStep: (direction: number) => void;
-  pending: boolean;
-  query: string;
+  readonly canSearchAll: boolean;
+  readonly currentIndex: number;
+  readonly filtersActive: boolean;
+  readonly inputRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+  readonly matchCount: number;
+  readonly onClose: () => void;
+  readonly onQueryChange: (query: string) => void;
+  readonly onSearchAll: () => void;
+  readonly onStep: (direction: number) => void;
+  readonly pending: boolean;
+  readonly query: string;
 }
 
 interface TableFindActionsProperties {
-  onClose: () => void;
-  onStep: (direction: number) => void;
-  singleMatch: boolean;
+  readonly onClose: () => void;
+  readonly onStep: (direction: number) => void;
+  readonly singleMatch: boolean;
 }
 
-const stepDirection = function stepDirection(isShiftKey: boolean) {
+const stepDirection = function stepDirection(isShiftKey: boolean): 1 | -1 {
     if (isShiftKey) {
       return -1;
     }
     return 1;
   },
-  FindPreviousIcon = function FindPreviousIcon() {
+  FindPreviousIcon = function FindPreviousIcon(): JSX.Element {
     return (
       <svg
         aria-hidden="true"
@@ -48,7 +48,7 @@ const stepDirection = function stepDirection(isShiftKey: boolean) {
       </svg>
     );
   },
-  FindNextIcon = function FindNextIcon() {
+  FindNextIcon = function FindNextIcon(): JSX.Element {
     return (
       <svg
         aria-hidden="true"
@@ -70,14 +70,16 @@ const stepDirection = function stepDirection(isShiftKey: boolean) {
     onClose,
     onStep,
     singleMatch,
-  }: TableFindActionsProperties) {
+  }: TableFindActionsProperties): JSX.Element {
     return (
       <span className="table-find-actions">
         <button
           aria-label="Previous match"
           className="table-find-button"
           disabled={singleMatch}
-          onClick={() => onStep(-1)}
+          onClick={() => {
+            onStep(-1);
+          }}
           title="Previous match (Shift+Enter)"
           type="button"
         >
@@ -87,7 +89,9 @@ const stepDirection = function stepDirection(isShiftKey: boolean) {
           aria-label="Next match"
           className="table-find-button"
           disabled={singleMatch}
-          onClick={() => onStep(1)}
+          onClick={() => {
+            onStep(1);
+          }}
           title="Next match (Enter)"
           type="button"
         >
@@ -117,13 +121,13 @@ const stepDirection = function stepDirection(isShiftKey: boolean) {
     onStep,
     pending,
     query,
-  }: TableFindBarProperties) {
+  }: TableFindBarProperties): JSX.Element {
     const countId = useId(),
       trimmedQuery = query.trim(),
       singleMatch = pending || matchCount < 2,
       handleKeyDown = function handleKeyDown(
-        event: React.KeyboardEvent<HTMLInputElement>,
-      ) {
+        event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+      ): void {
         if (event.key === "Enter") {
           event.preventDefault();
           onStep(stepDirection(event.shiftKey));
@@ -180,10 +184,14 @@ const stepDirection = function stepDirection(isShiftKey: boolean) {
           aria-label="Find notes in this view"
           autoComplete="off"
           className="table-find-input"
-          onChange={(event) => onQueryChange(event.target.value)}
+          onChange={(event: LockedReactChangeEvent<LockedHTMLInputElement>) => {
+            onQueryChange(event.target.value);
+          }}
           onKeyDown={handleKeyDown}
           placeholder="Find in this view…"
-          ref={inputRef}
+          ref={(element: LockedHTMLInputElement | null): void => {
+            Reflect.set(inputRef, "current", element);
+          }}
           type="search"
           value={query}
         />

@@ -1,10 +1,6 @@
-import noteFormModule, {
-  type NoteFormState,
-  type TextFieldName,
-} from "./note-form";
+import noteFormModule, { type NoteFormState } from "./note-form";
 import type ApiTypes from "../types/api";
 import type DomainTypes from "../types/domain";
-import chooseLazy from "./choose-lazy";
 import errorsModule from "./errors";
 import extractCatalogNumberFromPmNote from "./pmg-catalog-number";
 import extractPmgDescriptionFields from "./pmg-description";
@@ -14,35 +10,41 @@ type ConflictDecision = "keep" | "replace";
 type ScrapeSummaryReason = "filled" | "match" | "kept";
 
 interface ScrapeConflict {
-  fieldName: string;
-  label: string;
-  currentValue: string;
-  scrapedValue: string;
+  readonly fieldName: string;
+  readonly label: string;
+  readonly currentValue: string;
+  readonly scrapedValue: string;
 }
 
 interface ScrapeProgress {
-  source: string;
-  count: number;
+  readonly source: string;
+  readonly count: number;
 }
 
 interface ScrapeSummary {
-  reason: ScrapeSummaryReason;
+  readonly reason: ScrapeSummaryReason;
 }
 
 interface ScrapeResolution {
-  autoFillUpdates: Record<string, string>;
-  conflicts: ScrapeConflict[];
+  readonly autoFillUpdates: Readonly<Record<string, string>>;
+  readonly conflicts: readonly ScrapeConflict[];
 }
 
 interface ResolveScrapeFieldUpdateOptions {
-  currentForm: NoteFormState;
-  fieldName: string;
-  nextValue: string;
-  result: ScrapeResolution;
+  readonly currentForm: NoteFormState;
+  readonly fieldName: string;
+  readonly nextValue: string;
+  readonly result: ScrapeResolution;
 }
 
-const { NOTE_FIELD_LABELS } = noteFormModule,
+const { NOTE_FIELD_LABELS, isTextFieldName } = noteFormModule,
   { errorMessage } = errorsModule,
+  scrapeFieldLabel = function scrapeFieldLabel(fieldName: string): string {
+    if (isTextFieldName(fieldName)) {
+      return NOTE_FIELD_LABELS[fieldName];
+    }
+    return fieldName;
+  },
   formatPcgsGrade = function formatPcgsGrade(
     grade: string,
     hasPpq: boolean,
@@ -53,17 +55,23 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
     return grade;
   },
   addScrapedValue = function addScrapedValue(
-    updates: Record<string, unknown>,
+    updates: Readonly<Record<string, unknown>>,
     fieldName: string,
     value: unknown,
   ): void {
-    if (value) {
-      updates[fieldName] = value;
+    if (
+      value != undefined &&
+      value !== "" &&
+      value !== false &&
+      value !== 0 &&
+      !(typeof value === "number" && Number.isNaN(value))
+    ) {
+      Reflect.set(updates, fieldName, value);
     }
   },
   extractScrapedPmgFields = function extractScrapedPmgFields(
     company: ReturnType<typeof inferGradingCompany>,
-    scrapedData: Record<string, unknown>,
+    scrapedData: Readonly<Record<string, unknown>>,
   ): ReturnType<typeof extractPmgDescriptionFields> {
     if (company === "PMG") {
       return extractPmgDescriptionFields(
@@ -81,7 +89,7 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
     const currentValue = String(currentForm[fieldName] ?? "").trim();
 
     if (!currentValue) {
-      result.autoFillUpdates[fieldName] = nextValue;
+      Reflect.set(result.autoFillUpdates, fieldName, nextValue);
       return;
     }
 
@@ -89,16 +97,19 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
       return;
     }
 
-    result.conflicts.push({
-      currentValue,
-      fieldName,
-      label: NOTE_FIELD_LABELS[fieldName as TextFieldName],
-      scrapedValue: nextValue,
-    });
+    Reflect.set(result, "conflicts", [
+      ...result.conflicts,
+      {
+        currentValue,
+        fieldName,
+        label: scrapeFieldLabel(fieldName),
+        scrapedValue: nextValue,
+      },
+    ]);
   },
   pickScrapedIssueDate = function pickScrapedIssueDate(
     company: ReturnType<typeof inferGradingCompany>,
-    data: Record<string, unknown>,
+    data: Readonly<Record<string, unknown>>,
     fallback: unknown,
   ): unknown {
     if (data.issue_date != undefined) {
@@ -116,7 +127,7 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
     return fallback;
   },
   normalizePcgsGrade = function normalizePcgsGrade(
-    scrapedData: Record<string, unknown>,
+    scrapedData: Readonly<Record<string, unknown>>,
   ): string | undefined {
     const displayGrade = textValue(scrapedData.display_grade ?? "").trim(),
       explicitGrade = textValue(scrapedData.grade ?? "").trim(),
@@ -130,14 +141,14 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
     }
 
     if (!explicitGrade) {
-      return;
+      return undefined;
     }
 
     {
       const numericGrade =
         /\b(?<grade>\d{1,3})\b/.exec(explicitGrade)?.[1] ?? undefined;
 
-      if (!numericGrade) {
+      if (numericGrade === undefined || numericGrade.length === 0) {
         return explicitGrade;
       }
 
@@ -150,35 +161,33 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
     ): string | undefined {
       const normalized = textValue(value ?? "").trim();
       if (!normalized) {
-        return;
+        return undefined;
       }
 
       {
         const match = /\bWmk:\s*(?<mark>.+?)(?:\s*[;,|]\s*|$)/i.exec(
-          normalized,
-        );
-        return match?.[1]?.trim() || undefined;
+            normalized,
+          ),
+          mark = match?.[1]?.trim();
+        if (mark === undefined || mark.length === 0) {
+          return undefined;
+        }
+        return mark;
       }
     },
   pickGrade = function pickGrade({
     company,
     data,
   }: {
-    company: ReturnType<typeof inferGradingCompany>;
-    data: Record<string, unknown>;
+    readonly company: ReturnType<typeof inferGradingCompany>;
+    readonly data: Readonly<Record<string, unknown>>;
   }): unknown {
-    let pcgsGrade;
     if (company === "PCGS") {
-      pcgsGrade = normalizePcgsGrade(data);
-    } else {
-      pcgsGrade = undefined;
-    }
-
-    if (pcgsGrade) {
-      return pcgsGrade;
-    }
-
-    if (company === "TQG") {
+      const pcgsGrade = normalizePcgsGrade(data);
+      if (pcgsGrade !== undefined && pcgsGrade.length > 0) {
+        return pcgsGrade;
+      }
+    } else if (company === "TQG") {
       return [data.grade, data.designation].filter(Boolean).join(" ");
     }
 
@@ -188,8 +197,8 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
     company,
     data,
   }: {
-    company: ReturnType<typeof inferGradingCompany>;
-    data: Record<string, unknown>;
+    readonly company: ReturnType<typeof inferGradingCompany>;
+    readonly data: Readonly<Record<string, unknown>>;
   }): unknown {
     if (company === "PCGS") {
       return data.serial_number;
@@ -203,8 +212,8 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
     company,
     data,
   }: {
-    company: ReturnType<typeof inferGradingCompany>;
-    data: Record<string, unknown>;
+    readonly company: ReturnType<typeof inferGradingCompany>;
+    readonly data: Readonly<Record<string, unknown>>;
   }): unknown {
     const pmgNoteCatalogNumber = extractCatalogNumberFromPmNote(
       data.note,
@@ -232,9 +241,11 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
     data,
     pmgDescriptionFields,
   }: {
-    company: ReturnType<typeof inferGradingCompany>;
-    data: Record<string, unknown>;
-    pmgDescriptionFields: ReturnType<typeof extractPmgDescriptionFields>;
+    readonly company: ReturnType<typeof inferGradingCompany>;
+    readonly data: Readonly<Record<string, unknown>>;
+    readonly pmgDescriptionFields: Readonly<
+      ReturnType<typeof extractPmgDescriptionFields>
+    >;
   }): unknown {
     if (data.denomination != undefined) {
       return data.denomination;
@@ -249,9 +260,11 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
     data,
     pmgDescriptionFields,
   }: {
-    company: ReturnType<typeof inferGradingCompany>;
-    data: Record<string, unknown>;
-    pmgDescriptionFields: ReturnType<typeof extractPmgDescriptionFields>;
+    readonly company: ReturnType<typeof inferGradingCompany>;
+    readonly data: Readonly<Record<string, unknown>>;
+    readonly pmgDescriptionFields: Readonly<
+      ReturnType<typeof extractPmgDescriptionFields>
+    >;
   }): unknown {
     if (company === "PCGS" && data.date != undefined) {
       return data.date;
@@ -259,7 +272,7 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
     return pickScrapedIssueDate(company, data, pmgDescriptionFields.issueDate);
   },
   pickWatermark = function pickWatermark(
-    data: Record<string, unknown>,
+    data: Readonly<Record<string, unknown>>,
   ): unknown {
     if (data.watermark != undefined) {
       return data.watermark;
@@ -270,11 +283,11 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
     company,
     data,
   }: {
-    company: ReturnType<typeof inferGradingCompany>;
-    data: Record<string, unknown>;
+    readonly company: ReturnType<typeof inferGradingCompany>;
+    readonly data: Readonly<Record<string, unknown>>;
   }): unknown {
     if (company !== "PCGS") {
-      return;
+      return undefined;
     }
     return data.banknote_details ?? data.details ?? undefined;
   },
@@ -291,10 +304,10 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
     if (lower.includes("tqggrading.com")) {
       return "TQG";
     }
-    return;
+    return undefined;
   },
   mapScrapedFields = function mapScrapedFields(
-    scrapedData: Record<string, unknown>,
+    scrapedData: Readonly<Record<string, unknown>>,
     url: string,
   ): Record<string, unknown> {
     const updates: Record<string, unknown> = {},
@@ -346,7 +359,7 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
   },
   resolveScrapeUpdates = function resolveScrapeUpdates(
     currentForm: NoteFormState,
-    scrapedUpdates: Record<string, unknown>,
+    scrapedUpdates: Readonly<Record<string, unknown>>,
   ): ScrapeResolution {
     const result: ScrapeResolution = { autoFillUpdates: {}, conflicts: [] };
 
@@ -370,8 +383,48 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
       return "";
     }
   },
+  resolveScrapeSource = function resolveScrapeSource(url: string): string {
+    const company = inferGradingCompany(url);
+    if (company !== undefined) {
+      return company;
+    }
+    {
+      const hostname = urlHostname(url);
+      if (hostname.length > 0) {
+        return hostname;
+      }
+      return "the page";
+    }
+  },
+  isJsonValue = function isJsonValue(
+    value: unknown,
+  ): value is DomainTypes.JsonValue {
+    if (
+      value == undefined ||
+      typeof value === "string" ||
+      typeof value === "number" ||
+      typeof value === "boolean"
+    ) {
+      return value !== undefined;
+    }
+    if (Array.isArray(value)) {
+      return value.every((entry) => isJsonValue(entry));
+    }
+    if (typeof value === "object") {
+      return Object.values(value).every((entry) => isJsonValue(entry));
+    }
+    return false;
+  },
+  jsonDetailsFor = function jsonDetailsFor(
+    value: Readonly<Record<string, unknown>>,
+  ): DomainTypes.JsonValue | undefined {
+    if (Object.keys(value).length === 0 || !isJsonValue(value)) {
+      return undefined;
+    }
+    return value;
+  },
   pendingScrapedImagesFromPreview = function pendingScrapedImagesFromPreview(
-    images: ApiTypes.ScrapePreviewImage[],
+    images: readonly ApiTypes.ScrapePreviewImage[],
   ): Record<string, string | undefined> {
     const pendingImages: Record<string, string | undefined> = {};
 
@@ -389,20 +442,16 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
     result,
     url,
   }: {
-    currentForm: NoteFormState;
-    result: ApiTypes.ScrapePreviewResult;
-    url: string;
+    readonly currentForm: NoteFormState;
+    readonly result: ApiTypes.ScrapePreviewResult;
+    readonly url: string;
   }): ScrapePlan {
     const mappedUpdates = mapScrapedFields(result.scraped_data, url),
       pageFieldNames = Object.keys(mappedUpdates).filter(
         (fieldName) => fieldName !== "grading_company",
       ),
-      details = chooseLazy(
-        Object.keys(result.scraped_data).length > 0,
-        () => result.scraped_data as DomainTypes.JsonValue,
-        (): undefined => {},
-      ),
-      source = inferGradingCompany(url) || urlHostname(url) || "the page",
+      details = jsonDetailsFor(result.scraped_data),
+      source = resolveScrapeSource(url),
       { autoFillUpdates, conflicts } = resolveScrapeUpdates(
         currentForm,
         mappedUpdates,
@@ -423,16 +472,14 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
     reason,
     source,
   }: {
-    count: number;
-    reason: ScrapeSummaryReason;
-    source: string;
+    readonly count: number;
+    readonly reason: ScrapeSummaryReason;
+    readonly source: string;
   }): string {
     if (count) {
-      let text;
+      let text = "fields";
       if (count === 1) {
         text = "field";
-      } else {
-        text = "fields";
       }
       return `Filled ${count} ${text} from ${source}.`;
     }
@@ -462,13 +509,13 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
   };
 
 interface ScrapePlan {
-  autoFillUpdates: Record<string, string>;
-  conflicts: ScrapeConflict[];
-  details: DomainTypes.JsonValue | undefined;
-  mappedUpdates: Record<string, unknown>;
-  pageFieldNames: string[];
-  pendingImages: Record<string, string | undefined>;
-  source: string;
+  readonly autoFillUpdates: Readonly<Record<string, string>>;
+  readonly conflicts: readonly ScrapeConflict[];
+  readonly details: DomainTypes.JsonValue | undefined;
+  readonly mappedUpdates: Readonly<Record<string, unknown>>;
+  readonly pageFieldNames: readonly string[];
+  readonly pendingImages: Readonly<Record<string, string | undefined>>;
+  readonly source: string;
 }
 
 // eslint-disable-next-line import/no-named-export -- Named type exports: the module default is its runtime value.

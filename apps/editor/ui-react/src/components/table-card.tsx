@@ -1,4 +1,4 @@
-import type { DragEventHandler, ReactNode, Ref } from "react";
+import type { DragEventHandler, JSX, ReactNode } from "react";
 
 // The notes table's card shell: the bordered white card, its focus anchor, the
 // Rail at the top when a loaded view has controls to put in it, and whatever
@@ -6,16 +6,16 @@ import type { DragEventHandler, ReactNode, Ref } from "react";
 // Loading, failed, empty — is this same card, so the footprint holds from the
 // First frame while the collection's name stays above it.
 interface TableCardProperties {
-  cardClassName?: string;
-  children: ReactNode;
-  chipsOwnLine?: boolean;
-  focusAnchorRef?: Ref<HTMLElement>;
-  onDragOver?: DragEventHandler<HTMLDivElement>;
-  railActions?: ReactNode;
-  railActionsRef?: Ref<HTMLDivElement>;
-  railControls?: ReactNode;
-  shellRef?: Ref<HTMLDivElement>;
-  shortcuts?: ReactNode;
+  readonly cardClassName?: string;
+  readonly children: LockedReactNode;
+  readonly chipsOwnLine?: boolean;
+  readonly focusAnchorRef?: LockedReference<LockedHTMLElement>;
+  readonly onDragOver?: DragEventHandler<LockedHTMLDivElement>;
+  readonly railActions?: LockedReactNode;
+  readonly railActionsRef?: LockedReference<LockedHTMLDivElement>;
+  readonly railControls?: LockedReactNode;
+  readonly shellRef?: LockedReference<LockedHTMLDivElement>;
+  readonly shortcuts?: LockedReactNode;
 }
 
 const tableShellClassName = function tableShellClassName(
@@ -41,11 +41,11 @@ const tableShellClassName = function tableShellClassName(
     railActionsRef,
     railControls,
   }: {
-    chipsOwnLine: boolean;
-    hasRail: boolean;
-    railActions: ReactNode;
-    railActionsRef: Ref<HTMLDivElement> | undefined;
-    railControls: ReactNode;
+    readonly chipsOwnLine: boolean;
+    readonly hasRail: boolean;
+    readonly railActions: LockedReactNode;
+    readonly railActionsRef: LockedReference<LockedHTMLDivElement> | undefined;
+    readonly railControls: LockedReactNode;
   }): ReactNode {
     if (!hasRail) {
       return undefined;
@@ -57,7 +57,17 @@ const tableShellClassName = function tableShellClassName(
       <div className={`table-rail${railClassName}`}>
         {railControls}
         {Boolean(railActions) && (
-          <div className="table-rail-actions" ref={railActionsRef}>
+          <div
+            className="table-rail-actions"
+            ref={(element: LockedHTMLDivElement | null): void => {
+              const reference = railActionsRef;
+              if (typeof reference === "function") {
+                reference(element);
+              } else if (reference !== undefined && reference !== null) {
+                Reflect.set(reference, "current", element);
+              }
+            }}
+          >
             {railActions}
           </div>
         )}
@@ -75,8 +85,8 @@ const tableShellClassName = function tableShellClassName(
     railControls,
     shellRef,
     shortcuts,
-  }: TableCardProperties) {
-    const hasRail = Boolean(railControls || railActions),
+  }: TableCardProperties): JSX.Element {
+    const hasRail = Boolean(railControls) || Boolean(railActions),
       resolvedClassName = tableShellClassName(cardClassName),
       content = renderTableRail({
         chipsOwnLine,
@@ -92,12 +102,26 @@ const tableShellClassName = function tableShellClassName(
         <div
           className={`table-shell${resolvedClassName}`}
           onDragOver={onDragOver}
-          ref={shellRef}
+          ref={(element: LockedHTMLDivElement | null): void => {
+            const reference = shellRef;
+            if (typeof reference === "function") {
+              reference(element);
+            } else if (reference !== undefined && reference !== null) {
+              Reflect.set(reference, "current", element);
+            }
+          }}
         >
           <span
             aria-hidden="true"
             className="table-focus-anchor"
-            ref={focusAnchorRef}
+            ref={(element: LockedHTMLElement | null): void => {
+              const reference = focusAnchorRef;
+              if (typeof reference === "function") {
+                reference(element);
+              } else if (reference !== undefined && reference !== null) {
+                Reflect.set(reference, "current", element);
+              }
+            }}
             tabIndex={-1}
           />
           {content}

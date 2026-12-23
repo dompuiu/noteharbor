@@ -15,6 +15,21 @@ const { getOperationStatus } = apiModule,
     isBusy: false,
     startedAt: undefined,
   },
+  fetchOperationStatus = async function fetchOperationStatus(): Promise<
+    ApiTypes.OperationStatus | undefined
+  > {
+    try {
+      return await getOperationStatus();
+    } catch {
+      return undefined;
+    }
+  },
+  pollIntervalFor = function pollIntervalFor(isTransferring: boolean): number {
+    if (isTransferring) {
+      return TRANSFER_POLL_INTERVAL_MS;
+    }
+    return IDLE_POLL_INTERVAL_MS;
+  },
   useOperationStatus = function useOperationStatus(
     isTransferring: boolean,
   ): ApiTypes.OperationStatus {
@@ -22,33 +37,26 @@ const { getOperationStatus } = apiModule,
       useState<ApiTypes.OperationStatus>(IDLE_STATUS);
 
     useEffect(() => {
-      let isActive = true,
-        value;
-      const loadStatus = async function loadStatus() {
-        let payload;
-        try {
-          payload = await getOperationStatus();
-        } catch {
-          // Keep the last known status; the next poll tries again.
-          return;
-        }
+      let isActive = true;
+      const loadStatus = async function loadStatus(): Promise<void> {
+          const payload = await fetchOperationStatus();
+          if (payload === undefined) {
+            // Keep the last known status; the next poll tries again.
+            return;
+          }
 
-        if (isActive) {
-          setOperationStatus(payload);
-        }
-      };
+          if (isActive) {
+            setOperationStatus(payload);
+          }
+        },
+        interval = pollIntervalFor(isTransferring);
 
       void loadStatus();
 
-      if (isTransferring) {
-        value = TRANSFER_POLL_INTERVAL_MS;
-      } else {
-        value = IDLE_POLL_INTERVAL_MS;
-      }
       {
-        const timer = setInterval(() => void loadStatus(), value);
+        const timer = setInterval(() => void loadStatus(), interval);
 
-        return () => {
+        return (): void => {
           isActive = false;
           clearInterval(timer);
         };

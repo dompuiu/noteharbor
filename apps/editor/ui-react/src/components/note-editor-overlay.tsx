@@ -1,28 +1,28 @@
+import type { JSX } from "react";
 import NoteEditForm from "./note-edit-form";
-import type { RefObject } from "react";
 import type { SaveSuccessHandler } from "../lib/note-form";
 
 interface NoteEditorOverlayProperties {
-  collectionId: number | undefined;
-  currentNotePosition: number | undefined;
-  editorOverlayRef: RefObject<HTMLElement | null>;
-  initialPositionMode: "after" | "before" | "end";
-  initialPositionReferenceId: number | undefined;
-  nextNoteId: number | undefined;
-  noteId: number | undefined;
-  onAddBefore: () => void;
-  onCancel: () => void;
-  onDelete: () => void | Promise<void>;
-  onDirtyChange: (isDirty: boolean) => void;
-  onImagePreviewChange: (isOpen: boolean) => void;
-  onJumpToPosition: (position: number) => void;
-  onNavigateNext: () => void;
-  onNavigatePrevious: () => void;
-  onReady: () => void;
-  onSaveSuccess: SaveSuccessHandler;
-  previousNoteId: number | undefined;
-  shortcutsDisabled: boolean;
-  totalNotesInView: number;
+  readonly collectionId: number | undefined;
+  readonly currentNotePosition: number | undefined;
+  readonly editorOverlayRef: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly initialPositionMode: "after" | "before" | "end";
+  readonly initialPositionReferenceId: number | undefined;
+  readonly nextNoteId: number | undefined;
+  readonly noteId: number | undefined;
+  readonly onAddBefore: () => void;
+  readonly onCancel: () => void;
+  readonly onDelete: () => void | Promise<void>;
+  readonly onDirtyChange: (isDirty: boolean) => void;
+  readonly onImagePreviewChange: (isOpen: boolean) => void;
+  readonly onJumpToPosition: (position: number) => void;
+  readonly onNavigateNext: () => void;
+  readonly onNavigatePrevious: () => void;
+  readonly onReady: () => void;
+  readonly onSaveSuccess: SaveSuccessHandler;
+  readonly previousNoteId: number | undefined;
+  readonly shortcutsDisabled: boolean;
+  readonly totalNotesInView: number;
 }
 
 // The Note editor as a modal overlay over the table or the slideshow. The
@@ -49,9 +49,14 @@ const NoteEditorOverlay = function NoteEditorOverlay({
   previousNoteId,
   shortcutsDisabled,
   totalNotesInView,
-}: NoteEditorOverlayProperties) {
+}: NoteEditorOverlayProperties): JSX.Element {
   return (
-    <section className="edit-note-overlay" ref={editorOverlayRef}>
+    <section
+      className="edit-note-overlay"
+      ref={(element: LockedHTMLElement | null): void => {
+        Reflect.set(editorOverlayRef, "current", element);
+      }}
+    >
       <div className="edit-note-overlay-frame">
         <NoteEditForm
           selectedCollectionId={collectionId}
@@ -63,7 +68,9 @@ const NoteEditorOverlay = function NoteEditorOverlay({
           noteId={noteId}
           onAddBefore={onAddBefore}
           onCancel={onCancel}
-          onDelete={onDelete}
+          onDelete={() => {
+            void onDelete();
+          }}
           onDirtyChange={onDirtyChange}
           onImagePreviewChange={onImagePreviewChange}
           onJumpToPosition={onJumpToPosition}

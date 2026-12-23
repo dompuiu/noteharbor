@@ -6,6 +6,7 @@ import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
+import domTypeGuards from "../../src/lib/dom-guards";
 import filterBarModule from "../support/filter-bar";
 import fixturesModule from "../support/fixtures";
 import noteRowRenderCounterModule from "../support/note-row-render-counter";
@@ -16,6 +17,14 @@ import windowedVirtualizerModule from "../support/windowed-virtualizer";
 // Viewport render) and a per-commit note-row render counter. The counter wraps
 // The real memoized row, so a parent commit that leaves a row's props alone
 // Does not count it.
+interface ReadonlyAddedNodes {
+  readonly [Symbol.iterator]: () => Iterator<Node>;
+}
+
+interface ReadonlyMutationRecord {
+  readonly addedNodes: ReadonlyAddedNodes;
+}
+
 vi.mock("../../src/lib/use-virtualizer", async () => {
   const {
     default: { makeWindowedVirtualizer },
@@ -51,9 +60,9 @@ vi.mock("../../src/lib/api", () => {
 });
 
 class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
+  public observe(): void {}
+  public unobserve(): void {}
+  public disconnect(): void {}
 }
 
 const { makeCollection, makeImage, makeNote } = fixturesModule,
@@ -62,6 +71,7 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
   { chooseFilterField } = filterBarModule,
   { virtualizerStats } = windowedVirtualizerModule,
   { getNotes } = apiModule,
+  VIEWPORT_HEIGHT = 600,
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
     localStorage.clear();
@@ -87,7 +97,6 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
     });
   },
   ROW_HEIGHT = 45,
-  VIEWPORT_HEIGHT = 600,
   RENDER_BUDGET_ROWS = 60,
   LARGE_TABLE_ROWS = 200,
   SHORT_TABLE_ROWS = 3,
@@ -105,7 +114,7 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
   PAN_MOVE_X = 800,
   note = function note(
     id: number,
-    overrides: Partial<DomainTypes.Note> = {},
+    overrides: Readonly<Partial<DomainTypes.Note>> = {},
   ): DomainTypes.Note {
     return makeNote({
       denomination: `NOTE-${id}`,
@@ -114,10 +123,10 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
       ...overrides,
     });
   },
-  manyNotes = function manyNotes(count: number): DomainTypes.Note[] {
+  manyNotes = function manyNotes(count: number): readonly DomainTypes.Note[] {
     return Array.from({ length: count }, (_, index) => note(index + 1));
   },
-  renderTable = function renderTable() {
+  renderTable = function renderTable(): ReturnType<typeof render> {
     return render(
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
         <NotesTable
@@ -140,13 +149,13 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
 
     return element;
   },
-  scrollerFor = function scrollerFor(container: HTMLElement): Element {
+  scrollerFor = function scrollerFor(container: LockedHTMLElement): Element {
     return requireElement(
       container.querySelector(".table-scroll-x"),
       "table scroller",
     );
   },
-  setScrollMetrics = function setScrollMetrics(scroller: Element) {
+  setScrollMetrics = function setScrollMetrics(scroller: LockedElement): void {
     Object.defineProperties(scroller, {
       clientHeight: {
         configurable: true,
@@ -159,23 +168,26 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
     });
     dispatchEvent(new Event("resize"));
   },
-  flushFrame = async function flushFrame() {
+  flushFrame = async function flushFrame(): Promise<void> {
     await act(async () => {
       await new Promise((resolve) => {
         requestAnimationFrame(resolve);
       });
     });
   },
-  scrollBy = async function scrollBy(scroller: Element, offset: number) {
-    await act(async () => {
-      scroller.scrollTop = offset;
+  scrollBy = async function scrollBy(
+    scroller: LockedElement,
+    offset: number,
+  ): Promise<void> {
+    act(() => {
+      Reflect.set(scroller, "scrollTop", offset);
       scroller.dispatchEvent(new Event("scroll"));
     });
     await flushFrame();
   },
   pointerEvent = function pointerEvent(
     type: string,
-    properties: Record<string, unknown>,
+    properties: Readonly<Record<string, unknown>>,
   ): Event {
     const event = new Event(type, { bubbles: true, cancelable: true });
     Object.assign(event, properties);
@@ -183,24 +195,29 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
   },
   dragEvent = function dragEvent(
     type: string,
-    properties: Record<string, unknown>,
+    properties: Readonly<Record<string, unknown>>,
   ): Event {
     const event = new Event(type, { bubbles: true, cancelable: true });
     Object.assign(event, properties);
     return event;
   },
-  makeDataTransfer = function makeDataTransfer() {
+  makeDataTransfer = function makeDataTransfer(): {
+    readonly effectAllowed: string;
+    readonly getData: () => string;
+    readonly setData: () => void;
+    readonly setDragImage: () => void;
+  } {
     return {
       effectAllowed: "",
-      getData: vi.fn(() => ""),
-      setData: vi.fn(),
-      setDragImage: vi.fn(),
+      getData: vi.fn<() => string>(() => ""),
+      setData: vi.fn<() => void>(),
+      setDragImage: vi.fn<() => void>(),
     };
   },
   // `jsdom` has no real horizontal overflow, so the pan helpers are told the
   // Scroller is 1600 wide inside a 1000 viewport.
   armHorizontalOverflow = function armHorizontalOverflow(
-    scroller: Element,
+    scroller: LockedElement,
   ): Element {
     Object.defineProperties(scroller, {
       clientWidth: {
@@ -212,11 +229,11 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
         value: 1600,
       },
     });
-    scroller.scrollLeft = 0;
-    return scroller;
+    Reflect.set(scroller, "scrollLeft", 0);
+    return domTypeGuards.requireElement(scroller);
   },
   renderBudgetTable = async function renderBudgetTable(
-    notes: DomainTypes.Note[] = manyNotes(RENDER_BUDGET_ROWS),
+    notes: readonly DomainTypes.Note[] = manyNotes(RENDER_BUDGET_ROWS),
   ): Promise<{ container: HTMLElement }> {
     vi.mocked(getNotes).mockResolvedValue({ notes });
     const { container } = renderTable();
@@ -224,7 +241,7 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
     return { container };
   },
   setupBudgetTable = async function setupBudgetTable(
-    notes: DomainTypes.Note[] = manyNotes(RENDER_BUDGET_ROWS),
+    notes: readonly DomainTypes.Note[] = manyNotes(RENDER_BUDGET_ROWS),
   ): Promise<{ container: HTMLElement }> {
     const { container } = await renderBudgetTable(notes);
     setScrollMetrics(scrollerFor(container));
@@ -244,15 +261,16 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
     resetNoteRowRenders();
     virtualizerStats.renders = 0;
   },
-  serializedBudgetNotes = function serializedBudgetNotes(): DomainTypes.Note[] {
-    return manyNotes(RENDER_BUDGET_ROWS).map((item) => {
-      const returnValue = {
-        ...item,
-        serial: `SER-${item.id}`,
-      };
-      return returnValue;
-    });
-  },
+  serializedBudgetNotes =
+    function serializedBudgetNotes(): readonly DomainTypes.Note[] {
+      return manyNotes(RENDER_BUDGET_ROWS).map((item) => {
+        const returnValue = {
+          ...item,
+          serial: `SER-${item.id}`,
+        };
+        return returnValue;
+      });
+    },
   findBudgetSearchInput =
     async function findBudgetSearchInput(): Promise<HTMLElement> {
       const input = await screen.findByRole("searchbox", {
@@ -264,21 +282,19 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
   enterFindQueryAndResetCounters =
     async function enterFindQueryAndResetCounters(
       user: UserEvent,
-      input: HTMLElement,
+      input: LockedHTMLElement,
     ): Promise<void> {
-      await user.type(input, "SER-");
+      await user.type(domTypeGuards.requireElement(input), "SER-");
       await flushFrame();
       resetBudgetRenderCounters();
-      await user.type(input, "1");
+      await user.type(domTypeGuards.requireElement(input), "1");
     },
   gradingCompanyBudgetNotes =
-    function gradingCompanyBudgetNotes(): DomainTypes.Note[] {
+    function gradingCompanyBudgetNotes(): readonly DomainTypes.Note[] {
       return manyNotes(RENDER_BUDGET_ROWS).map((item, index) => {
-        let gradingCompanyValue;
+        let gradingCompanyValue = "PCGS";
         if (index % 2 === 0) {
           gradingCompanyValue = "PMG";
-        } else {
-          gradingCompanyValue = "PCGS";
         }
         return {
           ...item,
@@ -298,7 +314,7 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
   },
   expectRenderedRowsWithinVisibleCount =
     function expectRenderedRowsWithinVisibleCount(
-      container: HTMLElement,
+      container: LockedHTMLElement,
     ): void {
       const visibleRows = container.querySelectorAll(
         ":scope tbody tr.table-row-link",
@@ -319,42 +335,40 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
       pointerType: "mouse",
     });
   },
-  beginPanAndResetCounters = async function beginPanAndResetCounters(
-    panSurface: HTMLElement,
-  ): Promise<void> {
+  beginPanAndResetCounters = function beginPanAndResetCounters(
+    panSurface: LockedHTMLElement,
+  ): void {
     resetScrollRenderCounters();
-    await act(async () => {
+    act(() => {
       panSurface.dispatchEvent(panEvent("pointerdown", PAN_START_X, 0));
       panSurface.dispatchEvent(panEvent("pointermove", PAN_MOVE_X, -1));
     });
   },
-  expectPanStarted = function expectPanStarted(scroller: Element): void {
+  expectPanStarted = function expectPanStarted(scroller: LockedElement): void {
     expect(scroller.scrollLeft).toBe(PAN_SCROLL_LEFT);
     expect(scroller.classList.contains("is-panning")).toBe(true);
     expect(scroller.classList.contains("is-scrolled-x")).toBe(true);
     expect(noteRowRenderCount()).toBe(0);
     expect(virtualizerStats.renders).toBe(0);
   },
-  dragPanBackToStart = async function dragPanBackToStart(
-    panSurface: HTMLElement,
-  ): Promise<void> {
-    await act(async () => {
+  dragPanBackToStart = function dragPanBackToStart(
+    panSurface: LockedHTMLElement,
+  ): void {
+    act(() => {
       panSurface.dispatchEvent(panEvent("pointermove", PAN_START_X, -1));
     });
   },
-  expectPanCleared = function expectPanCleared(scroller: Element): void {
+  expectPanCleared = function expectPanCleared(scroller: LockedElement): void {
     expect(scroller.scrollLeft).toBe(0);
     expect(scroller.classList.contains("is-scrolled-x")).toBe(false);
   },
-  releasePan = async function releasePan(
-    panSurface: HTMLElement,
-  ): Promise<void> {
-    await act(async () => {
+  releasePan = function releasePan(panSurface: LockedHTMLElement): void {
+    act(() => {
       panSurface.dispatchEvent(panEvent("pointerup", PAN_START_X, 0));
     });
   },
   expectPanningStopped = function expectPanningStopped(
-    scroller: Element,
+    scroller: LockedElement,
   ): void {
     expect(scroller.classList.contains("is-panning")).toBe(false);
   },
@@ -370,19 +384,19 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
       return { panSurface: screen.getByText("NOTE-1"), scroller };
     }
   },
-  expectPanGestureClears = async function expectPanGestureClears(
-    scroller: Element,
-    panSurface: HTMLElement,
-  ): Promise<void> {
-    await beginPanAndResetCounters(panSurface);
+  expectPanGestureClears = function expectPanGestureClears(
+    scroller: LockedElement,
+    panSurface: LockedHTMLElement,
+  ): void {
+    beginPanAndResetCounters(panSurface);
     expectPanStarted(scroller);
-    await dragPanBackToStart(panSurface);
+    dragPanBackToStart(panSurface);
     expectPanCleared(scroller);
-    await releasePan(panSurface);
+    releasePan(panSurface);
     expectPanningStopped(scroller);
   },
   expectWindowRowCount = function expectWindowRowCount(
-    container: HTMLElement,
+    container: LockedHTMLElement,
   ): void {
     const rows = container.querySelectorAll(
       ":scope tbody tr.table-row-link",
@@ -392,21 +406,23 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
     expect(rows).toBeLessThanOrEqual(MAX_WINDOW_ROWS);
   },
   observeAddedTableRows = function observeAddedTableRows(
-    container: HTMLElement,
-  ) {
+    container: LockedHTMLElement,
+  ): { addedRows: HTMLElement[]; observer: MutationObserver } {
     const addedRows: HTMLElement[] = [],
-      observer = new MutationObserver((records) => {
-        for (const record of records) {
-          for (const node of record.addedNodes) {
-            if (
-              node instanceof HTMLElement &&
-              node.matches("tr.table-row-link")
-            ) {
-              addedRows.push(node);
+      observer = new MutationObserver(
+        (records: readonly ReadonlyMutationRecord[]) => {
+          for (const record of records) {
+            for (const node of record.addedNodes) {
+              if (
+                node instanceof HTMLElement &&
+                node.matches("tr.table-row-link")
+              ) {
+                addedRows.push(node);
+              }
             }
           }
-        }
-      });
+        },
+      );
     observer.observe(
       requireElement(container.querySelector("tbody"), "tbody"),
       {
@@ -418,7 +434,7 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
   },
   expectScrollAddsOnlyWindowRows =
     async function expectScrollAddsOnlyWindowRows(
-      container: HTMLElement,
+      container: LockedHTMLElement,
     ): Promise<void> {
       const { addedRows, observer } = observeAddedTableRows(container);
       await scrollBy(scrollerFor(container), 2 * ROW_HEIGHT);
@@ -426,39 +442,40 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
 
       expect(addedRows.length).toBeLessThanOrEqual(2);
     },
-  thumbnailBudgetNotes = function thumbnailBudgetNotes(): DomainTypes.Note[] {
-    return manyNotes(RENDER_BUDGET_ROWS).map((item, index) => {
-      if (index === 0) {
-        return {
-          ...item,
-          images: [
-            makeImage({
-              localPath: "/images/front-thumb.png",
-              type: "front",
-              variant: "thumbnail",
-            }),
-          ],
-        };
-      }
-      return item;
-    });
-  },
+  thumbnailBudgetNotes =
+    function thumbnailBudgetNotes(): readonly DomainTypes.Note[] {
+      return manyNotes(RENDER_BUDGET_ROWS).map((item, index) => {
+        if (index === 0) {
+          return {
+            ...item,
+            images: [
+              makeImage({
+                localPath: "/images/front-thumb.png",
+                type: "front",
+                variant: "thumbnail",
+              }),
+            ],
+          };
+        }
+        return item;
+      });
+    },
   dispatchDragStartOnReorderHandle =
-    async function dispatchDragStartOnReorderHandle(): Promise<void> {
+    function dispatchDragStartOnReorderHandle(): void {
       const dataTransfer = makeDataTransfer(),
         event = new Event("dragstart", { bubbles: true, cancelable: true });
       Object.assign(event, { dataTransfer });
-      await act(async () => {
+      act(() => {
         screen.getByLabelText("Reorder NOTE-1").dispatchEvent(event);
       });
     },
   expectDragStartRepaintsOnlyDraggedRow =
-    async function expectDragStartRepaintsOnlyDraggedRow(
-      container: HTMLElement,
+    function expectDragStartRepaintsOnlyDraggedRow(
+      container: LockedHTMLElement,
       dataTransfer: ReturnType<typeof makeDataTransfer>,
-    ): Promise<void> {
+    ): void {
       resetScrollRenderCounters();
-      await act(async () => {
+      act(() => {
         requireElement(
           container.querySelector('[aria-label="Reorder NOTE-1"]'),
           "reorder handle",
@@ -471,13 +488,13 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
       expect(virtualizerStats.renders).toBe(0);
     },
   expectDragOverTargetRepaintsTwoRows =
-    async function expectDragOverTargetRepaintsTwoRows(
-      container: HTMLElement,
-      targetRow: HTMLElement,
+    function expectDragOverTargetRepaintsTwoRows(
+      container: LockedHTMLElement,
+      targetRow: LockedHTMLElement,
       dataTransfer: ReturnType<typeof makeDataTransfer>,
-    ): Promise<void> {
+    ): void {
       resetNoteRowRenders();
-      await act(async () => {
+      act(() => {
         targetRow.dispatchEvent(
           dragEvent("dragover", { clientY: 400, dataTransfer }),
         );
@@ -492,13 +509,13 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
       ).toHaveLength(1);
     },
   expectDragLeaveForPlaceholderKeepsRow =
-    async function expectDragLeaveForPlaceholderKeepsRow(
-      container: HTMLElement,
-      targetRow: HTMLElement,
+    function expectDragLeaveForPlaceholderKeepsRow(
+      container: LockedHTMLElement,
+      targetRow: LockedHTMLElement,
       dataTransfer: ReturnType<typeof makeDataTransfer>,
-    ): Promise<void> {
+    ): void {
       resetNoteRowRenders();
-      await act(async () => {
+      act(() => {
         targetRow.dispatchEvent(
           dragEvent("dragleave", {
             clientY: 400,
@@ -515,24 +532,24 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
       ).toHaveLength(1);
       expect(noteRowRenderCount()).toBe(0);
     },
-  cancelActiveDrag = async function cancelActiveDrag(
-    container: HTMLElement,
-    targetRow: HTMLElement,
+  cancelActiveDrag = function cancelActiveDrag(
+    container: LockedHTMLElement,
+    targetRow: LockedHTMLElement,
     dataTransfer: ReturnType<typeof makeDataTransfer>,
-  ): Promise<void> {
-    await act(async () => {
+  ): void {
+    act(() => {
       targetRow.dispatchEvent(dragEvent("dragleave", { dataTransfer }));
     });
     const handle = requireElement(
       container.querySelector('[aria-label="Reorder NOTE-1"]'),
       "reorder handle",
     );
-    await act(async () => {
+    act(() => {
       handle.dispatchEvent(dragEvent("dragend", { dataTransfer }));
     });
   },
   budgetRowAt = function budgetRowAt(
-    container: HTMLElement,
+    container: LockedHTMLElement,
   ): HTMLTableRowElement {
     const selector = `tbody tr[data-index="${CSS.escape(String(ZEBRA_ROW_INDEX))}"]`;
 
@@ -542,7 +559,7 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
     );
   },
   prepareZebraScroller = async function prepareZebraScroller(
-    container: HTMLElement,
+    container: LockedHTMLElement,
   ): Promise<Element> {
     const scroller = scrollerFor(container);
     setScrollMetrics(scroller);
@@ -551,8 +568,8 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
   },
   expectZebraRowParityAfterScroll =
     async function expectZebraRowParityAfterScroll(
-      container: HTMLElement,
-      scroller: Element,
+      container: LockedHTMLElement,
+      scroller: LockedElement,
     ): Promise<void> {
       const before = budgetRowAt(container).classList.contains(
         "table-row-link--zebra",
@@ -570,7 +587,7 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
     },
   expectEveryVisibleRowMatchesZebraParity =
     function expectEveryVisibleRowMatchesZebraParity(
-      container: HTMLElement,
+      container: LockedHTMLElement,
     ): void {
       for (const row of container.querySelectorAll<HTMLTableRowElement>(
         ":scope tbody tr.table-row-link",
@@ -583,7 +600,7 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
       }
     },
   setLongListScrollMetrics = async function setLongListScrollMetrics(
-    scroller: Element,
+    scroller: LockedElement,
   ): Promise<void> {
     Object.defineProperties(scroller, {
       clientHeight: {
@@ -667,7 +684,7 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
         {
           const { panSurface, scroller } = await preparePanScenario();
 
-          await expectPanGestureClears(scroller, panSurface);
+          expectPanGestureClears(scroller, panSurface);
         }
 
         expect(noteRowRenderCount()).toBe(0);
@@ -769,7 +786,7 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
       await runWithSetupModule(setupTest, async () => {
         await setupBudgetTable();
         resetNoteRowRenders();
-        await dispatchDragStartOnReorderHandle();
+        dispatchDragStartOnReorderHandle();
 
         expect(noteRowRenderCount()).toBeLessThanOrEqual(2);
       });
@@ -791,18 +808,18 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
 
           expect(targetRow).not.toBeNull();
 
-          await expectDragStartRepaintsOnlyDraggedRow(container, dataTransfer);
-          await expectDragOverTargetRepaintsTwoRows(
+          expectDragStartRepaintsOnlyDraggedRow(container, dataTransfer);
+          expectDragOverTargetRepaintsTwoRows(
             container,
             targetRow,
             dataTransfer,
           );
-          await expectDragLeaveForPlaceholderKeepsRow(
+          expectDragLeaveForPlaceholderKeepsRow(
             container,
             targetRow,
             dataTransfer,
           );
-          await cancelActiveDrag(container, targetRow, dataTransfer);
+          cancelActiveDrag(container, targetRow, dataTransfer);
         }
 
         expect(

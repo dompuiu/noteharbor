@@ -11,9 +11,11 @@ import { describe, expect, test, vi } from "vitest";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type ApiTypes from "../src/types/api";
 import type DomainTypes from "../src/types/domain";
+import type { JSX } from "react";
 import apiModule from "../src/lib/api";
 import appModule from "../src/app";
 import collectionsModule from "../src/lib/collections";
+import domTypeGuards from "../src/lib/dom-guards";
 import filterBarModule from "./support/filter-bar";
 import fixturesModule from "./support/fixtures";
 import noteFieldsModule from "../src/lib/note-fields";
@@ -48,91 +50,122 @@ vi.mock("../src/lib/use-virtualizer", async () => {
   return { default: makeWindowedVirtualizer({ rowHeight: 45 }) };
 });
 
-vi.mock("../src/components/note-edit-form", () => {
-  const returnValue = {
+vi.mock(
+  "../src/components/note-edit-form",
+  (): {
     default: (properties: {
-      cancelLabel?: string;
-      noteId?: number;
-      onCancel?: () => void;
-      onDirtyChange?: (isDirty: boolean) => void;
-      onImagePreviewChange?: (isOpen: boolean) => void;
-      onSaveSuccess?: (result: {
-        intent?: "return" | "stay";
-        note: { id: number };
+      readonly cancelLabel?: string;
+      readonly noteId?: number;
+      readonly onCancel?: () => void;
+      readonly onDirtyChange?: (isDirty: boolean) => void;
+      readonly onImagePreviewChange?: (isOpen: boolean) => void;
+      readonly onSaveSuccess?: (result: {
+        readonly intent?: "return" | "stay";
+        readonly note: { readonly id: number };
       }) => void;
-      selectedCollectionId?: number;
-      shortcutsDisabled?: boolean;
-    }) => {
-      const returnValue = (
-        <div
-          data-collection-id={properties.selectedCollectionId ?? undefined}
-          data-note-id={properties.noteId ?? undefined}
-          data-shortcuts-disabled={String(
-            properties.shortcutsDisabled ?? false,
-          )}
-        >
-          Note editor screen
-          <button
-            onClick={() => properties.onDirtyChange?.(true)}
-            type="button"
+      readonly selectedCollectionId?: number;
+      readonly shortcutsDisabled?: boolean;
+    }) => JSX.Element;
+  } => {
+    const returnValue = {
+      default: (properties: {
+        readonly cancelLabel?: string;
+        readonly noteId?: number;
+        readonly onCancel?: () => void;
+        readonly onDirtyChange?: (isDirty: boolean) => void;
+        readonly onImagePreviewChange?: (isOpen: boolean) => void;
+        readonly onSaveSuccess?: (result: {
+          readonly intent?: "return" | "stay";
+          readonly note: { readonly id: number };
+        }) => void;
+        readonly selectedCollectionId?: number;
+        readonly shortcutsDisabled?: boolean;
+      }): JSX.Element => {
+        const returnValue = (
+          <div
+            data-collection-id={properties.selectedCollectionId ?? undefined}
+            data-note-id={properties.noteId ?? undefined}
+            data-shortcuts-disabled={String(
+              properties.shortcutsDisabled ?? false,
+            )}
           >
-            Mark dirty
-          </button>
-          <button
-            onClick={() => properties.onImagePreviewChange?.(true)}
-            type="button"
-          >
-            Preview open
-          </button>
-          <button
-            onClick={() => properties.onImagePreviewChange?.(false)}
-            type="button"
-          >
-            Preview close
-          </button>
-          <button onClick={() => properties.onCancel?.()} type="button">
-            {properties.cancelLabel ?? "Cancel"}
-          </button>
-          <button
-            onClick={() => {
-              const returnValue = properties.onSaveSuccess?.({
-                intent: "return",
-                note: { id: properties.noteId ?? 1 },
-              });
-              return returnValue;
-            }}
-            type="button"
-          >
-            Save and return
-          </button>
-          <button
-            onClick={() => {
-              const returnValue = properties.onSaveSuccess?.({
-                intent: "stay",
-                note: { id: properties.noteId ?? 1 },
-              });
-              return returnValue;
-            }}
-            type="button"
-          >
-            Save and stay
-          </button>
-          <div role="listbox" aria-label="Mock choices">
-            <button type="button">Pick option</button>
+            Note editor screen
+            <button
+              onClick={() => properties.onDirtyChange?.(true)}
+              type="button"
+            >
+              Mark dirty
+            </button>
+            <button
+              onClick={() => properties.onImagePreviewChange?.(true)}
+              type="button"
+            >
+              Preview open
+            </button>
+            <button
+              onClick={() => properties.onImagePreviewChange?.(false)}
+              type="button"
+            >
+              Preview close
+            </button>
+            <button onClick={() => properties.onCancel?.()} type="button">
+              {properties.cancelLabel ?? "Cancel"}
+            </button>
+            <button
+              onClick={() => {
+                const returnValue = properties.onSaveSuccess?.({
+                  intent: "return",
+                  note: { id: properties.noteId ?? 1 },
+                });
+                return returnValue;
+              }}
+              type="button"
+            >
+              Save and return
+            </button>
+            <button
+              onClick={() => {
+                const returnValue = properties.onSaveSuccess?.({
+                  intent: "stay",
+                  note: { id: properties.noteId ?? 1 },
+                });
+                return returnValue;
+              }}
+              type="button"
+            >
+              Save and stay
+            </button>
+            <div role="listbox" aria-label="Mock choices">
+              <button type="button">Pick option</button>
+            </div>
+            <label>
+              Mock title
+              <input type="text" />
+            </label>
           </div>
-          <label>
-            Mock title
-            <input type="text" />
-          </label>
-        </div>
-      );
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
+        );
+        return returnValue;
+      },
+    };
+    return returnValue;
+  },
+);
 
-const noopNotesResolver = function noopNotesResolver(): void {},
+interface SavedAllNotesTableState {
+  readonly visibleColumnKeys: readonly string[];
+}
+
+const isSavedAllNotesTableState = function isSavedAllNotesTableState(
+    value: unknown,
+  ): value is SavedAllNotesTableState {
+    return (
+      value != undefined &&
+      typeof value === "object" &&
+      "visibleColumnKeys" in value &&
+      Array.isArray(value.visibleColumnKeys)
+    );
+  },
+  noopNotesResolver = function noopNotesResolver(): void {},
   { chooseFilterField, filterFieldButton } = filterBarModule,
   { chooseSelectOption, openSelect } = selectFieldModule,
   { getAllNotes, getCollections, getHealth, getNote, getNotes, getShowcases } =
@@ -148,17 +181,25 @@ const noopNotesResolver = function noopNotesResolver(): void {},
     }
     return value;
   },
+  readSavedAllNotesTableState =
+    function readSavedAllNotesTableState(): SavedAllNotesTableState {
+      const tableState: unknown = JSON.parse(
+        required(localStorage.getItem("noteharbor.allNotesTableState")),
+      );
+      if (!isSavedAllNotesTableState(tableState)) {
+        throw new TypeError("Expected a saved table state");
+      }
+      return tableState;
+    },
   ENTER_KEY = "{Enter}",
   note = function note(
     id: number,
     collection: DomainTypes.Collection,
-    overrides: Partial<DomainTypes.Note> = {},
+    overrides: Readonly<Partial<DomainTypes.Note>> = {},
   ): DomainTypes.Note {
-    let collectionOrderValue;
+    let collectionOrderValue = 2;
     if (collection.id === 1) {
       collectionOrderValue = 1;
-    } else {
-      collectionOrderValue = 2;
     }
     return makeNote({
       catalog_number: `Cat ${id}`,
@@ -177,7 +218,7 @@ const noopNotesResolver = function noopNotesResolver(): void {},
       ...overrides,
     });
   },
-  LocationProbe = function LocationProbe() {
+  LocationProbe = function LocationProbe(): JSX.Element {
     const location = useLocation(),
       navigationType = useNavigationType();
 
@@ -192,7 +233,7 @@ const noopNotesResolver = function noopNotesResolver(): void {},
       </>
     );
   },
-  AllNotesProviders = function AllNotesProviders() {
+  AllNotesProviders = function AllNotesProviders(): JSX.Element {
     return (
       <CollectionsProvider>
         <ShowcasesProvider>
@@ -201,7 +242,9 @@ const noopNotesResolver = function noopNotesResolver(): void {},
       </CollectionsProvider>
     );
   },
-  renderAllNotes = function renderAllNotes(path = "/catalog/all-notes") {
+  renderAllNotes = function renderAllNotes(
+    path = "/catalog/all-notes",
+  ): ReturnType<typeof render> {
     return render(
       <MemoryRouter initialEntries={[path]}>
         <LocationProbe />
@@ -209,30 +252,25 @@ const noopNotesResolver = function noopNotesResolver(): void {},
       </MemoryRouter>,
     );
   },
-  catalogLinks = function catalogLinks() {
-    return [...document.querySelectorAll("tr.table-row-link")].map((row) => {
-      const returnValue =
-        row.querySelector(".table-col-catalog_number")?.textContent.trim() ??
-        "";
-      return returnValue;
-    });
+  catalogLinks = function catalogLinks(): string[] {
+    return [...document.querySelectorAll("tr.table-row-link")].map(
+      (row: LockedElement) => {
+        const returnValue =
+          row.querySelector(".table-col-catalog_number")?.textContent.trim() ??
+          "";
+        return returnValue;
+      },
+    );
   },
   commitFilter = async function commitFilter(
     user: ReturnType<typeof userEvent.setup>,
     value: string,
     field = "Catalog",
-  ) {
+  ): Promise<void> {
     await user.type(
       screen.getByRole("searchbox", { name: `Filter ${field}` }),
       `${value}${ENTER_KEY}`,
     );
-  },
-  findNote = function findNote(id: number): DomainTypes.Note {
-    const found = NOTES.find((entry) => entry.id === id);
-    if (!found) {
-      throw new Error(`Missing note ${id}`);
-    }
-    return found;
   },
   COLLECTIONS: DomainTypes.Collection[] = [
     makeCollection({ id: 1, name: "Serban's Notes" }),
@@ -272,26 +310,35 @@ const noopNotesResolver = function noopNotesResolver(): void {},
       tags: [{ id: 2, name: "rare" }],
     }),
   ],
-  stubResizeObserver = function stubResizeObserver() {
+  findNote = function findNote(id: number): DomainTypes.Note {
+    const found = NOTES.find((entry) => entry.id === id);
+    if (!found) {
+      throw new Error(`Missing note ${id}`);
+    }
+    return found;
+  },
+  stubResizeObserver = function stubResizeObserver(): void {
     vi.stubGlobal(
       "ResizeObserver",
       class {
-        observe() {}
-        unobserve() {}
-        disconnect() {}
+        public observe(): void {}
+        public unobserve(): void {}
+        public disconnect(): void {}
       },
     );
   },
-  mockDefaultApiResponses = function mockDefaultApiResponses() {
+  mockDefaultApiResponses = function mockDefaultApiResponses(): void {
     vi.mocked(getHealth).mockResolvedValue({ connected: true });
     vi.mocked(getCollections).mockResolvedValue({ collections: COLLECTIONS });
     vi.mocked(getNotes).mockImplementation(async (collectionId) => {
+      await Promise.resolve();
       const returnValue = {
         notes: NOTES.filter((entry) => entry.collection_id === collectionId),
       };
       return returnValue;
     });
     vi.mocked(getNote).mockImplementation(async (id) => {
+      await Promise.resolve();
       const returnValue = {
         note: findNote(id),
       };
@@ -303,19 +350,23 @@ const noopNotesResolver = function noopNotesResolver(): void {},
   renderReadyWithUser = async function renderReadyWithUser(
     readyText: string,
     path = "/catalog/all-notes",
-  ) {
+  ): Promise<UserEvent> {
     const user = userEvent.setup();
     renderAllNotes(path);
     await screen.findByText(readyText);
     return user;
   },
-  renderReadyWithUserAndResult = async function renderReadyWithUserAndResult() {
-    const user = userEvent.setup(),
-      result = renderAllNotes();
-    await screen.findByText("Fr. 2300");
-    return { result, user };
-  },
-  assertAllNotesRows = function assertAllNotesRows() {
+  renderReadyWithUserAndResult =
+    async function renderReadyWithUserAndResult(): Promise<{
+      result: ReturnType<typeof render>;
+      user: UserEvent;
+    }> {
+      const user = userEvent.setup(),
+        result = renderAllNotes();
+      await screen.findByText("Fr. 2300");
+      return { result, user };
+    },
+  assertAllNotesRows = function assertAllNotesRows(): void {
     const firstRow = screen.getByText("Fr. 2300").closest("tr"),
       secondRow = screen.getByText("P-22a").closest("tr");
 
@@ -324,7 +375,7 @@ const noopNotesResolver = function noopNotesResolver(): void {},
     ).toBeInTheDocument();
     expect(within(required(secondRow)).getByText("Vault")).toBeInTheDocument();
   },
-  assertAllNotesTotals = function assertAllNotesTotals() {
+  assertAllNotesTotals = function assertAllNotesTotals(): void {
     expect(
       screen.queryByText("No notes match these filters."),
     ).not.toBeInTheDocument();
@@ -339,14 +390,14 @@ const noopNotesResolver = function noopNotesResolver(): void {},
   assertNoteEditorOpened = async function assertNoteEditorOpened(
     noteId: string,
     collectionId: string,
-  ) {
+  ): Promise<void> {
     const editor = await screen.findByText("Note editor screen");
 
     expect(editor.closest(".edit-note-overlay")).not.toBeNull();
     expect(editor).toHaveAttribute("data-note-id", noteId);
     expect(editor).toHaveAttribute("data-collection-id", collectionId);
   },
-  assertCatalogDefaultControls = function assertCatalogDefaultControls() {
+  assertCatalogDefaultControls = function assertCatalogDefaultControls(): void {
     expect(filterFieldButton()).toHaveTextContent("Catalog");
     expect(
       screen.getByRole("searchbox", { name: "Filter Catalog" }),
@@ -354,7 +405,7 @@ const noopNotesResolver = function noopNotesResolver(): void {},
   },
   runCatalogAndAllFieldsFilters = async function runCatalogAndAllFieldsFilters(
     user: UserEvent,
-  ) {
+  ): Promise<void> {
     await commitFilter(user, "P-22a");
 
     expect(catalogLinks()).toStrictEqual(["P-22a"]);
@@ -371,7 +422,9 @@ const noopNotesResolver = function noopNotesResolver(): void {},
     expect(catalogLinks()).toStrictEqual(["P-22a"]);
   },
   openCollectionPickerAndChooseVault =
-    async function openCollectionPickerAndChooseVault(user: UserEvent) {
+    async function openCollectionPickerAndChooseVault(
+      user: UserEvent,
+    ): Promise<HTMLElement> {
       const picker = screen.getByRole("combobox", { name: "Collection" }),
         listbox = await openSelect(user, "Collection");
 
@@ -396,8 +449,8 @@ const noopNotesResolver = function noopNotesResolver(): void {},
   combineCollectionFiltersAndClear =
     async function combineCollectionFiltersAndClear(
       user: UserEvent,
-      picker: HTMLElement,
-    ) {
+      picker: LockedHTMLElement,
+    ): Promise<void> {
       await commitFilter(user, "P-22a");
 
       expect(catalogLinks()).toStrictEqual(["P-22a"]);
@@ -418,15 +471,15 @@ const noopNotesResolver = function noopNotesResolver(): void {},
   clickHeaderAndExpectLinks = async function clickHeaderAndExpectLinks(
     user: UserEvent,
     headerName: string,
-    expectedLinks: string[],
-  ) {
+    expectedLinks: readonly string[],
+  ): Promise<void> {
     await user.click(screen.getByRole("button", { name: headerName }));
 
     expect(catalogLinks()).toStrictEqual(expectedLinks);
   },
   clearEmptyStateFilters = async function clearEmptyStateFilters(
     user: UserEvent,
-  ) {
+  ): Promise<void> {
     const emptyState = required(
       screen
         .getByText("No notes match these filters.")
@@ -437,7 +490,9 @@ const noopNotesResolver = function noopNotesResolver(): void {},
     );
   },
   assertHorizontalScrollMarksScroller =
-    function assertHorizontalScrollMarksScroller(container: HTMLElement) {
+    function assertHorizontalScrollMarksScroller(
+      container: LockedHTMLElement,
+    ): void {
       const scroller = required(
         container.querySelector<HTMLElement>(".table-scroll-x"),
       );
@@ -449,7 +504,9 @@ const noopNotesResolver = function noopNotesResolver(): void {},
 
       expect(scroller).toHaveClass("is-scrolled-x");
     },
-  runFindSearchFlow = async function runFindSearchFlow(user: UserEvent) {
+  runFindSearchFlow = async function runFindSearchFlow(
+    user: UserEvent,
+  ): Promise<void> {
     await user.keyboard("{Control>}f{/Control}");
     const input = screen.getByRole("searchbox", {
       name: "Find notes in this view",
@@ -469,7 +526,7 @@ const noopNotesResolver = function noopNotesResolver(): void {},
   },
   runColumnVisibilityToggle = async function runColumnVisibilityToggle(
     user: UserEvent,
-  ) {
+  ): Promise<void> {
     await user.click(screen.getByRole("button", { name: "Columns" }));
     {
       const dialog = await screen.findByRole("dialog", {
@@ -484,13 +541,10 @@ const noopNotesResolver = function noopNotesResolver(): void {},
       ).not.toBeInTheDocument();
       expect(screen.queryByText("SER-1")).not.toBeInTheDocument();
 
-      {
-        const tableState = JSON.parse(
-          required(localStorage.getItem("noteharbor.allNotesTableState")),
-        ) as { visibleColumnKeys: string[] };
+      expect(readSavedAllNotesTableState().visibleColumnKeys).not.toContain(
+        "serial",
+      );
 
-        expect(tableState.visibleColumnKeys).not.toContain("serial");
-      }
       await user.click(
         within(dialog).getByRole("checkbox", { name: "Serial" }),
       );
@@ -500,15 +554,15 @@ const noopNotesResolver = function noopNotesResolver(): void {},
     user: UserEvent,
     key: string,
     rowText: string,
-  ) {
+  ): Promise<void> {
     await user.keyboard(key);
 
     expect(screen.getByText(rowText).closest("tr")).toHaveFocus();
   },
   runHorizontalPanKeys = async function runHorizontalPanKeys(
     user: UserEvent,
-    container: HTMLElement,
-  ) {
+    container: LockedHTMLElement,
+  ): Promise<void> {
     const scroller = required(
       container.querySelector<HTMLElement>(".table-scroll-x"),
     );
@@ -530,17 +584,22 @@ const noopNotesResolver = function noopNotesResolver(): void {},
 
     expect(scroller.scrollLeft).toBe(0);
   },
-  configureFastWalkNotes = async function configureFastWalkNotes() {
-    const many = Array.from({ length: 6 }, (_, index) =>
-      note(index + 1, COLLECTIONS[0]),
-    );
-    vi.mocked(getAllNotes).mockResolvedValue({ notes: many });
-    vi.mocked(getNotes).mockImplementation(async () => ({ notes: many }));
+  configureFastWalkNotes =
+    async function configureFastWalkNotes(): Promise<void> {
+      const many = Array.from({ length: 6 }, (_, index) =>
+        note(index + 1, COLLECTIONS[0]),
+      );
+      vi.mocked(getAllNotes).mockResolvedValue({ notes: many });
+      vi.mocked(getNotes).mockImplementation(async () => {
+        await Promise.resolve();
+        return { notes: many };
+      });
 
-    renderAllNotes();
-    await screen.findByText("NOTE-1");
-  },
-  advanceFastWalk = async function advanceFastWalk() {
+      renderAllNotes();
+      await screen.findByText("NOTE-1");
+    },
+  advanceFastWalk = async function advanceFastWalk(): Promise<void> {
+    await Promise.resolve();
     fireEvent.click(screen.getByText("NOTE-1"));
 
     expect(screen.getByTestId("pathname")).toHaveTextContent(
@@ -553,15 +612,16 @@ const noopNotesResolver = function noopNotesResolver(): void {},
         vi.advanceTimersByTime(WALK_SETTLE_MS);
       });
     }
+    return;
   },
-  assertFastWalkDetails = async function assertFastWalkDetails() {
+  assertFastWalkDetails = function assertFastWalkDetails(): void {
     expect(screen.getByTestId("pathname")).toHaveTextContent(
       "/catalog/all-notes#slideshow/5",
     );
     // The walk settled only a moment ago; the detail fetch waits 250ms.
     expect(getNote).not.toHaveBeenCalled();
 
-    await act(async () => {
+    act(() => {
       vi.advanceTimersByTime(DETAIL_FETCH_DELAY_MS);
     });
 
@@ -571,7 +631,7 @@ const noopNotesResolver = function noopNotesResolver(): void {},
   },
   openSlideshowAndPreview = async function openSlideshowAndPreview(
     user: UserEvent,
-  ) {
+  ): Promise<void> {
     await user.click(screen.getByText("1 Leu"));
 
     expect(screen.getByTestId("pathname")).toHaveTextContent(
@@ -587,7 +647,7 @@ const noopNotesResolver = function noopNotesResolver(): void {},
   },
   escapePreviewAndSlideshow = async function escapePreviewAndSlideshow(
     user: UserEvent,
-  ) {
+  ): Promise<void> {
     await user.keyboard("{Escape}");
 
     expect(screen.getByTestId("pathname")).toHaveTextContent(
@@ -602,7 +662,7 @@ const noopNotesResolver = function noopNotesResolver(): void {},
   },
   reopenEditorAndPressEscape = async function reopenEditorAndPressEscape(
     user: UserEvent,
-  ) {
+  ): Promise<void> {
     await user.click(screen.getByRole("button", { name: "Edit note" }));
     const reopened = await screen.findByText("Note editor screen");
     within(reopened).getByRole("button", { name: "Close" }).focus();
@@ -611,12 +671,18 @@ const noopNotesResolver = function noopNotesResolver(): void {},
   openDirtyCloseDialogAndKeepEditing =
     async function openDirtyCloseDialogAndKeepEditing(
       user: UserEvent,
-      editor: HTMLElement,
-    ) {
+      editor: LockedHTMLElement,
+    ): Promise<void> {
       await user.click(
-        within(editor).getByRole("button", { name: "Mark dirty" }),
+        within(domTypeGuards.requireHTMLElement(editor)).getByRole("button", {
+          name: "Mark dirty",
+        }),
       );
-      await user.click(within(editor).getByRole("button", { name: "Close" }));
+      await user.click(
+        within(domTypeGuards.requireHTMLElement(editor)).getByRole("button", {
+          name: "Close",
+        }),
+      );
       const dialog = await screen.findByRole("dialog", {
         name: "Discard changes?",
       });
@@ -635,7 +701,7 @@ const noopNotesResolver = function noopNotesResolver(): void {},
     },
   closeDirtyEditorAndDiscard = async function closeDirtyEditorAndDiscard(
     user: UserEvent,
-  ) {
+  ): Promise<void> {
     await user.click(
       within(screen.getByText("Note editor screen")).getByRole("button", {
         name: "Close",
@@ -651,10 +717,12 @@ const noopNotesResolver = function noopNotesResolver(): void {},
   assertPreviewConsumesEscapeBeforeClosing =
     async function assertPreviewConsumesEscapeBeforeClosing(
       user: UserEvent,
-      editor: HTMLElement,
-    ) {
+      editor: LockedHTMLElement,
+    ): Promise<void> {
       await user.click(
-        within(editor).getByRole("button", { name: "Preview open" }),
+        within(domTypeGuards.requireHTMLElement(editor)).getByRole("button", {
+          name: "Preview open",
+        }),
       );
       await user.keyboard("{Escape}");
 
@@ -664,14 +732,18 @@ const noopNotesResolver = function noopNotesResolver(): void {},
       ).not.toBeInTheDocument();
 
       await user.click(
-        within(editor).getByRole("button", { name: "Preview close" }),
+        within(domTypeGuards.requireHTMLElement(editor)).getByRole("button", {
+          name: "Preview close",
+        }),
       );
       await user.keyboard("{Escape}");
 
       expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
     },
   reopenAndAssertMenuConsumesEscape =
-    async function reopenAndAssertMenuConsumesEscape(user: UserEvent) {
+    async function reopenAndAssertMenuConsumesEscape(
+      user: UserEvent,
+    ): Promise<HTMLElement> {
       await user.click(screen.getByRole("button", { name: "Edit note" }));
       const reopened = await screen.findByText("Note editor screen");
       await user.click(
@@ -689,9 +761,11 @@ const noopNotesResolver = function noopNotesResolver(): void {},
   assertFocusedTitleConsumesEscape =
     async function assertFocusedTitleConsumesEscape(
       user: UserEvent,
-      reopened: HTMLElement,
-    ) {
-      const titleField = within(reopened).getByRole("textbox", {
+      reopened: LockedHTMLElement,
+    ): Promise<void> {
+      const titleField = within(
+        domTypeGuards.requireHTMLElement(reopened),
+      ).getByRole("textbox", {
         name: "Mock title",
       });
       await user.click(titleField);
@@ -704,7 +778,7 @@ const noopNotesResolver = function noopNotesResolver(): void {},
     },
   assertSlideshowDialogModal = async function assertSlideshowDialogModal(
     user: UserEvent,
-  ) {
+  ): Promise<void> {
     const dialog = screen.getByRole("dialog", { name: "1 Leu" }),
       screenBody = document.querySelector(".all-notes-screen > .screen-body");
 
@@ -725,7 +799,14 @@ const noopNotesResolver = function noopNotesResolver(): void {},
 
     expect(screenBody).not.toHaveAttribute("inert");
   },
-  registerAllNotesListTests = function registerAllNotesListTests() {
+  setupTest = function setupTest(): void {
+    vi.restoreAllMocks();
+    vi.clearAllMocks();
+    localStorage.clear();
+    stubResizeObserver();
+    mockDefaultApiResponses();
+  },
+  registerAllNotesListTests = function registerAllNotesListTests(): void {
     test("renders every collection's notes with the collection named on each row", async () => {
       expect.hasAssertions();
 
@@ -924,7 +1005,7 @@ const noopNotesResolver = function noopNotesResolver(): void {},
       });
     });
   },
-  registerAllNotesFilterTests = function registerAllNotesFilterTests() {
+  registerAllNotesFilterTests = function registerAllNotesFilterTests(): void {
     test("the catalog cell opens the note in the All notes slideshow", async () => {
       expect.hasAssertions();
 
@@ -1059,7 +1140,7 @@ const noopNotesResolver = function noopNotesResolver(): void {},
           screen.getByText("Reading every collection on this device."),
         ).toBeInTheDocument();
 
-        await act(async () => {
+        act(() => {
           resolveNotes({ notes: NOTES });
         });
 
@@ -1127,7 +1208,7 @@ const noopNotesResolver = function noopNotesResolver(): void {},
       });
     });
   },
-  registerAllNotesStateTests = function registerAllNotesStateTests() {
+  registerAllNotesStateTests = function registerAllNotesStateTests(): void {
     test("collections with no notes still offer Add note", async () => {
       expect.hasAssertions();
 
@@ -1329,200 +1410,194 @@ const noopNotesResolver = function noopNotesResolver(): void {},
       });
     });
   },
-  registerAllNotesSlideshowTests = function registerAllNotesSlideshowTests() {
-    test("paging and edge keys walk rows, and ArrowUp at the first row focuses the filter", async () => {
-      expect.hasAssertions();
+  registerAllNotesSlideshowTests =
+    function registerAllNotesSlideshowTests(): void {
+      test("paging and edge keys walk rows, and ArrowUp at the first row focuses the filter", async () => {
+        expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        const user = await renderReadyWithUser("Fr. 2300");
+        await runWithSetupModule(setupTest, async () => {
+          const user = await renderReadyWithUser("Fr. 2300");
 
-        await pressKeyAndExpectRowFocus(user, "{ArrowDown}", "1 Leu");
-        await pressKeyAndExpectRowFocus(user, "{PageDown}", "100 Lei");
-        await pressKeyAndExpectRowFocus(user, "{PageUp}", "1 Leu");
-        await pressKeyAndExpectRowFocus(user, "{End}", "25 Bani");
-        await pressKeyAndExpectRowFocus(user, "{Home}", "1 Leu");
-        await user.keyboard("{ArrowUp}");
-
-        expect(
-          screen.getByRole("searchbox", { name: "Filter Catalog" }),
-        ).toHaveFocus();
-      });
-    });
-
-    test("escape clears the row cursor, then clears the active filters", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        const user = await renderReadyWithUser(
-          "25 Bani",
-          "/catalog/all-notes?collection=2",
-        );
-
-        await user.keyboard("{ArrowDown}");
-
-        expect(screen.getByText("25 Bani").closest("tr")).toHaveFocus();
-
-        await user.keyboard("{Escape}");
-
-        expect(screen.getByText("25 Bani").closest("tr")).not.toHaveFocus();
-        expect(document.querySelector(".table-focus-anchor")).toHaveFocus();
-
-        await user.keyboard("{Escape}");
-
-        expect(screen.getByTestId("search")).toHaveTextContent("");
-        await expect(
-          screen.findByText("Fr. 2300"),
-        ).resolves.toBeInTheDocument();
-      });
-    });
-
-    test("right and left arrows pan the table columns", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        const { result, user } = await renderReadyWithUserAndResult();
-
-        await runHorizontalPanKeys(user, result.container);
-      });
-    });
-
-    test("the slideshow walks the filtered All notes list, not a collection", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        const user = await renderReadyWithUser("Fr. 2300");
-
-        await chooseSelectOption(user, "Collection", "Vault (1)");
-        await user.click(screen.getByText("25 Bani"));
-
-        expect(screen.getByTestId("pathname")).toHaveTextContent(
-          "/catalog/all-notes#slideshow/3",
-        );
-        expect(
-          screen
-            .getByRole("textbox", { name: "Note position" })
-            .closest(".note-counter-value"),
-        ).toHaveTextContent("1 of 1");
-
-        await user.click(
-          screen.getByRole("button", { name: "Close slideshow" }),
-        );
-
-        expect(screen.getByTestId("pathname")).toHaveTextContent(
-          "/catalog/all-notes",
-        );
-        expect(screen.getByTestId("search").textContent).toContain(
-          "collection=2",
-        );
-      });
-    });
-
-    test("walking the slideshow replaces the URL entry instead of stacking history", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        const user = userEvent.setup();
-        renderAllNotes();
-        await screen.findByText("Fr. 2300");
-
-        await user.click(screen.getByText("1 Leu"));
-
-        expect(screen.getByTestId("pathname")).toHaveTextContent(
-          "/catalog/all-notes#slideshow/1",
-        );
-
-        await user.keyboard("{ArrowRight}");
-
-        await waitFor(() => {
-          expect(screen.getByTestId("pathname")).toHaveTextContent(
-            "/catalog/all-notes#slideshow/2",
-          );
-        });
-
-        expect(screen.getByTestId("navigation-type")).toHaveTextContent(
-          "REPLACE",
-        );
-      });
-    });
-
-    test("a fast walk does not fetch details for notes it passes through", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        await configureFastWalkNotes();
-        vi.useFakeTimers();
-
-        try {
-          await advanceFastWalk();
-          await assertFastWalkDetails();
-        } finally {
-          vi.useRealTimers();
-        }
-      });
-    });
-
-    test("the slideshow names the open note's real collection, not All notes", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        const user = userEvent.setup();
-        renderAllNotes();
-        await screen.findByText("Fr. 2300");
-
-        await user.click(screen.getByText("P-22a"));
-
-        {
-          const dialog = screen.getByRole("dialog", { name: "25 Bani" });
+          await pressKeyAndExpectRowFocus(user, "{ArrowDown}", "1 Leu");
+          await pressKeyAndExpectRowFocus(user, "{PageDown}", "100 Lei");
+          await pressKeyAndExpectRowFocus(user, "{PageUp}", "1 Leu");
+          await pressKeyAndExpectRowFocus(user, "{End}", "25 Bani");
+          await pressKeyAndExpectRowFocus(user, "{Home}", "1 Leu");
+          await user.keyboard("{ArrowUp}");
 
           expect(
-            dialog.querySelector(".slideshow-collection-name"),
-          ).toHaveTextContent("Vault");
-          expect(within(dialog).queryByText("All notes")).toBeNull();
-        }
+            screen.getByRole("searchbox", { name: "Filter Catalog" }),
+          ).toHaveFocus();
+        });
       });
-    });
 
-    test("the slideshow grade wears the Table's catalogue band", async () => {
-      expect.hasAssertions();
+      test("escape clears the row cursor, then clears the active filters", async () => {
+        expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        const user = userEvent.setup();
-        renderAllNotes();
-        await screen.findByText("Fr. 2300");
+        await runWithSetupModule(setupTest, async () => {
+          const user = await renderReadyWithUser(
+            "25 Bani",
+            "/catalog/all-notes?collection=2",
+          );
 
-        await user.click(screen.getByText("1 Leu"));
+          await user.keyboard("{ArrowDown}");
 
-        {
-          const grade = document.querySelector(".slide-grade");
+          expect(screen.getByText("25 Bani").closest("tr")).toHaveFocus();
 
-          expect(grade).not.toBeNull();
-          expect(grade).toHaveTextContent("66 EPQ");
-          expect(grade).toHaveClass("slide-grade--unc");
-        }
+          await user.keyboard("{Escape}");
+
+          expect(screen.getByText("25 Bani").closest("tr")).not.toHaveFocus();
+          expect(document.querySelector(".table-focus-anchor")).toHaveFocus();
+
+          await user.keyboard("{Escape}");
+
+          expect(screen.getByTestId("search")).toHaveTextContent("");
+          await expect(
+            screen.findByText("Fr. 2300"),
+          ).resolves.toBeInTheDocument();
+        });
       });
-    });
 
-    test("the image preview opens from the All notes slideshow and Esc steps back", async () => {
-      expect.hasAssertions();
+      test("right and left arrows pan the table columns", async () => {
+        expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        const user = await renderReadyWithUser("Fr. 2300");
+        await runWithSetupModule(setupTest, async () => {
+          const { result, user } = await renderReadyWithUserAndResult();
 
-        await openSlideshowAndPreview(user);
-        await escapePreviewAndSlideshow(user);
+          await runHorizontalPanKeys(user, result.container);
+        });
       });
-    });
-  },
-  setupTest = function setupTest(): void {
-    vi.restoreAllMocks();
-    vi.clearAllMocks();
-    localStorage.clear();
-    stubResizeObserver();
-    mockDefaultApiResponses();
-  },
+
+      test("the slideshow walks the filtered All notes list, not a collection", async () => {
+        expect.hasAssertions();
+
+        await runWithSetupModule(setupTest, async () => {
+          const user = await renderReadyWithUser("Fr. 2300");
+
+          await chooseSelectOption(user, "Collection", "Vault (1)");
+          await user.click(screen.getByText("25 Bani"));
+
+          expect(screen.getByTestId("pathname")).toHaveTextContent(
+            "/catalog/all-notes#slideshow/3",
+          );
+          expect(
+            screen
+              .getByRole("textbox", { name: "Note position" })
+              .closest(".note-counter-value"),
+          ).toHaveTextContent("1 of 1");
+
+          await user.click(
+            screen.getByRole("button", { name: "Close slideshow" }),
+          );
+
+          expect(screen.getByTestId("pathname")).toHaveTextContent(
+            "/catalog/all-notes",
+          );
+          expect(screen.getByTestId("search").textContent).toContain(
+            "collection=2",
+          );
+        });
+      });
+
+      test("walking the slideshow replaces the URL entry instead of stacking history", async () => {
+        expect.hasAssertions();
+
+        await runWithSetupModule(setupTest, async () => {
+          const user = userEvent.setup();
+          renderAllNotes();
+          await screen.findByText("Fr. 2300");
+
+          await user.click(screen.getByText("1 Leu"));
+
+          expect(screen.getByTestId("pathname")).toHaveTextContent(
+            "/catalog/all-notes#slideshow/1",
+          );
+
+          await user.keyboard("{ArrowRight}");
+
+          await waitFor(() => {
+            expect(screen.getByTestId("pathname")).toHaveTextContent(
+              "/catalog/all-notes#slideshow/2",
+            );
+          });
+
+          expect(screen.getByTestId("navigation-type")).toHaveTextContent(
+            "REPLACE",
+          );
+        });
+      });
+
+      test("a fast walk does not fetch details for notes it passes through", async () => {
+        expect.hasAssertions();
+
+        await runWithSetupModule(setupTest, async () => {
+          await configureFastWalkNotes();
+          vi.useFakeTimers();
+
+          try {
+            await advanceFastWalk();
+            assertFastWalkDetails();
+          } finally {
+            vi.useRealTimers();
+          }
+        });
+      });
+
+      test("the slideshow names the open note's real collection, not All notes", async () => {
+        expect.hasAssertions();
+
+        await runWithSetupModule(setupTest, async () => {
+          const user = userEvent.setup();
+          renderAllNotes();
+          await screen.findByText("Fr. 2300");
+
+          await user.click(screen.getByText("P-22a"));
+
+          {
+            const dialog = screen.getByRole("dialog", { name: "25 Bani" });
+
+            expect(
+              dialog.querySelector(".slideshow-collection-name"),
+            ).toHaveTextContent("Vault");
+            expect(within(dialog).queryByText("All notes")).toBeNull();
+          }
+        });
+      });
+
+      test("the slideshow grade wears the Table's catalogue band", async () => {
+        expect.hasAssertions();
+
+        await runWithSetupModule(setupTest, async () => {
+          const user = userEvent.setup();
+          renderAllNotes();
+          await screen.findByText("Fr. 2300");
+
+          await user.click(screen.getByText("1 Leu"));
+
+          {
+            const grade = document.querySelector(".slide-grade");
+
+            expect(grade).not.toBeNull();
+            expect(grade).toHaveTextContent("66 EPQ");
+            expect(grade).toHaveClass("slide-grade--unc");
+          }
+        });
+      });
+
+      test("the image preview opens from the All notes slideshow and Esc steps back", async () => {
+        expect.hasAssertions();
+
+        await runWithSetupModule(setupTest, async () => {
+          const user = await renderReadyWithUser("Fr. 2300");
+
+          await openSlideshowAndPreview(user);
+          await escapePreviewAndSlideshow(user);
+        });
+      });
+    },
   openSlideshowEditor = async function openSlideshowEditor(
     user: ReturnType<typeof userEvent.setup>,
-  ) {
+  ): Promise<HTMLElement> {
     renderAllNotes();
     await screen.findByText("Fr. 2300");
     await user.click(screen.getByText("1 Leu"));

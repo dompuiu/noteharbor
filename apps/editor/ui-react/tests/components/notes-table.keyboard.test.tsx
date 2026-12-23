@@ -1,4 +1,5 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
+import { type Mock, describe, expect, onTestFinished, test, vi } from "vitest";
 import {
   act,
   fireEvent,
@@ -7,11 +8,12 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { describe, expect, onTestFinished, test, vi } from "vitest";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type DomainTypes from "../../src/types/domain";
+import type { JSX } from "react";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
+import domTypeGuards from "../../src/lib/dom-guards";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import stubImageDecode from "../support/image-decode";
@@ -39,11 +41,11 @@ const { ROW_HEIGHT, THIRD_NOTE_ID, virtualWindow } = vi.hoisted(() => {
     };
     return returnValue;
   }),
-  LocationProbe = function LocationProbe() {
+  LocationProbe = function LocationProbe(): JSX.Element {
     const location = useLocation();
     return <output data-testid="route-hash">{location.hash}</output>;
   },
-  currentHash = function currentHash() {
+  currentHash = function currentHash(): string {
     return screen.getByTestId("route-hash").textContent;
   },
   requireElement = function requireElement<T extends Element>(
@@ -56,7 +58,9 @@ const { ROW_HEIGHT, THIRD_NOTE_ID, virtualWindow } = vi.hoisted(() => {
 
     return element;
   },
-  closestRow = function closestRow(element: Element): HTMLTableRowElement {
+  closestRow = function closestRow(
+    element: LockedElement,
+  ): HTMLTableRowElement {
     const row = element.closest("tr");
     if (!(row instanceof HTMLTableRowElement)) {
       throw new TypeError("missing table row");
@@ -65,7 +69,7 @@ const { ROW_HEIGHT, THIRD_NOTE_ID, virtualWindow } = vi.hoisted(() => {
     return row;
   },
   noteIn = function noteIn(
-    notes: DomainTypes.Note[],
+    notes: readonly DomainTypes.Note[],
     id: number,
   ): DomainTypes.Note {
     const found = notes.find((item) => item.id === id);
@@ -75,10 +79,10 @@ const { ROW_HEIGHT, THIRD_NOTE_ID, virtualWindow } = vi.hoisted(() => {
 
     return found;
   },
-  focusElementInAct = async function focusElementInAct(
-    element: HTMLElement,
-  ): Promise<void> {
-    await act(async () => {
+  focusElementInAct = function focusElementInAct(
+    element: LockedHTMLElement,
+  ): void {
+    act(() => {
       element.focus();
     });
   },
@@ -102,10 +106,12 @@ const { ROW_HEIGHT, THIRD_NOTE_ID, virtualWindow } = vi.hoisted(() => {
     return screen.findByRole("region", { name: "Selection actions" });
   },
   barControl = function barControl(
-    bar: HTMLElement,
+    bar: LockedHTMLElement,
     name: string,
   ): HTMLElement {
-    return within(bar).getByRole("button", { name });
+    return within(domTypeGuards.requireHTMLElement(bar)).getByRole("button", {
+      name,
+    });
   },
   clickRowCheckbox = async function clickRowCheckbox(
     user: UserEvent,
@@ -119,7 +125,7 @@ const { ROW_HEIGHT, THIRD_NOTE_ID, virtualWindow } = vi.hoisted(() => {
   },
   clickRowCheckboxes = async function clickRowCheckboxes(
     user: UserEvent,
-    denominations: string[],
+    denominations: readonly string[],
   ): Promise<void> {
     for (const denomination of denominations) {
       await user.click(
@@ -131,31 +137,31 @@ const { ROW_HEIGHT, THIRD_NOTE_ID, virtualWindow } = vi.hoisted(() => {
   },
   pressKeys = async function pressKeys(
     user: UserEvent,
-    keys: string[],
+    keys: readonly string[],
   ): Promise<void> {
     for (const key of keys) {
       await user.keyboard(key);
     }
   },
   expectFocusState = function expectFocusState(
-    focusedRow: HTMLElement,
-    unfocusedRow: HTMLElement,
+    focusedRow: LockedHTMLElement,
+    unfocusedRow: LockedHTMLElement,
   ): void {
     expect(unfocusedRow).not.toHaveFocus();
     expect(focusedRow).toHaveFocus();
   },
   tabToControl = async function tabToControl(
     user: UserEvent,
-    control: HTMLElement,
+    control: LockedHTMLElement,
   ): Promise<void> {
     await user.tab();
 
     expect(control).toHaveFocus();
   },
-  pressMouseOnRow = async function pressMouseOnRow(
-    row: HTMLTableRowElement,
-  ): Promise<void> {
-    await act(async () => {
+  pressMouseOnRow = function pressMouseOnRow(
+    row: LockedHTMLTableRowElement,
+  ): void {
+    act(() => {
       row.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
       row.focus();
     });
@@ -174,7 +180,9 @@ const { ROW_HEIGHT, THIRD_NOTE_ID, virtualWindow } = vi.hoisted(() => {
     document.body.append(outside);
     return outside;
   },
-  installScrollSpy = function installScrollSpy(slideScreen: HTMLElement) {
+  installScrollSpy = function installScrollSpy(
+    slideScreen: LockedHTMLElement,
+  ): Mock<(options?: { readonly top: number }) => void> {
     Object.defineProperties(slideScreen, {
       clientHeight: {
         configurable: true,
@@ -185,27 +193,29 @@ const { ROW_HEIGHT, THIRD_NOTE_ID, virtualWindow } = vi.hoisted(() => {
         value: 1000,
       },
     });
-    const scrollBy = vi.fn();
-    slideScreen.scrollBy = scrollBy;
+    const scrollBy = vi.fn<(options?: { readonly top: number }) => void>();
+    Reflect.set(slideScreen, "scrollBy", scrollBy);
     return scrollBy;
   },
   verifySlideshowScrollKeys = async function verifySlideshowScrollKeys(
     user: UserEvent,
-    scrollBy: ReturnType<typeof vi.fn>,
+    scrollBy: (options?: { readonly top: number }) => void,
   ): Promise<void> {
+    const scrollSpy = vi.mocked(scrollBy);
+
     await user.keyboard("j");
 
-    expect(scrollBy).toHaveBeenLastCalledWith({ top: 80 });
+    expect(scrollSpy).toHaveBeenLastCalledWith({ top: 80 });
 
     await user.keyboard("k");
 
-    expect(scrollBy).toHaveBeenLastCalledWith({ top: -80 });
+    expect(scrollSpy).toHaveBeenLastCalledWith({ top: -80 });
 
-    scrollBy.mockClear();
+    scrollSpy.mockClear();
     await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
     await user.keyboard("{Shift>}{ArrowUp}{/Shift}");
 
-    expect(scrollBy).not.toHaveBeenCalled();
+    expect(scrollSpy).not.toHaveBeenCalled();
   },
   stubImageDecodeForTest = function stubImageDecodeForTest(): void {
     const restoreDecode = stubImageDecode();
@@ -213,8 +223,8 @@ const { ROW_HEIGHT, THIRD_NOTE_ID, virtualWindow } = vi.hoisted(() => {
   },
   panImageWithKeys = async function panImageWithKeys(
     user: UserEvent,
-    image: HTMLImageElement,
-    steps: [string, string][],
+    image: LockedHTMLImageElement,
+    steps: readonly (readonly [string, string])[],
   ): Promise<void> {
     for (const [key, transform] of steps) {
       await user.keyboard(key);
@@ -224,7 +234,7 @@ const { ROW_HEIGHT, THIRD_NOTE_ID, virtualWindow } = vi.hoisted(() => {
   },
   focusControlAndPressEscape = async function focusControlAndPressEscape(
     user: UserEvent,
-    control: HTMLElement,
+    control: LockedHTMLElement,
   ): Promise<void> {
     control.focus();
     await user.keyboard("{Escape}");
@@ -240,7 +250,7 @@ const { ROW_HEIGHT, THIRD_NOTE_ID, virtualWindow } = vi.hoisted(() => {
     },
   openRowActionsMenu = async function openRowActionsMenu(
     user: UserEvent,
-    actionsButton: HTMLElement,
+    actionsButton: LockedHTMLElement,
     menuName: string,
   ): Promise<void> {
     actionsButton.focus();
@@ -274,11 +284,13 @@ const { ROW_HEIGHT, THIRD_NOTE_ID, virtualWindow } = vi.hoisted(() => {
   },
   openNestedImagePopover = async function openNestedImagePopover(
     user: UserEvent,
-    room: HTMLElement,
-    thumbnail: HTMLElement,
+    room: LockedHTMLElement,
+    thumbnail: LockedHTMLElement,
   ): Promise<void> {
-    await user.click(thumbnail);
-    const popover = await within(room).findByRole("dialog", {
+    await user.click(domTypeGuards.requireElement(thumbnail));
+    const popover = await within(
+      domTypeGuards.requireHTMLElement(room),
+    ).findByRole("dialog", {
       name: "AAAA",
     });
 
@@ -288,7 +300,7 @@ const { ROW_HEIGHT, THIRD_NOTE_ID, virtualWindow } = vi.hoisted(() => {
       expect(popover).toHaveFocus();
     });
   },
-  focusRowCheckbox = async function focusRowCheckbox() {
+  focusRowCheckbox = async function focusRowCheckbox(): Promise<HTMLElement> {
     const checkbox = await screen.findByRole("checkbox", {
       name: /select BBBB/i,
     });
@@ -298,7 +310,7 @@ const { ROW_HEIGHT, THIRD_NOTE_ID, virtualWindow } = vi.hoisted(() => {
 
     return checkbox;
   },
-  slideshowHeading = function slideshowHeading() {
+  slideshowHeading = function slideshowHeading(): HTMLElement {
     const slideshow = requireElement(
       document.querySelector<HTMLElement>(".slideshow-screen"),
       "slideshow screen",
@@ -327,49 +339,88 @@ const { ROW_HEIGHT, THIRD_NOTE_ID, virtualWindow } = vi.hoisted(() => {
     ).toHaveTextContent(position);
   };
 
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
         getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[];
+        measureElement: () => void;
+        scrollToIndex: () => void;
+        scrollToOffset: () => void;
+      } => {
+        const returnValue = {
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[] => {
+            const returnValue = Array.from({ length: count }, (_, index) => {
+              const returnValue = {
+                end: (index + 1) * ROW_HEIGHT,
+                index,
+                key: index,
+                size: ROW_HEIGHT,
+                start: index * ROW_HEIGHT,
+              };
+              return returnValue;
+            }).filter((item: { readonly index: number }) => {
+              const isReturnValue =
+                item.index >= virtualWindow.start &&
+                item.index < virtualWindow.end;
+              return isReturnValue;
+            });
             return returnValue;
-          }).filter((item) => {
-            const isReturnValue =
-              item.index >= virtualWindow.start &&
-              item.index < virtualWindow.end;
-            return isReturnValue;
-          });
-          return returnValue;
-        },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
-      };
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
+          },
+          measureElement: (): void => {},
+          scrollToIndex: (): void => {},
+          scrollToOffset: (): void => {},
+        };
+        return returnValue;
+      },
+    };
+    return returnValue;
+  },
+);
 
 {
   class FakeResizeObserver {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
+    public observe(): void {}
+    public unobserve(): void {}
+    public disconnect(): void {}
   }
 
   const { makeCollection, makeImage, makeNote } = fixturesModule,
     { getNotes, reorderNotes } = apiModule,
-    tableTree = function tableTree() {
+    tableTree = function tableTree(): JSX.Element {
       return (
         <MemoryRouter>
           <LocationProbe />
@@ -383,7 +434,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
         </MemoryRouter>
       );
     },
-    renderTable = function renderTable() {
+    renderTable = function renderTable(): ReturnType<typeof render> {
       return render(tableTree());
     },
     findRow = async function findRow(): Promise<HTMLTableRowElement> {
@@ -429,18 +480,28 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     clickCheckboxAndLoadBar = async function clickCheckboxAndLoadBar(
       user: UserEvent,
       denomination: string,
-    ) {
+    ): Promise<{
+      bar: HTMLElement;
+      clearButton: HTMLElement;
+      deleteButton: HTMLElement;
+      ownershipButton: HTMLElement;
+      tagsButton: HTMLElement;
+    }> {
       await clickRowCheckbox(user, denomination);
       return getSelectionBarControls();
     },
-    setupTable = function setupTable(notes?: DomainTypes.Note[]): UserEvent {
+    setupTable = function setupTable(
+      notes?: readonly DomainTypes.Note[],
+    ): UserEvent {
       if (notes) {
         vi.mocked(getNotes).mockResolvedValue({ notes });
       }
       renderTable();
       return userEvent.setup();
     },
-    setupTableView = function setupTableView(notes?: DomainTypes.Note[]) {
+    setupTableView = function setupTableView(
+      notes?: readonly DomainTypes.Note[],
+    ): { user: UserEvent; view: ReturnType<typeof render> } {
       if (notes) {
         vi.mocked(getNotes).mockResolvedValue({ notes });
       }
@@ -467,7 +528,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     },
     pressKeysAndExpectHash = async function pressKeysAndExpectHash(
       user: UserEvent,
-      keys: string[],
+      keys: readonly string[],
       hashText: string,
     ): Promise<void> {
       await pressKeys(user, keys);
@@ -476,8 +537,8 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     },
     pressKeysAndWaitForFocus = async function pressKeysAndWaitForFocus(
       user: UserEvent,
-      keys: string[],
-      row: HTMLElement,
+      keys: readonly string[],
+      row: LockedHTMLElement,
     ): Promise<void> {
       await pressKeys(user, keys);
       await waitFor(() => {
@@ -487,7 +548,12 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     tabThroughRemainingBarControls =
       async function tabThroughRemainingBarControls(
         user: UserEvent,
-        controls: Awaited<ReturnType<typeof getSelectionBarControls>>,
+        controls: {
+          readonly clearButton: LockedHTMLElement;
+          readonly deleteButton: LockedHTMLElement;
+          readonly ownershipButton: LockedHTMLElement;
+          readonly tagsButton: LockedHTMLElement;
+        },
       ): Promise<void> {
         await tabToControl(user, controls.tagsButton);
         await tabToControl(user, controls.ownershipButton);
@@ -505,8 +571,8 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     },
     selectRowAndMoveCursorDown = async function selectRowAndMoveCursorDown(
       user: UserEvent,
-      firstRow: HTMLTableRowElement,
-      secondRow: HTMLTableRowElement,
+      firstRow: LockedHTMLTableRowElement,
+      secondRow: LockedHTMLTableRowElement,
     ): Promise<void> {
       firstRow.focus();
       await user.keyboard(" ");
@@ -521,7 +587,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     selectByMouseAndFocusBarButton =
       async function selectByMouseAndFocusBarButton(
         user: UserEvent,
-        denominations: string[],
+        denominations: readonly string[],
         buttonName: string,
       ): Promise<void> {
         await clickRowCheckboxes(user, denominations);
@@ -538,7 +604,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
       text: string,
     ): Promise<void> {
       const row = await rowWithText(text);
-      await focusElementInAct(row);
+      focusElementInAct(row);
     },
     returnRowAfterVirtualScroll = async function returnRowAfterVirtualScroll(
       rerender: ReturnType<typeof renderTable>["rerender"],
@@ -577,16 +643,16 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     },
     verifySidebarFocusKeepsHighlight =
       async function verifySidebarFocusKeepsHighlight(
-        row: HTMLTableRowElement,
+        row: LockedHTMLTableRowElement,
       ): Promise<void> {
         const { button, sidebar } = appendSidebarWithButton();
-        await focusElementInAct(button);
+        focusElementInAct(button);
 
         expect(row).toHaveClass("table-row-link--active");
 
         {
           const outside = appendOutsideButton();
-          await focusElementInAct(outside);
+          focusElementInAct(outside);
           await waitFor(() => {
             expect(row).not.toHaveClass("table-row-link--active");
           });
@@ -595,9 +661,9 @@ vi.mock("../../src/lib/use-virtualizer", () => {
         }
       },
     mockReorderResponse = function mockReorderResponse(
-      notes: DomainTypes.Note[],
+      notes: readonly DomainTypes.Note[],
     ): void {
-      vi.mocked(reorderNotes).mockImplementation((ids) => {
+      vi.mocked(reorderNotes).mockImplementation(async (ids) => {
         const returnValue = Promise.resolve({
           notes: ids.map((id) => noteIn(notes, id)),
         });
@@ -606,7 +672,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     },
     expectShiftArrowDownKeepsRow = async function expectShiftArrowDownKeepsRow(
       user: UserEvent,
-      row: HTMLElement,
+      row: LockedHTMLElement,
     ): Promise<void> {
       await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
 
@@ -620,7 +686,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
       await pressAndExpectHash(user, "h", "slideshow/1");
     },
     loadZoomedImage = async function loadZoomedImage(
-      overlay: Element,
+      overlay: LockedElement,
     ): Promise<HTMLImageElement> {
       const image = await waitFor(() => {
         const full = overlay.querySelector<HTMLImageElement>(
@@ -681,43 +747,50 @@ vi.mock("../../src/lib/use-virtualizer", () => {
       }
     },
     shortcutRow = function shortcutRow(
-      dialog: HTMLElement,
-      matcher: RegExp | string,
+      dialog: LockedHTMLElement,
+      matcher: Readonly<RegExp> | string,
       label: string,
     ): HTMLElement {
       return requireElement(
-        within(dialog).getByText(matcher).closest("li"),
+        within(domTypeGuards.requireHTMLElement(dialog))
+          .getByText(matcher)
+          .closest("li"),
         label,
       );
     },
     keysOfShortcutRow = function keysOfShortcutRow(
-      dialog: HTMLElement,
+      dialog: LockedHTMLElement,
       description: string,
-    ): (string | null)[] {
+    ): readonly (string | null)[] {
       const row = shortcutRow(
         dialog,
         description,
         `shortcut row ${description}`,
       );
-      return Array.from(row.querySelectorAll("kbd"), (key) => key.textContent);
+      return Array.from(
+        row.querySelectorAll("kbd"),
+        (key: LockedElement) => key.textContent,
+      );
     },
     expectShortcutRows = function expectShortcutRows(
-      dialog: HTMLElement,
-      rows: [string, (string | null)[]][],
+      dialog: LockedHTMLElement,
+      rows: readonly (readonly [string, readonly (string | null)[]])[],
     ): void {
       for (const [description, expected] of rows) {
         expect(keysOfShortcutRow(dialog, description)).toStrictEqual(expected);
       }
     },
     expectSelectionClearedFromAnchor =
-      function expectSelectionClearedFromAnchor(container: HTMLElement): void {
+      function expectSelectionClearedFromAnchor(
+        container: LockedHTMLElement,
+      ): void {
         expect(selectionBarRegion()).not.toBeInTheDocument();
         expect(checkboxFor("AAAA")).not.toBeChecked();
         expect(container.querySelector(".table-focus-anchor")).toHaveFocus();
       },
     verifySpaceSelectsFocusedRow = async function verifySpaceSelectsFocusedRow(
       user: UserEvent,
-      row: HTMLTableRowElement,
+      row: LockedHTMLTableRowElement,
       denomination: string,
     ): Promise<void> {
       row.focus();
@@ -730,7 +803,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     verifyEscapeClearsSelectionKeepsCursor =
       async function verifyEscapeClearsSelectionKeepsCursor(
         user: UserEvent,
-        row: HTMLTableRowElement,
+        row: LockedHTMLTableRowElement,
         denomination: string,
       ): Promise<void> {
         await user.keyboard("{Escape}");
@@ -745,9 +818,9 @@ vi.mock("../../src/lib/use-virtualizer", () => {
       rowB,
       user,
     }: {
-      rowA: HTMLTableRowElement;
-      rowB: HTMLTableRowElement;
-      user: UserEvent;
+      readonly rowA: LockedHTMLTableRowElement;
+      readonly rowB: LockedHTMLTableRowElement;
+      readonly user: UserEvent;
     }): Promise<void> {
       await user.click(checkboxFor("AAAA"));
       await user.click(checkboxFor("BBBB"));
@@ -762,10 +835,10 @@ vi.mock("../../src/lib/use-virtualizer", () => {
       rowB,
       user,
     }: {
-      container: HTMLElement;
-      rowA: HTMLTableRowElement;
-      rowB: HTMLTableRowElement;
-      user: UserEvent;
+      readonly container: LockedHTMLElement;
+      readonly rowA: LockedHTMLTableRowElement;
+      readonly rowB: LockedHTMLTableRowElement;
+      readonly user: UserEvent;
     }): Promise<void> {
       await user.keyboard("{Escape}");
 
@@ -776,9 +849,9 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     },
     escapeClearsSelectAllHeader = async function escapeClearsSelectAllHeader(
       user: UserEvent,
-      selectAll: HTMLElement,
+      selectAll: LockedHTMLElement,
     ): Promise<void> {
-      await user.click(selectAll);
+      await user.click(domTypeGuards.requireElement(selectAll));
 
       expect(selectAll).toBeChecked();
       expect(selectionBarRegion()).toBeInTheDocument();
@@ -792,7 +865,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     escapeActionsMenuKeepsSelection =
       async function escapeActionsMenuKeepsSelection(
         user: UserEvent,
-        actionsButton: HTMLElement,
+        actionsButton: LockedHTMLElement,
         denomination: string,
       ): Promise<void> {
         await user.keyboard("{Escape}");
@@ -805,7 +878,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     escapeSelectionReturnsToActions =
       async function escapeSelectionReturnsToActions(
         user: UserEvent,
-        actionsButton: HTMLElement,
+        actionsButton: LockedHTMLElement,
         denomination: string,
       ): Promise<void> {
         await user.keyboard("{Escape}");
@@ -815,8 +888,8 @@ vi.mock("../../src/lib/use-virtualizer", () => {
         expect(actionsButton).toHaveFocus();
       },
     slideshowNotesWithImages = function slideshowNotesWithImages(
-      notes: DomainTypes.Note[],
-    ): DomainTypes.Note[] {
+      notes: readonly DomainTypes.Note[],
+    ): readonly DomainTypes.Note[] {
       return notes.map((entry) => {
         const returnValue = {
           ...entry,
@@ -835,10 +908,6 @@ vi.mock("../../src/lib/use-virtualizer", () => {
         };
         return returnValue;
       });
-    },
-    setupThreeNotes = function setupThreeNotes(): void {
-      setupTest();
-      vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
     },
     setupTest = function setupTest(): void {
       virtualWindow.start = 0;
@@ -864,9 +933,16 @@ vi.mock("../../src/lib/use-virtualizer", () => {
       notePayload(2, "BBBB"),
       notePayload(THIRD_NOTE_ID, "CCCC"),
     ],
+    setupThreeNotes = function setupThreeNotes(): void {
+      setupTest();
+      vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
+    },
     openSlideshowOnFirstRow = async function openSlideshowOnFirstRow(
       user: UserEvent,
-    ) {
+    ): Promise<{
+      firstRow: HTMLTableRowElement;
+      rerender: (ui: LockedReactNode) => void;
+    }> {
       vi.mocked(getNotes).mockResolvedValue({
         notes: [notePayload(1, "AAAA"), notePayload(2, "BBBB")],
       });
@@ -887,7 +963,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     },
     openSlideshowOnFirstNote = async function openSlideshowOnFirstNote(
       user: UserEvent,
-    ) {
+    ): Promise<void> {
       vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
       renderTable();
 
@@ -900,8 +976,8 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     },
     openSlideshow = async function openSlideshow(
       user: UserEvent,
-      notes: DomainTypes.Note[] = threeNotes,
-    ) {
+      notes: readonly DomainTypes.Note[] = threeNotes,
+    ): Promise<HTMLElement> {
       vi.mocked(getNotes).mockResolvedValue({ notes });
       renderTable();
 
@@ -1347,7 +1423,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
 
         const row = closestRow(await screen.findByText("ZZTEST"));
 
-        await focusElementInAct(row);
+        focusElementInAct(row);
 
         await waitFor(() => {
           expect(row).toHaveClass("table-row-link--active");
@@ -1424,13 +1500,13 @@ vi.mock("../../src/lib/use-virtualizer", () => {
             name: "Filter Catalog",
           });
 
-        await focusElementInAct(firstRow);
+        focusElementInAct(firstRow);
 
         await waitFor(() => {
           expect(firstRow).toHaveClass("table-row-link--active");
         });
 
-        await focusElementInAct(filter);
+        focusElementInAct(filter);
 
         await waitFor(() => {
           expect(firstRow).not.toHaveClass("table-row-link--active");
@@ -1449,7 +1525,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
           firstRow = await rowWithText("AAAA"),
           secondRow = await rowWithText("BBBB");
 
-        await pressMouseOnRow(firstRow);
+        pressMouseOnRow(firstRow);
 
         expect(firstRow).toHaveFocus();
         expect(firstRow).not.toHaveClass("table-row-link--active");
@@ -1475,7 +1551,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
           firstRow = await rowWithText("AAAA"),
           secondRow = await rowWithText("BBBB");
 
-        await focusElementInAct(firstRow);
+        focusElementInAct(firstRow);
         await user.keyboard("{ArrowDown}");
 
         await waitFor(() => {
@@ -1644,7 +1720,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
           firstRow = await rowWithText("AAAA"),
           secondRow = await rowWithText("BBBB");
 
-        await focusElementInAct(firstRow);
+        focusElementInAct(firstRow);
         await pressKeysAndWaitForFocus(user, ["j"], secondRow);
         await pressKeys(user, [
           "{Shift>}{ArrowUp}{/Shift}",
@@ -1680,7 +1756,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
           const user = setupTable(notes),
             firstRow = await rowWithText("AAAA");
 
-          await focusElementInAct(firstRow);
+          focusElementInAct(firstRow);
           await expectShiftArrowDownKeepsRow(user, firstRow);
           await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
 
@@ -1709,7 +1785,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
             name: "Filter Catalog",
           });
 
-        await focusElementInAct(filter);
+        focusElementInAct(filter);
         await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
 
         expect(filter).toHaveFocus();
@@ -1901,7 +1977,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
           expect(
             Array.from(
               rowFocusRow.querySelectorAll("kbd"),
-              (key) => key.textContent,
+              (key: LockedElement) => key.textContent,
             ),
           ).toStrictEqual(["↑", "↓"]);
           expect(rowFocusRow.textContent).toContain("Shift+↑/↓ does nothing");

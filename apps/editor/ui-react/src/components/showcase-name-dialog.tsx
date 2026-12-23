@@ -1,27 +1,27 @@
-import { type FormEvent, useState } from "react";
+import { type JSX, useState } from "react";
 import type DomainTypes from "../types/domain";
 import ShowcaseDialog from "./showcase-dialog";
 import ShowcaseNameField from "./showcase-name-field";
 
 interface ShowcaseNameDialogProperties {
-  initialValue?: string;
-  label?: string;
-  onDeleteSuggestion?: (
+  readonly initialValue?: string;
+  readonly label?: string;
+  readonly onDeleteSuggestion?: (
     suggestion: DomainTypes.Category,
   ) => Promise<void> | void;
-  onSubmit: (name: string) => Promise<void> | void;
-  onClose?: () => void;
-  submitLabel?: string;
-  subtitle?: string;
-  suggestions?: DomainTypes.Category[];
-  suggestionsLabel?: string;
-  title: string;
+  readonly onSubmit: (name: string) => Promise<void> | void;
+  readonly onClose?: () => void;
+  readonly submitLabel?: string;
+  readonly subtitle?: string;
+  readonly suggestions?: readonly DomainTypes.Category[];
+  readonly suggestionsLabel?: string;
+  readonly title: string;
 }
 
 interface ShowcaseNameFormActionsProperties {
-  onClose: (() => void) | undefined;
-  submitDisabled: boolean;
-  submitLabel: string;
+  readonly onClose: (() => void) | undefined;
+  readonly submitDisabled: boolean;
+  readonly submitLabel: string;
 }
 
 const errorMessageOf = function errorMessageOf(
@@ -37,7 +37,7 @@ const errorMessageOf = function errorMessageOf(
     onClose,
     submitDisabled,
     submitLabel,
-  }: ShowcaseNameFormActionsProperties) {
+  }: ShowcaseNameFormActionsProperties): JSX.Element {
     return (
       <div className="showcase-shell-form-actions">
         <button className="button" onClick={onClose} type="button">
@@ -67,14 +67,16 @@ const errorMessageOf = function errorMessageOf(
     suggestions = [],
     suggestionsLabel,
     title,
-  }: ShowcaseNameDialogProperties) {
+  }: ShowcaseNameDialogProperties): JSX.Element {
     const [value, setValue] = useState(initialValue),
       [busy, setBusy] = useState(false),
       [deletingId, setDeletingId] = useState<number | undefined>(),
       [error, setError] = useState(""),
       trimmed = value.trim(),
-      close = onClose ?? (() => {}),
-      submit = async function submit(event: FormEvent<HTMLFormElement>) {
+      close = onClose ?? ((): void => {}),
+      submit = async function submit(
+        event: LockedReactFormEvent<LockedHTMLFormElement>,
+      ): Promise<void> {
         event.preventDefault();
 
         if (!trimmed || busy) {
@@ -94,7 +96,7 @@ const errorMessageOf = function errorMessageOf(
       },
       removeSuggestion = async function removeSuggestion(
         suggestion: DomainTypes.Category,
-      ) {
+      ): Promise<void> {
         if (!onDeleteSuggestion || deletingId != undefined) {
           return;
         }
@@ -112,22 +114,24 @@ const errorMessageOf = function errorMessageOf(
         setDeletingId(undefined);
       };
 
-    let resolvedOnDelete, content;
-
-    if (onDeleteSuggestion) {
-      resolvedOnDelete = removeSuggestion;
-    } else {
+    let resolvedOnDelete: typeof removeSuggestion | undefined =
+        removeSuggestion,
+      content = submitLabel;
+    if (!onDeleteSuggestion) {
       resolvedOnDelete = undefined;
     }
 
     if (busy) {
       content = "Saving…";
-    } else {
-      content = submitLabel;
     }
     return (
       <ShowcaseDialog onClose={onClose} subtitle={subtitle} title={title}>
-        <form className="showcase-name-dialog" onSubmit={submit}>
+        <form
+          className="showcase-name-dialog"
+          onSubmit={(event: LockedReactFormEvent<LockedHTMLFormElement>) => {
+            void submit(event);
+          }}
+        >
           <ShowcaseNameField
             deletingSuggestionId={deletingId}
             label={label}

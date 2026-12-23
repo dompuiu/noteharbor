@@ -1,3 +1,5 @@
+import { type JSX, useRef, useState } from "react";
+import { type Mock, describe, expect, test, vi } from "vitest";
 import {
   act,
   fireEvent,
@@ -6,25 +8,23 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
-import { useRef, useState } from "react";
 import NamedRecordsTable from "../../src/components/named-records-table";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
 interface NamedRecord {
-  id: number;
-  name: string;
-  isDefault: boolean;
+  readonly id: number;
+  readonly name: string;
+  readonly isDefault: boolean;
 }
 
 interface HarnessProperties {
-  initialRecords?: NamedRecord[];
-  onCreate?: (name: string) => void | Promise<void>;
-  onDelete?: (id: number) => void | Promise<void>;
-  onReorder?: (ids: number[]) => void | Promise<void>;
-  onSetDefault?: (id: number) => void | Promise<void>;
-  onUpdate?: (id: number, name: string) => void | Promise<void>;
+  readonly initialRecords?: readonly NamedRecord[];
+  readonly onCreate?: (name: string) => void | Promise<void>;
+  readonly onDelete?: (id: number) => void | Promise<void>;
+  readonly onReorder?: (ids: readonly number[]) => void | Promise<void>;
+  readonly onSetDefault?: (id: number) => void | Promise<void>;
+  readonly onUpdate?: (id: number, name: string) => void | Promise<void>;
 }
 
 const INITIAL_CREATED_RECORD_ID = 100,
@@ -45,15 +45,13 @@ const INITIAL_CREATED_RECORD_ID = 100,
     onReorder,
     onSetDefault = vi.fn(),
     onUpdate = vi.fn(),
-  }: HarnessProperties) {
+  }: HarnessProperties): JSX.Element {
     const [records, setRecords] = useState(initialRecords),
       nextId = useRef(INITIAL_CREATED_RECORD_ID);
 
-    let resolvedOnReorder:
-      | ((ids: number[]) => void | Promise<void>)
-      | undefined;
+    let resolvedOnReorder = onReorder;
     if (onReorder) {
-      resolvedOnReorder = async (ids: number[]) => {
+      resolvedOnReorder = async (ids: readonly number[]): Promise<void> => {
         await onReorder(ids);
         setRecords((current) => {
           const returnValue = ids
@@ -62,8 +60,6 @@ const INITIAL_CREATED_RECORD_ID = 100,
           return returnValue;
         });
       };
-    } else {
-      resolvedOnReorder = undefined;
     }
     return (
       <NamedRecordsTable
@@ -110,34 +106,37 @@ const INITIAL_CREATED_RECORD_ID = 100,
       />
     );
   },
-  requireElement = function requireElement(
-    value: Element | null | undefined,
-  ): HTMLElement {
-    if (!value) {
-      throw new Error("Expected element to exist");
+  requireElement = function requireElement(value: unknown): HTMLElement {
+    if (!(value instanceof HTMLElement)) {
+      throw new TypeError("Expected element to exist");
     }
-    return value as unknown as HTMLElement;
+    return value;
   },
   rowFor = function rowFor(name: string): HTMLElement {
     return requireElement(screen.getByText(name).closest("tr"));
   },
-  isFilledStar = function isFilledStar(star: HTMLElement): boolean {
+  isFilledStar = function isFilledStar(star: LockedHTMLElement): boolean {
     return (
       star.textContent === "★" || star.getAttribute("aria-pressed") === "true"
     );
   },
-  renderTable = function renderTable() {
+  renderTable = function renderTable(): ReturnType<typeof render> {
     return render(<Harness />);
   },
   dragEvent = function dragEvent(
     type: string,
-    properties: Record<string, unknown>,
+    properties: Readonly<Record<string, unknown>>,
   ): Event {
     const event = new Event(type, { bubbles: true, cancelable: true });
     Object.assign(event, properties);
     return event;
   },
-  makeDataTransfer = function makeDataTransfer() {
+  makeDataTransfer = function makeDataTransfer(): {
+    effectAllowed: string;
+    getData: Mock<() => string>;
+    setData: Mock;
+    setDragImage: Mock;
+  } {
     return {
       effectAllowed: "",
       getData: vi.fn(() => ""),
@@ -216,7 +215,7 @@ describe("named records table rendering", () => {
   test("renders one row per record with its name", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       renderTable();
 
       expect(rowFor("Alpha")).toBeInTheDocument();
@@ -228,11 +227,11 @@ describe("named records table rendering", () => {
   test("exactly one row carries the filled default star", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       renderTable();
 
       const stars = screen.getAllByRole("button", { name: /default/i }),
-        filled = stars.filter((star) => isFilledStar(star));
+        filled = stars.filter((star: LockedHTMLElement) => isFilledStar(star));
 
       expect(filled).toHaveLength(1);
       expect(filled[0]).toHaveAccessibleName("Alpha is the default");
@@ -242,7 +241,7 @@ describe("named records table rendering", () => {
   test("an empty record list shows the empty text", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       render(<Harness initialRecords={[]} />);
 
       expect(screen.getByText("No collections yet.")).toBeInTheDocument();
@@ -252,7 +251,7 @@ describe("named records table rendering", () => {
   test("renders caller-provided extra columns", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       render(
         <NamedRecordsTable<NamedRecord>
           ariaLabel="Records"
@@ -261,7 +260,7 @@ describe("named records table rendering", () => {
               elementClass: "named-records-count-cell",
               header: "Notes",
               key: "count",
-              render: (record) => record.id * COUNT_PER_RECORD,
+              render: (record): number => record.id * COUNT_PER_RECORD,
             },
           ]}
           onCreate={vi.fn()}
@@ -276,7 +275,7 @@ describe("named records table rendering", () => {
         screen
           .getByRole("table")
           .querySelectorAll(":scope tbody .named-records-count-cell"),
-        (cell) => cell.textContent,
+        (cell: LockedElement) => cell.textContent,
       );
 
       expect(cells).toStrictEqual(["10", "20", "30"]);
@@ -759,7 +758,7 @@ describe("named records table reordering", () => {
   test("no drag handles appear when the caller does not accept reorders", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       renderTable();
 
       expect(screen.queryByLabelText("Reorder Alpha")).not.toBeInTheDocument();
@@ -769,7 +768,7 @@ describe("named records table reordering", () => {
   test("the drag handle shows the banknote table's six dots", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       render(<Harness onReorder={vi.fn()} />);
 
       const handle = screen.getByLabelText("Reorder Alpha");
@@ -789,7 +788,9 @@ describe("named records table reordering", () => {
 
       {
         const row = rowFor("Alpha");
-        act(() => row.focus());
+        act(() => {
+          row.focus();
+        });
       }
       await user.tab();
 
@@ -811,11 +812,11 @@ describe("named records table reordering", () => {
         targetRow = rowFor("Gamma"),
         dataTransfer = makeDataTransfer();
 
-      await act(async () => {
+      act(() => {
         handle.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
       });
 
-      await act(async () => {
+      act(() => {
         targetRow.dispatchEvent(
           dragEvent("dragover", { clientY: 400, dataTransfer }),
         );
@@ -825,7 +826,7 @@ describe("named records table reordering", () => {
         container.querySelector(".table-drop-placeholder-row"),
       ).not.toBeNull();
 
-      await act(async () => {
+      act(() => {
         targetRow.dispatchEvent(
           dragEvent("drop", { clientY: 400, dataTransfer }),
         );
@@ -840,7 +841,7 @@ describe("named records table reordering", () => {
           container.querySelectorAll(
             ":scope tbody tr.named-record-row .named-records-name-cell",
           ),
-          (cell) => cell.textContent,
+          (cell: LockedElement) => cell.textContent,
         );
 
         expect(names).toStrictEqual(["Beta", "Gamma", "Alpha"]);
@@ -851,7 +852,7 @@ describe("named records table reordering", () => {
   test("dropping a row back where it started does not persist a no-op order", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const onReorder = vi.fn(async () => {});
       render(<Harness onReorder={onReorder} />);
 
@@ -860,17 +861,17 @@ describe("named records table reordering", () => {
           targetRow = rowFor("Gamma"),
           dataTransfer = makeDataTransfer();
 
-        await act(async () => {
+        act(() => {
           handle.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
         });
-        await act(async () => {
+        act(() => {
           // A negative clientY is above the row's (all-zero) rect midpoint, so
           // The computed placement is "before" — which leaves the order unchanged.
           targetRow.dispatchEvent(
             dragEvent("dragover", { clientY: -5, dataTransfer }),
           );
         });
-        await act(async () => {
+        act(() => {
           targetRow.dispatchEvent(
             dragEvent("drop", { clientY: -5, dataTransfer }),
           );
@@ -884,17 +885,17 @@ describe("named records table reordering", () => {
   test("hovering the placeholder keeps the drop target steady", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const onReorder = vi.fn(async () => {}),
         { container } = render(<Harness onReorder={onReorder} />),
         handle = screen.getByLabelText("Reorder Alpha"),
         targetRow = rowFor("Gamma"),
         dataTransfer = makeDataTransfer();
 
-      await act(async () => {
+      act(() => {
         handle.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
       });
-      await act(async () => {
+      act(() => {
         targetRow.dispatchEvent(
           dragEvent("dragover", { clientY: 400, dataTransfer }),
         );
@@ -907,7 +908,7 @@ describe("named records table reordering", () => {
 
         expect(placeholder).not.toBeNull();
 
-        await act(async () => {
+        act(() => {
           targetRow.dispatchEvent(
             dragEvent("dragleave", {
               clientY: 400,

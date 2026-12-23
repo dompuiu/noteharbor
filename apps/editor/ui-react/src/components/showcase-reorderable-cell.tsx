@@ -1,55 +1,71 @@
-import type { DragEvent as ReactDragEvent, ReactNode } from "react";
+import type { JSX, ReactNode } from "react";
 import type DomainTypes from "../types/domain";
 
 interface ReorderDropTarget {
-  nodeId: number;
-  placement: "before" | "after" | "into";
+  readonly nodeId: number;
+  readonly placement: "before" | "after" | "into";
 }
 
 interface ShowcaseReorderHandle {
-  draggedId: number | undefined;
-  dropTarget: ReorderDropTarget | undefined;
-  drawerId: number | undefined;
-  clear: () => void;
-  handleDragStart: (event: ReactDragEvent<HTMLElement>, nodeId: number) => void;
-  handleDragLeave: (event: ReactDragEvent<HTMLElement>, nodeId: number) => void;
-  handleDragOver: (
-    event: ReactDragEvent<HTMLElement>,
+  readonly draggedId: number | undefined;
+  readonly dropTarget: ReorderDropTarget | undefined;
+  readonly drawerId: number | undefined;
+  readonly clear: () => void;
+  readonly handleDragStart: (
+    event: LockedReactDragEvent<LockedHTMLElement>,
     nodeId: number,
-    options?: { container?: boolean },
   ) => void;
-  handleDrop: (
-    event: ReactDragEvent<HTMLElement>,
+  readonly handleDragLeave: (
+    event: LockedReactDragEvent<LockedHTMLElement>,
     nodeId: number,
-    options?: { children?: DomainTypes.ShowcaseNode[] },
+  ) => void;
+  readonly handleDragOver: (
+    event: LockedReactDragEvent<LockedHTMLElement>,
+    nodeId: number,
+    options?: { readonly container?: boolean },
+  ) => void;
+  readonly handleDrop: (
+    event: LockedReactDragEvent<LockedHTMLElement>,
+    nodeId: number,
+    options?: { readonly children?: readonly DomainTypes.ShowcaseNode[] },
   ) => void;
 }
 
 interface ReorderableCellRender {
-  grip: ReactNode;
-  menu: ReactNode;
+  readonly grip: LockedReactNode;
+  readonly menu: LockedReactNode;
 }
 
 interface ReorderCellHandlers {
-  onDragEnd: (() => void) | undefined;
-  onDragLeave: ((event: ReactDragEvent<HTMLDivElement>) => void) | undefined;
-  onDragOver: ((event: ReactDragEvent<HTMLDivElement>) => void) | undefined;
-  onDragStart: ((event: ReactDragEvent<HTMLDivElement>) => void) | undefined;
-  onDrop: ((event: ReactDragEvent<HTMLDivElement>) => void) | undefined;
+  readonly onDragEnd: (() => void) | undefined;
+  readonly onDragLeave:
+    | ((event: LockedReactDragEvent<LockedHTMLDivElement>) => void)
+    | undefined;
+  readonly onDragOver:
+    | ((event: LockedReactDragEvent<LockedHTMLDivElement>) => void)
+    | undefined;
+  readonly onDragStart:
+    | ((event: LockedReactDragEvent<LockedHTMLDivElement>) => void)
+    | undefined;
+  readonly onDrop:
+    | ((event: LockedReactDragEvent<LockedHTMLDivElement>) => void)
+    | undefined;
 }
 
 interface ShowcaseReorderableCellProperties {
-  nodeId: number;
-  label: string | undefined;
-  title?: string;
-  reorder?: ShowcaseReorderHandle;
-  menu?: ReactNode;
-  children: ReactNode | ((render: ReorderableCellRender) => ReactNode);
-  embedded?: boolean;
-  container?: boolean;
-  drawer?: ReactNode;
-  targetChildren?: DomainTypes.ShowcaseNode[];
-  springing?: boolean;
+  readonly nodeId: number;
+  readonly label: string | undefined;
+  readonly title?: string;
+  readonly reorder?: ShowcaseReorderHandle;
+  readonly menu?: LockedReactNode;
+  readonly children:
+    | LockedReactNode
+    | ((render: ReorderableCellRender) => LockedReactNode);
+  readonly embedded?: boolean;
+  readonly container?: boolean;
+  readonly drawer?: LockedReactNode;
+  readonly targetChildren?: readonly DomainTypes.ShowcaseNode[];
+  readonly springing?: boolean;
 }
 
 // One grid cell in the always-editable showcase canvas. The whole item is the
@@ -93,13 +109,13 @@ const reorderDropPlacement = function reorderDropPlacement(
     placement,
     springing,
   }: {
-    draggedId: number | undefined;
-    drawerId: number | undefined;
-    embedded: boolean;
-    enabled: boolean;
-    nodeId: number;
-    placement: ReorderDropTarget["placement"] | undefined;
-    springing: boolean;
+    readonly draggedId: number | undefined;
+    readonly drawerId: number | undefined;
+    readonly embedded: boolean;
+    readonly enabled: boolean;
+    readonly nodeId: number;
+    readonly placement: ReorderDropTarget["placement"] | undefined;
+    readonly springing: boolean;
   }): string {
     return [
       "showcase-reorder-cell",
@@ -129,7 +145,7 @@ const reorderDropPlacement = function reorderDropPlacement(
     }
     return `Drag ${label} to reorder`;
   },
-  ReorderCellGripDots = function ReorderCellGripDots() {
+  ReorderCellGripDots = function ReorderCellGripDots(): JSX.Element {
     return (
       <g fill="currentColor">
         <circle cx="3.5" cy="2.5" r="1.1" />
@@ -145,8 +161,8 @@ const reorderDropPlacement = function reorderDropPlacement(
     container,
     label,
   }: {
-    container: boolean;
-    label: string | undefined;
+    readonly container: boolean;
+    readonly label: string | undefined;
   }): ReactNode {
     return (
       <span
@@ -188,15 +204,21 @@ const reorderDropPlacement = function reorderDropPlacement(
     nodeId,
     targetChildren,
   }: {
-    clear: (() => void) | undefined;
-    container: boolean;
-    enabled: boolean;
-    handleDragLeave: ShowcaseReorderHandle["handleDragLeave"] | undefined;
-    handleDragOver: ShowcaseReorderHandle["handleDragOver"] | undefined;
-    handleDragStart: ShowcaseReorderHandle["handleDragStart"] | undefined;
-    handleDrop: ShowcaseReorderHandle["handleDrop"] | undefined;
-    nodeId: number;
-    targetChildren: DomainTypes.ShowcaseNode[];
+    readonly clear: (() => void) | undefined;
+    readonly container: boolean;
+    readonly enabled: boolean;
+    readonly handleDragLeave:
+      | ShowcaseReorderHandle["handleDragLeave"]
+      | undefined;
+    readonly handleDragOver:
+      | ShowcaseReorderHandle["handleDragOver"]
+      | undefined;
+    readonly handleDragStart:
+      | ShowcaseReorderHandle["handleDragStart"]
+      | undefined;
+    readonly handleDrop: ShowcaseReorderHandle["handleDrop"] | undefined;
+    readonly nodeId: number;
+    readonly targetChildren: readonly DomainTypes.ShowcaseNode[];
   }): ReorderCellHandlers {
     if (!enabled) {
       return {
@@ -223,11 +245,13 @@ const reorderDropPlacement = function reorderDropPlacement(
     menu,
     title,
   }: {
-    children: ReactNode | ((render: ReorderableCellRender) => ReactNode);
-    embedded: boolean;
-    grip: ReactNode;
-    menu: ReactNode | undefined;
-    title: string | undefined;
+    readonly children:
+      | LockedReactNode
+      | ((render: ReorderableCellRender) => LockedReactNode);
+    readonly embedded: boolean;
+    readonly grip: LockedReactNode;
+    readonly menu: LockedReactNode | undefined;
+    readonly title: string | undefined;
   }): ReactNode {
     if (embedded) {
       if (typeof children === "function") {
@@ -239,7 +263,7 @@ const reorderDropPlacement = function reorderDropPlacement(
       <>
         <div className="showcase-reorder-bar">
           {grip}
-          {title && (
+          {title !== undefined && title.length > 0 && (
             <span
               aria-hidden="true"
               className="showcase-reorder-title"
@@ -266,7 +290,7 @@ const reorderDropPlacement = function reorderDropPlacement(
     drawer,
     targetChildren = [],
     springing = false,
-  }: ShowcaseReorderableCellProperties) {
+  }: ShowcaseReorderableCellProperties): JSX.Element {
     const isEnabled = reorder != undefined,
       {
         draggedId,
@@ -317,7 +341,7 @@ const reorderDropPlacement = function reorderDropPlacement(
         onDragStart={handlers.onDragStart}
         onDrop={handlers.onDrop}
       >
-        {Boolean(springing) && (
+        {springing && (
           <span aria-hidden="true" className="showcase-spring-hold">
             Hold to open · release to append
           </span>

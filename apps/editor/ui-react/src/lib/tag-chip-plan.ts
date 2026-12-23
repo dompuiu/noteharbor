@@ -1,4 +1,5 @@
 import type DomainTypes from "../types/domain";
+import domTypeGuards from "./dom-guards";
 
 // The class every tag chip wears. The chip plan below measures text with a
 // Probe wearing it, so the component that renders chips and the plan that
@@ -22,6 +23,19 @@ const tableTagClass = "tag table-tag",
     document.body.append(probe);
     return probe;
   },
+  createMeasureContextForProbe = function createMeasureContextForProbe(
+    probe: LockedHTMLButtonElement,
+  ): CanvasRenderingContext2D | undefined {
+    const computed = getComputedStyle(domTypeGuards.requireElement(probe)),
+      canvas = document.createElement("canvas"),
+      context = canvas.getContext("2d");
+
+    if (context) {
+      context.font = `${computed.fontStyle} ${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
+    }
+
+    return context ?? undefined;
+  },
   createTagTextMeasureContext = function createTagTextMeasureContext():
     | CanvasRenderingContext2D
     | undefined {
@@ -31,19 +45,6 @@ const tableTagClass = "tag table-tag",
       probe.remove();
       return context;
     }
-  },
-  createMeasureContextForProbe = function createMeasureContextForProbe(
-    probe: HTMLButtonElement,
-  ): CanvasRenderingContext2D | undefined {
-    const computed = getComputedStyle(probe),
-      canvas = document.createElement("canvas"),
-      context = canvas.getContext("2d");
-
-    if (context) {
-      context.font = `${computed.fontStyle} ${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
-    }
-
-    return context ?? undefined;
   },
   getTagTextMeasureContext = function getTagTextMeasureContext():
     | CanvasRenderingContext2D
@@ -70,7 +71,10 @@ const tableTagClass = "tag table-tag",
 
     return text.length * tagChipFallbackCharWidth + horizontalPadding;
   },
-  storeChipWidth = function storeChipWidth(cacheKey: string, width: number) {
+  storeChipWidth = function storeChipWidth(
+    cacheKey: string,
+    width: number,
+  ): void {
     if (chipWidthCache.size >= measurementCacheLimit) {
       chipWidthCache.clear();
     }
@@ -97,7 +101,9 @@ const tableTagClass = "tag table-tag",
       return width;
     }
   },
-  totalChipRowWidth = function totalChipRowWidth(chipWidths: number[]): number {
+  totalChipRowWidth = function totalChipRowWidth(
+    chipWidths: readonly number[],
+  ): number {
     let fullWidth = 0;
     for (const [index, width] of chipWidths.entries()) {
       fullWidth += width;
@@ -108,7 +114,7 @@ const tableTagClass = "tag table-tag",
     return fullWidth;
   },
   rowWidthForVisibleCount = function rowWidthForVisibleCount(
-    chipWidths: number[],
+    chipWidths: readonly number[],
     visibleCount: number,
   ): number {
     const hiddenCount = chipWidths.length - visibleCount;
@@ -124,7 +130,7 @@ const tableTagClass = "tag table-tag",
     return width;
   },
   findVisibleTagCount = function findVisibleTagCount(
-    chipWidths: number[],
+    chipWidths: readonly number[],
     availableWidth: number,
   ): number {
     for (
@@ -146,20 +152,23 @@ const tableTagClass = "tag table-tag",
     return 0;
   },
   computeVisibleTagPlan = function computeVisibleTagPlan(
-    tags: DomainTypes.Tag[],
+    tags: readonly DomainTypes.Tag[],
     availableWidth: number,
-  ): { visibleTags: DomainTypes.Tag[]; hiddenTags: DomainTypes.Tag[] } {
+  ): {
+    visibleTags: readonly DomainTypes.Tag[];
+    hiddenTags: readonly DomainTypes.Tag[];
+  } {
     if (tags.length === 0) {
       return { hiddenTags: [], visibleTags: [] };
     }
 
     if (!Number.isFinite(availableWidth) || availableWidth <= 0) {
-      return { hiddenTags: [], visibleTags: tags };
+      return { hiddenTags: [], visibleTags: [...tags] };
     }
 
     const chipWidths = tags.map((tag) => measureTagChipWidth(tag.name));
     if (totalChipRowWidth(chipWidths) <= availableWidth) {
-      return { hiddenTags: [], visibleTags: tags };
+      return { hiddenTags: [], visibleTags: [...tags] };
     }
 
     {

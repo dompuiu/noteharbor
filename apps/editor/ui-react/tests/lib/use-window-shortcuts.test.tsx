@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import useWindowShortcuts from "../../src/lib/use-window-shortcuts";
 
-const press = function press() {
+const press = function press(): void {
   act(() => {
     dispatchEvent(new KeyboardEvent("keydown", { key: "a" }));
   });
@@ -14,15 +14,14 @@ describe("useWindowShortcuts", () => {
 
     const calls: string[] = [];
     renderHook(() => {
-      const returnValue = useWindowShortcuts([
-        () => {
+      useWindowShortcuts([
+        (): void => {
           calls.push("first");
         },
-        () => {
+        (): void => {
           calls.push("second");
         },
       ]);
-      return returnValue;
     });
 
     press();
@@ -35,13 +34,12 @@ describe("useWindowShortcuts", () => {
 
     const seen: string[] = [],
       { rerender } = renderHook(
-        ({ label }) => {
-          const returnValue = useWindowShortcuts([
-            () => {
+        ({ label }: { readonly label: string }) => {
+          useWindowShortcuts([
+            (): void => {
               seen.push(label);
             },
           ]);
-          return returnValue;
         },
         { initialProps: { label: "before" } },
       );
@@ -56,7 +54,13 @@ describe("useWindowShortcuts", () => {
     expect.hasAssertions();
 
     const handler = vi.fn(),
-      { unmount } = renderHook(() => useWindowShortcuts([handler]));
+      { unmount } = renderHook(() => {
+        useWindowShortcuts([
+          (): void => {
+            handler();
+          },
+        ]);
+      });
 
     unmount();
     press();

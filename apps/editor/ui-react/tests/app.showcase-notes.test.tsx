@@ -1,15 +1,17 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type DomainTypes from "../src/types/domain";
+import type { JSX } from "react";
 import { MemoryRouter } from "react-router-dom";
 import apiModule from "../src/lib/api";
 import appModule from "../src/app";
 import collectionsModule from "../src/lib/collections";
+import domTypeGuards from "../src/lib/dom-guards";
 import fixturesModule from "./support/fixtures";
 import routesModule from "../src/lib/routes";
 import runWithSetupModule from "./support/run-with-setup";
 import showcasesModule from "../src/lib/showcases";
-import userEvent from "@testing-library/user-event";
 
 // The merged Add dialog is one surface for notes and catalog shells. These tests
 // Drive the real shell with the web API mocked and check that picking notes
@@ -46,33 +48,42 @@ vi.mock("../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../src/components/notes-table", () => {
+vi.mock("../src/components/notes-table", (): { default: () => JSX.Element } => {
   const returnValue = {
-    default: () => <div>Banknotes screen</div>,
+    default: (): JSX.Element => <div>Banknotes screen</div>,
   };
   return returnValue;
 });
 
-vi.mock("../src/components/collection-screen", () => {
-  const returnValue = {
-    default: () => <div>Collection screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/collection-screen",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Collection screen</div>,
+    };
+    return returnValue;
+  },
+);
 
-vi.mock("../src/components/import-screen", () => {
-  const returnValue = {
-    default: () => <div>Import and export screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/import-screen",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Import and export screen</div>,
+    };
+    return returnValue;
+  },
+);
 
-vi.mock("../src/components/note-edit-form", () => {
-  const returnValue = {
-    default: () => <div>Note editor screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/note-edit-form",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Note editor screen</div>,
+    };
+    return returnValue;
+  },
+);
 
 const {
     createCatalogEntry,
@@ -89,7 +100,9 @@ const {
   { SHOWCASE_ROUTES } = routesModule,
   { ShellContent } = appModule,
   { ShowcasesProvider } = showcasesModule,
-  note = function note(overrides: Partial<DomainTypes.Note>): DomainTypes.Note {
+  note = function note(
+    overrides: Readonly<Partial<DomainTypes.Note>>,
+  ): DomainTypes.Note {
     return makeNote({
       catalog_number: "22",
       denomination: "1 leu",
@@ -99,7 +112,7 @@ const {
     });
   },
   categoryNode = function categoryNode(
-    children: DomainTypes.ShowcaseNode[] = [],
+    children: readonly DomainTypes.ShowcaseNode[] = [],
   ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       category_id: 1,
@@ -109,7 +122,7 @@ const {
       node_type: "category",
     });
   },
-  ShowcaseNoteAppProviders = function ShowcaseNoteAppProviders() {
+  ShowcaseNoteAppProviders = function ShowcaseNoteAppProviders(): JSX.Element {
     return (
       <CollectionsProvider>
         <ShowcasesProvider>
@@ -118,14 +131,17 @@ const {
       </CollectionsProvider>
     );
   },
-  renderAt = function renderAt(path: string) {
+  renderAt = function renderAt(path: string): ReturnType<typeof render> {
     return render(
       <MemoryRouter initialEntries={[path]}>
         <ShowcaseNoteAppProviders />
       </MemoryRouter>,
     );
   },
-  openAddDialog = async function openAddDialog() {
+  openAddDialog = async function openAddDialog(): Promise<{
+    dialog: HTMLElement;
+    user: UserEvent;
+  }> {
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await screen.findByRole("link", { name: "Kingdom" });
@@ -175,18 +191,20 @@ const {
   }),
   filterAndPickNotes = async function filterAndPickNotes(
     user: ReturnType<typeof userEvent.setup>,
-    dialog: HTMLElement,
-    filter: HTMLElement,
+    dialog: LockedHTMLElement,
+    filter: LockedHTMLElement,
   ): Promise<void> {
-    await user.type(filter, "22{Enter}");
+    await user.type(domTypeGuards.requireElement(filter), "22{Enter}");
     await user.click(
-      within(dialog).getByRole("checkbox", {
+      within(domTypeGuards.requireHTMLElement(dialog)).getByRole("checkbox", {
         name: "Select all visible notes",
       }),
     );
-    await user.type(filter, "220{Enter}");
+    await user.type(domTypeGuards.requireElement(filter), "220{Enter}");
     await user.click(
-      within(dialog).getByRole("checkbox", { name: /2 lei · 1920/ }),
+      within(domTypeGuards.requireHTMLElement(dialog)).getByRole("checkbox", {
+        name: /2 lei · 1920/,
+      }),
     );
   },
   setupTest = function setupTest(): void {
@@ -208,13 +226,12 @@ const {
       showcase_id: 1,
     });
     vi.mocked(getAllNotes).mockImplementation(async (collections) => {
+      await Promise.resolve();
       const returnValue = {
         notes: collections.flatMap((collection) => {
-          let value;
+          let value = [NOTE_D, NOTE_E];
           if (collection.id === 1) {
             value = [NOTE_A, NOTE_B, NOTE_C];
-          } else {
-            value = [NOTE_D, NOTE_E];
           }
           return value.map((entry) => {
             const returnValue = {
@@ -231,7 +248,7 @@ const {
     });
     vi.mocked(createShowcaseNode).mockResolvedValue({ nodes: [] });
   },
-  openItemMenu = async function openItemMenu() {
+  openItemMenu = async function openItemMenu(): Promise<UserEvent> {
     const user = userEvent.setup();
     vi.mocked(getShowcaseTree).mockResolvedValue({
       nodes: [
@@ -451,7 +468,7 @@ describe("per-item add actions", () => {
 
       const labels = within(await screen.findByRole("menu"))
         .getAllByRole("menuitem")
-        .map((item) => item.textContent)
+        .map((item: LockedElement) => item.textContent)
         .filter((label) => label.startsWith("Add "));
 
       expect(labels).toStrictEqual([
@@ -464,7 +481,13 @@ describe("per-item add actions", () => {
 
   test.each(CASES)(
     "$action opens the dialog on the $tab tab",
-    async ({ action, tab }) => {
+    async ({
+      action,
+      tab,
+    }: {
+      readonly action: string;
+      readonly tab: string;
+    }) => {
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {

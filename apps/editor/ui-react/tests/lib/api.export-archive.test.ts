@@ -2,38 +2,32 @@ import { type MockInstance, describe, expect, test, vi } from "vitest";
 import apiModule from "../../src/lib/api";
 import runWithSetupModule from "../support/run-with-setup";
 
-var { exportArchive } = apiModule,
-  setupTest = function setupTest(
-    registerCleanup: (cleanup: () => void) => void,
-  ): void {
-    registerCleanup(() => {
-      vi.unstubAllGlobals();
-    });
-    URL.createObjectURL = vi.fn(() => "blob:mock");
-    URL.revokeObjectURL = vi.fn();
-    // The browser download path clicks a real anchor; `jsdom` would otherwise
-    // Try to navigate the document on every export.
-    testState.download = vi
-      .spyOn(HTMLAnchorElement.prototype, "click")
-      .mockImplementation(() => {});
-  };
+var { exportArchive } = apiModule;
 
 const FIRST_SHOWCASE_ID = 10,
   SECOND_SHOWCASE_ID = 11,
   archiveResponse = function archiveResponse({
     omittedHeader,
-  }: { omittedHeader?: string } = {}) {
+  }: { readonly omittedHeader?: string } = {}): {
+    blob: () => Promise<Blob>;
+    headers: { get: (name: string) => string | undefined };
+    ok: boolean;
+    status: number;
+  } {
     return {
-      blob: async () => new Blob(["zip"]),
+      blob: async (): Promise<Blob> => {
+        await Promise.resolve();
+        return new Blob(["zip"]);
+      },
       headers: {
-        get(name: string) {
+        get(name: string): string | undefined {
           if (name === "content-disposition") {
             return 'attachment; filename="noteharbor-archive-2026-01-01.zip"';
           }
           if (name === "x-noteharbor-omitted-showcases") {
             return omittedHeader;
           }
-          return;
+          return undefined;
         },
       },
       ok: true,
@@ -42,6 +36,20 @@ const FIRST_SHOWCASE_ID = 10,
   },
   testState = {
     download: undefined as MockInstance<() => void> | undefined,
+  },
+  setupTest = function setupTest(
+    registerCleanup: (cleanup: () => void) => void,
+  ): void {
+    registerCleanup(() => {
+      vi.unstubAllGlobals();
+    });
+    URL.createObjectURL = vi.fn(() => "blob:mock");
+    URL.revokeObjectURL = vi.fn<(url: string) => void>();
+    // The browser download path clicks a real anchor; `jsdom` would otherwise
+    // Try to navigate the document on every export.
+    testState.download = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
   };
 
 describe("exportArchive", () => {
@@ -50,7 +58,10 @@ describe("exportArchive", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const saveArchive = vi.fn(
-        async (_collectionIds: number[] | null, _showcaseIds?: number[]) => {
+        (
+          _collectionIds: readonly number[] | null,
+          _showcaseIds?: readonly number[],
+        ) => {
           const returnValue = {
             filename: "noteharbor-archive-2026-01-01.zip",
             omittedShowcases: ["Outside Show"],
@@ -83,12 +94,14 @@ describe("exportArchive", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      const wireNull = JSON.parse("null") as null;
+      const wireNull: unknown = JSON.parse("null");
 
       vi.stubGlobal("noteHarborDesktop", {
         exportArchive: vi.fn(
-          async (_collectionIds: number[] | null, _showcaseIds?: number[]) =>
-            wireNull,
+          (
+            _collectionIds: readonly number[] | null,
+            _showcaseIds?: readonly number[],
+          ) => wireNull,
         ),
       });
 
@@ -102,7 +115,10 @@ describe("exportArchive", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const saveArchive = vi.fn(
-        async (_collectionIds: number[] | null, _showcaseIds?: number[]) => {
+        (
+          _collectionIds: readonly number[] | null,
+          _showcaseIds?: readonly number[],
+        ) => {
           const returnValue = {
             filename: "noteharbor-archive-2026-01-01.zip",
             omittedShowcases: [],
@@ -126,7 +142,7 @@ describe("exportArchive", () => {
     await runWithSetupModule(setupTest, async () => {
       vi.stubGlobal(
         "fetch",
-        vi.fn(async (_url: string, _options?: RequestInit) =>
+        vi.fn((_url: string, _options?: Readonly<Record<string, unknown>>) =>
           archiveResponse(),
         ),
       );
@@ -148,7 +164,7 @@ describe("exportArchive", () => {
       );
       vi.stubGlobal(
         "fetch",
-        vi.fn(async (_url: string, _options?: RequestInit) =>
+        vi.fn((_url: string, _options?: Readonly<Record<string, unknown>>) =>
           archiveResponse({ omittedHeader: header }),
         ),
       );
@@ -166,7 +182,7 @@ describe("exportArchive", () => {
     await runWithSetupModule(setupTest, async () => {
       vi.stubGlobal(
         "fetch",
-        vi.fn(async (_url: string, _options?: RequestInit) =>
+        vi.fn((_url: string, _options?: Readonly<Record<string, unknown>>) =>
           archiveResponse(),
         ),
       );
@@ -189,7 +205,7 @@ describe("exportArchive", () => {
     await runWithSetupModule(setupTest, async () => {
       vi.stubGlobal(
         "fetch",
-        vi.fn(async (_url: string, _options?: RequestInit) =>
+        vi.fn((_url: string, _options?: Readonly<Record<string, unknown>>) =>
           archiveResponse(),
         ),
       );
@@ -211,7 +227,7 @@ describe("exportArchive", () => {
     await runWithSetupModule(setupTest, async () => {
       vi.stubGlobal(
         "fetch",
-        vi.fn(async (_url: string, _options?: RequestInit) =>
+        vi.fn((_url: string, _options?: Readonly<Record<string, unknown>>) =>
           archiveResponse(),
         ),
       );

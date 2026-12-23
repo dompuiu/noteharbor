@@ -1,13 +1,13 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import type { JSX } from "react";
 import { MemoryRouter } from "react-router-dom";
-import type { ReactNode } from "react";
 import TablePerformanceBoundary from "../../src/components/table-performance-boundary";
 
 // Counts how many times the lazy overlay module is actually imported. The
 // Boundary must not pull in the Profiler when the flag is off.
 const overlayModule = vi.hoisted(() => ({ loads: 0 })),
-  renderAt = function renderAt(entry: string) {
+  renderAt = function renderAt(entry: string): ReturnType<typeof render> {
     return render(
       <MemoryRouter initialEntries={[entry]}>
         <TablePerformanceBoundary>
@@ -19,8 +19,8 @@ const overlayModule = vi.hoisted(() => ({ loads: 0 })),
   FakeTablePerformanceOverlay = function FakeTablePerformanceOverlay({
     children,
   }: {
-    children?: ReactNode;
-  }) {
+    readonly children?: LockedReactNode;
+  }): JSX.Element {
     return <div data-testid="table-perf-overlay">{children}</div>;
   };
 

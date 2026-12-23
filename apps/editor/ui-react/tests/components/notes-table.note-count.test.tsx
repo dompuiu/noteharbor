@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from "vitest";
+import { type Mock, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
@@ -17,13 +17,16 @@ var { makeCollection, makeNote } = fixturesModule,
     getTags,
     moveNotes,
     reorderNotes,
-  } = apiModule,
-  setupTest = function setupTest(): void {
-    resetNotesTableTest();
-    stubNotesApi();
-  };
+  } = apiModule;
+
+class FakeResizeObserver {
+  public observe(): void {}
+  public unobserve(): void {}
+  public disconnect(): void {}
+}
 
 const ROW_HEIGHT = 43,
+  notesDatabase: { notes: DomainTypes.Note[] } = { notes: [] },
   THIRD_NOTE_ID = 3,
   INITIAL_NOTE_COUNT = 3,
   CREATED_NOTE_ID = 99,
@@ -42,8 +45,11 @@ const ROW_HEIGHT = 43,
     }
     return found;
   },
-  renderTable = function renderTable() {
-    const onNoteCountChange = vi.fn(),
+  renderTable = function renderTable(): ReturnType<typeof render> & {
+    readonly onNoteCountChange: Mock;
+  } {
+    const onNoteCountChange =
+        vi.fn<(collectionId: number, count: number) => void>(),
       view = render(
         <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
           <NotesTable
@@ -62,14 +68,14 @@ const ROW_HEIGHT = 43,
   openRowMenu = async function openRowMenu(
     user: ReturnType<typeof userEvent.setup>,
     denomination: string,
-  ) {
+  ): Promise<HTMLElement> {
     await screen.findByText(denomination);
     await user.click(
       screen.getByRole("button", { name: `Actions for ${denomination}` }),
     );
     return screen.findByRole("menu", { name: `Actions for ${denomination}` });
   },
-  resetNotesTableTest = function resetNotesTableTest() {
+  resetNotesTableTest = function resetNotesTableTest(): void {
     vi.clearAllMocks();
     localStorage.clear();
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
@@ -90,14 +96,16 @@ const ROW_HEIGHT = 43,
       note(THIRD_NOTE_ID, "CCCC"),
     ];
   },
-  stubNotesApi = function stubNotesApi() {
+  stubNotesApi = function stubNotesApi(): void {
     vi.mocked(getNotes).mockImplementation(async () => {
+      await Promise.resolve();
       const returnValue = {
         notes: notesDatabase.notes.map((entry) => ({ ...entry })),
       };
       return returnValue;
     });
     vi.mocked(getNote).mockImplementation(async (id) => {
+      await Promise.resolve();
       const returnValue = {
         note: { ...requireNotesNote(id) },
       };
@@ -105,11 +113,13 @@ const ROW_HEIGHT = 43,
     });
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
     vi.mocked(createNote).mockImplementation(async (payload) => {
+      await Promise.resolve();
       const created = note(CREATED_NOTE_ID, payload.denomination || "NEW");
       notesDatabase.notes = [...notesDatabase.notes, created];
       return { note: created };
     });
     vi.mocked(deleteNote).mockImplementation(async (id) => {
+      await Promise.resolve();
       const removed = requireNotesNote(id);
       notesDatabase.notes = notesDatabase.notes.filter(
         (entry) => entry.id !== id,
@@ -117,6 +127,7 @@ const ROW_HEIGHT = 43,
       return { note: removed };
     });
     vi.mocked(moveNotes).mockImplementation(async ({ ids }) => {
+      await Promise.resolve();
       const moved = notesDatabase.notes.filter((entry) =>
         ids.includes(entry.id),
       );
@@ -126,11 +137,15 @@ const ROW_HEIGHT = 43,
       return { notes: moved };
     });
     vi.mocked(reorderNotes).mockImplementation(async (order) => {
+      await Promise.resolve();
       notesDatabase.notes = order.map((id) => requireNotesNote(id));
       return { notes: notesDatabase.notes.map((entry) => ({ ...entry })) };
     });
   },
-  notesDatabase: { notes: DomainTypes.Note[] } = { notes: [] };
+  setupTest = function setupTest(): void {
+    resetNotesTableTest();
+    stubNotesApi();
+  };
 
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
@@ -150,56 +165,122 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../../src/lib/collections", () => {
-  const returnValue = {
+vi.mock(
+  "../../src/lib/collections",
+  (): {
     default: {
       useCollections: () => {
+        collections: {
+          id: number;
+          is_default: number;
+          name: string;
+          note_count: number;
+        }[];
+      };
+    };
+  } => {
+    const returnValue = {
+      default: {
+        useCollections: (): {
+          collections: {
+            id: number;
+            is_default: number;
+            name: string;
+            note_count: number;
+          }[];
+        } => {
+          const returnValue = {
+            collections: [
+              { id: 1, is_default: 1, name: "Default", note_count: 3 },
+              { id: 2, is_default: 0, name: "Archive", note_count: 0 },
+            ],
+          };
+          return returnValue;
+        },
+      },
+    };
+    return returnValue;
+  },
+);
+
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
+        getVirtualItems: () => {
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[];
+        measureElement: () => void;
+        scrollToIndex: () => void;
+        scrollToOffset: () => void;
+      } => {
         const returnValue = {
-          collections: [
-            { id: 1, is_default: 1, name: "Default", note_count: 3 },
-            { id: 2, is_default: 0, name: "Archive", note_count: 0 },
-          ],
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[] => {
+            const returnValue = Array.from(
+              { length: count },
+              (
+                _,
+                index,
+              ): {
+                end: number;
+                index: number;
+                key: number;
+                size: number;
+                start: number;
+              } => {
+                const returnValue = {
+                  end: (index + 1) * ROW_HEIGHT,
+                  index,
+                  key: index,
+                  size: ROW_HEIGHT,
+                  start: index * ROW_HEIGHT,
+                };
+                return returnValue;
+              },
+            );
+            return returnValue;
+          },
+          measureElement: (): void => {},
+          scrollToIndex: (): void => {},
+          scrollToOffset: (): void => {},
         };
         return returnValue;
       },
-    },
-  };
-  return returnValue;
-});
-
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
-        getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
-            return returnValue;
-          });
-          return returnValue;
-        },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
-      };
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
-
-class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
+    };
+    return returnValue;
+  },
+);
 
 describe("the collection badge follows the table's notes", () => {
   test("a loaded list reports its size", async () => {

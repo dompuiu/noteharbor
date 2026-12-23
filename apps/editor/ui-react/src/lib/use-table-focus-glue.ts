@@ -1,57 +1,60 @@
-import {
-  type RefObject,
-  useEffect,
-  useEffectEvent,
-  useLayoutEffect,
-} from "react";
+import { useEffect, useEffectEvent, useLayoutEffect } from "react";
 import type DomainTypes from "../types/domain";
 import type { PendingSlideshowLanding } from "./use-table-slideshow";
 
 interface FocusCursor {
-  cancelPendingFocus: () => void;
+  readonly cancelPendingFocus: () => void;
 }
 
 interface UseTableFocusGlueOptions {
-  allVisibleSelected: boolean;
-  clearRowCursor: () => void;
-  collectionId: number | undefined;
-  conditions: DomainTypes.FilterCondition[];
-  cursor: FocusCursor;
-  deferredAnchorFocusRef: RefObject<boolean>;
-  deferredRowFocusNoteIdRef: RefObject<number | undefined>;
-  editorCloseFocusRef: RefObject<{ noteId: number | undefined } | undefined>;
-  editorOverlayOpen: boolean;
-  escapeResumeNoteIdRef: RefObject<number | undefined>;
-  focusRestoreNoteIdRef: RefObject<number | undefined>;
-  focusRowByNoteId: (
+  readonly allVisibleSelected: boolean;
+  readonly clearRowCursor: () => void;
+  readonly collectionId: number | undefined;
+  readonly conditions: readonly DomainTypes.FilterCondition[];
+  readonly cursor: FocusCursor;
+  readonly deferredAnchorFocusRef: LockedReferenceObject<boolean>;
+  readonly deferredRowFocusNoteIdRef: LockedReferenceObject<number | undefined>;
+  readonly editorCloseFocusRef: LockedReferenceObject<
+    { readonly noteId: number | undefined } | undefined
+  >;
+  readonly editorOverlayOpen: boolean;
+  readonly escapeResumeNoteIdRef: LockedReferenceObject<number | undefined>;
+  readonly focusRestoreNoteIdRef: LockedReferenceObject<number | undefined>;
+  readonly focusRowByNoteId: (
     noteId: number,
-    options?: { after?: () => void; pinToTop?: boolean },
+    options?: { readonly after?: () => void; readonly pinToTop?: boolean },
   ) => void;
-  focusTableAnchor: () => void;
-  lastRowFocusNoteIdRef: RefObject<number | undefined>;
-  loading: boolean;
-  notesCollectionIdRef: RefObject<number | undefined>;
-  orderedNotes: DomainTypes.Note[];
-  pendingHighlightNoteIdsRef: RefObject<number[] | undefined>;
-  pendingSlideshowLandingRef: RefObject<PendingSlideshowLanding | undefined>;
-  resetColumnScroll: () => void;
-  rowVirtualizer: { scrollToOffset: (offset: number) => void };
-  rowsPending: boolean;
-  selectAllRef: RefObject<HTMLInputElement | null>;
-  selectionTabArmedRef: RefObject<boolean>;
-  slideshowRouteActive: boolean;
-  someVisibleSelected: boolean;
-  sortDirection: DomainTypes.SortDirection;
-  sortKey: string | undefined;
-  tableFocusAnchorRef: RefObject<HTMLElement | null>;
-  tableScrollRef: RefObject<HTMLElement | null>;
+  readonly focusTableAnchor: () => void;
+  readonly lastRowFocusNoteIdRef: LockedReferenceObject<number | undefined>;
+  readonly loading: boolean;
+  readonly notesCollectionIdRef: LockedReferenceObject<number | undefined>;
+  readonly orderedNotes: readonly DomainTypes.Note[];
+  readonly pendingHighlightNoteIdsRef: LockedReferenceObject<
+    readonly number[] | undefined
+  >;
+  readonly pendingSlideshowLandingRef: LockedReferenceObject<
+    PendingSlideshowLanding | undefined
+  >;
+  readonly resetColumnScroll: () => void;
+  readonly rowVirtualizer: {
+    readonly scrollToOffset: (offset: number) => void;
+  };
+  readonly rowsPending: boolean;
+  readonly selectAllRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+  readonly selectionTabArmedRef: LockedReferenceObject<boolean>;
+  readonly slideshowRouteActive: boolean;
+  readonly someVisibleSelected: boolean;
+  readonly sortDirection: DomainTypes.SortDirection;
+  readonly sortKey: string | undefined;
+  readonly tableFocusAnchorRef: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly tableScrollRef: LockedReferenceObject<LockedHTMLElement | null>;
 }
 
 interface TableFocusInContext {
-  clearRowCursor: () => void;
-  escapeResumeNoteIdRef: RefObject<number | undefined>;
-  selectionTabArmedRef: RefObject<boolean>;
-  tableFocusAnchorRef: RefObject<HTMLElement | null>;
+  readonly clearRowCursor: () => void;
+  readonly escapeResumeNoteIdRef: LockedReferenceObject<number | undefined>;
+  readonly selectionTabArmedRef: LockedReferenceObject<boolean>;
+  readonly tableFocusAnchorRef: LockedReferenceObject<LockedHTMLElement | null>;
 }
 
 // The table's focus and scroll glue: every effect that decides where the cursor
@@ -66,11 +69,14 @@ const useTableSelectionAndScrollReset =
       someVisibleSelected,
       sortDirection,
       sortKey,
-    }: UseTableFocusGlueOptions) {
+    }: UseTableFocusGlueOptions): void {
       useEffect(() => {
         if (selectAllRef.current) {
-          selectAllRef.current.indeterminate =
-            someVisibleSelected && !allVisibleSelected;
+          Reflect.set(
+            selectAllRef.current,
+            "indeterminate",
+            someVisibleSelected && !allVisibleSelected,
+          );
         }
       }, [allVisibleSelected, selectAllRef, someVisibleSelected]);
 
@@ -88,7 +94,7 @@ const useTableSelectionAndScrollReset =
     resetColumnScroll,
     rowVirtualizer,
     tableScrollRef,
-  }: UseTableFocusGlueOptions) {
+  }: UseTableFocusGlueOptions): void {
     // Switching collections opens a fresh table view at its first fields and
     // First rows, not where the previous collection was left. The notes load
     // Unmounts the scrollers, so a reset issued before the remount is lost —
@@ -97,7 +103,7 @@ const useTableSelectionAndScrollReset =
       resetColumnScroll();
 
       if (tableScrollRef.current) {
-        tableScrollRef.current.scrollTop = 0;
+        Reflect.set(tableScrollRef.current, "scrollTop", 0);
       }
 
       rowVirtualizer.scrollToOffset(0);
@@ -123,7 +129,7 @@ const useTableSelectionAndScrollReset =
     pendingSlideshowLandingRef,
     sortDirection,
     sortKey,
-  }: UseTableFocusGlueOptions) {
+  }: UseTableFocusGlueOptions): void {
     // A changed filter or sort produces a new row order: drop any keyboard
     // Focus target from the previous order (including a not-yet-landed
     // Virtualized focus) so the next ArrowDown starts at the first row of
@@ -133,11 +139,11 @@ const useTableSelectionAndScrollReset =
     // Order too.
     const clearOrderScopedFocus = useEffectEvent(() => {
       cursor.cancelPendingFocus();
-      deferredRowFocusNoteIdRef.current = undefined;
-      deferredAnchorFocusRef.current = false;
-      pendingSlideshowLandingRef.current = undefined;
-      editorCloseFocusRef.current = undefined;
-      lastRowFocusNoteIdRef.current = undefined;
+      Reflect.set(deferredRowFocusNoteIdRef, "current", undefined);
+      Reflect.set(deferredAnchorFocusRef, "current", false);
+      Reflect.set(pendingSlideshowLandingRef, "current", undefined);
+      Reflect.set(editorCloseFocusRef, "current", undefined);
+      Reflect.set(lastRowFocusNoteIdRef, "current", undefined);
       clearRowCursor();
     });
 
@@ -151,7 +157,7 @@ const useTableSelectionAndScrollReset =
     focusRowByNoteId,
     focusTableAnchor,
     orderedNotes,
-  }: UseTableFocusGlueOptions) {
+  }: UseTableFocusGlueOptions): void {
     // Land a focus request that was made while the list was still settling.
     // The note is looked up instead of focused at request time because a
     // Create appends it and a delete removes a neighbour, and neither is in
@@ -161,7 +167,7 @@ const useTableSelectionAndScrollReset =
       const noteId = deferredRowFocusNoteIdRef.current;
 
       if (noteId != undefined) {
-        deferredRowFocusNoteIdRef.current = undefined;
+        Reflect.set(deferredRowFocusNoteIdRef, "current", undefined);
 
         if (orderedNotes.some((note) => note.id === noteId)) {
           focusRowByNoteId(noteId);
@@ -181,7 +187,7 @@ const useTableSelectionAndScrollReset =
         return;
       }
 
-      deferredAnchorFocusRef.current = false;
+      Reflect.set(deferredAnchorFocusRef, "current", false);
       focusTableAnchor();
     });
 
@@ -190,9 +196,9 @@ const useTableSelectionAndScrollReset =
     }, [orderedNotes]);
   },
   presentHighlightIds = function presentHighlightIds(
-    pendingIds: number[],
-    orderedNotes: DomainTypes.Note[],
-  ): number[] {
+    pendingIds: readonly number[],
+    orderedNotes: readonly DomainTypes.Note[],
+  ): readonly number[] {
     return pendingIds.filter((noteId) =>
       orderedNotes.some((note) => note.id === noteId),
     );
@@ -205,7 +211,9 @@ const useTableSelectionAndScrollReset =
       focusRowByNoteId(noteId, { pinToTop: true });
     });
 
-    return () => cancelAnimationFrame(frameId);
+    return () => {
+      cancelAnimationFrame(frameId);
+    };
   },
   revealPendingHighlightNotes = function revealPendingHighlightNotes({
     collectionId,
@@ -229,7 +237,7 @@ const useTableSelectionAndScrollReset =
 
     {
       const presentIds = presentHighlightIds(pendingIds, orderedNotes);
-      pendingHighlightNoteIdsRef.current = undefined;
+      Reflect.set(pendingHighlightNoteIdsRef, "current", undefined);
 
       if (presentIds.length === 0) {
         // The destination settled without these notes (deleted by someone else,
@@ -247,7 +255,7 @@ const useTableSelectionAndScrollReset =
   },
   useTablePendingHighlightReveal = function useTablePendingHighlightReveal(
     options: UseTableFocusGlueOptions,
-  ) {
+  ): void {
     // Reveal the notes handed over by a move or a create in another collection
     // Once this table's own rows have landed. It deliberately runs after the
     // Collection-switch reset above: that reset is how the new collection opens
@@ -270,14 +278,14 @@ const useTableSelectionAndScrollReset =
     focusRestoreNoteIdRef,
     focusRowByNoteId,
     slideshowRouteActive,
-  }: UseTableFocusGlueOptions) {
+  }: UseTableFocusGlueOptions): void {
     const restoreSlideshowFocus = useEffectEvent(() => {
       if (slideshowRouteActive || focusRestoreNoteIdRef.current == undefined) {
         return;
       }
 
       const noteId = focusRestoreNoteIdRef.current;
-      focusRestoreNoteIdRef.current = undefined;
+      Reflect.set(focusRestoreNoteIdRef, "current", undefined);
       focusRowByNoteId(noteId);
     });
 
@@ -291,7 +299,7 @@ const useTableSelectionAndScrollReset =
     focusRowByNoteId,
     focusTableAnchor,
     slideshowRouteActive,
-  }: UseTableFocusGlueOptions) {
+  }: UseTableFocusGlueOptions): void {
     const applyEditorCloseFocus = useEffectEvent(() => {
       const request = editorCloseFocusRef.current;
 
@@ -299,7 +307,7 @@ const useTableSelectionAndScrollReset =
         return;
       }
 
-      editorCloseFocusRef.current = undefined;
+      Reflect.set(editorCloseFocusRef, "current", undefined);
 
       if (request.noteId == undefined) {
         focusTableAnchor();
@@ -321,15 +329,15 @@ const useTableSelectionAndScrollReset =
     }, [editorOverlayOpen, slideshowRouteActive]);
   },
   isExemptFocusTarget = function isExemptFocusTarget(
-    target: HTMLElement,
+    target: LockedHTMLElement,
   ): boolean {
     return Boolean(
-      target.closest(".table-bulk-bar") || target.closest("#app-sidebar"),
+      target.closest(".table-bulk-bar") ?? target.closest("#app-sidebar"),
     );
   },
   shouldKeepRowCursor = function shouldKeepRowCursor(
-    event: FocusEvent,
-    target: HTMLElement,
+    event: LockedDOMFocusEvent,
+    target: LockedHTMLElement,
   ): boolean {
     return (
       Boolean(target.closest("tr.table-row-link")) ||
@@ -338,7 +346,7 @@ const useTableSelectionAndScrollReset =
     );
   },
   handleTableFocusIn = function handleTableFocusIn(
-    event: FocusEvent,
+    event: LockedDOMFocusEvent,
     context: TableFocusInContext,
   ): void {
     if (
@@ -352,11 +360,11 @@ const useTableSelectionAndScrollReset =
 
     // Any focus move that is not one of the arming actions (a selection
     // Change or a keyboard row move) cancels a pending Tab-to-bar jump.
-    context.selectionTabArmedRef.current = false;
+    Reflect.set(context.selectionTabArmedRef, "current", false);
 
     if (event.target !== context.tableFocusAnchorRef.current) {
       // Any other focus target ends the "resume after Escape" intent.
-      context.escapeResumeNoteIdRef.current = undefined;
+      Reflect.set(context.escapeResumeNoteIdRef, "current", undefined);
     }
 
     if (shouldKeepRowCursor(event, event.target)) {
@@ -370,7 +378,7 @@ const useTableSelectionAndScrollReset =
     escapeResumeNoteIdRef,
     selectionTabArmedRef,
     tableFocusAnchorRef,
-  }: UseTableFocusGlueOptions) {
+  }: UseTableFocusGlueOptions): void {
     useEffect(() => {
       // Unmounting a focused row fires no blur event: the browser drops focus
       // To <body> and the keyboard cursor would silently die. When focus lands
@@ -378,7 +386,9 @@ const useTableSelectionAndScrollReset =
       // Focus memory so the highlight cannot go stale. Focus on <body> (the
       // Unmount case) is deliberately ignored here — the row ref callback
       // Reclaims focus when the active row remounts.
-      const handleFocusIn = function handleFocusIn(event: FocusEvent) {
+      const handleFocusIn = function handleFocusIn(
+        event: LockedDOMFocusEvent,
+      ): void {
         handleTableFocusIn(event, {
           clearRowCursor,
           escapeResumeNoteIdRef,
@@ -388,7 +398,9 @@ const useTableSelectionAndScrollReset =
       };
 
       document.addEventListener("focusin", handleFocusIn);
-      return () => document.removeEventListener("focusin", handleFocusIn);
+      return (): void => {
+        document.removeEventListener("focusin", handleFocusIn);
+      };
     }, [
       clearRowCursor,
       escapeResumeNoteIdRef,

@@ -6,75 +6,90 @@ import {
   useRef,
   useState,
 } from "react";
-import type ApiTypes from "../types/api";
 import type DomainTypes from "../types/domain";
 import apiModule from "./api";
 import connectionModule from "./connection";
 import errorsModule from "./errors";
 
 interface UseTableNotesOptions {
-  collectionId: number | undefined;
-  collections: DomainTypes.Collection[];
-  loadingCollections: boolean;
-  onNoteCountChange?: (collectionId: number, count: number) => void;
+  readonly collectionId: number | undefined;
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly loadingCollections: boolean;
+  readonly onNoteCountChange?: (collectionId: number, count: number) => void;
 }
 
 interface UseNotesStateOptions {
-  collectionId: number | undefined;
-  loadingCollections: boolean;
+  readonly collectionId: number | undefined;
+  readonly loadingCollections: boolean;
 }
 
 interface UsePreparedNotesLoadOptions {
-  collectionId: number | undefined;
-  loadAttempt: number;
-  loadingCollections: boolean;
-  setLoadError: Dispatch<SetStateAction<string>>;
-  setLoading: Dispatch<SetStateAction<boolean>>;
-  setNotes: Dispatch<SetStateAction<DomainTypes.Note[]>>;
+  readonly collectionId: number | undefined;
+  readonly loadAttempt: number;
+  readonly loadingCollections: boolean;
+  readonly setLoadError: Dispatch<SetStateAction<string>>;
+  readonly setLoading: Dispatch<SetStateAction<boolean>>;
+  readonly setNotes: Dispatch<SetStateAction<readonly DomainTypes.Note[]>>;
 }
 
 interface UseNotesCountEffectOptions {
-  collectionId: number | undefined;
-  notes: DomainTypes.Note[];
-  notesCollectionIdRef: RefObject<number | undefined>;
-  onNoteCountChange?: (collectionId: number, count: number) => void;
+  readonly collectionId: number | undefined;
+  readonly notes: readonly DomainTypes.Note[];
+  readonly notesCollectionIdRef: LockedReferenceObject<number | undefined>;
+  readonly onNoteCountChange?: (collectionId: number, count: number) => void;
 }
 
 const { errorMessage } = errorsModule,
   { getNotes } = apiModule,
   { reportConnectionFailure } = connectionModule,
+  readErrorReason = function readErrorReason(error: unknown): unknown {
+    if (Error.isError(error) && "reason" in error) {
+      return error.reason;
+    }
+    return undefined;
+  },
   handleNotesLoadFailure = function handleNotesLoadFailure({
     fetchError,
     isActive,
     setLoadError,
   }: {
-    fetchError: unknown;
-    isActive: boolean;
-    setLoadError: Dispatch<SetStateAction<string>>;
+    readonly fetchError: unknown;
+    readonly isActive: boolean;
+    readonly setLoadError: Dispatch<SetStateAction<string>>;
   }): void {
-    if (!isActive) {
-      return;
-    }
-
     // An unreachable server or database is the shell's card, not this
     // Table's: hand it up and paint no second "Couldn't load" panel, which
     // Would hide the one recovery that also reconnects every other screen.
-    const error = fetchError as ApiTypes.ApiError;
-
-    if (reportConnectionFailure(error.reason)) {
+    if (!isActive || reportConnectionFailure(readErrorReason(fetchError))) {
       return;
     }
 
-    setLoadError(errorMessage(error));
+    setLoadError(errorMessage(fetchError));
   },
   useNotesState = function useNotesState({
     collectionId,
     loadingCollections,
-  }: UseNotesStateOptions) {
-    const [notes, setNotes] = useState<DomainTypes.Note[]>([]),
+  }: UseNotesStateOptions): {
+    loadAttempt: number;
+    loadError: string;
+    loadNotes: () => Promise<readonly DomainTypes.Note[]>;
+    loading: boolean;
+    notes: readonly DomainTypes.Note[];
+    notesCollectionIdRef: RefObject<number | undefined>;
+    notesRef: RefObject<readonly DomainTypes.Note[]>;
+    retryNotesLoad: () => void;
+    setLoadError: Dispatch<SetStateAction<string>>;
+    setLoading: Dispatch<SetStateAction<boolean>>;
+    setNotes: Dispatch<SetStateAction<readonly DomainTypes.Note[]>>;
+    showNotes: (
+      nextNotes: readonly DomainTypes.Note[],
+      ownerCollectionId?: number,
+    ) => void;
+  } {
+    const [notes, setNotes] = useState<readonly DomainTypes.Note[]>([]),
       // Synchronous mirror of the painted list for a key repeat that lands before
       // The state update has committed.
-      notesReference: RefObject<DomainTypes.Note[]> = useRef(notes),
+      notesReference: RefObject<readonly DomainTypes.Note[]> = useRef(notes),
       // The collection the `notes` state belongs to. A route change renders once
       // With the new id and the previous collection's rows still in state, so the
       // Hand-off reveal waits for this to name the destination before it looks
@@ -89,13 +104,15 @@ const { errorMessage } = errorsModule,
       // The one place notes state is committed, so the "which collection do these
       // Rows belong to" marker can never drift from the rows themselves.
       showNotes = function showNotes(
-        nextNotes: DomainTypes.Note[],
+        nextNotes: readonly DomainTypes.Note[],
         ownerCollectionId?: number,
-      ) {
+      ): void {
         notesCollectionIdReference.current = ownerCollectionId;
         setNotes(nextNotes);
       },
-      loadNotes = async function loadNotes() {
+      loadNotes = async function loadNotes(): Promise<
+        readonly DomainTypes.Note[]
+      > {
         if (!Number.isInteger(collectionId)) {
           showNotes([]);
           return [];
@@ -105,7 +122,7 @@ const { errorMessage } = errorsModule,
         showNotes(payload.notes, collectionId);
         return payload.notes;
       },
-      retryNotesLoad = function retryNotesLoad() {
+      retryNotesLoad = function retryNotesLoad(): void {
         setLoadAttempt((attempt) => attempt + 1);
       };
 
@@ -113,14 +130,14 @@ const { errorMessage } = errorsModule,
       notesReference.current = notes;
     }, [notes]);
 
-    useEffect(() => {
+    useEffect((): (() => void) | undefined => {
       if (loadingCollections) {
-        return;
+        return undefined;
       }
 
       if (!Number.isInteger(collectionId)) {
         notesCollectionIdReference.current = undefined;
-        return;
+        return undefined;
       }
 
       let isActive = true;
@@ -129,7 +146,9 @@ const { errorMessage } = errorsModule,
       // Must not read that stale list as the destination's.
       notesCollectionIdReference.current = undefined;
 
-      const applyNotes = function applyNotes(notes: DomainTypes.Note[]): void {
+      const applyNotes = function applyNotes(
+          notes: readonly DomainTypes.Note[],
+        ): void {
           if (isActive) {
             showNotes(notes, collectionId);
           }
@@ -150,7 +169,7 @@ const { errorMessage } = errorsModule,
 
       void loadCollectionNotes();
 
-      return () => {
+      return (): void => {
         isActive = false;
       };
     }, [collectionId, loadingCollections, loadAttempt]);
@@ -177,7 +196,7 @@ const { errorMessage } = errorsModule,
     setLoadError,
     setLoading,
     setNotes,
-  }: UsePreparedNotesLoadOptions) {
+  }: UsePreparedNotesLoadOptions): void {
     const loadKey = `${collectionId}:${loadingCollections}:${loadAttempt}`,
       [preparedLoadKey, setPreparedLoadKey] = useState<string | undefined>();
 
@@ -201,7 +220,7 @@ const { errorMessage } = errorsModule,
     notes,
     notesCollectionIdRef,
     onNoteCountChange,
-  }: UseNotesCountEffectOptions) {
+  }: UseNotesCountEffectOptions): void {
     // The rail's collection badge is painted from the collections list, which is
     // Only read at boot. This table owns the authoritative rows for the open
     // Collection, so each landed list reports its size back: adding, deleting or
@@ -227,7 +246,20 @@ const { errorMessage } = errorsModule,
     collections,
     loadingCollections,
     onNoteCountChange,
-  }: UseTableNotesOptions) {
+  }: UseTableNotesOptions): {
+    bumpCollectionNoteCount: (
+      destinationCollectionId: number,
+      delta: number,
+    ) => void;
+    loadError: string;
+    loadNotes: () => Promise<readonly DomainTypes.Note[]>;
+    loading: boolean;
+    notes: readonly DomainTypes.Note[];
+    notesCollectionIdRef: RefObject<number | undefined>;
+    notesRef: RefObject<readonly DomainTypes.Note[]>;
+    retryNotesLoad: () => void;
+    setNotes: Dispatch<SetStateAction<readonly DomainTypes.Note[]>>;
+  } {
     const state = useNotesState({ collectionId, loadingCollections }),
       // A note that lands in another collection never appears in this table's
       // List, so the destination's badge is raised from the count the rail already
@@ -235,7 +267,7 @@ const { errorMessage } = errorsModule,
       bumpCollectionNoteCount = function bumpCollectionNoteCount(
         destinationCollectionId: number,
         delta: number,
-      ) {
+      ): void {
         const destination =
           collections.find((entry) => entry.id === destinationCollectionId) ??
           undefined;
@@ -243,7 +275,7 @@ const { errorMessage } = errorsModule,
         if (destination) {
           onNoteCountChange?.(
             destinationCollectionId,
-            Number(destination.note_count) + delta,
+            destination.note_count + delta,
           );
         }
       };

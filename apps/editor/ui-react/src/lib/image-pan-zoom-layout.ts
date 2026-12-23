@@ -2,24 +2,24 @@ import type { CSSProperties } from "react";
 import PERCENT_SCALE from "./percent";
 
 interface Size {
-  width: number;
-  height: number;
+  readonly width: number;
+  readonly height: number;
 }
 
 interface Offset {
-  x: number;
-  y: number;
+  readonly x: number;
+  readonly y: number;
 }
 
 interface ViewportPoint {
-  clientX: number;
-  clientY: number;
+  readonly clientX: number;
+  readonly clientY: number;
 }
 
 interface ActualSizeState {
-  inert: boolean;
-  pressed: boolean;
-  title: string;
+  readonly inert: boolean;
+  readonly pressed: boolean;
+  readonly title: string;
 }
 
 const ZOOM_ONE_AND_QUARTER = 1.25,
@@ -94,12 +94,12 @@ const ZOOM_ONE_AND_QUARTER = 1.25,
     zoomScale,
     zoomed,
   }: {
-    fitScale: number;
-    fullLoaded: boolean;
-    hasImage: boolean;
-    maxZoomScale: number;
-    zoomScale: number;
-    zoomed: boolean;
+    readonly fitScale: number;
+    readonly fullLoaded: boolean;
+    readonly hasImage: boolean;
+    readonly maxZoomScale: number;
+    readonly zoomScale: number;
+    readonly zoomed: boolean;
   }): boolean {
     if (!hasImage || !fullLoaded || fitScale <= 0) {
       return false;
@@ -121,11 +121,11 @@ const ZOOM_ONE_AND_QUARTER = 1.25,
     thumb,
     zoomed,
   }: {
-    fullLoaded: boolean;
-    hasImage: boolean;
-    src: string | undefined;
-    thumb: string | undefined;
-    zoomed: boolean;
+    readonly fullLoaded: boolean;
+    readonly hasImage: boolean;
+    readonly src: string | undefined;
+    readonly thumb: string | undefined;
+    readonly zoomed: boolean;
   }): boolean {
     if (!hasImage || fullLoaded || zoomed) {
       return false;
@@ -150,10 +150,10 @@ const ZOOM_ONE_AND_QUARTER = 1.25,
     showThumb,
     zoomed,
   }: {
-    isDragging: boolean;
-    pannable: boolean;
-    showThumb: boolean;
-    zoomed: boolean;
+    readonly isDragging: boolean;
+    readonly pannable: boolean;
+    readonly showThumb: boolean;
+    readonly zoomed: boolean;
   }): string {
     const names = ["image-popover-image-wrap"];
 
@@ -247,11 +247,11 @@ const ZOOM_ONE_AND_QUARTER = 1.25,
     scale,
     zoomed,
   }: {
-    fitScale: number;
-    fullLoaded: boolean;
-    hasImage: boolean;
-    scale: number;
-    zoomed: boolean;
+    readonly fitScale: number;
+    readonly fullLoaded: boolean;
+    readonly hasImage: boolean;
+    readonly scale: number;
+    readonly zoomed: boolean;
   }): ActualSizeState {
     const pressed = zoomed && Math.abs(scale - 1) < ZOOM_EPSILON;
 

@@ -43,11 +43,13 @@ const { styles } = stylesSourceModule,
 
     return matchingBraceEnd(source, start);
   },
-  requireMatch = function requireMatch(pattern: RegExp): RegExpMatchArray {
+  requireMatch = function requireMatch(
+    pattern: Readonly<RegExp>,
+  ): RegExpMatchArray {
     const match = styles.match(pattern);
 
     if (!match) {
-      throw new Error(`Expected the stylesheet to match ${String(pattern)}`);
+      throw new Error(`Expected the stylesheet to match ${pattern.source}`);
     }
 
     return match;
@@ -175,8 +177,9 @@ describe("showcase toolbar styles", () => {
 
     const mediaBlocks = styles
       .matchAll(/@media[^{]*\{/g)
-      .map((match) =>
-        atRule(styles.slice(match.index), match[0].replace(/\{$/, "")),
+      .map(
+        (match: { readonly 0: string; readonly index: number | undefined }) =>
+          atRule(styles.slice(match.index), match[0].replace(/\{$/, "")),
       )
       .toArray();
 

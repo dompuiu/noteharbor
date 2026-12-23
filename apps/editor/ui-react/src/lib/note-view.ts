@@ -12,75 +12,75 @@ import textValue from "./text";
 type ColumnLookup = (key: string) => DomainTypes.TableColumn | undefined;
 
 interface FilterOptions {
-  multiple?: boolean;
-  normalizeFilterValue?: (value: string) => string;
+  readonly multiple?: boolean;
+  readonly normalizeFilterValue?: (value: string) => string;
 }
 
 interface FilterValueOptions extends FilterOptions {
-  matchMode?: DomainTypes.MatchMode;
+  readonly matchMode?: DomainTypes.MatchMode;
 }
 
 interface ConditionMatchesOptions {
-  condition: DomainTypes.FilterCondition;
-  getColumn: ColumnLookup;
-  note: DomainTypes.Note;
-  searchColumns: readonly DomainTypes.TableColumn[];
+  readonly condition: DomainTypes.FilterCondition;
+  readonly getColumn: ColumnLookup;
+  readonly note: DomainTypes.Note;
+  readonly searchColumns: readonly DomainTypes.TableColumn[];
 }
 
 interface FilterNotesOptions {
-  columns?: readonly DomainTypes.TableColumn[];
-  searchColumns: readonly DomainTypes.TableColumn[];
+  readonly columns?: readonly DomainTypes.TableColumn[];
+  readonly searchColumns: readonly DomainTypes.TableColumn[];
 }
 
 interface MarksForNoteOptions {
-  normalized?: boolean;
-  searchColumns: readonly DomainTypes.TableColumn[];
+  readonly normalized?: boolean;
+  readonly searchColumns: readonly DomainTypes.TableColumn[];
 }
 
 interface SortNotesOptions {
-  columns?: readonly DomainTypes.TableColumn[];
-  direction: DomainTypes.SortDirection;
-  key: string;
+  readonly columns?: readonly DomainTypes.TableColumn[];
+  readonly direction: DomainTypes.SortDirection;
+  readonly key: string;
 }
 
 interface ParsedFilterValue {
-  negated: boolean;
-  value: string;
+  readonly negated: boolean;
+  readonly value: string;
 }
 
 interface ParsedFilterBase {
-  negated: boolean;
-  rawValue: string;
+  readonly negated: boolean;
+  readonly rawValue: string;
 }
 
 interface SortEntry {
-  note: DomainTypes.Note;
-  text: string;
-  value: number | undefined;
+  readonly note: DomainTypes.Note;
+  readonly text: string;
+  readonly value: number | undefined;
 }
 
 interface MarkTermMatchesOptions {
-  marks: Record<string, string[]>;
-  normalized: boolean;
-  note: DomainTypes.Note;
-  searchColumns: readonly DomainTypes.TableColumn[];
-  term: string;
+  readonly marks: Readonly<Record<string, readonly string[]>>;
+  readonly normalized: boolean;
+  readonly note: DomainTypes.Note;
+  readonly searchColumns: readonly DomainTypes.TableColumn[];
+  readonly term: string;
 }
 
 interface MarkConditionOptions {
-  condition: DomainTypes.FilterCondition;
-  marks: Record<string, string[]>;
-  normalized: boolean;
-  note: DomainTypes.Note;
-  searchColumns: readonly DomainTypes.TableColumn[];
+  readonly condition: DomainTypes.FilterCondition;
+  readonly marks: Readonly<Record<string, readonly string[]>>;
+  readonly normalized: boolean;
+  readonly note: DomainTypes.Note;
+  readonly searchColumns: readonly DomainTypes.TableColumn[];
 }
 
 interface MarkAllConditionOptions {
-  condition: DomainTypes.FilterCondition;
-  marks: Record<string, string[]>;
-  normalized: boolean;
-  note: DomainTypes.Note;
-  searchColumns: readonly DomainTypes.TableColumn[];
+  readonly condition: DomainTypes.FilterCondition;
+  readonly marks: Readonly<Record<string, readonly string[]>>;
+  readonly normalized: boolean;
+  readonly note: DomainTypes.Note;
+  readonly searchColumns: readonly DomainTypes.TableColumn[];
 }
 
 // One shared collator: same result as String.localeCompare with these
@@ -105,7 +105,7 @@ const {
     key: string,
     getColumn: ColumnLookup = getTableColumn,
   ): string {
-    if (getColumn(key)?.isTags) {
+    if (getColumn(key)?.isTags === true) {
       return note.tags.map((tag) => tag.name).join(", ");
     }
 
@@ -152,7 +152,7 @@ const {
   parseScalarFilters = function parseScalarFilters(
     rawFilterValue: unknown,
     normalizeValue?: (value: string) => string,
-  ): { negated: boolean; value: string }[] {
+  ): readonly { readonly negated: boolean; readonly value: string }[] {
     return textValue(rawFilterValue ?? "")
       .split(",")
       .map((value) => parseFilterValue(value, normalizeValue))
@@ -204,7 +204,7 @@ const {
     }
 
     const byKey = new Map<string, DomainTypes.TableColumn>(
-      columns.map((column): [string, DomainTypes.TableColumn] => {
+      columns.map((column): readonly [string, DomainTypes.TableColumn] => {
         const returnValue: [string, DomainTypes.TableColumn] = [
           column.key,
           column,
@@ -219,8 +219,8 @@ const {
   parseFilterValues = function parseFilterValues(
     rawFilterValue: unknown,
     options: FilterOptions,
-  ): ParsedFilterValue[] {
-    if (options.multiple) {
+  ): readonly ParsedFilterValue[] {
+    if (options.multiple === true) {
       return parseScalarFilters(rawFilterValue, options.normalizeFilterValue);
     }
     return [
@@ -228,7 +228,7 @@ const {
     ].filter(({ value }) => value);
   },
   doesMatchPositiveFilters = function doesMatchPositiveFilters(
-    positiveFilters: ParsedFilterValue[],
+    positiveFilters: readonly ParsedFilterValue[],
     normalizedNoteValue: string,
     matchMode: DomainTypes.MatchMode,
   ): boolean {
@@ -240,7 +240,7 @@ const {
     );
   },
   doesMatchNegativeFilters = function doesMatchNegativeFilters(
-    negativeFilters: ParsedFilterValue[],
+    negativeFilters: readonly ParsedFilterValue[],
     normalizedNoteValue: string,
     matchMode: DomainTypes.MatchMode,
   ): boolean {
@@ -298,7 +298,7 @@ const {
 
     {
       const noteTagNames = note.tags.map((tag) =>
-        String(tag.name).trim().toLowerCase(),
+        tag.name.trim().toLowerCase(),
       );
       return filters.every(({ negated, value }) => {
         const hasMatch = noteTagNames.some((tagName) =>
@@ -315,7 +315,7 @@ const {
   // Field are ORed; different fields are ANDed; a negation must not match.
   groupConditions = function groupConditions(
     conditions: readonly DomainTypes.FilterCondition[] | undefined,
-  ): Map<DomainTypes.FilterField, DomainTypes.FilterCondition[]> {
+  ): Map<DomainTypes.FilterField, readonly DomainTypes.FilterCondition[]> {
     const groups = new Map<
         DomainTypes.FilterField,
         DomainTypes.FilterCondition[]
@@ -370,13 +370,20 @@ const {
     }
     return Number.MAX_SAFE_INTEGER;
   },
+  noteOrderValue = function noteOrderValue(note: DomainTypes.Note): number {
+    const value = Number(note.display_order);
+    if (Number.isFinite(value)) {
+      return value;
+    }
+    return Number.MAX_SAFE_INTEGER;
+  },
   // The All notes screen's collection sort: collection sidebar order, then each
   // Collection's own note order. Direction reverses only the collection blocks,
   // So descending still reads naturally inside a collection.
   sortNotesByCollection = function sortNotesByCollection(
-    noteList: DomainTypes.Note[],
+    noteList: readonly DomainTypes.Note[],
     direction: DomainTypes.SortDirection,
-  ): DomainTypes.Note[] {
+  ): readonly DomainTypes.Note[] {
     const sortedNotes = [...noteList];
     sortedNotes.sort((left, right) => {
       const leftOrder = collectionSortOrder(left),
@@ -429,6 +436,31 @@ const {
       return { negated, value: trimmedValue };
     }
   },
+  filterFieldValues: Readonly<Set<string>> = new Set([
+    "all",
+    "collection_name",
+    "catalog_number",
+    "denomination",
+    "issue_date",
+    "grading_company",
+    "grade",
+    "serial",
+    "tags",
+  ]),
+  isFilterField = function isFilterField(
+    value: string,
+  ): value is DomainTypes.FilterField {
+    return filterFieldValues.has(value);
+  },
+  filterFieldFromUrl = function filterFieldFromUrl(
+    rawField: string,
+  ): DomainTypes.FilterField | undefined {
+    const value = decodeConditionValue(rawField);
+    if (value !== undefined && isFilterField(value)) {
+      return value;
+    }
+    return undefined;
+  },
   parseConditionPart = function parseConditionPart(
     part: string,
   ): DomainTypes.FilterCondition | undefined {
@@ -438,30 +470,23 @@ const {
     }
 
     {
-      const parsedValue = parseConditionValue(part.slice(separator + 1));
-
-      if (!parsedValue) {
+      const parsedValue = parseConditionValue(part.slice(separator + 1)),
+        field = filterFieldFromUrl(part.slice(0, separator));
+      if (!parsedValue || !field) {
         return undefined;
       }
 
-      {
-        const field = decodeURIComponent(
-          part.slice(0, separator),
-        ) as DomainTypes.FilterField;
-
-        return makeCondition(field, parsedValue.value, parsedValue.negated);
-      }
+      return makeCondition(field, parsedValue.value, parsedValue.negated);
     }
   },
   addMark = function addMark(
-    marks: Record<string, string[]>,
+    marks: Readonly<Record<string, readonly string[]>>,
     key: string,
     term: string,
   ): void {
     const list = marks[key] ?? [];
-    marks[key] = list;
     if (!list.includes(term)) {
-      list.push(term);
+      Reflect.set(marks, key, [...list, term]);
     }
   },
   markTermMatches = function markTermMatches({
@@ -485,7 +510,7 @@ const {
         continue;
       }
 
-      const normalizedTerm = String(column.normalize(term)).trim();
+      const normalizedTerm = column.normalize(term).trim();
 
       if (normalizedTerm && normalizedTerm !== term) {
         addMark(marks, column.key, normalizedTerm);
@@ -499,10 +524,7 @@ const {
     note,
     searchColumns,
   }: MarkAllConditionOptions): void {
-    const terms = String(condition.value)
-      .toLowerCase()
-      .split(/\s+/)
-      .filter(Boolean);
+    const terms = condition.value.toLowerCase().split(/\s+/).filter(Boolean);
 
     for (const term of terms) {
       markTermMatches({ marks, normalized, note, searchColumns, term });
@@ -596,10 +618,10 @@ const {
     sortKey,
     sortValue,
   }: {
-    getColumn: ColumnLookup;
-    note: DomainTypes.Note;
-    sortKey: string;
-    sortValue: DomainTypes.TableColumn["sortValue"];
+    readonly getColumn: ColumnLookup;
+    readonly note: DomainTypes.Note;
+    readonly sortKey: string;
+    readonly sortValue: DomainTypes.TableColumn["sortValue"];
   }): SortEntry {
     return {
       note,
@@ -623,10 +645,8 @@ const {
     right: SortEntry,
     sortDirection: DomainTypes.SortDirection,
   ): number {
-    let result;
-    if (left.value === right.value) {
-      result = rowSortCollator.compare(left.text, right.text);
-    } else {
+    let result = rowSortCollator.compare(left.text, right.text);
+    if (left.value !== right.value) {
       result = Number(left.value) - Number(right.value);
     }
 
@@ -665,11 +685,9 @@ const {
   ): string {
     return (conditions ?? [])
       .map((condition) => {
-        let text;
+        let text = "";
         if (condition.negated) {
           text = "!";
-        } else {
-          text = "";
         }
         return `${encodeURIComponent(condition.field)}:${text}${encodeURIComponent(condition.value)}`;
       })
@@ -677,7 +695,7 @@ const {
   },
   parseConditionsParameter = function parseConditionsParameter(
     raw: unknown,
-  ): DomainTypes.FilterCondition[] {
+  ): readonly DomainTypes.FilterCondition[] {
     const parsed: DomainTypes.FilterCondition[] = [],
       parts = textValue(raw ?? "").split(";");
 
@@ -691,19 +709,12 @@ const {
 
     return parsed;
   },
-  noteOrderValue = function noteOrderValue(note: DomainTypes.Note): number {
-    const value = Number(note.display_order);
-    if (Number.isFinite(value)) {
-      return value;
-    }
-    return Number.MAX_SAFE_INTEGER;
-  },
   filterNotesByConditions = function filterNotesByConditions(
-    noteList: DomainTypes.Note[],
+    noteList: readonly DomainTypes.Note[],
     conditions: readonly DomainTypes.FilterCondition[] | undefined,
     { columns, searchColumns }: FilterNotesOptions,
-  ): DomainTypes.Note[] {
-    if (!conditions?.length) {
+  ): readonly DomainTypes.Note[] {
+    if (conditions === undefined || conditions.length === 0) {
       return noteList;
     }
 
@@ -711,7 +722,7 @@ const {
       getColumn = makeColumnLookup(columns);
 
     return noteList.filter((note) => {
-      const isMatches = (condition: DomainTypes.FilterCondition) =>
+      const isMatches = (condition: DomainTypes.FilterCondition): boolean =>
         doesConditionMatch({ condition, getColumn, note, searchColumns });
 
       for (const list of groups.values()) {
@@ -740,7 +751,7 @@ const {
     note: DomainTypes.Note,
     conditions: readonly DomainTypes.FilterCondition[] | undefined,
     { normalized = false, searchColumns }: MarksForNoteOptions,
-  ): Record<string, string[]> {
+  ): Record<string, readonly string[]> {
     const marks: Record<string, string[]> = {},
       conditionList = conditions ?? [];
 
@@ -751,9 +762,9 @@ const {
     return marks;
   },
   sortNotesBySort = function sortNotesBySort(
-    noteList: DomainTypes.Note[],
+    noteList: readonly DomainTypes.Note[],
     { columns, direction, key }: SortNotesOptions,
-  ): DomainTypes.Note[] {
+  ): readonly DomainTypes.Note[] {
     const getColumn = makeColumnLookup(columns),
       sortKey = resolveSortKey(key, columns, getColumn),
       sortDirection = resolveSortDirection(direction);
@@ -789,7 +800,7 @@ const {
   // "group by collection" on the All notes screen; the Table screen leaves it
   // Null and sorts by its own display order.
   applyNoteView = function applyNoteView(
-    noteList: DomainTypes.Note[],
+    noteList: readonly DomainTypes.Note[],
     {
       collectionId,
       collectionSortKey,
@@ -798,18 +809,16 @@ const {
       sortDirection = "asc",
       sortKey,
     }: {
-      collectionId?: number;
-      collectionSortKey?: string;
-      conditions?: readonly DomainTypes.FilterCondition[];
-      searchColumns?: readonly DomainTypes.TableColumn[];
-      sortDirection?: DomainTypes.SortDirection;
-      sortKey?: string;
+      readonly collectionId?: number;
+      readonly collectionSortKey?: string;
+      readonly conditions?: readonly DomainTypes.FilterCondition[];
+      readonly searchColumns?: readonly DomainTypes.TableColumn[];
+      readonly sortDirection?: DomainTypes.SortDirection;
+      readonly sortKey?: string;
     } = {},
-  ): DomainTypes.Note[] {
-    let scoped;
-    if (collectionId == undefined) {
-      scoped = noteList;
-    } else {
+  ): readonly DomainTypes.Note[] {
+    let scoped = noteList;
+    if (collectionId !== undefined) {
       scoped = noteList.filter((note) => note.collection_id === collectionId);
     }
 
@@ -832,17 +841,15 @@ const {
   // Clicking a tag in either table applies it as a Tags chip. A plain click adds
   // To the current Tags chips; Shift replaces them.
   addTagCondition = function addTagCondition(
-    conditions: DomainTypes.FilterCondition[],
+    conditions: readonly DomainTypes.FilterCondition[],
     tagName: string,
-    { replace = false }: { replace?: boolean } = {},
-  ): DomainTypes.FilterCondition[] {
-    let others;
+    { replace = false }: { readonly replace?: boolean } = {},
+  ): readonly DomainTypes.FilterCondition[] {
+    let others = conditions;
     if (replace) {
       others = conditions.filter(
         (condition) => condition.field !== tagsColumnKey,
       );
-    } else {
-      others = conditions;
     }
 
     if (
@@ -857,10 +864,11 @@ const {
       return others;
     }
 
-    return [
-      ...others,
-      makeCondition(tagsColumnKey as DomainTypes.FilterField, tagName),
-    ];
+    if (!isFilterField(tagsColumnKey)) {
+      throw new Error("The tags column key is not a filter field.");
+    }
+
+    return [...others, makeCondition(tagsColumnKey, tagName)];
   },
   noteViewModule = {
     addTagCondition,

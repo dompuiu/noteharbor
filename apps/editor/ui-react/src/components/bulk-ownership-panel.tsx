@@ -1,4 +1,4 @@
-import { type RefObject, useId, useRef, useState } from "react";
+import { type JSX, useId, useRef, useState } from "react";
 import BulkPanel from "./bulk-panel";
 import type DomainTypes from "../types/domain";
 
@@ -7,34 +7,34 @@ import type DomainTypes from "../types/domain";
 // Moment they are clicked. The Table screen owns the write and its refetch;
 // This panel only holds the staged choice.
 interface BulkOwnershipPanelProperties {
-  anchorRef: RefObject<Element | null>;
-  error?: string;
-  notes?: DomainTypes.Note[];
-  onApply: (isOwned: boolean) => void;
-  onClose: () => void;
-  saving?: boolean;
+  readonly anchorRef: LockedReferenceObject<LockedElement | null>;
+  readonly error?: string;
+  readonly notes?: readonly DomainTypes.Note[];
+  readonly onApply: (isOwned: boolean) => void;
+  readonly onClose: () => void;
+  readonly saving?: boolean;
 }
 
 interface BulkOwnershipOptionCopyProperties {
-  content: string;
-  count: number;
-  hintId: string;
-  label: string;
-  selectedCount: number;
+  readonly content: string;
+  readonly count: number;
+  readonly hintId: string;
+  readonly label: string;
+  readonly selectedCount: number;
 }
 
 interface BulkOwnershipOptionProperties {
-  count: number;
-  firstOptionRef: RefObject<HTMLInputElement | null>;
-  groupId: string;
-  index: number;
-  label: string;
-  onChange: (isValue: boolean) => void;
-  optionKey: string;
-  saving: boolean;
-  selectedCount: number;
-  staged: boolean | undefined;
-  value: boolean;
+  readonly count: number;
+  readonly firstOptionRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+  readonly groupId: string;
+  readonly index: number;
+  readonly label: string;
+  readonly onChange: (isValue: boolean) => void;
+  readonly optionKey: string;
+  readonly saving: boolean;
+  readonly selectedCount: number;
+  readonly staged: boolean | undefined;
+  readonly value: boolean;
 }
 
 const pluralSuffix = function pluralSuffix(count: number): string {
@@ -59,12 +59,12 @@ const pluralSuffix = function pluralSuffix(count: number): string {
   },
   optionReference = function optionReference(
     index: number,
-    firstOptionReference: RefObject<HTMLInputElement | null>,
-  ): RefObject<HTMLInputElement | null> | undefined {
+    firstOptionReference: LockedReferenceObject<LockedHTMLInputElement | null>,
+  ): LockedReferenceObject<LockedHTMLInputElement | null> | undefined {
     if (index === 0) {
       return firstOptionReference;
     }
-    return;
+    return undefined;
   },
   BulkOwnershipOptionCopy = function BulkOwnershipOptionCopy({
     content,
@@ -72,7 +72,7 @@ const pluralSuffix = function pluralSuffix(count: number): string {
     hintId,
     label,
     selectedCount,
-  }: BulkOwnershipOptionCopyProperties) {
+  }: BulkOwnershipOptionCopyProperties): JSX.Element {
     return (
       <span className="bulk-ownership-option-copy">
         <span className="bulk-ownership-option-label">{label}</span>
@@ -94,7 +94,7 @@ const pluralSuffix = function pluralSuffix(count: number): string {
     selectedCount,
     staged,
     value,
-  }: BulkOwnershipOptionProperties) {
+  }: BulkOwnershipOptionProperties): JSX.Element {
     const hintId = `${groupId}-${optionKey}-hint`,
       resolvedReference = optionReference(index, firstOptionRef),
       content = ownershipWord(value);
@@ -106,8 +106,14 @@ const pluralSuffix = function pluralSuffix(count: number): string {
           checked={staged === value}
           disabled={saving}
           name={groupId}
-          onChange={() => onChange(value)}
-          ref={resolvedReference}
+          onChange={() => {
+            onChange(value);
+          }}
+          ref={(element: LockedHTMLInputElement | null): void => {
+            if (resolvedReference !== undefined) {
+              Reflect.set(resolvedReference, "current", element);
+            }
+          }}
           type="radio"
         />
         <BulkOwnershipOptionCopy
@@ -127,7 +133,7 @@ const pluralSuffix = function pluralSuffix(count: number): string {
     onApply,
     onClose,
     saving = false,
-  }: BulkOwnershipPanelProperties) {
+  }: BulkOwnershipPanelProperties): JSX.Element {
     const firstOptionReference = useRef<HTMLInputElement | null>(null),
       groupId = useId(),
       [staged, setStaged] = useState<boolean | undefined>(),
@@ -137,7 +143,12 @@ const pluralSuffix = function pluralSuffix(count: number): string {
       suffix = pluralSuffix(selectedCount),
       selectedNoun = `${selectedCount} selected note${suffix}`,
       canApply = !saving && staged != undefined,
-      options = [
+      options: readonly {
+        readonly count: number;
+        readonly key: string;
+        readonly label: string;
+        readonly value: boolean;
+      }[] = [
         { count: ownedCount, key: "owned", label: "Owned", value: true },
         { count: unownedCount, key: "unowned", label: "Unowned", value: false },
       ],

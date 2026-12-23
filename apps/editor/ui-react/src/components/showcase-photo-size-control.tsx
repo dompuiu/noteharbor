@@ -1,10 +1,10 @@
-import { type KeyboardEvent as ReactKeyboardEvent, useId } from "react";
+import { type JSX, useId } from "react";
 import photoSizeModule from "../lib/photo-size";
 
 interface ShowcasePhotoSizeControlProperties {
-  onArrowDown?: () => void;
-  onChange: (value: string) => void;
-  value: string;
+  readonly onArrowDown?: () => void;
+  readonly onChange: (value: string) => void;
+  readonly value: string;
 }
 
 // The three-way note photo size control (Small / Medium / Large). It is a
@@ -29,19 +29,21 @@ const { PHOTO_SIZE_OPTIONS } = photoSizeModule,
     selected,
     value,
   }: {
-    label: string;
-    letter: string;
-    onChange: (value: string) => void;
-    selected: boolean;
-    value: string;
-  }) {
+    readonly label: string;
+    readonly letter: string;
+    readonly onChange: (value: string) => void;
+    readonly selected: boolean;
+    readonly value: string;
+  }): JSX.Element {
     return (
       <label className="showcase-photo-size-option" title={label}>
         <input
           aria-label={label}
           checked={selected}
           name="showcase-photo-size"
-          onChange={() => onChange(value)}
+          onChange={() => {
+            onChange(value);
+          }}
           type="radio"
           value={value}
         />
@@ -56,11 +58,11 @@ const { PHOTO_SIZE_OPTIONS } = photoSizeModule,
     onArrowDown,
     onChange,
     value,
-  }: ShowcasePhotoSizeControlProperties) {
+  }: ShowcasePhotoSizeControlProperties): JSX.Element {
     const labelId = useId(),
       handleKeyDown = function handleKeyDown(
-        event: ReactKeyboardEvent<HTMLDivElement>,
-      ) {
+        event: LockedReactKeyboardEvent<LockedHTMLDivElement>,
+      ): void {
         if (event.key === "ArrowDown") {
           event.preventDefault();
           onArrowDown?.();

@@ -5,7 +5,9 @@
 // Deliberately filter-free and must stay that way.
 // Anything that is not the Add value is Replace, so a missing or corrupt
 // Preference can never leave the field without a working mode.
-const normalizeFilterCommitMode = function normalizeFilterCommitMode(
+const filterCommitModeStorageKey = "noteharbor.filterCommitMode",
+  defaultFilterCommitMode: FilterCommitMode = "replace",
+  normalizeFilterCommitMode = function normalizeFilterCommitMode(
     value: unknown,
   ): FilterCommitMode {
     if (value === "add") {
@@ -13,8 +15,6 @@ const normalizeFilterCommitMode = function normalizeFilterCommitMode(
     }
     return defaultFilterCommitMode;
   },
-  filterCommitModeStorageKey = "noteharbor.filterCommitMode",
-  defaultFilterCommitMode: FilterCommitMode = "replace",
   commitModeLabel = function commitModeLabel(mode: FilterCommitMode): string {
     if (mode === "add") {
       return "Add";

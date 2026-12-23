@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { type JSX, useId } from "react";
 
 type GhostAddVariant = "bar" | "centered";
 
@@ -12,16 +12,14 @@ const VARIANT_CLASS: Record<GhostAddVariant, string> = {
     label,
     onClick,
     variant = "bar",
-  }: ShowcaseGhostAddProperties) {
+  }: ShowcaseGhostAddProperties): JSX.Element {
     const hintId = useId(),
       elementClass = ["showcase-ghost-add", VARIANT_CLASS[variant]]
         .filter(Boolean)
         .join(" ");
 
-    let resolvedAriaDescribedby;
-    if (hint) {
-      resolvedAriaDescribedby = hintId;
-    } else {
+    let resolvedAriaDescribedby: string | undefined = hintId;
+    if (hint === undefined || hint === "") {
       resolvedAriaDescribedby = undefined;
     }
     return (
@@ -52,11 +50,11 @@ const VARIANT_CLASS: Record<GhostAddVariant, string> = {
 // The markup here means the label, hint, and plus never drift between the two
 // Entry points.
 interface ShowcaseGhostAddProperties {
-  ariaLabel: string;
-  hint?: string;
-  label: string;
-  onClick?: () => void;
-  variant?: GhostAddVariant;
+  readonly ariaLabel: string;
+  readonly hint?: string;
+  readonly label: string;
+  readonly onClick?: () => void;
+  readonly variant?: GhostAddVariant;
 }
 
 export default ShowcaseGhostAdd;

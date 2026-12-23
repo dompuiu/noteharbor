@@ -1,67 +1,129 @@
-import { type ClipboardEvent, useRef } from "react";
+import { type Dispatch, type JSX, type SetStateAction, useRef } from "react";
 import noteFormModule, { type ImageSlot } from "../../lib/note-form";
 import ActionsMenu from "../actions-menu";
-import type { NoteImagesController } from "../../lib/use-note-images";
+import type DomainTypes from "../../types/domain";
+import domTypeGuards from "../../lib/dom-guards";
 import pastedImagesModule from "../../lib/pasted-images";
 
+interface ReadonlyNoteImages {
+  readonly activePasteSlot: string | undefined;
+  readonly clearScrapedImage: (slotKey: string) => void;
+  readonly clearSlotFile: (slot: ImageSlot) => void;
+  readonly currentImages: readonly DomainTypes.ImageRecord[];
+  readonly deletedSlots: Readonly<Record<string, boolean | undefined>>;
+  readonly generatedThumbnails: Readonly<Record<ImageSlot["type"], boolean>>;
+  readonly imagePreviews: Readonly<Record<string, string>>;
+  readonly markSlotDeleted: (slot: ImageSlot) => void;
+  readonly openImagePreview: (
+    slot: ImageSlot,
+    trigger: LockedHTMLButtonElement,
+  ) => void;
+  readonly pendingImages: Readonly<Record<string, LockedFile | undefined>>;
+  readonly pendingScrapedImages: Readonly<Record<string, string | undefined>>;
+  readonly setActivePasteSlot: Dispatch<SetStateAction<string | undefined>>;
+  readonly setGeneratedThumbnail: (
+    type: ImageSlot["type"],
+    isChecked: boolean,
+  ) => void;
+  readonly setSlotFile: (slot: ImageSlot, file: LockedFile | undefined) => void;
+  readonly slotPreviewSrc: (slot: ImageSlot | undefined) => string;
+  readonly undoSlotDelete: (slot: ImageSlot) => void;
+}
+
 interface NoteImageSlotsProperties {
-  images: NoteImagesController;
-  imagesGroupId: string;
+  readonly images: ReadonlyNoteImages;
+  readonly imagesGroupId: string;
 }
 
 interface NoteImageSlotCardProperties {
-  images: NoteImagesController;
-  imagesGroupId: string;
-  slot: ImageSlot;
+  readonly images: ReadonlyNoteImages;
+  readonly imagesGroupId: string;
+  readonly slot: ImageSlot;
+}
+
+interface PastedImageClipboardEvent {
+  readonly clipboardData: {
+    readonly items: {
+      readonly [Symbol.iterator]: () => Iterator<{
+        readonly getAsFile: () => unknown;
+        readonly type: string;
+      }>;
+    };
+  };
+  readonly preventDefault: () => void;
+}
+
+interface ImageDropEvent {
+  readonly dataTransfer: {
+    readonly files: Readonly<Record<number, LockedFile | undefined>>;
+  };
+  readonly preventDefault: () => void;
 }
 
 interface SlotActionItem {
-  danger?: boolean;
-  disabled?: boolean;
-  icon: string;
-  key: string;
-  label: string;
-  onSelect: () => void;
-  separated?: boolean;
+  readonly danger?: boolean;
+  readonly disabled?: boolean;
+  readonly icon: string;
+  readonly key: string;
+  readonly label: string;
+  readonly onSelect: () => void;
+  readonly separated?: boolean;
 }
 
 interface BuildSlotActionsOptions {
-  hasExistingImage: boolean;
-  hasPendingFile: boolean;
-  hasPendingImage: boolean;
-  images: NoteImagesController;
-  isDeleted: boolean;
-  scrapedImageUrl: string | undefined;
-  slot: ImageSlot;
-  slotName: string;
+  readonly hasExistingImage: boolean;
+  readonly hasPendingFile: boolean;
+  readonly hasPendingImage: boolean;
+  readonly images: ReadonlyNoteImages;
+  readonly isDeleted: boolean;
+  readonly scrapedImageUrl: string | undefined;
+  readonly slot: ImageSlot;
+  readonly slotName: string;
 }
 
 interface ImageSlotHeaderMetaProperties {
-  hasSlotAction: boolean;
-  images: NoteImagesController;
-  metaText: string;
-  previewSrc: string | undefined;
-  slot: ImageSlot;
-  slotActions: SlotActionItem[];
-  slotName: string;
+  readonly hasSlotAction: boolean;
+  readonly images: ReadonlyNoteImages;
+  readonly metaText: string;
+  readonly previewSrc: string | undefined;
+  readonly slot: ImageSlot;
+  readonly slotActions: readonly SlotActionItem[];
+  readonly slotName: string;
 }
 
 interface SlotContentOptions {
-  isDeleted: boolean;
-  isPasteTarget: boolean;
-  previewSrc: string | undefined;
-  slotName: string;
+  readonly isDeleted: boolean;
+  readonly isPasteTarget: boolean;
+  readonly previewSrc: string | undefined;
+  readonly slotName: string;
 }
 
 const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
     noteFormModule,
   { normalizePastedImageFile } = pastedImagesModule,
   getPastedImageFile = function getPastedImageFile(
-    event: ClipboardEvent<HTMLButtonElement>,
-  ): File | undefined {
+    event: PastedImageClipboardEvent,
+  ): LockedFile | undefined {
     const items = [...event.clipboardData.items],
-      imageItem = items.find((item) => item.type.startsWith("image/"));
-    return imageItem?.getAsFile() ?? undefined;
+      imageItem = items.find((item) => item.type.startsWith("image/")),
+      file = imageItem?.getAsFile();
+    if (file instanceof File) {
+      return file;
+    }
+    return undefined;
+  },
+  applyPastedSlotFile = async function applyPastedSlotFile(
+    event: PastedImageClipboardEvent,
+    images: ReadonlyNoteImages,
+    slot: ImageSlot,
+  ): Promise<void> {
+    const file = getPastedImageFile(event);
+    if (!file) {
+      return;
+    }
+
+    event.preventDefault();
+    images.setSlotFile(slot, await normalizePastedImageFile(file));
   },
   slotMetaText = function slotMetaText({
     hasExistingImage,
@@ -69,10 +131,10 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
     isDeleted,
     origin,
   }: {
-    hasExistingImage: boolean;
-    hasPendingImage: boolean;
-    isDeleted: boolean;
-    origin: string | undefined;
+    readonly hasExistingImage: boolean;
+    readonly hasPendingImage: boolean;
+    readonly isDeleted: boolean;
+    readonly origin: string | undefined;
   }): string {
     if (isDeleted) {
       return "Will delete";
@@ -93,14 +155,20 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
     scrapedImageUrl,
     slot,
     slotName,
-  }: BuildSlotActionsOptions): SlotActionItem[] {
-    if (scrapedImageUrl && !hasPendingFile) {
+  }: BuildSlotActionsOptions): readonly SlotActionItem[] {
+    if (
+      scrapedImageUrl !== undefined &&
+      scrapedImageUrl !== "" &&
+      !hasPendingFile
+    ) {
       return [
         {
           icon: "",
           key: "discard-scraped",
           label: `Discard scraped file for ${slotName}`,
-          onSelect: () => images.clearScrapedImage(slot.key),
+          onSelect: (): void => {
+            images.clearScrapedImage(slot.key);
+          },
         },
       ];
     }
@@ -108,7 +176,7 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
   },
   buildSlotActions = function buildSlotActions(
     options: BuildSlotActionsOptions,
-  ): SlotActionItem[] {
+  ): readonly SlotActionItem[] {
     const {
       hasExistingImage,
       hasPendingFile,
@@ -124,7 +192,9 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
         icon: "",
         key: "clear",
         label: `Clear new file for ${slotName}`,
-        onSelect: () => images.clearSlotFile(slot),
+        onSelect: (): void => {
+          images.clearSlotFile(slot);
+        },
       },
       ...scrapedActionItems(options),
       {
@@ -133,7 +203,9 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
         icon: "",
         key: "delete",
         label: `Delete ${slotName}`,
-        onSelect: () => images.markSlotDeleted(slot),
+        onSelect: (): void => {
+          images.markSlotDeleted(slot);
+        },
         separated: true,
       },
       {
@@ -141,7 +213,9 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
         icon: "",
         key: "undo",
         label: `Undo delete of ${slotName}`,
-        onSelect: () => images.undoSlotDelete(slot),
+        onSelect: (): void => {
+          images.undoSlotDelete(slot);
+        },
       },
     ];
   },
@@ -170,8 +244,8 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
     isPasteTarget,
     previewSrc,
     slotName,
-  }: SlotContentOptions) {
-    if (previewSrc) {
+  }: SlotContentOptions): JSX.Element {
+    if (previewSrc !== undefined && previewSrc !== "") {
       return (
         <img
           alt={`${slotName} preview`}
@@ -194,7 +268,7 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
     slot,
     slotActions,
     slotName,
-  }: ImageSlotHeaderMetaProperties) {
+  }: ImageSlotHeaderMetaProperties): JSX.Element {
     return (
       <div className="image-slot-header-meta">
         {Boolean(metaText) && <p className="image-slot-meta">{metaText}</p>}
@@ -203,16 +277,18 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
             aria-haspopup="dialog"
             aria-label={`View ${slotName}`}
             className="button image-slot-view"
-            onClick={(event) =>
-              images.openImagePreview(slot, event.currentTarget)
-            }
+            onClick={(
+              event: LockedReactMouseEvent<LockedHTMLButtonElement>,
+            ) => {
+              images.openImagePreview(slot, event.currentTarget);
+            }}
             title="Enlarge this scan in the Image popover, then step to 1:1"
             type="button"
           >
             View
           </button>
         )}
-        {Boolean(hasSlotAction) && (
+        {hasSlotAction && (
           <ActionsMenu items={slotActions} label={`${slotName} actions`} />
         )}
       </div>
@@ -222,7 +298,7 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
     images,
     imagesGroupId,
     slot,
-  }: NoteImageSlotCardProperties) {
+  }: NoteImageSlotCardProperties): JSX.Element {
     const inputReferences = useRef<Record<string, HTMLInputElement | null>>({}),
       // Whether the card was already focused when the pointer went down: a click
       // On an unfocused card only selects it, while a click on the selected card
@@ -266,7 +342,7 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
         slot,
         slotName,
       }),
-      hasSlotAction = slotActions.some((item) => !item.disabled),
+      hasSlotAction = slotActions.some((item) => item.disabled !== true),
       resolvedClassName = slotDropzoneClassName(isPasteTarget),
       content = slotContent({
         isDeleted,
@@ -301,15 +377,16 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
           aria-label={`Choose or drop ${slotName}`}
           className={`image-dropzone${resolvedClassName}`}
           onBlur={() => {
-            const returnValue = images.setActivePasteSlot((current) => {
-              if (current === slot.key) {
-                return;
-              }
-              return current;
-            });
-            return returnValue;
+            images.setActivePasteSlot(
+              (current: string | undefined): string | undefined => {
+                if (current === slot.key) {
+                  return undefined;
+                }
+                return current;
+              },
+            );
           }}
-          onClick={(event) => {
+          onClick={(event: LockedReactMouseEvent<LockedHTMLButtonElement>) => {
             // `detail` is 0 for keyboard and assistive activation, which opens
             // The picker on the already-selected card.
             const opensPicker =
@@ -323,40 +400,41 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
               inputReferences.current[slot.key]?.click();
             }
           }}
-          onPointerDown={(event) => {
+          onPointerDown={(
+            event: LockedReactPointerEvent<LockedHTMLButtonElement>,
+          ) => {
             openPickerOnClickReference.current =
-              document.activeElement === event.currentTarget;
+              document.activeElement ===
+              domTypeGuards.requireElement(event.currentTarget);
           }}
-          onDragOver={(event) => {
+          onDragOver={(event: LockedDOMEvent) => {
             event.preventDefault();
             images.setActivePasteSlot(slot.key);
           }}
-          onDrop={(event) => {
+          onDrop={(event: ImageDropEvent) => {
             event.preventDefault();
             images.setSlotFile(slot, event.dataTransfer.files[0]);
           }}
-          onFocus={() => images.setActivePasteSlot(slot.key)}
-          onPaste={async (event) => {
-            const file = getPastedImageFile(event);
-            if (!file) {
-              return;
-            }
-
-            event.preventDefault();
-            images.setSlotFile(slot, await normalizePastedImageFile(file));
+          onFocus={() => {
+            images.setActivePasteSlot(slot.key);
+          }}
+          onPaste={(event: PastedImageClipboardEvent) => {
+            void applyPastedSlotFile(event, images, slot);
           }}
           type="button"
         >
           {content}
         </button>
-        {Boolean(showGenerateOption) && (
+        {showGenerateOption && (
           <label className="image-generate-toggle">
             <input
               aria-describedby={headerId}
               checked={images.generatedThumbnails[slot.type]}
-              onChange={(event) =>
-                images.setGeneratedThumbnail(slot.type, event.target.checked)
-              }
+              onChange={(
+                event: LockedReactChangeEvent<LockedHTMLInputElement>,
+              ) => {
+                images.setGeneratedThumbnail(slot.type, event.target.checked);
+              }}
               type="checkbox"
             />
             <span>Generate thumbnail</span>
@@ -365,11 +443,11 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
         <input
           accept="image/*"
           className="image-slot-input"
-          onChange={(event) =>
-            images.setSlotFile(slot, event.target.files?.[0])
-          }
-          ref={(element) => {
-            inputReferences.current[slot.key] = element;
+          onChange={(event: LockedReactChangeEvent<LockedHTMLInputElement>) => {
+            images.setSlotFile(slot, event.target.files?.[0]);
+          }}
+          ref={(element: unknown): void => {
+            Reflect.set(inputReferences.current, slot.key, element);
           }}
           type="file"
         />
@@ -379,7 +457,7 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
   NoteImageSlots = function NoteImageSlots({
     images,
     imagesGroupId,
-  }: NoteImageSlotsProperties) {
+  }: NoteImageSlotsProperties): JSX.Element {
     return (
       <div
         aria-labelledby={`${imagesGroupId}-label`}

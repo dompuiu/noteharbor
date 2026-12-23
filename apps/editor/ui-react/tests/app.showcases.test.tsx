@@ -1,7 +1,7 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
-import type { ReactNode } from "react";
+import type { JSX } from "react";
 import apiModule from "../src/lib/api";
 import appModule from "../src/app";
 import collectionsModule from "../src/lib/collections";
@@ -45,33 +45,42 @@ vi.mock("../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../src/components/notes-table", () => {
+vi.mock("../src/components/notes-table", (): { default: () => JSX.Element } => {
   const returnValue = {
-    default: () => <div>Banknotes screen</div>,
+    default: (): JSX.Element => <div>Banknotes screen</div>,
   };
   return returnValue;
 });
 
-vi.mock("../src/components/collection-screen", () => {
-  const returnValue = {
-    default: () => <div>Collection screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/collection-screen",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Collection screen</div>,
+    };
+    return returnValue;
+  },
+);
 
-vi.mock("../src/components/import-screen", () => {
-  const returnValue = {
-    default: () => <div>Import and export screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/import-screen",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Import and export screen</div>,
+    };
+    return returnValue;
+  },
+);
 
-vi.mock("../src/components/note-edit-form", () => {
-  const returnValue = {
-    default: () => <div>Note editor screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/note-edit-form",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Note editor screen</div>,
+    };
+    return returnValue;
+  },
+);
 
 const { CATALOG_ROUTES, SHOWCASE_ROUTES } = routesModule,
   {
@@ -89,22 +98,22 @@ const { CATALOG_ROUTES, SHOWCASE_ROUTES } = routesModule,
   { ShellContent } = appModule,
   { ShowcasesProvider } = showcasesModule,
   CREATED_SHOWCASE_ID = 9,
-  LocationProbe = function LocationProbe() {
+  LocationProbe = function LocationProbe(): JSX.Element {
     const location = useLocation();
     return <output data-testid="pathname">{location.pathname}</output>;
   },
   ShowcaseProviders = function ShowcaseProviders({
     children,
   }: {
-    children: ReactNode;
-  }) {
+    readonly children: LockedReactNode;
+  }): JSX.Element {
     return (
       <CollectionsProvider>
         <ShowcasesProvider>{children}</ShowcasesProvider>
       </CollectionsProvider>
     );
   },
-  renderAt = function renderAt(path: string) {
+  renderAt = function renderAt(path: string): ReturnType<typeof render> {
     return render(
       <MemoryRouter initialEntries={[path]}>
         <LocationProbe />
@@ -114,12 +123,12 @@ const { CATALOG_ROUTES, SHOWCASE_ROUTES } = routesModule,
       </MemoryRouter>,
     );
   },
-  currentPath = function currentPath() {
+  currentPath = function currentPath(): string {
     return screen.getByTestId("pathname").textContent;
   },
   openRenameForm = async function openRenameForm(
     user: ReturnType<typeof userEvent.setup>,
-  ) {
+  ): Promise<HTMLElement> {
     await screen.findByRole("link", { name: "Summer" });
     await user.click(
       screen.getByRole("button", { name: "Rename showcase: Summer" }),
@@ -129,7 +138,7 @@ const { CATALOG_ROUTES, SHOWCASE_ROUTES } = routesModule,
   fillShowcaseName = async function fillShowcaseName(
     user: ReturnType<typeof userEvent.setup>,
     value: string,
-  ) {
+  ): Promise<HTMLElement> {
     const field = await openRenameForm(user);
     await user.clear(field);
     await user.type(field, value);
@@ -159,7 +168,7 @@ const { CATALOG_ROUTES, SHOWCASE_ROUTES } = routesModule,
   },
   openDeleteConfirmation = async function openDeleteConfirmation(
     user: ReturnType<typeof userEvent.setup>,
-  ) {
+  ): Promise<HTMLElement> {
     await user.click(
       await screen.findByRole("button", { name: "Showcase actions" }),
     );

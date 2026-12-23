@@ -5,18 +5,18 @@ import keyboardModule from "./keyboard";
 // Share a hook, but they do share the four directions and the Home/End and
 // Page keys, so that key table lives here once.
 type ListboxMove =
-  | { type: "step"; delta: -1 | 1 }
-  | { type: "page"; delta: -1 | 1 }
-  | { type: "edge"; edge: "start" | "end" };
+  | { readonly type: "step"; readonly delta: -1 | 1 }
+  | { readonly type: "page"; readonly delta: -1 | 1 }
+  | { readonly type: "edge"; readonly edge: "start" | "end" };
 
 interface ResolveListboxMoveOptions {
   // Left/Right walk the list too, as the Compare tray does.
-  horizontal?: boolean;
+  readonly horizontal?: boolean;
   // PageUp/PageDown are moves; lists that do not page leave this off.
-  page?: boolean;
+  readonly page?: boolean;
   // False keeps Shift+Arrow out of the step table, so the caller's own
   // Shift guard decides what that press means (the Table's modes).
-  shiftSteps?: boolean;
+  readonly shiftSteps?: boolean;
 }
 
 const { directionOf } = keyboardModule,
@@ -50,7 +50,7 @@ const { directionOf } = keyboardModule,
     return undefined;
   },
   stepMove = function stepMove(
-    event: { key: string; shiftKey: boolean },
+    event: { readonly key: string; readonly shiftKey: boolean },
     isHorizontal: boolean,
   ): ListboxMove | undefined {
     const direction = directionOf(event);
@@ -66,7 +66,7 @@ const { directionOf } = keyboardModule,
     return undefined;
   },
   resolveListboxMove = function resolveListboxMove(
-    event: { key: string; shiftKey: boolean },
+    event: { readonly key: string; readonly shiftKey: boolean },
     {
       horizontal = false,
       page = false,

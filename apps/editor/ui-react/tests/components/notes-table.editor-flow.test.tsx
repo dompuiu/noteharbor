@@ -4,6 +4,7 @@ import { describe, expect, test, vi } from "vitest";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type ApiTypes from "../../src/types/api";
 import type DomainTypes from "../../src/types/domain";
+import type { JSX } from "react";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -30,19 +31,32 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../../src/lib/collections", () => {
-  const returnValue = {
+vi.mock(
+  "../../src/lib/collections",
+  (): {
     default: {
-      useCollections: () => {
-        const returnValue = {
-          collections: [makeCollection({ id: 1, name: "Test" })],
-        };
-        return returnValue;
+      useCollections: () => { collections: DomainTypes.Collection[] };
+    };
+  } => {
+    const returnValue = {
+      default: {
+        useCollections: (): { collections: DomainTypes.Collection[] } => {
+          const returnValue = {
+            collections: [makeCollection({ id: 1, name: "Test" })],
+          };
+          return returnValue;
+        },
       },
-    },
-  };
-  return returnValue;
-});
+    };
+    return returnValue;
+  },
+);
+
+class FakeResizeObserver {
+  public observe(): void {}
+  public unobserve(): void {}
+  public disconnect(): void {}
+}
 
 const ROW_HEIGHT = 43,
   NEW_NOTE_ID = 99,
@@ -60,17 +74,17 @@ const ROW_HEIGHT = 43,
     element: T | null | undefined,
     what: string,
   ): T {
-    if (!element) {
+    if (element == undefined) {
       throw new Error(`missing ${what}`);
     }
 
     return element;
   },
-  LocationProbe = function LocationProbe() {
+  LocationProbe = function LocationProbe(): JSX.Element {
     const location = useLocation();
     return <output data-testid="route-hash">{location.hash}</output>;
   },
-  renderTable = function renderTable() {
+  renderTable = function renderTable(): ReturnType<typeof render> {
     return render(
       <MemoryRouter>
         <LocationProbe />
@@ -84,7 +98,7 @@ const ROW_HEIGHT = 43,
       </MemoryRouter>,
     );
   },
-  currentHash = function currentHash() {
+  currentHash = function currentHash(): string {
     return screen.getByTestId("route-hash").textContent;
   },
   rowFor = async function rowFor(denomination: string): Promise<HTMLElement> {
@@ -102,10 +116,10 @@ const ROW_HEIGHT = 43,
       document.querySelector(".position-picker-item.is-selected"),
     ).toHaveTextContent("BBBB");
   },
-  railAddButton = function railAddButton() {
+  railAddButton = function railAddButton(): HTMLElement {
     return screen.getByRole("button", { name: "Add note" });
   },
-  slideshowAddButton = function slideshowAddButton() {
+  slideshowAddButton = function slideshowAddButton(): HTMLElement {
     // The rail and the slideshow top bar both read "Add note"; the rail button
     // Has no title, so the slideshow's own tooltip distinguishes it.
     return screen.getByTitle(/Add note/);
@@ -159,12 +173,14 @@ const ROW_HEIGHT = 43,
     });
 
     vi.mocked(getNotes).mockImplementation(async () => {
+      await Promise.resolve();
       const returnValue = {
         notes: notesState.notes.map((entry) => ({ ...entry })),
       };
       return returnValue;
     });
     vi.mocked(getNote).mockImplementation(async (id: number) => {
+      await Promise.resolve();
       const returnValue = {
         note: requireElement(
           notesState.notes.find((entry) => entry.id === id),
@@ -176,6 +192,7 @@ const ROW_HEIGHT = 43,
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
     vi.mocked(createNote).mockImplementation(
       async (payload: ApiTypes.NoteInput) => {
+        await Promise.resolve();
         const created = note(NEW_NOTE_ID, payload.denomination || "NEW");
         notesState.notes = [...notesState.notes, created];
         return { note: created };
@@ -183,6 +200,7 @@ const ROW_HEIGHT = 43,
     );
     vi.mocked(updateNote).mockImplementation(
       async (id: number, payload: ApiTypes.NoteInput) => {
+        await Promise.resolve();
         const existing = requireElement(
             notesState.notes.find((entry) => entry.id === id),
             `note ${id}`,
@@ -212,12 +230,15 @@ const ROW_HEIGHT = 43,
         return { note: updated };
       },
     );
-    vi.mocked(reorderNotes).mockImplementation(async (order: number[]) => {
-      notesState.notes = order.flatMap((id) =>
-        notesState.notes.filter((entry) => entry.id === id),
-      );
-      return { notes: notesState.notes.map((entry) => ({ ...entry })) };
-    });
+    vi.mocked(reorderNotes).mockImplementation(
+      async (order: readonly number[]) => {
+        await Promise.resolve();
+        notesState.notes = order.flatMap((id) =>
+          notesState.notes.filter((entry) => entry.id === id),
+        );
+        return { notes: notesState.notes.map((entry) => ({ ...entry })) };
+      },
+    );
   },
   openChangedEditor = async function openChangedEditor(
     user: UserEvent,
@@ -244,7 +265,7 @@ const ROW_HEIGHT = 43,
   },
   blurFieldAndPressEscape = async function blurFieldAndPressEscape(
     user: UserEvent,
-    field: HTMLElement,
+    field: LockedHTMLElement,
   ): Promise<void> {
     act(() => {
       field.blur();
@@ -258,7 +279,7 @@ const ROW_HEIGHT = 43,
   ): Promise<void> {
     const dialog = await screen.findByRole("dialog");
 
-    if (headingName) {
+    if (headingName !== undefined && headingName.length > 0) {
       expect(
         within(dialog).getByRole("heading", { name: headingName }),
       ).toBeInTheDocument();
@@ -485,8 +506,8 @@ const ROW_HEIGHT = 43,
     return screen.findByLabelText("Denomination");
   },
   expectSaveButtonShortcuts = function expectSaveButtonShortcuts(
-    save: HTMLElement,
-    saveAndClose: HTMLElement,
+    save: LockedHTMLElement,
+    saveAndClose: LockedHTMLElement,
   ): void {
     expect(save).toHaveClass("button-primary");
     expect(saveAndClose).not.toHaveClass("button-primary");
@@ -498,7 +519,7 @@ const ROW_HEIGHT = 43,
     );
   },
   expectEditorActionShortcuts = function expectEditorActionShortcuts(
-    save: HTMLElement,
+    save: LockedHTMLElement,
   ): void {
     expect(screen.getByRole("button", { name: "Add before" })).toHaveAttribute(
       "data-shortcut",
@@ -593,7 +614,7 @@ const ROW_HEIGHT = 43,
     await user.click(screen.getByRole("button", { name: "Edit next note" }));
     await respondToDialog(user, headingName, buttonName);
   },
-  registerChangedExitTests = function registerChangedExitTests() {
+  registerChangedExitTests = function registerChangedExitTests(): void {
     test("navigating away from a changed Note asks first", async () => {
       expect.hasAssertions();
 
@@ -730,18 +751,22 @@ const ROW_HEIGHT = 43,
       });
     });
   },
-  trackRowFocus = function trackRowFocus(row: HTMLElement): (Element | null)[] {
+  trackRowFocus = function trackRowFocus(
+    row: LockedHTMLElement,
+  ): readonly (Element | null)[] {
     const inertAncestors: (Element | null)[] = [],
       nativeFocus = row.focus.bind(row);
 
-    row.focus = (options?: FocusOptions) => {
+    Reflect.set(row, "focus", (options?: Readonly<FocusOptions>) => {
       inertAncestors.push(row.closest("[inert]"));
       nativeFocus(options);
-    };
+    });
 
     return inertAncestors;
   },
-  expectRealFocus = function expectRealFocus(calls: (Element | null)[]): void {
+  expectRealFocus = function expectRealFocus(
+    calls: readonly (LockedElement | null)[],
+  ): void {
     expect(calls.length).toBeGreaterThan(0);
 
     for (const inertAncestor of calls) {
@@ -760,39 +785,72 @@ const ROW_HEIGHT = 43,
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
   };
 
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
         getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[];
+        measureElement: () => void;
+        scrollToIndex: () => void;
+        scrollToOffset: () => void;
+      } => {
+        const returnValue = {
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[] => {
+            const returnValue = Array.from({ length: count }, (_, index) => {
+              const returnValue = {
+                end: (index + 1) * ROW_HEIGHT,
+                index,
+                key: index,
+                size: ROW_HEIGHT,
+                start: index * ROW_HEIGHT,
+              };
+              return returnValue;
+            });
             return returnValue;
-          });
-          return returnValue;
-        },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
-      };
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
-
-class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
+          },
+          measureElement: (): void => {},
+          scrollToIndex: (): void => {},
+          scrollToOffset: (): void => {},
+        };
+        return returnValue;
+      },
+    };
+    return returnValue;
+  },
+);
 
 describe("the counter in create mode", () => {
   test("adding a Note shows ? / N in place of a number", async () => {
@@ -1186,7 +1244,7 @@ describe("focus returning to the Table when the Note editor closes", () => {
     closeEditorAndCheckFocusReturns =
       async function closeEditorAndCheckFocusReturns(
         user: UserEvent,
-        row: HTMLElement,
+        row: LockedHTMLElement,
       ): Promise<void> {
         const focusCalls = trackFocusForClose(row);
         await user.click(screen.getByRole("button", { name: "Close" }));
@@ -1203,7 +1261,7 @@ describe("focus returning to the Table when the Note editor closes", () => {
     closeEditorWithEscapeAndCheckFocusReturns =
       async function closeEditorWithEscapeAndCheckFocusReturns(
         user: UserEvent,
-        row: HTMLElement,
+        row: LockedHTMLElement,
       ): Promise<void> {
         const field = await screen.findByLabelText("Denomination"),
           focusCalls = trackFocusForClose(row);

@@ -1,5 +1,5 @@
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { describe, expect, test, vi } from "vitest";
+import { type Mock, describe, expect, test, vi } from "vitest";
 import {
   fireEvent,
   render,
@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type DomainTypes from "../../src/types/domain";
+import type { JSX } from "react";
 import NoteEditForm from "../../src/components/note-edit-form";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -32,14 +33,27 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../../src/lib/collections", () => {
-  const returnValue = {
+vi.mock(
+  "../../src/lib/collections",
+  (): {
     default: {
-      useCollections: () => ({ collections: [{ id: 1, name: "Test" }] }),
-    },
-  };
-  return returnValue;
-});
+      useCollections: () => { collections: { id: number; name: string }[] };
+    };
+  } => {
+    const returnValue = {
+      default: {
+        useCollections: (): {
+          collections: { id: number; name: string }[];
+        } => ({ collections: [{ id: 1, name: "Test" }] }),
+      },
+    };
+    return returnValue;
+  },
+);
+
+interface ClickRecorder {
+  readonly mockClear: () => void;
+}
 
 const { getNote, getNotes, getTags, updateNote } = apiModule,
   { makeImage, makeNote } = fixturesModule,
@@ -50,15 +64,15 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
     "Back thumbnail",
   ],
   notePayload = function notePayload(
-    overrides: Partial<DomainTypes.Note> = {},
+    overrides: Readonly<Partial<DomainTypes.Note>> = {},
   ): DomainTypes.Note {
     return makeNote({ denomination: "FIRSTNOTE", id: 1, ...overrides });
   },
   NoteEditorRoute = function NoteEditorRoute({
     formProps,
   }: {
-    formProps: Partial<Parameters<typeof NoteEditForm>[0]>;
-  }) {
+    readonly formProps: Readonly<Partial<Parameters<typeof NoteEditForm>[0]>>;
+  }): JSX.Element {
     return (
       <Routes>
         <Route
@@ -71,8 +85,8 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
     );
   },
   renderForm = async function renderForm(
-    properties: Partial<Parameters<typeof NoteEditForm>[0]> = {},
-  ) {
+    properties: Readonly<Partial<Parameters<typeof NoteEditForm>[0]>> = {},
+  ): Promise<void> {
     render(
       <MemoryRouter initialEntries={["/catalog/notes/1"]}>
         <NoteEditorRoute formProps={properties} />
@@ -83,9 +97,11 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
     // The editor focuses the first field in an effect after the form mounts.
     // Wait for that to settle so it cannot steal focus from a control a test
     // Focuses next.
-    await waitFor(() => expect(denomination).toHaveFocus());
+    await waitFor(() => {
+      expect(denomination).toHaveFocus();
+    });
   },
-  mockFrontFullImage = function mockFrontFullImage() {
+  mockFrontFullImage = function mockFrontFullImage(): void {
     vi.mocked(getNote).mockResolvedValue({
       note: notePayload({
         images: [
@@ -98,16 +114,17 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
       }),
     });
   },
-  renderFormWithFrontFullImage = async function renderFormWithFrontFullImage() {
-    mockFrontFullImage();
-    await renderForm();
-  },
-  mockImageClick = function mockImageClick() {
+  renderFormWithFrontFullImage =
+    async function renderFormWithFrontFullImage(): Promise<void> {
+      mockFrontFullImage();
+      await renderForm();
+    },
+  mockImageClick = function mockImageClick(): Mock<() => void> {
     return vi
       .spyOn(HTMLInputElement.prototype, "click")
       .mockImplementation(() => {});
   },
-  assertStoredFrontFullImage = function assertStoredFrontFullImage() {
+  assertStoredFrontFullImage = function assertStoredFrontFullImage(): void {
     expect(
       screen.getByRole("img", { name: "Front full image preview" }),
     ).toBeInTheDocument();
@@ -115,7 +132,7 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
   },
   deleteFrontFullImageFromMenu = async function deleteFrontFullImageFromMenu(
     user: UserEvent,
-  ) {
+  ): Promise<void> {
     await user.click(
       screen.getByRole("button", { name: "Front full image actions" }),
     );
@@ -124,7 +141,7 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
     );
   },
   assertFrontImageMarkedForDeletion =
-    function assertFrontImageMarkedForDeletion() {
+    function assertFrontImageMarkedForDeletion(): void {
       expect(
         screen.queryByRole("img", { name: "Front full image preview" }),
       ).not.toBeInTheDocument();
@@ -133,7 +150,7 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
     },
   undoFrontFullImageDelete = async function undoFrontFullImageDelete(
     user: UserEvent,
-  ) {
+  ): Promise<void> {
     await user.click(
       screen.getByRole("button", { name: "Front full image actions" }),
     );
@@ -145,8 +162,8 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
   },
   assertEnterAndSpaceOpenPicker = async function assertEnterAndSpaceOpenPicker(
     user: UserEvent,
-    click: ReturnType<typeof mockImageClick>,
-  ) {
+    click: ClickRecorder,
+  ): Promise<void> {
     const dropzone = screen.getByRole("button", {
       name: "Choose or drop Back thumbnail image",
     });
@@ -166,9 +183,9 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
     expect(click).toHaveBeenCalledTimes(1);
   },
   expectDropzoneArmedForPaste = function expectDropzoneArmedForPaste(
-    dropzone: HTMLElement,
-    click: ReturnType<typeof mockImageClick>,
-  ) {
+    dropzone: LockedHTMLElement,
+    click: ClickRecorder,
+  ): void {
     expect(click).not.toHaveBeenCalled();
     expect(dropzone).toHaveFocus();
     expect(dropzone).toHaveClass("image-dropzone--active");
@@ -181,8 +198,8 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
   assertDropzoneSelectionAndPaste =
     async function assertDropzoneSelectionAndPaste(
       user: UserEvent,
-      click: ReturnType<typeof mockImageClick>,
-    ) {
+      click: ClickRecorder,
+    ): Promise<void> {
       const dropzone = screen.getByRole("button", {
         name: "Choose or drop Front full image",
       });
@@ -194,7 +211,7 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
         clipboardData: {
           items: [
             {
-              getAsFile: () =>
+              getAsFile: (): File =>
                 new File(["bytes"], "front.jpg", { type: "image/jpeg" }),
               type: "image/jpeg",
             },
@@ -213,8 +230,8 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
   assertSecondSlotSelectsWithoutPicker =
     async function assertSecondSlotSelectsWithoutPicker(
       user: UserEvent,
-      click: ReturnType<typeof mockImageClick>,
-    ) {
+      click: ClickRecorder,
+    ): Promise<void> {
       const front = screen.getByRole("button", {
           name: "Choose or drop Front full image",
         }),
@@ -230,8 +247,8 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
     },
   assertDragOverDoesNotArmClick = async function assertDragOverDoesNotArmClick(
     user: UserEvent,
-    click: ReturnType<typeof mockImageClick>,
-  ) {
+    click: ClickRecorder,
+  ): Promise<void> {
     const dropzone = screen.getByRole("button", {
       name: "Choose or drop Front full image",
     });
@@ -247,8 +264,8 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
   assertLeavingDropzoneDropsSelection =
     async function assertLeavingDropzoneDropsSelection(
       user: UserEvent,
-      click: ReturnType<typeof mockImageClick>,
-    ) {
+      click: ClickRecorder,
+    ): Promise<void> {
       const dropzone = screen.getByRole("button", {
         name: "Choose or drop Front full image",
       });
@@ -265,14 +282,16 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
       expect(click).not.toHaveBeenCalled();
       expect(dropzone).toHaveClass("image-dropzone--active");
     },
-  openFrontFullImage = async function openFrontFullImage(user: UserEvent) {
+  openFrontFullImage = async function openFrontFullImage(
+    user: UserEvent,
+  ): Promise<HTMLElement> {
     const trigger = screen.getByRole("button", {
       name: "View Front full image",
     });
     await user.click(trigger);
     return trigger;
   },
-  assertFirstNoteImagePopover = function assertFirstNoteImagePopover() {
+  assertFirstNoteImagePopover = function assertFirstNoteImagePopover(): void {
     const dialog = screen.getByRole("dialog", { name: "FIRSTNOTE" });
 
     expect(
@@ -288,7 +307,9 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
     ).toHaveTextContent("Test");
   },
   assertImagePopoverClosesOnEscape =
-    async function assertImagePopoverClosesOnEscape(user: UserEvent) {
+    async function assertImagePopoverClosesOnEscape(
+      user: UserEvent,
+    ): Promise<void> {
       const trigger = await openFrontFullImage(user);
 
       assertFirstNoteImagePopover();
@@ -301,7 +322,17 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
       ).not.toBeInTheDocument();
       expect(trigger).toHaveFocus();
     },
-  registerSlotDropzoneTests = function registerSlotDropzoneTests() {
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    // Pending files get an object URL for the dropzone preview; `jsdom` has no
+    // Implementation of either half of that pair.
+    URL.createObjectURL = vi.fn(() => "blob:mock");
+    URL.revokeObjectURL = vi.fn<(url: string) => void>();
+    vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
+    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
+    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+  },
+  registerSlotDropzoneTests = function registerSlotDropzoneTests(): void {
     test("a click on another slot selects it without opening its picker", async () => {
       expect.hasAssertions();
 
@@ -344,7 +375,7 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
       });
     });
   },
-  registerSlotMenuTests = function registerSlotMenuTests() {
+  registerSlotMenuTests = function registerSlotMenuTests(): void {
     test("keeps the four secondary actions behind a menu named for its slot", async () => {
       expect.hasAssertions();
 
@@ -392,18 +423,8 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
       });
     });
   },
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    // Pending files get an object URL for the dropzone preview; `jsdom` has no
-    // Implementation of either half of that pair.
-    URL.createObjectURL = vi.fn(() => "blob:mock");
-    URL.revokeObjectURL = vi.fn();
-    vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
-    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
-    vi.mocked(getTags).mockResolvedValue({ tags: [] });
-  },
   noteWithFullScans = function noteWithFullScans(
-    images: string[],
+    images: readonly string[],
   ): DomainTypes.Note {
     return notePayload({
       images: images.map((type) => {
@@ -548,7 +569,7 @@ describe("note editor image slots", () => {
   test("a pasted screenshot becomes the slot's pending image", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, async (): Promise<void> => {
       await renderForm();
 
       fireEvent.paste(
@@ -557,7 +578,7 @@ describe("note editor image slots", () => {
           clipboardData: {
             items: [
               {
-                getAsFile: () =>
+                getAsFile: (): File =>
                   new File(["bytes"], "front.jpg", { type: "image/jpeg" }),
                 type: "image/jpeg",
               },
@@ -607,12 +628,16 @@ describe("note editor image slots", () => {
 
 describe("note editor image viewing", () => {
   const fullScansForMock = noteWithFullScans,
-    mockNoteWithFullScans = function mockNoteWithFullScans(images: string[]) {
+    mockNoteWithFullScans = function mockNoteWithFullScans(
+      images: readonly string[],
+    ): void {
       vi.mocked(getNote).mockResolvedValue({
         note: fullScansForMock(images),
       });
     },
-    renderFullScanForm = async function renderFullScanForm(images: string[]) {
+    renderFullScanForm = async function renderFullScanForm(
+      images: readonly string[],
+    ): Promise<void> {
       mockNoteWithFullScans(images);
       await renderForm();
     };
@@ -776,7 +801,7 @@ describe("note editor image viewing", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const user = userEvent.setup(),
-        onNavigateNext = vi.fn();
+        onNavigateNext = vi.fn<() => void>();
       vi.mocked(getNote).mockResolvedValue({
         note: noteWithFullScans(["front"]),
       });
@@ -817,7 +842,9 @@ describe("note editor image viewing", () => {
 
       fireEvent.keyDown(testWindow, { key: "Escape" });
       fireEvent.keyDown(testWindow, { ctrlKey: true, key: "s" });
-      await waitFor(() => expect(updateNote).toHaveBeenCalledTimes(1));
+      await waitFor(() => {
+        expect(updateNote).toHaveBeenCalledTimes(1);
+      });
     });
   });
 });

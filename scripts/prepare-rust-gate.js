@@ -16,13 +16,30 @@ import { fileURLToPath } from "node:url";
 import nodePath from "node:path";
 import { spawnSync } from "node:child_process";
 
-const functions = {
-    checkLinuxDependencies: function checkLinuxDependencies() {
+const { join } = nodePath,
+  ROOT = fileURLToPath(new URL("..", import.meta.url)),
+  WEB_DIST = join(ROOT, "apps/editor/ui-react/dist"),
+  MODULES = ["webkit2gtk-4.1", "gtk+-3.0", "dbus-1"],
+  PACKAGES = [
+    "pkg-config",
+    "libwebkit2gtk-4.1-dev",
+    "libgtk-3-dev",
+    "libdbus-1-dev",
+    "build-essential",
+  ],
+  {
+    checkLinuxDependencies,
+    ensureWebDistribution,
+    missingModules,
+    packageConfig,
+    reportLinuxDependencies,
+  } = {
+    checkLinuxDependencies: () => {
       if (process.platform !== "linux") {
         return;
       }
 
-      const hasPackageConfig = packageConfig("--version").error === undefined,
+      const hasPackageConfig = packageConfig(["--version"]).error === undefined,
         modules = missingModules(hasPackageConfig);
 
       if (hasPackageConfig && modules.length === 0) {
@@ -31,7 +48,7 @@ const functions = {
 
       reportLinuxDependencies(hasPackageConfig, modules);
     },
-    ensureWebDistribution: function ensureWebDistribution() {
+    ensureWebDistribution: () => {
       mkdirSync(WEB_DIST, { recursive: true });
       const index = join(WEB_DIST, "index.html");
       if (existsSync(index)) {
@@ -50,27 +67,26 @@ const functions = {
     @param {boolean} hasPackageConfig
     @returns {string[]}
     */
-    missingModules: function missingModules(hasPackageConfig) {
+    missingModules: (hasPackageConfig) => {
       if (!hasPackageConfig) {
         return [];
       }
       return MODULES.filter(
-        (module) => packageConfig("--exists", module).status !== 0,
+        (module) => packageConfig(["--exists", module]).status !== 0,
       );
     },
-    /** @param {...string} arguments_ */
-    packageConfig: function packageConfig(...arguments_) {
-      return spawnSync("pkg-config", arguments_, { stdio: "ignore" });
-    },
+    /**
+    @param {readonly string[]} arguments_
+    @returns {import("node:child_process").SpawnSyncReturns<Buffer>}
+    */
+    packageConfig: (arguments_) =>
+      spawnSync("pkg-config", [...arguments_], { stdio: "ignore" }),
     /**
     @param {boolean} hasPackageConfig
-    @param {string[]} modules
+    @param {readonly string[]} modules
     @returns {void}
     */
-    reportLinuxDependencies: function reportLinuxDependencies(
-      hasPackageConfig,
-      modules,
-    ) {
+    reportLinuxDependencies: (hasPackageConfig, modules) => {
       console.error(
         "Rust gate: the Tauri crate's Linux build dependencies are missing.",
       );
@@ -86,25 +102,7 @@ const functions = {
       );
       process.exit(1);
     },
-  },
-  {
-    checkLinuxDependencies,
-    ensureWebDistribution,
-    missingModules,
-    packageConfig,
-    reportLinuxDependencies,
-  } = functions,
-  { join } = nodePath,
-  ROOT = fileURLToPath(new URL("..", import.meta.url)),
-  WEB_DIST = join(ROOT, "apps/editor/ui-react/dist"),
-  MODULES = ["webkit2gtk-4.1", "gtk+-3.0", "dbus-1"],
-  PACKAGES = [
-    "pkg-config",
-    "libwebkit2gtk-4.1-dev",
-    "libgtk-3-dev",
-    "libdbus-1-dev",
-    "build-essential",
-  ];
+  };
 
 checkLinuxDependencies();
 ensureWebDistribution();

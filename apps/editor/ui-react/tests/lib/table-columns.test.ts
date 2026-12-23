@@ -58,7 +58,11 @@ const {
   ): boolean {
     return column.pin !== undefined && column.pin !== "end";
   },
-  measureWeightedColumnWidths = function measureWeightedColumnWidths() {
+  measureWeightedColumnWidths = function measureWeightedColumnWidths(): {
+    available: number;
+    weightTotal: number;
+    widths: Record<string, number>;
+  } {
     const widths = tableColumnWidths(
         tableColumns,
         TABLE_WIDTH,

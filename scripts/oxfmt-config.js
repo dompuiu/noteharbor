@@ -6,70 +6,7 @@ import ignore from "ignore";
 import nodePath from "node:path";
 import { readFileSync } from "node:fs";
 
-const functions = {
-    /**
-    @param {string} file
-    @returns {boolean}
-    */
-    isOxfmtSupported: function isOxfmtSupported(file) {
-      return OXFMT_EXTENSIONS.has(extname(file).toLowerCase());
-    },
-    /**
-    @param {unknown} value
-    @returns {string[]}
-    */
-    parseIgnorePatterns: function parseIgnorePatterns(value) {
-      if (
-        !Array.isArray(value) ||
-        value.some((pattern) => typeof pattern !== "string")
-      ) {
-        throw new Error(
-          "ignorePatterns in .oxfmtrc.json must be an array of strings.",
-        );
-      }
-      return /** @type {string[]} */ (value);
-    },
-    /**
-    @param {string} root
-    @returns {string}
-    */
-    readConfigText: function readConfigText(root) {
-      try {
-        return readFileSync(join(root, ".oxfmtrc.json"), "utf8");
-      } catch (error) {
-        if (/** @type {NodeJS.ErrnoException} */ (error).code !== "ENOENT") {
-          throw error;
-        }
-        return "{}";
-      }
-    },
-    /**
-    @param {string} root
-    @returns {{ options: import("oxfmt").FormatConfig, isIgnored: (file: string) => boolean }}
-    */
-    readOxfmtConfig: function readOxfmtConfig(root) {
-      const { ignorePatterns = [], ...options } = JSON.parse(
-          readConfigText(root),
-        ),
-        patterns = parseIgnorePatterns(ignorePatterns),
-        matcher = ignore().add(patterns);
-      return {
-        isIgnored(file) {
-          const related = relative(root, resolve(root, file))
-            .split(sep)
-            .join("/");
-          if (related === "" || related === ".." || related.startsWith("../")) {
-            return false;
-          }
-          return matcher.ignores(related);
-        },
-        options,
-      };
-    },
-  },
-  { isOxfmtSupported, parseIgnorePatterns, readConfigText, readOxfmtConfig } =
-    functions,
-  { extname, join, relative, resolve, sep } = nodePath,
+const { extname, join, relative, resolve, sep } = nodePath,
   OXFMT_EXTENSIONS = new Set([
     ".js",
     ".jsx",
@@ -100,6 +37,101 @@ const functions = {
     ".handlebars",
     ".hbs",
   ]),
+  {
+    isConfigObject,
+    isOxfmtSupported,
+    parseIgnorePatterns,
+    readConfigText,
+    readOxfmtConfig,
+  } = {
+    /**
+    @param {unknown} value
+    @returns {value is { readonly ignorePatterns?: unknown } & import("oxfmt").FormatConfig}
+    */
+    isConfigObject: (value) => typeof value === "object" && value !== null,
+    /**
+    @param {string} file
+    @returns {boolean}
+    */
+    isOxfmtSupported: (file) =>
+      OXFMT_EXTENSIONS.has(extname(file).toLowerCase()),
+    /**
+    @param {unknown} value
+    @returns {string[]}
+    */
+    parseIgnorePatterns: (value) => {
+      if (!Array.isArray(value)) {
+        throw new TypeError(
+          "ignorePatterns in .oxfmtrc.json must be an array of strings.",
+        );
+      }
+      /** @type {string[]} */
+      const patterns = [];
+      for (const entry of /** @type {readonly unknown[]} */ (value)) {
+        if (typeof entry !== "string") {
+          throw new TypeError(
+            "ignorePatterns in .oxfmtrc.json must be an array of strings.",
+          );
+        }
+        patterns.push(entry);
+      }
+      return patterns;
+    },
+    /**
+    @param {string} root
+    @returns {string}
+    */
+    readConfigText: (root) => {
+      try {
+        return readFileSync(join(root, ".oxfmtrc.json"), "utf8");
+      } catch (error) {
+        let code = "";
+        if (
+          typeof error === "object" &&
+          error !== null &&
+          "code" in error &&
+          typeof error.code === "string"
+        ) {
+          code = error.code;
+        }
+        if (code !== "ENOENT") {
+          throw error;
+        }
+        return "{}";
+      }
+    },
+    /**
+    @param {string} root
+    @returns {{ options: import("oxfmt").FormatConfig, isIgnored: (file: string) => boolean }}
+    */
+    readOxfmtConfig: (root) => {
+      const raw = /** @type {unknown} */ (JSON.parse(readConfigText(root)));
+      if (!isConfigObject(raw)) {
+        throw new TypeError(".oxfmtrc.json must contain an object.");
+      }
+      {
+        const { ignorePatterns = [], ...options } = raw,
+          patterns = parseIgnorePatterns(ignorePatterns),
+          matcher = ignore().add(patterns);
+        return {
+          isIgnored(file) {
+            const related = relative(root, resolve(root, file))
+              .split(sep)
+              .join("/");
+            if (
+              related === "" ||
+              related === ".." ||
+              related.startsWith("../")
+            ) {
+              return false;
+            }
+            return matcher.ignores(related);
+          },
+          options,
+        };
+      }
+    },
+  },
   moduleExports = {
     isOxfmtSupported,
     readOxfmtConfig,

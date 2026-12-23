@@ -1,24 +1,28 @@
+import { type JSX, useEffect } from "react";
 import ModalBackdrop from "./modal-backdrop";
-import { useEffect } from "react";
 
 interface ShortcutItemData {
-  description: string;
-  keys: string[];
+  readonly description: string;
+  readonly keys: readonly string[];
 }
 
 interface ShortcutGroupProperties {
-  items: ShortcutItemData[];
-  title: string;
+  readonly items: readonly ShortcutItemData[];
+  readonly title: string;
 }
 
 interface ShortcutColumnProperties {
-  groups: ShortcutGroupProperties[];
+  readonly groups: readonly ShortcutGroupProperties[];
+}
+
+interface ShortcutGroupData extends ShortcutGroupProperties {
+  readonly column: number;
 }
 
 const ShortcutItem = function ShortcutItem({
     description,
     keys,
-  }: ShortcutItemData) {
+  }: ShortcutItemData): JSX.Element {
     return (
       <li>
         <span className="shortcuts-keys">
@@ -34,7 +38,7 @@ const ShortcutItem = function ShortcutItem({
   ShortcutGroup = function ShortcutGroup({
     items,
     title,
-  }: ShortcutGroupProperties) {
+  }: ShortcutGroupProperties): JSX.Element {
     return (
       <div className="shortcuts-group">
         <h3>{title}</h3>
@@ -53,7 +57,7 @@ const ShortcutItem = function ShortcutItem({
       </div>
     );
   },
-  shortcutGroups = [
+  shortcutGroups: readonly ShortcutGroupData[] = [
     {
       column: 1,
       items: [
@@ -267,7 +271,7 @@ const ShortcutItem = function ShortcutItem({
   ).map((column) => shortcutGroups.filter((group) => group.column === column)),
   ShortcutColumn = function ShortcutColumn({
     groups,
-  }: ShortcutColumnProperties) {
+  }: ShortcutColumnProperties): JSX.Element {
     return (
       <div className="shortcuts-column">
         {groups.map((group) => {
@@ -285,9 +289,11 @@ const ShortcutItem = function ShortcutItem({
   },
   KeyboardShortcutsHelp = function KeyboardShortcutsHelp({
     onClose,
-  }: KeyboardShortcutsHelpProperties) {
+  }: KeyboardShortcutsHelpProperties): JSX.Element {
     useEffect(() => {
-      const onKeyDown = function onKeyDown(event: KeyboardEvent) {
+      const onKeyDown = function onKeyDown(
+        event: LockedDOMKeyboardEvent,
+      ): void {
         if (!(event.key === "Escape" || event.key === "?")) {
           return;
         }
@@ -298,7 +304,9 @@ const ShortcutItem = function ShortcutItem({
 
       addEventListener("keydown", onKeyDown);
 
-      return () => removeEventListener("keydown", onKeyDown);
+      return (): void => {
+        removeEventListener("keydown", onKeyDown);
+      };
     }, [onClose]);
 
     return (
@@ -321,17 +329,21 @@ const ShortcutItem = function ShortcutItem({
           </button>
         </div>
         <div className="shortcuts-groups">
-          {shortcutColumns.map((groups, index) => {
-            const returnValue = <ShortcutColumn groups={groups} key={index} />;
-            return returnValue;
-          })}
+          {shortcutColumns.map(
+            (groups: readonly ShortcutGroupData[], index) => {
+              const returnValue = (
+                <ShortcutColumn groups={groups} key={index} />
+              );
+              return returnValue;
+            },
+          )}
         </div>
       </ModalBackdrop>
     );
   };
 
 interface KeyboardShortcutsHelpProperties {
-  onClose: () => void;
+  readonly onClose: () => void;
 }
 
 export default KeyboardShortcutsHelp;

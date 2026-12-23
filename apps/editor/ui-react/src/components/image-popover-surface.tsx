@@ -1,18 +1,27 @@
+import type { CSSProperties, JSX } from "react";
 import type { ImagePanZoom } from "../lib/use-image-pan-zoom";
 import type { PopoverImage } from "../lib/use-popover-image";
 
+type ImagePopoverPanZoom = Omit<
+  ImagePanZoom,
+  "imageStyle" | "imageWrapStyle"
+> & {
+  readonly getImageStyle: () => CSSProperties | undefined;
+  readonly getImageWrapStyle: () => CSSProperties | undefined;
+};
+
 interface ImagePopoverSurfaceProperties {
-  alt: string;
-  canGoNext: boolean;
-  canGoPrevious: boolean;
-  image: PopoverImage;
-  onEdit?: () => void;
-  onNext: () => void;
-  onPrevious: () => void;
-  panZoom: ImagePanZoom;
-  placeholderText?: string;
-  src: string | undefined;
-  thumb: string | undefined;
+  readonly alt: string;
+  readonly canGoNext: boolean;
+  readonly canGoPrevious: boolean;
+  readonly image: PopoverImage;
+  readonly onEdit?: () => void;
+  readonly onNext: () => void;
+  readonly onPrevious: () => void;
+  readonly panZoom: ImagePopoverPanZoom;
+  readonly placeholderText?: string;
+  readonly src: string | undefined;
+  readonly thumb: string | undefined;
 }
 
 const ImagePopoverSurface = function ImagePopoverSurface({
@@ -27,57 +36,67 @@ const ImagePopoverSurface = function ImagePopoverSurface({
   placeholderText,
   src,
   thumb,
-}: ImagePopoverSurfaceProperties) {
+}: ImagePopoverSurfaceProperties): JSX.Element {
   const { displayedSrc, failImage, fileName, fullLoaded, hasImage } = image,
     {
+      getImageStyle,
+      getImageWrapStyle,
       imageRef,
-      imageStyle,
       imageWrapClassName,
       imageWrapRef,
-      imageWrapStyle,
       measureImage,
       onImagePointerDown,
       onImagePointerMove,
       onImagePointerUp,
       showThumb,
       toggleZoom,
-    } = panZoom;
+    } = panZoom,
+    imageStyle = getImageStyle(),
+    imageWrapStyle = getImageWrapStyle();
 
-  let content;
+  let content = <></>;
   if (hasImage) {
     content = (
       <>
-        {displayedSrc && (
+        {displayedSrc !== undefined && displayedSrc !== "" && (
           <img
             alt={alt}
             className="image-popover-full"
             decoding="sync"
             onDoubleClick={toggleZoom}
-            onDragStart={(event) => event.preventDefault()}
-            onError={() => failImage(displayedSrc || src)}
+            onDragStart={(event: LockedDOMEvent) => {
+              event.preventDefault();
+            }}
+            onError={() => {
+              failImage(displayedSrc || src);
+            }}
             onLoad={measureImage}
             onPointerCancel={onImagePointerUp}
             onPointerDown={onImagePointerDown}
             onPointerMove={onImagePointerMove}
             onPointerUp={onImagePointerUp}
-            ref={imageRef}
+            ref={(element: LockedHTMLImageElement | null): void => {
+              Reflect.set(imageRef, "current", element);
+            }}
             src={displayedSrc}
             style={imageStyle}
           />
         )}
-        {Boolean(showThumb) && (
+        {showThumb && (
           <img
             alt=""
             aria-hidden="true"
             className="image-popover-thumb"
-            onError={() => failImage(thumb)}
+            onError={() => {
+              failImage(thumb);
+            }}
             src={thumb ?? undefined}
           />
         )}
       </>
     );
   } else {
-    let content2;
+    let content2 = <></>;
     if (image.imageFailed) {
       content2 = (
         <>
@@ -121,13 +140,15 @@ const ImagePopoverSurface = function ImagePopoverSurface({
 
       <div
         className={imageWrapClassName}
-        ref={imageWrapRef}
+        ref={(element: LockedHTMLDivElement | null): void => {
+          Reflect.set(imageWrapRef, "current", element);
+        }}
         style={imageWrapStyle}
       >
         {content}
       </div>
 
-      {Boolean(hasImage && !fullLoaded) && (
+      {hasImage && !fullLoaded && (
         <span aria-hidden="true" className="image-loading-spinner" />
       )}
 

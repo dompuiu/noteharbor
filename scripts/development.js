@@ -10,17 +10,37 @@
 import { createInterface } from "node:readline";
 import { spawn } from "node:child_process";
 
-const functions = {
+/** @typedef {import("node:child_process").ChildProcess} ChildProcess */
+/** @typedef {{ readonly pid?: number, readonly exitCode: number | null, readonly signalCode: NodeJS.Signals | null, readonly kill: (signal?: NodeJS.Signals | number) => boolean }} ManagedProcess */
+/** @typedef {import("node:child_process").IOType | readonly (import("node:child_process").IOType | null | undefined)[]} StartStdio */
+/** @typedef {{ readonly env?: Readonly<NodeJS.ProcessEnv>, readonly stdio?: StartStdio }} StartOptions */
+const isWindows = process.platform === "win32",
+  FORCED_KILL_TIMEOUT_MS = 2000,
+  EXIT_POLL_INTERVAL_MS = 100,
+  /** @type {Set<ChildProcess>} */
+  children = new Set(),
+  state =
+    /** @type {{ apiPort: string | undefined, isShuttingDown: boolean }} */ ({
+      apiPort: undefined,
+      isShuttingDown: false,
+    }),
+  { killTree, portEnvironment, shutdown, start } = {
     /**
-    @param {ChildProcess | null | undefined} child
+    @param {ManagedProcess | null | undefined} child
     @param {NodeJS.Signals} [signal]
     @returns {void}
     */
-    killTree: function killTree(child, signal = "SIGTERM") {
-      if (!child || child.exitCode !== null || child.signalCode !== null) {
+    killTree: (child, signal = "SIGTERM") => {
+      const pid = child?.pid;
+      if (
+        child === undefined ||
+        child === null ||
+        pid === undefined ||
+        child.exitCode !== null ||
+        child.signalCode !== null
+      ) {
         return;
       }
-      const pid = /** @type {number} */ (child.pid);
       if (isWindows) {
         spawn("taskkill", ["/pid", String(pid), "/T", "/F"], {
           stdio: "ignore",
@@ -41,8 +61,8 @@ const functions = {
     @param {string | undefined} port
     @returns {NodeJS.ProcessEnv}
     */
-    portEnvironment: function portEnvironment(port) {
-      if (port) {
+    portEnvironment: (port) => {
+      if (port !== undefined && port !== "") {
         return { PORT: port };
       }
       return {};
@@ -51,7 +71,7 @@ const functions = {
     @param {number} code
     @returns {void}
     */
-    shutdown: function shutdown(code) {
+    shutdown: (code) => {
       if (state.isShuttingDown) {
         return;
       }
@@ -73,7 +93,8 @@ const functions = {
           }, FORCED_KILL_TIMEOUT_MS),
           poll = setInterval(() => {
             const isAlive = pending.some(
-              (child) => child.exitCode === null && child.signalCode === null,
+              /** @param {ManagedProcess} child */ (child) =>
+                child.exitCode === null && child.signalCode === null,
             );
             if (isAlive) {
               return;
@@ -86,114 +107,120 @@ const functions = {
     },
     /**
     @param {string} command
-    @param {string[]} arguments_
+    @param {readonly string[]} arguments_
     @param {StartOptions} [options]
     @returns {ChildProcess}
     */
-    start: function start(
+    start: (
       command,
       arguments_,
       { env: environment = {}, stdio = "inherit" } = {},
-    ) {
-      const child = spawn(command, arguments_, {
+    ) => {
+      /** @type {import("node:child_process").StdioOptions} */
+      let spawnStdio = "inherit";
+      if (typeof stdio === "string") {
+        spawnStdio = stdio;
+      } else {
+        spawnStdio = [...stdio];
+      }
+      const child = spawn(command, [...arguments_], {
         // Own process group on POSIX so the whole tree can be signalled.
         detached: !isWindows,
         env: { ...process.env, ...environment },
         // `pnpm` is a .cmd shim on Windows; a shell resolves it.
         shell: isWindows,
-        stdio,
+        stdio: spawnStdio,
       });
       children.add(child);
-      child.on("exit", () => children.delete(child));
+      child.on("exit", () => {
+        children.delete(child);
+      });
       return child;
     },
   },
-  { killTree, portEnvironment, shutdown, start } = functions,
-  /** @typedef {import("node:child_process").ChildProcess} ChildProcess */
-  /** @typedef {{ env?: NodeJS.ProcessEnv, stdio?: import("node:child_process").StdioOptions }} StartOptions */
-  isWindows = process.platform === "win32",
   // Only forward PORT when the caller pinned one; otherwise the server uses its
   // Default (3002) and is free to fall back to an ephemeral port when busy.
-  pinnedPort = process.env.PORT?.trim() || undefined,
-  FORCED_KILL_TIMEOUT_MS = 2000,
-  EXIT_POLL_INTERVAL_MS = 100,
-  /** @type {Set<ChildProcess>} */
-  children = new Set(),
+  pinnedPort = process.env.PORT?.trim(),
   server = start("cargo", ["run", "-p", "editor_server_rust"], {
     env: portEnvironment(pinnedPort),
     stdio: ["ignore", "pipe", "pipe"],
-  }),
-  lines = createInterface({
-    input: /** @type {import("node:stream").Readable} */ (server.stdout),
-  }),
-  // A pane closing sends SIGHUP to the shell's process group; without a listener
-  // Node would exit immediately and leave the detached children running.
-  signals = { SIGHUP: 129, SIGINT: 130, SIGQUIT: 131, SIGTERM: 143 },
-  state =
-    /** @type {{ apiPort: string | undefined, isShuttingDown: boolean }} */ ({
-      apiPort: undefined,
-      isShuttingDown: false,
-    });
+  });
 
-/** @type {import("node:stream").Readable} */ (server.stderr).pipe(
-  process.stderr,
-);
-
-lines.on("line", (line) => {
-  console.log(line);
-  const match = /Server listening on https?:\/\/\S+:(?<port>\d+)/.exec(line);
-  if (!match || state.apiPort) {
-    return;
-  }
-
-  state.apiPort = match[1];
-
-  {
-    const ui = start("pnpm", ["--filter", "editor_ui_react", "dev"], {
-      env: { NOTE_HARBOR_API_PORT: state.apiPort },
-    });
-    ui.on("exit", (code, signal) => {
-      if (state.isShuttingDown) {
-        return;
-      }
-      console.error(`[dev] UI exited (${signal ?? code})`);
-      shutdown(code ?? 1);
-    });
-    ui.on("error", (error) => {
-      console.error(`[dev] cannot start the UI: ${error.message}`);
-      shutdown(1);
-    });
-  }
-});
-
-server.on("exit", (code, signal) => {
-  if (state.isShuttingDown) {
-    return;
-  }
-  if (!state.apiPort) {
-    console.error("[dev] the server exited before reporting a port");
-  }
-  let exitStatus = 0;
-  if (signal) {
-    exitStatus = 1;
-  }
-  if (typeof code === "number") {
-    exitStatus = code;
-  }
-  shutdown(exitStatus);
-});
-
-server.on("error", (error) => {
-  console.error(`[dev] cannot start cargo: ${error.message}`);
-  shutdown(1);
-});
-
-for (const [signal, code] of Object.entries(signals)) {
-  process.on(signal, () => shutdown(code));
+if (server.stdout === null || server.stderr === null) {
+  throw new Error("development: server pipes are unavailable.");
 }
 
-process.on("exit", () => {
-  for (const child of children) {
-    killTree(child);
+{
+  const lines = createInterface({ input: server.stdout }),
+    // A pane closing sends SIGHUP to the shell's process group; without a listener
+    // Node would exit immediately and leave the detached children running.
+    signals = { SIGHUP: 129, SIGINT: 130, SIGQUIT: 131, SIGTERM: 143 };
+  server.stderr.pipe(process.stderr);
+
+  lines.on("line", (line) => {
+    console.log(line);
+    const match = /Server listening on https?:\/\/\S+:(?<port>\d+)/.exec(line);
+    if (!match || state.apiPort !== undefined) {
+      return;
+    }
+
+    state.apiPort = match[1];
+
+    {
+      const ui = start("pnpm", ["--filter", "editor_ui_react", "dev"], {
+        env: { NOTE_HARBOR_API_PORT: state.apiPort },
+      });
+      ui.on("exit", (code, signal) => {
+        if (state.isShuttingDown) {
+          return;
+        }
+        console.error(`[dev] UI exited (${signal ?? code})`);
+        shutdown(code ?? 1);
+      });
+      ui.on(
+        "error",
+        /** @param {Readonly<Error>} error */ (error) => {
+          console.error(`[dev] cannot start the UI: ${error.message}`);
+          shutdown(1);
+        },
+      );
+    }
+  });
+
+  server.on("exit", (code, signal) => {
+    if (state.isShuttingDown) {
+      return;
+    }
+    if (state.apiPort === undefined || state.apiPort === "") {
+      console.error("[dev] the server exited before reporting a port");
+    }
+    let exitStatus = 0;
+    if (signal !== null) {
+      exitStatus = 1;
+    }
+    if (typeof code === "number") {
+      exitStatus = code;
+    }
+    shutdown(exitStatus);
+  });
+
+  server.on(
+    "error",
+    /** @param {Readonly<Error>} error */ (error) => {
+      console.error(`[dev] cannot start cargo: ${error.message}`);
+      shutdown(1);
+    },
+  );
+
+  for (const [signal, code] of Object.entries(signals)) {
+    process.on(signal, () => {
+      shutdown(code);
+    });
   }
-});
+
+  process.on("exit", () => {
+    for (const child of children) {
+      killTree(child);
+    }
+  });
+}

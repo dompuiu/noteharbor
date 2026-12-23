@@ -5,7 +5,7 @@ import { realpathSync } from "node:fs";
 @returns {string}
 */
 const entryPath = function entryPath(file) {
-  if (!file) {
+  if (file === undefined || file === "") {
     return "";
   }
   return realpathSync(file);

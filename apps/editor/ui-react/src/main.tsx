@@ -30,28 +30,29 @@ import "./styles/position-picker.css";
 import "./styles/named-records.css";
 import "./styles/all-notes.css";
 import "./styles/showcase-canvas.css";
+import domTypeGuards from "./lib/dom-guards";
 
 const { App } = appModule,
   { hydrateDesktopAllNotesTableState } = allNotesColumnsModule,
   { hydrateDesktopTableStates } = notesTableStateModule,
   requireRootElement = function requireRootElement(
-    element: Element | undefined,
+    element: LockedElement | undefined,
   ): Element {
     if (!element) {
       throw new Error("Root element not found");
     }
 
-    return element;
+    return domTypeGuards.requireElement(element);
   },
-  renderApp = function renderApp() {
+  container = document.querySelector("#root"),
+  root = ReactDOM.createRoot(requireRootElement(container ?? undefined)),
+  renderApp = function renderApp(): void {
     root.render(
       <React.StrictMode>
         <App />
       </React.StrictMode>,
     );
-  },
-  container = document.querySelector("#root"),
-  root = ReactDOM.createRoot(requireRootElement(container ?? undefined));
+  };
 
 // The desktop shell's `localStorage` origin changes with the embedded server's
 // Port, so the saved table structures are restored from the file-backed

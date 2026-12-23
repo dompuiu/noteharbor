@@ -1,11 +1,15 @@
-import type { ReactElement, ReactNode } from "react";
 import { describe, expect, test } from "vitest";
+import type { ReactElement } from "react";
 import tableCellsModule from "../../src/lib/table-cells";
 
-type MarkElement = ReactElement<{ children?: ReactNode }>;
+type MarkElement = Readonly<
+  Readonly<Readonly<ReactElement<{ readonly children?: LockedReactNode }>>>
+>;
 
 const { compileHighlightTerms, highlightTerms } = tableCellsModule,
-  markElements = function markElements(node: ReactNode): MarkElement[] {
+  markElements = function markElements(
+    node: LockedReactNode,
+  ): readonly MarkElement[] {
     if (!Array.isArray(node)) {
       throw new TypeError("expected highlighted parts");
     }

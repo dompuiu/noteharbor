@@ -10,7 +10,7 @@ const { computeFilterChipBudget, computeFilterChipPlan, filterChipUnits } =
   GROUP_LINE_WIDTH = 600,
   unit = function unit(
     value: string,
-    overrides: Partial<FilterChipUnit> = {},
+    overrides: Readonly<Partial<FilterChipUnit>> = {},
   ): FilterChipUnit {
     return {
       condition: {
@@ -39,10 +39,7 @@ describe("computeFilterChipPlan", () => {
       },
     );
     expect(
-      computeFilterChipPlan(
-        [unit("A"), unit("B")],
-        undefined as unknown as number,
-      ),
+      computeFilterChipPlan([unit("A"), unit("B")], Number.NaN),
     ).toStrictEqual({
       hiddenCount: 0,
       visibleCount: 2,

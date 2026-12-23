@@ -3,6 +3,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type DomainTypes from "../../src/types/domain";
+import type { JSX } from "react";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -39,24 +40,42 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../../src/lib/collections", () => {
-  const returnValue = {
+vi.mock(
+  "../../src/lib/collections",
+  (): {
     default: {
       useCollections: () => {
-        const returnValue = {
-          collections: [
-            { id: 1, is_default: 1, name: "Test" },
-            { id: 2, is_default: 0, name: "Archive" },
-          ],
-        };
-        return returnValue;
+        collections: { id: number; is_default: number; name: string }[];
+      };
+    };
+  } => {
+    const returnValue = {
+      default: {
+        useCollections: (): {
+          collections: { id: number; is_default: number; name: string }[];
+        } => {
+          const returnValue = {
+            collections: [
+              { id: 1, is_default: 1, name: "Test" },
+              { id: 2, is_default: 0, name: "Archive" },
+            ],
+          };
+          return returnValue;
+        },
       },
-    },
-  };
-  return returnValue;
-});
+    };
+    return returnValue;
+  },
+);
+
+class FakeResizeObserver {
+  public observe(): void {}
+  public unobserve(): void {}
+  public disconnect(): void {}
+}
 
 const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
+  notesState: { database: DomainTypes.Note[] } = { database: [] },
   THIRD_NOTE_ID = 3,
   CREATED_NOTE_ID = 99,
   note = function note(id: number, denomination: string): DomainTypes.Note {
@@ -74,11 +93,11 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
 
     return found;
   },
-  LocationProbe = function LocationProbe() {
+  LocationProbe = function LocationProbe(): JSX.Element {
     const location = useLocation();
     return <output data-testid="route-hash">{location.hash}</output>;
   },
-  renderTable = function renderTable() {
+  renderTable = function renderTable(): ReturnType<typeof render> {
     return render(
       <MemoryRouter>
         <LocationProbe />
@@ -106,13 +125,13 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
 
     return row;
   },
-  railAddButton = function railAddButton() {
+  railAddButton = function railAddButton(): HTMLElement {
     return screen.getByRole("button", { name: "Add note" });
   },
-  editorSubmitButton = function editorSubmitButton() {
+  editorSubmitButton = function editorSubmitButton(): HTMLElement {
     return screen.getByRole("button", { name: "Add" });
   },
-  confirmDelete = async function confirmDelete(user: UserEvent) {
+  confirmDelete = async function confirmDelete(user: UserEvent): Promise<void> {
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
   },
@@ -122,7 +141,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
     user: UserEvent,
     noteLabel: string,
     action: string,
-  ) {
+  ): Promise<void> {
     await user.click(
       screen.getByRole("button", { name: `Actions for ${noteLabel}` }),
     );
@@ -139,7 +158,8 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
     ];
 
     vi.mocked(getNotes).mockImplementation(async (collectionId) => {
-      let notesValue: DomainTypes.Note[];
+      await Promise.resolve();
+      let notesValue: DomainTypes.Note[] = [];
       if (collectionId === 2) {
         notesValue = [];
       } else {
@@ -152,6 +172,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       };
     });
     vi.mocked(getNote).mockImplementation(async (id) => {
+      await Promise.resolve();
       const returnValue = {
         note: { ...noteById(id) },
       };
@@ -159,6 +180,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
     });
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
     vi.mocked(deleteNote).mockImplementation(async (id) => {
+      await Promise.resolve();
       const deleted = noteById(id);
       notesState.database = notesState.database.filter(
         (entry) => entry.id !== id,
@@ -166,11 +188,13 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       return { note: deleted };
     });
     vi.mocked(createNote).mockImplementation(async (payload) => {
+      await Promise.resolve();
       const created = note(CREATED_NOTE_ID, payload.denomination || "NEW");
       notesState.database = [...notesState.database, created];
       return { note: created };
     });
     vi.mocked(updateNote).mockImplementation(async (id, payload) => {
+      await Promise.resolve();
       const updated: DomainTypes.Note = {
         ...noteById(id),
         ...payload,
@@ -185,10 +209,12 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       return { note: updated };
     });
     vi.mocked(reorderNotes).mockImplementation(async (order) => {
+      await Promise.resolve();
       notesState.database = order.map((id) => noteById(id));
       return { notes: notesState.database.map((entry) => ({ ...entry })) };
     });
     vi.mocked(moveNote).mockImplementation(async ({ id }) => {
+      await Promise.resolve();
       const returnValue = {
         note: { ...noteById(id) },
       };
@@ -263,7 +289,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
     denomination: string,
   ): Promise<HTMLTableRowElement> {
     const row = await rowFor(denomination);
-    await act(async () => {
+    act(() => {
       row.focus();
     });
     return row;
@@ -299,7 +325,9 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       y: 0,
     });
   },
-  openEditorOn = async function openEditorOn(user: UserEvent) {
+  openEditorOn = async function openEditorOn(
+    user: UserEvent,
+  ): Promise<HTMLElement> {
     renderTable();
     await screen.findByText("AAAA");
     await chooseRowAction(user, "AAAA", "Edit");
@@ -309,42 +337,74 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       expect(field).toHaveFocus();
     });
     return field;
-  },
-  notesState: { database: DomainTypes.Note[] } = { database: [] };
-
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
-        getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
-            return returnValue;
-          });
-          return returnValue;
-        },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
-      };
-      return returnValue;
-    },
   };
-  return returnValue;
-});
 
-class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
+        getVirtualItems: () => {
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[];
+        measureElement: () => void;
+        scrollToIndex: () => void;
+        scrollToOffset: () => void;
+      } => {
+        const returnValue = {
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[] => {
+            const returnValue = Array.from({ length: count }, (_, index) => {
+              const returnValue = {
+                end: (index + 1) * ROW_HEIGHT,
+                index,
+                key: index,
+                size: ROW_HEIGHT,
+                start: index * ROW_HEIGHT,
+              };
+              return returnValue;
+            });
+            return returnValue;
+          },
+          measureElement: (): void => {},
+          scrollToIndex: (): void => {},
+          scrollToOffset: (): void => {},
+        };
+        return returnValue;
+      },
+    };
+    return returnValue;
+  },
+);
 
 describe("delete keeps the cursor on the table", () => {
   test("deleting a row moves focus to the row that replaces it", async () => {

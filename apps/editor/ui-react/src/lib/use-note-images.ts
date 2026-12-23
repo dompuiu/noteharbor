@@ -1,6 +1,5 @@
 import {
   type Dispatch,
-  type RefObject,
   type SetStateAction,
   useEffect,
   useMemo,
@@ -12,11 +11,23 @@ import type DomainTypes from "../types/domain";
 import tableCellsModule from "./table-cells";
 
 interface UseNoteImagesOptions {
-  denomination: string;
+  readonly denomination: string;
 }
 
 const { imageSlots, pickImage, pickSlot } = noteFormModule,
   { versionedImagePath } = tableCellsModule,
+  firstNonEmptyString = function firstNonEmptyString(
+    first: string | undefined,
+    second: string | undefined,
+  ): string | undefined {
+    if (first != undefined && first !== "") {
+      return first;
+    }
+    if (second != undefined && second !== "") {
+      return second;
+    }
+    return undefined;
+  },
   emptyGeneratedThumbnails = function emptyGeneratedThumbnails(): Record<
     ThumbSide,
     boolean
@@ -40,10 +51,8 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
       pendingFull = Boolean(fullPreview || scrapedFullPreview),
       thumbSlot = pickSlot(imageSlots, slot.type, "thumbnail"),
       altText = previewAltText(slot.type);
-    let thumbValue;
-    if (pendingFull) {
-      thumbValue = "";
-    } else {
+    let thumbValue = "";
+    if (!pendingFull) {
       thumbValue = sources.slotPreviewSrc(thumbSlot);
     }
     return {
@@ -72,14 +81,8 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
         .filter((item) => item.src),
       imagePreviewIndex = imagePreviewItems.findIndex(
         (item) => item.key === imagePreviewKey,
-      );
-    let imagePreviewItem;
-
-    if (imagePreviewIndex === -1) {
-      imagePreviewItem = undefined;
-    } else {
+      ),
       imagePreviewItem = imagePreviewItems[imagePreviewIndex];
-    }
 
     return {
       canPageImagePreview: imagePreviewItems.length > 1,
@@ -92,29 +95,29 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
   clearScrapedImageAction = function clearScrapedImageAction(
     slotKey: string,
     setPendingScrapedImages: Dispatch<
-      SetStateAction<Record<string, string | undefined>>
+      SetStateAction<Readonly<Record<string, string | undefined>>>
     >,
   ): void {
     setPendingScrapedImages((current) => {
       const scrapedImage = current[slotKey];
 
-      if (!scrapedImage) {
+      if (scrapedImage == undefined || scrapedImage === "") {
         return current;
       }
 
       {
         const next = { ...current };
-        delete next[slotKey];
+        Reflect.deleteProperty(next, slotKey);
         return next;
       }
     });
   },
   openImagePreviewAction = function openImagePreviewAction(
     slot: ImageSlot,
-    trigger: HTMLButtonElement,
+    trigger: LockedHTMLButtonElement,
     context: ImageActionContext,
   ): void {
-    context.imagePreviewTriggerRef.current = trigger;
+    Reflect.set(context.imagePreviewTriggerRef, "current", trigger);
     context.setImagePreviewKey(slot.key);
   },
   doesShowImagePreviewAction = function doesShowImagePreviewAction(
@@ -169,7 +172,7 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
   },
   setSlotFileAction = function setSlotFileAction(
     slot: ImageSlot,
-    file: File | undefined,
+    file: LockedFile | undefined,
     context: ImageActionContext,
   ): void {
     if (!file || !file.type.startsWith("image/")) {
@@ -202,7 +205,7 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
   ): void {
     context.setPendingImages((current) => {
       const nextImages = { ...current };
-      delete nextImages[slot.key];
+      Reflect.deleteProperty(nextImages, slot.key);
       return nextImages;
     });
   },
@@ -263,9 +266,44 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
   },
   useNoteImages = function useNoteImages({
     denomination,
-  }: UseNoteImagesOptions) {
+  }: UseNoteImagesOptions): {
+    activePasteSlot: string | undefined;
+    canPageImagePreview: boolean;
+    clearScrapedImage: (slotKey: string) => void;
+    clearSlotFile: (slot: ImageSlot) => void;
+    closeImagePreview: () => void;
+    currentImages: readonly DomainTypes.ImageRecord[];
+    deletedSlots: Record<string, boolean | undefined>;
+    generatedThumbnails: Record<ThumbSide, boolean>;
+    imagePreviewIndex: number;
+    imagePreviewItem: ImagePreviewItem | undefined;
+    imagePreviewItems: readonly ImagePreviewItem[];
+    imagePreviewKey: string | undefined;
+    imagePreviews: Record<string, string>;
+    loadNote: (note: DomainTypes.Note) => void;
+    markSlotDeleted: (slot: ImageSlot) => void;
+    moveImagePreview: (offset: number) => void;
+    openImagePreview: (
+      slot: ImageSlot,
+      trigger: LockedHTMLButtonElement,
+    ) => void;
+    pendingImages: Record<string, File | undefined>;
+    pendingScrapedImages: Record<string, string | undefined>;
+    previewNoteLabel: string;
+    reset: () => void;
+    selectImagePreviewSide: (type: string) => void;
+    setActivePasteSlot: Dispatch<SetStateAction<string | undefined>>;
+    setGeneratedThumbnail: (type: ThumbSide, isChecked: boolean) => void;
+    setPendingScrapedImages: Dispatch<
+      SetStateAction<Record<string, string | undefined>>
+    >;
+    setSlotFile: (slot: ImageSlot, file: LockedFile | undefined) => void;
+    showImagePreview: (itemPosition: number) => boolean;
+    slotPreviewSrc: (slot: ImageSlot | undefined) => string;
+    undoSlotDelete: (slot: ImageSlot) => void;
+  } {
     const [currentImages, setCurrentImages] = useState<
-        DomainTypes.ImageRecord[]
+        readonly DomainTypes.ImageRecord[]
       >([]),
       [noteVersion, setNoteVersion] = useState(""),
       [pendingImages, setPendingImages] = useState<
@@ -302,7 +340,7 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
       }, [pendingImages]);
 
     useEffect(() => {
-      const returnValue = () => {
+      const returnValue = (): void => {
         for (const url of Object.values(imagePreviews)) {
           URL.revokeObjectURL(url);
         }
@@ -321,18 +359,20 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
           return "";
         }
         const isDeleted = deletedSlots[slot.key];
-        if (isDeleted) {
+        if (isDeleted === true) {
           return "";
         }
 
         return (
-          imagePreviews[slot.key] ||
-          pendingScrapedImages[slot.key] ||
-          (versionedImagePath(
+          firstNonEmptyString(
+            imagePreviews[slot.key],
+            pendingScrapedImages[slot.key],
+          ) ??
+          versionedImagePath(
             pickImage(currentImages, slot.type, slot.variant)?.localPath,
             noteVersion,
           ) ??
-            "")
+          ""
         );
       };
 
@@ -380,7 +420,7 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
           const trigger = imagePreviewTriggerReference.current;
           imagePreviewTriggerReference.current = undefined;
 
-          if (!trigger?.isConnected) {
+          if (trigger?.isConnected !== true) {
             return;
           }
 
@@ -421,7 +461,7 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
           },
           openImagePreview: (
             slot: ImageSlot,
-            trigger: HTMLButtonElement,
+            trigger: LockedHTMLButtonElement,
           ): void => {
             openImagePreviewAction(slot, trigger, actionContext);
           },
@@ -442,7 +482,10 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
             setGeneratedThumbnailAction(type, isChecked, actionContext);
           },
           setPendingScrapedImages,
-          setSlotFile: (slot: ImageSlot, file: File | undefined): void => {
+          setSlotFile: (
+            slot: ImageSlot,
+            file: LockedFile | undefined,
+          ): void => {
             setSlotFileAction(slot, file, actionContext);
           },
           showImagePreview: (itemPosition: number): boolean =>
@@ -457,45 +500,52 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
   };
 
 interface ImagePreviewSources {
-  imagePreviews: Record<string, string>;
-  pendingScrapedImages: Record<string, string | undefined>;
-  slotPreviewSrc: (slot: ImageSlot | undefined) => string;
+  readonly imagePreviews: Readonly<Record<string, string>>;
+  readonly pendingScrapedImages: Readonly<Record<string, string | undefined>>;
+  readonly slotPreviewSrc: (slot: ImageSlot | undefined) => string;
 }
 
 interface ImagePreviewItem {
-  alt: string;
-  key: string;
-  src: string;
-  thumb: string;
-  type: ImageSlot["type"];
+  readonly alt: string;
+  readonly key: string;
+  readonly src: string;
+  readonly thumb: string;
+  readonly type: ImageSlot["type"];
 }
 
 interface ImagePreviewData {
-  canPageImagePreview: boolean;
-  imagePreviewIndex: number;
-  imagePreviewItem: ImagePreviewItem | undefined;
-  imagePreviewItems: ImagePreviewItem[];
-  previewNoteLabel: string;
+  readonly canPageImagePreview: boolean;
+  readonly imagePreviewIndex: number;
+  readonly imagePreviewItem: ImagePreviewItem | undefined;
+  readonly imagePreviewItems: readonly ImagePreviewItem[];
+  readonly previewNoteLabel: string;
 }
 
 interface ImageActionContext {
-  imagePreviewTriggerRef: RefObject<HTMLButtonElement | undefined>;
-  previewData: ImagePreviewData;
-  setActivePasteSlot: Dispatch<SetStateAction<string | undefined>>;
-  setCurrentImages: Dispatch<SetStateAction<DomainTypes.ImageRecord[]>>;
-  setDeletedSlots: Dispatch<
-    SetStateAction<Record<string, boolean | undefined>>
+  readonly imagePreviewTriggerRef: LockedReferenceObject<
+    LockedHTMLButtonElement | undefined
   >;
-  setGeneratedThumbnails: Dispatch<SetStateAction<Record<ThumbSide, boolean>>>;
-  setImagePreviewKey: Dispatch<SetStateAction<string | undefined>>;
-  setNoteVersion: Dispatch<SetStateAction<string>>;
-  setPendingImages: Dispatch<SetStateAction<Record<string, File | undefined>>>;
-  setPendingScrapedImages: Dispatch<
-    SetStateAction<Record<string, string | undefined>>
+  readonly previewData: ImagePreviewData;
+  readonly setActivePasteSlot: Dispatch<SetStateAction<string | undefined>>;
+  readonly setCurrentImages: Dispatch<
+    SetStateAction<readonly DomainTypes.ImageRecord[]>
+  >;
+  readonly setDeletedSlots: Dispatch<
+    SetStateAction<Readonly<Record<string, boolean | undefined>>>
+  >;
+  readonly setGeneratedThumbnails: Dispatch<
+    SetStateAction<Readonly<Record<ThumbSide, boolean>>>
+  >;
+  readonly setImagePreviewKey: Dispatch<SetStateAction<string | undefined>>;
+  readonly setNoteVersion: Dispatch<SetStateAction<string>>;
+  readonly setPendingImages: Dispatch<
+    SetStateAction<Readonly<Record<string, LockedFile | undefined>>>
+  >;
+  readonly setPendingScrapedImages: Dispatch<
+    SetStateAction<Readonly<Record<string, string | undefined>>>
   >;
 }
 
 // eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export type NoteImagesController = ReturnType<typeof useNoteImages>;
 
 export default useNoteImages;

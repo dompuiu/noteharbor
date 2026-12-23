@@ -6,8 +6,19 @@ import packageJson from "./package.json" with { type: "json" };
 
 const { version: appVersion } = packageJson,
   DEFAULT_API_PORT = 3002,
-  apiPort =
-    process.env.NOTE_HARBOR_API_PORT || process.env.PORT || DEFAULT_API_PORT;
+  resolveApiPort = function resolveApiPort(
+    noteHarborPort: string | undefined,
+    port: string | undefined,
+  ): string | number {
+    if (noteHarborPort !== undefined && noteHarborPort.length > 0) {
+      return noteHarborPort;
+    }
+    if (port !== undefined && port.length > 0) {
+      return port;
+    }
+    return DEFAULT_API_PORT;
+  },
+  apiPort = resolveApiPort(process.env.NOTE_HARBOR_API_PORT, process.env.PORT);
 
 export default defineConfig({
   build: {

@@ -9,7 +9,7 @@ const normalizeTag = (value: unknown): string => {
     return returnValue;
   },
   tagKey = (value: unknown): string => normalizeTag(value).toLowerCase(),
-  splitTagInput = (raw: unknown): string[] => {
+  splitTagInput = (raw: unknown): readonly string[] => {
     const returnValue = textValue(raw ?? "")
       .split(",")
       .map((item) => normalizeTag(item))

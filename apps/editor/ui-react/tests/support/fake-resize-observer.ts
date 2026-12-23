@@ -1,25 +1,25 @@
 export default class FakeResizeObserver {
-  static instances: FakeResizeObserver[] = [];
-  callback: ResizeObserverCallback;
-  observed: Element[] = [];
-  disconnected = false;
+  public static instances: FakeResizeObserver[] = [];
+  public callback: ResizeObserverCallback;
+  public observed: LockedElement[] = [];
+  public disconnected = false;
 
-  constructor(callback: ResizeObserverCallback) {
+  public constructor(callback: ResizeObserverCallback) {
     this.callback = callback;
     FakeResizeObserver.instances.push(this);
   }
 
-  observe(element: Element) {
+  public observe(element: LockedElement): void {
     this.observed.push(element);
   }
 
-  unobserve() {}
+  public unobserve(): void {}
 
-  disconnect() {
+  public disconnect(): void {
     this.disconnected = true;
   }
 
-  notify() {
+  public notify(): void {
     this.callback([], this);
   }
 }

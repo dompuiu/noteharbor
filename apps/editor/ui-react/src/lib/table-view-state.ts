@@ -14,37 +14,51 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
 
     const bridge = globalThis.noteHarborDesktop;
 
-    if (
-      !bridge ||
-      typeof bridge.getTableStates !== "function" ||
-      typeof bridge.setTableState !== "function" ||
-      typeof bridge.removeTableState !== "function" ||
-      typeof bridge.clearCollectionTableStates !== "function"
-    ) {
+    if (!bridge) {
       return undefined;
     }
 
-    return {
-      clearCollectionTableStates: () => bridge.clearCollectionTableStates!(),
-      getTableStates: () => bridge.getTableStates!(),
-      removeTableState: (key) => bridge.removeTableState!(key),
-      setTableState: (key, state) => bridge.setTableState!(key, state),
-    };
+    {
+      const {
+        clearCollectionTableStates,
+        getTableStates,
+        removeTableState,
+        setTableState,
+      } = bridge;
+
+      if (
+        typeof getTableStates !== "function" ||
+        typeof setTableState !== "function" ||
+        typeof removeTableState !== "function" ||
+        typeof clearCollectionTableStates !== "function"
+      ) {
+        return undefined;
+      }
+
+      return {
+        clearCollectionTableStates: async () =>
+          clearCollectionTableStates.call(bridge),
+        getTableStates: async () => getTableStates.call(bridge),
+        removeTableState: async (key) => removeTableState.call(bridge, key),
+        setTableState: async (key, state) =>
+          setTableState.call(bridge, key, state),
+      };
+    }
   },
   parseStoredTableState = function parseStoredTableState(
     rawValue: string,
   ): DomainTypes.StoredTableState {
     const parsedValue: unknown = JSON.parse(rawValue);
 
-    if (!parsedValue || typeof parsedValue !== "object") {
+    if (parsedValue === null || typeof parsedValue !== "object") {
       throw new Error("Saved table state is not an object");
     }
 
-    return parsedValue as DomainTypes.StoredTableState;
+    return Object.fromEntries(Object.entries(parsedValue));
   },
   defaultVisibleColumnKeysFor = function defaultVisibleColumnKeysFor(
     columns: readonly DomainTypes.TableColumn[],
-  ): string[] {
+  ): readonly string[] {
     return columns
       .filter((column) => column.hideable)
       .map((column) => column.key);
@@ -60,7 +74,7 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
   normalizeVisibleColumnKeysFor = function normalizeVisibleColumnKeysFor(
     columns: readonly DomainTypes.TableColumn[],
     value?: unknown,
-  ): string[] {
+  ): readonly string[] {
     const defaults = defaultVisibleColumnKeysFor(columns);
 
     if (!Array.isArray(value)) {
@@ -105,7 +119,7 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
   readRawStoredTableState = function readRawStoredTableState(
     storageKey: string,
   ): string | undefined {
-    let rawValue: ReturnType<typeof localStorage.getItem>;
+    let rawValue: ReturnType<typeof localStorage.getItem> = "";
     try {
       rawValue = localStorage.getItem(storageKey);
     } catch {
@@ -123,7 +137,7 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
 
     const rawValue = readRawStoredTableState(storageKey);
 
-    if (!rawValue) {
+    if (rawValue === undefined || rawValue.length === 0) {
       return undefined;
     }
 
@@ -144,6 +158,33 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
 
     localStorage.setItem(storageKey, JSON.stringify(value));
   },
+  isTableStateRecord = function isTableStateRecord(
+    value: unknown,
+  ): value is DesktopTypes.TableStateRecord {
+    return (
+      typeof value === "object" && value != undefined && !Array.isArray(value)
+    );
+  },
+  parseDesktopTableStates = function parseDesktopTableStates(
+    value: unknown,
+  ): Record<string, DesktopTypes.TableStateRecord> | undefined {
+    if (
+      typeof value !== "object" ||
+      value == undefined ||
+      Array.isArray(value)
+    ) {
+      return undefined;
+    }
+
+    const entries: [string, DesktopTypes.TableStateRecord][] = [];
+    for (const [key, entry] of Object.entries(value)) {
+      if (isTableStateRecord(entry)) {
+        entries.push([key, entry]);
+      }
+    }
+
+    return Object.fromEntries(entries);
+  },
   readDesktopTableStates = async function readDesktopTableStates(): Promise<
     Record<string, DesktopTypes.TableStateRecord> | undefined
   > {
@@ -153,18 +194,11 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
       return undefined;
     }
 
-    let states: unknown;
     try {
-      states = await bridge.getTableStates();
+      return parseDesktopTableStates(await bridge.getTableStates());
     } catch {
       return undefined;
     }
-
-    if (!states || typeof states !== "object" || Array.isArray(states)) {
-      return undefined;
-    }
-
-    return states as Record<string, DesktopTypes.TableStateRecord>;
   },
   writeDesktopTableState = function writeDesktopTableState(
     key: string,
@@ -176,7 +210,7 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
       return;
     }
 
-    void (async function writeDesktopState() {
+    void (async function writeDesktopState(): Promise<void> {
       try {
         await bridge.setTableState(key, value);
       } catch {
@@ -193,7 +227,7 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
       return;
     }
 
-    void (async function removeDesktopState() {
+    void (async function removeDesktopState(): Promise<void> {
       try {
         await bridge.removeTableState(key);
       } catch {
@@ -209,7 +243,7 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
         return;
       }
 
-      void (async function clearDesktopStates() {
+      void (async function clearDesktopStates(): Promise<void> {
         try {
           await bridge.clearCollectionTableStates();
         } catch {
@@ -236,12 +270,16 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
 // Plus `allNotes`), and the hydraters refill `localStorage` before the app
 // Mounts. The web build has no bridge and keeps using `localStorage` alone.
 interface DesktopTableStateBridge {
-  getTableStates: NonNullable<DesktopTypes.NoteHarborDesktop["getTableStates"]>;
-  setTableState: NonNullable<DesktopTypes.NoteHarborDesktop["setTableState"]>;
-  removeTableState: NonNullable<
+  readonly getTableStates: NonNullable<
+    DesktopTypes.NoteHarborDesktop["getTableStates"]
+  >;
+  readonly setTableState: NonNullable<
+    DesktopTypes.NoteHarborDesktop["setTableState"]
+  >;
+  readonly removeTableState: NonNullable<
     DesktopTypes.NoteHarborDesktop["removeTableState"]
   >;
-  clearCollectionTableStates: NonNullable<
+  readonly clearCollectionTableStates: NonNullable<
     DesktopTypes.NoteHarborDesktop["clearCollectionTableStates"]
   >;
 }

@@ -1,6 +1,6 @@
 import {
-  type ReactNode,
-  type Ref,
+  type JSX,
+  type ReactPortal,
   type RefObject,
   createContext,
   useContext,
@@ -19,6 +19,21 @@ const TOAST_DURATION_MS = 4000,
   ToastContext = createContext<
     RefObject<UiTypes.ToastHandle | null> | undefined
   >(undefined),
+  createToastAction = function createToastAction(
+    action: UiTypes.ToastAction | undefined,
+    onAction: () => void,
+  ): UiTypes.ToastAction | undefined {
+    if (action === undefined) {
+      return undefined;
+    }
+    return {
+      label: action.label,
+      onClick: (): void => {
+        onAction();
+        action.onClick();
+      },
+    };
+  },
   // One shape for every transient confirmation and failure: a floating card in
   // The bottom-right corner, ruled by its tone's semantic edge. Success and
   // Information stay polite; a failure is assertive so it is announced at once.
@@ -35,12 +50,10 @@ const TOAST_DURATION_MS = 4000,
     onMouseLeave,
     tone = "success",
     children,
-  }: ToastProperties) {
-    let resolvedRole;
+  }: ToastProperties): ReactPortal {
+    let resolvedRole: "alert" | "status" = "status";
     if (tone === "danger") {
       resolvedRole = "alert";
-    } else {
-      resolvedRole = "status";
     }
     return createPortal(
       <div
@@ -69,13 +82,13 @@ const TOAST_DURATION_MS = 4000,
   ToastHost = function ToastHost({
     toastRef,
   }: {
-    toastRef: Ref<UiTypes.ToastHandle>;
-  }) {
+    readonly toastRef: LockedReference<UiTypes.ToastHandle>;
+  }): JSX.Element | undefined {
     const [toast, setToast] = useState<StoredToast | undefined>(),
       timerReference = useRef<ReturnType<typeof setTimeout> | undefined>(
         undefined,
       ),
-      clearTimer = function clearTimer() {
+      clearTimer = function clearTimer(): void {
         if (!timerReference.current) {
           return;
         }
@@ -83,19 +96,18 @@ const TOAST_DURATION_MS = 4000,
         clearTimeout(timerReference.current);
         timerReference.current = undefined;
       },
-      startTimer = function startTimer() {
+      startTimer = function startTimer(): void {
         clearTimer();
-        timerReference.current = setTimeout(
-          () => setToast(undefined),
-          TOAST_DURATION_MS,
-        );
+        timerReference.current = setTimeout(() => {
+          setToast(undefined);
+        }, TOAST_DURATION_MS);
       },
-      pauseTimer = function pauseTimer() {
+      pauseTimer = function pauseTimer(): void {
         if (toast) {
           clearTimer();
         }
       },
-      resumeTimer = function resumeTimer() {
+      resumeTimer = function resumeTimer(): void {
         if (toast) {
           startTimer();
         }
@@ -106,26 +118,16 @@ const TOAST_DURATION_MS = 4000,
     useImperativeHandle(toastRef, () => {
       const returnValue = {
         show(
-          message: ReactNode,
+          message: LockedReactNode,
           tone: UiTypes.ToastTone = "success",
           action?: UiTypes.ToastAction,
-        ) {
+        ): void {
           clearTimer();
-          let actionValue;
-          if (action) {
-            actionValue = {
-              label: action.label,
-              onClick: () => {
-                clearTimer();
-                setToast(undefined);
-                action.onClick();
-              },
-            };
-          } else {
-            actionValue = undefined;
-          }
           setToast({
-            action: actionValue,
+            action: createToastAction(action, () => {
+              clearTimer();
+              setToast(undefined);
+            }),
             message,
             tone,
           });
@@ -136,7 +138,7 @@ const TOAST_DURATION_MS = 4000,
     }, []);
 
     if (!toast) {
-      return;
+      return undefined;
     }
 
     return (
@@ -158,8 +160,8 @@ const TOAST_DURATION_MS = 4000,
   ToastProvider = function ToastProvider({
     children,
   }: {
-    children?: ReactNode;
-  }) {
+    readonly children?: LockedReactNode;
+  }): JSX.Element {
     const toastReference = useRef<UiTypes.ToastHandle>(null);
 
     return (
@@ -172,7 +174,9 @@ const TOAST_DURATION_MS = 4000,
   // The shell's host, or undefined when the calling surface renders on its own (a
   // Test or an isolated preview). A surface uses this host when there is one,
   // And mounts its own otherwise, so the app never renders two at once.
-  useToastHost = function useToastHost() {
+  useToastHost = function useToastHost():
+    | RefObject<UiTypes.ToastHandle | null>
+    | undefined {
     return useContext(ToastContext);
   },
   toastModule = {
@@ -184,19 +188,19 @@ const TOAST_DURATION_MS = 4000,
   };
 
 interface ToastProperties {
-  action?: UiTypes.ToastAction;
-  onBlur?: () => void;
-  onFocus?: () => void;
-  onMouseEnter?: () => void;
-  onMouseLeave?: () => void;
-  tone?: UiTypes.ToastTone;
-  children?: ReactNode;
+  readonly action?: UiTypes.ToastAction;
+  readonly onBlur?: () => void;
+  readonly onFocus?: () => void;
+  readonly onMouseEnter?: () => void;
+  readonly onMouseLeave?: () => void;
+  readonly tone?: UiTypes.ToastTone;
+  readonly children?: LockedReactNode;
 }
 
 interface StoredToast {
-  action: UiTypes.ToastAction | undefined;
-  message: ReactNode;
-  tone: UiTypes.ToastTone;
+  readonly action: UiTypes.ToastAction | undefined;
+  readonly message: LockedReactNode;
+  readonly tone: UiTypes.ToastTone;
 }
 
 export default toastModule;

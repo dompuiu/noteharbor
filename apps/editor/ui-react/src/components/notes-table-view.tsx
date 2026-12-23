@@ -1,9 +1,7 @@
 import {
   type ComponentRef,
   type DragEventHandler,
-  type ReactNode,
-  type Ref,
-  type RefObject,
+  type JSX,
   useEffect,
   useRef,
   useState,
@@ -36,11 +34,11 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
   defaultResetTitle = "Clears filters, sort and selection — keeps your columns",
   emptyTableRow = function emptyTableRow(
     emptyView: boolean | undefined,
-    emptyContent: ReactNode,
+    emptyContent: LockedReactNode,
     totalColumnCount: number,
-  ): ReactNode {
-    if (!emptyView) {
-      return;
+  ): JSX.Element | undefined {
+    if (emptyView !== true) {
+      return undefined;
     }
     return (
       <tr className="table-empty-row">
@@ -51,7 +49,7 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
     );
   },
   resolveChipLayout = function resolveChipLayout(
-    conditions: DomainTypes.FilterCondition[],
+    conditions: readonly DomainTypes.FilterCondition[],
     railWidth: number | undefined,
     railActionsWidth: number | undefined,
   ): ChipLayoutData {
@@ -63,7 +61,7 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
       });
     return { chipLayout, chipUnits };
   },
-  FindTableIcon = function FindTableIcon() {
+  FindTableIcon = function FindTableIcon(): JSX.Element {
     return (
       <svg
         aria-hidden="true"
@@ -81,7 +79,7 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
       </svg>
     );
   },
-  ResetTableIcon = function ResetTableIcon() {
+  ResetTableIcon = function ResetTableIcon(): JSX.Element {
     return (
       <svg
         aria-hidden="true"
@@ -101,11 +99,11 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
     );
   },
   railActionsFor = function railActionsFor(
-    properties: NotesTableViewProperties,
-    extras: TableViewExtras,
-  ): ReactNode {
+    properties: LockNode<NotesTableViewProperties>,
+    extras: LockNode<TableViewExtras>,
+  ): JSX.Element | undefined {
     if (!extras.railChrome) {
-      return;
+      return undefined;
     }
     return (
       <>
@@ -139,7 +137,7 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
           onToggle={properties.onToggleColumn}
           visibleColumnKeys={properties.visibleColumnKeys}
         />
-        {Boolean(extras.compactRail) && (
+        {extras.compactRail && (
           <TableOverflowMenu
             canResetView={properties.canResetView ?? false}
             columns={properties.hideableColumns}
@@ -154,11 +152,11 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
     );
   },
   railControlsFor = function railControlsFor(
-    properties: NotesTableViewProperties,
-    extras: TableViewExtras,
-  ): ReactNode {
+    properties: LockNode<NotesTableViewProperties>,
+    extras: LockNode<TableViewExtras>,
+  ): JSX.Element | undefined {
     if (!extras.railChrome) {
-      return;
+      return undefined;
     }
     const { filterBar, rows } = properties,
       { cursor } = properties.table;
@@ -178,20 +176,20 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
     );
   },
   shortcutsFor = function shortcutsFor(
-    properties: NotesTableViewProperties,
-  ): ReactNode {
-    if (properties.showShortcutsHelp) {
+    properties: LockNode<NotesTableViewProperties>,
+  ): JSX.Element | undefined {
+    if (properties.showShortcutsHelp === true) {
       return <KeyboardShortcutsHelp onClose={properties.onCloseShortcuts} />;
     }
-    return;
+    return undefined;
   },
   findBarFor = function findBarFor(
-    properties: NotesTableViewProperties,
-  ): ReactNode {
+    properties: LockNode<NotesTableViewProperties>,
+  ): JSX.Element | undefined {
     if (properties.table.find.isOpen) {
       return <TableFindBar {...properties.table.find.barProps} />;
     }
-    return;
+    return undefined;
   },
   TableFooterKeys = function TableFooterKeys({
     hint,
@@ -199,25 +197,25 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
     showRowKeys,
     showToolbarShortcuts,
   }: {
-    hint: ReactNode;
-    showPanKeys: boolean;
-    showRowKeys: boolean;
-    showToolbarShortcuts: boolean;
-  }) {
+    readonly hint: LockedReactNode;
+    readonly showPanKeys: boolean;
+    readonly showRowKeys: boolean;
+    readonly showToolbarShortcuts: boolean;
+  }): JSX.Element {
     return (
       <span className="table-footer-keys">
         {hint}
-        {Boolean(showRowKeys) && (
+        {showRowKeys && (
           <span className="table-footer-segment">
             <kbd>&uarr;</kbd> <kbd>&darr;</kbd> to browse
           </span>
         )}
-        {Boolean(showPanKeys) && (
+        {showPanKeys && (
           <span className="table-footer-segment">
             <kbd>&larr;</kbd> <kbd>&rarr;</kbd> to pan
           </span>
         )}
-        {Boolean(showToolbarShortcuts) && (
+        {showToolbarShortcuts && (
           <span className="table-footer-segment">
             <kbd>?</kbd> shortcuts
           </span>
@@ -226,10 +224,10 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
     );
   },
   footerContentFor = function footerContentFor(
-    properties: NotesTableViewProperties,
-  ): ReactNode {
-    if (properties.body) {
-      return;
+    properties: LockNode<NotesTableViewProperties>,
+  ): JSX.Element | undefined {
+    if (properties.body != undefined) {
+      return undefined;
     }
     const { rows } = properties;
     return (
@@ -246,7 +244,7 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
           {properties.footerStatus}
           <TableFooterKeys
             hint={properties.footerHint}
-            showPanKeys={Boolean(properties.table.columnPan.columnPanAvailable)}
+            showPanKeys={properties.table.columnPan.columnPanAvailable}
             showRowKeys={rows.length > 0}
             showToolbarShortcuts={properties.showToolbarShortcuts ?? true}
           />
@@ -254,13 +252,18 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
       </div>
     );
   },
+  isLockedHTMLTableRowElement = function isLockedHTMLTableRowElement(
+    element: LockedHTMLElement | undefined,
+  ): element is LockedHTMLTableRowElement {
+    return element instanceof HTMLTableRowElement;
+  },
   NotesTableSurface = function NotesTableSurface({
     props,
     table,
   }: {
-    props: NotesTableViewProperties;
-    table: NotesTableController;
-  }) {
+    readonly props: LockNode<NotesTableViewProperties>;
+    readonly table: LockNode<NotesTableViewTable>;
+  }): JSX.Element {
     const { cursor, find } = table;
     return (
       <>
@@ -275,10 +278,7 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
           canReorder={props.surface.canReorder}
           columnWidths={table.columnWidths}
           columns={props.columns}
-          dragStateRef={
-            props.surface
-              .dragStateRef as unknown as RefObject<TableViewTypes.DragState>
-          }
+          dragStateRef={props.surface.dragStateRef}
           emptyContent={emptyTableRow(
             props.emptyView,
             props.emptyContent,
@@ -294,23 +294,26 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
           notes={props.rows}
           onFirstRow={cursor.focusFirstRow}
           onLastRow={cursor.focusLastRow}
-          onPage={cursor.pageRows}
+          onPage={(direction: number) => {
+            cursor.pageRows(direction);
+          }}
           onReorder={props.surface.onReorder}
           onScroll={() => {
-            const returnValue = table.columnPan.syncColumnScroll(
+            table.columnPan.syncColumnScroll(
               cursor.scrollRef.current ?? undefined,
             );
-            return returnValue;
           }}
           onVisibleChange={table.setVScrollVisible}
           reorderRail={props.surface.reorderRail}
           rowCount={props.rows.length}
-          rowElementFor={(noteId: number) => {
-            const returnValue =
-              (cursor.rowElementMapRef.current.get(noteId) as
-                | HTMLTableRowElement
-                | undefined) ?? undefined;
-            return returnValue;
+          rowElementFor={(
+            noteId: number,
+          ): LockedHTMLTableRowElement | undefined => {
+            const element = cursor.rowElementMapRef.current.get(noteId);
+            if (isLockedHTMLTableRowElement(element)) {
+              return element;
+            }
+            return undefined;
           }}
           rowHeight={rowHeightEstimate}
           rowModelsByNoteId={table.rowModelsByNoteId}
@@ -333,14 +336,14 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
     );
   },
   NotesTableView = function NotesTableView(
-    properties: NotesTableViewProperties,
-  ) {
+    properties: LockNode<NotesTableViewProperties>,
+  ): JSX.Element {
     const { body, showToolbar, table } = properties,
       railWidth = table.tableWidth ?? undefined,
       isCompactRail = railWidth != undefined && railWidth <= compactRailWidth,
       // The rail's chrome (field, find, controls) belongs to a loaded table; the
       // Loading and failed states put their own body in the card instead.
-      railChrome = (showToolbar ?? true) && !body,
+      railChrome = (showToolbar ?? true) && body == undefined,
       // The trailing cluster's own width decides whether the chips can share the
       // Field's line or have to take one of their own. It changes with the
       // Container query (words, icons, the one menu), so it is measured.
@@ -351,11 +354,11 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
       const node = railActionsReference.current;
 
       if (!node || typeof ResizeObserver === "undefined") {
-        return;
+        return (): void => {};
       }
 
       {
-        const measure = () => {
+        const measure = (): void => {
           const nextWidth = node.getBoundingClientRect().width;
           setRailActionsWidth((current) => {
             if (current === nextWidth) {
@@ -369,7 +372,9 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
         {
           const observer = new ResizeObserver(measure);
           observer.observe(node);
-          return () => observer.disconnect();
+          return (): void => {
+            observer.disconnect();
+          };
         }
       }
     }, [railChrome]);
@@ -414,80 +419,170 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
 
 type NotesTableController = ReturnType<typeof useNotesTable>;
 
+interface NotesTableViewTable {
+  readonly columnPan: {
+    readonly columnPanAvailable: boolean;
+    readonly scrollHandlers: {
+      readonly onClickCapture: (
+        event: LockedReactMouseEvent<LockedHTMLDivElement>,
+      ) => void;
+      readonly onLostPointerCapture: (
+        event?: LockedReactPointerEvent<LockedHTMLDivElement>,
+      ) => void;
+      readonly onMouseDown: (
+        event: LockedReactMouseEvent<LockedHTMLDivElement>,
+      ) => void;
+      readonly onPointerCancel: (
+        event?: LockedReactPointerEvent<LockedHTMLDivElement>,
+      ) => void;
+      readonly onPointerDown: (
+        event: LockedReactPointerEvent<LockedHTMLDivElement>,
+      ) => void;
+      readonly onPointerMove: (
+        event: LockedReactPointerEvent<LockedHTMLDivElement>,
+      ) => void;
+      readonly onPointerUp: (
+        event?: LockedReactPointerEvent<LockedHTMLDivElement>,
+      ) => void;
+    };
+    readonly syncColumnScroll: (
+      scroller: LockedHTMLDivElement | undefined,
+    ) => boolean;
+  };
+  readonly columnWidths: Readonly<Record<string, number>>;
+  readonly cursor: {
+    readonly activeNoteId: number | undefined;
+    readonly bottomSpacerHeight: number;
+    readonly focusFirstRow: () => void;
+    readonly focusLastRow: () => void;
+    readonly pageRows: (direction: number) => number | undefined;
+    readonly rowElementMapRef: {
+      readonly current: ReadonlyMap<number, LockedHTMLElement>;
+    };
+    readonly scrollRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+    readonly topSpacerHeight: number;
+    readonly virtualRows: readonly { readonly index: number }[];
+  };
+  readonly find: {
+    readonly barProps: {
+      readonly canSearchAll: boolean;
+      readonly currentIndex: number;
+      readonly filtersActive: boolean;
+      readonly inputRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+      readonly matchCount: number;
+      readonly onClose: () => void;
+      readonly onQueryChange: (query: string) => void;
+      readonly onSearchAll: () => void;
+      readonly onStep: (direction: number) => void;
+      readonly pending: boolean;
+      readonly query: string;
+    };
+    readonly currentMatchId: number | undefined;
+    readonly isOpen: boolean;
+    readonly marksByNoteId: {
+      readonly get: (
+        noteId: number,
+      ) => Readonly<Record<string, readonly string[]>> | undefined;
+    };
+    readonly open: () => void;
+  };
+  readonly rowModelsByNoteId: {
+    readonly get: (noteId: number) => TableViewTypes.NoteRowModel | undefined;
+  };
+  readonly setVScrollVisible: (isVisible: boolean) => void;
+  readonly tableCellAttributes: (
+    column: DomainTypes.TableColumn,
+  ) => TableViewTypes.StickyCellAttributes;
+  readonly tableWidth: number | undefined;
+  readonly totalColumnCount: number;
+  readonly vScrollVisible: boolean;
+}
+
 interface TableSurfaceView {
-  allVisibleSelected: boolean;
-  ariaBusy: boolean;
-  canMove: boolean;
-  canReorder: boolean;
-  dragStateRef: RefObject<unknown>;
-  loading: boolean;
-  onReorder: (
+  readonly allVisibleSelected: boolean;
+  readonly ariaBusy: boolean;
+  readonly canMove: boolean;
+  readonly canReorder: boolean;
+  readonly dragStateRef: LockedReferenceObject<TableViewTypes.DragState>;
+  readonly loading: boolean;
+  readonly onReorder: (
     draggedNoteId: number | undefined,
     targetNoteId: number,
     placement: TableViewTypes.DropPlacement,
   ) => void | Promise<void>;
-  reorderRail: boolean;
-  selectAllRef?: Ref<HTMLInputElement>;
-  selectedIdSet: { has: (noteId: number) => boolean };
-  sortDirection: DomainTypes.SortDirection;
-  sortKey: string | undefined;
-  toggleAllVisible: () => void;
-  toggleSort: (key: string) => void;
+  readonly reorderRail: boolean;
+  readonly selectAllRef?: LockedReference<LockedHTMLInputElement>;
+  readonly selectedIdSet: { readonly has: (noteId: number) => boolean };
+  readonly sortDirection: DomainTypes.SortDirection;
+  readonly sortKey: string | undefined;
+  readonly toggleAllVisible: () => void;
+  readonly toggleSort: (key: string) => void;
 }
 
 interface FilterBarController {
-  conditions: DomainTypes.FilterCondition[];
-  defaultField?: DomainTypes.FilterField;
-  hasRows?: boolean;
-  onConditionsChange: (updater: TableViewTypes.ConditionsUpdater) => void;
-  onFirstRow?: () => void;
-  searchColumns: DomainTypes.TableColumn[];
-  tagNames: string[];
+  readonly conditions: readonly DomainTypes.FilterCondition[];
+  readonly defaultField?: DomainTypes.FilterField;
+  readonly hasRows?: boolean;
+  readonly onConditionsChange: (
+    updater: TableViewTypes.ConditionsUpdater,
+  ) => void;
+  readonly onFirstRow?: () => void;
+  readonly searchColumns: readonly DomainTypes.TableColumn[];
+  readonly tagNames: readonly string[];
 }
 
 interface ChipLayoutData {
-  chipLayout: ReturnType<typeof computeFilterChipBudget>;
-  chipUnits: ReturnType<typeof filterChipUnits>;
+  readonly chipLayout: {
+    readonly availableWidth: number | undefined;
+    readonly ownLine: boolean;
+  };
+  readonly chipUnits: readonly {
+    readonly condition: DomainTypes.FilterCondition;
+    readonly field: DomainTypes.FilterField;
+    readonly groupIndex: number;
+    readonly index: number;
+    readonly label: string;
+  }[];
 }
 
 interface TableViewExtras extends ChipLayoutData {
-  compactRail: boolean;
-  railChrome: boolean;
+  readonly compactRail: boolean;
+  readonly railChrome: boolean;
 }
 
 interface NotesTableViewProperties {
-  ariaLabel?: string;
-  body?: ReactNode;
-  bulkBar?: ReactNode;
-  canResetView?: boolean;
-  cardClassName?: string;
-  columns: DomainTypes.TableColumn[];
-  emptyContent: ReactNode;
-  emptyView?: boolean;
-  filterBar: FilterBarController;
-  filterBarRef?: Ref<ComponentRef<typeof TableFilterBar>>;
-  focusAnchorRef?: Ref<HTMLElement>;
-  footerAnnouncer?: ReactNode;
-  footerHint?: ReactNode;
-  footerStatus?: ReactNode;
-  footerSummary?: ReactNode;
-  handlers: TableViewTypes.RowHandlers;
-  hideableColumns: DomainTypes.TableColumn[];
-  lastVisibleDataColumnKey: string | undefined;
-  onCloseShortcuts: () => void;
-  onDragOver?: DragEventHandler<HTMLDivElement>;
-  onResetView?: () => void;
-  onToggleColumn: (key: string) => void;
-  railStart?: ReactNode;
-  resetTitle?: string;
-  rows: DomainTypes.Note[];
-  shellRef?: Ref<HTMLDivElement>;
-  showShortcutsHelp?: boolean;
-  showToolbar?: boolean;
-  showToolbarShortcuts?: boolean;
-  surface: TableSurfaceView;
-  table: NotesTableController;
-  visibleColumnKeys: string[];
+  readonly ariaLabel?: string;
+  readonly body?: LockedReactNode;
+  readonly bulkBar?: LockedReactNode;
+  readonly canResetView?: boolean;
+  readonly cardClassName?: string;
+  readonly columns: readonly DomainTypes.TableColumn[];
+  readonly emptyContent: LockedReactNode;
+  readonly emptyView?: boolean;
+  readonly filterBar: FilterBarController;
+  readonly filterBarRef?: LockedReference<ComponentRef<typeof TableFilterBar>>;
+  readonly focusAnchorRef?: LockedReference<LockedHTMLElement>;
+  readonly footerAnnouncer?: LockedReactNode;
+  readonly footerHint?: LockedReactNode;
+  readonly footerStatus?: LockedReactNode;
+  readonly footerSummary?: LockedReactNode;
+  readonly handlers: TableViewTypes.RowHandlers;
+  readonly hideableColumns: readonly DomainTypes.TableColumn[];
+  readonly lastVisibleDataColumnKey: string | undefined;
+  readonly onCloseShortcuts: () => void;
+  readonly onDragOver?: DragEventHandler<LockedHTMLDivElement>;
+  readonly onResetView?: () => void;
+  readonly onToggleColumn: (key: string) => void;
+  readonly railStart?: LockedReactNode;
+  readonly resetTitle?: string;
+  readonly rows: readonly DomainTypes.Note[];
+  readonly shellRef?: LockedReference<LockedHTMLDivElement>;
+  readonly showShortcutsHelp?: boolean;
+  readonly showToolbar?: boolean;
+  readonly showToolbarShortcuts?: boolean;
+  readonly surface: TableSurfaceView;
+  readonly table: LockNode<NotesTableViewTable>;
+  readonly visibleColumnKeys: readonly string[];
 }
 
 // eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.

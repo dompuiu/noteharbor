@@ -8,15 +8,15 @@ import textValue from "./text";
 // `compact` shortens the prefix to `P` (`P17`) for a small card's title bar,
 // Where the whole line has to survive in about 130px.
 interface ShowcaseNoteLabelSource {
-  catalog_number?: string;
-  denomination?: string;
-  issue_date?: string;
+  readonly catalog_number?: string;
+  readonly denomination?: string;
+  readonly issue_date?: string;
 }
 
 const formatShowcaseCatalogNumber = function formatShowcaseCatalogNumber({
     compact = false,
     value,
-  }: { compact?: boolean; value?: unknown } = {}): string {
+  }: { readonly compact?: boolean; readonly value?: unknown } = {}): string {
     const trimmed = textValue(value ?? "").trim();
 
     if (!trimmed) {
@@ -41,12 +41,12 @@ const formatShowcaseCatalogNumber = function formatShowcaseCatalogNumber({
   },
   showcaseNoteDisplayParts = function showcaseNoteDisplayParts(
     note: ShowcaseNoteLabelSource | undefined,
-  ): string[] {
-    const denomination = String(note?.denomination ?? "").trim(),
+  ): readonly string[] {
+    const denomination = (note?.denomination ?? "").trim(),
       catalogNumber = formatShowcaseCatalogNumber({
         value: note?.catalog_number,
       }),
-      issueDate = String(note?.issue_date ?? "").trim();
+      issueDate = (note?.issue_date ?? "").trim();
 
     return [denomination, catalogNumber, issueDate].filter(Boolean);
   },
@@ -55,14 +55,14 @@ const formatShowcaseCatalogNumber = function formatShowcaseCatalogNumber({
   // Denomination closes the line.
   showcaseNoteTitleParts = function showcaseNoteTitleParts(
     note: ShowcaseNoteLabelSource | undefined,
-    { compact = false }: { compact?: boolean } = {},
-  ): string[] {
+    { compact = false }: { readonly compact?: boolean } = {},
+  ): readonly string[] {
     const catalogNumber = formatShowcaseCatalogNumber({
         compact,
         value: note?.catalog_number,
       }),
-      issueDate = String(note?.issue_date ?? "").trim(),
-      denomination = String(note?.denomination ?? "").trim();
+      issueDate = (note?.issue_date ?? "").trim(),
+      denomination = (note?.denomination ?? "").trim();
 
     return [catalogNumber, issueDate, denomination].filter(Boolean);
   },

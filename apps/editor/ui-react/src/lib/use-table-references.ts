@@ -1,22 +1,29 @@
-import { type RefObject, useRef } from "react";
 import type TableViewTypes from "../types/table-view";
+import { useRef } from "react";
 
 interface TableReferences {
-  bulkBarRef: RefObject<HTMLDivElement | null>;
-  deferredAnchorFocusRef: RefObject<boolean>;
-  deferredRowFocusNoteIdRef: RefObject<number | undefined>;
-  dragStateRef: RefObject<TableViewTypes.DragState>;
-  editorCloseFocusRef: RefObject<{ noteId: number | undefined } | undefined>;
-  editorOverlayRef: RefObject<HTMLElement | null>;
-  escapeResumeNoteIdRef: RefObject<number | undefined>;
-  filterBarRef: RefObject<{ focus: () => void; reset: () => void } | null>;
-  focusRestoreNoteIdRef: RefObject<number | undefined>;
-  lastRowFocusNoteIdRef: RefObject<number | undefined>;
-  mouseFocusSuppressRef: RefObject<boolean>;
-  resetColumnScrollRef: RefObject<(() => void) | undefined>;
-  tableFocusAnchorRef: RefObject<HTMLElement | null>;
-  tableScreenRef: RefObject<HTMLElement | null>;
-  tableShellRef: RefObject<HTMLDivElement | null>;
+  readonly bulkBarRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly deferredAnchorFocusRef: LockedReferenceObject<boolean>;
+  readonly deferredRowFocusNoteIdRef: LockedReferenceObject<number | undefined>;
+  readonly dragStateRef: LockedReferenceObject<TableViewTypes.DragState>;
+  readonly editorCloseFocusRef: LockedReferenceObject<
+    { readonly noteId: number | undefined } | undefined
+  >;
+  readonly editorOverlayRef: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly escapeResumeNoteIdRef: LockedReferenceObject<number | undefined>;
+  readonly filterBarRef: LockedReferenceObject<{
+    readonly focus: () => void;
+    readonly reset: () => void;
+  } | null>;
+  readonly focusRestoreNoteIdRef: LockedReferenceObject<number | undefined>;
+  readonly lastRowFocusNoteIdRef: LockedReferenceObject<number | undefined>;
+  readonly mouseFocusSuppressRef: LockedReferenceObject<boolean>;
+  readonly resetColumnScrollRef: LockedReferenceObject<
+    (() => void) | undefined
+  >;
+  readonly tableFocusAnchorRef: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly tableScreenRef: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly tableShellRef: LockedReferenceObject<LockedHTMLDivElement | null>;
 }
 
 // Refs the screen shares between its controllers: focus memory, the drag

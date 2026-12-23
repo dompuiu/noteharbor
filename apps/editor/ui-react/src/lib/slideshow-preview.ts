@@ -4,16 +4,16 @@ import noteLabelsModule from "./note-labels";
 type PreviewItemKind = "front" | "back" | "missing";
 
 interface PreviewItem {
-  alt: string;
-  kind: PreviewItemKind;
-  label: string;
-  src: string | undefined;
-  slide: string | undefined;
-  thumb: string | undefined;
+  readonly alt: string;
+  readonly kind: PreviewItemKind;
+  readonly label: string;
+  readonly src: string | undefined;
+  readonly slide: string | undefined;
+  readonly thumb: string | undefined;
 }
 
 interface PreviewSequenceItem extends PreviewItem {
-  note: DomainTypes.Note;
+  readonly note: DomainTypes.Note;
 }
 
 // The slide asks for a right-sized WebP preview (the server caches it), not
@@ -30,14 +30,14 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
   imageVersionParameters = function imageVersionParameters(
     version: string | undefined,
     width: number | undefined,
-  ): string[] {
+  ): readonly string[] {
     const parameters: string[] = [];
 
-    if (version) {
+    if (version !== undefined && version !== "") {
       parameters.push(`v=${encodeURIComponent(version)}`);
     }
 
-    if (width) {
+    if (width !== undefined && width !== 0) {
       parameters.push(`w=${width}`);
     }
 
@@ -48,7 +48,7 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
     version: string | undefined,
     width?: number,
   ): string | undefined {
-    if (!path) {
+    if (path === undefined || path === "") {
       return undefined;
     }
 
@@ -66,7 +66,11 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
       type,
       variant = "full",
       width,
-    }: { type: string; variant?: string; width?: number },
+    }: {
+      readonly type: string;
+      readonly variant?: string;
+      readonly width?: number;
+    },
   ): string | undefined {
     const imagePath =
       note.images.find(
@@ -77,7 +81,7 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
   },
   mappedCollectionName = function mappedCollectionName(
     note: DomainTypes.Note | undefined,
-    collectionNames: Record<number, string> | undefined,
+    collectionNames: Readonly<Record<number, string>> | undefined,
   ): string {
     const collectionId = note?.collection_id;
 
@@ -85,7 +89,7 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
       return "";
     }
 
-    return String(collectionNames?.[collectionId] ?? "").trim();
+    return (collectionNames?.[collectionId] ?? "").trim();
   },
   // The final segment of an image URL, for naming a file to the reader. Plates
   // And popover scans both carry version and preview queries, and the full path
@@ -95,7 +99,7 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
   fileNameFromPath = function fileNameFromPath(
     path: string | undefined,
   ): string {
-    const segments = String(path ?? "")
+    const segments = (path ?? "")
         .split(/[?#]/, 1)[0]
         .split("/")
         .filter(Boolean),
@@ -109,25 +113,27 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
   },
   getPreviewItems = function getPreviewItems(
     note: DomainTypes.Note,
-    { includeMissingSides = false }: { includeMissingSides?: boolean } = {},
-  ): PreviewItem[] {
+    {
+      includeMissingSides = false,
+    }: { readonly includeMissingSides?: boolean } = {},
+  ): readonly PreviewItem[] {
     const items: PreviewItem[] = [],
       frontFull = pickImage(note, { type: "front" }),
       backFull = pickImage(note, { type: "back" }),
       frontThumb =
-        pickImage(note, { type: "front", variant: "thumbnail" }) || frontFull,
+        pickImage(note, { type: "front", variant: "thumbnail" }) ?? frontFull,
       backThumb =
-        pickImage(note, { type: "back", variant: "thumbnail" }) || backFull,
+        pickImage(note, { type: "back", variant: "thumbnail" }) ?? backFull,
       frontSlide =
         pickImage(note, {
           type: "front",
           width: SLIDE_PREVIEW_WIDTH,
-        }) || frontThumb,
+        }) ?? frontThumb,
       backSlide =
         pickImage(note, {
           type: "back",
           width: SLIDE_PREVIEW_WIDTH,
-        }) || backThumb,
+        }) ?? backThumb,
       noteLabel = getNoteDisplayLabel(note),
       frontItem: PreviewItem = {
         alt: `${noteLabel}, Front`,
@@ -135,24 +141,30 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
         label: "Front",
         // `src` stays the full scan for the popover; `slide` is the right-sized
         // Plate the room paints.
-        slide: frontSlide || frontFull,
-        src: frontFull || frontThumb,
-        thumb: frontThumb || frontFull,
+        slide: frontSlide ?? frontFull,
+        src: frontFull ?? frontThumb,
+        thumb: frontThumb ?? frontFull,
       },
       backItem: PreviewItem = {
         alt: `${noteLabel}, Back`,
         kind: "back",
         label: "Back",
-        slide: backSlide || backFull,
-        src: backFull || backThumb,
-        thumb: backThumb || backFull,
+        slide: backSlide ?? backFull,
+        src: backFull ?? backThumb,
+        thumb: backThumb ?? backFull,
       };
 
-    if (frontItem.src || includeMissingSides) {
+    if (
+      (frontItem.src !== undefined && frontItem.src !== "") ||
+      includeMissingSides
+    ) {
       items.push(frontItem);
     }
 
-    if (backItem.src || includeMissingSides) {
+    if (
+      (backItem.src !== undefined && backItem.src !== "") ||
+      includeMissingSides
+    ) {
       items.push(backItem);
     }
 
@@ -174,10 +186,10 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
   // And the screen's set label last.
   resolveNoteCollectionName = function resolveNoteCollectionName(
     note: DomainTypes.Note | undefined,
-    collectionNames: Record<number, string> | undefined,
+    collectionNames: Readonly<Record<number, string>> | undefined,
     collectionName: string,
   ): string {
-    const ownName = String(note?.collection_name ?? "").trim();
+    const ownName = (note?.collection_name ?? "").trim();
 
     if (ownName) {
       return ownName;
@@ -198,10 +210,10 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
   // The room must not rebuild an entry for every note each time a note detail
   // Arrives.
   getPreviewSequence = function getPreviewSequence(
-    notes: DomainTypes.Note[],
+    notes: readonly DomainTypes.Note[],
     previewKind: string | undefined,
-  ): PreviewSequenceItem[] {
-    if (!previewKind) {
+  ): readonly PreviewSequenceItem[] {
+    if (previewKind === undefined || previewKind === "") {
       return [];
     }
 
@@ -218,11 +230,11 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
     return sequence;
   },
   findPreviewIndex = function findPreviewIndex(
-    sequence: PreviewSequenceItem[],
+    sequence: readonly PreviewSequenceItem[],
     note: DomainTypes.Note | undefined,
     previewKind: string | undefined,
   ): number {
-    if (!previewKind || !note) {
+    if (previewKind === undefined || previewKind === "" || note === undefined) {
       return -1;
     }
 
@@ -231,7 +243,7 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
     );
   },
   getNeighbourNote = function getNeighbourNote(
-    notes: DomainTypes.Note[],
+    notes: readonly DomainTypes.Note[],
     currentIndex: number,
     offset: -1 | 1,
   ): DomainTypes.Note | undefined {
@@ -246,9 +258,9 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
   // The next/previous slides are what a held arrow key reaches for. The walk
   // Stops at the ends, so an edge warms only the neighbour it can actually reach.
   getNeighbouringThumbs = function getNeighbouringThumbs(
-    notes: DomainTypes.Note[],
+    notes: readonly DomainTypes.Note[],
     currentIndex: number,
-  ): string[] {
+  ): readonly string[] {
     const urls: string[] = [];
 
     for (const offset of [-1, 1] as const) {
@@ -259,7 +271,7 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
       }
 
       for (const item of getPreviewItems(entry)) {
-        if (item.thumb) {
+        if (item.thumb !== undefined && item.thumb !== "") {
           urls.push(item.thumb);
         }
       }
@@ -276,7 +288,7 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
       return "";
     }
 
-    const denomination = String(note.denomination ?? "").trim();
+    const denomination = (note.denomination ?? "").trim();
     return `note ${currentIndex + 1} of ${total}, ${denomination || "Untitled note"}`;
   },
   getSlideshowTitle = function getSlideshowTitle(
@@ -288,11 +300,9 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
     return "Note slideshow";
   },
   getWalkProgressCopy = function getWalkProgressCopy(total: number): string {
-    let text;
+    let text = "notes";
     if (total === 1) {
       text = "note";
-    } else {
-      text = "notes";
     }
     return `Collection · walking ${total} ${text}`;
   },

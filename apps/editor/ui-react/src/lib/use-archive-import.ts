@@ -1,9 +1,4 @@
-import {
-  type DragEvent as ReactDragEvent,
-  type FormEvent as ReactFormEvent,
-  useRef,
-  useState,
-} from "react";
+import { type Dispatch, type SetStateAction, useRef, useState } from "react";
 import type ApiTypes from "../types/api";
 import type UiTypes from "../types/ui";
 import apiModule from "./api";
@@ -12,45 +7,51 @@ import errorsModule from "./errors";
 import notesTableStateModule from "./notes-table-state";
 
 interface UseArchiveImportOptions {
-  busyMessage: string;
-  isBusy: boolean;
+  readonly busyMessage: string;
+  readonly isBusy: boolean;
   /** Drops a result card from an earlier export, which a new import makes stale. */
-  onClearResult: () => void;
-  onImported: () => void;
-  requestConfirmation: (
+  readonly onClearResult: () => void;
+  readonly onImported: () => void;
+  readonly requestConfirmation: (
     options: UiTypes.ConfirmationOptions,
   ) => Promise<boolean>;
-  setError: (message: string) => void;
+  readonly setError: (message: string) => void;
   /** The screen owns the transfer flags so its operation poll can follow them. */
-  setSubmittingArchive: (isSubmitting: boolean) => void;
-  submittingArchive: boolean;
+  readonly setSubmittingArchive: (isSubmitting: boolean) => void;
+  readonly submittingArchive: boolean;
 }
 
 interface ArchiveImportRun {
-  archiveSource: File;
-  importMode: string;
-  onClearResult: () => void;
-  onImported: () => void;
-  setArchiveUploadProgress: (
+  readonly archiveSource: LockedFile;
+  readonly importMode: string;
+  readonly onClearResult: () => void;
+  readonly onImported: () => void;
+  readonly setArchiveUploadProgress: (
     progress: ApiTypes.UploadProgressEvent | undefined,
   ) => void;
-  setError: (message: string) => void;
-  setSubmittingArchive: (isSubmitting: boolean) => void;
+  readonly setError: (message: string) => void;
+  readonly setSubmittingArchive: (isSubmitting: boolean) => void;
 }
 
 interface ConfirmedArchiveImportRun extends ArchiveImportRun {
-  requestConfirmation: (
+  readonly requestConfirmation: (
     options: UiTypes.ConfirmationOptions,
   ) => Promise<boolean>;
 }
 
 interface ArchiveDropHandlers {
-  onBlur: () => void;
-  onDragEnter: (event: ReactDragEvent<HTMLDivElement>) => void;
-  onDragLeave: (event: ReactDragEvent<HTMLDivElement>) => void;
-  onDragOver: (event: ReactDragEvent<HTMLDivElement>) => void;
-  onDrop: (event: ReactDragEvent<HTMLDivElement>) => void;
-  onFocus: () => void;
+  readonly onBlur: () => void;
+  readonly onDragEnter: (
+    event: LockedReactDragEvent<LockedHTMLDivElement>,
+  ) => void;
+  readonly onDragLeave: (
+    event: LockedReactDragEvent<LockedHTMLDivElement>,
+  ) => void;
+  readonly onDragOver: (
+    event: LockedReactDragEvent<LockedHTMLDivElement>,
+  ) => void;
+  readonly onDrop: (event: LockedReactDragEvent<LockedHTMLDivElement>) => void;
+  readonly onFocus: () => void;
 }
 
 // The import half of the Import screen. It owns the chosen archive, the mode
@@ -138,7 +139,24 @@ const { getDroppedArchiveFile, isArchiveFile } = archiveFilesModule,
     setError,
     setSubmittingArchive,
     submittingArchive,
-  }: UseArchiveImportOptions) {
+  }: UseArchiveImportOptions): {
+    readonly archiveDropActive: boolean;
+    readonly archiveInputRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+    readonly archiveSource: LockedFile | undefined;
+    readonly archiveUploadProgress: ApiTypes.UploadProgressEvent | undefined;
+    readonly clearArchive: () => void;
+    readonly dropHandlers: ArchiveDropHandlers;
+    readonly handlePickerChange: (
+      event: LockedReactFormEvent<LockedHTMLInputElement>,
+    ) => void;
+    readonly importMode: string;
+    readonly openFilePicker: () => void;
+    readonly setImportMode: Dispatch<SetStateAction<string>>;
+    readonly submitImport: (
+      event: LockedReactFormEvent<LockedHTMLFormElement>,
+    ) => Promise<void>;
+    readonly submittingArchive: boolean;
+  } {
     const archiveInputReference = useRef<HTMLInputElement>(null),
       [archiveSource, setArchiveSource] = useState<File | undefined>(),
       [importMode, setImportMode] = useState("replace"),
@@ -146,17 +164,17 @@ const { getDroppedArchiveFile, isArchiveFile } = archiveFilesModule,
       [archiveUploadProgress, setArchiveUploadProgress] = useState<
         ApiTypes.UploadProgressEvent | undefined
       >(),
-      chooseArchive = function chooseArchive(file?: File) {
+      chooseArchive = function chooseArchive(file?: LockedFile): void {
         setArchiveSource(file);
         onClearResult();
         setError("");
       },
-      openFilePicker = function openFilePicker() {
+      openFilePicker = function openFilePicker(): void {
         if (!isBusy) {
           archiveInputReference.current?.click();
         }
       },
-      clearArchive = function clearArchive() {
+      clearArchive = function clearArchive(): void {
         chooseArchive();
 
         if (archiveInputReference.current) {
@@ -164,8 +182,8 @@ const { getDroppedArchiveFile, isArchiveFile } = archiveFilesModule,
         }
       },
       submitImport = async function submitImport(
-        event: ReactFormEvent<HTMLFormElement>,
-      ) {
+        event: LockedReactFormEvent<LockedHTMLFormElement>,
+      ): Promise<void> {
         event.preventDefault();
 
         if (!archiveSource) {
@@ -190,20 +208,20 @@ const { getDroppedArchiveFile, isArchiveFile } = archiveFilesModule,
         });
       },
       handleDragEnter = function handleDragEnter(
-        event: ReactDragEvent<HTMLDivElement>,
-      ) {
+        event: LockedReactDragEvent<LockedHTMLDivElement>,
+      ): void {
         event.preventDefault();
         setArchiveDropActive(true);
       },
       handleDragOver = function handleDragOver(
-        event: ReactDragEvent<HTMLDivElement>,
-      ) {
+        event: LockedReactDragEvent<LockedHTMLDivElement>,
+      ): void {
         event.preventDefault();
         setArchiveDropActive(true);
       },
       handleDragLeave = function handleDragLeave(
-        event: ReactDragEvent<HTMLDivElement>,
-      ) {
+        event: LockedReactDragEvent<LockedHTMLDivElement>,
+      ): void {
         // Moving between the zone's own children fires a leave; the pointer is
         // Still inside, so the highlight stays.
         if (
@@ -215,7 +233,9 @@ const { getDroppedArchiveFile, isArchiveFile } = archiveFilesModule,
 
         setArchiveDropActive(false);
       },
-      handleDrop = function handleDrop(event: ReactDragEvent<HTMLDivElement>) {
+      handleDrop = function handleDrop(
+        event: LockedReactDragEvent<LockedHTMLDivElement>,
+      ): void {
         event.preventDefault();
         setArchiveDropActive(false);
 
@@ -230,8 +250,8 @@ const { getDroppedArchiveFile, isArchiveFile } = archiveFilesModule,
         }
       },
       handlePickerChange = function handlePickerChange(
-        event: ReactFormEvent<HTMLInputElement>,
-      ) {
+        event: LockedReactFormEvent<LockedHTMLInputElement>,
+      ): void {
         const file = event.currentTarget.files?.[0] ?? undefined;
 
         if (isArchiveFile(file)) {
@@ -241,12 +261,16 @@ const { getDroppedArchiveFile, isArchiveFile } = archiveFilesModule,
 
     {
       const dropHandlers: ArchiveDropHandlers = {
-        onBlur: () => setArchiveDropActive(false),
+        onBlur: () => {
+          setArchiveDropActive(false);
+        },
         onDragEnter: handleDragEnter,
         onDragLeave: handleDragLeave,
         onDragOver: handleDragOver,
         onDrop: handleDrop,
-        onFocus: () => setArchiveDropActive(true),
+        onFocus: () => {
+          setArchiveDropActive(true);
+        },
       };
 
       return {

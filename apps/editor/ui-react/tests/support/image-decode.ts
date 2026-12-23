@@ -7,7 +7,7 @@ const stubImageDecode = function stubImageDecode(): () => void {
 
   Object.defineProperty(prototype, "decode", {
     configurable: true,
-    value: () => Promise.resolve(),
+    value: async () => {},
     writable: true,
   });
 

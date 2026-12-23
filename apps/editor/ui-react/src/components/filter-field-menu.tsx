@@ -1,16 +1,17 @@
 import AnchoredPopover from "./anchored-popover";
+import type { JSX } from "react";
 import handleMenuNavigation from "../lib/menu-navigation";
 
 interface FilterFieldOption {
-  key: string;
-  label: string;
+  readonly key: string;
+  readonly label: string;
 }
 
 interface FilterFieldMenuProperties {
-  onChange: (key: string) => void;
-  options: FilterFieldOption[];
-  popoverClassName?: string;
-  value: string;
+  readonly onChange: (key: string) => void;
+  readonly options: readonly FilterFieldOption[];
+  readonly popoverClassName?: string;
+  readonly value: string;
 }
 
 // The field picker inside the table's filter bar. It reads as a small pill in
@@ -18,7 +19,7 @@ interface FilterFieldMenuProperties {
 // Type scale and selected state match the rest of the toolbar. The shared
 // Popover shell owns Escape, dismissal and positioning, and menuNavigation
 // Owns the roving focus; this file picks which items the traversal walks.
-const FilterFieldChevron = function FilterFieldChevron() {
+const FilterFieldChevron = function FilterFieldChevron(): JSX.Element {
     return (
       <svg
         aria-hidden="true"
@@ -39,14 +40,12 @@ const FilterFieldChevron = function FilterFieldChevron() {
     options,
     popoverClassName = "",
     value,
-  }: FilterFieldMenuProperties) {
+  }: FilterFieldMenuProperties): JSX.Element {
     const current = options.find((option) => option.key === value);
 
-    let resolvedClassName;
+    let resolvedClassName = "";
     if (popoverClassName) {
       resolvedClassName = ` ${popoverClassName}`;
-    } else {
-      resolvedClassName = "";
     }
     return (
       <AnchoredPopover
@@ -62,19 +61,16 @@ const FilterFieldChevron = function FilterFieldChevron() {
         }}
         panelLabel="Filter field"
         onKeyDown={(event, panel) => {
-          const returnValue = handleMenuNavigation(
+          handleMenuNavigation(
             event.nativeEvent,
             panel,
             '[role="menuitemradio"]',
           );
-          return returnValue;
         }}
         renderTrigger={({ open, triggerProps }) => {
-          let resolvedClassName;
+          let resolvedClassName = "";
           if (open) {
             resolvedClassName = " table-filter-field--open";
-          } else {
-            resolvedClassName = "";
           }
           return (
             <button

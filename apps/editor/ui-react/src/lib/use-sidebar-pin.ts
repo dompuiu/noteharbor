@@ -5,13 +5,16 @@ import { useState } from "react";
 // Of the layout instead of an overlay. It survives reload through `localStorage`
 // And loading it never focuses the toggle.
 const { loadSidebarPinned, saveSidebarPinned } = sidebarPinModule,
-  useSidebarPin = function useSidebarPin() {
+  useSidebarPin = function useSidebarPin(): {
+    pinned: boolean;
+    togglePinned: () => void;
+  } {
     const [pinned, setPinned] = useState(loadSidebarPinned),
       // Pinning never moves focus: the toggle is only reachable while the rail is
       // Open, so the click or Enter that flips it already has focus where the
       // Collector put it. The write stays out of the state updater so a double
       // Invoke cannot toggle twice.
-      togglePinned = function togglePinned() {
+      togglePinned = function togglePinned(): void {
         const isNext = !pinned;
         setPinned(isNext);
         saveSidebarPinned(isNext);

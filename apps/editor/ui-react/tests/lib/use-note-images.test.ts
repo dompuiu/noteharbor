@@ -1,15 +1,23 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
+import noteFormModule, { type ImageSlot } from "../../src/lib/note-form";
+import type DomainTypes from "../../src/types/domain";
 import fixturesModule from "../support/fixtures";
-import noteFormModule from "../../src/lib/note-form";
 import runWithSetupModule from "../support/run-with-setup";
 import useNoteImages from "../../src/lib/use-note-images";
 
 var { makeImage, makeNote } = fixturesModule,
   { imageSlots } = noteFormModule;
 
-const frontFull = imageSlots.find((slot) => slot.key === "image_front_full")!,
-  frontThumb = imageSlots.find((slot) => slot.key === "image_front_thumbnail")!,
+const requireImageSlot = function requireImageSlot(key: string): ImageSlot {
+    const slot = imageSlots.find((candidate) => candidate.key === key);
+    if (slot === undefined) {
+      throw new Error(`Expected image slot ${key} to exist.`);
+    }
+    return slot;
+  },
+  frontFull = requireImageSlot("image_front_full"),
+  frontThumb = requireImageSlot("image_front_thumbnail"),
   setupTest = function setupTest(): void {
     vi.stubGlobal("URL", {
       ...URL,
@@ -22,13 +30,15 @@ const frontFull = imageSlots.find((slot) => slot.key === "image_front_full")!,
   ): void {
     expect(result.current.showImagePreview(0)).toBe(false);
 
-    act(() => result.current.moveImagePreview(1));
+    act(() => {
+      result.current.moveImagePreview(1);
+    });
   },
   showLoadedNotePreview = function showLoadedNotePreview(
     result: NoteImagesHandle,
   ): void {
     act(() => {
-      const returnValue = result.current.loadNote(
+      result.current.loadNote(
         makeNote({
           images: [
             makeImage({ localPath: "/f.jpg", type: "front", variant: "full" }),
@@ -36,7 +46,6 @@ const frontFull = imageSlots.find((slot) => slot.key === "image_front_full")!,
           ],
         }),
       );
-      return returnValue;
     });
 
     let isShown = false;
@@ -68,54 +77,100 @@ const frontFull = imageSlots.find((slot) => slot.key === "image_front_full")!,
   ): void {
     const invalid = new File(["x"], "front.txt", { type: "text/plain" });
 
-    act(() => result.current.setSlotFile(frontThumb, invalid));
+    act(() => {
+      result.current.setSlotFile(frontThumb, invalid);
+    });
 
     expect(result.current.pendingImages).toStrictEqual({});
   },
   expectThumbnailUploadAndDelete = function expectThumbnailUploadAndDelete(
     result: NoteImagesHandle,
-    file: File,
+    file: LockedFile,
   ): void {
-    act(() => result.current.setGeneratedThumbnail("front", true));
-    act(() => result.current.setSlotFile(frontThumb, file));
+    act(() => {
+      result.current.setGeneratedThumbnail("front", true);
+    });
+    act(() => {
+      result.current.setSlotFile(frontThumb, file);
+    });
 
     expect(result.current.generatedThumbnails.front).toBe(false);
     expect(result.current.pendingImages.image_front_thumbnail).toBe(file);
 
-    act(() => result.current.setGeneratedThumbnail("front", true));
-    act(() => result.current.markSlotDeleted(frontThumb));
+    act(() => {
+      result.current.setGeneratedThumbnail("front", true);
+    });
+    act(() => {
+      result.current.markSlotDeleted(frontThumb);
+    });
 
     expect(result.current.generatedThumbnails.front).toBe(false);
     expect(result.current.deletedSlots.image_front_thumbnail).toBe(true);
   };
 
+interface NoteImagesViewController {
+  readonly activePasteSlot: string | undefined;
+  readonly clearScrapedImage: (slotKey: string) => void;
+  readonly deletedSlots: Readonly<Record<string, boolean | undefined>>;
+  readonly generatedThumbnails: {
+    readonly back: boolean;
+    readonly front: boolean;
+  };
+  readonly imagePreviewKey: string | undefined;
+  readonly loadNote: (note: DomainTypes.Note) => void;
+  readonly markSlotDeleted: (slot: ImageSlot) => void;
+  readonly moveImagePreview: (offset: number) => void;
+  readonly openImagePreview: (
+    slot: ImageSlot,
+    trigger: LockedHTMLButtonElement,
+  ) => void;
+  readonly pendingImages: Readonly<Record<string, LockedFile | undefined>>;
+  readonly pendingScrapedImages: Readonly<Record<string, string | undefined>>;
+  readonly reset: () => void;
+  readonly selectImagePreviewSide: (type: string) => void;
+  readonly setActivePasteSlot: (slotKey: string | undefined) => void;
+  readonly setGeneratedThumbnail: (
+    type: "front" | "back",
+    isChecked: boolean,
+  ) => void;
+  readonly setPendingScrapedImages: (
+    images: Readonly<Record<string, string | undefined>>,
+  ) => void;
+  readonly setSlotFile: (slot: ImageSlot, file: LockedFile | undefined) => void;
+  readonly showImagePreview: (itemPosition: number) => boolean;
+  readonly undoSlotDelete: (slot: ImageSlot) => void;
+}
+
 interface NoteImagesHandle {
-  current: ReturnType<typeof useNoteImages>;
+  readonly current: NoteImagesViewController;
 }
 
 describe("useNoteImages previews", () => {
   test("clears scraped images only when present", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result } = renderHook(() =>
         useNoteImages({ denomination: "20 lei" }),
       );
 
       act(() => {
-        const returnValue = result.current.setPendingScrapedImages({
+        result.current.setPendingScrapedImages({
           image_back_full: "/back.jpg",
           image_front_full: "/front.jpg",
         });
-        return returnValue;
       });
-      act(() => result.current.clearScrapedImage("image_front_full"));
+      act(() => {
+        result.current.clearScrapedImage("image_front_full");
+      });
 
       expect(result.current.pendingScrapedImages).toStrictEqual({
         image_back_full: "/back.jpg",
       });
 
-      act(() => result.current.clearScrapedImage("missing"));
+      act(() => {
+        result.current.clearScrapedImage("missing");
+      });
 
       expect(result.current.pendingScrapedImages).toStrictEqual({
         image_back_full: "/back.jpg",
@@ -126,22 +181,28 @@ describe("useNoteImages previews", () => {
   test("shows, moves, and selects image preview pages", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result } = renderHook(() =>
         useNoteImages({ denomination: "20 lei" }),
       );
 
       expectInitialPreviewUnavailable(result);
       showLoadedNotePreview(result);
-      act(() => result.current.moveImagePreview(1));
+      act(() => {
+        result.current.moveImagePreview(1);
+      });
 
       expect(result.current.imagePreviewKey).toBe("image_back_full");
 
-      act(() => result.current.selectImagePreviewSide("front"));
+      act(() => {
+        result.current.selectImagePreviewSide("front");
+      });
 
       expect(result.current.imagePreviewKey).toBe("image_front_full");
 
-      act(() => result.current.selectImagePreviewSide("missing"));
+      act(() => {
+        result.current.selectImagePreviewSide("missing");
+      });
 
       expect(result.current.imagePreviewKey).toBe("image_front_full");
     });
@@ -150,11 +211,11 @@ describe("useNoteImages previews", () => {
   test("removing the previewed image clears the preview key", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result, trigger } = renderTriggeredNoteImages();
 
       act(() => {
-        const returnValue = result.current.loadNote(
+        result.current.loadNote(
           makeNote({
             images: [
               makeImage({
@@ -165,13 +226,16 @@ describe("useNoteImages previews", () => {
             ],
           }),
         );
-        return returnValue;
       });
-      act(() => result.current.openImagePreview(frontFull, trigger));
+      act(() => {
+        result.current.openImagePreview(frontFull, trigger);
+      });
 
       expect(result.current.imagePreviewKey).toBe("image_front_full");
 
-      act(() => result.current.markSlotDeleted(frontFull));
+      act(() => {
+        result.current.markSlotDeleted(frontFull);
+      });
 
       expect(result.current.imagePreviewKey).toBeUndefined();
 
@@ -184,7 +248,7 @@ describe("useNoteImages slot edits", () => {
   test("ignores invalid files and tracks thumbnail uploads and deletes", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result } = renderHook(() =>
           useNoteImages({ denomination: "20 lei" }),
         ),
@@ -192,7 +256,9 @@ describe("useNoteImages slot edits", () => {
 
       expectInvalidImageIgnored(result);
       expectThumbnailUploadAndDelete(result, file);
-      act(() => result.current.undoSlotDelete(frontThumb));
+      act(() => {
+        result.current.undoSlotDelete(frontThumb);
+      });
 
       expect(result.current.deletedSlots.image_front_thumbnail).toBe(false);
     });
@@ -201,7 +267,7 @@ describe("useNoteImages slot edits", () => {
   test("resets every draft image field", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result } = renderHook(() =>
         useNoteImages({ denomination: "20 lei" }),
       );

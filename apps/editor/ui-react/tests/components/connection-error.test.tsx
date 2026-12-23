@@ -1,10 +1,10 @@
-import { describe, expect, test, vi } from "vitest";
+import { type Mock, describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import ConnectionError from "../../src/components/connection-error";
 import userEvent from "@testing-library/user-event";
 
-const renderError = function renderError(properties = {}) {
-  const onRetry = vi.fn();
+const renderError = function renderError(properties = {}): { onRetry: Mock } {
+  const onRetry = vi.fn<() => void>();
   render(<ConnectionError onRetry={onRetry} reason="server" {...properties} />);
   return { onRetry };
 };
@@ -14,7 +14,7 @@ describe("connection error", () => {
     expect.hasAssertions();
 
     const { unmount } = render(
-      <ConnectionError onRetry={vi.fn()} reason="server" />,
+      <ConnectionError onRetry={vi.fn<() => void>()} reason="server" />,
     );
 
     expect(
@@ -23,7 +23,7 @@ describe("connection error", () => {
 
     unmount();
 
-    render(<ConnectionError onRetry={vi.fn()} reason="database" />);
+    render(<ConnectionError onRetry={vi.fn<() => void>()} reason="database" />);
 
     expect(
       screen.getByRole("heading", { name: "Can't reach the database." }),

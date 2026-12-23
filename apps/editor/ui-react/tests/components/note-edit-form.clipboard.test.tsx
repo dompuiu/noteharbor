@@ -23,17 +23,36 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../../src/lib/collections", () => {
-  const returnValue = {
-    default: {
-      useCollections: () => ({ collections: [] }),
-    },
-  };
-  return returnValue;
-});
+vi.mock(
+  "../../src/lib/collections",
+  (): { default: { useCollections: () => { collections: never[] } } } => {
+    const returnValue = {
+      default: {
+        useCollections: (): { collections: never[] } => ({ collections: [] }),
+      },
+    };
+    return returnValue;
+  },
+);
 
 const { getNote, getNotes, getTags } = apiModule,
   { makeNote } = fixturesModule,
+  NOTE = makeNote({
+    catalog_number: "Fr. 1",
+    denomination: "TWOTEST",
+    id: 2,
+    notes: "first note",
+    serial: "SER-1",
+    tags: [{ id: 1, name: "rare" }],
+  }),
+  setClipboard = function setClipboard(
+    value: Readonly<Partial<Clipboard>> | undefined,
+  ): void {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value,
+    });
+  },
   setupTest = function setupTest(
     registerCleanup: (cleanup: () => void) => void,
   ): void {
@@ -45,21 +64,7 @@ const { getNote, getNotes, getTags } = apiModule,
     vi.mocked(getNotes).mockResolvedValue({ notes: [] });
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
   },
-  NOTE = makeNote({
-    catalog_number: "Fr. 1",
-    denomination: "TWOTEST",
-    id: 2,
-    notes: "first note",
-    serial: "SER-1",
-    tags: [{ id: 1, name: "rare" }],
-  }),
-  setClipboard = function setClipboard(value: Partial<Clipboard> | undefined) {
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value,
-    });
-  },
-  renderLoadedForm = async function renderLoadedForm() {
+  renderLoadedForm = async function renderLoadedForm(): Promise<void> {
     render(
       <MemoryRouter>
         <NoteEditForm noteId={2} selectedCollectionId={1} />
@@ -68,7 +73,7 @@ const { getNote, getNotes, getTags } = apiModule,
 
     await screen.findByLabelText("Denomination");
   },
-  expectPastedDraft = async function expectPastedDraft() {
+  expectPastedDraft = async function expectPastedDraft(): Promise<void> {
     await waitFor(() => {
       expect(screen.getByLabelText("Denomination")).toHaveValue("20 lei");
     });
@@ -78,7 +83,7 @@ const { getNote, getNotes, getTags } = apiModule,
     expect(screen.getByLabelText("Notes")).toHaveValue("pasted note");
     expect(screen.getByText("silver")).toBeInTheDocument();
   },
-  expectPastedDraftTags = function expectPastedDraftTags() {
+  expectPastedDraftTags = function expectPastedDraftTags(): void {
     expect(screen.getByText("proof")).toBeInTheDocument();
     expect(screen.queryByText("rare")).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();

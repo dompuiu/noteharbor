@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from "vitest";
+import { type Mock, describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import type DomainTypes from "../../src/types/domain";
@@ -10,14 +10,28 @@ import tableFiltersModule from "../../src/lib/table-filters";
 
 const { getTableColumn, tagsColumnKey } = tableColumnsModule,
   { makeCondition } = tableFiltersModule,
-  tagsField = tagsColumnKey as DomainTypes.FilterField,
-  searchColumns = [
-    getTableColumn("denomination")!,
-    getTableColumn(tagsColumnKey)!,
-  ],
+  tagsField = "tags",
+  requireColumn = function requireColumn(key: string): DomainTypes.TableColumn {
+    const column = getTableColumn(key);
+    if (!column) {
+      throw new Error(`Missing table column ${key}`);
+    }
+    return column;
+  },
+  searchColumns = [requireColumn("denomination"), requireColumn(tagsColumnKey)],
   renderBar = function renderBar(
-    properties: Partial<FilterBarProperties> = {},
-  ) {
+    properties: FilterBarOverrides = {},
+  ): ReturnType<typeof render> & {
+    readonly onConditionsChange: Mock<
+      (
+        updater:
+          | readonly DomainTypes.FilterCondition[]
+          | ((
+              current: readonly DomainTypes.FilterCondition[],
+            ) => readonly DomainTypes.FilterCondition[]),
+      ) => void
+    >;
+  } {
     const onConditionsChange =
         vi.fn<NonNullable<FilterBarProperties["onConditionsChange"]>>(),
       view = render(
@@ -35,17 +49,28 @@ const { getTableColumn, tagsColumnKey } = tableColumnsModule,
     return { ...view, onConditionsChange };
   },
   findUpdater = function findUpdater(
-    function_: unknown,
-  ): DomainTypes.FilterCondition[] {
+    function_:
+      | readonly DomainTypes.FilterCondition[]
+      | ((
+          current: readonly DomainTypes.FilterCondition[],
+        ) => readonly DomainTypes.FilterCondition[]),
+  ): readonly DomainTypes.FilterCondition[] {
     expect(function_).toBeTypeOf("function");
 
-    return (
-      function_ as (
-        current: DomainTypes.FilterCondition[],
-      ) => DomainTypes.FilterCondition[]
-    )([]);
+    if (typeof function_ === "function") {
+      return function_([]);
+    }
+    return function_;
   },
-  chooseTagSuggestion = function chooseTagSuggestion() {
+  chooseTagSuggestion = function chooseTagSuggestion(): Mock<
+    (
+      updater:
+        | readonly DomainTypes.FilterCondition[]
+        | ((
+            current: readonly DomainTypes.FilterCondition[],
+          ) => readonly DomainTypes.FilterCondition[]),
+    ) => void
+  > {
     const { onConditionsChange } = renderBar({
         defaultField: tagsField,
       }),
@@ -71,11 +96,25 @@ const { getTableColumn, tagsColumnKey } = tableColumnsModule,
 
 type FilterBarProperties = ComponentProps<typeof TableFilterBar>;
 
+interface FilterBarOverrides {
+  readonly availableWidth?: number;
+  readonly chipUnits?: FilterBarProperties["chipUnits"];
+  readonly conditions?: readonly DomainTypes.FilterCondition[];
+  readonly defaultField?: DomainTypes.FilterField;
+  readonly hasRows?: boolean;
+  readonly onConditionsChange?: FilterBarProperties["onConditionsChange"];
+  readonly onEscape?: () => void;
+  readonly onFirstRow?: () => void;
+  readonly popoverClassName?: string;
+  readonly searchColumns?: readonly DomainTypes.TableColumn[];
+  readonly tagNames?: readonly string[];
+}
+
 describe("table filter bar tag suggestions", () => {
   test("opens on typing, picks a suggestion, and stays queryable", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const onConditionsChange = chooseTagSuggestion();
 
       expect(onConditionsChange).toHaveBeenCalled();
@@ -95,7 +134,7 @@ describe("table filter bar tag suggestions", () => {
   test("escape closes suggestions without clearing the draft", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       renderBar({ defaultField: tagsField });
       const input = screen.getByLabelText("Filter Tags");
       fireEvent.change(input, { target: { value: "si" } });
@@ -116,7 +155,7 @@ describe("table filter bar tag suggestions", () => {
   test("up arrow on a closed tag list stays in the field", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       renderBar({ defaultField: tagsField });
       const input = screen.getByLabelText("Filter Tags"),
         notCancelled = fireEvent.keyDown(input, { key: "ArrowUp" });
@@ -128,7 +167,7 @@ describe("table filter bar tag suggestions", () => {
   test("outside presses close suggestions", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       renderBar({ defaultField: tagsField });
       const input = screen.getByLabelText("Filter Tags");
       fireEvent.change(input, { target: { value: "si" } });
@@ -148,7 +187,7 @@ describe("table filter bar tag suggestions", () => {
   test("the chevron toggles suggestions open and closed", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       renderBar({ defaultField: tagsField });
       const toggle = screen.getByRole("button", {
         name: "Show tag suggestions",
@@ -174,7 +213,7 @@ describe("table filter bar chips and keys", () => {
   test("editing a chip cancels on Escape", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const condition = makeCondition("denomination", "20");
       renderBar({ conditions: [condition] });
 
@@ -198,7 +237,7 @@ describe("table filter bar chips and keys", () => {
   test("down arrow blurs the field when there are no rows", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const blur = vi
         .spyOn(HTMLInputElement.prototype, "blur")
         .mockImplementation(() => {});
@@ -216,8 +255,8 @@ describe("table filter bar chips and keys", () => {
   test("down arrow still prevents default and hands off when rows exist", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const onFirstRow = vi.fn();
+    await runWithSetupModule(setupTest, () => {
+      const onFirstRow = vi.fn<() => void>();
       renderBar({ hasRows: true, onFirstRow });
       {
         const input = screen.getByLabelText("Filter Catalog"),

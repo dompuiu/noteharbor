@@ -2,12 +2,20 @@ import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type DomainTypes from "../../src/types/domain";
+import type { JSX } from "react";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
+import domTypeGuards from "../../src/lib/dom-guards";
 import filterBarModule from "../support/filter-bar";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
+
+interface SavedTableState {
+  readonly sortKey: string;
+  readonly sortDirection: string;
+  readonly visibleColumnKeys: readonly string[];
+}
 
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
@@ -20,44 +28,97 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
-        getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
-            return returnValue;
-          });
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const ROW_HEIGHT = 43,
+      returnValue = {
+        default: ({
+          count,
+        }: {
+          readonly count: number;
+        }): {
+          getTotalSize: () => number;
+          getVirtualItems: () => {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[];
+          measureElement: () => void;
+          scrollToIndex: () => void;
+          scrollToOffset: () => void;
+        } => {
+          const returnValue = {
+            getTotalSize: (): number => count * ROW_HEIGHT,
+            getVirtualItems: (): {
+              end: number;
+              index: number;
+              key: number;
+              size: number;
+              start: number;
+            }[] => {
+              const returnValue = Array.from({ length: count }, (_, index) => {
+                const returnValue = {
+                  end: (index + 1) * ROW_HEIGHT,
+                  index,
+                  key: index,
+                  size: ROW_HEIGHT,
+                  start: index * ROW_HEIGHT,
+                };
+                return returnValue;
+              });
+              return returnValue;
+            },
+            measureElement: (): void => {},
+            scrollToIndex: (): void => {},
+            scrollToOffset: (): void => {},
+          };
           return returnValue;
         },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
       };
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
+    return returnValue;
+  },
+);
 
-const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
-  ENTER_KEY = "{Enter}",
-  columnsButton = function columnsButton() {
+const ENTER_KEY = "{Enter}",
+  isSavedTableState = function isSavedTableState(
+    value: unknown,
+  ): value is SavedTableState {
+    return (
+      value != undefined &&
+      typeof value === "object" &&
+      "sortDirection" in value &&
+      typeof value.sortDirection === "string" &&
+      "sortKey" in value &&
+      typeof value.sortKey === "string" &&
+      "visibleColumnKeys" in value &&
+      Array.isArray(value.visibleColumnKeys)
+    );
+  },
+  columnsButton = async function columnsButton(): Promise<HTMLElement> {
     return screen.findByRole("button", { name: "Columns" });
   },
-  columnCheckbox = function columnCheckbox(name: string) {
+  columnCheckbox = function columnCheckbox(name: string): HTMLElement {
     return screen.getByRole("checkbox", { name });
   },
   requireTableRow = function requireTableRow(
-    container: HTMLElement,
+    container: LockedHTMLElement,
     selector: string,
     label: string,
   ): Element {
@@ -72,15 +133,15 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
     return row;
   },
   assertColumnsControlIdle = function assertColumnsControlIdle(
-    button: HTMLElement,
+    button: LockedHTMLElement,
   ): void {
     expect(button).toHaveAttribute("aria-haspopup", "dialog");
     expect(button).toHaveAttribute("aria-expanded", "false");
   },
   assertColumnsPickerContents = async function assertColumnsPickerContents(
-    button: HTMLElement,
+    button: LockedHTMLElement,
     user: UserEvent,
-    dialog: HTMLElement,
+    dialog: LockedHTMLElement,
   ): Promise<void> {
     expect(button).toHaveAttribute("aria-expanded", "true");
 
@@ -93,7 +154,11 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       "Serial",
       "Tags",
     ]) {
-      expect(within(dialog).getByRole("checkbox", { name })).toBeChecked();
+      expect(
+        within(domTypeGuards.requireHTMLElement(dialog)).getByRole("checkbox", {
+          name,
+        }),
+      ).toBeChecked();
     }
 
     // Permanent columns are not choices at all.
@@ -104,11 +169,14 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       "Select all visible rows",
     ]) {
       expect(
-        within(dialog).queryByRole("checkbox", { name }),
+        within(domTypeGuards.requireHTMLElement(dialog)).queryByRole(
+          "checkbox",
+          { name },
+        ),
       ).not.toBeInTheDocument();
     }
 
-    await user.click(button);
+    await user.click(domTypeGuards.requireElement(button));
 
     expect(
       screen.queryByRole("dialog", { name: "Visible columns" }),
@@ -137,7 +205,9 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       ).toBeInTheDocument();
       expect(screen.getByText("Fr. 2300")).toBeInTheDocument();
     },
-  findColumnHeader = function findColumnHeader(name: string | RegExp) {
+  findColumnHeader = async function findColumnHeader(
+    name: string | Readonly<RegExp>,
+  ): Promise<HTMLElement> {
     return screen.findByRole("columnheader", { name });
   },
   toggleDenominationSort = async function toggleDenominationSort(
@@ -158,9 +228,9 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
 
 {
   class FakeResizeObserver {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
+    public observe(): void {}
+    public unobserve(): void {}
+    public disconnect(): void {}
   }
 
   const { makeCollection, makeNote } = fixturesModule,
@@ -168,7 +238,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
     { getNotes } = apiModule,
     note = function note(
       id: number,
-      overrides: Partial<DomainTypes.Note> = {},
+      overrides: Readonly<Partial<DomainTypes.Note>> = {},
     ): DomainTypes.Note {
       return makeNote({
         denomination: `NOTE-${id}`,
@@ -177,7 +247,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
         ...overrides,
       });
     },
-    tableScreen = function tableScreen(collectionId = 1) {
+    tableScreen = function tableScreen(collectionId = 1): JSX.Element {
       return (
         <MemoryRouter
           initialEntries={[`/catalog/collections/${collectionId}/view`]}
@@ -206,12 +276,21 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
         throw new Error("missing saved table state");
       }
 
-      return JSON.parse(raw) as SavedTableState;
+      {
+        const parsed: unknown = JSON.parse(raw);
+        if (!isSavedTableState(parsed)) {
+          throw new TypeError("invalid saved table state");
+        }
+        return parsed;
+      }
     },
-    renderTable = function renderTable() {
+    renderTable = function renderTable(): ReturnType<typeof render> {
       return render(tableScreen());
     },
-    openPicker = async function openPicker() {
+    openPicker = async function openPicker(): Promise<{
+      dialog: HTMLElement;
+      user: UserEvent;
+    }> {
       const user = userEvent.setup();
       await user.click(await columnsButton());
       {
@@ -222,21 +301,21 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       }
     },
     assertRowCellClasses = function assertRowCellClasses(
-      container: HTMLElement,
-      keys: string[],
+      container: LockedHTMLElement,
+      keys: readonly string[],
     ): void {
-      const cellClassOf = (cell: Element) =>
+      const cellClassOf = (cell: LockedElement): string | undefined =>
         keys.find((key) => cell.classList.contains(`table-col-${key}`));
 
       expect(
         [...requireTableRow(container, "thead tr", "header").children]
           .slice(0, keys.length)
-          .map((child) => cellClassOf(child)),
+          .map((child: LockedElement) => cellClassOf(child)),
       ).toStrictEqual(keys);
       expect(
         [...requireTableRow(container, "tbody tr", "body").children]
           .slice(0, keys.length)
-          .map((child) => cellClassOf(child)),
+          .map((child: LockedElement) => cellClassOf(child)),
       ).toStrictEqual(keys);
     },
     assertSerialColumnHidden = function assertSerialColumnHidden(): void {
@@ -258,7 +337,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       },
     hideColumns = async function hideColumns(
       user: UserEvent,
-      names: string[],
+      names: readonly string[],
     ): Promise<void> {
       for (const name of names) {
         await user.click(columnCheckbox(name));
@@ -301,7 +380,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
     },
     hideColumnsFromPicker = async function hideColumnsFromPicker(
       user: UserEvent,
-      names: string[],
+      names: readonly string[],
     ): Promise<void> {
       await user.click(await columnsButton());
       const dialog = await screen.findByRole("dialog", {
@@ -314,7 +393,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
     },
     openPickerFromButton = async function openPickerFromButton(
       user: UserEvent,
-    ) {
+    ): Promise<{ button: HTMLElement; dialog: HTMLElement }> {
       const button = await columnsButton();
 
       await user.click(button);
@@ -329,7 +408,10 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
     },
     assertCollectionColumnState = function assertCollectionColumnState(
       collectionId: number,
-      expected: { excluded?: string[]; included?: string[] },
+      expected: {
+        readonly excluded?: readonly string[];
+        readonly included?: readonly string[];
+      },
     ): void {
       const savedState = readSavedTableState(collectionId),
         excluded = expected.excluded ?? [],
@@ -344,7 +426,10 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
     },
     waitForCollectionColumnState = async function waitForCollectionColumnState(
       collectionId: number,
-      expected: { excluded?: string[]; included?: string[] },
+      expected: {
+        readonly excluded?: readonly string[];
+        readonly included?: readonly string[];
+      },
     ): Promise<void> {
       await waitFor(() => {
         assertCollectionColumnState(collectionId, expected);
@@ -374,22 +459,26 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
           "visibleColumnKeys",
         ]);
       },
-    hideSerialInFirstCollection = async function hideSerialInFirstCollection() {
-      const { rerender } = renderTable();
+    hideSerialInFirstCollection =
+      async function hideSerialInFirstCollection(): Promise<{
+        rerender: (ui: LockedReactNode) => void;
+        user: UserEvent;
+      }> {
+        const { rerender } = renderTable();
 
-      await screen.findByText("AAAA");
+        await screen.findByText("AAAA");
 
-      {
-        const picker = await openPicker(),
-          user = picker.user;
+        {
+          const picker = await openPicker(),
+            user = picker.user;
 
-        await user.click(columnCheckbox("Serial"));
+          await user.click(columnCheckbox("Serial"));
 
-        return { rerender, user };
-      }
-    },
+          return { rerender, user };
+        }
+      },
     assertSortHeader = async function assertSortHeader(
-      name: string | RegExp,
+      name: string | Readonly<RegExp>,
       value: string,
     ): Promise<void> {
       await expect(findColumnHeader(name)).resolves.toHaveAttribute(
@@ -426,23 +515,6 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       await user.click(columnCheckbox("Serial"));
       await user.keyboard("{Escape}");
     },
-    setupTest = function setupTest(): void {
-      vi.clearAllMocks();
-      localStorage.clear();
-      vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-        bottom: 600,
-        height: 600,
-        left: 0,
-        right: 1000,
-        toJSON: () => ({}),
-        top: 0,
-        width: 1000,
-        x: 0,
-        y: 0,
-      });
-      vi.mocked(getNotes).mockResolvedValue({ notes: collectionNotes });
-    },
     collectionNotes = [
       note(1, {
         catalog_number: "Fr. 2300",
@@ -461,164 +533,176 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
         serial: "SER-2",
       }),
     ],
-    registerRemainingColumnTests = function registerRemainingColumnTests() {
-      test("the choice is saved per collection and survives a reload", async () => {
-        expect.hasAssertions();
-
-        await runWithSetupModule(setupTest, async () => {
-          const { unmount } = renderTable();
-
-          await screen.findByText("AAAA");
-
-          await hideSerialInPickerAndWait(1);
-
-          assertSavedColumnPayloadShape();
-
-          unmount();
-          renderTable();
-
-          await screen.findByText("AAAA");
-
-          expect(
-            screen.queryByRole("columnheader", { name: "Serial" }),
-          ).not.toBeInTheDocument();
-          expect(screen.queryByText("SER-1")).not.toBeInTheDocument();
-        });
+    setupTest = function setupTest(): void {
+      vi.clearAllMocks();
+      localStorage.clear();
+      vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+        bottom: 600,
+        height: 600,
+        left: 0,
+        right: 1000,
+        toJSON: () => ({}),
+        top: 0,
+        width: 1000,
+        x: 0,
+        y: 0,
       });
+      vi.mocked(getNotes).mockResolvedValue({ notes: collectionNotes });
+    },
+    registerRemainingColumnTests =
+      function registerRemainingColumnTests(): void {
+        test("the choice is saved per collection and survives a reload", async () => {
+          expect.hasAssertions();
 
-      test("each collection keeps its own column choice", async () => {
-        expect.hasAssertions();
+          await runWithSetupModule(setupTest, async () => {
+            const { unmount } = renderTable();
 
-        await runWithSetupModule(setupTest, async () => {
-          const { rerender, user } = await hideSerialInFirstCollection();
+            await screen.findByText("AAAA");
 
-          rerender(tableScreen(2));
+            await hideSerialInPickerAndWait(1);
 
-          await expect(
-            screen.findByRole("columnheader", { name: "Serial" }),
-          ).resolves.toBeInTheDocument();
+            assertSavedColumnPayloadShape();
 
-          await hideColumnsFromPicker(user, ["Date"]);
-          await waitForCollectionColumnState(2, {
-            excluded: ["issue_date"],
-            included: ["serial"],
-          });
+            unmount();
+            renderTable();
 
-          expect(readSavedTableState(1).visibleColumnKeys).not.toContain(
-            "serial",
-          );
+            await screen.findByText("AAAA");
 
-          rerender(tableScreen());
-
-          await waitFor(() => {
             expect(
               screen.queryByRole("columnheader", { name: "Serial" }),
             ).not.toBeInTheDocument();
+            expect(screen.queryByText("SER-1")).not.toBeInTheDocument();
           });
-
-          expect(
-            screen.getByRole("columnheader", { name: "Date" }),
-          ).toBeInTheDocument();
         });
-      });
 
-      test("sort is saved per collection", async () => {
-        expect.hasAssertions();
+        test("each collection keeps its own column choice", async () => {
+          expect.hasAssertions();
 
-        await runWithSetupModule(setupTest, async () => {
-          const { rerender } = renderTable();
+          await runWithSetupModule(setupTest, async () => {
+            const { rerender, user } = await hideSerialInFirstCollection();
 
-          await screen.findByText("AAAA");
-          {
-            const user = userEvent.setup();
+            rerender(tableScreen(2));
 
-            await verifySortPerCollection(rerender, user);
-          }
+            await expect(
+              screen.findByRole("columnheader", { name: "Serial" }),
+            ).resolves.toBeInTheDocument();
+
+            await hideColumnsFromPicker(user, ["Date"]);
+            await waitForCollectionColumnState(2, {
+              excluded: ["issue_date"],
+              included: ["serial"],
+            });
+
+            expect(readSavedTableState(1).visibleColumnKeys).not.toContain(
+              "serial",
+            );
+
+            rerender(tableScreen());
+
+            await waitFor(() => {
+              expect(
+                screen.queryByRole("columnheader", { name: "Serial" }),
+              ).not.toBeInTheDocument();
+            });
+
+            expect(
+              screen.getByRole("columnheader", { name: "Date" }),
+            ).toBeInTheDocument();
+          });
         });
-      });
 
-      test("clicking outside or scrolling closes the picker", async () => {
-        expect.hasAssertions();
+        test("sort is saved per collection", async () => {
+          expect.hasAssertions();
 
-        await runWithSetupModule(setupTest, async () => {
-          renderTable();
+          await runWithSetupModule(setupTest, async () => {
+            const { rerender } = renderTable();
 
-          await screen.findByText("AAAA");
-          const { user } = await openPicker();
+            await screen.findByText("AAAA");
+            {
+              const user = userEvent.setup();
 
-          expect(
-            screen.getByRole("dialog", { name: "Visible columns" }),
-          ).toBeInTheDocument();
+              await verifySortPerCollection(rerender, user);
+            }
+          });
+        });
 
-          await user.click(document.body);
+        test("clicking outside or scrolling closes the picker", async () => {
+          expect.hasAssertions();
 
-          expect(
-            screen.queryByRole("dialog", { name: "Visible columns" }),
-          ).not.toBeInTheDocument();
+          await runWithSetupModule(setupTest, async () => {
+            renderTable();
 
-          await openPicker();
-          dispatchEvent(new Event("scroll"));
-          await waitFor(() => {
+            await screen.findByText("AAAA");
+            const { user } = await openPicker();
+
+            expect(
+              screen.getByRole("dialog", { name: "Visible columns" }),
+            ).toBeInTheDocument();
+
+            await user.click(document.body);
+
             expect(
               screen.queryByRole("dialog", { name: "Visible columns" }),
             ).not.toBeInTheDocument();
+
+            await openPicker();
+            dispatchEvent(new Event("scroll"));
+            await waitFor(() => {
+              expect(
+                screen.queryByRole("dialog", { name: "Visible columns" }),
+              ).not.toBeInTheDocument();
+            });
           });
         });
-      });
 
-      test("escape closes the picker and returns focus to Columns", async () => {
-        expect.hasAssertions();
+        test("escape closes the picker and returns focus to Columns", async () => {
+          expect.hasAssertions();
 
-        await runWithSetupModule(setupTest, async () => {
-          renderTable();
+          await runWithSetupModule(setupTest, async () => {
+            renderTable();
 
-          await screen.findByText("AAAA");
-          const user = userEvent.setup(),
-            { button, dialog } = await openPickerFromButton(user);
+            await screen.findByText("AAAA");
+            const user = userEvent.setup(),
+              { button, dialog } = await openPickerFromButton(user);
 
-          expect(within(dialog).getAllByRole("checkbox")[0]).toHaveFocus();
+            expect(within(dialog).getAllByRole("checkbox")[0]).toHaveFocus();
 
-          await user.keyboard("{Escape}");
+            await user.keyboard("{Escape}");
 
-          expect(
-            screen.queryByRole("dialog", { name: "Visible columns" }),
-          ).not.toBeInTheDocument();
-          expect(button).toHaveFocus();
-          expect(button).toHaveAttribute("aria-expanded", "false");
+            expect(
+              screen.queryByRole("dialog", { name: "Visible columns" }),
+            ).not.toBeInTheDocument();
+            expect(button).toHaveFocus();
+            expect(button).toHaveAttribute("aria-expanded", "false");
+          });
         });
-      });
 
-      test("reset view leaves the column choice alone", async () => {
-        expect.hasAssertions();
+        test("reset view leaves the column choice alone", async () => {
+          expect.hasAssertions();
 
-        await runWithSetupModule(setupTest, async () => {
-          renderTable();
+          await runWithSetupModule(setupTest, async () => {
+            renderTable();
 
-          await screen.findByText("AAAA");
-          const { user } = await openPicker();
+            await screen.findByText("AAAA");
+            const { user } = await openPicker();
 
-          await hideSerialAndClosePicker(user);
+            await hideSerialAndClosePicker(user);
 
-          // Columns are structure, so hiding one is not a view reset on its own.
-          expect(
-            screen.queryByRole("button", { name: "Reset view" }),
-          ).not.toBeInTheDocument();
+            // Columns are structure, so hiding one is not a view reset on its own.
+            expect(
+              screen.queryByRole("button", { name: "Reset view" }),
+            ).not.toBeInTheDocument();
 
-          await user.click(screen.getByRole("button", { name: "Company" }));
-          await user.click(
-            await screen.findByRole("button", { name: "Reset view" }),
-          );
+            await user.click(screen.getByRole("button", { name: "Company" }));
+            await user.click(
+              await screen.findByRole("button", { name: "Reset view" }),
+            );
 
-          assertResetKeepsColumnChoice();
+            assertResetKeepsColumnChoice();
+          });
         });
-      });
-    };
-
-  interface SavedTableState {
-    sortKey: string;
-    sortDirection: string;
-    visibleColumnKeys: string[];
-  }
+      };
 
   describe("notes table columns", () => {
     test("every cell carries its column's class, so one CSS rule reaches every column", async () => {

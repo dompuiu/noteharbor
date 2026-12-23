@@ -2,6 +2,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import type DomainTypes from "../src/types/domain";
+import type { JSX } from "react";
 import apiModule from "../src/lib/api";
 import appModule from "../src/app";
 import collectionsModule from "../src/lib/collections";
@@ -14,6 +15,13 @@ import userEvent from "@testing-library/user-event";
 // A showcase is one editable canvas now: dragging a cell reorders it and
 // Persists immediately. These tests observe the API call and the on-screen
 // Order a drag leaves behind.
+interface TestDataTransfer {
+  readonly effectAllowed: string;
+  readonly getData: () => string;
+  readonly setData: () => void;
+  readonly setDragImage: () => void;
+}
+
 vi.mock("../src/lib/api", () => {
   const returnValue = {
     default: {
@@ -42,33 +50,42 @@ vi.mock("../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../src/components/notes-table", () => {
+vi.mock("../src/components/notes-table", (): { default: () => JSX.Element } => {
   const returnValue = {
-    default: () => <div>Banknotes screen</div>,
+    default: (): JSX.Element => <div>Banknotes screen</div>,
   };
   return returnValue;
 });
 
-vi.mock("../src/components/collection-screen", () => {
-  const returnValue = {
-    default: () => <div>Collection screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/collection-screen",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Collection screen</div>,
+    };
+    return returnValue;
+  },
+);
 
-vi.mock("../src/components/import-screen", () => {
-  const returnValue = {
-    default: () => <div>Import and export screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/import-screen",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Import and export screen</div>,
+    };
+    return returnValue;
+  },
+);
 
-vi.mock("../src/components/note-edit-form", () => {
-  const returnValue = {
-    default: () => <div>Note editor screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/note-edit-form",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Note editor screen</div>,
+    };
+    return returnValue;
+  },
+);
 
 const {
     getCategories,
@@ -84,23 +101,6 @@ const {
   { SHOWCASE_ROUTES } = routesModule,
   { ShellContent } = appModule,
   { ShowcasesProvider } = showcasesModule,
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.mocked(getHealth).mockResolvedValue({ connected: true });
-    vi.mocked(getCollections).mockResolvedValue({
-      collections: [makeCollection({ id: 1, name: "Default" })],
-    });
-    vi.mocked(getShowcases).mockResolvedValue({
-      showcases: [makeShowcase({ id: 1, name: "My showcase" })],
-    });
-    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
-    vi.mocked(getShowcaseTree).mockResolvedValue({
-      nodes: [summerTree()],
-      showcase_id: 1,
-    });
-    vi.mocked(reorderNodes).mockResolvedValue({ nodes: [] });
-  },
   CATEGORY_NODE_ID = 10,
   FIRST_NOTE_NODE_ID = 11,
   SECOND_NOTE_NODE_ID = 12,
@@ -139,7 +139,7 @@ const {
   requireElement = function requireElement<E extends Element>(
     element: E | null | undefined,
   ): E {
-    if (!element) {
+    if (element === null || element === undefined) {
       throw new Error("Expected element to exist");
     }
     return element;
@@ -161,9 +161,9 @@ const {
     name,
     children = [],
   }: {
-    id: number;
-    name: string;
-    children?: DomainTypes.ShowcaseNode[];
+    readonly id: number;
+    readonly name: string;
+    readonly children?: readonly DomainTypes.ShowcaseNode[];
   }): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       children,
@@ -186,19 +186,28 @@ const {
       node_type: "category",
     });
   },
-  renderAt = function renderAt(path: string) {
-    return render(
-      <MemoryRouter initialEntries={[path]}>
-        <LocationProbe />
-        <ShowcaseRoot />
-      </MemoryRouter>,
-    );
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.mocked(getHealth).mockResolvedValue({ connected: true });
+    vi.mocked(getCollections).mockResolvedValue({
+      collections: [makeCollection({ id: 1, name: "Default" })],
+    });
+    vi.mocked(getShowcases).mockResolvedValue({
+      showcases: [makeShowcase({ id: 1, name: "My showcase" })],
+    });
+    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      nodes: [summerTree()],
+      showcase_id: 1,
+    });
+    vi.mocked(reorderNodes).mockResolvedValue({ nodes: [] });
   },
-  LocationProbe = function LocationProbe() {
+  LocationProbe = function LocationProbe(): JSX.Element {
     const location = useLocation();
     return <output data-testid="pathname">{location.pathname}</output>;
   },
-  ShowcaseRoot = function ShowcaseRoot() {
+  ShowcaseRoot = function ShowcaseRoot(): JSX.Element {
     return (
       <CollectionsProvider>
         <ShowcasesProvider>
@@ -207,21 +216,29 @@ const {
       </CollectionsProvider>
     );
   },
+  renderAt = function renderAt(path: string): ReturnType<typeof render> {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <LocationProbe />
+        <ShowcaseRoot />
+      </MemoryRouter>,
+    );
+  },
   dragEvent = function dragEvent(
     type: string,
-    properties: Record<string, unknown>,
-  ) {
+    properties: Readonly<Record<string, unknown>>,
+  ): Event {
     const event = new Event(type, { bubbles: true, cancelable: true });
     Object.assign(event, properties);
     return event;
   },
-  makeDataTransfer = function makeDataTransfer(): DataTransfer {
+  makeTestDataTransfer = function makeTestDataTransfer(): TestDataTransfer {
     return {
       effectAllowed: "",
       getData: vi.fn(() => ""),
-      setData: vi.fn(),
-      setDragImage: vi.fn(),
-    } as unknown as DataTransfer;
+      setData: vi.fn<() => void>(),
+      setDragImage: vi.fn<() => void>(),
+    };
   },
   cellFor = function cellFor(label: string): Element {
     return requireElement(
@@ -230,10 +247,10 @@ const {
         .closest(".showcase-reorder-cell"),
     );
   },
-  canvasOrder = function canvasOrder() {
+  canvasOrder = function canvasOrder(): string[] {
     return within(requireElement(document.querySelector(".showcase-screen")))
       .getAllByRole("button")
-      .map((card) => card.getAttribute("aria-label"))
+      .map((card: LockedHTMLElement) => card.getAttribute("aria-label"))
       .filter((label): label is string => {
         const isReturnValue =
           label != undefined &&
@@ -241,7 +258,7 @@ const {
         return isReturnValue;
       });
   },
-  openSummer = async function openSummer() {
+  openSummer = async function openSummer(): Promise<void> {
     await screen.findByRole("button", { name: "Open grouping Sub" });
   },
   expectTabbingAvoidsDragHandle = async function expectTabbingAvoidsDragHandle(
@@ -249,12 +266,14 @@ const {
   ): Promise<void> {
     const start = screen.getByRole("button", { name: "Actions for Sub" }),
       canvas = document.querySelector(".showcase-screen");
-    act(() => start.focus());
+    act(() => {
+      start.focus();
+    });
 
     for (let step = 0; step < MAX_TAB_STEPS; step += 1) {
       await user.tab();
 
-      if (!canvas?.contains(document.activeElement)) {
+      if (canvas?.contains(document.activeElement) !== true) {
         break;
       }
 
@@ -311,17 +330,17 @@ describe("showcase child reordering", () => {
 
       const source = cellFor("Open grouping Sub"),
         target = cellFor("1990 · 5"),
-        dataTransfer = makeDataTransfer();
+        dataTransfer = makeTestDataTransfer();
 
-      await act(async () => {
+      act(() => {
         source.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
       });
-      await act(async () => {
+      act(() => {
         target.dispatchEvent(
           dragEvent("dragover", { clientX: 5, clientY: 0, dataTransfer }),
         );
       });
-      await act(async () => {
+      act(() => {
         target.dispatchEvent(
           dragEvent("drop", { clientX: 5, clientY: 0, dataTransfer }),
         );
@@ -352,17 +371,17 @@ describe("showcase child reordering", () => {
 
       const source = cellFor("Open grouping Sub"),
         target = cellFor("2020 · 1"),
-        dataTransfer = makeDataTransfer();
+        dataTransfer = makeTestDataTransfer();
 
-      await act(async () => {
+      act(() => {
         source.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
       });
-      await act(async () => {
+      act(() => {
         target.dispatchEvent(
           dragEvent("dragover", { clientX: -5, clientY: 0, dataTransfer }),
         );
       });
-      await act(async () => {
+      act(() => {
         target.dispatchEvent(
           dragEvent("drop", { clientX: -5, clientY: 0, dataTransfer }),
         );

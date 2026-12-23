@@ -5,27 +5,28 @@ import {
   useRef,
   useState,
 } from "react";
+import type ApiTypes from "../types/api";
 import type DomainTypes from "../types/domain";
 import apiModule from "./api";
 
 interface UseAllNotesSlideshowOptions {
-  loading: boolean;
-  onMissingNote: () => void;
-  resetKey: unknown;
-  rowsPending: boolean;
-  slideshowActive: boolean;
-  slideshowIndex: number;
-  visibleNotes: DomainTypes.Note[];
+  readonly loading: boolean;
+  readonly onMissingNote: () => void;
+  readonly resetKey: unknown;
+  readonly rowsPending: boolean;
+  readonly slideshowActive: boolean;
+  readonly slideshowIndex: number;
+  readonly visibleNotes: readonly DomainTypes.Note[];
 }
 
 interface SlideshowOutputOptions {
-  loading: boolean;
-  noteDetails: Map<number, DomainTypes.Note>;
-  onMissingNote: () => void;
-  rowsPending: boolean;
-  slideshowActive: boolean;
-  slideshowIndex: number;
-  visibleNotes: DomainTypes.Note[];
+  readonly loading: boolean;
+  readonly noteDetails: Readonly<Map<number, DomainTypes.Note>>;
+  readonly onMissingNote: () => void;
+  readonly rowsPending: boolean;
+  readonly slideshowActive: boolean;
+  readonly slideshowIndex: number;
+  readonly visibleNotes: readonly DomainTypes.Note[];
 }
 
 // The slideshow prefetches the open note and its two neighbours; a small cache
@@ -41,47 +42,61 @@ const { getNote } = apiModule,
     setNoteDetails,
     target,
   }: {
-    detailMountedReference: { current: boolean };
-    detailRequestsReference: { current: Set<number> };
-    setNoteDetails: Dispatch<SetStateAction<Map<number, DomainTypes.Note>>>;
-    target: DomainTypes.Note;
+    readonly detailMountedReference: { readonly current: boolean };
+    readonly detailRequestsReference: {
+      readonly current: Readonly<Set<number>>;
+    };
+    readonly setNoteDetails: Dispatch<
+      SetStateAction<Readonly<Map<number, DomainTypes.Note>>>
+    >;
+    readonly target: DomainTypes.Note;
   }): Promise<void> {
-    let payload;
-    try {
-      payload = await getNote(target.id, target.collection_id);
-    } catch {
-      // The projected note still paints; a later open retries.
+    const payload = await (async function loadNotePayload(): Promise<
+      ApiTypes.NotePayload | undefined
+    > {
+      try {
+        return await getNote(target.id, target.collection_id);
+      } catch {
+        // The projected note still paints; a later open retries.
+        return undefined;
+      }
+    })();
+    if (payload === undefined) {
       detailRequestsReference.current.delete(target.id);
       return;
     }
 
-    const note = payload.note as DomainTypes.Note | undefined;
-    detailRequestsReference.current.delete(target.id);
+    {
+      const note = payload.note as DomainTypes.Note | undefined;
+      detailRequestsReference.current.delete(target.id);
 
-    if (!detailMountedReference.current || !note) {
-      return;
-    }
-
-    setNoteDetails((current) => {
-      const next = new Map([...current, [target.id, note]]);
-
-      // Bound the cache: only the open note and its neighbours are
-      // Needed, so a long slideshow walk cannot hold the whole
-      // Library.
-      while (next.size > noteDetailCacheLimit) {
-        const oldest = next.keys().next().value;
-        if (oldest !== undefined) {
-          next.delete(oldest);
-        }
+      if (!detailMountedReference.current || !note) {
+        return;
       }
 
-      return next;
-    });
+      setNoteDetails((current) => {
+        const next = new Map([...current, [target.id, note]]);
+
+        // Bound the cache: only the open note and its neighbours are
+        // Needed, so a long slideshow walk cannot hold the whole
+        // Library.
+        while (next.size > noteDetailCacheLimit) {
+          const oldest = next.keys().next().value;
+          if (oldest !== undefined) {
+            next.delete(oldest);
+          }
+        }
+
+        return next;
+      });
+    }
   },
   useResetDetailsOnKeyChange = function useResetDetailsOnKeyChange(
     resetKey: unknown,
-    setNoteDetails: Dispatch<SetStateAction<Map<number, DomainTypes.Note>>>,
-  ) {
+    setNoteDetails: Dispatch<
+      SetStateAction<Readonly<Map<number, DomainTypes.Note>>>
+    >,
+  ): void {
     // A reload replaces every row, so a detail cached from the old list may be
     // Stale and its request marker would suppress the new one.
     const [previousResetKey, setPreviousResetKey] = useState(resetKey);
@@ -93,9 +108,9 @@ const { getNote } = apiModule,
     setNoteDetails(new Map());
   },
   mergeSlideshowNotes = function mergeSlideshowNotes(
-    noteDetails: Map<number, DomainTypes.Note>,
-    visibleNotes: DomainTypes.Note[],
-  ): DomainTypes.Note[] {
+    noteDetails: Readonly<Map<number, DomainTypes.Note>>,
+    visibleNotes: readonly DomainTypes.Note[],
+  ): readonly DomainTypes.Note[] {
     if (noteDetails.size === 0) {
       return visibleNotes;
     }
@@ -117,8 +132,11 @@ const { getNote } = apiModule,
     slideshowActive,
     slideshowIndex,
     visibleNotes,
-  }: SlideshowOutputOptions) {
-    const slideshowNotes: DomainTypes.Note[] = mergeSlideshowNotes(
+  }: SlideshowOutputOptions): {
+    slideshowNotes: readonly DomainTypes.Note[];
+    slideshowOpen: boolean;
+  } {
+    const slideshowNotes: readonly DomainTypes.Note[] = mergeSlideshowNotes(
         noteDetails,
         visibleNotes,
       ),
@@ -152,7 +170,10 @@ const { getNote } = apiModule,
     slideshowActive,
     slideshowIndex,
     visibleNotes,
-  }: UseAllNotesSlideshowOptions) {
+  }: UseAllNotesSlideshowOptions): {
+    slideshowNotes: readonly DomainTypes.Note[];
+    slideshowOpen: boolean;
+  } {
     const [noteDetails, setNoteDetails] = useState<
         Map<number, DomainTypes.Note>
       >(() => new Map()),
@@ -173,14 +194,14 @@ const { getNote } = apiModule,
     useEffect(() => {
       detailMountedReference.current = true;
 
-      return () => {
+      return (): void => {
         detailMountedReference.current = false;
       };
     }, []);
 
-    useEffect(() => {
+    useEffect((): (() => void) | undefined => {
       if (!slideshowActive || slideshowIndex < 0) {
-        return;
+        return undefined;
       }
 
       // A held arrow key changes the index faster than the full note can
@@ -213,7 +234,9 @@ const { getNote } = apiModule,
         }
       }, noteDetailPrefetchDelayMs);
 
-      return () => clearTimeout(timer);
+      return (): void => {
+        clearTimeout(timer);
+      };
     }, [slideshowActive, slideshowIndex, visibleNotes]);
 
     return useSlideshowOutput({

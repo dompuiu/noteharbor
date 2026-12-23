@@ -1,94 +1,116 @@
-import {
-  type HTMLAttributes,
-  type MouseEvent as ReactMouseEvent,
-  type ReactNode,
-  type Ref,
-  type RefObject,
-  type UIEventHandler,
-  useId,
-} from "react";
+import { type JSX, type UIEventHandler, useId } from "react";
 import type DomainTypes from "../types/domain";
 import TableRows from "./table-rows";
 import TableScrollbar from "./table-scrollbar";
 import type TableViewTypes from "../types/table-view";
 
+interface TableScrollHandlers {
+  readonly onClickCapture: (
+    event: LockedReactMouseEvent<LockedHTMLDivElement>,
+  ) => void;
+  readonly onLostPointerCapture: (
+    event?: LockedReactPointerEvent<LockedHTMLDivElement>,
+  ) => void;
+  readonly onMouseDown: (
+    event: LockedReactMouseEvent<LockedHTMLDivElement>,
+  ) => void;
+  readonly onPointerCancel: (
+    event?: LockedReactPointerEvent<LockedHTMLDivElement>,
+  ) => void;
+  readonly onPointerDown: (
+    event: LockedReactPointerEvent<LockedHTMLDivElement>,
+  ) => void;
+  readonly onPointerMove: (
+    event: LockedReactPointerEvent<LockedHTMLDivElement>,
+  ) => void;
+  readonly onPointerUp: (
+    event?: LockedReactPointerEvent<LockedHTMLDivElement>,
+  ) => void;
+}
+
 interface TableSurfaceProperties {
-  activeNoteId: number | undefined;
-  allVisibleSelected: boolean;
-  ariaBusy: boolean;
-  ariaLabel?: string;
-  bottomSpacerHeight: number;
-  bulkBarOpen?: boolean;
-  canMove: boolean;
-  canReorder: boolean;
-  columnWidths: Record<string, number>;
-  columns: DomainTypes.TableColumn[];
-  dragStateRef: RefObject<TableViewTypes.DragState>;
-  emptyContent: ReactNode;
-  emptyView: boolean;
-  findBar?: ReactNode;
-  findCurrentNoteId: number | undefined;
-  findMarksByNoteId: {
-    get: (noteId: number) => Record<string, string[]> | undefined;
+  readonly activeNoteId: number | undefined;
+  readonly allVisibleSelected: boolean;
+  readonly ariaBusy: boolean;
+  readonly ariaLabel?: string;
+  readonly bottomSpacerHeight: number;
+  readonly bulkBarOpen?: boolean;
+  readonly canMove: boolean;
+  readonly canReorder: boolean;
+  readonly columnWidths: Readonly<Record<string, number>>;
+  readonly columns: readonly DomainTypes.TableColumn[];
+  readonly dragStateRef: LockedReferenceObject<TableViewTypes.DragState>;
+  readonly emptyContent: LockedReactNode;
+  readonly emptyView: boolean;
+  readonly findBar?: LockedReactNode;
+  readonly findCurrentNoteId: number | undefined;
+  readonly findMarksByNoteId: {
+    readonly get: (
+      noteId: number,
+    ) => Record<string, readonly string[]> | undefined;
   };
-  gutterWidth: number;
-  handlers: TableViewTypes.RowHandlers;
-  loading: boolean;
-  notes: DomainTypes.Note[];
-  onFirstRow: () => void;
-  onLastRow: () => void;
-  onPage: (direction: number) => void;
-  onReorder: (
+  readonly gutterWidth: number;
+  readonly handlers: TableViewTypes.RowHandlers;
+  readonly loading: boolean;
+  readonly notes: readonly DomainTypes.Note[];
+  readonly onFirstRow: () => void;
+  readonly onLastRow: () => void;
+  readonly onPage: (direction: number) => void;
+  readonly onReorder: (
     draggedNoteId: number | undefined,
     targetNoteId: number,
     placement: TableViewTypes.DropPlacement,
   ) => void | Promise<void>;
-  onScroll: UIEventHandler<HTMLDivElement>;
-  onVisibleChange: (isVisible: boolean) => void;
-  reorderRail: boolean;
-  rowCount: number;
-  rowElementFor: (noteId: number) => HTMLTableRowElement | undefined;
-  rowHeight: number;
-  rowModelsByNoteId: {
-    get: (noteId: number) => TableViewTypes.NoteRowModel | undefined;
+  readonly onScroll: UIEventHandler<LockedHTMLDivElement>;
+  readonly onVisibleChange: (isVisible: boolean) => void;
+  readonly reorderRail: boolean;
+  readonly rowCount: number;
+  readonly rowElementFor: (
+    noteId: number,
+  ) => LockedHTMLTableRowElement | undefined;
+  readonly rowHeight: number;
+  readonly rowModelsByNoteId: {
+    readonly get: (noteId: number) => TableViewTypes.NoteRowModel | undefined;
   };
-  scrollHandlers: HTMLAttributes<HTMLDivElement>;
-  scrollRef: RefObject<HTMLDivElement | null>;
-  selectAllRef?: Ref<HTMLInputElement>;
-  selectedIdSet: { has: (noteId: number) => boolean };
-  showGutter: boolean;
-  sortDirection: DomainTypes.SortDirection;
-  sortKey: string | undefined;
-  tableCellAttributes: (
+  readonly scrollHandlers: TableScrollHandlers;
+  readonly scrollRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly selectAllRef?: LockedReference<LockedHTMLInputElement>;
+  readonly selectedIdSet: { readonly has: (noteId: number) => boolean };
+  readonly showGutter: boolean;
+  readonly sortDirection: DomainTypes.SortDirection;
+  readonly sortKey: string | undefined;
+  readonly tableCellAttributes: (
     column: DomainTypes.TableColumn,
   ) => TableViewTypes.StickyCellAttributes;
-  toggleAllVisible: () => void;
-  toggleSort: (key: string) => void;
-  topSpacerHeight: number;
-  totalColumnCount: number;
-  virtualRows: { index: number }[];
+  readonly toggleAllVisible: () => void;
+  readonly toggleSort: (key: string) => void;
+  readonly topSpacerHeight: number;
+  readonly totalColumnCount: number;
+  readonly virtualRows: readonly { readonly index: number }[];
 }
 
 interface TableHeaderContext {
-  allVisibleSelected: boolean;
-  handleSelectAllClick: (event: ReactMouseEvent<HTMLTableCellElement>) => void;
-  selectAllRef: Ref<HTMLInputElement> | undefined;
-  sortDirection: DomainTypes.SortDirection;
-  sortKey: string | undefined;
-  toggleAllVisible: () => void;
-  toggleSort: (key: string) => void;
+  readonly allVisibleSelected: boolean;
+  readonly handleSelectAllClick: (
+    event: LockedReactMouseEvent<LockedHTMLTableCellElement>,
+  ) => void;
+  readonly selectAllRef: LockedReference<LockedHTMLInputElement> | undefined;
+  readonly sortDirection: DomainTypes.SortDirection;
+  readonly sortKey: string | undefined;
+  readonly toggleAllVisible: () => void;
+  readonly toggleSort: (key: string) => void;
 }
 
 interface TableHeaderProperties {
-  columns: DomainTypes.TableColumn[];
-  headerContext: TableHeaderContext;
-  showGutter: boolean;
-  tableCellAttributes: TableSurfaceProperties["tableCellAttributes"];
+  readonly columns: readonly DomainTypes.TableColumn[];
+  readonly headerContext: TableHeaderContext;
+  readonly showGutter: boolean;
+  readonly tableCellAttributes: TableSurfaceProperties["tableCellAttributes"];
 }
 
 interface TableContentsProperties extends TableSurfaceProperties {
-  contentClassName: string;
-  headerContext: TableHeaderContext;
+  readonly contentClassName: string;
+  readonly headerContext: TableHeaderContext;
 }
 
 // The table card's viewport: the optional find bar floating over the rows,
@@ -99,7 +121,7 @@ interface TableContentsProperties extends TableSurfaceProperties {
 const tableViewportRole = function tableViewportRole(
     ariaLabel: string | undefined,
   ): "region" | undefined {
-    if (ariaLabel) {
+    if (ariaLabel !== undefined && ariaLabel !== "") {
       return "region";
     }
     return undefined;
@@ -108,25 +130,22 @@ const tableViewportRole = function tableViewportRole(
     isEmptyView: boolean,
     isBulkBarOpen: boolean,
   ): string {
-    let emptyClass, bulkClass;
+    let emptyClass = "",
+      bulkClass = "";
     if (isEmptyView) {
       emptyClass = " is-empty-view";
-    } else {
-      emptyClass = "";
     }
 
     if (isBulkBarOpen) {
       bulkClass = " has-bulk-bar";
-    } else {
-      bulkClass = "";
     }
     return `table-scroll-content${emptyClass}${bulkClass}`;
   },
   createSelectAllClickHandler = function createSelectAllClickHandler(
     toggleAllVisible: () => void,
-  ): (event: ReactMouseEvent<HTMLTableCellElement>) => void {
+  ): (event: LockedReactMouseEvent<LockedHTMLTableCellElement>) => void {
     return function handleSelectAllClick(
-      event: ReactMouseEvent<HTMLTableCellElement>,
+      event: LockedReactMouseEvent<LockedHTMLTableCellElement>,
     ) {
       event.stopPropagation();
 
@@ -167,7 +186,7 @@ const tableViewportRole = function tableViewportRole(
   renderReorderHeaderCell = function renderReorderHeaderCell(
     column: DomainTypes.TableColumn,
     tableCellAttributes: TableSurfaceProperties["tableCellAttributes"],
-  ): ReactNode {
+  ): JSX.Element {
     return (
       <th
         key={column.key}
@@ -181,7 +200,7 @@ const tableViewportRole = function tableViewportRole(
     column: DomainTypes.TableColumn,
     tableCellAttributes: TableSurfaceProperties["tableCellAttributes"],
     context: TableHeaderContext,
-  ): ReactNode {
+  ): JSX.Element {
     return (
       <th
         key={column.key}
@@ -194,7 +213,14 @@ const tableViewportRole = function tableViewportRole(
           aria-label="Select all visible rows"
           checked={context.allVisibleSelected}
           onChange={context.toggleAllVisible}
-          ref={context.selectAllRef}
+          ref={(element: LockedHTMLInputElement | null): void => {
+            const reference = context.selectAllRef;
+            if (typeof reference === "function") {
+              reference(element);
+            } else if (reference) {
+              Reflect.set(reference, "current", element);
+            }
+          }}
           type="checkbox"
         />
       </th>
@@ -203,7 +229,7 @@ const tableViewportRole = function tableViewportRole(
   renderPlainHeaderCell = function renderPlainHeaderCell(
     column: DomainTypes.TableColumn,
     tableCellAttributes: TableSurfaceProperties["tableCellAttributes"],
-  ): ReactNode {
+  ): JSX.Element {
     const isActions = column.kind === "actions",
       ariaLabel = plainHeaderAriaLabel(column);
 
@@ -219,7 +245,7 @@ const tableViewportRole = function tableViewportRole(
       </th>
     );
   },
-  SortChevron = function SortChevron() {
+  SortChevron = function SortChevron(): JSX.Element {
     return (
       <svg
         aria-hidden="true"
@@ -242,7 +268,7 @@ const tableViewportRole = function tableViewportRole(
     column: DomainTypes.TableColumn,
     tableCellAttributes: TableSurfaceProperties["tableCellAttributes"],
     context: TableHeaderContext,
-  ): ReactNode {
+  ): JSX.Element {
     const isSorted = context.sortKey === column.key,
       resolvedAriaSort = sortAriaValue(isSorted, context.sortDirection),
       resolvedClassName = sortButtonClassName(isSorted);
@@ -257,7 +283,9 @@ const tableViewportRole = function tableViewportRole(
       >
         <button
           className={`sort-button${resolvedClassName}`}
-          onClick={() => context.toggleSort(column.key)}
+          onClick={() => {
+            context.toggleSort(column.key);
+          }}
           type="button"
         >
           {column.label}
@@ -273,7 +301,7 @@ const tableViewportRole = function tableViewportRole(
     column: DomainTypes.TableColumn,
     tableCellAttributes: TableSurfaceProperties["tableCellAttributes"],
     context: TableHeaderContext,
-  ): ReactNode {
+  ): JSX.Element {
     if (column.kind === "reorder") {
       return renderReorderHeaderCell(column, tableCellAttributes);
     }
@@ -293,14 +321,14 @@ const tableViewportRole = function tableViewportRole(
     headerContext,
     showGutter,
     tableCellAttributes,
-  }: TableHeaderProperties) {
+  }: TableHeaderProperties): JSX.Element {
     return (
       <thead>
         <tr>
           {columns.map((column) =>
             renderColumnHeaderCell(column, tableCellAttributes, headerContext),
           )}
-          {Boolean(showGutter) && (
+          {showGutter && (
             <th aria-hidden="true" className="table-gutter-cell" scope="col" />
           )}
         </tr>
@@ -313,11 +341,11 @@ const tableViewportRole = function tableViewportRole(
     gutterWidth,
     showGutter,
   }: {
-    columnWidths: Record<string, number>;
-    columns: DomainTypes.TableColumn[];
-    gutterWidth: number;
-    showGutter: boolean;
-  }) {
+    readonly columnWidths: Readonly<Record<string, number>>;
+    readonly columns: readonly DomainTypes.TableColumn[];
+    readonly gutterWidth: number;
+    readonly showGutter: boolean;
+  }): JSX.Element {
     return (
       <colgroup>
         {columns.map((column) => {
@@ -331,7 +359,7 @@ const tableViewportRole = function tableViewportRole(
           );
           return returnValue;
         })}
-        {Boolean(showGutter) && <col style={{ width: `${gutterWidth}px` }} />}
+        {showGutter && <col style={{ width: `${gutterWidth}px` }} />}
       </colgroup>
     );
   },
@@ -362,7 +390,7 @@ const tableViewportRole = function tableViewportRole(
     topSpacerHeight,
     totalColumnCount,
     virtualRows,
-  }: TableContentsProperties) {
+  }: TableContentsProperties): JSX.Element {
     return (
       <div className={contentClassName}>
         <table aria-busy={ariaBusy || undefined}>
@@ -406,7 +434,7 @@ const tableViewportRole = function tableViewportRole(
   },
   TableSurface = function TableSurface(
     surfaceProperties: TableSurfaceProperties,
-  ) {
+  ): JSX.Element {
     const {
         allVisibleSelected,
         ariaLabel,
@@ -455,7 +483,9 @@ const tableViewportRole = function tableViewportRole(
           role={resolvedRole}
           {...scrollHandlers}
           onScroll={onScroll}
-          ref={scrollRef}
+          ref={(element: LockedHTMLDivElement | null): void => {
+            Reflect.set(scrollRef, "current", element);
+          }}
         >
           <TableContents
             {...surfaceProperties}

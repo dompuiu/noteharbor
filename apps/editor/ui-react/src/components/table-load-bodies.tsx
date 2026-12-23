@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 // The two bodies the notes cards show instead of rows. The Table screen and
 // The All notes screen wrap them in their own card, but the loading and failed
 // States read and behave the same in both places.
@@ -5,8 +7,8 @@
 const TableLoadingBody = function TableLoadingBody({
     detail,
   }: {
-    detail: string;
-  }) {
+    readonly detail: string;
+  }): JSX.Element {
     return (
       <div className="table-loading-body" role="status">
         <p className="table-loading-title">Loading notes…</p>
@@ -19,10 +21,10 @@ const TableLoadingBody = function TableLoadingBody({
     errorTitle,
     onRetry,
   }: {
-    error: string;
-    errorTitle: string;
-    onRetry: () => void;
-  }) {
+    readonly error: string;
+    readonly errorTitle: string;
+    readonly onRetry: () => void;
+  }): JSX.Element {
     return (
       <div className="table-load-error-body">
         <div className="table-load-error-copy" role="alert">

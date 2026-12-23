@@ -5,6 +5,7 @@ import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
 import ShowcaseNotePicker from "../../src/components/showcase-note-picker";
 import apiModule from "../../src/lib/api";
+import domTypeGuards from "../../src/lib/dom-guards";
 import fixturesModule from "../support/fixtures";
 import noteFieldsModule from "../../src/lib/note-fields";
 import runWithSetupModule from "../support/run-with-setup";
@@ -29,7 +30,7 @@ const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
   collections = [makeCollection({ id: 1, name: "Kingdom" })],
   note = function note(
     id: number,
-    overrides: Partial<DomainTypes.Note> = {},
+    overrides: Readonly<Partial<DomainTypes.Note>> = {},
   ): DomainTypes.Note {
     return makeNote({
       catalog_number: "22",
@@ -44,17 +45,19 @@ const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
     });
   },
   requireElement = function requireElement(
-    element: Element | null | undefined,
+    element: LockedElement | null | undefined,
   ): Element {
     if (!element) {
       throw new Error("expected element");
     }
 
-    return element;
+    return domTypeGuards.requireElement(element);
   },
   renderEmbedded = function renderEmbedded(
-    properties: Partial<ComponentProps<typeof ShowcaseNotePicker>> = {},
-  ) {
+    properties: Readonly<
+      Partial<ComponentProps<typeof ShowcaseNotePicker>>
+    > = {},
+  ): ReturnType<typeof render> {
     return render(
       <MemoryRouter>
         <ShowcaseNotePicker
@@ -62,7 +65,7 @@ const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
           embedded
           node={makeShowcaseNode({ id: 10, name: "Pick 22a" })}
           onAdd={vi.fn()}
-          onClose={vi.fn()}
+          onClose={vi.fn((): void => {})}
           {...properties}
         />
       </MemoryRouter>,
@@ -70,7 +73,7 @@ const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
   },
   chooseNotesAndAdd = async function chooseNotesAndAdd(
     onAdd: ComponentProps<typeof ShowcaseNotePicker>["onAdd"],
-  ) {
+  ): Promise<void> {
     const user = userEvent.setup();
 
     renderEmbedded({ onAdd });
@@ -131,11 +134,13 @@ describe("showcase note picker append mode", () => {
       {
         const boxes = within(region)
           .getAllByRole("checkbox")
-          .filter((box) => box.closest(".showcase-note-row"));
+          .filter((box: LockedHTMLElement) =>
+            box.closest(".showcase-note-row"),
+          );
 
         expect(boxes).toHaveLength(2);
         expect(
-          boxes.map((box) => box.getAttribute("aria-label")),
+          boxes.map((box: LockedHTMLElement) => box.getAttribute("aria-label")),
         ).toStrictEqual([
           "Note 1 · 1917 22 Kingdom",
           "Note 3 · 1917 22 Kingdom",
@@ -160,11 +165,13 @@ describe("showcase note picker append mode", () => {
 
       const region = await screen.findByRole("region", { name: "Add notes" }),
         checkboxNodes = await within(region).findAllByRole("checkbox"),
-        boxes = checkboxNodes.filter((box) =>
+        boxes = checkboxNodes.filter((box: LockedHTMLElement) =>
           box.closest(".showcase-note-row"),
         );
 
-      expect(boxes.map((box) => box.getAttribute("aria-label"))).toStrictEqual([
+      expect(
+        boxes.map((box: LockedHTMLElement) => box.getAttribute("aria-label")),
+      ).toStrictEqual([
         "Note 2 · 1917 22 Kingdom",
         "Note 3 · 1917 22 Kingdom",
         "Note 1 · 1917 22 Kingdom",
@@ -179,8 +186,13 @@ describe("showcase note picker append mode", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const notes = [note(1), note(2), note(THIRD_NOTE_ID)],
-        onAdd = vi.fn<(...arguments_: unknown[]) => Promise<void>>(
-          async () => {},
+        onAdd = vi.fn(
+          async (
+            _ids: readonly number[],
+            _notes: readonly DomainTypes.Note[],
+          ) => {
+            await Promise.resolve();
+          },
         );
 
       vi.mocked(getAllNotes).mockResolvedValue({ notes });
@@ -214,7 +226,7 @@ describe("showcase note picker append mode", () => {
 
     await runWithSetupModule(setupTest, async () => {
       vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
-      const onClose = vi.fn();
+      const onClose = vi.fn((): void => {});
 
       render(
         <MemoryRouter>
@@ -267,7 +279,7 @@ describe("showcase note picker append mode", () => {
               node_type: "catalog_entry",
             })}
             onAdd={vi.fn()}
-            onClose={vi.fn()}
+            onClose={vi.fn((): void => {})}
           />
         </MemoryRouter>,
       );
@@ -275,12 +287,13 @@ describe("showcase note picker append mode", () => {
       const dialog = await screen.findByRole("dialog", { name: "Add notes" }),
         boxes = within(dialog)
           .getAllByRole("checkbox")
-          .filter((box) => box.closest(".showcase-note-row"));
+          .filter((box: LockedHTMLElement) =>
+            box.closest(".showcase-note-row"),
+          );
 
-      expect(boxes.map((box) => box.getAttribute("aria-label"))).toStrictEqual([
-        "Note 2 · 1917 22 Kingdom",
-        "Note 1 · 1917 22 Kingdom",
-      ]);
+      expect(
+        boxes.map((box: LockedHTMLElement) => box.getAttribute("aria-label")),
+      ).toStrictEqual(["Note 2 · 1917 22 Kingdom", "Note 1 · 1917 22 Kingdom"]);
       expect(within(dialog).getAllByText("Owned")).toHaveLength(1);
       expect(within(dialog).getAllByText("Seen")).toHaveLength(1);
     });

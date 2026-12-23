@@ -10,9 +10,11 @@ import {
 import { describe, expect, test, vi } from "vitest";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type DomainTypes from "../src/types/domain";
+import type { JSX } from "react";
 import apiModule from "../src/lib/api";
 import appModule from "../src/app";
 import collectionsModule from "../src/lib/collections";
+import domTypeGuards from "../src/lib/dom-guards";
 import fixturesModule from "./support/fixtures";
 import routesModule from "../src/lib/routes";
 import runWithSetupModule from "./support/run-with-setup";
@@ -45,6 +47,11 @@ var {
   { SHOWCASE_ROUTES } = routesModule,
   { ShellContent } = appModule,
   { ShowcasesProvider } = showcasesModule;
+
+interface RenderView {
+  readonly container: LockedHTMLElement;
+  readonly unmount: () => void;
+}
 
 // The catalog checklist tests drive the real shell (sidebar + routes) with the
 // Web API mocked. The other screens are stubbed so the assertions land on the
@@ -82,52 +89,71 @@ vi.mock("../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../src/components/notes-table", () => {
+vi.mock("../src/components/notes-table", (): { default: () => JSX.Element } => {
   const returnValue = {
-    default: () => <div>Banknotes screen</div>,
+    default: (): JSX.Element => <div>Banknotes screen</div>,
   };
   return returnValue;
 });
 
-vi.mock("../src/components/collection-screen", () => {
-  const returnValue = {
-    default: () => <div>Collection screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/collection-screen",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Collection screen</div>,
+    };
+    return returnValue;
+  },
+);
 
-vi.mock("../src/components/import-screen", () => {
-  const returnValue = {
-    default: () => <div>Import and export screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/import-screen",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Import and export screen</div>,
+    };
+    return returnValue;
+  },
+);
 
-vi.mock("../src/components/note-edit-form", () => {
-  const returnValue = {
+vi.mock(
+  "../src/components/note-edit-form",
+  (): {
     default: ({
       noteId,
       selectedCollectionId,
       showCounter,
     }: {
-      noteId: number;
-      selectedCollectionId: number | undefined;
-      showCounter: boolean;
-    }) => {
-      const returnValue = (
-        <div
-          data-collection-id={selectedCollectionId}
-          data-note-id={noteId}
-          data-show-counter={showCounter}
-        >
-          Note editor screen
-        </div>
-      );
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
+      readonly noteId: number;
+      readonly selectedCollectionId: number | undefined;
+      readonly showCounter: boolean;
+    }) => JSX.Element;
+  } => {
+    const returnValue = {
+      default: ({
+        noteId,
+        selectedCollectionId,
+        showCounter,
+      }: {
+        readonly noteId: number;
+        readonly selectedCollectionId: number | undefined;
+        readonly showCounter: boolean;
+      }): JSX.Element => {
+        const returnValue = (
+          <div
+            data-collection-id={selectedCollectionId}
+            data-note-id={noteId}
+            data-show-counter={showCounter}
+          >
+            Note editor screen
+          </div>
+        );
+        return returnValue;
+      },
+    };
+    return returnValue;
+  },
+);
 
 const requireElement = function requireElement<E extends Element>(
     element: E | null | undefined,
@@ -137,120 +163,7 @@ const requireElement = function requireElement<E extends Element>(
     }
     return element;
   },
-  note = function note(
-    id: number,
-    overrides: Partial<DomainTypes.Note> = {},
-  ): DomainTypes.Note {
-    return makeNote({
-      collection_id: 1,
-      id,
-      images: overrides.images ?? [FRONT(id)],
-      updated_at: `rev-${id}`,
-      ...overrides,
-    });
-  },
-  noteNode = function noteNode(
-    id: number,
-    theNote: DomainTypes.Note,
-    position = 1,
-  ): DomainTypes.ShowcaseNode {
-    return makeShowcaseNode({
-      id,
-      node_type: "note",
-      note: theNote,
-      note_id: theNote.id,
-      parent_node_id: 10,
-      position,
-    });
-  },
-  entryNode = function entryNode(
-    id: number,
-    entry: Partial<DomainTypes.CatalogEntry> = {},
-    position = 1,
-  ): DomainTypes.ShowcaseNode {
-    return makeShowcaseNode({
-      entry: makeCatalogEntry({
-        denomination: "1 leu",
-        issue_date: "1917",
-        ...entry,
-      }),
-      id,
-      node_type: "catalog_entry",
-      parent_node_id: 10,
-      position,
-    });
-  },
-  categoryNode = function categoryNode(
-    children: DomainTypes.ShowcaseNode[] = [],
-  ): DomainTypes.ShowcaseNode {
-    return makeShowcaseNode({
-      category_id: 1,
-      children,
-      id: 10,
-      name: "Summer",
-      node_type: "category",
-    });
-  },
-  catalogTree = function catalogTree(): DomainTypes.ShowcaseNode[] {
-    return [
-      categoryNode([
-        // Two owned note leaves, one seen reference, and one planned shell: the
-        // Three card states the checklist paints.
-        noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE),
-        noteNode(SECOND_NOTE_NODE_ID, SECOND_OWNED_ENTRY_NOTE, 2),
-        noteNode(THIRD_CHILD_NODE_ID, SEEN_NOTE, THIRD_POSITION),
-        entryNode(
-          ENTRY_NODE_ID,
-          { catalog_number: "25d", denomination: "10 lei", issue_date: "1921" },
-          FOURTH_POSITION,
-        ),
-      ]),
-    ];
-  },
-  LocationProbe = function LocationProbe() {
-    const location = useLocation();
-    return <span data-testid="hash">{location.hash}</span>;
-  },
-  ShowcaseTestApp = function ShowcaseTestApp() {
-    return (
-      <CollectionsProvider>
-        <ShowcasesProvider>
-          <LocationProbe />
-          <ShellContent />
-        </ShowcasesProvider>
-      </CollectionsProvider>
-    );
-  },
-  renderAt = function renderAt(path: string) {
-    return render(
-      <MemoryRouter initialEntries={[path]}>
-        <ShowcaseTestApp />
-      </MemoryRouter>,
-    );
-  },
-  openShowcase = async function openShowcase(
-    tree: DomainTypes.ShowcaseNode[] = catalogTree(),
-    hash = "",
-  ) {
-    vi.mocked(getShowcaseTree).mockResolvedValue({
-      nodes: tree,
-      showcase_id: 1,
-    });
-    const result = renderAt(`${SHOWCASE_ROUTES.showcase(1)}${hash}`);
-    await screen.findByRole("heading", { name: "Summer" });
-    return result;
-  },
-  expectNoteEditorOpen = function expectNoteEditorOpen() {
-    const editor = screen.getByText("Note editor screen");
-
-    expect(editor).toHaveAttribute("data-note-id", String(OWNED_NOTE_ID));
-    expect(editor).toHaveAttribute("data-collection-id", "1");
-    expect(editor).toHaveAttribute("data-show-counter", "false");
-  },
-  summary = function summary(container: HTMLElement) {
-    return container.querySelector(".showcase-filter-progress");
-  },
-  FRONT = (id: number) => {
+  FRONT = (id: number): DomainTypes.ImageRecord => {
     const returnValue = makeImage({
       localPath: `/api/images/notes/${id}/front.jpg`,
       type: "front",
@@ -258,7 +171,7 @@ const requireElement = function requireElement<E extends Element>(
     });
     return returnValue;
   },
-  BACK = (id: number) => {
+  BACK = (id: number): DomainTypes.ImageRecord => {
     const returnValue = makeImage({
       localPath: `/api/images/notes/${id}/back.jpg`,
       type: "back",
@@ -284,6 +197,18 @@ const requireElement = function requireElement<E extends Element>(
   SECOND_PLACEHOLDER_NODE_ID = 502,
   THIRD_POSITION = 3,
   FOURTH_POSITION = 4,
+  note = function note(
+    id: number,
+    overrides: Readonly<Partial<DomainTypes.Note>> = {},
+  ): DomainTypes.Note {
+    return makeNote({
+      collection_id: 1,
+      id,
+      images: overrides.images ?? [FRONT(id)],
+      updated_at: `rev-${id}`,
+      ...overrides,
+    });
+  },
   OWNED_NOTE = note(OWNED_NOTE_ID, {
     catalog_number: "22a",
     denomination: "1 leu",
@@ -305,6 +230,107 @@ const requireElement = function requireElement<E extends Element>(
     denomination: "10 lei",
     issue_date: "1921",
   }),
+  noteNode = function noteNode(
+    id: number,
+    theNote: DomainTypes.Note,
+    position = 1,
+  ): DomainTypes.ShowcaseNode {
+    return makeShowcaseNode({
+      id,
+      node_type: "note",
+      note: theNote,
+      note_id: theNote.id,
+      parent_node_id: 10,
+      position,
+    });
+  },
+  entryNode = function entryNode(
+    id: number,
+    entry: Readonly<Partial<DomainTypes.CatalogEntry>> = {},
+    position = 1,
+  ): DomainTypes.ShowcaseNode {
+    return makeShowcaseNode({
+      entry: makeCatalogEntry({
+        denomination: "1 leu",
+        issue_date: "1917",
+        ...entry,
+      }),
+      id,
+      node_type: "catalog_entry",
+      parent_node_id: 10,
+      position,
+    });
+  },
+  categoryNode = function categoryNode(
+    children: readonly DomainTypes.ShowcaseNode[] = [],
+  ): DomainTypes.ShowcaseNode {
+    return makeShowcaseNode({
+      category_id: 1,
+      children,
+      id: 10,
+      name: "Summer",
+      node_type: "category",
+    });
+  },
+  catalogTree = function catalogTree(): readonly DomainTypes.ShowcaseNode[] {
+    return [
+      categoryNode([
+        // Two owned note leaves, one seen reference, and one planned shell: the
+        // Three card states the checklist paints.
+        noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE),
+        noteNode(SECOND_NOTE_NODE_ID, SECOND_OWNED_ENTRY_NOTE, 2),
+        noteNode(THIRD_CHILD_NODE_ID, SEEN_NOTE, THIRD_POSITION),
+        entryNode(
+          ENTRY_NODE_ID,
+          { catalog_number: "25d", denomination: "10 lei", issue_date: "1921" },
+          FOURTH_POSITION,
+        ),
+      ]),
+    ];
+  },
+  LocationProbe = function LocationProbe(): JSX.Element {
+    const location = useLocation();
+    return <span data-testid="hash">{location.hash}</span>;
+  },
+  ShowcaseTestApp = function ShowcaseTestApp(): JSX.Element {
+    return (
+      <CollectionsProvider>
+        <ShowcasesProvider>
+          <LocationProbe />
+          <ShellContent />
+        </ShowcasesProvider>
+      </CollectionsProvider>
+    );
+  },
+  renderAt = function renderAt(path: string): ReturnType<typeof render> {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <ShowcaseTestApp />
+      </MemoryRouter>,
+    );
+  },
+  openShowcase = async function openShowcase(
+    tree: readonly DomainTypes.ShowcaseNode[] = catalogTree(),
+    hash = "",
+  ): Promise<ReturnType<typeof render>> {
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      nodes: tree,
+      showcase_id: 1,
+    });
+    const result = renderAt(`${SHOWCASE_ROUTES.showcase(1)}${hash}`);
+    await screen.findByRole("heading", { name: "Summer" });
+    return result;
+  },
+  expectNoteEditorOpen = function expectNoteEditorOpen(): void {
+    const editor = screen.getByText("Note editor screen");
+
+    expect(editor).toHaveAttribute("data-note-id", String(OWNED_NOTE_ID));
+    expect(editor).toHaveAttribute("data-collection-id", "1");
+    expect(editor).toHaveAttribute("data-show-counter", "false");
+  },
+  summary = function summary(container: LockedHTMLElement): Element | null {
+    return container.querySelector(".showcase-filter-progress");
+  },
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
     localStorage.clear();
@@ -327,6 +353,7 @@ const requireElement = function requireElement<E extends Element>(
     vi.mocked(getCategories).mockResolvedValue({ categories: [] });
     vi.mocked(getAllNotes).mockResolvedValue({ notes: [PICKER_NOTE] });
     vi.mocked(updateNote).mockImplementation(async (id, payload) => {
+      await Promise.resolve();
       const returnValue = {
         note: makeNote({
           ...OWNED_NOTE,
@@ -338,25 +365,26 @@ const requireElement = function requireElement<E extends Element>(
       return returnValue;
     });
   },
-  layoutGroup = function layoutGroup() {
-    return within(screen.getByRole("group", { name: "Card layout" }));
+  layoutGroup = function layoutGroup(): HTMLElement {
+    return screen.getByRole("group", { name: "Card layout" });
   },
-  grid = function grid() {
+  grid = function grid(): HTMLElement {
     return screen.getAllByTestId("showcase-grid")[0];
   },
-  presentationOnlyTree = function presentationOnlyTree() {
-    return [
-      categoryNode([
-        noteNode(PRESENTATION_NOTE_NODE_ID, OWNED_NOTE),
-        noteNode(SECOND_PRESENTATION_NODE_ID, SEEN_NOTE, 2),
-      ]),
-    ];
-  },
-  noteCard = function noteCard(name: string) {
+  presentationOnlyTree =
+    function presentationOnlyTree(): DomainTypes.ShowcaseNode[] {
+      return [
+        categoryNode([
+          noteNode(PRESENTATION_NOTE_NODE_ID, OWNED_NOTE),
+          noteNode(SECOND_PRESENTATION_NODE_ID, SEEN_NOTE, 2),
+        ]),
+      ];
+    },
+  noteCard = function noteCard(name: string): HTMLElement {
     return screen.getByRole("button", { name });
   },
   expectFullToolbarAndFilters = function expectFullToolbarAndFilters(
-    container: HTMLElement,
+    container: LockedHTMLElement,
   ): void {
     expect(container.querySelector(".showcase-filter-bar")).not.toBeNull();
     expect(
@@ -389,7 +417,7 @@ const requireElement = function requireElement<E extends Element>(
       expect(screen.getByRole("button", { name: "Slideshow" })).toBeEnabled();
     },
   expectPresentationOnlyCards = function expectPresentationOnlyCards(
-    container: HTMLElement,
+    container: LockedHTMLElement,
   ): void {
     expect(noteCard("Pick 22a · 1917 · 1 leu")).toBeInTheDocument();
     // A note leaf reads as a catalog card even without a placeholder in the
@@ -441,13 +469,9 @@ const requireElement = function requireElement<E extends Element>(
   expectReplacementCompleted =
     async function expectReplacementCompleted(): Promise<void> {
       await waitFor(() => {
-        const returnValue = expect(updateNode).toHaveBeenCalledWith(
-          PRESENTATION_NOTE_NODE_ID,
-          {
-            note_id: PICKER_NOTE.id,
-          },
-        );
-        return returnValue;
+        expect(updateNode).toHaveBeenCalledWith(PRESENTATION_NOTE_NODE_ID, {
+          note_id: PICKER_NOTE.id,
+        });
       });
 
       await expect(
@@ -456,7 +480,7 @@ const requireElement = function requireElement<E extends Element>(
       expect(screen.getByText("Note replaced.")).toBeInTheDocument();
     },
   expectEmptyShowcaseChrome = function expectEmptyShowcaseChrome(
-    container: HTMLElement,
+    container: LockedHTMLElement,
   ): void {
     expect(container.querySelector(".showcase-filter-bar")).not.toBeNull();
     expect(
@@ -489,7 +513,11 @@ const requireElement = function requireElement<E extends Element>(
       label,
       minWidth,
       size,
-    }: { label: string; minWidth: string; size: string },
+    }: {
+      readonly label: string;
+      readonly minWidth: string;
+      readonly size: string;
+    },
   ): Promise<void> {
     await user.click(screen.getByRole("radio", { name: label }));
 
@@ -498,16 +526,16 @@ const requireElement = function requireElement<E extends Element>(
   },
   chooseLayoutAndExpect = async function chooseLayoutAndExpect(
     user: UserEvent,
-    { layout, name }: { layout: string; name: string },
+    { layout, name }: { readonly layout: string; readonly name: string },
   ): Promise<void> {
-    await user.click(layoutGroup().getByRole("radio", { name }));
+    await user.click(within(layoutGroup()).getByRole("radio", { name }));
 
     expect(grid()).toHaveAttribute("data-catalog-layout", layout);
   },
   chooseRailLayoutAndExpectSmall =
     async function chooseRailLayoutAndExpectSmall(
       user: UserEvent,
-      view: ReturnType<typeof renderAt>,
+      view: RenderView,
     ): Promise<void> {
       await chooseLayoutAndExpect(user, {
         layout: "rail",
@@ -530,7 +558,7 @@ const requireElement = function requireElement<E extends Element>(
       );
     },
   expectReloadedLayoutLabels = async function expectReloadedLayoutLabels(
-    view: ReturnType<typeof renderAt>,
+    view: RenderView,
   ): Promise<void> {
     // Simulate a reload: remount against the same browser storage.
     view.unmount();
@@ -540,7 +568,7 @@ const requireElement = function requireElement<E extends Element>(
     await screen.findByRole("group", { name: "Card layout" });
 
     expect(
-      layoutGroup().getByRole("radio", { name: "Library label" }),
+      within(layoutGroup()).getByRole("radio", { name: "Library label" }),
     ).toBeChecked();
     expect(
       reloaded.container.querySelector(
@@ -550,12 +578,12 @@ const requireElement = function requireElement<E extends Element>(
   },
   expectGroupingRailLayout = async function expectGroupingRailLayout(
     user: UserEvent,
-    grouping: HTMLElement,
+    grouping: LockedHTMLElement,
   ): Promise<void> {
     expect(grouping).not.toHaveClass("showcase-card--grouping-rail");
 
     await user.click(
-      layoutGroup().getByRole("radio", { name: "Auction rail" }),
+      within(layoutGroup()).getByRole("radio", { name: "Auction rail" }),
     );
 
     expect(grouping).toHaveClass("showcase-card--grouping-rail");
@@ -569,7 +597,7 @@ const requireElement = function requireElement<E extends Element>(
   },
   expectCatalogCardTabPath = async function expectCatalogCardTabPath(
     user: UserEvent,
-    container: HTMLElement,
+    container: LockedHTMLElement,
   ): Promise<void> {
     const cell = requireElement(
         container.querySelector<HTMLElement>(
@@ -631,7 +659,7 @@ const requireElement = function requireElement<E extends Element>(
     ).toBeInTheDocument();
   },
   expectCatalogMeterAndSummary = function expectCatalogMeterAndSummary(
-    container: HTMLElement,
+    container: LockedHTMLElement,
   ): void {
     expect(
       screen.getByRole("progressbar", { name: "Owned cards" }),
@@ -646,7 +674,7 @@ const requireElement = function requireElement<E extends Element>(
     ).toBeInTheDocument();
   },
   expectOwnedAndSeenCardStates = function expectOwnedAndSeenCardStates(
-    container: HTMLElement,
+    container: LockedHTMLElement,
   ): void {
     expect(
       screen.getByRole("button", {
@@ -665,7 +693,7 @@ const requireElement = function requireElement<E extends Element>(
     expect(container.querySelector(".showcase-card-image--seen")).toBeNull();
   },
   expectNoOwnedActionRow = function expectNoOwnedActionRow(
-    container: HTMLElement,
+    container: LockedHTMLElement,
   ): void {
     // Both labels carry the state; the card no longer paints an action row.
     expect(container.querySelector(".showcase-catalog-foot")).toBeNull();
@@ -673,7 +701,7 @@ const requireElement = function requireElement<E extends Element>(
     expect(screen.queryByText(/Add notes/)).not.toBeInTheDocument();
   },
   expectCompactCatalogIdentity = function expectCompactCatalogIdentity(
-    container: HTMLElement,
+    container: LockedHTMLElement,
   ): void {
     // The identity lives on the card's rail, not in the cell's old window bar:
     // The compact catalog code leads the photo and the metadata row carries
@@ -681,12 +709,12 @@ const requireElement = function requireElement<E extends Element>(
     // Compact `P22a` catalog prefix.
     expect(
       [...container.querySelectorAll(".showcase-catalog-code")].map(
-        (code) => code.textContent,
+        (code: LockedElement) => code.textContent,
       ),
     ).toStrictEqual(["P22a", "P23b", "P24c", "P25d"]);
     expect(
       [...container.querySelectorAll(".showcase-catalog-line")].map(
-        (line) => line.textContent,
+        (line: LockedElement) => line.textContent,
       ),
     ).toStrictEqual([
       "1 leu · 1917",
@@ -731,7 +759,9 @@ const requireElement = function requireElement<E extends Element>(
     async function expectOwnedToggleApplied(): Promise<void> {
       expect(screen.queryByRole("menu")).not.toBeInTheDocument();
 
-      await waitFor(() => expect(updateNote).toHaveBeenCalledTimes(1));
+      await waitFor(() => {
+        expect(updateNote).toHaveBeenCalledTimes(1);
+      });
 
       expect(updateNote).toHaveBeenCalledWith(
         OWNED_NOTE.id,
@@ -751,7 +781,9 @@ const requireElement = function requireElement<E extends Element>(
     const undo = await screen.findByRole("button", { name: "Undo" });
 
     await user.click(undo);
-    await waitFor(() => expect(updateNote).toHaveBeenCalledTimes(2));
+    await waitFor(() => {
+      expect(updateNote).toHaveBeenCalledTimes(2);
+    });
 
     expect(updateNote).toHaveBeenLastCalledWith(
       OWNED_NOTE.id,
@@ -772,11 +804,17 @@ const requireElement = function requireElement<E extends Element>(
     },
   pickReplacementNoteAndApply = async function pickReplacementNoteAndApply(
     user: UserEvent,
-    dialog: HTMLElement,
+    dialog: LockedHTMLElement,
   ): Promise<void> {
-    await user.click(within(dialog).getByRole("checkbox", { name: /10 lei/ }));
     await user.click(
-      within(dialog).getByRole("button", { name: "Use selected note" }),
+      within(domTypeGuards.requireHTMLElement(dialog)).getByRole("checkbox", {
+        name: /10 lei/,
+      }),
+    );
+    await user.click(
+      within(domTypeGuards.requireHTMLElement(dialog)).getByRole("button", {
+        name: "Use selected note",
+      }),
     );
   },
   expectUnreplacedShellErrorState =
@@ -804,9 +842,11 @@ const requireElement = function requireElement<E extends Element>(
     return screen.getByRole("menu", { name: /^Actions for .*22a/ });
   },
   expectActionMenuItemsHaveIcons = function expectActionMenuItemsHaveIcons(
-    menu: HTMLElement,
+    menu: LockedHTMLElement,
   ): void {
-    const items = within(menu).getAllByRole("menuitem");
+    const items = within(domTypeGuards.requireHTMLElement(menu)).getAllByRole(
+      "menuitem",
+    );
 
     expect(items.length).toBeGreaterThan(1);
 
@@ -817,20 +857,21 @@ const requireElement = function requireElement<E extends Element>(
   clickMarkNotOwnedAndExpectUpdate =
     async function clickMarkNotOwnedAndExpectUpdate(
       user: UserEvent,
-      menu: HTMLElement,
+      menu: LockedHTMLElement,
     ): Promise<void> {
-      const ownership = within(menu).getByRole("menuitem", {
+      const ownership = within(
+        domTypeGuards.requireHTMLElement(menu),
+      ).getByRole("menuitem", {
         name: "Mark this note as not owned",
       });
 
       await user.click(ownership);
       await waitFor(() => {
-        const returnValue = expect(updateNote).toHaveBeenCalledWith(
+        expect(updateNote).toHaveBeenCalledWith(
           OWNED_NOTE.id,
           expect.objectContaining({ owned: false }),
           1,
         );
-        return returnValue;
       });
 
       await expect(
@@ -864,12 +905,11 @@ const requireElement = function requireElement<E extends Element>(
 
     await user.click(seenLeaf);
     await waitFor(() => {
-      const returnValue = expect(updateNote).toHaveBeenCalledWith(
+      expect(updateNote).toHaveBeenCalledWith(
         SEEN_NOTE.id,
         expect.objectContaining({ owned: true }),
         1,
       );
-      return returnValue;
     });
   },
   expectSeenLeafManagerMenuState =
@@ -920,30 +960,47 @@ const requireElement = function requireElement<E extends Element>(
   },
   fillPlaceholderBatch = async function fillPlaceholderBatch(
     user: UserEvent,
-    dialog: HTMLElement,
+    dialog: LockedHTMLElement,
   ): Promise<void> {
-    await user.click(within(dialog).getByRole("tab", { name: "Placeholder" }));
+    await user.click(
+      within(domTypeGuards.requireHTMLElement(dialog)).getByRole("tab", {
+        name: "Placeholder",
+      }),
+    );
     await user.type(
-      within(dialog).getByLabelText("Catalog numbers"),
+      within(domTypeGuards.requireHTMLElement(dialog)).getByLabelText(
+        "Catalog numbers",
+      ),
       "22a, 22b",
     );
-    await user.type(within(dialog).getByLabelText("Denomination"), "20 lei");
     await user.type(
-      within(dialog).getByLabelText("Notes"),
+      within(domTypeGuards.requireHTMLElement(dialog)).getByLabelText(
+        "Denomination",
+      ),
+      "20 lei",
+    );
+    await user.type(
+      within(domTypeGuards.requireHTMLElement(dialog)).getByLabelText("Notes"),
       "Watch the overprint",
     );
 
-    expect(within(dialog).getByTitle("Watch the overprint")).toHaveTextContent(
-      "Watch the overprint",
-    );
+    expect(
+      within(domTypeGuards.requireHTMLElement(dialog)).getByTitle(
+        "Watch the overprint",
+      ),
+    ).toHaveTextContent("Watch the overprint");
 
     await user.click(
-      within(dialog).getByRole("button", { name: "Add 2 placeholders" }),
+      within(domTypeGuards.requireHTMLElement(dialog)).getByRole("button", {
+        name: "Add 2 placeholders",
+      }),
     );
   },
   expectPlaceholderCreationCalls =
     async function expectPlaceholderCreationCalls(): Promise<void> {
-      await waitFor(() => expect(createCatalogEntry).toHaveBeenCalledTimes(2));
+      await waitFor(() => {
+        expect(createCatalogEntry).toHaveBeenCalledTimes(2);
+      });
 
       expect(createCatalogEntry).toHaveBeenNthCalledWith(1, 1, {
         entry: {
@@ -987,17 +1044,31 @@ const requireElement = function requireElement<E extends Element>(
   },
   fillPlaceholderDetails = async function fillPlaceholderDetails(
     user: UserEvent,
-    dialog: HTMLElement,
+    dialog: LockedHTMLElement,
   ): Promise<void> {
-    await user.clear(within(dialog).getByLabelText("Denomination"));
-    await user.type(within(dialog).getByLabelText("Denomination"), "100 lei");
-    await user.type(within(dialog).getByLabelText("Source"), "Pick catalog");
+    await user.clear(
+      within(domTypeGuards.requireHTMLElement(dialog)).getByLabelText(
+        "Denomination",
+      ),
+    );
     await user.type(
-      within(dialog).getByLabelText("Notes"),
+      within(domTypeGuards.requireHTMLElement(dialog)).getByLabelText(
+        "Denomination",
+      ),
+      "100 lei",
+    );
+    await user.type(
+      within(domTypeGuards.requireHTMLElement(dialog)).getByLabelText("Source"),
+      "Pick catalog",
+    );
+    await user.type(
+      within(domTypeGuards.requireHTMLElement(dialog)).getByLabelText("Notes"),
       "Watch the overprint",
     );
     await user.click(
-      within(dialog).getByRole("button", { name: "Save details" }),
+      within(domTypeGuards.requireHTMLElement(dialog)).getByRole("button", {
+        name: "Save details",
+      }),
     );
   },
   removeShellFromMenu = async function removeShellFromMenu(
@@ -1015,7 +1086,7 @@ const requireElement = function requireElement<E extends Element>(
     await user.click(within(dialog).getByRole("button", { name: "Remove" }));
   },
   registerPresentationShowcaseTests =
-    function registerPresentationShowcaseTests() {
+    function registerPresentationShowcaseTests(): void {
       test("keeps the full view toolbar without placeholders", async () => {
         expect.hasAssertions();
 
@@ -1133,7 +1204,7 @@ const requireElement = function requireElement<E extends Element>(
       });
     },
   registerPresentationShowcaseEditingTests =
-    function registerPresentationShowcaseEditingTests() {
+    function registerPresentationShowcaseEditingTests(): void {
       test("a note with no catalog metadata still renders", async () => {
         expect.hasAssertions();
 
@@ -1226,233 +1297,240 @@ const requireElement = function requireElement<E extends Element>(
         });
       });
     },
-  registerCatalogChecklistTests = function registerCatalogChecklistTests() {
-    test("prints the owned share beside the meter, not just a percentage", async () => {
-      expect.hasAssertions();
+  registerCatalogChecklistTests =
+    function registerCatalogChecklistTests(): void {
+      test("prints the owned share beside the meter, not just a percentage", async () => {
+        expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        await openShowcase();
+        await runWithSetupModule(setupTest, async () => {
+          await openShowcase();
 
-        // The meter never needs a hover to say what it measures.
-        expect(screen.getByText("2 of 4 owned")).toBeInTheDocument();
-        expect(screen.getByText("50%")).toBeInTheDocument();
+          // The meter never needs a hover to say what it measures.
+          expect(screen.getByText("2 of 4 owned")).toBeInTheDocument();
+          expect(screen.getByText("50%")).toBeInTheDocument();
+        });
       });
-    });
 
-    test("the chips and the meter describe the level you stand in", async () => {
-      expect.hasAssertions();
+      test("the chips and the meter describe the level you stand in", async () => {
+        expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        const user = userEvent.setup(),
-          group = makeShowcaseNode({
-            children: [
-              noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE),
-              noteNode(SECOND_NOTE_NODE_ID, SECOND_OWNED_ENTRY_NOTE, 2),
-              entryNode(
-                THIRD_CHILD_NODE_ID,
-                { catalog_number: "25d" },
-                THIRD_POSITION,
-              ),
-            ],
-            id: 50,
-            name: "Sub",
-            node_type: "grouping",
-            parent_node_id: 10,
-            position: 5,
-          });
+        await runWithSetupModule(setupTest, async () => {
+          const user = userEvent.setup(),
+            group = makeShowcaseNode({
+              children: [
+                noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE),
+                noteNode(SECOND_NOTE_NODE_ID, SECOND_OWNED_ENTRY_NOTE, 2),
+                entryNode(
+                  THIRD_CHILD_NODE_ID,
+                  { catalog_number: "25d" },
+                  THIRD_POSITION,
+                ),
+              ],
+              id: 50,
+              name: "Sub",
+              node_type: "grouping",
+              parent_node_id: 10,
+              position: 5,
+            });
 
-        await openShowcase([
-          categoryNode([noteNode(FIRST_ROOT_CHILD_NODE_ID, SEEN_NOTE), group]),
-        ]);
+          await openShowcase([
+            categoryNode([
+              noteNode(FIRST_ROOT_CHILD_NODE_ID, SEEN_NOTE),
+              group,
+            ]),
+          ]);
 
-        // At the root the counts describe the whole showcase tree.
-        expect(
-          screen.getByRole("button", { name: "All (4)" }),
-        ).toBeInTheDocument();
-        expect(
-          screen.getByRole("button", { name: "Owned (2)" }),
-        ).toBeInTheDocument();
+          // At the root the counts describe the whole showcase tree.
+          expect(
+            screen.getByRole("button", { name: "All (4)" }),
+          ).toBeInTheDocument();
+          expect(
+            screen.getByRole("button", { name: "Owned (2)" }),
+          ).toBeInTheDocument();
 
-        await user.click(
-          screen.getByRole("button", { name: "Open grouping Sub" }),
-        );
+          await user.click(
+            screen.getByRole("button", { name: "Open grouping Sub" }),
+          );
 
-        await expectSubgroupChipCounts();
+          await expectSubgroupChipCounts();
+        });
       });
-    });
 
-    test("an empty filter at this level offers a way back to every card", async () => {
-      expect.hasAssertions();
+      test("an empty filter at this level offers a way back to every card", async () => {
+        expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        const user = userEvent.setup(),
-          group = makeShowcaseNode({
-            children: [noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE)],
-            id: 50,
-            name: "Sub",
-            node_type: "grouping",
-            parent_node_id: 10,
-          });
+        await runWithSetupModule(setupTest, async () => {
+          const user = userEvent.setup(),
+            group = makeShowcaseNode({
+              children: [noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE)],
+              id: 50,
+              name: "Sub",
+              node_type: "grouping",
+              parent_node_id: 10,
+            });
 
-        await openShowcase([categoryNode([group])]);
-        await user.click(
-          await screen.findByRole("button", { name: "Open grouping Sub" }),
-        );
+          await openShowcase([categoryNode([group])]);
+          await user.click(
+            await screen.findByRole("button", { name: "Open grouping Sub" }),
+          );
 
-        // Seen exists in the showcase but not under Sub.
-        await user.click(
-          await screen.findByRole("button", { name: "Seen (0)" }),
-        );
+          // Seen exists in the showcase but not under Sub.
+          await user.click(
+            await screen.findByRole("button", { name: "Seen (0)" }),
+          );
 
-        expect(screen.getByText("No seen cards.")).toBeInTheDocument();
+          expect(screen.getByText("No seen cards.")).toBeInTheDocument();
 
-        await user.click(
-          screen.getByRole("button", { name: "Show all cards" }),
-        );
+          await user.click(
+            screen.getByRole("button", { name: "Show all cards" }),
+          );
 
-        expect(screen.getByRole("button", { name: "All (1)" })).toHaveAttribute(
-          "aria-pressed",
-          "true",
-        );
-        expect(screen.queryByText("No seen cards.")).not.toBeInTheDocument();
+          expect(
+            screen.getByRole("button", { name: "All (1)" }),
+          ).toHaveAttribute("aria-pressed", "true");
+          expect(screen.queryByText("No seen cards.")).not.toBeInTheDocument();
+        });
       });
-    });
 
-    test("a failed load names the problem and offers Try again", async () => {
-      expect.hasAssertions();
+      test("a failed load names the problem and offers Try again", async () => {
+        expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        const user = userEvent.setup();
-        vi.mocked(getShowcaseTree)
-          .mockRejectedValueOnce(new Error("The store is offline."))
-          .mockResolvedValueOnce({ nodes: catalogTree(), showcase_id: 1 });
+        await runWithSetupModule(setupTest, async () => {
+          const user = userEvent.setup();
+          vi.mocked(getShowcaseTree)
+            .mockRejectedValueOnce(new Error("The store is offline."))
+            .mockResolvedValueOnce({ nodes: catalogTree(), showcase_id: 1 });
 
-        renderAt(SHOWCASE_ROUTES.showcase(1));
+          renderAt(SHOWCASE_ROUTES.showcase(1));
 
-        await expect(
-          screen.findByText("Could not load this showcase."),
-        ).resolves.toBeInTheDocument();
-        expect(screen.getByText("The store is offline.")).toBeInTheDocument();
+          await expect(
+            screen.findByText("Could not load this showcase."),
+          ).resolves.toBeInTheDocument();
+          expect(screen.getByText("The store is offline.")).toBeInTheDocument();
 
-        await user.click(screen.getByRole("button", { name: "Try again" }));
+          await user.click(screen.getByRole("button", { name: "Try again" }));
 
-        await expect(
-          screen.findByRole("heading", { name: "Summer" }),
-        ).resolves.toBeInTheDocument();
+          await expect(
+            screen.findByRole("heading", { name: "Summer" }),
+          ).resolves.toBeInTheDocument();
+        });
       });
-    });
 
-    test("paints the three card states and the header counts", async () => {
-      expect.hasAssertions();
+      test("paints the three card states and the header counts", async () => {
+        expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        const { container } = await openShowcase();
+        await runWithSetupModule(setupTest, async () => {
+          const { container } = await openShowcase();
 
-        expectCatalogChips();
-        expectCatalogMeterAndSummary(container);
-        expectOwnedAndSeenCardStates(container);
-        expectNoOwnedActionRow(container);
-        expectCompactCatalogIdentity(container);
+          expectCatalogChips();
+          expectCatalogMeterAndSummary(container);
+          expectOwnedAndSeenCardStates(container);
+          expectNoOwnedActionRow(container);
+          expectCompactCatalogIdentity(container);
+        });
       });
-    });
 
-    test("the flip chord flips without moving card focus", async () => {
-      expect.hasAssertions();
+      test("the flip chord flips without moving card focus", async () => {
+        expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        const first = note(CATALOG_26_NOTE_ID, {
-            catalog_number: "26a",
-            denomination: "2 lei",
-            images: [FRONT(CATALOG_26_NOTE_ID), BACK(CATALOG_26_NOTE_ID)],
-            issue_date: "1922",
-          }),
-          second = note(CATALOG_27_NOTE_ID, {
-            catalog_number: "27a",
-            denomination: "3 lei",
-            images: [FRONT(CATALOG_27_NOTE_ID), BACK(CATALOG_27_NOTE_ID)],
-            issue_date: "1923",
-          });
-        await openShowcase([
-          categoryNode([
-            noteNode(PRESENTATION_NOTE_NODE_ID, first),
-            noteNode(SECOND_PRESENTATION_NODE_ID, second, 2),
-          ]),
-        ]);
+        await runWithSetupModule(setupTest, async () => {
+          const first = note(CATALOG_26_NOTE_ID, {
+              catalog_number: "26a",
+              denomination: "2 lei",
+              images: [FRONT(CATALOG_26_NOTE_ID), BACK(CATALOG_26_NOTE_ID)],
+              issue_date: "1922",
+            }),
+            second = note(CATALOG_27_NOTE_ID, {
+              catalog_number: "27a",
+              denomination: "3 lei",
+              images: [FRONT(CATALOG_27_NOTE_ID), BACK(CATALOG_27_NOTE_ID)],
+              issue_date: "1923",
+            });
+          await openShowcase([
+            categoryNode([
+              noteNode(PRESENTATION_NOTE_NODE_ID, first),
+              noteNode(SECOND_PRESENTATION_NODE_ID, second, 2),
+            ]),
+          ]);
 
-        {
-          const card = await screen.findByRole("button", {
-            name: /^Pick 26a · 1922 · 2 lei$/,
-          });
-          act(() => card.focus());
+          {
+            const card = await screen.findByRole("button", {
+              name: /^Pick 26a · 1922 · 2 lei$/,
+            });
+            act(() => {
+              card.focus();
+            });
 
-          fireEvent.keyDown(card, { key: "ArrowRight", shiftKey: true });
+            fireEvent.keyDown(card, { key: "ArrowRight", shiftKey: true });
 
-          expect(card).toHaveAttribute("aria-pressed", "true");
-          expect(card).toHaveFocus();
-        }
+            expect(card).toHaveAttribute("aria-pressed", "true");
+            expect(card).toHaveFocus();
+          }
 
-        expect(
-          screen.getByRole("button", { name: /^Pick 27a · 1923 · 3 lei$/ }),
-        ).not.toHaveFocus();
+          expect(
+            screen.getByRole("button", { name: /^Pick 27a · 1923 · 3 lei$/ }),
+          ).not.toHaveFocus();
+        });
       });
-    });
 
-    test("keeps the compact catalog code at the default photo size", async () => {
-      expect.hasAssertions();
+      test("keeps the compact catalog code at the default photo size", async () => {
+        expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        const { container } = await openShowcase(),
-          firstCode = () => container.querySelector(".showcase-catalog-code"),
-          grid = () => {
-            const returnValue = requireElement(
-              container.querySelector<HTMLElement>(
-                "[data-testid='showcase-grid']",
-              ),
-            );
-            return returnValue;
-          };
+        await runWithSetupModule(setupTest, async () => {
+          const { container } = await openShowcase(),
+            firstCode = (): Element | null =>
+              container.querySelector(".showcase-catalog-code"),
+            grid = (): HTMLElement => {
+              const returnValue = requireElement(
+                container.querySelector<HTMLElement>(
+                  "[data-testid='showcase-grid']",
+                ),
+              );
+              return returnValue;
+            };
 
-        expect(firstCode()).toHaveTextContent("P22a");
-        expect(grid().style.getPropertyValue("--showcase-card-min")).toBe(
-          "200px",
-        );
+          expect(firstCode()).toHaveTextContent("P22a");
+          expect(grid().style.getPropertyValue("--showcase-card-min")).toBe(
+            "200px",
+          );
+        });
       });
-    });
 
-    test("keeps the compact catalog code across Large and Medium photo sizes", async () => {
-      expect.hasAssertions();
+      test("keeps the compact catalog code across Large and Medium photo sizes", async () => {
+        expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        const user = userEvent.setup(),
-          { container } = await openShowcase(),
-          firstCode = () => container.querySelector(".showcase-catalog-code"),
-          grid = () => {
-            const returnValue = requireElement(
-              container.querySelector<HTMLElement>(
-                "[data-testid='showcase-grid']",
-              ),
-            );
-            return returnValue;
-          };
+        await runWithSetupModule(setupTest, async () => {
+          const user = userEvent.setup(),
+            { container } = await openShowcase(),
+            firstCode = (): Element | null =>
+              container.querySelector(".showcase-catalog-code"),
+            grid = (): HTMLElement => {
+              const returnValue = requireElement(
+                container.querySelector<HTMLElement>(
+                  "[data-testid='showcase-grid']",
+                ),
+              );
+              return returnValue;
+            };
 
-        await user.click(screen.getByRole("radio", { name: "Large" }));
+          await user.click(screen.getByRole("radio", { name: "Large" }));
 
-        expect(firstCode()).toHaveTextContent("P22a");
-        expect(grid().style.getPropertyValue("--showcase-card-min")).toBe(
-          "480px",
-        );
+          expect(firstCode()).toHaveTextContent("P22a");
+          expect(grid().style.getPropertyValue("--showcase-card-min")).toBe(
+            "480px",
+          );
 
-        await user.click(screen.getByRole("radio", { name: "Medium" }));
+          await user.click(screen.getByRole("radio", { name: "Medium" }));
 
-        expect(firstCode()).toHaveTextContent("P22a");
-        expect(grid().style.getPropertyValue("--showcase-card-min")).toBe(
-          "320px",
-        );
+          expect(firstCode()).toHaveTextContent("P22a");
+          expect(grid().style.getPropertyValue("--showcase-card-min")).toBe(
+            "320px",
+          );
+        });
       });
-    });
-  },
+    },
   registerCatalogChecklistMenuTests =
-    function registerCatalogChecklistMenuTests() {
+    function registerCatalogChecklistMenuTests(): void {
       test("the sidebar counts owned over total entries", async () => {
         expect.hasAssertions();
 
@@ -1460,7 +1538,9 @@ const requireElement = function requireElement<E extends Element>(
           const { container } = await openShowcase(),
             marks = [...container.querySelectorAll(".sidebar-link-mark")];
 
-          expect(marks.map((mark) => mark.textContent)).toContain("3/4");
+          expect(
+            marks.map((mark: LockedElement) => mark.textContent),
+          ).toContain("3/4");
         });
       });
 
@@ -1569,10 +1649,10 @@ const requireElement = function requireElement<E extends Element>(
             await pickReplacementNoteAndApply(user, dialog);
 
             await waitFor(() => {
-              const returnValue = expect(
-                replaceCatalogEntryWithNote,
-              ).toHaveBeenCalledWith(ENTRY_NODE_ID, PICKER_NOTE.id);
-              return returnValue;
+              expect(replaceCatalogEntryWithNote).toHaveBeenCalledWith(
+                ENTRY_NODE_ID,
+                PICKER_NOTE.id,
+              );
             });
 
             await expect(
@@ -1632,7 +1712,7 @@ const requireElement = function requireElement<E extends Element>(
       });
     },
   registerCatalogChecklistFinderTests =
-    function registerCatalogChecklistFinderTests() {
+    function registerCatalogChecklistFinderTests(): void {
       test("the item menu edits the displayed note", async () => {
         expect.hasAssertions();
 
@@ -1685,18 +1765,16 @@ const requireElement = function requireElement<E extends Element>(
           await openShowcase();
           await openOwnedSlideshowAndCheckNotes(user);
           await waitFor(() => {
-            const returnValue = expect(
+            expect(
               screen.queryByRole("dialog", { name: "1 leu" }),
             ).not.toBeInTheDocument();
-            return returnValue;
           });
           await waitFor(() => {
-            const returnValue = expect(
+            expect(
               screen.getByRole("button", {
                 name: "Pick 22a · 1917 · 1 leu",
               }),
             ).toHaveFocus();
-            return returnValue;
           });
         });
       });
@@ -1826,7 +1904,7 @@ describe("the catalog card layouts", () => {
       await screen.findByRole("group", { name: "Card layout" });
 
       expect(
-        layoutGroup().getByRole("radio", { name: "Library label" }),
+        within(layoutGroup()).getByRole("radio", { name: "Library label" }),
       ).toBeChecked();
       expect(grid()).toHaveAttribute("data-catalog-layout", "labels");
     });
@@ -1876,8 +1954,8 @@ describe("the catalog card layouts", () => {
           denomination: "50 lei",
           issue_date: "1922",
         });
-      graded.grade = "66";
-      graded.grading_company = "PMG";
+      Reflect.set(graded, "grade", "66");
+      Reflect.set(graded, "grading_company", "PMG");
 
       {
         const { container } = await openShowcase([
@@ -1892,7 +1970,7 @@ describe("the catalog card layouts", () => {
         ).toHaveTextContent("PMG");
 
         await user.click(
-          layoutGroup().getByRole("radio", { name: "Auction rail" }),
+          within(layoutGroup()).getByRole("radio", { name: "Auction rail" }),
         );
 
         expect(
@@ -2055,23 +2133,18 @@ describe("placeholders in the one view", () => {
         await fillPlaceholderDetails(user, dialog);
 
         await waitFor(() => {
-          const returnValue = expect(updateCatalogEntry).toHaveBeenCalledWith(
-            ENTRY_NODE_ID,
-            {
-              catalog_number: "25d",
-              denomination: "100 lei",
-              issue_date: "1921",
-              notes: "Watch the overprint",
-              source: "Pick catalog",
-            },
-          );
-          return returnValue;
+          expect(updateCatalogEntry).toHaveBeenCalledWith(ENTRY_NODE_ID, {
+            catalog_number: "25d",
+            denomination: "100 lei",
+            issue_date: "1921",
+            notes: "Watch the overprint",
+            source: "Pick catalog",
+          });
         });
         await waitFor(() => {
-          const returnValue = expect(
+          expect(
             container.querySelector(".showcase-catalog-line"),
           ).toHaveTextContent("100 lei · 1921");
-          return returnValue;
         });
       }
     });
@@ -2098,9 +2171,9 @@ describe("placeholders in the one view", () => {
 
       await removeShellFromMenu(user);
 
-      await waitFor(() =>
-        expect(deleteNode).toHaveBeenCalledWith(ENTRY_NODE_ID),
-      );
+      await waitFor(() => {
+        expect(deleteNode).toHaveBeenCalledWith(ENTRY_NODE_ID);
+      });
 
       expect(
         screen.queryByRole("button", { name: /25d is unseen/ }),

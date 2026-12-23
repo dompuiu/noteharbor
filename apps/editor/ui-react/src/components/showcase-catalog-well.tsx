@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 // The recessed "no specimen yet" well a catalog position shows before its first
 // Note: the unseen eyebrow, a faint banknote glyph, and optionally the catalog
 // Identity when the well is not already titled from elsewhere (the shell form's
@@ -6,8 +8,8 @@
 const ShowcaseCatalogWell = function ShowcaseCatalogWell({
   identity,
 }: {
-  identity?: string;
-}) {
+  readonly identity?: string;
+}): JSX.Element {
   return (
     <span className="showcase-catalog-well">
       <span className="showcase-catalog-eyebrow">Unseen</span>

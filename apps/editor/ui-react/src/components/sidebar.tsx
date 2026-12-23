@@ -1,5 +1,5 @@
 import APP_VERSION from "../lib/version";
-import type { RefObject } from "react";
+import type { JSX } from "react";
 import SidebarRow from "./sidebar-row";
 import collectionsModule from "../lib/collections";
 import showcasesModule from "../lib/showcases";
@@ -50,22 +50,35 @@ import useSidebarController from "../lib/use-sidebar-controller";
 // Footer.
 
 interface SidebarProperties {
-  pageFocusRef?: RefObject<HTMLElement | null>;
+  readonly pageFocusRef?: LockedReferenceObject<LockedHTMLElement | null>;
 }
 
+type SidebarController = Readonly<
+  Omit<
+    ReturnType<typeof useSidebarController>,
+    "linksRef" | "navRef" | "stopIndexByKey"
+  >
+> & {
+  readonly linksRef: LockedReferenceObject<
+    readonly (LockedHTMLElement | null)[]
+  >;
+  readonly navRef: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly stopIndexByKey: Readonly<Map<string, number>>;
+};
+
 interface SidebarPinButtonProperties {
-  active: boolean;
-  onClick: () => void;
-  pinIndex: number;
-  pinned: boolean;
-  registerRef: (node: HTMLButtonElement | null) => void;
+  readonly active: boolean;
+  readonly onClick: () => void;
+  readonly pinIndex: number;
+  readonly pinned: boolean;
+  readonly registerRef: (node: LockedHTMLButtonElement | null) => void;
 }
 
 interface SidebarGroupProperties {
-  controller: ReturnType<typeof useSidebarController>;
-  group: ReturnType<typeof useSidebarController>["groups"][number];
-  pathname: string;
-  stopIndexByKey: ReturnType<typeof useSidebarController>["stopIndexByKey"];
+  readonly controller: SidebarController;
+  readonly group: SidebarController["groups"][number];
+  readonly pathname: string;
+  readonly stopIndexByKey: SidebarController["stopIndexByKey"];
 }
 
 const { ItemIcon } = sidebarIconModule,
@@ -104,7 +117,7 @@ const { ItemIcon } = sidebarIconModule,
     }
     return "Pin sidebar";
   },
-  SidebarBrand = function SidebarBrand() {
+  SidebarBrand = function SidebarBrand(): JSX.Element {
     return (
       <div className="sidebar-brand">
         <span aria-hidden="true" className="sidebar-mark">
@@ -120,7 +133,7 @@ const { ItemIcon } = sidebarIconModule,
     pinIndex,
     pinned,
     registerRef,
-  }: SidebarPinButtonProperties) {
+  }: SidebarPinButtonProperties): JSX.Element {
     return (
       <button
         aria-label="Pin sidebar"
@@ -141,7 +154,7 @@ const { ItemIcon } = sidebarIconModule,
     group,
     pathname,
     stopIndexByKey,
-  }: SidebarGroupProperties) {
+  }: SidebarGroupProperties): JSX.Element {
     return (
       <div
         aria-labelledby={`sidebar-group-${group.id}`}
@@ -172,8 +185,8 @@ const { ItemIcon } = sidebarIconModule,
   SidebarHead = function SidebarHead({
     controller,
   }: {
-    controller: ReturnType<typeof useSidebarController>;
-  }) {
+    readonly controller: SidebarController;
+  }): JSX.Element {
     const {
       cursorIndex,
       linksRef,
@@ -197,7 +210,7 @@ const { ItemIcon } = sidebarIconModule,
           pinIndex={pinIndex}
           pinned={pinned}
           registerRef={(node) => {
-            linksRef.current[pinIndex] = node;
+            Reflect.set(linksRef.current, pinIndex, node);
           }}
         />
       </div>
@@ -209,11 +222,11 @@ const { ItemIcon } = sidebarIconModule,
     pathname,
     stopIndexByKey,
   }: {
-    controller: ReturnType<typeof useSidebarController>;
-    groups: ReturnType<typeof useSidebarController>["groups"];
-    pathname: string;
-    stopIndexByKey: ReturnType<typeof useSidebarController>["stopIndexByKey"];
-  }) {
+    readonly controller: SidebarController;
+    readonly groups: SidebarController["groups"];
+    readonly pathname: string;
+    readonly stopIndexByKey: SidebarController["stopIndexByKey"];
+  }): JSX.Element {
     return (
       <div className="sidebar-nav">
         {groups.map((group) => {
@@ -231,14 +244,14 @@ const { ItemIcon } = sidebarIconModule,
       </div>
     );
   },
-  SidebarFooter = function SidebarFooter() {
+  SidebarFooter = function SidebarFooter(): JSX.Element {
     return (
       <div className="sidebar-foot">
         <span className="sidebar-version">v{APP_VERSION}</span>
       </div>
     );
   },
-  Sidebar = function Sidebar({ pageFocusRef }: SidebarProperties) {
+  Sidebar = function Sidebar({ pageFocusRef }: SidebarProperties): JSX.Element {
     const { pathname } = useLocation(),
       { showcases, createShowcase, reorderShowcases } = useShowcases(),
       {
@@ -285,17 +298,15 @@ const { ItemIcon } = sidebarIconModule,
           aria-label="Sections"
           className="sidebar"
           id="app-sidebar"
-          onBlur={(event) => {
+          onBlur={(event: LockedReactFocusEvent<LockedHTMLElement>) => {
             // Focus leaving the rail collapses the keyboard cursor.
             // `relatedTarget` is the primary signal, but focus moved by a
             // Mouse click can arrive without one — fall back to the newly
             // Focused element, which is already current. A drag survives
             // Blur: only drop, Escape, or a click-away ends it.
-            let next;
+            let next: unknown = document.activeElement;
             if (event.relatedTarget instanceof Node) {
               next = event.relatedTarget;
-            } else {
-              next = document.activeElement;
             }
 
             const isFocusLeft =

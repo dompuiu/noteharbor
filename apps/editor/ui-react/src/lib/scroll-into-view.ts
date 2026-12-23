@@ -2,12 +2,12 @@
 // Layout. Browsers do, and only there does the scroll matter, so the call
 // Goes through an optional method instead of assuming the host has one.
 interface ScrollableElement {
-  scrollIntoView?: (options: ScrollIntoViewOptions) => void;
+  readonly scrollIntoView?: (options: Readonly<ScrollIntoViewOptions>) => void;
 }
 
 const scrollIntoViewIfSupported = function scrollIntoViewIfSupported(
-  element: Element | undefined,
-  options: ScrollIntoViewOptions,
+  element: LockedElement | undefined,
+  options: Readonly<ScrollIntoViewOptions>,
 ): void {
   (element as ScrollableElement | undefined)?.scrollIntoView?.(options);
 };

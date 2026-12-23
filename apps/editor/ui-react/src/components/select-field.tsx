@@ -1,12 +1,4 @@
-import {
-  type CSSProperties,
-  type ChangeEvent,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type ReactNode,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { type CSSProperties, type JSX, useId, useRef, useState } from "react";
 import TagSuggestionsToggle from "./tag-suggestions-toggle";
 import chooseLazy from "../lib/choose-lazy";
 import { createPortal } from "react-dom";
@@ -25,25 +17,28 @@ import useListboxNavigation from "../lib/use-listbox-navigation";
 // Form when nothing is highlighted); `renderOptionAction` adds a per-option
 // Control such as the category pool's delete.
 interface SelectOption {
-  value: string | number;
-  label: string;
-  ariaLabel?: string;
+  readonly value: string | number;
+  readonly label: string;
+  readonly ariaLabel?: string;
 }
 
 type SelectValue = string | number | undefined;
 
 interface SelectFieldProperties {
-  ariaLabel?: string;
-  autoFocus?: boolean;
-  freeText?: boolean;
-  listboxLabel?: string;
-  onDeleteOption?: (option: SelectOption) => void;
-  options?: SelectOption[];
-  onChange?: (value: string | number) => void;
-  placeholder?: string;
-  renderOptionAction?: (option: SelectOption, index: number) => ReactNode;
-  value?: SelectValue;
-  wrapperClassName?: string;
+  readonly ariaLabel?: string;
+  readonly autoFocus?: boolean;
+  readonly freeText?: boolean;
+  readonly listboxLabel?: string;
+  readonly onDeleteOption?: (option: SelectOption) => void;
+  readonly options?: readonly SelectOption[];
+  readonly onChange?: (value: string | number) => void;
+  readonly placeholder?: string;
+  readonly renderOptionAction?: (
+    option: SelectOption,
+    index: number,
+  ) => LockedReactNode;
+  readonly value?: SelectValue;
+  readonly wrapperClassName?: string;
 }
 
 type ListboxNavigation = ReturnType<typeof useListboxNavigation>;
@@ -52,13 +47,19 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     listboxChromeModule,
   { HighlightMatch } = tagsFieldModule,
   { estimatedListHeight } = floatingListModule,
-  labelFor = function labelFor(options: SelectOption[], value: SelectValue) {
+  labelFor = function labelFor(
+    options: readonly SelectOption[],
+    value: SelectValue,
+  ): string {
     const match = options.find(
       (option) => String(option.value) === String(value ?? ""),
     );
     return match?.label ?? "";
   },
-  matches = function matches(options: SelectOption[], query: string) {
+  matches = function matches(
+    options: readonly SelectOption[],
+    query: string,
+  ): readonly SelectOption[] {
     const needle = query.trim().toLowerCase();
     if (!needle) {
       return options;
@@ -81,13 +82,13 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     setHighlighted,
     setIsOpen,
   }: {
-    next: string;
-    nextMatches: SelectOption[];
-    onChange: ((value: string | number) => void) | undefined;
-    setFilter: (value: string) => void;
-    setHighlighted: (value: number) => void;
-    setIsOpen: (isValue: boolean) => void;
-  }) {
+    readonly next: string;
+    readonly nextMatches: readonly SelectOption[];
+    readonly onChange: ((value: string | number) => void) | undefined;
+    readonly setFilter: (value: string) => void;
+    readonly setHighlighted: (value: number) => void;
+    readonly setIsOpen: (isValue: boolean) => void;
+  }): void {
     onChange?.(next);
     setFilter(next);
     setHighlighted(-1);
@@ -101,13 +102,13 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     setInput,
     setIsOpen,
   }: {
-    next: string;
-    nextMatches: SelectOption[];
-    setFilter: (value: string) => void;
-    setHighlighted: (value: number) => void;
-    setInput: (value: string) => void;
-    setIsOpen: (isValue: boolean) => void;
-  }) {
+    readonly next: string;
+    readonly nextMatches: readonly SelectOption[];
+    readonly setFilter: (value: string) => void;
+    readonly setHighlighted: (value: number) => void;
+    readonly setInput: (value: string) => void;
+    readonly setIsOpen: (isValue: boolean) => void;
+  }): void {
     setInput(next);
     setFilter(next);
     setIsOpen(true);
@@ -158,12 +159,12 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     setFilter,
     setInput,
   }: {
-    freeText: boolean;
-    isOpen: boolean;
-    selectedLabel: string;
-    setFilter: (value: string) => void;
-    setInput: (value: string) => void;
-  }) {
+    readonly freeText: boolean;
+    readonly isOpen: boolean;
+    readonly selectedLabel: string;
+    readonly setFilter: (value: string) => void;
+    readonly setInput: (value: string) => void;
+  }): void {
     const [fieldSyncKey, setFieldSyncKey] = useState({
       freeText,
       isOpen,
@@ -197,19 +198,19 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     setHighlighted,
     value,
   }: {
-    choose: (option: SelectOption) => void;
-    filter: string;
-    highlighted: number;
-    index: number;
-    option: SelectOption;
-    optionId: (index: number) => string;
-    renderOptionAction:
-      | ((option: SelectOption, index: number) => ReactNode)
+    readonly choose: (option: SelectOption) => void;
+    readonly filter: string;
+    readonly highlighted: number;
+    readonly index: number;
+    readonly option: SelectOption;
+    readonly optionId: (index: number) => string;
+    readonly renderOptionAction:
+      | ((option: SelectOption, index: number) => LockedReactNode)
       | undefined;
-    scrollOptionIntoView: ListboxNavigation["scrollOptionIntoView"];
-    setHighlighted: (index: number) => void;
-    value: SelectValue;
-  }): ReactNode {
+    readonly scrollOptionIntoView: ListboxNavigation["scrollOptionIntoView"];
+    readonly setHighlighted: (index: number) => void;
+    readonly value: SelectValue;
+  }): JSX.Element {
     const isSelected = String(option.value) === String(value ?? ""),
       key = `${String(option.value)}-${index}`,
       action = renderOptionAction?.(option, index),
@@ -225,9 +226,17 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
           className={elementClass}
           id={optionId(index)}
           key={key}
-          onClick={() => choose(option)}
-          onMouseDown={(event) => event.preventDefault()}
-          onMouseEnter={() => setHighlighted(index)}
+          onClick={() => {
+            choose(option);
+          }}
+          onMouseDown={(
+            event: LockedReactMouseEvent<LockedHTMLButtonElement>,
+          ) => {
+            event.preventDefault();
+          }}
+          onMouseEnter={() => {
+            setHighlighted(index);
+          }}
           ref={resolvedReference}
           role="option"
           tabIndex={-1}
@@ -236,7 +245,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
           <HighlightMatch text={option.label} query={filter} />
         </button>
       );
-    if (action) {
+    if (action != undefined) {
       return (
         <div className="select-option-row" key={key} role="presentation">
           {row}
@@ -255,13 +264,13 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     onDeleteOption,
     setHighlighted,
   }: {
-    event: ReactKeyboardEvent<HTMLInputElement>;
-    filtered: SelectOption[];
-    freeText: boolean;
-    highlighted: number;
-    isOpen: boolean;
-    onDeleteOption: ((option: SelectOption) => void) | undefined;
-    setHighlighted: (value: number) => void;
+    readonly event: LockedReactKeyboardEvent<LockedHTMLInputElement>;
+    readonly filtered: readonly SelectOption[];
+    readonly freeText: boolean;
+    readonly highlighted: number;
+    readonly isOpen: boolean;
+    readonly onDeleteOption: ((option: SelectOption) => void) | undefined;
+    readonly setHighlighted: (value: number) => void;
   }): boolean {
     if (event.key !== "Delete" || !freeText || !isOpen || highlighted < 0) {
       return false;
@@ -281,12 +290,12 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     freeText,
     isOpen,
   }: {
-    choose: (option: SelectOption) => void;
-    event: ReactKeyboardEvent<HTMLInputElement>;
-    filtered: SelectOption[];
-    freeText: boolean;
-    isOpen: boolean;
-  }) {
+    readonly choose: (option: SelectOption) => void;
+    readonly event: LockedReactKeyboardEvent<LockedHTMLInputElement>;
+    readonly filtered: readonly SelectOption[];
+    readonly freeText: boolean;
+    readonly isOpen: boolean;
+  }): void {
     if (event.key !== "Enter") {
       return;
     }
@@ -311,17 +320,17 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     openList,
     setHighlighted,
   }: {
-    choose: (option: SelectOption) => void;
-    event: ReactKeyboardEvent<HTMLInputElement>;
-    filtered: SelectOption[];
-    freeText: boolean;
-    highlighted: number;
-    isOpen: boolean;
-    navigation: ListboxNavigation;
-    onDeleteOption: ((option: SelectOption) => void) | undefined;
-    openList: () => void;
-    setHighlighted: (value: number) => void;
-  }) {
+    readonly choose: (option: SelectOption) => void;
+    readonly event: LockedReactKeyboardEvent<LockedHTMLInputElement>;
+    readonly filtered: readonly SelectOption[];
+    readonly freeText: boolean;
+    readonly highlighted: number;
+    readonly isOpen: boolean;
+    readonly navigation: ListboxNavigation;
+    readonly onDeleteOption: ((option: SelectOption) => void) | undefined;
+    readonly openList: () => void;
+    readonly setHighlighted: (value: number) => void;
+  }): void {
     if (!freeText && !isOpen && event.key === "Enter") {
       event.preventDefault();
       openList();
@@ -355,7 +364,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     renderOptionAction,
     value,
     wrapperClassName = "",
-  }: SelectFieldProperties) {
+  }: SelectFieldProperties): JSX.Element {
     const selectedLabel = labelFor(options, value),
       [isOpen, setIsOpen] = useState(false),
       [input, setInput] = useState(selectedLabel),
@@ -365,7 +374,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
       dropdownReference = useRef<HTMLDivElement | null>(null),
       inputReference = useRef<HTMLInputElement | null>(null),
       listboxId = useId(),
-      optionId = (index: number) => `${listboxId}-option-${index}`,
+      optionId = (index: number): string => `${listboxId}-option-${index}`,
       filtered = matches(options, filter),
       displayValue = chooseLazy(
         freeText,
@@ -396,10 +405,10 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     });
 
     {
-      const closeList = function closeList() {
+      const closeList = function closeList(): void {
           setIsOpen(false);
         },
-        openList = function openList() {
+        openList = function openList(): void {
           // A free-text field has nothing to browse when the pool is empty.
           if (freeText && options.length === 0) {
             return;
@@ -418,7 +427,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
             }
           });
         },
-        choose = function choose(option: SelectOption) {
+        choose = function choose(option: SelectOption): void {
           onChange?.(option.value);
           if (!freeText) {
             setInput(option.label);
@@ -426,8 +435,8 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
           setIsOpen(false);
         },
         handleInputChange = function handleInputChange(
-          event: ChangeEvent<HTMLInputElement>,
-        ) {
+          event: LockedReactChangeEvent<LockedHTMLInputElement>,
+        ): void {
           const next = event.target.value,
             nextMatches = matches(options, next);
 
@@ -465,7 +474,9 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
               closeList();
             },
             onOpen: openList,
-            onPick: (index) => choose(filtered[index]),
+            onPick: (index) => {
+              choose(filtered[index]);
+            },
             onTab: closeList,
             optionCount: filtered.length,
             setHighlighted,
@@ -479,8 +490,8 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
           resolvedAriaControls = ariaControlsFor(isOpen, listboxId),
           resolvedPlaceholder = placeholderFor(selectedLabel, placeholder),
           handleKeyDown = function handleKeyDown(
-            event: ReactKeyboardEvent<HTMLInputElement>,
-          ) {
+            event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+          ): void {
             selectKeyDown({
               choose,
               event,
@@ -509,10 +520,13 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
               autoComplete="off"
               autoFocus={autoFocus}
               className="select-input"
-              onBlur={(event) => {
+              onBlur={(
+                event: LockedReactFocusEvent<LockedHTMLInputElement>,
+              ) => {
                 if (
                   event.relatedTarget instanceof Node &&
-                  dropdownReference.current?.contains(event.relatedTarget)
+                  dropdownReference.current?.contains(event.relatedTarget) ===
+                    true
                 ) {
                   return;
                 }
@@ -524,7 +538,11 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
                   openList();
                 }
               }}
-              onFocus={(event) => event.target.select()}
+              onFocus={(
+                event: LockedReactFocusEvent<LockedHTMLInputElement>,
+              ) => {
+                event.target.select();
+              }}
               onKeyDown={handleKeyDown}
               placeholder={resolvedPlaceholder}
               ref={inputReference}

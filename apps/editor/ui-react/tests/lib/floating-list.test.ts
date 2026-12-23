@@ -1,8 +1,10 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import floatingListModule from "../../src/lib/floating-list";
 import runWithSetupModule from "../support/run-with-setup";
 
 const { floatingListLayout } = floatingListModule,
+  originalHeight = window.innerHeight,
+  originalWidth = window.innerWidth,
   setupTest = function setupTest(
     registerCleanup: (cleanup: () => void) => void,
   ): void {
@@ -35,10 +37,20 @@ const { floatingListLayout } = floatingListModule,
   FIELD_WIDTH = 200,
   SHORT_CONTENT_HEIGHT = 100,
   TALL_CONTENT_HEIGHT = 200,
-  originalHeight = window.innerHeight,
-  originalWidth = window.innerWidth,
   anchor = function anchor(box: AnchorBox): Element {
-    return { getBoundingClientRect: () => box } as unknown as Element;
+    const element = document.createElement("div");
+    vi.spyOn(element, "getBoundingClientRect").mockReturnValue({
+      bottom: box.bottom,
+      height: box.bottom - box.top,
+      left: box.left,
+      right: box.left + box.width,
+      toJSON: () => ({}),
+      top: box.top,
+      width: box.width,
+      x: box.left,
+      y: box.top,
+    });
+    return element;
   },
   viewport = function viewport(): void {
     Object.defineProperties(globalThis, {
@@ -53,13 +65,15 @@ const { floatingListLayout } = floatingListModule,
     });
   };
 
-type AnchorBox = Pick<DOMRect, "top" | "bottom" | "left" | "width">;
+type AnchorBox = Readonly<
+  Pick<LockedDOMRect, "top" | "bottom" | "left" | "width">
+>;
 
 describe("floatingListLayout", () => {
   test("opens below the field when the list fits", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       viewport();
 
       const layout = floatingListLayout(
@@ -84,7 +98,7 @@ describe("floatingListLayout", () => {
   test("flips above a field near the bottom", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       viewport();
 
       const layout = floatingListLayout(
@@ -106,7 +120,7 @@ describe("floatingListLayout", () => {
   test("clamps the height to the space on the chosen side", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       viewport();
 
       const layout = floatingListLayout(
@@ -128,7 +142,7 @@ describe("floatingListLayout", () => {
   test("keeps the list inside the right edge", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       viewport();
 
       const layout = floatingListLayout(

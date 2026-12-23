@@ -62,23 +62,32 @@ const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout",
     }
 
     const bridge = globalThis.noteHarborDesktop;
-    if (
-      !bridge ||
-      typeof bridge.getShowcaseCatalogLayout !== "function" ||
-      typeof bridge.setShowcaseCatalogLayout !== "function"
-    ) {
+
+    if (!bridge) {
       return undefined;
     }
 
-    return {
-      getShowcaseCatalogLayout: () => bridge.getShowcaseCatalogLayout!(),
-      setShowcaseCatalogLayout: (layout) =>
-        bridge.setShowcaseCatalogLayout!(layout),
-    };
+    {
+      const { getShowcaseCatalogLayout, setShowcaseCatalogLayout } = bridge;
+
+      if (
+        typeof getShowcaseCatalogLayout !== "function" ||
+        typeof setShowcaseCatalogLayout !== "function"
+      ) {
+        return undefined;
+      }
+
+      return {
+        getShowcaseCatalogLayout: async () =>
+          getShowcaseCatalogLayout.call(bridge),
+        setShowcaseCatalogLayout: async (layout) =>
+          setShowcaseCatalogLayout.call(bridge, layout),
+      };
+    }
   },
   // Read the remembered layout once, then persist every change, so the choice
   // Survives a reload and applies in both view and edit mode.
-  useCatalogLayout = function useCatalogLayout(): [
+  useCatalogLayout = function useCatalogLayout(): readonly [
     CatalogLayout,
     Dispatch<SetStateAction<CatalogLayout>>,
   ] {
@@ -96,12 +105,9 @@ const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout",
 
     useEffect(() => {
       const bridge = getDesktopCatalogLayoutBridge();
-      if (!bridge) {
-        return;
-      }
-
       let isCancelled = false;
-      {
+
+      if (bridge) {
         const applyHydratedLayout = function applyHydratedLayout(
             value: string | undefined,
           ): void {
@@ -133,7 +139,7 @@ const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout",
         void hydrateCatalogLayout();
       }
 
-      return () => {
+      return (): void => {
         isCancelled = true;
       };
     }, []);
@@ -175,10 +181,10 @@ const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout",
 type CatalogLayout = (typeof CATALOG_LAYOUT_OPTIONS)[number]["value"];
 
 interface DesktopCatalogLayoutBridge {
-  getShowcaseCatalogLayout: NonNullable<
+  readonly getShowcaseCatalogLayout: NonNullable<
     DesktopTypes.NoteHarborDesktop["getShowcaseCatalogLayout"]
   >;
-  setShowcaseCatalogLayout: NonNullable<
+  readonly setShowcaseCatalogLayout: NonNullable<
     DesktopTypes.NoteHarborDesktop["setShowcaseCatalogLayout"]
   >;
 }

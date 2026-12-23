@@ -4,27 +4,28 @@ import type {
 } from "../lib/slideshow-preview";
 import type DomainTypes from "../types/domain";
 import ImagePopover from "./image-popover";
+import type { JSX } from "react";
 import noteLabelsModule from "../lib/note-labels";
 
 interface SlideshowPreviewProperties {
-  cancelPreviewMove: () => void;
-  canGoNext: boolean;
-  canGoPrevious: boolean;
-  collectionName: string;
-  counterPosition: number;
-  counterTotal: number;
-  note: DomainTypes.Note | undefined;
-  onClose: () => void;
-  onEdit?: (noteId: number) => void;
-  onJumpPreview?: (position: number) => void;
-  onMovePreview?: (offset: number) => void;
-  onPreviewEnd?: () => boolean | void;
-  onPreviewStart?: () => boolean | void;
-  previewItem: PreviewSequenceItem | undefined;
-  previewItems: PreviewItem[];
-  previewKind: string | undefined;
-  readOnly: boolean;
-  requestPreviewMove: (move: () => void) => void;
+  readonly cancelPreviewMove: () => void;
+  readonly canGoNext: boolean;
+  readonly canGoPrevious: boolean;
+  readonly collectionName: string;
+  readonly counterPosition: number;
+  readonly counterTotal: number;
+  readonly note: DomainTypes.Note | undefined;
+  readonly onClose: () => void;
+  readonly onEdit?: (noteId: number) => void;
+  readonly onJumpPreview?: (position: number) => void;
+  readonly onMovePreview?: (offset: number) => void;
+  readonly onPreviewEnd?: () => boolean | undefined;
+  readonly onPreviewStart?: () => boolean | undefined;
+  readonly previewItem: PreviewSequenceItem | undefined;
+  readonly previewItems: readonly PreviewItem[];
+  readonly previewKind: string | undefined;
+  readonly readOnly: boolean;
+  readonly requestPreviewMove: (move: () => void) => void;
 }
 
 // The nested image popover and the paging it drives. It renders nothing when
@@ -49,26 +50,26 @@ const { getNoteDisplayLabel } = noteLabelsModule,
     previewKind,
     readOnly,
     requestPreviewMove,
-  }: SlideshowPreviewProperties) {
+  }: SlideshowPreviewProperties): JSX.Element | undefined {
     if (!previewItem || !note) {
-      return;
+      return undefined;
     }
 
     const noteId = note.id,
       availableSides = previewItems
-        .filter((item) => item.src)
-        .map((item) => item.kind);
-    let editPreview;
-    if (readOnly || !onEdit) {
-      editPreview = undefined;
-    } else {
-      editPreview = () => {
-        // The editor is the fix for a missing scan: leave the preview first
-        // So the editor is not a layer behind it.
-        onClose();
-        onEdit(noteId);
-      };
-    }
+        .filter((item) => item.src !== undefined && item.src !== "")
+        .map((item) => item.kind),
+      editPreview = (function resolveEditPreview(): (() => void) | undefined {
+        if (readOnly || !onEdit) {
+          return undefined;
+        }
+        return (): void => {
+          // The editor is the fix for a missing scan: leave the preview first
+          // So the editor is not a layer behind it.
+          onClose();
+          onEdit(noteId);
+        };
+      })();
 
     return (
       <ImagePopover
@@ -87,8 +88,12 @@ const { getNoteDisplayLabel } = noteLabelsModule,
           cancelPreviewMove();
           onJumpPreview?.(position);
         }}
-        onNext={() => requestPreviewMove(() => onMovePreview?.(1))}
-        onPrevious={() => requestPreviewMove(() => onMovePreview?.(-1))}
+        onNext={() => {
+          requestPreviewMove(() => onMovePreview?.(1));
+        }}
+        onPrevious={() => {
+          requestPreviewMove(() => onMovePreview?.(-1));
+        }}
         onPreviewEnd={() => {
           cancelPreviewMove();
           return onPreviewEnd?.();
@@ -98,16 +103,13 @@ const { getNoteDisplayLabel } = noteLabelsModule,
           return onPreviewStart?.();
         }}
         onSelectSide={(kind) => {
-          const returnValue = requestPreviewMove(() => {
-            let value;
+          requestPreviewMove(() => {
+            let value = -1;
             if (kind === "back") {
               value = 1;
-            } else {
-              value = -1;
             }
             return onMovePreview?.(value);
           });
-          return returnValue;
         }}
         placeholderText={`No scraped ${previewItem.label.toLowerCase()} image exists for this note yet.`}
         side={previewKind}

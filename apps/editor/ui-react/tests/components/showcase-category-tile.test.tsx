@@ -7,7 +7,7 @@ describe("showcase category tile", () => {
   test("the closed card explains the shared category pool", () => {
     expect.hasAssertions();
 
-    render(<ShowcaseCategoryTile onOpen={vi.fn()} />);
+    render(<ShowcaseCategoryTile onOpen={vi.fn<() => void>()} />);
 
     const card = screen.getByRole("button", { name: "New category" });
 
@@ -21,7 +21,7 @@ describe("showcase category tile", () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),
-      onOpen = vi.fn();
+      onOpen = vi.fn<() => void>();
     render(<ShowcaseCategoryTile onOpen={onOpen} />);
 
     await user.click(screen.getByRole("button", { name: "New category" }));

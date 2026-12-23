@@ -6,17 +6,17 @@
 import type DesktopTypes from "../types/desktop";
 import textValue from "./text";
 
-type MenuBarBridge = Omit<DesktopTypes.NoteHarborDesktop, "toggleMenuBar"> & {
-  toggleMenuBar: () => unknown;
-};
+type MenuBarBridge = Readonly<
+  Omit<DesktopTypes.NoteHarborDesktop, "toggleMenuBar">
+> & { readonly toggleMenuBar: () => unknown };
 
 interface AttachMenuBarToggleOptions {
-  bridge?: MenuBarBridge;
-  platformLabel?: unknown;
+  readonly bridge?: MenuBarBridge;
+  readonly platformLabel?: unknown;
 }
 
 const isUnmodifiedAltPress = function isUnmodifiedAltPress(
-    event: KeyboardEvent | undefined,
+    event: LockedDOMKeyboardEvent | undefined,
   ): boolean {
     return (
       event?.key === "Alt" &&
@@ -28,20 +28,24 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
   },
   // Tracks whether Alt is held alone: any other keydown disarms, blur disarms,
   // And only an Alt keyup while armed reports a toggle.
-  createMenuBarToggle = function createMenuBarToggle() {
+  createMenuBarToggle = function createMenuBarToggle(): {
+    blur: () => void;
+    keyDown: (event: LockedDOMKeyboardEvent | undefined) => void;
+    keyUp: (event: LockedDOMKeyboardEvent | undefined) => boolean;
+  } {
     let isArmed = false;
 
     return {
       blur(): void {
         isArmed = false;
       },
-      keyDown(event: KeyboardEvent | undefined): void {
-        if (event?.repeat) {
+      keyDown(event: LockedDOMKeyboardEvent | undefined): void {
+        if (event?.repeat === true) {
           return;
         }
         isArmed = isUnmodifiedAltPress(event);
       },
-      keyUp(event: KeyboardEvent | undefined): boolean {
+      keyUp(event: LockedDOMKeyboardEvent | undefined): boolean {
         const shouldToggle = isArmed && event?.key === "Alt";
         isArmed = false;
         return shouldToggle;
@@ -98,7 +102,7 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
     return getMenuBarToggleBridge();
   },
   notifyMenuBarToggle = async function notifyMenuBarToggle(
-    toggled: Promise<unknown>,
+    toggled: Readonly<Promise<unknown>>,
   ): Promise<void> {
     try {
       await toggled;
@@ -107,17 +111,21 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
     }
   },
   attachMenuBarListeners = function attachMenuBarListeners(
-    target: Pick<Window, "addEventListener" | "removeEventListener">,
+    target: Readonly<Pick<Window, "addEventListener" | "removeEventListener">>,
     bridge: MenuBarBridge,
   ): () => void {
     const toggle = createMenuBarToggle(),
-      onKeyDown = (event: KeyboardEvent) => toggle.keyDown(event),
-      onKeyUp = (event: KeyboardEvent) => {
+      onKeyDown = (event: LockedDOMKeyboardEvent): void => {
+        toggle.keyDown(event);
+      },
+      onKeyUp = (event: LockedDOMKeyboardEvent): void => {
         if (toggle.keyUp(event)) {
           void notifyMenuBarToggle(Promise.resolve(bridge.toggleMenuBar()));
         }
       },
-      onBlur = () => toggle.blur();
+      onBlur = (): void => {
+        toggle.blur();
+      };
 
     target.addEventListener("keydown", onKeyDown);
     target.addEventListener("keyup", onKeyUp);
@@ -133,7 +141,7 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
   // Invokes the desktop toggle. Returns a detach function; without a bridge or
   // On an unsupported platform it attaches nothing.
   attachMenuBarToggle = function attachMenuBarToggle(
-    target: Pick<Window, "addEventListener" | "removeEventListener">,
+    target: Readonly<Pick<Window, "addEventListener" | "removeEventListener">>,
     { bridge, platformLabel }: AttachMenuBarToggleOptions = {},
   ): () => void {
     const resolvedBridge = resolveMenuBarToggleBridge(bridge);
@@ -157,7 +165,7 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
 // `Navigator.userAgentData` is not in the DOM lib yet; the desktop shell and
 // Chromium builds expose it behind this optional shape.
 interface NavigatorUADataLike {
-  platform?: string;
+  readonly platform?: string;
 }
 
 export default menuBarModule;

@@ -11,65 +11,69 @@ import tableColumnsModule from "./table-columns";
 type SlideshowRoute = TableRoute;
 
 interface SlideshowBase {
-  baseNotes: DomainTypes.Note[] | undefined;
-  targetIndex: number;
+  readonly baseNotes: readonly DomainTypes.Note[] | undefined;
+  readonly targetIndex: number;
 }
 
 interface SlideshowViewOptions {
-  conditions: DomainTypes.FilterCondition[];
-  currentRoute: SlideshowRoute;
-  loading: boolean;
-  orderedNotes: DomainTypes.Note[];
-  slideshowContextNotes: DomainTypes.Note[] | undefined;
+  readonly conditions: readonly DomainTypes.FilterCondition[];
+  readonly currentRoute: SlideshowRoute;
+  readonly loading: boolean;
+  readonly orderedNotes: readonly DomainTypes.Note[];
+  readonly slideshowContextNotes: readonly DomainTypes.Note[] | undefined;
 }
 
 interface SlideshowNotesOptions {
-  baseNotes: DomainTypes.Note[] | undefined;
-  currentRoute: SlideshowRoute;
-  loading: boolean;
-  targetIndex: number;
+  readonly baseNotes: readonly DomainTypes.Note[] | undefined;
+  readonly currentRoute: SlideshowRoute;
+  readonly loading: boolean;
+  readonly targetIndex: number;
 }
 
 interface PreviewCursor {
-  direction: number;
-  nextItemIndex: number;
-  nextItems: string[];
-  nextNoteIndex: number;
-  remainingSteps: number;
+  readonly direction: number;
+  readonly nextItemIndex: number;
+  readonly nextItems: readonly string[];
+  readonly nextNoteIndex: number;
+  readonly remainingSteps: number;
 }
 
 interface JumpPreviewTarget {
-  nextKind: "back" | "front";
-  nextNote: DomainTypes.Note | undefined;
+  readonly nextKind: "back" | "front";
+  readonly nextNote: DomainTypes.Note | undefined;
 }
 
 interface SlideshowSyncContext {
-  currentRoute: SlideshowRoute;
-  loading: boolean;
-  navigateToTableRoute: (
+  readonly currentRoute: SlideshowRoute;
+  readonly loading: boolean;
+  readonly navigateToTableRoute: (
     nextRoute: TableRouteInput,
-    options?: { replace?: boolean },
+    options?: { readonly replace?: boolean },
   ) => void;
-  notes: DomainTypes.Note[];
-  pendingSlideshowLandingRef: RefObject<PendingSlideshowLanding | undefined>;
-  slideshowBaseNotes: DomainTypes.Note[] | undefined;
-  slideshowRoute: (
+  readonly notes: readonly DomainTypes.Note[];
+  readonly pendingSlideshowLandingRef: LockedReferenceObject<
+    PendingSlideshowLanding | undefined
+  >;
+  readonly slideshowBaseNotes: readonly DomainTypes.Note[] | undefined;
+  readonly slideshowRoute: (
     noteId: number | undefined,
-    overrides?: Partial<TableRoute>,
+    overrides?: Readonly<Partial<TableRoute>>,
   ) => TableRouteInput;
 }
 
 interface SlideshowActiveSyncContext {
-  currentRoute: SlideshowRoute;
-  navigateToTableRoute: (
+  readonly currentRoute: SlideshowRoute;
+  readonly navigateToTableRoute: (
     nextRoute: TableRouteInput,
-    options?: { replace?: boolean },
+    options?: { readonly replace?: boolean },
   ) => void;
-  pendingSlideshowLandingRef: RefObject<PendingSlideshowLanding | undefined>;
-  slideshowBaseNotes: DomainTypes.Note[] | undefined;
-  slideshowRoute: (
+  readonly pendingSlideshowLandingRef: LockedReferenceObject<
+    PendingSlideshowLanding | undefined
+  >;
+  readonly slideshowBaseNotes: readonly DomainTypes.Note[] | undefined;
+  readonly slideshowRoute: (
     noteId: number | undefined,
-    overrides?: Partial<TableRoute>,
+    overrides?: Readonly<Partial<TableRoute>>,
   ) => TableRouteInput;
 }
 
@@ -89,7 +93,11 @@ const {
   resolveSlideshowContextSortKey = function resolveSlideshowContextSortKey(
     route: TableRoute,
   ): string {
-    if (route.slideshowSortKey && validSortKeys.has(route.slideshowSortKey)) {
+    if (
+      route.slideshowSortKey !== undefined &&
+      route.slideshowSortKey.length > 0 &&
+      validSortKeys.has(route.slideshowSortKey)
+    ) {
       return route.slideshowSortKey;
     }
 
@@ -104,10 +112,31 @@ const {
 
     return "asc";
   },
+  resolveSlideshowBaseNotes = function resolveSlideshowBaseNotes(
+    currentRoute: SlideshowRoute,
+    orderedNotes: readonly DomainTypes.Note[],
+    contextNotes: readonly DomainTypes.Note[] | undefined,
+  ): readonly DomainTypes.Note[] | undefined {
+    if (currentRoute.kind !== "slideshow") {
+      return undefined;
+    }
+    if (hasSlideshowContext(currentRoute)) {
+      return contextNotes ?? [];
+    }
+    return orderedNotes;
+  },
+  resolveSlideshowCollectionId = function resolveSlideshowCollectionId(
+    collectionId: number | undefined,
+  ): number | undefined {
+    if (Number.isInteger(collectionId)) {
+      return collectionId;
+    }
+    return undefined;
+  },
   buildSlideshowContextNotes = function buildSlideshowContextNotes(
     currentRoute: TableRoute,
-    notes: DomainTypes.Note[],
-  ): DomainTypes.Note[] | undefined {
+    notes: readonly DomainTypes.Note[],
+  ): readonly DomainTypes.Note[] | undefined {
     if (
       currentRoute.kind !== "slideshow" ||
       !hasSlideshowContext(currentRoute)
@@ -128,21 +157,15 @@ const {
   },
   resolveSlideshowBase = function resolveSlideshowBase(
     currentRoute: SlideshowRoute,
-    orderedNotes: DomainTypes.Note[],
-    contextNotes: DomainTypes.Note[] | undefined,
+    orderedNotes: readonly DomainTypes.Note[],
+    contextNotes: readonly DomainTypes.Note[] | undefined,
   ): SlideshowBase {
-    let baseNotes: DomainTypes.Note[] | undefined,
-      targetIndex = -1;
-
-    if (currentRoute.kind === "slideshow") {
-      if (hasSlideshowContext(currentRoute)) {
-        baseNotes = contextNotes ?? [];
-      } else {
-        baseNotes = orderedNotes;
-      }
-    } else {
-      baseNotes = undefined;
-    }
+    const baseNotes = resolveSlideshowBaseNotes(
+      currentRoute,
+      orderedNotes,
+      contextNotes,
+    );
+    let targetIndex = -1;
 
     if (baseNotes && currentRoute.kind === "slideshow") {
       targetIndex = baseNotes.findIndex(
@@ -157,7 +180,7 @@ const {
     currentRoute,
     loading,
     targetIndex,
-  }: SlideshowNotesOptions): DomainTypes.Note[] {
+  }: SlideshowNotesOptions): readonly DomainTypes.Note[] {
     // The open slideshow walks the live rows in the route's own order, so an
     // Edit updates the note in place and a note that left the collection drops
     // Out without a second copied list to keep in step.
@@ -173,7 +196,7 @@ const {
     return EMPTY_SLIDESHOW_NOTES;
   },
   resolveSlideshowIndex = function resolveSlideshowIndex(
-    slideshowNotes: DomainTypes.Note[],
+    slideshowNotes: readonly DomainTypes.Note[],
     currentRoute: SlideshowRoute,
   ): number {
     if (currentRoute.kind !== "slideshow") {
@@ -185,8 +208,8 @@ const {
   resolveSlideshowFilterConditions = function resolveSlideshowFilterConditions(
     isSlideshowRouteActive: boolean,
     currentRoute: SlideshowRoute,
-    conditions: DomainTypes.FilterCondition[],
-  ): DomainTypes.FilterCondition[] {
+    conditions: readonly DomainTypes.FilterCondition[],
+  ): readonly DomainTypes.FilterCondition[] {
     // The header chip names the filter the walk is actually using: the route's
     // Snapshot, not the live chips the table may have edited behind the room.
     if (isSlideshowRouteActive) {
@@ -201,7 +224,14 @@ const {
     loading,
     orderedNotes,
     slideshowContextNotes,
-  }: SlideshowViewOptions) {
+  }: SlideshowViewOptions): {
+    slideshowBaseNotes: readonly DomainTypes.Note[] | undefined;
+    slideshowFilterConditions: readonly DomainTypes.FilterCondition[];
+    slideshowIndex: number;
+    slideshowNotes: readonly DomainTypes.Note[];
+    slideshowOpen: boolean;
+    slideshowRouteActive: boolean;
+  } {
     const { baseNotes, targetIndex } = resolveSlideshowBase(
         currentRoute,
         orderedNotes,
@@ -239,14 +269,14 @@ const {
     };
   },
   resolveNextSlideshowNote = function resolveNextSlideshowNote(
-    notes: DomainTypes.Note[],
+    notes: readonly DomainTypes.Note[],
     currentRoute: SlideshowRoute,
     updater: number | ((currentIndex: number) => number),
   ): DomainTypes.Note | undefined {
     const currentIndexValue = notes.findIndex(
       (note) => note.id === currentRoute.noteId,
     );
-    let resolvedIndex;
+    let resolvedIndex = 0;
 
     if (typeof updater === "function") {
       resolvedIndex = updater(currentIndexValue);
@@ -300,14 +330,17 @@ const {
     cursor: PreviewCursor,
     noteCount: number,
   ): void {
-    cursor.nextNoteIndex =
-      (cursor.nextNoteIndex + cursor.direction + noteCount) % noteCount;
-    cursor.nextItems = [...previewKinds];
+    Reflect.set(
+      cursor,
+      "nextNoteIndex",
+      (cursor.nextNoteIndex + cursor.direction + noteCount) % noteCount,
+    );
+    Reflect.set(cursor, "nextItems", [...previewKinds]);
 
     if (cursor.direction > 0) {
-      cursor.nextItemIndex = 0;
+      Reflect.set(cursor, "nextItemIndex", 0);
     } else {
-      cursor.nextItemIndex = cursor.nextItems.length - 1;
+      Reflect.set(cursor, "nextItemIndex", cursor.nextItems.length - 1);
     }
   },
   advancePreviewCursor = function advancePreviewCursor(
@@ -318,21 +351,22 @@ const {
       const candidateIndex = cursor.nextItemIndex + cursor.direction;
 
       if (candidateIndex >= 0 && candidateIndex < cursor.nextItems.length) {
-        cursor.nextItemIndex = candidateIndex;
-        cursor.remainingSteps -= 1;
+        Reflect.set(cursor, "nextItemIndex", candidateIndex);
+        Reflect.set(cursor, "remainingSteps", cursor.remainingSteps - 1);
         continue;
       }
 
       wrapPreviewCursor(cursor, noteCount);
-      cursor.remainingSteps -= 1;
+      Reflect.set(cursor, "remainingSteps", cursor.remainingSteps - 1);
     }
   },
   jumpPreviewTarget = function jumpPreviewTarget(
     edge: "start" | "end",
-    notes: DomainTypes.Note[],
+    notes: readonly DomainTypes.Note[],
   ): JumpPreviewTarget {
     const isAtStart = edge === "start";
-    let nextNoteIndex, nextKind: "back" | "front";
+    let nextNoteIndex = 0,
+      nextKind: "back" | "front" = "front";
 
     if (isAtStart) {
       nextNoteIndex = 0;
@@ -346,13 +380,14 @@ const {
   },
   syncCreateSlideshowRoute = function syncCreateSlideshowRoute(
     currentRoute: SlideshowRoute,
-    notes: DomainTypes.Note[],
+    notes: readonly DomainTypes.Note[],
     navigateToTableRoute: SlideshowSyncContext["navigateToTableRoute"],
   ): void {
     const createReferenceId = currentRoute.afterId ?? currentRoute.beforeId;
 
     if (
-      createReferenceId &&
+      createReferenceId !== undefined &&
+      createReferenceId !== 0 &&
       notes.every((note) => note.id !== createReferenceId)
     ) {
       navigateToTableRoute({ kind: "create" }, { replace: true });
@@ -360,7 +395,7 @@ const {
   },
   syncEditSlideshowRoute = function syncEditSlideshowRoute(
     currentRoute: SlideshowRoute,
-    notes: DomainTypes.Note[],
+    notes: readonly DomainTypes.Note[],
     navigateToTableRoute: SlideshowSyncContext["navigateToTableRoute"],
   ): void {
     if (notes.every((note) => note.id !== currentRoute.noteId)) {
@@ -390,7 +425,7 @@ const {
     // This effect runs for, so consume the intent instead of treating the
     // Hand-off as a vanished slide.
     if (pendingLanding && pendingLanding.removedId === currentRoute.noteId) {
-      pendingSlideshowLandingRef.current = undefined;
+      Reflect.set(pendingSlideshowLandingRef, "current", undefined);
       navigateToTableRoute(
         pendingLandingRoute(pendingLanding, slideshowRoute),
         {
@@ -407,7 +442,8 @@ const {
     navigateToTableRoute: SlideshowSyncContext["navigateToTableRoute"],
   ): void {
     if (
-      currentRoute.previewKind &&
+      currentRoute.previewKind !== undefined &&
+      currentRoute.previewKind.length > 0 &&
       !validPreviewKinds.has(currentRoute.previewKind)
     ) {
       navigateToTableRoute(
@@ -495,7 +531,32 @@ const {
     setActiveNoteId,
     sortDirection,
     sortKey,
-  }: UseTableSlideshowOptions) {
+  }: UseTableSlideshowOptions): {
+    changeSlideshowIndex: (
+      updater: number | ((currentIndex: number) => number),
+    ) => void;
+    closePreview: (noteId: number) => void;
+    closeSlideshow: () => void;
+    jumpPreview: (edge: "start" | "end") => boolean;
+    jumpToPreview: (position: number) => void;
+    movePreview: (offset: number) => void;
+    navigateToTableRoute: (
+      nextRoute: TableRouteInput,
+      { replace }?: { readonly replace?: boolean },
+    ) => void;
+    openPreview: (noteId: number, previewKind: string) => void;
+    openSlideshow: (startId?: number) => void;
+    pendingSlideshowLandingRef: RefObject<PendingSlideshowLanding | undefined>;
+    slideshowFilterConditions: readonly DomainTypes.FilterCondition[];
+    slideshowIndex: number;
+    slideshowNotes: readonly DomainTypes.Note[];
+    slideshowOpen: boolean;
+    slideshowRoute: (
+      noteId: number | undefined,
+      overrides?: Readonly<Partial<TableRoute>>,
+    ) => TableRouteInput;
+    slideshowRouteActive: boolean;
+  } {
     // A delete from the Notes editor records the slide it should land on before
     // It removes the note. The route-sync effect is the single place that reacts
     // To a route whose note has left the list, so it consumes this intent and
@@ -524,8 +585,8 @@ const {
       }),
       navigateToTableRoute = function navigateToTableRoute(
         nextRoute: TableRouteInput,
-        { replace = false }: { replace?: boolean } = {},
-      ) {
+        { replace = false }: { readonly replace?: boolean } = {},
+      ): void {
         const nextHash = buildTableHash(nextRoute),
           nextUrl = `${pathname}${nextHash}`;
         navigate(nextUrl, { replace });
@@ -544,12 +605,8 @@ const {
             };
           }
 
-          let slideshowCollectionIdValue;
-          if (Number.isInteger(collectionId)) {
-            slideshowCollectionIdValue = collectionId;
-          } else {
-            slideshowCollectionIdValue = undefined;
-          }
+          const slideshowCollectionIdValue =
+            resolveSlideshowCollectionId(collectionId);
           return {
             slideshowCollectionId: slideshowCollectionIdValue,
             slideshowConditions: conditions,
@@ -559,7 +616,7 @@ const {
         },
       slideshowRoute = function slideshowRoute(
         noteId: number | undefined,
-        overrides: Partial<TableRoute> = {},
+        overrides: Readonly<Partial<TableRoute>> = {},
       ): TableRouteInput {
         return {
           kind: "slideshow",
@@ -571,25 +628,25 @@ const {
           ...overrides,
         };
       },
-      openSlideshow = function openSlideshow(startId?: number) {
+      openSlideshow = function openSlideshow(startId?: number): void {
         setActiveNoteId(undefined);
         const noteId = startId ?? undefined;
 
-        if (!noteId) {
+        if (noteId === undefined || noteId === 0) {
           return;
         }
 
         navigateToTableRoute(slideshowRoute(noteId));
       },
-      closeSlideshow = function closeSlideshow() {
-        focusRestoreNoteIdRef.current = currentRoute.noteId;
+      closeSlideshow = function closeSlideshow(): void {
+        Reflect.set(focusRestoreNoteIdRef, "current", currentRoute.noteId);
         setActiveNoteId(currentRoute.noteId);
         resetColumnScroll();
         navigateToTableRoute(emptyTableRoute(), { replace: true });
       },
       changeSlideshowIndex = function changeSlideshowIndex(
         updater: number | ((currentIndex: number) => number),
-      ) {
+      ): void {
         if (slideshowNotes.length === 0 || !slideshowRouteActive) {
           return;
         }
@@ -606,21 +663,25 @@ const {
 
         navigateToTableRoute(slideshowRoute(nextNote.id));
       },
-      openPreview = function openPreview(noteId: number, previewKind: string) {
+      openPreview = function openPreview(
+        noteId: number,
+        previewKind: string,
+      ): void {
         if (!validPreviewKinds.has(previewKind)) {
           return;
         }
 
         navigateToTableRoute(slideshowRoute(noteId, { previewKind }));
       },
-      closePreview = function closePreview(noteId: number) {
+      closePreview = function closePreview(noteId: number): void {
         navigateToTableRoute(slideshowRoute(noteId), { replace: true });
       },
-      movePreview = function movePreview(offset: number) {
+      movePreview = function movePreview(offset: number): void {
         if (
           !slideshowRouteActive ||
           slideshowNotes.length === 0 ||
-          !currentRoute.previewKind
+          currentRoute.previewKind === undefined ||
+          currentRoute.previewKind.length === 0
         ) {
           return;
         }
@@ -647,11 +708,12 @@ const {
           );
         }
       },
-      jumpToPreview = function jumpToPreview(position: number) {
+      jumpToPreview = function jumpToPreview(position: number): void {
         if (
           !slideshowRouteActive ||
           slideshowNotes.length === 0 ||
-          !currentRoute.previewKind
+          currentRoute.previewKind === undefined ||
+          currentRoute.previewKind.length === 0
         ) {
           return;
         }
@@ -690,7 +752,8 @@ const {
         if (
           !slideshowRouteActive ||
           slideshowNotes.length === 0 ||
-          !currentRoute.previewKind
+          currentRoute.previewKind === undefined ||
+          currentRoute.previewKind.length === 0
         ) {
           return false;
         }
@@ -761,24 +824,27 @@ const {
   };
 
 interface PendingSlideshowLanding {
-  removedId: number;
-  landingId: number | undefined;
+  readonly removedId: number;
+  readonly landingId: number | undefined;
 }
 
 interface UseTableSlideshowOptions {
-  collectionId: number | undefined;
-  conditions: DomainTypes.FilterCondition[];
-  currentRoute: SlideshowRoute;
-  focusRestoreNoteIdRef: RefObject<number | undefined>;
-  loading: boolean;
-  navigate: (url: string, options?: { replace?: boolean }) => void;
-  notes: DomainTypes.Note[];
-  orderedNotes: DomainTypes.Note[];
-  pathname: string;
-  resetColumnScroll: () => void;
-  setActiveNoteId: (noteId: number | undefined) => void;
-  sortDirection: DomainTypes.SortDirection;
-  sortKey: string | undefined;
+  readonly collectionId: number | undefined;
+  readonly conditions: readonly DomainTypes.FilterCondition[];
+  readonly currentRoute: SlideshowRoute;
+  readonly focusRestoreNoteIdRef: LockedReferenceObject<number | undefined>;
+  readonly loading: boolean;
+  readonly navigate: (
+    url: string,
+    options?: { readonly replace?: boolean },
+  ) => void;
+  readonly notes: readonly DomainTypes.Note[];
+  readonly orderedNotes: readonly DomainTypes.Note[];
+  readonly pathname: string;
+  readonly resetColumnScroll: () => void;
+  readonly setActiveNoteId: (noteId: number | undefined) => void;
+  readonly sortDirection: DomainTypes.SortDirection;
+  readonly sortKey: string | undefined;
 }
 
 // eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.

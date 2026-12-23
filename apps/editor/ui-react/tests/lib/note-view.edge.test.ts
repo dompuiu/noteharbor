@@ -14,7 +14,7 @@ const {
   { dataColumns, tagsColumnKey } = tableColumnsModule,
   { makeNote, makeTag } = fixturesModule,
   { makeCondition } = tableFiltersModule,
-  tagsField = tagsColumnKey as DomainTypes.FilterField;
+  tagsField: DomainTypes.FilterField = "tags";
 
 describe("noteView edge cases", () => {
   test("reads tag names as sortable text", () => {
@@ -57,7 +57,9 @@ describe("noteView edge cases", () => {
         makeNote({ id: 2, tags: [] }),
       ],
       // eslint-disable-next-line eslint/no-magic-numbers -- Fixed-width blank input.
-      paddedDenomination = makeCondition("denomination", " ".repeat(3));
+      paddedDenomination = makeCondition("denomination", " ".repeat(3)),
+      bogusCondition = makeCondition(tagsField, "x");
+    Reflect.set(bogusCondition, "field", "bogus");
 
     expect(
       filterNotesByConditions(notes, [paddedDenomination], {
@@ -70,18 +72,9 @@ describe("noteView edge cases", () => {
       }),
     ).toHaveLength(2);
     expect(
-      filterNotesByConditions(
-        notes,
-        [
-          {
-            field: "bogus" as DomainTypes.FilterField,
-            id: "x",
-            negated: false,
-            value: "x",
-          },
-        ],
-        { searchColumns: dataColumns },
-      ),
+      filterNotesByConditions(notes, [bogusCondition], {
+        searchColumns: dataColumns,
+      }),
     ).toHaveLength(2);
   });
 

@@ -1,9 +1,9 @@
 import {
-  type ButtonHTMLAttributes,
-  type ForwardedRef,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type ReactNode,
+  type Dispatch,
+  type JSX,
+  type ReactPortal,
   type RefObject,
+  type SetStateAction,
   forwardRef,
   useEffect,
   useId,
@@ -19,6 +19,7 @@ import FilterFieldMenu from "./filter-field-menu";
 import TagSuggestionsToggle from "./tag-suggestions-toggle";
 import chooseLazy from "../lib/choose-lazy";
 import { createPortal } from "react-dom";
+import domTypeGuards from "../lib/dom-guards";
 import filterCommitModeModule from "../lib/filter-commit-mode";
 import listboxChromeModule from "../lib/listbox-chrome";
 import tableColumnsModule from "../lib/table-columns";
@@ -28,158 +29,172 @@ import tagsFieldModule from "./tags-field";
 import useListboxNavigation from "../lib/use-listbox-navigation";
 
 interface TagSuggestionPosition {
-  left: number;
-  top: number;
-  width: number;
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
 }
 
 interface UseFilterBarStateOptions {
-  defaultField: DomainTypes.FilterField;
-  tagNames: string[];
+  readonly defaultField: DomainTypes.FilterField;
+  readonly tagNames: readonly string[];
 }
 
 interface CreateFilterBarBasicActionsOptions {
-  onConditionsChange: TableFilterBarProperties["onConditionsChange"];
-  state: FilterBarState;
+  readonly onConditionsChange: TableFilterBarProperties["onConditionsChange"];
+  readonly state: FilterBarState;
 }
 
 interface UseFilterBarTagStateOptions {
-  actions: FilterBarBasicActions;
-  state: FilterBarState;
+  readonly actions: FilterBarBasicActions;
+  readonly state: FilterBarState;
 }
 
 interface UseFilterBarChipUnitsOptions {
-  chipUnits: FilterChipUnit[] | undefined;
-  conditions: DomainTypes.FilterCondition[];
+  readonly chipUnits: readonly FilterChipUnit[] | undefined;
+  readonly conditions: readonly DomainTypes.FilterCondition[];
 }
 
 interface UseFilterBarChipPlanOptions {
-  availableWidth: number | undefined;
-  chipUnits: FilterChipUnit[];
+  readonly availableWidth: number | undefined;
+  readonly chipUnits: readonly FilterChipUnit[];
 }
 
 interface FilterBarEffectsOptions {
-  defaultField: DomainTypes.FilterField;
-  ref: ForwardedRef<TableFilterBarHandle>;
-  state: FilterBarState;
-  tagListVisible: boolean;
+  readonly defaultField: DomainTypes.FilterField;
+  readonly ref: LockedForwardedReference<TableFilterBarHandle>;
+  readonly state: FilterBarState;
+  readonly tagListVisible: boolean;
 }
 
 interface GuardVisibleFilterFieldOptions {
-  defaultField: DomainTypes.FilterField;
-  searchColumns: readonly DomainTypes.TableColumn[];
-  state: FilterBarState;
+  readonly defaultField: DomainTypes.FilterField;
+  readonly searchColumns: readonly DomainTypes.TableColumn[];
+  readonly state: FilterBarState;
 }
 
 interface SearchKeyDownContext {
-  commitFilterDraft: () => void;
-  handOffToRows: (event: ReactKeyboardEvent<HTMLInputElement>) => void;
-  onEscape?: () => void;
-  tagListOpen: boolean;
-  tagNavigation: ReturnType<typeof useListboxNavigation>;
-  tagsField: boolean;
-  toggleCommitMode: () => void;
+  readonly commitFilterDraft: () => void;
+  readonly handOffToRows: (
+    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+  ) => void;
+  readonly onEscape?: () => void;
+  readonly tagListOpen: boolean;
+  readonly tagNavigation: ReturnType<typeof useListboxNavigation>;
+  readonly tagsField: boolean;
+  readonly toggleCommitMode: () => void;
 }
 
 interface CreateFilterBarActionsOptions {
-  basicActions: FilterBarBasicActions;
-  hasRows: boolean;
-  onConditionsChange: TableFilterBarProperties["onConditionsChange"];
-  onEscape?: TableFilterBarProperties["onEscape"];
-  onFirstRow?: () => void;
-  state: FilterBarState;
-  tagNavigation: ReturnType<typeof useListboxNavigation>;
+  readonly basicActions: FilterBarBasicActions;
+  readonly hasRows: boolean;
+  readonly onConditionsChange: TableFilterBarProperties["onConditionsChange"];
+  readonly onEscape?: TableFilterBarProperties["onEscape"];
+  readonly onFirstRow?: () => void;
+  readonly state: FilterBarState;
+  readonly tagNavigation: ReturnType<typeof useListboxNavigation>;
 }
 
 interface FilterChipUnitViewProperties {
-  chip: FilterChipUnit;
-  conditionDraft: string;
-  editingConditionId: string | undefined;
-  filterInputId: string;
-  onCancelEdit: () => void;
-  onChangeDraft: (value: string) => void;
-  onCommitEdit: () => void;
-  onRemove: (id: string) => void;
-  onStartEdit: (condition: DomainTypes.FilterCondition) => void;
+  readonly chip: FilterChipUnit;
+  readonly conditionDraft: string;
+  readonly editingConditionId: string | undefined;
+  readonly filterInputId: string;
+  readonly onCancelEdit: () => void;
+  readonly onChangeDraft: (value: string) => void;
+  readonly onCommitEdit: () => void;
+  readonly onRemove: (id: string) => void;
+  readonly onStartEdit: (condition: DomainTypes.FilterCondition) => void;
 }
 
 interface FilterChipLeadProperties {
-  field: DomainTypes.FilterField;
-  index: number;
+  readonly field: DomainTypes.FilterField;
+  readonly index: number;
 }
 
 interface FilterChipEditInputProperties {
-  conditionDraft: string;
-  field: DomainTypes.FilterField;
-  filterInputId: string;
-  onCancelEdit: () => void;
-  onChangeDraft: (value: string) => void;
-  onCommitEdit: () => void;
+  readonly conditionDraft: string;
+  readonly field: DomainTypes.FilterField;
+  readonly filterInputId: string;
+  readonly onCancelEdit: () => void;
+  readonly onChangeDraft: (value: string) => void;
+  readonly onCommitEdit: () => void;
 }
 
 interface FilterChipDisplayProperties {
-  condition: DomainTypes.FilterCondition;
-  field: DomainTypes.FilterField;
-  onRemove: (id: string) => void;
-  onStartEdit: (condition: DomainTypes.FilterCondition) => void;
+  readonly condition: DomainTypes.FilterCondition;
+  readonly field: DomainTypes.FilterField;
+  readonly onRemove: (id: string) => void;
+  readonly onStartEdit: (condition: DomainTypes.FilterCondition) => void;
+}
+
+interface ModeButtonProperties {
+  readonly onClick: () => void;
+  readonly onMouseDown: (
+    event: LockedReactMouseEvent<LockedHTMLButtonElement>,
+  ) => void;
+  readonly title: string;
 }
 
 interface ModeView {
-  flipButtonName: string;
-  modeButtonName: string;
-  modeButtonProps: ButtonHTMLAttributes<HTMLButtonElement>;
+  readonly flipButtonName: string;
+  readonly modeButtonName: string;
+  readonly modeButtonProps: ModeButtonProperties;
 }
 
 interface ResolveModeViewOptions {
-  commitMode: ReturnType<typeof loadFilterCommitMode>;
-  toggleCommitMode: () => void;
+  readonly commitMode: ReturnType<typeof loadFilterCommitMode>;
+  readonly toggleCommitMode: () => void;
 }
 
 interface FilterModeStatusProperties {
-  commitMode: ReturnType<typeof loadFilterCommitMode>;
-  filterDraft: string;
-  modeView: ModeView;
-  rangeRefused: boolean;
+  readonly commitMode: ReturnType<typeof loadFilterCommitMode>;
+  readonly filterDraft: string;
+  readonly modeView: ModeView;
+  readonly rangeRefused: boolean;
 }
 
 interface FilterEmptyHintProperties {
-  commitMode: ReturnType<typeof loadFilterCommitMode>;
+  readonly commitMode: ReturnType<typeof loadFilterCommitMode>;
 }
 
 interface FilterChipRowProperties {
-  clearAllFilters: () => void;
-  hiddenChipUnits: FilterChipUnit[];
-  popoverClassName: string;
-  renderChipUnit: (chip: FilterChipUnit) => ReactNode;
-  visibleChipUnits: FilterChipUnit[];
+  readonly clearAllFilters: () => void;
+  readonly hiddenChipUnits: readonly FilterChipUnit[];
+  readonly popoverClassName: string;
+  readonly renderChipUnit: (chip: FilterChipUnit) => LockedReactNode;
+  readonly visibleChipUnits: readonly FilterChipUnit[];
 }
 
 interface FilterHiddenChipsPopoverProperties {
-  hiddenChipUnits: FilterChipUnit[];
-  popoverClassName: string;
-  renderChipUnit: (chip: FilterChipUnit) => ReactNode;
+  readonly hiddenChipUnits: readonly FilterChipUnit[];
+  readonly popoverClassName: string;
+  readonly renderChipUnit: (chip: FilterChipUnit) => LockedReactNode;
 }
 
 interface TagSuggestionOptionProperties {
-  highlighted: boolean;
-  index: number;
-  onHighlight: (index: number) => void;
-  onPick: (tag: string) => void;
-  scrollOptionIntoView: (element: HTMLElement | null | undefined) => void;
-  tag: string;
-  trimmedTagDraft: string;
+  readonly highlighted: boolean;
+  readonly index: number;
+  readonly onHighlight: (index: number) => void;
+  readonly onPick: (tag: string) => void;
+  readonly scrollOptionIntoView: (
+    element: LockedHTMLElement | null | undefined,
+  ) => void;
+  readonly tag: string;
+  readonly trimmedTagDraft: string;
 }
 
 interface TagSuggestionDropdownProperties {
-  onHighlight: (index: number) => void;
-  onPick: (tag: string) => void;
-  popoverClassName: string;
-  scrollOptionIntoView: (element: HTMLElement | null | undefined) => void;
-  tagMatches: string[];
-  tagSuggestionIndex: number;
-  tagSuggestionListRef: RefObject<HTMLDivElement | null>;
-  trimmedTagDraft: string;
-  visibleTagSuggestionPosition: TagSuggestionPosition | undefined;
+  readonly onHighlight: (index: number) => void;
+  readonly onPick: (tag: string) => void;
+  readonly popoverClassName: string;
+  readonly scrollOptionIntoView: (
+    element: LockedHTMLElement | null | undefined,
+  ) => void;
+  readonly tagMatches: readonly string[];
+  readonly tagSuggestionIndex: number;
+  readonly tagSuggestionListRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly trimmedTagDraft: string;
+  readonly visibleTagSuggestionPosition: TagSuggestionPosition | undefined;
 }
 
 // Column keys are arbitrary strings; the filter helpers index a field-label
@@ -259,16 +274,18 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     if (filterField === tagsColumnKey) {
       return "list";
     }
-    return;
+    return undefined;
   },
   resolveInputBlur = function resolveInputBlur(
     filterField: DomainTypes.FilterField,
     closeTagSuggestions: () => void,
   ): (() => void) | undefined {
     if (filterField === tagsColumnKey) {
-      return () => closeTagSuggestions();
+      return () => {
+        closeTagSuggestions();
+      };
     }
-    return;
+    return undefined;
   },
   resolveModeView = function resolveModeView({
     commitMode,
@@ -284,14 +301,17 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
       modeButtonName,
       modeButtonProps: {
         onClick: toggleCommitMode,
-        onMouseDown: (event) => event.preventDefault(),
+        onMouseDown: (
+          event: LockedReactMouseEvent<LockedHTMLButtonElement>,
+        ): void => {
+          event.preventDefault();
+        },
         title: modeButtonTitle,
-        type: "button",
       },
     };
   },
   doesHandleTagFieldArrow = function doesHandleTagFieldArrow(
-    event: ReactKeyboardEvent<HTMLInputElement>,
+    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
     context: SearchKeyDownContext,
   ): boolean {
     if (
@@ -310,7 +330,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     return true;
   },
   doesHandleShiftEnter = function doesHandleShiftEnter(
-    event: ReactKeyboardEvent<HTMLInputElement>,
+    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
     toggleCommitMode: () => void,
   ): boolean {
     if (event.key !== "Enter" || !event.shiftKey) {
@@ -324,7 +344,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     return true;
   },
   doesHandleEnterKey = function doesHandleEnterKey(
-    event: ReactKeyboardEvent<HTMLInputElement>,
+    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
     context: SearchKeyDownContext,
   ): boolean {
     if (event.key !== "Enter") {
@@ -340,7 +360,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     return true;
   },
   doesHandleTagEscapeKey = function doesHandleTagEscapeKey(
-    event: ReactKeyboardEvent<HTMLInputElement>,
+    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
     context: SearchKeyDownContext,
   ): boolean {
     if (!context.tagListOpen || event.key !== "Escape") {
@@ -349,8 +369,10 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     return context.tagNavigation.handleKeyDown(event);
   },
   doesHandleArrowDownKey = function doesHandleArrowDownKey(
-    event: ReactKeyboardEvent<HTMLInputElement>,
-    handOffToRows: (event: ReactKeyboardEvent<HTMLInputElement>) => void,
+    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+    handOffToRows: (
+      event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+    ) => void,
   ): boolean {
     if (event.key !== "ArrowDown" || event.shiftKey) {
       return false;
@@ -361,9 +383,11 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     return true;
   },
   handleEscapeKey = function handleEscapeKey(
-    event: ReactKeyboardEvent<HTMLInputElement>,
+    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
     onEscape: (() => void) | undefined,
-    handOffToRows: (event: ReactKeyboardEvent<HTMLInputElement>) => void,
+    handOffToRows: (
+      event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+    ) => void,
   ): void {
     if (event.key !== "Escape") {
       return;
@@ -385,7 +409,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     handOffToRows(event);
   },
   handleSearchKeyInput = function handleSearchKeyInput(
-    event: ReactKeyboardEvent<HTMLInputElement>,
+    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
     context: SearchKeyDownContext,
   ): void {
     const isHandled =
@@ -404,7 +428,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
   FilterChipLead = function FilterChipLead({
     field,
     index,
-  }: FilterChipLeadProperties) {
+  }: FilterChipLeadProperties): JSX.Element {
     if (index > 0) {
       return <span className="table-filter-or">or</span>;
     }
@@ -421,7 +445,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     onCancelEdit,
     onChangeDraft,
     onCommitEdit,
-  }: FilterChipEditInputProperties) {
+  }: FilterChipEditInputProperties): JSX.Element {
     return (
       <input
         aria-label={`Edit ${filterFieldLabel(field)} filter`}
@@ -430,9 +454,15 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
         id={`${filterInputId}-value`}
         name="filter value"
         onBlur={onCommitEdit}
-        onChange={(event) => onChangeDraft(event.target.value)}
-        onFocus={(event) => event.currentTarget.select()}
-        onKeyDown={(event) => {
+        onChange={(event: LockedReactChangeEvent<LockedHTMLInputElement>) => {
+          onChangeDraft(event.target.value);
+        }}
+        onFocus={(event: LockedReactFocusEvent<LockedHTMLInputElement>) => {
+          event.currentTarget.select();
+        }}
+        onKeyDown={(
+          event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+        ) => {
           if (event.key === "Enter") {
             event.preventDefault();
             onCommitEdit();
@@ -451,7 +481,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     field,
     onRemove,
     onStartEdit,
-  }: FilterChipDisplayProperties) {
+  }: FilterChipDisplayProperties): JSX.Element {
     const resolvedLabel = negatedChipLabel(condition.negated);
 
     return (
@@ -462,16 +492,20 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
         <button
           aria-label={`Edit ${filterFieldLabel(field)} filter ${condition.value}`}
           className="table-filter-chip-value"
-          onClick={() => onStartEdit(condition)}
+          onClick={() => {
+            onStartEdit(condition);
+          }}
           title={`Edit ${filterFieldLabel(field)} filter: ${condition.value}`}
           type="button"
         >
-          {Boolean(condition.negated) && "!"}
+          {condition.negated && "!"}
           {condition.value}
         </button>
         <ChipRemoveButton
           label={`Remove ${filterFieldLabel(field)} ${resolvedLabel}${condition.value}`}
-          onClick={() => onRemove(condition.id)}
+          onClick={() => {
+            onRemove(condition.id);
+          }}
         />
       </>
     );
@@ -486,7 +520,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     onCommitEdit,
     onRemove,
     onStartEdit,
-  }: FilterChipUnitViewProperties) {
+  }: FilterChipUnitViewProperties): JSX.Element {
     const { condition, field, groupIndex, index } = chip;
 
     return (
@@ -520,7 +554,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
       </span>
     );
   },
-  FilterModeStatusIcon = function FilterModeStatusIcon() {
+  FilterModeStatusIcon = function FilterModeStatusIcon(): JSX.Element {
     return (
       <svg
         aria-hidden="true"
@@ -537,7 +571,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
       </svg>
     );
   },
-  TableSearchIcon = function TableSearchIcon() {
+  TableSearchIcon = function TableSearchIcon(): JSX.Element {
     return (
       <svg
         aria-hidden="true"
@@ -559,7 +593,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     filterDraft,
     modeView,
     rangeRefused,
-  }: FilterModeStatusProperties) {
+  }: FilterModeStatusProperties): JSX.Element {
     if (rangeRefused) {
       return (
         <span className="table-filter-note" role="status">
@@ -601,8 +635,8 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
   },
   FilterEmptyHint = function FilterEmptyHint({
     commitMode,
-  }: FilterEmptyHintProperties) {
-    let content;
+  }: FilterEmptyHintProperties): JSX.Element {
+    let content = <span>New values replace every filter</span>;
     if (commitMode === "add") {
       content = (
         <span>
@@ -610,8 +644,6 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
           fields AND.
         </span>
       );
-    } else {
-      content = <span>New values replace every filter</span>;
     }
     return <p className="table-filter-hint">{content}</p>;
   },
@@ -619,7 +651,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     hiddenChipUnits,
     popoverClassName,
     renderChipUnit,
-  }: FilterHiddenChipsPopoverProperties) {
+  }: FilterHiddenChipsPopoverProperties): JSX.Element {
     return (
       <AnchoredPopover
         panelClass={`table-filter-chips--popover${popoverExtraClassName(popoverClassName)}`}
@@ -652,7 +684,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     popoverClassName,
     renderChipUnit,
     visibleChipUnits,
-  }: FilterChipRowProperties) {
+  }: FilterChipRowProperties): JSX.Element {
     return (
       <div className="table-filter-chips">
         {visibleChipUnits.map((unit) => renderChipUnit(unit))}
@@ -681,14 +713,22 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     scrollOptionIntoView,
     tag,
     trimmedTagDraft,
-  }: TagSuggestionOptionProperties) {
+  }: TagSuggestionOptionProperties): JSX.Element {
     return (
       <button
         aria-selected={highlighted}
         className={`tags-filter-option${highlightedClassName(highlighted)}`}
-        onClick={() => onPick(tag)}
-        onMouseDown={(event) => event.preventDefault()}
-        onMouseEnter={() => onHighlight(index)}
+        onClick={() => {
+          onPick(tag);
+        }}
+        onMouseDown={(
+          event: LockedReactMouseEvent<LockedHTMLButtonElement>,
+        ) => {
+          event.preventDefault();
+        }}
+        onMouseEnter={() => {
+          onHighlight(index);
+        }}
         ref={optionRefFor(highlighted, scrollOptionIntoView)}
         role="option"
         type="button"
@@ -707,13 +747,15 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     tagSuggestionListRef,
     trimmedTagDraft,
     visibleTagSuggestionPosition,
-  }: TagSuggestionDropdownProperties) {
+  }: TagSuggestionDropdownProperties): ReactPortal {
     return createPortal(
       <div
         aria-label="Tag suggestions"
         className={`tags-filter-dropdown${popoverExtraClassName(popoverClassName)}`}
         id="table-filter-tag-suggestions"
-        ref={tagSuggestionListRef}
+        ref={(element: LockedHTMLDivElement | null): void => {
+          Reflect.set(tagSuggestionListRef, "current", element);
+        }}
         role="listbox"
         style={{
           left: visibleTagSuggestionPosition?.left,
@@ -751,7 +793,35 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
   useFilterBarState = function useFilterBarState({
     defaultField,
     tagNames,
-  }: UseFilterBarStateOptions) {
+  }: UseFilterBarStateOptions): {
+    commitMode: "replace" | "add";
+    conditionDraft: string;
+    editingConditionId: string | undefined;
+    fieldRef: RefObject<HTMLDivElement | null>;
+    filterDraft: string;
+    filterField: DomainTypes.FilterField;
+    filterInputId: string;
+    modeAnnouncement: string;
+    rangeRefused: boolean;
+    searchInputRef: RefObject<HTMLInputElement | null>;
+    setCommitMode: Dispatch<SetStateAction<"replace" | "add">>;
+    setConditionDraft: Dispatch<SetStateAction<string>>;
+    setEditingConditionId: Dispatch<SetStateAction<string | undefined>>;
+    setFilterDraft: Dispatch<SetStateAction<string>>;
+    setFilterField: Dispatch<SetStateAction<DomainTypes.FilterField>>;
+    setModeAnnouncement: Dispatch<SetStateAction<string>>;
+    setRangeRefused: Dispatch<SetStateAction<boolean>>;
+    setTagSuggestionIndex: Dispatch<SetStateAction<number>>;
+    setTagSuggestionOpen: Dispatch<SetStateAction<boolean>>;
+    setTagSuggestionPosition: Dispatch<
+      SetStateAction<TagSuggestionPosition | undefined>
+    >;
+    tagMatches: readonly string[];
+    tagSuggestionIndex: number;
+    tagSuggestionListRef: RefObject<HTMLDivElement | null>;
+    tagSuggestionOpen: boolean;
+    tagSuggestionPosition: TagSuggestionPosition | undefined;
+  } {
     const [filterField, setFilterField] =
         useState<DomainTypes.FilterField>(defaultField),
       [filterDraft, setFilterDraft] = useState(""),
@@ -814,10 +884,20 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
   createFilterBarBasicActions = function createFilterBarBasicActions({
     onConditionsChange,
     state,
-  }: CreateFilterBarBasicActionsOptions) {
-    const commitFilterDraft = function commitFilterDraft(
+  }: CreateFilterBarBasicActionsOptions): {
+    closeTagSuggestions: () => void;
+    commitFilterDraft: (raw?: string) => void;
+    openTagSuggestions: (index?: number) => void;
+    pickTagSuggestion: (tag: string) => void;
+    toggleCommitMode: () => void;
+  } {
+    const closeTagSuggestions = function closeTagSuggestions(): void {
+        state.setTagSuggestionOpen(false);
+        state.setTagSuggestionIndex(-1);
+      },
+      commitFilterDraft = function commitFilterDraft(
         raw: string = state.filterDraft,
-      ) {
+      ): void {
         // Commit is explicit: Enter turns the field text into chips through the
         // Latched mode. Replace (the default) clears every existing chip and commits
         // Only the new values; Add widens the same-field OR and keeps the other
@@ -847,24 +927,20 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
       },
       // Flipping is sticky and does not commit: the draft and the tag list stay,
       // And focus returns to the input so typing can continue without a click.
-      toggleCommitMode = function toggleCommitMode() {
+      toggleCommitMode = function toggleCommitMode(): void {
         const nextMode = otherCommitMode(state.commitMode);
         state.setCommitMode(nextMode);
         saveFilterCommitMode(nextMode);
         state.setModeAnnouncement(`Commit mode: ${commitModeLabel(nextMode)}`);
         state.searchInputRef.current?.focus();
       },
-      openTagSuggestions = function openTagSuggestions(index = -1) {
+      openTagSuggestions = function openTagSuggestions(index = -1): void {
         state.setTagSuggestionOpen(true);
         state.setTagSuggestionIndex(index);
       },
-      closeTagSuggestions = function closeTagSuggestions() {
-        state.setTagSuggestionOpen(false);
-        state.setTagSuggestionIndex(-1);
-      },
       // A suggestion fills the Tags chip directly. Unknown tags are not offered
       // Here: creating one is the note editor's job.
-      pickTagSuggestion = function pickTagSuggestion(tag: string) {
+      pickTagSuggestion = function pickTagSuggestion(tag: string): void {
         commitFilterDraft(tag);
         // The option that was clicked unmounts with the list, so focus falls to
         // The body; hand it back to the field. If the click already moved focus
@@ -889,7 +965,19 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
   useFilterBarTagState = function useFilterBarTagState({
     actions,
     state,
-  }: UseFilterBarTagStateOptions) {
+  }: UseFilterBarTagStateOptions): {
+    tagListVisible: boolean;
+    tagNavigation: {
+      readonly handleKeyDown: (
+        event: LockedReactKeyboardEvent<LockedHTMLElement>,
+      ) => boolean;
+      readonly scrollOptionIntoView: (
+        element?: LockedHTMLElement | null,
+      ) => void;
+    };
+    trimmedTagDraft: string;
+    visibleTagSuggestionPosition: TagSuggestionPosition | undefined;
+  } {
     const tagNavigation = useListboxNavigation({
         closedArrow: "downOnly",
         highlighted: state.tagSuggestionIndex,
@@ -899,15 +987,15 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
           actions.closeTagSuggestions();
         },
         onOpen: (key) => {
-          let value;
+          let value = -1;
           if (key === "ArrowDown" && state.tagMatches.length > 0) {
             value = 0;
-          } else {
-            value = -1;
           }
-          return actions.openTagSuggestions(value);
+          actions.openTagSuggestions(value);
         },
-        onPick: (index) => actions.pickTagSuggestion(state.tagMatches[index]),
+        onPick: (index) => {
+          actions.pickTagSuggestion(state.tagMatches[index]);
+        },
         optionCount: state.tagMatches.length,
         setHighlighted: state.setTagSuggestionIndex,
       }),
@@ -934,12 +1022,12 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
   useFilterBarChipUnits = function useFilterBarChipUnits({
     chipUnits: chipUnitsProperty,
     conditions,
-  }: UseFilterBarChipUnitsOptions) {
+  }: UseFilterBarChipUnitsOptions): { chipUnits: readonly FilterChipUnit[] } {
     // The chips are one line. Each unit is one connector (or field label) plus
     // Its chip, in table order. The Table screen hands the list down so the row
     // It plans and the row it paints are the same list; a caller without a rail
     // (the showcase picker) builds its own.
-    const chipUnits = useMemo<FilterChipUnit[]>(
+    const chipUnits = useMemo<readonly FilterChipUnit[]>(
       () => chipUnitsProperty ?? filterChipUnits(conditions),
       [chipUnitsProperty, conditions],
     );
@@ -949,7 +1037,10 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
   useFilterBarChipPlan = function useFilterBarChipPlan({
     availableWidth,
     chipUnits,
-  }: UseFilterBarChipPlanOptions) {
+  }: UseFilterBarChipPlanOptions): {
+    hiddenChipUnits: FilterChipUnit[];
+    visibleChipUnits: FilterChipUnit[];
+  } {
     const chipPlan = useMemo(
         () => computeFilterChipPlan(chipUnits, availableWidth ?? 0),
         [availableWidth, chipUnits],
@@ -962,28 +1053,38 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
   // Keep the portalled tag suggestions anchored to the input as the viewport
   // Or a scrolling pane moves it, without layout reads inside scroll/resize
   // Event listeners.
+  createResizeObserver = function createResizeObserver(
+    onMove: () => void,
+  ): ResizeObserver | undefined {
+    if (typeof ResizeObserver === "undefined") {
+      return undefined;
+    }
+    return new ResizeObserver(onMove);
+  },
+  createIntersectionObserver = function createIntersectionObserver(
+    onMove: () => void,
+  ): IntersectionObserver | undefined {
+    if (typeof IntersectionObserver === "undefined") {
+      return undefined;
+    }
+    return new IntersectionObserver(onMove);
+  },
   createTagSuggestionObservers = function createTagSuggestionObservers(
-    input: HTMLElement,
+    input: LockedHTMLElement,
     updatePosition: () => void,
   ): () => void {
-    let resizeObserver: ResizeObserver | undefined,
-      intersectionObserver: IntersectionObserver | undefined;
-
-    if (typeof ResizeObserver !== "undefined") {
-      resizeObserver = new ResizeObserver(updatePosition);
-      resizeObserver.observe(document.documentElement);
-    }
-
-    if (typeof IntersectionObserver !== "undefined") {
-      intersectionObserver = new IntersectionObserver(updatePosition);
-      intersectionObserver.observe(input);
-    }
+    const resizeObserver = createResizeObserver(updatePosition),
+      intersectionObserver = createIntersectionObserver(updatePosition);
+    resizeObserver?.observe(document.documentElement);
+    intersectionObserver?.observe(domTypeGuards.requireElement(input));
 
     return () => {
       resizeObserver?.disconnect();
       intersectionObserver?.disconnect();
     };
   },
+  TAG_SUGGESTION_GAP = 6,
+  TAG_SUGGESTION_MIN_WIDTH = 220,
   // eslint-disable-next-line eslint/max-statements -- Early-return guard adds a statement.
   useFilterBarEffects = function useFilterBarEffects({
     defaultField,
@@ -1004,13 +1105,13 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
       tagSuggestionOpen,
     },
     tagListVisible,
-  }: FilterBarEffectsOptions) {
+  }: FilterBarEffectsOptions): void {
     useImperativeHandle(ref, () => {
       const returnValue = {
-        focus() {
+        focus(): void {
           searchInputRef.current?.focus();
         },
-        reset() {
+        reset(): void {
           setFilterDraft("");
           setRangeRefused(false);
           setEditingConditionId(undefined);
@@ -1023,19 +1124,19 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
       return returnValue;
     });
 
-    useEffect(() => {
+    useEffect((): undefined | (() => void) => {
       if (filterField !== tagsColumnKey || !tagSuggestionOpen) {
-        return;
+        return undefined;
       }
 
       const input = searchInputRef.current;
 
       if (!input) {
-        return;
+        return undefined;
       }
 
       {
-        const updatePosition = () => {
+        const updatePosition = (): void => {
           const bounds = input.getBoundingClientRect();
           setTagSuggestionPosition({
             left: bounds.left,
@@ -1054,16 +1155,16 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
       tagSuggestionOpen,
     ]);
 
-    useEffect(() => {
+    useEffect((): undefined | (() => void) => {
       if (!tagListVisible) {
-        return;
+        return undefined;
       }
 
-      const closeOnOutsidePress = (event: MouseEvent) => {
+      const closeOnOutsidePress = (event: LockedDOMMouseEvent): void => {
         if (
           !(event.target instanceof Node) ||
-          fieldRef.current?.contains(event.target) ||
-          tagSuggestionListRef.current?.contains(event.target)
+          fieldRef.current?.contains(event.target) === true ||
+          tagSuggestionListRef.current?.contains(event.target) === true
         ) {
           return;
         }
@@ -1073,8 +1174,9 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
       };
 
       document.addEventListener("mousedown", closeOnOutsidePress);
-      return () =>
+      return (): void => {
         document.removeEventListener("mousedown", closeOnOutsidePress);
+      };
     }, [
       fieldRef,
       setTagSuggestionIndex,
@@ -1123,28 +1225,34 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     onFirstRow,
     state,
     tagNavigation,
-  }: CreateFilterBarActionsOptions) {
-    const removeCondition = function removeCondition(id: string) {
+  }: CreateFilterBarActionsOptions): {
+    clearAllFilters: () => void;
+    handleSearchKeyDown: (
+      event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+    ) => void;
+    renderChipUnit: (chip: FilterChipUnit) => JSX.Element;
+  } {
+    const removeCondition = function removeCondition(id: string): void {
         onConditionsChange((current) =>
           current.filter((condition) => condition.id !== id),
         );
       },
-      clearAllFilters = function clearAllFilters() {
+      clearAllFilters = function clearAllFilters(): void {
         onConditionsChange([]);
       },
       startConditionEdit = function startConditionEdit(
         condition: DomainTypes.FilterCondition,
-      ) {
+      ): void {
         state.setEditingConditionId(condition.id);
         state.setConditionDraft(
           `${negatedPrefix(condition.negated)}${condition.value}`,
         );
       },
-      cancelConditionEdit = function cancelConditionEdit() {
+      cancelConditionEdit = function cancelConditionEdit(): void {
         state.setEditingConditionId(undefined);
         state.setConditionDraft("");
       },
-      commitConditionEdit = function commitConditionEdit() {
+      commitConditionEdit = function commitConditionEdit(): void {
         if (state.editingConditionId == undefined) {
           return;
         }
@@ -1170,8 +1278,8 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
         });
       },
       handOffToRows = function handOffToRows(
-        event: ReactKeyboardEvent<HTMLInputElement>,
-      ) {
+        event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+      ): void {
         event.preventDefault();
 
         if (hasRows) {
@@ -1181,8 +1289,8 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
         }
       },
       handleSearchKeyDown = function handleSearchKeyDown(
-        event: ReactKeyboardEvent<HTMLInputElement>,
-      ) {
+        event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+      ): void {
         const isTagsField = state.filterField === tagsColumnKey;
 
         handleSearchKeyInput(event, {
@@ -1200,7 +1308,9 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
           toggleCommitMode: basicActions.toggleCommitMode,
         });
       },
-      renderChipUnit = function renderChipUnit(chip: FilterChipUnit) {
+      renderChipUnit = function renderChipUnit(
+        chip: FilterChipUnit,
+      ): JSX.Element {
         return (
           <FilterChipUnitView
             chip={chip}
@@ -1219,13 +1329,30 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
 
     return { clearAllFilters, handleSearchKeyDown, renderChipUnit };
   },
+  filterFieldNames: Readonly<Set<string>> = new Set([
+    "all",
+    "collection_name",
+    "catalog_number",
+    "denomination",
+    "issue_date",
+    "grading_company",
+    "grade",
+    "serial",
+    "tags",
+  ]),
+  isFilterField = function isFilterField(
+    value: string,
+  ): value is DomainTypes.FilterField {
+    return filterFieldNames.has(value);
+  },
   asFilterField = function asFilterField(
     value: string,
   ): DomainTypes.FilterField {
-    return value as DomainTypes.FilterField;
+    if (isFilterField(value)) {
+      return value;
+    }
+    return defaultFilterField;
   },
-  TAG_SUGGESTION_GAP = 6,
-  TAG_SUGGESTION_MIN_WIDTH = 220,
   // The filter bar owns its draft. Typing, the field picker, tag suggestions and
   // Inline chip editing are local state, so a keystroke never re-renders the
   // Table body; only a committed chip reaches the table through
@@ -1245,7 +1372,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
         searchColumns,
         tagNames,
       },
-      reference,
+      reference: LockedForwardedReference<TableFilterBarHandle>,
     ) {
       const state = useFilterBarState({ defaultField, tagNames }),
         basicActions = createFilterBarBasicActions({
@@ -1328,7 +1455,9 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
               id={state.filterInputId}
               name="filter"
               onBlur={inputBlurHandler}
-              onChange={(event) => {
+              onChange={(
+                event: LockedReactChangeEvent<LockedHTMLInputElement>,
+              ) => {
                 state.setFilterDraft(event.target.value);
                 state.setRangeRefused(false);
 
@@ -1407,37 +1536,74 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
   );
 
 interface TableFilterBarHandle {
-  focus: () => void;
-  reset: () => void;
+  readonly focus: () => void;
+  readonly reset: () => void;
 }
 
 interface FilterChipUnit {
-  condition: DomainTypes.FilterCondition;
-  field: DomainTypes.FilterField;
-  groupIndex: number;
-  index: number;
-  label: string;
+  readonly condition: DomainTypes.FilterCondition;
+  readonly field: DomainTypes.FilterField;
+  readonly groupIndex: number;
+  readonly index: number;
+  readonly label: string;
 }
 
 type ConditionsUpdater =
-  | DomainTypes.FilterCondition[]
-  | ((current: DomainTypes.FilterCondition[]) => DomainTypes.FilterCondition[]);
+  | readonly DomainTypes.FilterCondition[]
+  | ((
+      current: readonly DomainTypes.FilterCondition[],
+    ) => readonly DomainTypes.FilterCondition[]);
 
-type FilterBarState = ReturnType<typeof useFilterBarState>;
-type FilterBarBasicActions = ReturnType<typeof createFilterBarBasicActions>;
+interface FilterBarState {
+  readonly commitMode: "replace" | "add";
+  readonly conditionDraft: string;
+  readonly editingConditionId: string | undefined;
+  readonly fieldRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly filterDraft: string;
+  readonly filterField: DomainTypes.FilterField;
+  readonly filterInputId: string;
+  readonly modeAnnouncement: string;
+  readonly rangeRefused: boolean;
+  readonly searchInputRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+  readonly setCommitMode: Dispatch<SetStateAction<"replace" | "add">>;
+  readonly setConditionDraft: Dispatch<SetStateAction<string>>;
+  readonly setEditingConditionId: Dispatch<SetStateAction<string | undefined>>;
+  readonly setFilterDraft: Dispatch<SetStateAction<string>>;
+  readonly setFilterField: Dispatch<SetStateAction<DomainTypes.FilterField>>;
+  readonly setModeAnnouncement: Dispatch<SetStateAction<string>>;
+  readonly setRangeRefused: Dispatch<SetStateAction<boolean>>;
+  readonly setTagSuggestionIndex: Dispatch<SetStateAction<number>>;
+  readonly setTagSuggestionOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setTagSuggestionPosition: Dispatch<
+    SetStateAction<TagSuggestionPosition | undefined>
+  >;
+  readonly tagMatches: readonly string[];
+  readonly tagSuggestionIndex: number;
+  readonly tagSuggestionListRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly tagSuggestionOpen: boolean;
+  readonly tagSuggestionPosition: TagSuggestionPosition | undefined;
+}
+
+interface FilterBarBasicActions {
+  readonly closeTagSuggestions: () => void;
+  readonly commitFilterDraft: (raw?: string) => void;
+  readonly openTagSuggestions: (index?: number) => void;
+  readonly pickTagSuggestion: (tag: string) => void;
+  readonly toggleCommitMode: () => void;
+}
 
 interface TableFilterBarProperties {
-  availableWidth?: number;
-  chipUnits?: FilterChipUnit[];
-  conditions: DomainTypes.FilterCondition[];
-  defaultField?: DomainTypes.FilterField;
-  hasRows: boolean;
-  onConditionsChange: (updater: ConditionsUpdater) => void;
-  onEscape?: () => void;
-  onFirstRow?: () => void;
-  popoverClassName?: string;
-  searchColumns: readonly DomainTypes.TableColumn[];
-  tagNames: string[];
+  readonly availableWidth?: number;
+  readonly chipUnits?: readonly FilterChipUnit[];
+  readonly conditions: readonly DomainTypes.FilterCondition[];
+  readonly defaultField?: DomainTypes.FilterField;
+  readonly hasRows: boolean;
+  readonly onConditionsChange: (updater: ConditionsUpdater) => void;
+  readonly onEscape?: () => void;
+  readonly onFirstRow?: () => void;
+  readonly popoverClassName?: string;
+  readonly searchColumns: readonly DomainTypes.TableColumn[];
+  readonly tagNames: readonly string[];
 }
 
 // eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.

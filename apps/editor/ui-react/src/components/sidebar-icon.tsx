@@ -2,15 +2,16 @@ import sidebarModelModule, {
   type IconName,
   type SidebarItem,
 } from "../lib/sidebar-model";
+import type { JSX } from "react";
 
 const { iconSvg, railIdentity } = sidebarModelModule,
   ItemIcon = function ItemIcon({
     elementClass = "sidebar-ic",
     icon,
   }: {
-    elementClass?: string;
-    icon: IconName;
-  }) {
+    readonly elementClass?: string;
+    readonly icon: IconName;
+  }): JSX.Element {
     return (
       <span aria-hidden="true" className={elementClass}>
         <svg
@@ -27,9 +28,13 @@ const { iconSvg, railIdentity } = sidebarModelModule,
   },
   // Only collection and showcase rows carry the collapsed identity mark; All
   // Notes, Import / Export and the create actions stay plain icons.
-  RailMark = function RailMark({ item }: { item: SidebarItem }) {
+  RailMark = function RailMark({
+    item,
+  }: {
+    readonly item: SidebarItem;
+  }): JSX.Element | undefined {
     if (item.collectionId == undefined && item.showcaseId == undefined) {
-      return;
+      return undefined;
     }
 
     return (

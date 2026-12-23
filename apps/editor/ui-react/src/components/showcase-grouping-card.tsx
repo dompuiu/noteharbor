@@ -1,70 +1,68 @@
-import { type ReactNode, useId } from "react";
+import { type JSX, type ReactNode, useId } from "react";
 import type DomainTypes from "../types/domain";
 import resolveGroupingCover from "../lib/showcase-covers";
 import showcaseImagesModule from "../lib/showcase-images";
 import showcaseTreeModule from "../lib/showcase-tree";
 
 interface GroupingContents {
-  notes: number;
-  entries: number;
-  groupings: number;
+  readonly notes: number;
+  readonly entries: number;
+  readonly groupings: number;
 }
 
 interface GroupingContentProperties {
-  action: ReactNode;
-  cover: ReactNode;
-  nodeName: string | undefined;
-  springing: boolean;
-  summary: ReactNode;
-  total: number;
+  readonly action: LockedReactNode;
+  readonly cover: LockedReactNode;
+  readonly nodeName: string | undefined;
+  readonly springing: boolean;
+  readonly summary: LockedReactNode;
+  readonly total: number;
 }
 
 interface GroupingContentOptions extends GroupingContentProperties {
-  rail: boolean;
+  readonly rail: boolean;
 }
 
 interface GroupingRailWellProperties {
-  cover: ReactNode;
-  springing: boolean;
+  readonly cover: LockedReactNode;
+  readonly springing: boolean;
 }
 
 interface GroupingRailBodyProperties {
-  nodeName: string | undefined;
-  summary: ReactNode;
-  total: number;
+  readonly nodeName: string | undefined;
+  readonly summary: LockedReactNode;
+  readonly total: number;
 }
 
 interface ShowcaseGroupingCardProperties {
-  grip?: ReactNode;
-  layout?: string;
-  menu?: ReactNode;
-  node: DomainTypes.ShowcaseNode;
-  onOpen: () => void;
-  springing?: boolean;
+  readonly grip?: LockedReactNode;
+  readonly layout?: string;
+  readonly menu?: LockedReactNode;
+  readonly node: DomainTypes.ShowcaseNode;
+  readonly onOpen: () => void;
+  readonly springing?: boolean;
 }
 
 // The spring's progress bar is drawn inside the photo well, not on the cell:
 // The hold fills under the picture, the same place the prototype puts it.
 const { firstAvailableNoteImage } = showcaseImagesModule,
   { isCatalogEntry } = showcaseTreeModule,
-  SpringMeter = function SpringMeter() {
+  SpringMeter = function SpringMeter(): JSX.Element {
     return <span aria-hidden="true" className="showcase-spring-meter" />;
   },
   countLabel = function countLabel(
     count: number,
     singular: string,
     plural: string,
-  ) {
-    let text;
+  ): string {
+    let text = plural;
     if (count === 1) {
       text = singular;
-    } else {
-      text = plural;
     }
     return `${count} ${text}`;
   },
   countContents = function countContents(
-    children: DomainTypes.ShowcaseNode[],
+    children: readonly DomainTypes.ShowcaseNode[],
   ): GroupingContents {
     return {
       entries: children.filter((child) => isCatalogEntry(child)).length,
@@ -91,7 +89,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     notes,
     entries,
     groupings,
-  }: GroupingContents) {
+  }: GroupingContents): string {
     if (notes + entries + groupings === 0) {
       return "No items yet";
     }
@@ -104,7 +102,11 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
 
     return parts.filter(Boolean).join(" · ");
   },
-  FolderIcon = function FolderIcon({ elementClass }: { elementClass: string }) {
+  FolderIcon = function FolderIcon({
+    elementClass,
+  }: {
+    readonly elementClass: string;
+  }): JSX.Element {
     return (
       <svg
         aria-hidden="true"
@@ -127,9 +129,9 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
   GroupingCover = function GroupingCover({
     coverPath,
   }: {
-    coverPath: string | undefined;
-  }) {
-    if (coverPath) {
+    readonly coverPath: string | undefined;
+  }): JSX.Element {
+    if (coverPath !== undefined && coverPath !== "") {
       return <img alt="" className="showcase-grouping-photo" src={coverPath} />;
     }
 
@@ -145,12 +147,10 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
       return undefined;
     }
 
-    let unit;
+    let unit = "items";
 
     if (total === 1) {
       unit = "item";
-    } else {
-      unit = "items";
     }
 
     return (
@@ -160,7 +160,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
       </span>
     );
   },
-  GroupingKicker = function GroupingKicker() {
+  GroupingKicker = function GroupingKicker(): JSX.Element {
     return (
       <span className="showcase-grouping-kicker">
         <FolderIcon elementClass="showcase-grouping-kicker-icon" />
@@ -171,11 +171,11 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
   GroupingRailWell = function GroupingRailWell({
     cover,
     springing,
-  }: GroupingRailWellProperties) {
+  }: GroupingRailWellProperties): JSX.Element {
     return (
       <span className="showcase-grouping-well">
         {cover}
-        {Boolean(springing) && <SpringMeter />}
+        {springing && <SpringMeter />}
       </span>
     );
   },
@@ -183,7 +183,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     nodeName,
     summary,
     total,
-  }: GroupingRailBodyProperties) {
+  }: GroupingRailBodyProperties): JSX.Element {
     return (
       <span className="showcase-grouping-rail-body">
         <span aria-hidden="true" className="showcase-grouping-rail-gutter" />
@@ -201,7 +201,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     springing,
     summary,
     total,
-  }: GroupingContentProperties) {
+  }: GroupingContentProperties): JSX.Element {
     return (
       <>
         <span className="showcase-grouping-rail-main">
@@ -222,7 +222,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     nodeName,
     springing,
     summary,
-  }: GroupingContentProperties) {
+  }: GroupingContentProperties): JSX.Element {
     return (
       <>
         <span className="showcase-grouping-head">
@@ -231,7 +231,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
         </span>
         <span className="showcase-grouping-well">
           {cover}
-          {Boolean(springing) && <SpringMeter />}
+          {springing && <SpringMeter />}
         </span>
         <span className="showcase-grouping-meta">{summary}</span>
         {action}
@@ -241,7 +241,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
   GroupingContent = function GroupingContent({
     rail,
     ...properties
-  }: GroupingContentOptions) {
+  }: GroupingContentOptions): JSX.Element {
     if (rail) {
       return <GroupingRailContent {...properties} />;
     }
@@ -296,7 +296,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     node,
     onOpen,
     springing = false,
-  }: ShowcaseGroupingCardProperties) {
+  }: ShowcaseGroupingCardProperties): JSX.Element {
     const coverImage = firstAvailableNoteImage(resolveGroupingCover(node)),
       counts = countContents(node.children),
       contents = groupingContents(counts),

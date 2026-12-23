@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
+import deferred from "../support/deferred";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useShowcaseTree from "../../src/lib/use-showcase-tree";
@@ -36,21 +37,19 @@ const api = vi.hoisted(() => {
         useShowcaseTree({ showcaseId: 1, toastHost: undefined }),
       );
 
-      await waitFor(() => expect(result.current.loading).toBe(false));
+      await waitFor(() => {
+        expect(result.current.loading).toBe(false);
+      });
 
       expect(result.current.nodes).toStrictEqual([node]);
       expect(result.current.categories).toHaveLength(1);
     }
   },
-  expectLateLoadIgnored = async function expectLateLoadIgnored(
+  expectLateLoadIgnored = function expectLateLoadIgnored(
     node: ReturnType<typeof makeShowcaseNode>,
-  ): Promise<void> {
-    let resolveTree!: (value: unknown) => void;
-    api.getShowcaseTree.mockReturnValueOnce(
-      new Promise((resolve) => {
-        resolveTree = resolve;
-      }),
-    );
+  ): void {
+    const pendingTree = deferred<unknown>();
+    api.getShowcaseTree.mockReturnValueOnce(pendingTree.promise);
     api.getCategories.mockResolvedValueOnce({ categories: [] });
     {
       const late = renderHook(() =>
@@ -58,8 +57,8 @@ const api = vi.hoisted(() => {
       );
       late.unmount();
     }
-    await act(async () => {
-      resolveTree({ nodes: [node], showcase_id: 2 });
+    act(() => {
+      pendingTree.resolve({ nodes: [node], showcase_id: 2 });
     });
   },
   mockFailedReorderTree = function mockFailedReorderTree(
@@ -83,7 +82,7 @@ describe("useShowcaseTree loading", () => {
   test("stops loading without fetching for an invalid showcase id", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result } = renderHook(() =>
         useShowcaseTree({ showcaseId: 0, toastHost: undefined }),
       );
@@ -100,7 +99,7 @@ describe("useShowcaseTree loading", () => {
     await runWithSetupModule(setupTest, async () => {
       const node = makeShowcaseNode({ id: 2 });
       await expectLoadedShowcaseTree(node);
-      await expectLateLoadIgnored(node);
+      expectLateLoadIgnored(node);
 
       expect(api.getCategories).toHaveBeenCalled();
     });
@@ -115,9 +114,9 @@ describe("useShowcaseTree loading", () => {
         useShowcaseTree({ showcaseId: 1, toastHost: undefined }),
       );
 
-      await waitFor(() =>
-        expect(result.current.loadError).toBe("Could not load the showcase."),
-      );
+      await waitFor(() => {
+        expect(result.current.loadError).toBe("Could not load the showcase.");
+      });
     });
   });
 });
@@ -143,7 +142,9 @@ describe("useShowcaseTree writes", () => {
         const { result } = renderHook(() =>
           useShowcaseTree({ showcaseId: 1, toastHost: undefined }),
         );
-        await waitFor(() => expect(result.current.loading).toBe(false));
+        await waitFor(() => {
+          expect(result.current.loading).toBe(false);
+        });
 
         act(() => {
           result.current.replaceServerNode(makeShowcaseNode({ id: 0 }));
@@ -165,7 +166,9 @@ describe("useShowcaseTree writes", () => {
       const { result } = renderHook(() =>
         useShowcaseTree({ showcaseId: 1, toastHost: undefined }),
       );
-      await waitFor(() => expect(result.current.loading).toBe(false));
+      await waitFor(() => {
+        expect(result.current.loading).toBe(false);
+      });
 
       await act(async () => {
         await result.current.placeCreated(undefined, undefined, []);
@@ -196,11 +199,22 @@ describe("useShowcaseTree writes", () => {
         const { result } = renderHook(() => {
           const returnValue = useShowcaseTree({
             showcaseId: 1,
-            toastHost: { current: { show: toastShow } },
+            toastHost: {
+              current: {
+                show: (
+                  message: LockedReactNode,
+                  tone?: "success" | "danger" | "info",
+                ) => {
+                  toastShow(message, tone);
+                },
+              },
+            },
           });
           return returnValue;
         });
-        await waitFor(() => expect(result.current.loading).toBe(false));
+        await waitFor(() => {
+          expect(result.current.loading).toBe(false);
+        });
 
         await act(async () => {
           await result.current.placeCreated(undefined, 2, [created]);
@@ -226,7 +240,9 @@ describe("useShowcaseTree writes", () => {
         const { result } = renderHook(() =>
           useShowcaseTree({ showcaseId: 1, toastHost: undefined }),
         );
-        await waitFor(() => expect(result.current.loading).toBe(false));
+        await waitFor(() => {
+          expect(result.current.loading).toBe(false);
+        });
 
         await act(async () => {
           await result.current.placeCreated(undefined, 1, [created]);
@@ -247,7 +263,9 @@ describe("useShowcaseTree writes", () => {
       const { result } = renderHook(() =>
         useShowcaseTree({ showcaseId: 1, toastHost: undefined }),
       );
-      await waitFor(() => expect(result.current.loading).toBe(false));
+      await waitFor(() => {
+        expect(result.current.loading).toBe(false);
+      });
 
       await act(async () => {
         await result.current.refreshCategoryPool();

@@ -19,8 +19,10 @@ const ariaControlsFor = function ariaControlsFor(
   },
   optionReferenceFor = function optionReferenceFor(
     isHighlighted: boolean,
-    scrollOptionIntoView: (element: HTMLElement | null | undefined) => void,
-  ): ((element: HTMLElement | null | undefined) => void) | undefined {
+    scrollOptionIntoView: (
+      element: LockedHTMLElement | null | undefined,
+    ) => void,
+  ): ((element: LockedHTMLElement | null | undefined) => void) | undefined {
     if (isHighlighted) {
       return scrollOptionIntoView;
     }

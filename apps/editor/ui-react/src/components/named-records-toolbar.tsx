@@ -1,13 +1,13 @@
-import type { RefObject } from "react";
+import type { JSX } from "react";
 
 interface NamedRecordsToolbarProperties {
-  addButtonRef: RefObject<HTMLButtonElement | null>;
+  readonly addButtonRef: LockedReferenceObject<LockedHTMLButtonElement | null>;
   /** A save, a row operation or an open dialog freezes the button. */
-  busy: boolean;
-  confirmOpen: boolean;
-  isAdding: boolean;
-  itemLabel: string;
-  onAdd: () => void;
+  readonly busy: boolean;
+  readonly confirmOpen: boolean;
+  readonly isAdding: boolean;
+  readonly itemLabel: string;
+  readonly onAdd: () => void;
 }
 
 /* The Add button and the keyboard hint above the table. */
@@ -18,7 +18,7 @@ const NamedRecordsToolbar = function NamedRecordsToolbar({
   isAdding,
   itemLabel,
   onAdd,
-}: NamedRecordsToolbarProperties) {
+}: NamedRecordsToolbarProperties): JSX.Element {
   return (
     <div className="named-records-toolbar">
       <button
@@ -27,7 +27,9 @@ const NamedRecordsToolbar = function NamedRecordsToolbar({
         data-shortcut="a"
         disabled={busy || confirmOpen || isAdding}
         onClick={onAdd}
-        ref={addButtonRef}
+        ref={(element: LockedHTMLButtonElement | null): void => {
+          Reflect.set(addButtonRef, "current", element);
+        }}
         type="button"
       >
         Add {itemLabel}

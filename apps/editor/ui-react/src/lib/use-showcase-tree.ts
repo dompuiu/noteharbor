@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
+import type ApiTypes from "../types/api";
 import type DomainTypes from "../types/domain";
 import type UiTypes from "../types/ui";
 import apiModule from "./api";
@@ -13,9 +14,11 @@ import showcaseScreenModule from "./showcase-screen";
 import showcaseTreeModule from "./showcase-tree";
 
 interface UseShowcaseTreeOptions {
-  showcaseId: number;
-  refreshShowcases?: () => Promise<void>;
-  toastHost: RefObject<UiTypes.ToastHandle | null> | undefined;
+  readonly showcaseId: number;
+  readonly refreshShowcases?: () => Promise<void>;
+  readonly toastHost:
+    | LockedReferenceObject<UiTypes.ToastHandle | null>
+    | undefined;
 }
 
 const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
@@ -30,14 +33,16 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
     setPreparedLoadKey,
     showcaseId,
   }: {
-    loadKey: string;
-    preparedLoadKey: string | undefined;
-    setLoadError: Dispatch<SetStateAction<string>>;
-    setLoading: Dispatch<SetStateAction<boolean>>;
-    setNodes: Dispatch<SetStateAction<DomainTypes.ShowcaseNode[]>>;
-    setPreparedLoadKey: Dispatch<SetStateAction<string | undefined>>;
-    showcaseId: number;
-  }) {
+    readonly loadKey: string;
+    readonly preparedLoadKey: string | undefined;
+    readonly setLoadError: Dispatch<SetStateAction<string>>;
+    readonly setLoading: Dispatch<SetStateAction<boolean>>;
+    readonly setNodes: Dispatch<
+      SetStateAction<readonly DomainTypes.ShowcaseNode[]>
+    >;
+    readonly setPreparedLoadKey: Dispatch<SetStateAction<string | undefined>>;
+    readonly showcaseId: number;
+  }): void {
     if (preparedLoadKey === loadKey) {
       return;
     }
@@ -52,26 +57,26 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
     setLoadError("");
   },
   findParent = function findParent(
-    nodes: DomainTypes.ShowcaseNode[],
+    nodes: readonly DomainTypes.ShowcaseNode[],
     parentId: number | undefined,
   ): DomainTypes.ShowcaseNode | undefined {
     if (parentId == undefined) {
-      return;
+      return undefined;
     }
     return findNodeById(nodes, parentId);
   },
   siblingsOf = function siblingsOf(
-    nodes: DomainTypes.ShowcaseNode[],
+    nodes: readonly DomainTypes.ShowcaseNode[],
     parentId: number | undefined,
     parent: DomainTypes.ShowcaseNode | undefined,
-  ): DomainTypes.ShowcaseNode[] {
+  ): readonly DomainTypes.ShowcaseNode[] {
     if (parentId == undefined) {
       return nodes;
     }
     return parent?.children ?? [];
   },
   insertionPoint = function insertionPoint(
-    existingIds: number[],
+    existingIds: readonly number[],
     afterId: number | undefined,
   ): number {
     if (afterId == undefined) {
@@ -92,11 +97,11 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
     nodes,
     parentId,
   }: {
-    afterId: number | undefined;
-    createdIds: number[];
-    nodes: DomainTypes.ShowcaseNode[];
-    parentId: number | undefined;
-  }): number[] {
+    readonly afterId: number | undefined;
+    readonly createdIds: readonly number[];
+    readonly nodes: readonly DomainTypes.ShowcaseNode[];
+    readonly parentId: number | undefined;
+  }): readonly number[] {
     const parent = findParent(nodes, parentId),
       siblings = siblingsOf(nodes, parentId, parent),
       existingIds = siblings
@@ -117,10 +122,34 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
     showcaseId,
     refreshShowcases,
     toastHost,
-  }: UseShowcaseTreeOptions) {
-    const [nodes, setNodes] = useState<DomainTypes.ShowcaseNode[]>([]),
+  }: UseShowcaseTreeOptions): {
+    actionError: string;
+    announcement: string;
+    categories: readonly DomainTypes.Category[];
+    handleDeleteSuggestion: (category: DomainTypes.Category) => Promise<void>;
+    loadAttempt: number;
+    loadError: string;
+    loading: boolean;
+    nodes: readonly DomainTypes.ShowcaseNode[];
+    nodesRef: RefObject<readonly DomainTypes.ShowcaseNode[]>;
+    placeCreated: (
+      parentId: number | undefined,
+      afterId: number | undefined,
+      created: readonly DomainTypes.ShowcaseNode[],
+    ) => Promise<void>;
+    refreshCategoryPool: () => Promise<void>;
+    replaceServerNode: (updated: DomainTypes.ShowcaseNode) => void;
+    reportActionError: (error: unknown, fallback: string) => void;
+    setActionError: Dispatch<SetStateAction<string>>;
+    setAnnouncement: Dispatch<SetStateAction<string>>;
+    setLoadAttempt: Dispatch<SetStateAction<number>>;
+    setNodes: Dispatch<SetStateAction<readonly DomainTypes.ShowcaseNode[]>>;
+  } {
+    const [nodes, setNodes] = useState<readonly DomainTypes.ShowcaseNode[]>([]),
       nodesReference = useRef(nodes),
-      [categories, setCategories] = useState<DomainTypes.Category[]>([]),
+      [categories, setCategories] = useState<readonly DomainTypes.Category[]>(
+        [],
+      ),
       [loading, setLoading] = useState(true),
       [loadError, setLoadError] = useState(""),
       // Bumping this re-runs the load effect: the failed-load card's Try again
@@ -145,22 +174,27 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
       showcaseId,
     });
 
-    useEffect(() => {
+    useEffect((): (() => void) | undefined => {
       if (!Number.isInteger(showcaseId) || showcaseId <= 0) {
-        return;
+        return undefined;
       }
 
       let isActive = true;
       void Promise.all([getShowcaseTree(showcaseId), getCategories()])
-        .then(([tree, pool]) => {
-          if (!isActive) {
-            return;
-          }
+        .then(
+          ([tree, pool]: readonly [
+            ApiTypes.ShowcaseTreePayload,
+            ApiTypes.CategoriesPayload,
+          ]) => {
+            if (!isActive) {
+              return;
+            }
 
-          setNodes(tree.nodes);
-          setCategories(pool.categories);
-          setActionError("");
-        })
+            setNodes(tree.nodes);
+            setCategories(pool.categories);
+            setActionError("");
+          },
+        )
         .catch((error: unknown) => {
           if (isActive) {
             setLoadError(errorText(error, "Could not load the showcase."));
@@ -172,7 +206,7 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
           }
         });
 
-      return () => {
+      return (): void => {
         isActive = false;
       };
     }, [loadAttempt, showcaseId]);
@@ -181,14 +215,14 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
       const reportActionError = function reportActionError(
           error: unknown,
           fallback: string,
-        ) {
+        ): void {
           const message = errorText(error, fallback);
           setActionError(message);
           toastHost?.current?.show(message, "danger");
         },
         replaceServerNode = function replaceServerNode(
           updated: DomainTypes.ShowcaseNode,
-        ) {
+        ): void {
           if (!updated.id) {
             return;
           }
@@ -209,7 +243,9 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
             return returnValue;
           });
         },
-        handlePlaceFailure = async function handlePlaceFailure(error: unknown) {
+        handlePlaceFailure = async function handlePlaceFailure(
+          error: unknown,
+        ): Promise<void> {
           reportActionError(error, "Could not place the new item.");
 
           // The server created the nodes but kept them at the end. Refetch so
@@ -224,7 +260,7 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
         doesReorderForPlacement = async function doesReorderForPlacement(
           parentId: number | undefined,
           afterId: number | undefined,
-          desired: number[],
+          desired: readonly number[],
         ): Promise<boolean> {
           if (afterId == undefined) {
             return true;
@@ -253,8 +289,8 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
         placeCreated = async function placeCreated(
           parentId: number | undefined,
           afterId: number | undefined,
-          created: DomainTypes.ShowcaseNode[],
-        ) {
+          created: readonly DomainTypes.ShowcaseNode[],
+        ): Promise<void> {
           if (created.length === 0) {
             return;
           }
@@ -272,10 +308,8 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
           }
 
           setNodes((current) => {
-            let next;
-            if (parentId == undefined) {
-              next = current;
-            } else {
+            let next = current;
+            if (parentId != undefined) {
               next = appendChildren(current, parentId, created);
             }
 
@@ -289,19 +323,20 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
           void refreshPlacedShowcases();
         },
         // The write is already committed; a lagging pool must not read as a failure.
-        refreshCategoryPool = async function refreshCategoryPool() {
-          try {
-            const pool = await getCategories();
-            setCategories(pool.categories);
-          } catch {
-            // The canvas keeps its current suggestions.
-          }
-        },
+        refreshCategoryPool =
+          async function refreshCategoryPool(): Promise<void> {
+            try {
+              const pool = await getCategories();
+              setCategories(pool.categories);
+            } catch {
+              // The canvas keeps its current suggestions.
+            }
+          },
         // An unused pool label can be deleted straight from the suggestion list; the
         // Dialog keeps itself open and the row disappears once the write lands.
         handleDeleteSuggestion = async function handleDeleteSuggestion(
           category: DomainTypes.Category,
-        ) {
+        ): Promise<void> {
           await deleteCategory(category.id);
           setCategories((current) =>
             current.filter((entry) => entry.id !== category.id),
@@ -331,6 +366,5 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
   };
 
 // eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export type ShowcaseTree = ReturnType<typeof useShowcaseTree>;
 
 export default useShowcaseTree;

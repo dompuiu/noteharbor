@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from "vitest";
+import { type Mock, describe, expect, test, vi } from "vitest";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
@@ -39,12 +39,49 @@ var {
   } = apiModule,
   { makeNoteInput } = fixturesModule;
 
-const HTTP_OK = 200,
+interface FetchCallOptions {
+  readonly body?: unknown;
+  readonly headers?: unknown;
+  readonly method?: string;
+}
+
+interface FetchMockView {
+  readonly mock: {
+    readonly calls: readonly (readonly [
+      url: string,
+      options: FetchCallOptions,
+    ])[];
+  };
+}
+
+interface FakeXhrMock {
+  readonly mock: {
+    readonly calls: readonly (readonly unknown[])[];
+  };
+}
+
+type FakeXhrView = Readonly<{
+  readonly dispatchUploadLoad: () => void;
+  readonly dispatchUploadProgress: (
+    loaded: number,
+    total: number,
+    isLengthComputable: boolean,
+  ) => void;
+  readonly emit: (type: string) => void;
+  readonly open: FakeXhrMock;
+  readonly send: FakeXhrMock;
+}>;
+
+const HTTP_CREATED = 201,
+  HTTP_OK = 200,
   HTTP_MULTIPLE_CHOICES = 300,
   HTTP_INTERNAL_SERVER_ERROR = 500,
   COLLECTION_ID = 7,
   TARGET_COLLECTION_ID = 9,
   NOTE_ID = 3,
+  UPLOAD_LOADED = 50,
+  UPLOAD_PARTIAL = 10,
+  UPLOAD_TOTAL = 100,
   FILTERED_COLLECTION_ID = 4,
   GLOBAL_NOTE_ID = 5,
   SCOPED_NOTE_ID = 6,
@@ -78,20 +115,109 @@ const HTTP_OK = 200,
   NESTED_REORDER_CALL_INDEX = 6,
   originalCreateObjectURL = URL.createObjectURL.bind(URL),
   originalRevokeObjectURL = URL.revokeObjectURL.bind(URL),
-  jsonResponse = function jsonResponse(status: number, body: unknown) {
+  FakeXMLHttpRequest = class FakeXMLHttpRequest extends EventTarget {
+    public static instances: FakeXMLHttpRequest[] = [];
+    public static nextStatus = HTTP_OK;
+    public static nextResponse = "{}";
+    public readonly upload = new EventTarget();
+    public readonly status = 0;
+    public readonly responseText = "";
+    public readonly open = vi.fn();
+    public readonly send = vi.fn();
+    public readonly aborted = false;
+    public readonly emit = (type: string): void => {
+      this.dispatchEvent(new Event(type));
+    };
+    public readonly dispatchUploadLoad = (): void => {
+      this.upload.dispatchEvent(new Event("load"));
+    };
+    public readonly dispatchUploadProgress = (
+      loaded: number,
+      total: number,
+      isLengthComputable: boolean,
+    ): void => {
+      this.upload.dispatchEvent(
+        new ProgressEvent("progress", {
+          lengthComputable: isLengthComputable,
+          loaded,
+          total,
+        }),
+      );
+    };
+
+    public constructor() {
+      super();
+      FakeXMLHttpRequest.instances.push(this);
+    }
+  },
+  jsonResponse = function jsonResponse(
+    status: number,
+    body: unknown,
+  ): { json: () => Promise<unknown>; ok: boolean; status: number } {
     return {
-      json: async () => body,
+      json: async (): Promise<unknown> => {
+        await Promise.resolve();
+        return body;
+      },
       ok: status >= HTTP_OK && status < HTTP_MULTIPLE_CHOICES,
       status,
     };
   },
-  stubJson = function stubJson(body?: unknown) {
+  stubJson = function stubJson(
+    body?: unknown,
+  ): Mock<
+    (
+      url: string,
+      options: FetchCallOptions,
+    ) => Promise<{ json: () => Promise<unknown>; ok: boolean; status: number }>
+  > {
     const responseBody = body ?? { ok: true },
-      fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
-        jsonResponse(HTTP_OK, responseBody),
-      );
+      fetchMock = vi.fn<
+        (
+          url: string,
+          options: FetchCallOptions,
+        ) => Promise<{
+          json: () => Promise<unknown>;
+          ok: boolean;
+          status: number;
+        }>
+      >(async () => {
+        await Promise.resolve();
+        return jsonResponse(HTTP_OK, responseBody);
+      });
     vi.stubGlobal("fetch", fetchMock);
     return fetchMock;
+  },
+  requireFormData = function requireFormData(value: unknown): FormData {
+    if (!(value instanceof FormData)) {
+      throw new TypeError("expected FormData");
+    }
+    return value;
+  },
+  requireFile = function requireFile(value: unknown): File {
+    if (!(value instanceof File)) {
+      throw new TypeError("expected File");
+    }
+    return value;
+  },
+  requestUrls = function requestUrls(
+    fetchMock: FetchMockView,
+  ): readonly string[] {
+    const urls: string[] = [];
+    for (const call of fetchMock.mock.calls) {
+      urls[urls.length] = call[0];
+    }
+    return urls;
+  },
+  requireFetchOptions = function requireFetchOptions(
+    fetchMock: FetchMockView,
+    index: number,
+  ): FetchCallOptions {
+    const call = fetchMock.mock.calls.at(index);
+    if (!call) {
+      throw new TypeError(`missing fetch call ${index}`);
+    }
+    return call[1];
   },
   setupTest = function setupTest(
     registerCleanup: (cleanup: () => void) => void,
@@ -101,39 +227,38 @@ const HTTP_OK = 200,
       URL.revokeObjectURL = originalRevokeObjectURL;
     });
   },
-  submitMultipartNote = async function submitMultipartNote(): Promise<
-    ReturnType<typeof stubJson>
-  > {
-    const fetchMock = stubJson({ note: { id: 1 } }),
-      file = new File(["front"], "front.png", { type: "image/png" }),
-      back = new Blob(["back"], { type: "image/png" }),
-      payload = {
-        ...makeNoteInput({
-          scraped_data: { catalog: "Fr. 1" },
-          tags: ["silver", "rare"],
-        }),
-        delete_image_back_full: false,
-        delete_image_front_full: true,
-        generate_image_back_thumbnail_from_full: false,
-        generate_image_front_thumbnail_from_full: true,
-        image_back_full: back,
-        image_extra_url: "https://example.invalid/extra.jpg",
-        image_front_full: file,
-        image_front_thumbnail: undefined,
-      };
+  submitMultipartNote =
+    async function submitMultipartNote(): Promise<FetchMockView> {
+      const fetchMock = stubJson({ note: { id: 1 } }),
+        file = new File(["front"], "front.png", { type: "image/png" }),
+        back = new Blob(["back"], { type: "image/png" }),
+        payload = {
+          ...makeNoteInput({
+            scraped_data: { catalog: "Fr. 1" },
+            tags: ["silver", "rare"],
+          }),
+          delete_image_back_full: false,
+          delete_image_front_full: true,
+          generate_image_back_thumbnail_from_full: false,
+          generate_image_front_thumbnail_from_full: true,
+          image_back_full: back,
+          image_extra_url: "https://example.invalid/extra.jpg",
+          image_front_full: file,
+          image_front_thumbnail: undefined,
+        };
 
-    await createNote(payload, COLLECTION_ID);
-    return fetchMock;
-  },
+      await createNote(payload, COLLECTION_ID);
+      return fetchMock;
+    },
   expectIgnoredNonFileImageFields = function expectIgnoredNonFileImageFields(
-    fetchMock: ReturnType<typeof stubJson>,
+    fetchMock: FetchMockView,
   ): void {
-    const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const [url, options] = fetchMock.mock.calls[0];
 
     expect(url).toBe("/api/notes/3");
     expect(options.method).toBe("PUT");
     expect(options.body).toBeInstanceOf(FormData);
-    expect((options.body as FormData).has("image_front_full")).toBe(false);
+    expect(requireFormData(options.body).has("image_front_full")).toBe(false);
   },
   submitJsonNoteUpdate = async function submitJsonNoteUpdate(): Promise<void> {
     const jsonFetch = stubJson({ note: { id: 1 } });
@@ -143,10 +268,7 @@ const HTTP_OK = 200,
       TARGET_COLLECTION_ID,
     );
     {
-      const [jsonUrl, jsonOptions] = jsonFetch.mock.calls[0] as [
-        string,
-        RequestInit,
-      ];
+      const [jsonUrl, jsonOptions] = jsonFetch.mock.calls[0];
 
       expect(jsonUrl).toBe("/api/collections/9/notes/3");
       expect(JSON.parse(textValue(jsonOptions.body))).toMatchObject({
@@ -155,9 +277,7 @@ const HTTP_OK = 200,
     }
   },
   exerciseCollectionMutations =
-    async function exerciseCollectionMutations(): Promise<
-      ReturnType<typeof stubJson>
-    > {
+    async function exerciseCollectionMutations(): Promise<FetchMockView> {
       const fetchMock = stubJson({
         collection: { id: 1 },
         collections: [],
@@ -169,35 +289,32 @@ const HTTP_OK = 200,
       await reorderCollections(REORDERED_COLLECTION_IDS);
       return fetchMock;
     },
-  exerciseNoteMutations = async function exerciseNoteMutations(): Promise<
-    ReturnType<typeof stubJson>
-  > {
-    const fetchMock = stubJson({ note: { id: 1 }, notes: [] });
-    await reorderNotes(REORDERED_NOTE_IDS, COLLECTION_ID);
-    await deleteNote(DELETED_NOTE_ID, COLLECTION_ID);
-    await moveNote({
-      collectionId: COLLECTION_ID,
-      id: MOVED_NOTE_ID,
-      position: {
-        mode: "before",
-        referenceId: 6,
-      },
-      targetCollectionId: TARGET_COLLECTION_ID,
-    });
-    await updateNotesTags({
-      add: ["a"],
-      collectionId: COLLECTION_ID,
-      noteIds: [1, 2],
-      remove: ["b"],
-    });
-    await updateNotesOwned(COLLECTION_ID, [1, 2], true);
-    await clearAppData();
-    return fetchMock;
-  },
+  exerciseNoteMutations =
+    async function exerciseNoteMutations(): Promise<FetchMockView> {
+      const fetchMock = stubJson({ note: { id: 1 }, notes: [] });
+      await reorderNotes(REORDERED_NOTE_IDS, COLLECTION_ID);
+      await deleteNote(DELETED_NOTE_ID, COLLECTION_ID);
+      await moveNote({
+        collectionId: COLLECTION_ID,
+        id: MOVED_NOTE_ID,
+        position: {
+          mode: "before",
+          referenceId: 6,
+        },
+        targetCollectionId: TARGET_COLLECTION_ID,
+      });
+      await updateNotesTags({
+        add: ["a"],
+        collectionId: COLLECTION_ID,
+        noteIds: [1, 2],
+        remove: ["b"],
+      });
+      await updateNotesOwned(COLLECTION_ID, [1, 2], true);
+      await clearAppData();
+      return fetchMock;
+    },
   exerciseCategoryAndTreeCalls =
-    async function exerciseCategoryAndTreeCalls(): Promise<
-      ReturnType<typeof stubJson>
-    > {
+    async function exerciseCategoryAndTreeCalls(): Promise<FetchMockView> {
       const fetchMock = stubJson({ ok: true });
       await getOperationStatus();
       await getCategories();
@@ -208,9 +325,7 @@ const HTTP_OK = 200,
       return fetchMock;
     },
   exerciseShowcaseNodeMutations =
-    async function exerciseShowcaseNodeMutations(): Promise<
-      ReturnType<typeof stubJson>
-    > {
+    async function exerciseShowcaseNodeMutations(): Promise<FetchMockView> {
       const fetchMock = stubJson({ node: { id: 1 }, nodes: [] });
       await createShowcaseNode(2, { node_type: "note" });
       await updateNode(UPDATED_NODE_ID, { name: "Group" });
@@ -227,9 +342,9 @@ const HTTP_OK = 200,
       return fetchMock;
     },
   expectShowcaseNodeRoutes = function expectShowcaseNodeRoutes(
-    fetchMock: ReturnType<typeof stubJson>,
+    fetchMock: FetchMockView,
   ): void {
-    expect(fetchMock.mock.calls.map(([url]) => url)).toStrictEqual([
+    expect(requestUrls(fetchMock)).toStrictEqual([
       "/api/showcases/2/nodes",
       "/api/nodes/3",
       "/api/nodes/4",
@@ -252,18 +367,21 @@ const HTTP_OK = 200,
     });
   },
   expectShowcaseNodeBodies = function expectShowcaseNodeBodies(
-    fetchMock: ReturnType<typeof stubJson>,
+    fetchMock: FetchMockView,
   ): void {
     {
-      const options = fetchMock.mock.calls[TOP_LEVEL_REORDER_CALL_INDEX][1]!,
-        body = JSON.parse(textValue(options.body)) as Record<string, unknown>;
+      const options = requireFetchOptions(
+          fetchMock,
+          TOP_LEVEL_REORDER_CALL_INDEX,
+        ),
+        body: unknown = JSON.parse(textValue(options.body));
 
       expect(options.method).toBe("PUT");
       expect(body).toMatchObject({
         node_ids: TOP_LEVEL_NODE_IDS,
         showcase_id: 2,
       });
-      expect(body.parent_node_id).toBeNull();
+      expect(JSON.stringify(body)).toContain('"parent_node_id":null');
     }
 
     expect(fetchMock.mock.calls[NESTED_REORDER_CALL_INDEX][1]).toMatchObject({
@@ -274,7 +392,10 @@ const HTTP_OK = 200,
       }),
     });
   },
-  uploadArchiveWithProgress = function uploadArchiveWithProgress() {
+  uploadArchiveWithProgress = function uploadArchiveWithProgress(): {
+    progressEvents: unknown[];
+    promise: Promise<unknown>;
+  } {
     FakeXMLHttpRequest.instances = [];
     vi.stubGlobal("XMLHttpRequest", FakeXMLHttpRequest);
     const progressEvents: unknown[] = [],
@@ -285,33 +406,21 @@ const HTTP_OK = 200,
     return { progressEvents, promise };
   },
   expectArchiveRequestOpen = function expectArchiveRequestOpen(
-    xhr: FakeXMLHttpRequest,
+    xhr: FakeXhrView,
   ): void {
-    expect(xhr.open).toHaveBeenCalledWith(
+    expect(xhr.open.mock.calls[0]).toStrictEqual([
       "POST",
       "/api/archive/import?mode=replace",
-    );
-    expect(xhr.send).toHaveBeenCalled();
+    ]);
+    expect(xhr.send.mock.calls.length).toBeGreaterThan(0);
   },
   reportArchiveUploadProgress = function reportArchiveUploadProgress(
-    xhr: FakeXMLHttpRequest,
-    progressEvents: unknown[],
+    xhr: FakeXhrView,
+    progressEvents: readonly unknown[],
   ): void {
-    xhr.upload.dispatchEvent(
-      new ProgressEvent("progress", {
-        lengthComputable: true,
-        loaded: 50,
-        total: 100,
-      }),
-    );
-    xhr.upload.dispatchEvent(
-      new ProgressEvent("progress", {
-        lengthComputable: false,
-        loaded: 10,
-        total: 0,
-      }),
-    );
-    xhr.upload.dispatchEvent(new Event("load"));
+    xhr.dispatchUploadProgress(UPLOAD_LOADED, UPLOAD_TOTAL, true);
+    xhr.dispatchUploadProgress(UPLOAD_PARTIAL, 0, false);
+    xhr.dispatchUploadLoad();
 
     expect(progressEvents).toStrictEqual([
       { loaded: 50, percent: 50, phase: "uploading", total: 100 },
@@ -330,16 +439,19 @@ const HTTP_OK = 200,
     ]);
   },
   completeArchiveUpload = function completeArchiveUpload(
-    xhr: FakeXMLHttpRequest,
-    progressEvents: unknown[],
+    xhr: FakeXhrView,
+    progressEvents: readonly unknown[],
   ): void {
     expectArchiveRequestOpen(xhr);
     reportArchiveUploadProgress(xhr, progressEvents);
-    xhr.status = 201;
-    xhr.responseText = JSON.stringify({ success: true });
-    xhr.dispatchEvent(new Event("load"));
+    Reflect.set(xhr, "status", HTTP_CREATED);
+    Reflect.set(xhr, "responseText", JSON.stringify({ success: true }));
+    xhr.emit("load");
   },
-  beginArchiveImport = function beginArchiveImport(mode: string) {
+  beginArchiveImport = function beginArchiveImport(mode: string): {
+    promise: Promise<unknown>;
+    xhr: FakeXhrView;
+  } {
     FakeXMLHttpRequest.instances = [];
     vi.stubGlobal("XMLHttpRequest", FakeXMLHttpRequest);
     const promise = importArchive(new Blob(["zip"]), undefined, mode),
@@ -347,13 +459,17 @@ const HTTP_OK = 200,
     return { promise, xhr };
   },
   expectImportRejected = async function expectImportRejected(
-    promise: Promise<unknown>,
-    xhr: FakeXMLHttpRequest,
-    outcome: { reason: string; responseText: string; status: number },
+    promise: Readonly<Promise<unknown>>,
+    xhr: FakeXhrView,
+    outcome: {
+      readonly reason: string;
+      readonly responseText: string;
+      readonly status: number;
+    },
   ): Promise<void> {
-    xhr.status = outcome.status;
-    xhr.responseText = outcome.responseText;
-    xhr.dispatchEvent(new Event("load"));
+    Reflect.set(xhr, "status", outcome.status);
+    Reflect.set(xhr, "responseText", outcome.responseText);
+    xhr.emit("load");
 
     await expect(promise).rejects.toMatchObject({ reason: outcome.reason });
   },
@@ -362,29 +478,12 @@ const HTTP_OK = 200,
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
-        json: async () => ({ error: "network down" }),
+        json: () => ({ error: "network down" }),
         ok: false,
         status: 500,
       }),
     );
   };
-
-class FakeXMLHttpRequest extends EventTarget {
-  static instances: FakeXMLHttpRequest[] = [];
-  static nextStatus = HTTP_OK;
-  static nextResponse = "{}";
-  upload = new EventTarget();
-  status = 0;
-  responseText = "";
-  open = vi.fn();
-  send = vi.fn();
-  aborted = false;
-
-  constructor() {
-    super();
-    FakeXMLHttpRequest.instances.push(this);
-  }
-}
 
 describe("note form payloads", () => {
   test("builds multipart note route with text fields", async () => {
@@ -392,8 +491,8 @@ describe("note form payloads", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const fetchMock = await submitMultipartNote(),
-        [url, options] = fetchMock.mock.calls[0] as [string, RequestInit],
-        form = options.body as FormData;
+        [url, options] = fetchMock.mock.calls[0],
+        form = requireFormData(options.body);
 
       expect(url).toBe("/api/collections/7/notes");
       expect(options.method).toBe("POST");
@@ -412,15 +511,15 @@ describe("note form payloads", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const fetchMock = await submitMultipartNote(),
-        [, options] = fetchMock.mock.calls[0] as [string, RequestInit],
-        form = options.body as FormData;
+        [, options] = fetchMock.mock.calls[0],
+        form = requireFormData(options.body);
 
       // Jsdom returns a cross-realm array from FormData.getAll.
       // Copying it locally keeps the prototype check of toStrictEqual valid.
       expect([...form.getAll("tags")]).toStrictEqual(["silver", "rare"]);
       expect(form.get("image_front_full")).toBeInstanceOf(File);
-      expect((form.get("image_front_full") as File).name).toBe("front.png");
-      expect((form.get("image_back_full") as File).name).toBe(
+      expect(requireFile(form.get("image_front_full")).name).toBe("front.png");
+      expect(requireFile(form.get("image_back_full")).name).toBe(
         "image_back_full.png",
       );
       expect(form.has("image_front_thumbnail")).toBe(false);
@@ -432,8 +531,8 @@ describe("note form payloads", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const fetchMock = await submitMultipartNote(),
-        [, options] = fetchMock.mock.calls[0] as [string, RequestInit],
-        form = options.body as FormData;
+        [, options] = fetchMock.mock.calls[0],
+        form = requireFormData(options.body);
 
       expect(form.get("delete_image_front_full")).toBe("true");
       expect(form.get("delete_image_back_full")).toBe("false");
@@ -520,7 +619,7 @@ describe("collection API calls", () => {
       await getNote(GLOBAL_NOTE_ID);
       await getNote(SCOPED_NOTE_ID, SCOPED_COLLECTION_ID);
 
-      expect(fetchMock.mock.calls.map(([url]) => url)).toStrictEqual([
+      expect(requestUrls(fetchMock)).toStrictEqual([
         "/api/notes",
         "/api/collections/4/notes?fields=id",
         "/api/notes/5",
@@ -609,7 +708,7 @@ describe("misc API calls", () => {
         {},
       );
 
-      expect(fetchMock.mock.calls.map(([url]) => url)).toStrictEqual([
+      expect(requestUrls(fetchMock)).toStrictEqual([
         "/api/notes/3/siblings",
         "/api/tags/suggestions",
         "/api/collections/5/tags/suggestions",
@@ -623,7 +722,7 @@ describe("misc API calls", () => {
     await runWithSetupModule(setupTest, async () => {
       const fetchMock = await exerciseCategoryAndTreeCalls();
 
-      expect(fetchMock.mock.calls.map(([url]) => url)).toStrictEqual([
+      expect(requestUrls(fetchMock)).toStrictEqual([
         "/api/operations/status",
         "/api/categories",
         "/api/categories",
@@ -664,9 +763,9 @@ describe("archive import", () => {
     await runWithSetupModule(setupTest, async () => {
       vi.stubGlobal("XMLHttpRequest", FakeXMLHttpRequest);
 
-      await expect(importArchive("not-a-file" as never)).rejects.toThrow(
-        "Choose a .zip archive before importing.",
-      );
+      await expect(
+        Reflect.apply(importArchive, undefined, ["not-a-file"]),
+      ).rejects.toThrow("Choose a .zip archive before importing.");
     });
   });
 
@@ -693,10 +792,10 @@ describe("archive import", () => {
     await runWithSetupModule(setupTest, async () => {
       const first = beginArchiveImport("");
 
-      expect(first.xhr.open).toHaveBeenCalledWith(
+      expect(first.xhr.open.mock.calls[0]).toStrictEqual([
         "POST",
         "/api/archive/import",
-      );
+      ]);
 
       await expectImportRejected(first.promise, first.xhr, {
         reason: "database",
@@ -725,7 +824,7 @@ describe("archive import", () => {
 
       const promise = importArchive(new Blob(["zip"])),
         xhr = FakeXMLHttpRequest.instances[0];
-      xhr.dispatchEvent(new Event("error"));
+      xhr.emit("error");
 
       await expect(promise).rejects.toMatchObject({ reason: "server" });
     });
@@ -739,7 +838,7 @@ describe("export archive edge cases", () => {
     await runWithSetupModule(setupTest, async () => {
       vi.stubGlobal(
         "fetch",
-        vi.fn(async () =>
+        vi.fn(() =>
           jsonResponse(HTTP_INTERNAL_SERVER_ERROR, { error: "boom" }),
         ),
       );
@@ -756,7 +855,7 @@ describe("export archive edge cases", () => {
 
     await runWithSetupModule(setupTest, async () => {
       URL.createObjectURL = vi.fn(() => "blob:mock");
-      URL.revokeObjectURL = vi.fn();
+      URL.revokeObjectURL = vi.fn<(url: string) => void>();
       vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
         () => {},
       );
@@ -766,17 +865,29 @@ describe("export archive edge cases", () => {
       ]);
       vi.stubGlobal(
         "fetch",
-        vi.fn(async () => {
-          const returnValue = {
-            blob: async () => new Blob(["zip"]),
-            headers: {
-              get: (name: string) => headerValues.get(name),
-            },
-            ok: true,
-            status: 200,
-          };
-          return returnValue;
-        }),
+        vi.fn(
+          async (): Promise<{
+            blob: () => Promise<Blob>;
+            headers: { get: (name: string) => string | undefined };
+            ok: boolean;
+            status: number;
+          }> => {
+            await Promise.resolve();
+            const returnValue = {
+              blob: async (): Promise<Blob> => {
+                await Promise.resolve();
+                return new Blob(["zip"]);
+              },
+              headers: {
+                get: (name: string): string | undefined =>
+                  headerValues.get(name),
+              },
+              ok: true,
+              status: 200,
+            };
+            return returnValue;
+          },
+        ),
       );
 
       await expect(exportArchive()).resolves.toStrictEqual({
@@ -793,9 +904,27 @@ describe("scrapePreview", () => {
 
     await runWithSetupModule(setupTest, async () => {
       vi.useFakeTimers();
-      const fetchMock = vi.fn(async (_url: string, _options: RequestInit) => {
+      const fetchMock = vi.fn<
+        (
+          url: string,
+          options: FetchCallOptions,
+        ) => Promise<{
+          json: () => Promise<{
+            images: never[];
+            scraped_data: Record<string, never>;
+          }>;
+          ok: boolean;
+        }>
+      >(async () => {
+        await Promise.resolve();
         const returnValue = {
-          json: async () => ({ images: [], scraped_data: {} }),
+          json: async (): Promise<{
+            images: never[];
+            scraped_data: Record<string, never>;
+          }> => {
+            await Promise.resolve();
+            return { images: [], scraped_data: {} };
+          },
           ok: true,
         };
         return returnValue;
@@ -804,7 +933,7 @@ describe("scrapePreview", () => {
 
       await scrapePreview("https://example.invalid", { timeoutMs: 999_999 });
       {
-        const options = fetchMock.mock.calls[0]?.[1];
+        const options = requireFetchOptions(fetchMock, 0);
 
         expect(JSON.parse(textValue(options.body))).toStrictEqual({
           timeoutMs: 120_000,

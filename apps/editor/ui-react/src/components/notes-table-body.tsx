@@ -1,12 +1,12 @@
 import CollectionHeading, {
   type CollectionHeadingProperties,
 } from "./collection-heading";
-import NotesTableView, { type NotesTableController } from "./notes-table-view";
-import type { ReactNode, RefObject } from "react";
+import type { JSX, ReactNode } from "react";
 import BulkOwnershipPanel from "./bulk-ownership-panel";
 import BulkTagPanel from "./bulk-tag-panel";
 import type DomainTypes from "../types/domain";
 import MoveNotesDialog from "./move-notes-dialog";
+import NotesTableView from "./notes-table-view";
 import TableBulkBar from "./table-bulk-bar";
 import TableEmptyContent from "./table-empty-content";
 import type TableViewTypes from "../types/table-view";
@@ -17,134 +17,221 @@ import tableLoadBodiesModule from "./table-load-bodies";
 import toastModule from "./toast";
 
 interface BulkBarModel {
-  barRef: RefObject<HTMLDivElement | null>;
-  canMove: boolean;
-  canMoveSelectionDown: boolean;
-  canMoveSelectionUp: boolean;
-  canReorder: boolean;
-  onClear: () => void;
-  onDelete: (reportWorkStarted?: () => void) => void | Promise<void>;
-  onLeaveBackward: () => void;
-  onLeaveForward: () => void;
-  onMove: () => void;
-  onMoveSelectionDown: () => void;
-  onMoveSelectionUp: () => void;
-  onOwnership: () => void;
-  onTags: () => void;
-  ownershipOpen: boolean;
-  ownershipSaving: boolean;
-  reorderLoading: boolean;
-  selectedCount: number;
-  selectionContiguous: boolean;
-  tagsOpen: boolean;
-  tagsSaving: boolean;
+  readonly barRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly canMove: boolean;
+  readonly canMoveSelectionDown: boolean;
+  readonly canMoveSelectionUp: boolean;
+  readonly canReorder: boolean;
+  readonly onClear: () => void;
+  readonly onDelete: (reportWorkStarted?: () => void) => void | Promise<void>;
+  readonly onLeaveBackward: () => void;
+  readonly onLeaveForward: () => void;
+  readonly onMove: () => void;
+  readonly onMoveSelectionDown: () => void;
+  readonly onMoveSelectionUp: () => void;
+  readonly onOwnership: () => void;
+  readonly onTags: () => void;
+  readonly ownershipOpen: boolean;
+  readonly ownershipSaving: boolean;
+  readonly reorderLoading: boolean;
+  readonly selectedCount: number;
+  readonly selectionContiguous: boolean;
+  readonly tagsOpen: boolean;
+  readonly tagsSaving: boolean;
 }
 
 interface MoveModel {
-  collections: DomainTypes.Collection[];
-  currentCollectionId: number | undefined;
-  noteIds: number[];
-  onClose: () => void;
-  onMoved: (destinationId: number, movedCount: number) => void;
-  onStayed: (message: ReactNode | undefined, movedIds?: number[]) => void;
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly currentCollectionId: number | undefined;
+  readonly noteIds: readonly number[];
+  readonly onClose: () => void;
+  readonly onMoved: (destinationId: number, movedCount: number) => void;
+  readonly onStayed: (
+    message: LockedReactNode | undefined,
+    movedIds?: readonly number[],
+  ) => void;
 }
 
 interface PanelsModel {
-  bulkBarRef: RefObject<HTMLDivElement | null>;
-  ownershipButtonRef: RefObject<HTMLButtonElement | null>;
-  onApplyOwnership: (isOwned: boolean) => void | Promise<void>;
-  onApplyTags: (change: {
-    add: string[];
-    remove: string[];
+  readonly bulkBarRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly ownershipButtonRef: LockedReferenceObject<LockedHTMLButtonElement | null>;
+  readonly onApplyOwnership: (isOwned: boolean) => void | Promise<void>;
+  readonly onApplyTags: (change: {
+    readonly add: readonly string[];
+    readonly remove: readonly string[];
   }) => void | Promise<void>;
-  onClearAllTags: (tagNames: string[]) => void | Promise<void>;
-  onCloseOwnership: () => void;
-  onCloseTags: () => void;
-  ownershipError: string;
-  ownershipOpen: boolean;
-  ownershipSaving: boolean;
-  selectedNotes: DomainTypes.Note[];
-  tagVocabulary: string[];
-  tagVocabularyError: string;
-  tagVocabularyLoading: boolean;
-  tagsButtonRef: RefObject<HTMLButtonElement | null>;
-  tagsError: string;
-  tagsOpen: boolean;
-  tagsSaving: boolean;
+  readonly onClearAllTags: (
+    tagNames: readonly string[],
+  ) => void | Promise<void>;
+  readonly onCloseOwnership: () => void;
+  readonly onCloseTags: () => void;
+  readonly ownershipError: string;
+  readonly ownershipOpen: boolean;
+  readonly ownershipSaving: boolean;
+  readonly selectedNotes: readonly DomainTypes.Note[];
+  readonly tagVocabulary: readonly string[];
+  readonly tagVocabularyError: string;
+  readonly tagVocabularyLoading: boolean;
+  readonly tagsButtonRef: LockedReferenceObject<LockedHTMLButtonElement | null>;
+  readonly tagsError: string;
+  readonly tagsOpen: boolean;
+  readonly tagsSaving: boolean;
+}
+
+interface NotesTableBodyController {
+  readonly columnPan: {
+    readonly columnPanAvailable: boolean;
+    readonly scrollHandlers: {
+      readonly onClickCapture: (
+        event: LockedReactMouseEvent<LockedHTMLDivElement>,
+      ) => void;
+      readonly onLostPointerCapture: (
+        event?: LockedReactPointerEvent<LockedHTMLDivElement>,
+      ) => void;
+      readonly onMouseDown: (
+        event: LockedReactMouseEvent<LockedHTMLDivElement>,
+      ) => void;
+      readonly onPointerCancel: (
+        event?: LockedReactPointerEvent<LockedHTMLDivElement>,
+      ) => void;
+      readonly onPointerDown: (
+        event: LockedReactPointerEvent<LockedHTMLDivElement>,
+      ) => void;
+      readonly onPointerMove: (
+        event: LockedReactPointerEvent<LockedHTMLDivElement>,
+      ) => void;
+      readonly onPointerUp: (
+        event?: LockedReactPointerEvent<LockedHTMLDivElement>,
+      ) => void;
+    };
+    readonly syncColumnScroll: (
+      scroller: LockedHTMLDivElement | undefined,
+    ) => boolean;
+  };
+  readonly columnWidths: Readonly<Record<string, number>>;
+  readonly cursor: {
+    readonly activeNoteId: number | undefined;
+    readonly bottomSpacerHeight: number;
+    readonly focusFirstRow: () => void;
+    readonly focusLastRow: () => void;
+    readonly pageRows: (direction: number) => number | undefined;
+    readonly rowElementMapRef: {
+      readonly current: Readonly<Map<number, LockedHTMLElement>>;
+    };
+    readonly scrollRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+    readonly topSpacerHeight: number;
+    readonly virtualRows: readonly { readonly index: number }[];
+  };
+  readonly find: {
+    readonly barProps: {
+      readonly canSearchAll: boolean;
+      readonly currentIndex: number;
+      readonly filtersActive: boolean;
+      readonly inputRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+      readonly matchCount: number;
+      readonly onClose: () => void;
+      readonly onQueryChange: (query: string) => void;
+      readonly onSearchAll: () => void;
+      readonly onStep: (direction: number) => void;
+      readonly pending: boolean;
+      readonly query: string;
+    };
+    readonly currentMatchId: number | undefined;
+    readonly isOpen: boolean;
+    readonly marksByNoteId: {
+      readonly get: (
+        noteId: number,
+      ) => Readonly<Record<string, readonly string[]>> | undefined;
+    };
+    readonly open: () => void;
+  };
+  readonly rowModelsByNoteId: {
+    readonly get: (noteId: number) => TableViewTypes.NoteRowModel | undefined;
+  };
+  readonly setVScrollVisible: (isVisible: boolean) => void;
+  readonly tableCellAttributes: (
+    column: DomainTypes.TableColumn,
+  ) => TableViewTypes.StickyCellAttributes;
+  readonly tableWidth: number | undefined;
+  readonly totalColumnCount: number;
+  readonly vScrollVisible: boolean;
 }
 
 interface TableModel {
-  allVisibleSelected: boolean;
-  canMove: boolean;
-  canReorder: boolean;
-  columns: DomainTypes.TableColumn[];
-  conditions: DomainTypes.FilterCondition[];
-  dragStateRef: RefObject<TableViewTypes.DragState>;
-  findStatus: ReactNode;
-  filterBarRef: RefObject<{ focus: () => void; reset: () => void } | null>;
-  focusAnchorRef: RefObject<HTMLElement | null>;
-  footerHint: ReactNode;
-  footerStatus: ReactNode;
-  hideableColumns: DomainTypes.TableColumn[];
-  lastVisibleDataColumnKey: string | undefined;
-  loading: boolean;
-  onCloseShortcuts: () => void;
-  onConditionsChange: (next: TableViewTypes.ConditionsUpdater) => void;
-  onDragOver: (event: React.DragEvent<HTMLElement>) => void;
-  onResetView: () => void;
-  onReorder: (
+  readonly allVisibleSelected: boolean;
+  readonly canMove: boolean;
+  readonly canReorder: boolean;
+  readonly columns: readonly DomainTypes.TableColumn[];
+  readonly conditions: readonly DomainTypes.FilterCondition[];
+  readonly dragStateRef: LockedReferenceObject<TableViewTypes.DragState>;
+  readonly findStatus: LockedReactNode;
+  readonly filterBarRef: LockedReferenceObject<{
+    readonly focus: () => void;
+    readonly reset: () => void;
+  } | null>;
+  readonly focusAnchorRef: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly footerHint: LockedReactNode;
+  readonly footerStatus: LockedReactNode;
+  readonly hideableColumns: readonly DomainTypes.TableColumn[];
+  readonly lastVisibleDataColumnKey: string | undefined;
+  readonly loading: boolean;
+  readonly onCloseShortcuts: () => void;
+  readonly onConditionsChange: (next: TableViewTypes.ConditionsUpdater) => void;
+  readonly onDragOver: (event: LockedReactDragEvent<LockedHTMLElement>) => void;
+  readonly onResetView: () => void;
+  readonly onReorder: (
     draggedNoteId: number | undefined,
     targetNoteId: number | undefined,
     placement: "before" | "after",
   ) => void | Promise<void>;
-  onToggleColumn: (key: string) => void;
-  railStart: ReactNode;
-  reorderAnnouncement: string;
-  reorderRail: boolean;
-  rows: DomainTypes.Note[];
-  rowsCount: number;
-  rowsPending: boolean;
-  searchColumns: DomainTypes.TableColumn[];
-  selectAllRef: RefObject<HTMLInputElement | null>;
-  selectedIdSet: Set<number>;
-  shellRef: RefObject<HTMLDivElement | null>;
-  showShortcutsHelp: boolean;
-  sortDirection: "asc" | "desc";
-  sortKey: string | undefined;
-  table: NotesTableController;
-  toggleAllVisible: () => void;
-  toggleSort: (key: string) => void;
-  visibleColumnKeys: string[];
+  readonly onToggleColumn: (key: string) => void;
+  readonly railStart: LockedReactNode;
+  readonly reorderAnnouncement: string;
+  readonly reorderRail: boolean;
+  readonly rows: readonly DomainTypes.Note[];
+  readonly rowsCount: number;
+  readonly rowsPending: boolean;
+  readonly searchColumns: readonly DomainTypes.TableColumn[];
+  readonly selectAllRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+  readonly selectedIdSet: Readonly<Set<number>>;
+  readonly shellRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly showShortcutsHelp: boolean;
+  readonly sortDirection: "asc" | "desc";
+  readonly sortKey: string | undefined;
+  readonly table: NotesTableBodyController;
+  readonly toggleAllVisible: () => void;
+  readonly toggleSort: (key: string) => void;
+  readonly visibleColumnKeys: readonly string[];
 }
 
 interface ContainerModel {
-  hasActiveFilters: boolean;
-  notes: DomainTypes.Note[];
-  isCollectionEditing: boolean;
-  isNewCollection: boolean;
-  loadError: string;
-  loading: boolean;
-  loadingCollections: boolean;
-  noCollections: boolean;
-  notesCount: number;
-  onClearFilters: () => void;
-  onCreateNote: () => void;
-  onRetryLoad: () => void;
+  readonly hasActiveFilters: boolean;
+  readonly notes: readonly DomainTypes.Note[];
+  readonly isCollectionEditing: boolean;
+  readonly isNewCollection: boolean;
+  readonly loadError: string;
+  readonly loading: boolean;
+  readonly loadingCollections: boolean;
+  readonly noCollections: boolean;
+  readonly notesCount: number;
+  readonly onClearFilters: () => void;
+  readonly onCreateNote: () => void;
+  readonly onRetryLoad: () => void;
 }
 
 interface NotesTableBodyProperties {
-  actionError: string;
-  bulk: BulkBarModel;
-  collectionsError: string;
-  container: ContainerModel;
-  handlers: TableViewTypes.RowHandlers;
-  heading: CollectionHeadingProperties;
-  inert: boolean;
-  localToastRef: RefObject<UiTypes.ToastHandle | null>;
-  move: MoveModel | undefined;
-  panels: PanelsModel;
-  showLocalToastHost: boolean;
-  table: TableModel;
+  readonly actionError: string;
+  readonly bulk: BulkBarModel;
+  readonly collectionsError: string;
+  readonly container: ContainerModel;
+  readonly handlers: TableViewTypes.RowHandlers;
+  readonly heading: CollectionHeadingProperties;
+  readonly inert: boolean;
+  readonly localToastRef: LockedReferenceObject<UiTypes.ToastHandle | null>;
+  readonly move: MoveModel | undefined;
+  readonly panels: PanelsModel;
+  readonly showLocalToastHost: boolean;
+  readonly table: TableModel;
 }
 
 // The card's own body: one card in every state, so the rail and the
@@ -156,9 +243,9 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
     container,
     loadingNotes,
   }: {
-    container: ContainerModel;
-    loadingNotes: boolean;
-  }) {
+    readonly container: ContainerModel;
+    readonly loadingNotes: boolean;
+  }): JSX.Element | undefined {
     if (loadingNotes) {
       return (
         <TableLoadingBody detail="Reading the notes stored on this device." />
@@ -166,7 +253,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
     }
 
     if (!container.loadError) {
-      return;
+      return undefined;
     }
 
     return (
@@ -182,9 +269,9 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
   tableCardBodyFor = function tableCardBodyFor(
     container: ContainerModel,
     isLoadingNotes: boolean,
-  ) {
+  ): JSX.Element | undefined {
     if (!isLoadingNotes && !container.loadError) {
-      return;
+      return undefined;
     }
 
     return (
@@ -208,13 +295,10 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
   resolveSortLabel = function resolveSortLabel(
     sortKey: string | undefined,
   ): string {
-    let value;
-    if (sortKey) {
-      value = getTableColumn(sortKey)?.label;
-    } else {
-      value = undefined;
+    if (sortKey === undefined || sortKey === "") {
+      return "#";
     }
-    return value ?? "#";
+    return getTableColumn(sortKey)?.label ?? "#";
   },
   resolveSortWord = function resolveSortWord(
     sortDirection: "asc" | "desc",
@@ -245,7 +329,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       );
     }
 
-    return;
+    return undefined;
   },
   renderBulkBar = function renderBulkBar(
     bulk: BulkBarModel,
@@ -281,7 +365,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       );
     }
 
-    return;
+    return undefined;
   },
   resolveFooterSummary = function resolveFooterSummary(
     notesCount: number,
@@ -308,7 +392,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
     panels,
     showLocalToastHost,
     table,
-  }: NotesTableBodyProperties) {
+  }: Readonly<NotesTableBodyProperties>): JSX.Element {
     const loadingNotes = container.loading || container.loadingCollections,
       cardBody = tableCardBodyFor(container, loadingNotes),
       cardClassName = resolveCardClassName(loadingNotes, container.loadError),
@@ -337,7 +421,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
             {actionError}
           </p>
         )}
-        {Boolean(showLocalToastHost) && <ToastHost toastRef={localToastRef} />}
+        {showLocalToastHost && <ToastHost toastRef={localToastRef} />}
 
         {move && move.currentCollectionId != undefined && (
           <MoveNotesDialog
@@ -350,24 +434,30 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
           />
         )}
 
-        {Boolean(panels.ownershipOpen && panels.selectedNotes.length > 0) && (
+        {panels.ownershipOpen && panels.selectedNotes.length > 0 && (
           <BulkOwnershipPanel
             anchorRef={panels.bulkBarRef}
             error={panels.ownershipError}
             notes={panels.selectedNotes}
-            onApply={panels.onApplyOwnership}
+            onApply={(isOwned) => {
+              void panels.onApplyOwnership(isOwned);
+            }}
             onClose={panels.onCloseOwnership}
             saving={panels.ownershipSaving}
           />
         )}
 
-        {Boolean(panels.tagsOpen && panels.selectedNotes.length > 0) && (
+        {panels.tagsOpen && panels.selectedNotes.length > 0 && (
           <BulkTagPanel
             anchorRef={panels.bulkBarRef}
             error={panels.tagsError}
             notes={panels.selectedNotes}
-            onApply={panels.onApplyTags}
-            onClearAll={panels.onClearAllTags}
+            onApply={(change) => {
+              void panels.onApplyTags(change);
+            }}
+            onClearAll={(tagNames) => {
+              void panels.onClearAllTags(tagNames);
+            }}
             onClose={panels.onCloseTags}
             saving={panels.tagsSaving}
             vocabulary={panels.tagVocabulary}

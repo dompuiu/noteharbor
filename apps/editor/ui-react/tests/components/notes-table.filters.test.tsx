@@ -5,9 +5,16 @@ import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
+import domTypeGuards from "../../src/lib/dom-guards";
 import filterBarModule from "../support/filter-bar";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
+
+interface SavedTableState {
+  readonly sortKey: string;
+  readonly sortDirection: string;
+  readonly visibleColumnKeys: readonly string[];
+}
 
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
@@ -20,36 +27,75 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
-        getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
-            return returnValue;
-          });
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const ROW_HEIGHT = 43,
+      returnValue = {
+        default: ({
+          count,
+        }: {
+          readonly count: number;
+        }): {
+          getTotalSize: () => number;
+          getVirtualItems: () => {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[];
+          measureElement: () => void;
+          scrollToIndex: () => void;
+          scrollToOffset: () => void;
+        } => {
+          const returnValue = {
+            getTotalSize: (): number => count * ROW_HEIGHT,
+            getVirtualItems: (): {
+              end: number;
+              index: number;
+              key: number;
+              size: number;
+              start: number;
+            }[] => {
+              const returnValue = Array.from({ length: count }, (_, index) => {
+                const returnValue = {
+                  end: (index + 1) * ROW_HEIGHT,
+                  index,
+                  key: index,
+                  size: ROW_HEIGHT,
+                  start: index * ROW_HEIGHT,
+                };
+                return returnValue;
+              });
+              return returnValue;
+            },
+            measureElement: (): void => {},
+            scrollToIndex: (): void => {},
+            scrollToOffset: (): void => {},
+          };
           return returnValue;
         },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
       };
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
+    return returnValue;
+  },
+);
 
 const {
-    ROW_HEIGHT,
     THIRD_NOTE_ID,
     WRAPPING_UNIT_COUNT,
     WIDE_RAIL_WIDTH,
@@ -64,7 +110,6 @@ const {
       MEDIUM_RAIL_WIDTH: 900,
       NARROW_ACTIONS_WIDTH: 260,
       NARROW_RAIL_WIDTH: 640,
-      ROW_HEIGHT: 43,
       THIRD_NOTE_ID: 3,
       WIDE_ACTIONS_WIDTH: 200,
       WIDE_RAIL_WIDTH: 1200,
@@ -72,11 +117,25 @@ const {
     };
     return returnValue;
   }),
+  isSavedTableState = function isSavedTableState(
+    value: unknown,
+  ): value is SavedTableState {
+    return (
+      value != undefined &&
+      typeof value === "object" &&
+      "sortDirection" in value &&
+      typeof value.sortDirection === "string" &&
+      "sortKey" in value &&
+      typeof value.sortKey === "string" &&
+      "visibleColumnKeys" in value &&
+      Array.isArray(value.visibleColumnKeys)
+    );
+  },
   requireElement = function requireElement<T>(
     element: T | null | undefined,
     what: string,
   ): T {
-    if (!element) {
+    if (element == undefined) {
       throw new Error(`missing ${what}`);
     }
 
@@ -100,14 +159,14 @@ const {
   pressKeyAndExpectFocus = async function pressKeyAndExpectFocus(
     user: UserEvent,
     key: string,
-    element: HTMLElement | undefined,
+    element: LockedHTMLElement | undefined,
   ): Promise<void> {
     await user.keyboard(key);
 
     expect(element).toHaveFocus();
   },
   expectUnitLabelsAndConnectors = function expectUnitLabelsAndConnectors(
-    units: NodeListOf<Element>,
+    units: readonly LockedElement[],
   ): void {
     const [first, second] = units;
 
@@ -122,7 +181,7 @@ const {
     );
   },
   expectThirdUnitLabelAndConnector = function expectThirdUnitLabelAndConnector(
-    units: NodeListOf<Element>,
+    units: readonly LockedElement[],
   ): void {
     const third = units[2];
 
@@ -149,7 +208,7 @@ const {
     return screen.getByLabelText<HTMLInputElement>(inputLabel);
   },
   expectChipEditorFocus = function expectChipEditorFocus(
-    editor: HTMLInputElement,
+    editor: LockedHTMLInputElement,
     value: string,
   ): void {
     expect(editor).toHaveFocus();
@@ -164,11 +223,13 @@ const {
     const input = screen.getByRole("searchbox", {
       name: "Find notes in this view",
     });
-    await waitFor(() => expect(input).toHaveFocus());
+    await waitFor(() => {
+      expect(input).toHaveFocus();
+    });
     return input;
   },
   expectTypingCommitHint = function expectTypingCommitHint(
-    hint: HTMLElement,
+    hint: LockedHTMLElement,
   ): void {
     const keycaps = hint.querySelectorAll("kbd");
 
@@ -179,7 +240,9 @@ const {
     expect(keycaps[0]).toHaveTextContent("⏎");
   },
   expectTypingCommitHintKeycapsAndButton =
-    function expectTypingCommitHintKeycapsAndButton(hint: HTMLElement): void {
+    function expectTypingCommitHintKeycapsAndButton(
+      hint: LockedHTMLElement,
+    ): void {
       const keycaps = hint.querySelectorAll("kbd"),
         button = hint.querySelector("button");
 
@@ -200,9 +263,9 @@ const {
   expectDenominationFilterInMorePanel =
     async function expectDenominationFilterInMorePanel(
       user: UserEvent,
-      more: HTMLElement,
+      more: LockedHTMLElement,
     ): Promise<void> {
-      await user.click(more);
+      await user.click(domTypeGuards.requireElement(more));
       const panel = screen.getByRole("dialog", { name: "More filters" });
       await user.click(
         within(panel).getByRole("button", {
@@ -218,7 +281,7 @@ const {
     },
   expectTabOrder = async function expectTabOrder(
     user: UserEvent,
-    expectedElements: HTMLElement[],
+    expectedElements: readonly LockedHTMLElement[],
   ): Promise<void> {
     for (const element of expectedElements) {
       await user.tab();
@@ -228,7 +291,7 @@ const {
   },
   expectShiftTabOrder = async function expectShiftTabOrder(
     user: UserEvent,
-    expectedElements: HTMLElement[],
+    expectedElements: readonly LockedHTMLElement[],
   ): Promise<void> {
     for (const element of expectedElements) {
       await user.tab({ shift: true });
@@ -239,34 +302,28 @@ const {
   filterHint = function filterHint(): HTMLElement | null {
     return document.querySelector<HTMLElement>(".table-filter-hint");
   },
-  addNoteButton = function addNoteButton() {
+  addNoteButton = function addNoteButton(): HTMLElement {
     return screen.getByRole("button", { name: "Add note" });
   },
-  columnsButton = function columnsButton() {
+  columnsButton = function columnsButton(): HTMLElement {
     return screen.getByRole("button", { name: "Columns" });
   };
 
 {
   class FakeResizeObserver {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
+    public observe(): void {}
+    public unobserve(): void {}
+    public disconnect(): void {}
   }
 
-  let rectMock: MockInstance<() => DOMRect>;
-
-  interface SavedTableState {
-    sortKey: string;
-    sortDirection: string;
-    visibleColumnKeys: string[];
-  }
+  let rectMock: MockInstance<() => DOMRect> = vi.fn<() => DOMRect>();
 
   const { chooseFilterField, filterFieldButton } = filterBarModule,
     { makeCollection, makeNote, makeTag } = fixturesModule,
     { getNotes } = apiModule,
     note = function note(
       id: number,
-      overrides: Partial<DomainTypes.Note> = {},
+      overrides: Readonly<Partial<DomainTypes.Note>> = {},
     ): DomainTypes.Note {
       return makeNote({
         denomination: `NOTE-${id}`,
@@ -292,9 +349,15 @@ const {
         throw new Error("missing saved table state");
       }
 
-      return JSON.parse(raw) as SavedTableState;
+      {
+        const parsed: unknown = JSON.parse(raw);
+        if (!isSavedTableState(parsed)) {
+          throw new TypeError("invalid saved table state");
+        }
+        return parsed;
+      }
     },
-    renderTable = function renderTable(hash = "") {
+    renderTable = function renderTable(hash = ""): ReturnType<typeof render> {
       return render(
         <MemoryRouter initialEntries={[`/catalog/collections/1/view${hash}`]}>
           <NotesTable
@@ -344,22 +407,29 @@ const {
       await latchAdd(user);
       await commitChip(user, label, value);
     },
-    openFilterFieldMenu = async function openFilterFieldMenu(user: UserEvent) {
+    openFilterFieldMenu = async function openFilterFieldMenu(
+      user: UserEvent,
+    ): Promise<{
+      checked: HTMLElement;
+      checkedIndex: number;
+      choices: HTMLElement[];
+    }> {
       await user.click(filterFieldButton());
       const menu = screen.getByRole("menu", { name: "Filter field" }),
         choices = within(menu).getAllByRole("menuitemradio"),
         checked = requireElement(
           choices.find(
-            (choice) => choice.getAttribute("aria-checked") === "true",
+            (choice: LockedHTMLElement) =>
+              choice.getAttribute("aria-checked") === "true",
           ),
           "checked field choice",
         );
       return { checked, checkedIndex: choices.indexOf(checked), choices };
     },
     expectThreeWrappedUnits = function expectThreeWrappedUnits(
-      chips: HTMLElement,
-    ) {
-      const units = chips.querySelectorAll(".table-filter-unit");
+      chips: LockedHTMLElement,
+    ): readonly LockedElement[] {
+      const units = [...chips.querySelectorAll(".table-filter-unit")];
 
       expect(units).toHaveLength(WRAPPING_UNIT_COUNT);
       expect(chips.querySelector(":scope > .table-filter-or")).toBeNull();
@@ -511,6 +581,26 @@ const {
         within(chips).queryByRole("button", { name: /more filter/ }),
       ).toBeNull();
     },
+    collectionNotes = [
+      note(1, {
+        catalog_number: "Fr. 2300",
+        denomination: "AAAA",
+        grading_company: "PMG",
+        serial: "SER-1",
+      }),
+      note(2, {
+        catalog_number: "Fr. 500",
+        denomination: "BBBB",
+        grading_company: "PCGS",
+        serial: "SER-2",
+      }),
+      note(THIRD_NOTE_ID, {
+        catalog_number: "Fr. 2300",
+        denomination: "CCCC",
+        grading_company: "PMG",
+        serial: "SER-3",
+      }),
+    ],
     setupTest = function setupTest(): void {
       vi.clearAllMocks();
       localStorage.clear();
@@ -538,27 +628,7 @@ const {
       note(2, { denomination: "BBBB", tags: [makeTag({ name: "BNR: 298b" })] }),
       note(THIRD_NOTE_ID, { denomination: "CCCC" }),
     ],
-    collectionNotes = [
-      note(1, {
-        catalog_number: "Fr. 2300",
-        denomination: "AAAA",
-        grading_company: "PMG",
-        serial: "SER-1",
-      }),
-      note(2, {
-        catalog_number: "Fr. 500",
-        denomination: "BBBB",
-        grading_company: "PCGS",
-        serial: "SER-2",
-      }),
-      note(THIRD_NOTE_ID, {
-        catalog_number: "Fr. 2300",
-        denomination: "CCCC",
-        grading_company: "PMG",
-        serial: "SER-3",
-      }),
-    ],
-    registerFieldMenuChipTests = function registerFieldMenuChipTests() {
+    registerFieldMenuChipTests = function registerFieldMenuChipTests(): void {
       test("the table opens with one filter field and no chips", async () => {
         expect.hasAssertions();
 
@@ -782,281 +852,282 @@ const {
         });
       });
     },
-    registerTagAndRangeChipTests = function registerTagAndRangeChipTests() {
-      test("the Tags field opens its list only on typing or Down", async () => {
-        expect.hasAssertions();
+    registerTagAndRangeChipTests =
+      function registerTagAndRangeChipTests(): void {
+        test("the Tags field opens its list only on typing or Down", async () => {
+          expect.hasAssertions();
 
-        await runWithSetupModule(setupTest, async () => {
-          vi.mocked(getNotes).mockResolvedValue({
-            notes: [
-              note(1, {
-                denomination: "AAAA",
-                tags: [
-                  makeTag({ name: "2 digits" }),
-                  makeTag({ name: "BNR: 298b" }),
-                ],
-              }),
-              note(2, { denomination: "BBBB" }),
-              note(THIRD_NOTE_ID, { denomination: "CCCC" }),
-            ],
-          });
-          const user = await setupFiltersTable(),
-            list = await chooseTagsFieldWithClosedSuggestions(user);
+          await runWithSetupModule(setupTest, async () => {
+            vi.mocked(getNotes).mockResolvedValue({
+              notes: [
+                note(1, {
+                  denomination: "AAAA",
+                  tags: [
+                    makeTag({ name: "2 digits" }),
+                    makeTag({ name: "BNR: 298b" }),
+                  ],
+                }),
+                note(2, { denomination: "BBBB" }),
+                note(THIRD_NOTE_ID, { denomination: "CCCC" }),
+              ],
+            });
+            const user = await setupFiltersTable(),
+              list = await chooseTagsFieldWithClosedSuggestions(user);
 
-          expect(
-            within(list).getByRole("option", { name: "2 digits" }),
-          ).toBeInTheDocument();
-          expect(filterInput("Tags")).toHaveFocus();
-
-          await user.type(filterInput("Tags"), "2");
-
-          expect(
-            within(list).getByRole("option", { name: "2 digits" }),
-          ).toBeInTheDocument();
-          expect(
-            within(list).getByRole("option", { name: "BNR: 298b" }),
-          ).toBeInTheDocument();
-          // Creating a tag belongs to the note editor, not the table filter.
-          expect(
-            within(list).queryByRole("option", { name: /Create/ }),
-          ).toBeNull();
-        });
-      });
-
-      test("picking a tag suggestion commits its chip", async () => {
-        expect.hasAssertions();
-
-        await runWithSetupModule(setupTest, async () => {
-          vi.mocked(getNotes).mockResolvedValue({
-            notes: [
-              note(1, {
-                denomination: "AAAA",
-                tags: [makeTag({ name: "2 digits" })],
-              }),
-              note(2, { denomination: "BBBB" }),
-              note(THIRD_NOTE_ID, { denomination: "CCCC" }),
-            ],
-          });
-          const user = await setupFiltersTable();
-          await selectTagSuggestion(user, "2 digits");
-
-          await expect(
-            screen.findByRole("button", {
-              name: "Edit Tags filter 2 digits",
-            }),
-          ).resolves.toBeInTheDocument();
-          expect(filterInput("Tags")).toHaveValue("");
-          expect(
-            screen.queryByRole("listbox", { name: "Tag suggestions" }),
-          ).toBeNull();
-        });
-      });
-
-      test("a tag pick follows Replace and clears every chip", async () => {
-        expect.hasAssertions();
-
-        await runWithSetupModule(setupTest, async () => {
-          vi.mocked(getNotes).mockResolvedValue({
-            notes: [
-              note(1, {
-                denomination: "AAAA",
-                grading_company: "PMG",
-                tags: [makeTag({ name: "Rare" })],
-              }),
-              note(2, {
-                denomination: "BBBB",
-                grading_company: "PCGS",
-                tags: [makeTag({ name: "Rare" })],
-              }),
-            ],
-          });
-          const user = await setupFiltersTable();
-          await commitChip(user, "Company", "PMG");
-          await waitFor(() => {
-            expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
-          });
-
-          await selectTagSuggestion(user, "Rare");
-
-          // The tag pick commits through Replace, so the Company chip goes too.
-          expect(
-            screen.queryByRole("button", { name: "Edit Company filter PMG" }),
-          ).toBeNull();
-          await expect(
-            screen.findByRole("button", {
-              name: "Edit Tags filter Rare",
-            }),
-          ).resolves.toBeInTheDocument();
-          expect(screen.getByText("BBBB")).toBeInTheDocument();
-        });
-      });
-
-      test("an unknown tag has no create row but still commits on Enter", async () => {
-        expect.hasAssertions();
-
-        await runWithSetupModule(setupTest, async () => {
-          vi.mocked(getNotes).mockResolvedValue({
-            notes: [
-              note(1, {
-                denomination: "AAAA",
-                tags: [makeTag({ name: "2 digits" })],
-              }),
-              note(2, { denomination: "BBBB" }),
-              note(THIRD_NOTE_ID, { denomination: "CCCC" }),
-            ],
-          });
-          const user = await setupFiltersTable();
-          await chooseField(user, "Tags");
-          await user.type(filterInput("Tags"), "never seen");
-
-          expect(
-            screen.getByRole("listbox", { name: "Tag suggestions" }),
-          ).toBeInTheDocument();
-          expect(screen.getByText("No matching tags.")).toBeInTheDocument();
-          expect(screen.queryByRole("option", { name: /Create/ })).toBeNull();
-
-          await user.keyboard("{Enter}");
-
-          await expect(
-            screen.findByRole("button", {
-              name: "Edit Tags filter never seen",
-            }),
-          ).resolves.toBeInTheDocument();
-        });
-      });
-
-      test("commas split one input into ORed chips", async () => {
-        expect.hasAssertions();
-
-        await runWithSetupModule(setupTest, async () => {
-          const user = await setupFiltersTable();
-          await commitChip(user, "Company", "PMG,PCGS");
-
-          expect(
-            screen.getByRole("button", { name: "Edit Company filter PMG" }),
-          ).toBeInTheDocument();
-          expect(
-            screen.getByRole("button", { name: "Edit Company filter PCGS" }),
-          ).toBeInTheDocument();
-        });
-      });
-
-      test("a range commits one chip per value and filters by them", async () => {
-        expect.hasAssertions();
-
-        await runWithSetupModule(setupTest, async () => {
-          vi.mocked(getNotes).mockResolvedValue({
-            notes: [
-              note(1, { catalog_number: "23", denomination: "AAAA" }),
-              note(2, { catalog_number: "30", denomination: "BBBB" }),
-              note(THIRD_NOTE_ID, {
-                catalog_number: "25a",
-                denomination: "CCCC",
-              }),
-            ],
-          });
-          const user = await setupFiltersTable();
-          await commitChip(user, "Catalog", "22-25");
-
-          // The rail states exactly what is filtered: one chip per value, just as
-          // A comma list would have produced.
-          for (const value of ["22", "23", "24", "25"]) {
             expect(
-              screen.getByRole("button", {
-                name: `Edit Catalog filter ${value}`,
-              }),
+              within(list).getByRole("option", { name: "2 digits" }),
             ).toBeInTheDocument();
-          }
+            expect(filterInput("Tags")).toHaveFocus();
 
-          expect(filterInput("Catalog")).toHaveValue("");
+            await user.type(filterInput("Tags"), "2");
 
-          await waitFor(() => {
-            expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
-          });
-
-          expect(screen.getByText("AAAA")).toBeInTheDocument();
-          // Matching is unchanged, so the catalog prefix arm still matches 25a.
-          expect(screen.getByText("CCCC")).toBeInTheDocument();
-        });
-      });
-
-      test("a prefixed range commits prefixed chips", async () => {
-        expect.hasAssertions();
-
-        await runWithSetupModule(setupTest, async () => {
-          const user = await setupFiltersTable();
-          await commitChip(user, "Grade", "M1-M3");
-
-          for (const value of ["M1", "M2", "M3"]) {
             expect(
-              screen.getByRole("button", {
-                name: `Edit Grade filter ${value}`,
-              }),
+              within(list).getByRole("option", { name: "2 digits" }),
             ).toBeInTheDocument();
-          }
+            expect(
+              within(list).getByRole("option", { name: "BNR: 298b" }),
+            ).toBeInTheDocument();
+            // Creating a tag belongs to the note editor, not the table filter.
+            expect(
+              within(list).queryByRole("option", { name: /Create/ }),
+            ).toBeNull();
+          });
         });
-      });
 
-      test("a slideshow link carrying a range opens with expanded chips", async () => {
-        expect.hasAssertions();
+        test("picking a tag suggestion commits its chip", async () => {
+          expect.hasAssertions();
 
-        await runWithSetupModule(setupTest, async () => {
-          const hash = "#slideshow/1?f_catalog_number=M1-M8";
-          location.hash = hash;
-          // The cold-open chips come from the real hash; the live route reads the
-          // Router's, so the link has to seed both.
-          renderTable(hash);
+          await runWithSetupModule(setupTest, async () => {
+            vi.mocked(getNotes).mockResolvedValue({
+              notes: [
+                note(1, {
+                  denomination: "AAAA",
+                  tags: [makeTag({ name: "2 digits" })],
+                }),
+                note(2, { denomination: "BBBB" }),
+                note(THIRD_NOTE_ID, { denomination: "CCCC" }),
+              ],
+            });
+            const user = await setupFiltersTable();
+            await selectTagSuggestion(user, "2 digits");
 
-          // The table behind the slideshow states the same filter the link asked
-          // For, one chip per value.
-          await expect(
-            screen.findByRole("button", {
-              name: "Edit Catalog filter M1",
-            }),
-          ).resolves.toBeInTheDocument();
-          expect(
-            screen.getByRole("button", { name: "Edit Catalog filter M8" }),
-          ).toBeInTheDocument();
+            await expect(
+              screen.findByRole("button", {
+                name: "Edit Tags filter 2 digits",
+              }),
+            ).resolves.toBeInTheDocument();
+            expect(filterInput("Tags")).toHaveValue("");
+            expect(
+              screen.queryByRole("listbox", { name: "Tag suggestions" }),
+            ).toBeNull();
+          });
         });
-      });
 
-      test("a range wider than 100 refuses the commit and keeps the draft", async () => {
-        expect.hasAssertions();
+        test("a tag pick follows Replace and clears every chip", async () => {
+          expect.hasAssertions();
 
-        await runWithSetupModule(setupTest, async () => {
-          const user = await setupFiltersTable();
-          await typeFilterDraft(user, "Catalog", "1-500{Enter}");
+          await runWithSetupModule(setupTest, async () => {
+            vi.mocked(getNotes).mockResolvedValue({
+              notes: [
+                note(1, {
+                  denomination: "AAAA",
+                  grading_company: "PMG",
+                  tags: [makeTag({ name: "Rare" })],
+                }),
+                note(2, {
+                  denomination: "BBBB",
+                  grading_company: "PCGS",
+                  tags: [makeTag({ name: "Rare" })],
+                }),
+              ],
+            });
+            const user = await setupFiltersTable();
+            await commitChip(user, "Company", "PMG");
+            await waitFor(() => {
+              expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
+            });
 
-          // Nothing was committed and the typed range is still there to shorten.
-          expect(filterInput("Catalog")).toHaveValue("1-500");
-          expect(
-            screen.queryByRole("button", { name: /^Edit Catalog/ }),
-          ).toBeNull();
-          expect(screen.getByText("AAAA")).toBeInTheDocument();
+            await selectTagSuggestion(user, "Rare");
 
-          // The refusal takes the commit hint's slot rather than opening a line.
-          expect(screen.getByRole("status")).toHaveTextContent(
-            "Up to 100 values per range",
-          );
-          expect(document.querySelector(".table-filter-enter")).toBeNull();
+            // The tag pick commits through Replace, so the Company chip goes too.
+            expect(
+              screen.queryByRole("button", { name: "Edit Company filter PMG" }),
+            ).toBeNull();
+            await expect(
+              screen.findByRole("button", {
+                name: "Edit Tags filter Rare",
+              }),
+            ).resolves.toBeInTheDocument();
+            expect(screen.getByText("BBBB")).toBeInTheDocument();
+          });
         });
-      });
 
-      test("typing after a refused range clears its note", async () => {
-        expect.hasAssertions();
+        test("an unknown tag has no create row but still commits on Enter", async () => {
+          expect.hasAssertions();
 
-        await runWithSetupModule(setupTest, async () => {
-          const user = await setupFiltersTable();
-          await commitRefusedRange(user);
+          await runWithSetupModule(setupTest, async () => {
+            vi.mocked(getNotes).mockResolvedValue({
+              notes: [
+                note(1, {
+                  denomination: "AAAA",
+                  tags: [makeTag({ name: "2 digits" })],
+                }),
+                note(2, { denomination: "BBBB" }),
+                note(THIRD_NOTE_ID, { denomination: "CCCC" }),
+              ],
+            });
+            const user = await setupFiltersTable();
+            await chooseField(user, "Tags");
+            await user.type(filterInput("Tags"), "never seen");
 
-          // The next keystroke clears it; the note is about that one draft.
-          await user.type(filterInput("Catalog"), "0");
+            expect(
+              screen.getByRole("listbox", { name: "Tag suggestions" }),
+            ).toBeInTheDocument();
+            expect(screen.getByText("No matching tags.")).toBeInTheDocument();
+            expect(screen.queryByRole("option", { name: /Create/ })).toBeNull();
 
-          expect(screen.queryByRole("status")).toBeNull();
+            await user.keyboard("{Enter}");
+
+            await expect(
+              screen.findByRole("button", {
+                name: "Edit Tags filter never seen",
+              }),
+            ).resolves.toBeInTheDocument();
+          });
         });
-      });
-    },
-    registerChipRemovalTests = function registerChipRemovalTests() {
+
+        test("commas split one input into ORed chips", async () => {
+          expect.hasAssertions();
+
+          await runWithSetupModule(setupTest, async () => {
+            const user = await setupFiltersTable();
+            await commitChip(user, "Company", "PMG,PCGS");
+
+            expect(
+              screen.getByRole("button", { name: "Edit Company filter PMG" }),
+            ).toBeInTheDocument();
+            expect(
+              screen.getByRole("button", { name: "Edit Company filter PCGS" }),
+            ).toBeInTheDocument();
+          });
+        });
+
+        test("a range commits one chip per value and filters by them", async () => {
+          expect.hasAssertions();
+
+          await runWithSetupModule(setupTest, async () => {
+            vi.mocked(getNotes).mockResolvedValue({
+              notes: [
+                note(1, { catalog_number: "23", denomination: "AAAA" }),
+                note(2, { catalog_number: "30", denomination: "BBBB" }),
+                note(THIRD_NOTE_ID, {
+                  catalog_number: "25a",
+                  denomination: "CCCC",
+                }),
+              ],
+            });
+            const user = await setupFiltersTable();
+            await commitChip(user, "Catalog", "22-25");
+
+            // The rail states exactly what is filtered: one chip per value, just as
+            // A comma list would have produced.
+            for (const value of ["22", "23", "24", "25"]) {
+              expect(
+                screen.getByRole("button", {
+                  name: `Edit Catalog filter ${value}`,
+                }),
+              ).toBeInTheDocument();
+            }
+
+            expect(filterInput("Catalog")).toHaveValue("");
+
+            await waitFor(() => {
+              expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
+            });
+
+            expect(screen.getByText("AAAA")).toBeInTheDocument();
+            // Matching is unchanged, so the catalog prefix arm still matches 25a.
+            expect(screen.getByText("CCCC")).toBeInTheDocument();
+          });
+        });
+
+        test("a prefixed range commits prefixed chips", async () => {
+          expect.hasAssertions();
+
+          await runWithSetupModule(setupTest, async () => {
+            const user = await setupFiltersTable();
+            await commitChip(user, "Grade", "M1-M3");
+
+            for (const value of ["M1", "M2", "M3"]) {
+              expect(
+                screen.getByRole("button", {
+                  name: `Edit Grade filter ${value}`,
+                }),
+              ).toBeInTheDocument();
+            }
+          });
+        });
+
+        test("a slideshow link carrying a range opens with expanded chips", async () => {
+          expect.hasAssertions();
+
+          await runWithSetupModule(setupTest, async () => {
+            const hash = "#slideshow/1?f_catalog_number=M1-M8";
+            location.hash = hash;
+            // The cold-open chips come from the real hash; the live route reads the
+            // Router's, so the link has to seed both.
+            renderTable(hash);
+
+            // The table behind the slideshow states the same filter the link asked
+            // For, one chip per value.
+            await expect(
+              screen.findByRole("button", {
+                name: "Edit Catalog filter M1",
+              }),
+            ).resolves.toBeInTheDocument();
+            expect(
+              screen.getByRole("button", { name: "Edit Catalog filter M8" }),
+            ).toBeInTheDocument();
+          });
+        });
+
+        test("a range wider than 100 refuses the commit and keeps the draft", async () => {
+          expect.hasAssertions();
+
+          await runWithSetupModule(setupTest, async () => {
+            const user = await setupFiltersTable();
+            await typeFilterDraft(user, "Catalog", "1-500{Enter}");
+
+            // Nothing was committed and the typed range is still there to shorten.
+            expect(filterInput("Catalog")).toHaveValue("1-500");
+            expect(
+              screen.queryByRole("button", { name: /^Edit Catalog/ }),
+            ).toBeNull();
+            expect(screen.getByText("AAAA")).toBeInTheDocument();
+
+            // The refusal takes the commit hint's slot rather than opening a line.
+            expect(screen.getByRole("status")).toHaveTextContent(
+              "Up to 100 values per range",
+            );
+            expect(document.querySelector(".table-filter-enter")).toBeNull();
+          });
+        });
+
+        test("typing after a refused range clears its note", async () => {
+          expect.hasAssertions();
+
+          await runWithSetupModule(setupTest, async () => {
+            const user = await setupFiltersTable();
+            await commitRefusedRange(user);
+
+            // The next keystroke clears it; the note is about that one draft.
+            await user.type(filterInput("Catalog"), "0");
+
+            expect(screen.queryByRole("status")).toBeNull();
+          });
+        });
+      },
+    registerChipRemovalTests = function registerChipRemovalTests(): void {
       test("the refusal note clears on a successful commit and on reset", async () => {
         expect.hasAssertions();
 
@@ -1265,7 +1336,7 @@ const {
         });
       });
     },
-    registerChipShortcutTests = function registerChipShortcutTests() {
+    registerChipShortcutTests = function registerChipShortcutTests(): void {
       test("hiding a filtered column drops its chips", async () => {
         expect.hasAssertions();
 
@@ -1456,12 +1527,12 @@ const {
       railWidth: number,
       actionsWidth: number,
     ): void {
-      rectMock.mockImplementation(function boundingRect(this: HTMLElement) {
-        let width;
+      rectMock.mockImplementation(function boundingRect(
+        this: LockedHTMLElement,
+      ) {
+        let width = railWidth;
         if (this.classList.contains("table-rail-actions")) {
           width = actionsWidth;
-        } else {
-          width = railWidth;
         }
 
         return {
@@ -1469,7 +1540,7 @@ const {
           height: 600,
           left: 0,
           right: width,
-          toJSON: () => ({}),
+          toJSON: (): Readonly<Record<string, never>> => ({}),
           top: 0,
           width,
           x: 0,
@@ -1535,7 +1606,7 @@ const {
           grading_company: "PMG",
         }),
       ],
-      registerReplaceModeTests = function registerReplaceModeTests() {
+      registerReplaceModeTests = function registerReplaceModeTests(): void {
         test("replace swaps the field's earlier chip", async () => {
           expect.hasAssertions();
 
@@ -1717,7 +1788,7 @@ const {
           });
         });
       },
-      registerModeLatchTests = function registerModeLatchTests() {
+      registerModeLatchTests = function registerModeLatchTests(): void {
         test("clicking the mode control flips, keeps the draft and returns focus", async () => {
           expect.hasAssertions();
 
@@ -1963,9 +2034,9 @@ const {
 
           await user.click(screen.getByRole("button", { name: "Clear all" }));
 
-          await waitFor(() =>
-            expect(filterHint()).toHaveTextContent(replaceHint),
-          );
+          await waitFor(() => {
+            expect(filterHint()).toHaveTextContent(replaceHint);
+          });
 
           expect(document.querySelector(".table-filter-chips")).toBeNull();
         });
@@ -1985,7 +2056,7 @@ const {
         await screen.findByText("AAAA");
 
         const children = [...shell().children],
-          viewportIndex = children.findIndex((child) =>
+          viewportIndex = children.findIndex((child: LockedElement) =>
             child.classList.contains("table-viewport"),
           );
 

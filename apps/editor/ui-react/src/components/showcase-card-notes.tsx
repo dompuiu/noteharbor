@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 // The free-text the collector wrote on the card. One block serves both leaves:
 // A note reads its record's notes, a placeholder reads its own reminder. The
 // Library label keeps two lines under the metadata; the Auction rail gives four
@@ -5,18 +7,18 @@
 // Renders nothing, keeping quiet cards quiet. The clamped text keeps the full
 // String in `title`, so the pointer never loses the rest.
 interface ShowcaseCardNotesProperties {
-  id?: string;
-  layout?: string;
-  text: string | undefined;
+  readonly id?: string;
+  readonly layout?: string;
+  readonly text: string | undefined;
 }
 
 const ShowcaseCardNotes = function ShowcaseCardNotes({
   id,
   layout = "labels",
   text,
-}: ShowcaseCardNotesProperties) {
-  if (!text) {
-    return;
+}: ShowcaseCardNotesProperties): JSX.Element | undefined {
+  if (text === undefined || text === "") {
+    return undefined;
   }
 
   return (

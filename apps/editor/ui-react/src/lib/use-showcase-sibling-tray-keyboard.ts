@@ -1,7 +1,8 @@
-import { type RefObject, useEffect } from "react";
 import type DomainTypes from "../types/domain";
+import domTypeGuards from "./dom-guards";
 import resolveListboxMove from "./listbox-move";
 import scrollIntoViewIfSupported from "./scroll-into-view";
+import { useEffect } from "react";
 import useFocusTrap from "./use-focus-trap";
 import useWindowShortcuts from "./use-window-shortcuts";
 
@@ -9,14 +10,18 @@ import useWindowShortcuts from "./use-window-shortcuts";
 // Over the pinned photo and each selectable sibling. Disabled cards (already
 // In this Showcase) are not stops, so the arrows never land on a dead control.
 const TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
-  trayStops = function trayStops(panel: HTMLElement | undefined) {
+  trayStops = function trayStops(
+    panel: LockedHTMLElement | undefined,
+  ): HTMLElement[] {
     if (!panel) {
       return [];
     }
 
     return [...panel.querySelectorAll<HTMLElement>(TRAY_STOP)];
   },
-  focusTrayStop = function focusTrayStop(stop: HTMLElement | undefined) {
+  focusTrayStop = function focusTrayStop(
+    stop: LockedHTMLElement | undefined,
+  ): void {
     if (!stop) {
       return;
     }
@@ -31,9 +36,9 @@ const TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
     );
   },
   focusTrayStopAt = function focusTrayStopAt(
-    panel: HTMLElement | undefined,
+    panel: LockedHTMLElement | undefined,
     index: number,
-  ) {
+  ): void {
     const stops = trayStops(panel);
 
     if (stops.length === 0) {
@@ -45,7 +50,9 @@ const TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
       focusTrayStop(stops[clamped]);
     }
   },
-  currentTrayStopIndex = function currentTrayStopIndex(stops: HTMLElement[]) {
+  currentTrayStopIndex = function currentTrayStopIndex(
+    stops: readonly LockedHTMLElement[],
+  ): number {
     const { activeElement } = document;
     if (activeElement instanceof HTMLElement) {
       return stops.indexOf(activeElement);
@@ -55,17 +62,17 @@ const TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
   edgeTrayStopIndex = function edgeTrayStopIndex(
     offset: number,
     stopCount: number,
-  ) {
+  ): number {
     if (offset > 0) {
       return 0;
     }
     return stopCount - 1;
   },
   focusTrayEntryStop = function focusTrayEntryStop(
-    panel: HTMLElement | undefined,
-    stops: HTMLElement[],
+    panel: LockedHTMLElement | undefined,
+    stops: readonly LockedHTMLElement[],
     offset: number,
-  ) {
+  ): void {
     // Enter hands focus to Replace note; an arrow brings it back to the pick
     // Instead of restarting the filmstrip. With no pick yet, the walking
     // Direction still decides which end to enter from.
@@ -84,9 +91,9 @@ const TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
   // The footer jump back to the filmstrip, so the selected sibling stays one key
   // Away after focus moves to Replace note.
   moveTrayFocus = function moveTrayFocus(
-    panel: HTMLElement | undefined,
+    panel: LockedHTMLElement | undefined,
     offset: number,
-  ) {
+  ): void {
     const stops = trayStops(panel);
 
     if (stops.length === 0) {
@@ -104,21 +111,19 @@ const TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
     }
   },
   focusTrayEdgeStop = function focusTrayEdgeStop(
-    panel: HTMLElement | undefined,
+    panel: LockedHTMLElement | undefined,
     edge: "start" | "end",
-  ) {
-    let value;
+  ): void {
     if (edge === "start") {
-      value = 0;
-    } else {
-      value = trayStops(panel).length - 1;
+      focusTrayStopAt(panel, 0);
+      return;
     }
-    focusTrayStopAt(panel, value);
+    focusTrayStopAt(panel, trayStops(panel).length - 1);
   },
-  handleTrayArrow = function handleTrayArrow(
-    event: KeyboardEvent,
-    panel: HTMLElement | undefined,
-  ) {
+  isTrayArrowHandled = function isTrayArrowHandled(
+    event: LockedDOMKeyboardEvent,
+    panel: LockedHTMLElement | undefined,
+  ): boolean {
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) {
       return false;
     }
@@ -139,11 +144,19 @@ const TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
 
     return true;
   },
-  panelHasUserFocus = function panelHasUserFocus(panel: HTMLElement) {
+  isUserFocusInsidePanel = function isUserFocusInsidePanel(
+    panel: LockedHTMLElement,
+  ): boolean {
     const active = document.activeElement;
-    return active instanceof Node && panel !== active && panel.contains(active);
+    return (
+      active instanceof Node &&
+      domTypeGuards.requireElement(panel) !== active &&
+      panel.contains(active)
+    );
   },
-  focusFirstTrayStop = function focusFirstTrayStop(panel: HTMLElement) {
+  doesFocusFirstTrayStop = function doesFocusFirstTrayStop(
+    panel: LockedHTMLElement,
+  ): boolean {
     const first = panel.querySelector<HTMLElement>(
       `.showcase-tray-list ${TRAY_STOP}`,
     );
@@ -155,16 +168,20 @@ const TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
     return false;
   },
   settleTrayFocus = function settleTrayFocus(
-    panelReference: RefObject<HTMLElement | null>,
+    panelReference: LockedReferenceObject<LockedHTMLElement | null>,
     isLoading: boolean,
-  ) {
+  ): void {
     if (isLoading) {
       return;
     }
 
     const panel = panelReference.current;
 
-    if (!panel || panelHasUserFocus(panel) || focusFirstTrayStop(panel)) {
+    if (
+      !panel ||
+      isUserFocusInsidePanel(panel) ||
+      doesFocusFirstTrayStop(panel)
+    ) {
       return;
     }
 
@@ -177,7 +194,7 @@ const TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
     previewIndex,
     previewOpen,
     siblings,
-  }: UseShowcaseSiblingTrayKeyboardOptions) {
+  }: UseShowcaseSiblingTrayKeyboardOptions): void {
     const previewShown = previewIndex != undefined || previewOpen;
     useEffect(() => {
       panelRef.current?.focus({ preventScroll: true });
@@ -196,16 +213,18 @@ const TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
     {
       const focusTrap = useFocusTrap(panelRef, {
         enabled: !previewShown,
-        onDismiss: () => onClose(),
+        onDismiss: () => {
+          onClose();
+        },
       });
       useWindowShortcuts([
-        (event) => {
+        (event): void => {
           if (previewShown) {
             // The Image popover owns Escape and its own focus while it is open.
             return;
           }
 
-          handleTrayArrow(event, panelRef.current ?? undefined);
+          isTrayArrowHandled(event, panelRef.current ?? undefined);
         },
         focusTrap,
       ]);
@@ -213,12 +232,12 @@ const TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
   };
 
 interface UseShowcaseSiblingTrayKeyboardOptions {
-  loading: boolean;
-  onClose: () => void;
-  panelRef: RefObject<HTMLElement | null>;
-  previewIndex: number | undefined;
-  previewOpen: boolean;
-  siblings: DomainTypes.Note[];
+  readonly loading: boolean;
+  readonly onClose: () => void;
+  readonly panelRef: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly previewIndex: number | undefined;
+  readonly previewOpen: boolean;
+  readonly siblings: readonly DomainTypes.Note[];
 }
 
 export default useShowcaseSiblingTrayKeyboard;

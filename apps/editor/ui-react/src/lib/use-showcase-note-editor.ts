@@ -10,22 +10,24 @@ import routesModule from "./routes";
 import showcaseTreeModule from "./showcase-tree";
 
 interface UseShowcaseNoteEditorOptions {
-  nodes: DomainTypes.ShowcaseNode[];
-  sectionRef: RefObject<HTMLElement | null>;
-  confirmOpen: boolean;
-  confirm: (options: {
-    title: string;
-    body: string;
-    confirmLabel?: string;
-    cancelLabel?: string;
+  readonly nodes: readonly DomainTypes.ShowcaseNode[];
+  readonly sectionRef: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly confirmOpen: boolean;
+  readonly confirm: (options: {
+    readonly title: string;
+    readonly body: string;
+    readonly confirmLabel?: string;
+    readonly cancelLabel?: string;
   }) => Promise<boolean>;
-  showcaseId: number;
-  loading: boolean;
-  loadError: string;
-  onTreeLoaded: (nodes: DomainTypes.ShowcaseNode[]) => void;
-  refreshShowcases?: () => Promise<void>;
-  toastHost: RefObject<UiTypes.ToastHandle | null> | undefined;
-  reportActionError: (error: unknown, fallback: string) => void;
+  readonly showcaseId: number;
+  readonly loading: boolean;
+  readonly loadError: string;
+  readonly onTreeLoaded: (nodes: readonly DomainTypes.ShowcaseNode[]) => void;
+  readonly refreshShowcases?: () => Promise<void>;
+  readonly toastHost:
+    | LockedReferenceObject<UiTypes.ToastHandle | null>
+    | undefined;
+  readonly reportActionError: (error: unknown, fallback: string) => void;
 }
 
 // The shared Note editor over the canvas, named by `#edit/<noteId>` so a reload
@@ -43,7 +45,7 @@ const {
   { isEditableElement } = editableElementModule,
   resolveEditingNote = function resolveEditingNote(
     editingNoteId: number | undefined,
-    nodes: DomainTypes.ShowcaseNode[],
+    nodes: readonly DomainTypes.ShowcaseNode[],
   ): EditingNote | undefined {
     if (editingNoteId == undefined) {
       return undefined;
@@ -69,15 +71,13 @@ const {
     }
   },
   restoreShowcaseCardFocus = function restoreShowcaseCardFocus(
-    sectionReference: RefObject<HTMLElement | null>,
+    sectionReference: LockedReferenceObject<LockedHTMLElement | null>,
     nodeId: number,
   ): void {
     const cardSelector = showcaseCardSelector(nodeId);
-    let selector;
+    let selector = SHOWCASE_CARD_SELECTOR;
     if (sectionReference.current?.querySelector(cardSelector)) {
       selector = cardSelector;
-    } else {
-      selector = SHOWCASE_CARD_SELECTOR;
     }
     focusShowcaseControl(sectionReference, selector);
   },
@@ -108,7 +108,15 @@ const {
     refreshShowcases,
     toastHost,
     reportActionError,
-  }: UseShowcaseNoteEditorOptions) {
+  }: UseShowcaseNoteEditorOptions): {
+    closeNoteEditor: () => void;
+    editingNote: EditingNote | undefined;
+    guardNoteEditorExit: (action: () => void) => void;
+    handleNoteEditorDirtyChange: (isDirty: boolean) => void;
+    handleNoteSaved: ({ intent }: SaveSuccessResult) => Promise<void>;
+    noteEditorOverlayRef: RefObject<HTMLElement | null>;
+    openNoteEditor: (note?: DomainTypes.Note, nodeId?: number) => void;
+  } {
     const location = useLocation(),
       navigate = useNavigate(),
       // Card to refocus when the overlay closes; not part of the URL.
@@ -117,19 +125,17 @@ const {
       noteEditorDirtyReference = useRef(false),
       handleNoteEditorDirtyChange = function handleNoteEditorDirtyChange(
         isDirty: boolean,
-      ) {
+      ): void {
         noteEditorDirtyReference.current = isDirty;
       },
       editingNoteId = parseNoteEditorHash(location.hash),
       editingNote = resolveEditingNote(editingNoteId, nodes),
       navigateNoteEditor = function navigateNoteEditor(
         noteId: number | undefined,
-        { replace = false }: { replace?: boolean } = {},
-      ) {
-        let hash;
-        if (noteId == undefined) {
-          hash = "";
-        } else {
+        { replace = false }: { readonly replace?: boolean } = {},
+      ): void {
+        let hash = "";
+        if (noteId != undefined) {
           hash = noteEditorHash(noteId);
         }
 
@@ -145,20 +151,22 @@ const {
       openNoteEditor = function openNoteEditor(
         note?: DomainTypes.Note,
         nodeId?: number,
-      ) {
-        if (!note?.id) {
+      ): void {
+        if (note?.id === undefined || note.id === 0) {
           return;
         }
 
         noteEditorReturnNodeIdReference.current = nodeId;
         navigateNoteEditor(note.id);
       },
-      closeNoteEditor = function closeNoteEditor() {
+      closeNoteEditor = function closeNoteEditor(): void {
         navigateNoteEditor(undefined, { replace: true });
       },
       // Closing discards the form, so an edited Note asks first, with Keep editing
       // As the safe default, exactly like the Table screen's editor overlay.
-      guardNoteEditorExit = function guardNoteEditorExit(action: () => void) {
+      guardNoteEditorExit = function guardNoteEditorExit(
+        action: () => void,
+      ): void {
         if (confirmOpen) {
           return;
         }
@@ -181,7 +189,7 @@ const {
       },
       handleNoteSaved = async function handleNoteSaved({
         intent,
-      }: SaveSuccessResult) {
+      }: SaveSuccessResult): Promise<void> {
         // Save and stay keeps the editor open on the saved Note, matching the
         // Table screen; the form's own live region reports that save. Only a
         // Return closes the overlay and adds the toast.
@@ -209,9 +217,7 @@ const {
     // Has no menu hand-off, so the tree-resolved card fills the gap.
     useEffect(() => {
       if (editingNote != undefined) {
-        if (noteEditorReturnNodeIdReference.current == undefined) {
-          noteEditorReturnNodeIdReference.current = editingNote.nodeId;
-        }
+        noteEditorReturnNodeIdReference.current ??= editingNote.nodeId;
         return;
       }
 
@@ -260,33 +266,35 @@ const {
     // First press (blur keeps the collector in the editor), and a second press
     // Asks to discard or closes an untouched form.
     {
-      const handleEditorKeyDown = useEffectEvent((event: KeyboardEvent) => {
-        if (event.key !== "Escape" || confirmOpen) {
-          return;
-        }
+      const handleEditorKeyDown = useEffectEvent(
+        (event: LockedDOMKeyboardEvent) => {
+          if (event.key !== "Escape" || confirmOpen) {
+            return;
+          }
 
-        const { activeElement } = document;
+          const { activeElement } = document;
 
-        if (
-          activeElement instanceof HTMLElement &&
-          isEditableElement(activeElement) &&
-          noteEditorOverlayReference.current?.contains(activeElement)
-        ) {
-          activeElement.blur();
-          return;
-        }
+          if (
+            activeElement instanceof HTMLElement &&
+            isEditableElement(activeElement) &&
+            noteEditorOverlayReference.current?.contains(activeElement) === true
+          ) {
+            activeElement.blur();
+            return;
+          }
 
-        guardNoteEditorExit(closeNoteEditor);
-      });
+          guardNoteEditorExit(closeNoteEditor);
+        },
+      );
 
       useEffect(() => {
-        if (editingNote == undefined) {
-          return;
+        if (editingNote != undefined) {
+          addEventListener("keydown", handleEditorKeyDown);
         }
 
-        addEventListener("keydown", handleEditorKeyDown);
-
-        return () => removeEventListener("keydown", handleEditorKeyDown);
+        return (): void => {
+          removeEventListener("keydown", handleEditorKeyDown);
+        };
       }, [editingNote]);
     }
 

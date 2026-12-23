@@ -1,24 +1,104 @@
+import {
+  type Dispatch,
+  type SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import noteFormModule, { type PositionMode } from "./note-form";
-import { useEffect, useRef, useState } from "react";
 import type DomainTypes from "../types/domain";
 import apiModule from "./api";
 import chooseLazy from "./choose-lazy";
 import errorsModule from "./errors";
 
 interface UseNotePlacementOptions {
-  collections: DomainTypes.Collection[];
-  initialPositionMode: PositionMode;
-  initialPositionReferenceId: number | undefined;
-  isCreateMode: boolean;
-  noteId: number | string | undefined;
-  selectedCollectionId: number | undefined;
-  setError: (message: string) => void;
-  setSuggestions: (tags: string[]) => void;
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly initialPositionMode: PositionMode;
+  readonly initialPositionReferenceId: number | undefined;
+  readonly isCreateMode: boolean;
+  readonly noteId: number | string | undefined;
+  readonly selectedCollectionId: number | undefined;
+  readonly setError: (message: string) => void;
+  readonly setSuggestions: (tags: readonly string[]) => void;
 }
 
 const { getNotes, getTags } = apiModule,
   { isCollectionId, needsPositionReference } = noteFormModule,
   { errorMessage } = errorsModule,
+  hasPlacementNoteId = function hasPlacementNoteId(
+    noteId: number | string | undefined,
+  ): boolean {
+    if (noteId === undefined) {
+      return false;
+    }
+    if (typeof noteId === "number") {
+      return noteId !== 0;
+    }
+    return noteId.length > 0;
+  },
+  captionCollectionFor = function captionCollectionFor(options: {
+    readonly collections: readonly DomainTypes.Collection[];
+    readonly isCreateMode: boolean;
+    readonly selectedCollectionId: number | undefined;
+    readonly targetCollection: DomainTypes.Collection | undefined;
+  }): DomainTypes.Collection | undefined {
+    const {
+      collections,
+      isCreateMode,
+      selectedCollectionId,
+      targetCollection,
+    } = options;
+    if (isCreateMode) {
+      return targetCollection;
+    }
+    return (
+      collections.find(
+        (collection) => collection.id === selectedCollectionId,
+      ) ?? undefined
+    );
+  },
+  restoreSameCollectionPlacement =
+    function restoreSameCollectionPlacement(options: {
+      readonly initialPositionMode: PositionMode;
+      readonly isCreateMode: boolean;
+      readonly setDestinationNotesError: (message: string) => void;
+      readonly setDestinationNotesLoading: (isLoading: boolean) => void;
+      readonly setDestinationNotesOverride: (
+        notes: readonly DomainTypes.Note[] | undefined,
+      ) => void;
+    }): PositionMode {
+      const {
+        initialPositionMode,
+        isCreateMode,
+        setDestinationNotesError,
+        setDestinationNotesLoading,
+        setDestinationNotesOverride,
+      } = options;
+
+      setDestinationNotesOverride(undefined);
+      setDestinationNotesLoading(false);
+      setDestinationNotesError("");
+      if (isCreateMode) {
+        return initialPositionMode;
+      }
+      return "keep";
+    },
+  initialPlacementState = function initialPlacementState(
+    placementNoteId: number | string | undefined,
+    placementInitialPositionMode: PositionMode,
+    placementInitialPositionReferenceId: number | undefined,
+  ): {
+    positionMode: PositionMode;
+    positionReferenceId: number | undefined;
+  } {
+    if (hasPlacementNoteId(placementNoteId)) {
+      return { positionMode: "keep", positionReferenceId: undefined };
+    }
+    return {
+      positionMode: placementInitialPositionMode,
+      positionReferenceId: placementInitialPositionReferenceId,
+    };
+  },
   useNotePlacement = function useNotePlacement({
     collections,
     initialPositionMode,
@@ -28,7 +108,30 @@ const { getNotes, getTags } = apiModule,
     selectedCollectionId,
     setError,
     setSuggestions,
-  }: UseNotePlacementOptions) {
+  }: UseNotePlacementOptions): {
+    captionCollection: DomainTypes.Collection | undefined;
+    destinationCollectionId: number | undefined;
+    destinationDiffers: boolean;
+    destinationNotesError: string;
+    destinationNotesLoading: boolean;
+    handleDestinationCollectionChange: (
+      rawCollectionId: string | number,
+    ) => void;
+    handlePositionModeChange: (mode: PositionMode) => void;
+    hasTargetCollection: boolean;
+    movingToDifferentCollection: boolean;
+    otherNotes: DomainTypes.Note[];
+    positionInvalid: boolean;
+    positionMode: PositionMode;
+    positionReferenceId: number | undefined;
+    reset: () => void;
+    setAllNotes: Dispatch<SetStateAction<readonly DomainTypes.Note[]>>;
+    setPositionReferenceId: Dispatch<SetStateAction<number | undefined>>;
+    setShowCollectionAfterSave: Dispatch<SetStateAction<boolean>>;
+    showCollectionAfterSave: boolean;
+    targetCollection: DomainTypes.Collection | undefined;
+    targetCollectionId: number | undefined;
+  } {
     const [positionMode, setPositionMode] = useState<PositionMode>(
         chooseLazy(
           noteId,
@@ -49,9 +152,9 @@ const { getNotes, getTags } = apiModule,
         number | undefined
       >(selectedCollectionId),
       [showCollectionAfterSave, setShowCollectionAfterSave] = useState(true),
-      [allNotes, setAllNotes] = useState<DomainTypes.Note[]>([]),
+      [allNotes, setAllNotes] = useState<readonly DomainTypes.Note[]>([]),
       [destinationNotesOverride, setDestinationNotesOverride] = useState<
-        DomainTypes.Note[] | undefined
+        readonly DomainTypes.Note[] | undefined
       >(),
       [destinationNotesLoading, setDestinationNotesLoading] = useState(false),
       [destinationNotesError, setDestinationNotesError] = useState(""),
@@ -70,17 +173,17 @@ const { getNotes, getTags } = apiModule,
     {
       const loadDestinationCollection =
           async function loadDestinationCollection(options: {
-            destinationRequestRef: { current: number };
-            nextCollectionId: number;
-            requestId: number;
-            setDestinationNotesError: (message: string) => void;
-            setDestinationNotesLoading: (isLoading: boolean) => void;
-            setDestinationNotesOverride: (
-              notes: DomainTypes.Note[] | undefined,
+            readonly destinationRequestRef: { readonly current: number };
+            readonly nextCollectionId: number;
+            readonly requestId: number;
+            readonly setDestinationNotesError: (message: string) => void;
+            readonly setDestinationNotesLoading: (isLoading: boolean) => void;
+            readonly setDestinationNotesOverride: (
+              notes: readonly DomainTypes.Note[] | undefined,
             ) => void;
-            setError: (message: string) => void;
-            setSuggestions: (tags: string[]) => void;
-            sourceCollectionSelected: boolean;
+            readonly setError: (message: string) => void;
+            readonly setSuggestions: (tags: readonly string[]) => void;
+            readonly sourceCollectionSelected: boolean;
           }): Promise<void> {
             const {
                 destinationRequestRef,
@@ -96,13 +199,13 @@ const { getNotes, getTags } = apiModule,
               isCurrentRequest = (): boolean =>
                 destinationRequestRef.current === requestId,
               applyNotes = function applyNotes(
-                notes: DomainTypes.Note[],
+                notes: readonly DomainTypes.Note[],
               ): void {
                 if (isCurrentRequest()) {
                   setDestinationNotesOverride(notes);
                 }
               },
-              applyTags = function applyTags(tags: string[]): void {
+              applyTags = function applyTags(tags: readonly string[]): void {
                 if (isCurrentRequest()) {
                   setSuggestions(tags);
                 }
@@ -257,69 +360,6 @@ const { getNotes, getTags } = apiModule,
         targetCollectionId,
       };
     }
-  },
-  captionCollectionFor = function captionCollectionFor(options: {
-    collections: DomainTypes.Collection[];
-    isCreateMode: boolean;
-    selectedCollectionId: number | undefined;
-    targetCollection: DomainTypes.Collection | undefined;
-  }): DomainTypes.Collection | undefined {
-    const {
-      collections,
-      isCreateMode,
-      selectedCollectionId,
-      targetCollection,
-    } = options;
-    if (isCreateMode) {
-      return targetCollection;
-    }
-    return (
-      collections.find(
-        (collection) => collection.id === selectedCollectionId,
-      ) ?? undefined
-    );
-  },
-  restoreSameCollectionPlacement =
-    function restoreSameCollectionPlacement(options: {
-      initialPositionMode: PositionMode;
-      isCreateMode: boolean;
-      setDestinationNotesError: (message: string) => void;
-      setDestinationNotesLoading: (isLoading: boolean) => void;
-      setDestinationNotesOverride: (
-        notes: DomainTypes.Note[] | undefined,
-      ) => void;
-    }): PositionMode {
-      const {
-        initialPositionMode,
-        isCreateMode,
-        setDestinationNotesError,
-        setDestinationNotesLoading,
-        setDestinationNotesOverride,
-      } = options;
-
-      setDestinationNotesOverride(undefined);
-      setDestinationNotesLoading(false);
-      setDestinationNotesError("");
-      if (isCreateMode) {
-        return initialPositionMode;
-      }
-      return "keep";
-    },
-  initialPlacementState = function initialPlacementState(
-    placementNoteId: number | string | undefined,
-    placementInitialPositionMode: PositionMode,
-    placementInitialPositionReferenceId: number | undefined,
-  ): {
-    positionMode: PositionMode;
-    positionReferenceId: number | undefined;
-  } {
-    if (placementNoteId) {
-      return { positionMode: "keep", positionReferenceId: undefined };
-    }
-    return {
-      positionMode: placementInitialPositionMode,
-      positionReferenceId: placementInitialPositionReferenceId,
-    };
   };
 
 export default useNotePlacement;

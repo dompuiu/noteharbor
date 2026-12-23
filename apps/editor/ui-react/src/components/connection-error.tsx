@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useRef } from "react";
+import { type JSX, useEffect, useRef } from "react";
 import type ApiTypes from "../types/api";
 
 // The shell-level failure state shown in place of the page whenever the editor
@@ -27,7 +27,7 @@ const COPY = {
   REASSURANCE = "Your notes stay on this device and aren't affected.",
   ConnectionErrorLabel = function ConnectionErrorLabel({
     label,
-  }: ConnectionErrorLabelProperties) {
+  }: ConnectionErrorLabelProperties): JSX.Element {
     return (
       <p className="connection-error-label">
         <span aria-hidden="true" className="connection-error-dot" />
@@ -39,10 +39,15 @@ const COPY = {
     body,
     heading,
     headingRef,
-  }: ConnectionErrorMessageProperties) {
+  }: ConnectionErrorMessageProperties): JSX.Element {
     return (
       <div className="connection-error-message" role="alert">
-        <h1 ref={headingRef} tabIndex={-1}>
+        <h1
+          ref={(element: LockedHTMLElement | null): void => {
+            Reflect.set(headingRef, "current", element);
+          }}
+          tabIndex={-1}
+        >
           {heading}
         </h1>
         <p className="muted">{body}</p>
@@ -53,7 +58,7 @@ const COPY = {
     checking,
     content,
     onRetry,
-  }: ConnectionErrorActionsProperties) {
+  }: ConnectionErrorActionsProperties): JSX.Element {
     return (
       <div className="connection-error-actions">
         <button
@@ -65,7 +70,7 @@ const COPY = {
           {content}
         </button>
         <span className="connection-error-progress" role="status">
-          {Boolean(checking) && "Checking the connection…"}
+          {checking && "Checking the connection…"}
         </span>
       </div>
     );
@@ -74,7 +79,7 @@ const COPY = {
     checking = false,
     onRetry,
     reason,
-  }: ConnectionErrorProperties) {
+  }: ConnectionErrorProperties): JSX.Element {
     const headingReference = useRef<HTMLHeadingElement>(null),
       copy = COPY[reason] as
         | (typeof COPY)[ApiTypes.ConnectionReason]
@@ -87,11 +92,9 @@ const COPY = {
       headingReference.current?.focus();
     }, [reason]);
 
-    let content;
+    let content = "Try again";
     if (checking) {
       content = "Checking…";
-    } else {
-      content = "Try again";
     }
     return (
       <section className="screen-stack narrow-stack connection-error">
@@ -116,25 +119,25 @@ const COPY = {
   };
 
 interface ConnectionErrorProperties {
-  checking?: boolean;
-  onRetry: () => void;
-  reason: ApiTypes.ConnectionReason;
+  readonly checking?: boolean;
+  readonly onRetry: () => void;
+  readonly reason: ApiTypes.ConnectionReason;
 }
 
 interface ConnectionErrorActionsProperties {
-  checking: boolean;
-  content: string;
-  onRetry: () => void;
+  readonly checking: boolean;
+  readonly content: string;
+  readonly onRetry: () => void;
 }
 
 interface ConnectionErrorLabelProperties {
-  label: string;
+  readonly label: string;
 }
 
 interface ConnectionErrorMessageProperties {
-  body: string;
-  heading: string;
-  headingRef: RefObject<HTMLHeadingElement | null>;
+  readonly body: string;
+  readonly heading: string;
+  readonly headingRef: LockedReferenceObject<LockedHTMLHeadingElement | null>;
 }
 
 export default ConnectionError;

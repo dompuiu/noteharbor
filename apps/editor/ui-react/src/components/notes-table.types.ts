@@ -1,41 +1,36 @@
-import type {
-  KeyboardEvent as ReactKeyboardEvent,
-  ReactNode,
-  RefObject,
-} from "react";
 import type DomainTypes from "../types/domain";
 
 export default interface NotesTableProperties {
-  collection: DomainTypes.Collection | undefined;
+  readonly collection: DomainTypes.Collection | undefined;
   /** Null on the unsaved-collection draft route. */
-  collectionId: number | undefined;
-  collections: DomainTypes.Collection[];
-  collectionsError: string;
-  loadingCollections: boolean;
-  onNoteCountChange?: (collectionId: number, count: number) => void;
-  isNewCollection?: boolean;
-  draftCollectionName?: string;
-  onNewCollectionNameChange?: (name: string) => void;
-  onSaveNewCollection?: () => void | Promise<void>;
-  onCancelNewCollection?: () => void;
-  savingNewCollection?: boolean;
-  draftCollectionError?: string;
-  onRenameCollection?: (name: string) => void | Promise<void>;
-  onDeleteCollection?: () => void | Promise<void>;
-  isCollectionEditing?: boolean;
-  collectionEditName?: string;
-  onCollectionEditNameChange?: (name: string) => void;
-  onCollectionEditNameBlur?: () => void;
-  onCollectionEditNameKeyDown?: (
-    event: ReactKeyboardEvent<HTMLInputElement>,
+  readonly collectionId: number | undefined;
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly collectionsError: string;
+  readonly loadingCollections: boolean;
+  readonly onNoteCountChange?: (collectionId: number, count: number) => void;
+  readonly isNewCollection?: boolean;
+  readonly draftCollectionName?: string;
+  readonly onNewCollectionNameChange?: (name: string) => void;
+  readonly onSaveNewCollection?: () => void | Promise<void>;
+  readonly onCancelNewCollection?: () => void;
+  readonly savingNewCollection?: boolean;
+  readonly draftCollectionError?: string;
+  readonly onRenameCollection?: (name: string) => void | Promise<void>;
+  readonly onDeleteCollection?: () => void | Promise<void>;
+  readonly isCollectionEditing?: boolean;
+  readonly collectionEditName?: string;
+  readonly onCollectionEditNameChange?: (name: string) => void;
+  readonly onCollectionEditNameBlur?: () => void;
+  readonly onCollectionEditNameKeyDown?: (
+    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
   ) => void;
-  collectionEditFieldRef?: RefObject<HTMLInputElement | null>;
-  collectionEditError?: string;
-  onSaveCollectionEdit?: () => void | Promise<void>;
-  onCancelCollectionEdit?: () => void;
-  onDeleteCollectionEdit?: () => void;
-  savingCollectionEdit?: boolean;
-  deletingCollectionEdit?: boolean;
-  canSaveCollectionEdit?: boolean;
-  collectionEditDialog?: ReactNode;
+  readonly collectionEditFieldRef?: LockedReferenceObject<LockedHTMLInputElement | null>;
+  readonly collectionEditError?: string;
+  readonly onSaveCollectionEdit?: () => void | Promise<void>;
+  readonly onCancelCollectionEdit?: () => void;
+  readonly onDeleteCollectionEdit?: () => void;
+  readonly savingCollectionEdit?: boolean;
+  readonly deletingCollectionEdit?: boolean;
+  readonly canSaveCollectionEdit?: boolean;
+  readonly collectionEditDialog?: LockedReactNode;
 }

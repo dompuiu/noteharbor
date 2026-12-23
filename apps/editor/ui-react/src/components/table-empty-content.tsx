@@ -1,15 +1,16 @@
+import type { JSX } from "react";
 import { Link } from "react-router-dom";
 import NoCollectionsPrompt from "./no-collections-prompt";
 import routesModule from "../lib/routes";
 
 interface TableEmptyContentProperties {
-  hasActiveFilters: boolean;
-  isCollectionEditing: boolean;
-  isNewCollection: boolean;
-  noCollections: boolean;
-  notesCount: number;
-  onClearFilters: () => void;
-  onCreateNote: () => void;
+  readonly hasActiveFilters: boolean;
+  readonly isCollectionEditing: boolean;
+  readonly isNewCollection: boolean;
+  readonly noCollections: boolean;
+  readonly notesCount: number;
+  readonly onClearFilters: () => void;
+  readonly onCreateNote: () => void;
 }
 
 // The one body row the screen still owns: the empty view. It says which kind
@@ -24,7 +25,7 @@ const { CATALOG_ROUTES } = routesModule,
     notesCount,
     onClearFilters,
     onCreateNote,
-  }: TableEmptyContentProperties) {
+  }: TableEmptyContentProperties): JSX.Element {
     if (noCollections) {
       return <NoCollectionsPrompt />;
     }
@@ -39,7 +40,7 @@ const { CATALOG_ROUTES } = routesModule,
             No notes match the active filters.
           </p>
           <div className="table-empty-actions">
-            {Boolean(hasActiveFilters) && (
+            {hasActiveFilters && (
               <button className="button" onClick={onClearFilters} type="button">
                 Clear filters
               </button>

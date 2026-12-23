@@ -1,13 +1,14 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
 import ShowcaseNotePicker from "../../src/components/showcase-note-picker";
 import apiModule from "../../src/lib/api";
+import domTypeGuards from "../../src/lib/dom-guards";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
-import userEvent from "@testing-library/user-event";
 
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
@@ -31,32 +32,39 @@ const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
       owned: true,
     });
   },
+  collections = [makeCollection({ id: 1, name: "Kingdom" })],
   renderPicker = function renderPicker(
-    properties: Partial<ComponentProps<typeof ShowcaseNotePicker>> = {},
-  ) {
+    properties: Readonly<
+      Partial<ComponentProps<typeof ShowcaseNotePicker>>
+    > = {},
+  ): ReturnType<typeof render> {
     return render(
       <MemoryRouter>
         <ShowcaseNotePicker
           collections={collections}
           node={makeShowcaseNode({ children: [], id: 10, name: "Group" })}
           onAdd={vi.fn()}
-          onClose={vi.fn()}
+          onClose={vi.fn<() => void>()}
           {...properties}
         />
       </MemoryRouter>,
     );
   },
   openPicker = async function openPicker(
-    properties: Partial<ComponentProps<typeof ShowcaseNotePicker>> = {},
+    properties: Readonly<
+      Partial<ComponentProps<typeof ShowcaseNotePicker>>
+    > = {},
     name = "Add notes",
-  ) {
+  ): Promise<{ boxes: HTMLElement[]; dialog: HTMLElement; user: UserEvent }> {
     const user = userEvent.setup();
     renderPicker(properties);
     {
       const dialog = await screen.findByRole("dialog", { name }),
         boxes = within(dialog)
           .getAllByRole("checkbox")
-          .filter((box) => box.closest(".showcase-note-row"));
+          .filter((box: LockedHTMLElement) =>
+            box.closest(".showcase-note-row"),
+          );
 
       return { boxes, dialog, user };
     }
@@ -64,20 +72,27 @@ const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
   FALLBACK_PAGE_SIZE = 5,
   THIRD_NOTE_ID = 3,
   notes = Array.from({ length: 12 }, (_, index) => note(index + 1)),
-  collections = [makeCollection({ id: 1, name: "Kingdom" })],
-  focusPickerFilter = function focusPickerFilter(dialog: HTMLElement) {
-    const filter = within(dialog).getByRole("searchbox");
+  focusPickerFilter = function focusPickerFilter(
+    dialog: LockedHTMLElement,
+  ): HTMLElement {
+    const filter = within(domTypeGuards.requireHTMLElement(dialog)).getByRole(
+      "searchbox",
+    );
     filter.focus();
     return filter;
   },
   findPickerBoxes = function findPickerBoxes(
-    region: HTMLElement,
-  ): HTMLElement[] {
-    return within(region)
+    region: LockedHTMLElement,
+  ): readonly HTMLElement[] {
+    return within(domTypeGuards.requireHTMLElement(region))
       .getAllByRole("checkbox")
-      .filter((box) => box.closest(".showcase-note-row"));
+      .filter((box: LockedHTMLElement) => box.closest(".showcase-note-row"));
   },
-  openEmbeddedPicker = async function openEmbeddedPicker() {
+  openEmbeddedPicker = async function openEmbeddedPicker(): Promise<{
+    boxes: readonly HTMLElement[];
+    region: HTMLElement;
+    user: UserEvent;
+  }> {
     vi.mocked(getAllNotes).mockResolvedValue({
       notes: [note(1), note(2), note(THIRD_NOTE_ID)],
     });
@@ -96,7 +111,7 @@ const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
             name: "Group",
           })}
           onAdd={vi.fn()}
-          onClose={vi.fn()}
+          onClose={vi.fn<() => void>()}
         />
       </MemoryRouter>,
     );
@@ -107,7 +122,9 @@ const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
       return { boxes, region, user };
     }
   },
-  openReplaceDialog = async function openReplaceDialog(onClose: () => void) {
+  openReplaceDialog = async function openReplaceDialog(
+    onClose: () => void,
+  ): Promise<HTMLElement> {
     renderPicker({
       node: makeShowcaseNode({
         id: 10,
@@ -267,7 +284,7 @@ describe("showcase note picker table header", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const { boxes, dialog, user } = await openPicker(),
-        selectAll = within(dialog).getByRole("checkbox", {
+        selectAll = within(dialog).getByRole<HTMLInputElement>("checkbox", {
           name: "Select all visible notes",
         });
 
@@ -294,15 +311,15 @@ describe("showcase note picker table header", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const { boxes, dialog, user } = await openPicker(),
-        selectAll = within(dialog).getByRole("checkbox", {
+        selectAll = within(dialog).getByRole<HTMLInputElement>("checkbox", {
           name: "Select all visible notes",
         });
 
       await user.click(boxes[0]);
 
-      await waitFor(() =>
-        expect((selectAll as HTMLInputElement).indeterminate).toBe(true),
-      );
+      await waitFor(() => {
+        expect(selectAll.indeterminate).toBe(true);
+      });
 
       expect(selectAll).not.toBeChecked();
     });
@@ -314,7 +331,7 @@ describe("showcase note picker shell", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      const onClose = vi.fn(),
+      const onClose = vi.fn<() => void>(),
         user = userEvent.setup(),
         dialog = await openReplaceDialog(onClose);
 

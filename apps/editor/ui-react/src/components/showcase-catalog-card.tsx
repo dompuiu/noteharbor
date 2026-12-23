@@ -1,13 +1,4 @@
-import {
-  type FocusEvent as ReactFocusEvent,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type MouseEvent as ReactMouseEvent,
-  type ReactNode,
-  type Ref,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { type JSX, type RefObject, useId, useRef, useState } from "react";
 import type DomainTypes from "../types/domain";
 import ShowcaseCardNotes from "./showcase-card-notes";
 import ShowcaseCatalogWell from "./showcase-catalog-well";
@@ -18,102 +9,109 @@ import showcaseTreeModule from "../lib/showcase-tree";
 import textValue from "../lib/text";
 
 interface CatalogCardImage {
-  path: string;
-  type: string;
-  variant: string;
+  readonly path: string;
+  readonly type: string;
+  readonly variant: string;
 }
 
 interface CatalogGradeValue {
-  company: string;
-  value: string;
+  readonly company: string;
+  readonly value: string;
 }
 
 interface SiblingChipProperties {
-  count?: number;
-  node: DomainTypes.ShowcaseNode;
-  onOpen?: (node: DomainTypes.ShowcaseNode) => void;
+  readonly count?: number;
+  readonly node: DomainTypes.ShowcaseNode;
+  readonly onOpen?: (node: DomainTypes.ShowcaseNode) => void;
 }
 
 interface StateLabelProperties {
-  label: string;
-  node: DomainTypes.ShowcaseNode;
-  note: DomainTypes.Note | undefined;
-  onToggleOwned?: (
+  readonly label: string;
+  readonly node: DomainTypes.ShowcaseNode;
+  readonly note: DomainTypes.Note | undefined;
+  readonly onToggleOwned?: (
     note: DomainTypes.Note | undefined,
     isOwned: boolean,
     nodeId: number,
   ) => void;
-  state: DomainTypes.OwnershipState;
+  readonly state: DomainTypes.OwnershipState;
 }
 
 interface CatalogGradeProperties {
-  grade: CatalogGradeValue | undefined;
-  layout: string;
+  readonly grade: CatalogGradeValue | undefined;
+  readonly layout: string;
 }
 
 interface CardPhotoProperties {
-  backPath: string | undefined;
-  image: CatalogCardImage | undefined;
-  label: string;
-  onFlipToggle: (isViaPointer: boolean) => void;
-  showFlip: boolean;
-  swapped: boolean;
+  readonly backPath: string | undefined;
+  readonly image: CatalogCardImage | undefined;
+  readonly label: string;
+  readonly onFlipToggle: (isViaPointer: boolean) => void;
+  readonly showFlip: boolean;
+  readonly swapped: boolean;
 }
 
 interface UnseenCatalogRailBodyProperties {
-  code: string;
-  date: string;
-  denomination: string;
-  grip: ReactNode;
-  notesDescriptionId: string | undefined;
-  placeholderNotes: string;
+  readonly code: string;
+  readonly date: string;
+  readonly denomination: string;
+  readonly grip: LockedReactNode;
+  readonly notesDescriptionId: string | undefined;
+  readonly placeholderNotes: string;
 }
 
 interface CatalogRailBodyProperties extends CardPhotoProperties {
-  code: string;
-  date: string;
-  denomination: string;
-  grade: CatalogGradeValue | undefined;
-  grip: ReactNode;
-  notes: string;
-  notesDescriptionId: string | undefined;
+  readonly code: string;
+  readonly date: string;
+  readonly denomination: string;
+  readonly grade: CatalogGradeValue | undefined;
+  readonly grip: LockedReactNode;
+  readonly notes: string;
+  readonly notesDescriptionId: string | undefined;
 }
 
 interface CatalogRailDetailsProperties {
-  code: string;
-  date: string;
-  denomination: string;
-  grade: CatalogGradeValue | undefined;
-  grip: ReactNode;
-  notes: string;
-  notesDescriptionId: string | undefined;
-  showEmptyNotice: boolean;
+  readonly code: string;
+  readonly date: string;
+  readonly denomination: string;
+  readonly grade: CatalogGradeValue | undefined;
+  readonly grip: LockedReactNode;
+  readonly notes: string;
+  readonly notesDescriptionId: string | undefined;
+  readonly showEmptyNotice: boolean;
 }
 
 interface CatalogCardFrameProperties {
-  buttonRef?: Ref<HTMLButtonElement>;
-  children: ReactNode;
-  describedBy?: string;
-  label: string;
-  onClick?: (event: ReactMouseEvent<HTMLButtonElement>) => void;
-  onKeyDown?: (event: ReactKeyboardEvent<HTMLButtonElement>) => void;
-  node: DomainTypes.ShowcaseNode;
-  pressed?: boolean;
-  state: DomainTypes.OwnershipState;
-  toggleable?: boolean;
-  variant: string;
+  readonly buttonRef?: LockedReference<LockedHTMLButtonElement>;
+  readonly children: LockedReactNode;
+  readonly describedBy?: string;
+  readonly label: string;
+  readonly onClick?: (
+    event: LockedReactMouseEvent<LockedHTMLButtonElement>,
+  ) => void;
+  readonly onKeyDown?: (
+    event: LockedReactKeyboardEvent<LockedHTMLButtonElement>,
+  ) => void;
+  readonly node: DomainTypes.ShowcaseNode;
+  readonly pressed?: boolean;
+  readonly state: DomainTypes.OwnershipState;
+  readonly toggleable?: boolean;
+  readonly variant: string;
 }
 
 interface ShowcaseCatalogCardProperties {
-  node: DomainTypes.ShowcaseNode;
-  grip?: ReactNode;
-  layout?: string;
-  menu?: ReactNode;
-  onOpenFinder?: (node: DomainTypes.ShowcaseNode) => void;
-  onOpenNote?: (node: DomainTypes.ShowcaseNode, side: "front" | "back") => void;
-  onOpenSiblings?: (node: DomainTypes.ShowcaseNode) => void;
-  onPresent?: (node: DomainTypes.ShowcaseNode) => void;
-  onToggleOwned?: (
+  readonly node: DomainTypes.ShowcaseNode;
+  readonly grip?: LockedReactNode;
+  readonly layout?: string;
+  readonly menu?: LockedReactNode;
+  readonly onOpenFinder?: (node: DomainTypes.ShowcaseNode) => void;
+  readonly onOpenNote?: (
+    node: DomainTypes.ShowcaseNode,
+    side: "front" | "back",
+  ) => void;
+  readonly onOpenSiblings?: (node: DomainTypes.ShowcaseNode) => void;
+  readonly onPresent?: (node: DomainTypes.ShowcaseNode) => void;
+  readonly onToggleOwned?: (
     note: DomainTypes.Note | undefined,
     isOwned: boolean,
     nodeId: number,
@@ -154,8 +152,8 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
   { formatShowcaseCatalogNumber, showcaseNoteTitleParts } =
     showcaseNoteLabelsModule,
   noteLabel = function noteLabel(
-    note: { catalog_number?: string } | undefined,
-  ) {
+    note: { readonly catalog_number?: string } | undefined,
+  ): string {
     return formatShowcaseCatalogNumber({
       compact: true,
       value: note?.catalog_number,
@@ -163,14 +161,24 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
   },
   // A card's visible identity: the entry's own catalog metadata, never the
   // Primary Note, because the position and the record are independent.
-  cardLabel = function cardLabel(node: DomainTypes.ShowcaseNode) {
+  cardLabel = function cardLabel(node: DomainTypes.ShowcaseNode): string {
     if (isCatalogEntry(node)) {
       return catalogEntryCaption({ entry: node.entry });
     }
     return showcaseNoteTitleParts(node.note).join(" · ") || "Untitled note";
   },
-  text = function text(value: unknown) {
+  text = function text(value: unknown): string {
     return textValue(value).trim();
+  },
+  resolveAriaPressed = function resolveAriaPressed(
+    state: DomainTypes.OwnershipState,
+    isPressed: boolean,
+    isToggleable: boolean,
+  ): boolean | undefined {
+    if (state === "unseen" || !isToggleable) {
+      return undefined;
+    }
+    return isPressed;
   },
   // The grade belongs to the note. An entry holds no note, so it has none.
   gradeOf = function gradeOf(
@@ -179,7 +187,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     const grade = text(note?.grade);
 
     if (!grade) {
-      return;
+      return undefined;
     }
 
     return { company: text(note?.grading_company), value: grade };
@@ -200,7 +208,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     if (image?.type === "front") {
       return image.path;
     }
-    return;
+    return undefined;
   },
   visibleAlt = function visibleAlt(isVisible: boolean, alt: string): string {
     if (isVisible) {
@@ -212,7 +220,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     isVisible: boolean,
   ): "true" | undefined {
     if (isVisible) {
-      return;
+      return undefined;
     }
     return "true";
   },
@@ -226,7 +234,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     source: string,
     alt: string,
     isVisible: boolean,
-  ) {
+  ): JSX.Element {
     return (
       <img
         alt={visibleAlt(isVisible, alt)}
@@ -240,9 +248,9 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     source: string | undefined,
     alt: string,
     isVisible: boolean,
-  ) {
-    if (!source) {
-      return;
+  ): JSX.Element | undefined {
+    if (source === undefined || source.length === 0) {
+      return undefined;
     }
     return renderCardFace(source, alt, isVisible);
   },
@@ -279,7 +287,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
   cardSource = function cardSource(
     isEntry: boolean,
     node: DomainTypes.ShowcaseNode,
-  ) {
+  ): DomainTypes.Note | DomainTypes.CatalogEntry | undefined {
     if (isEntry) {
       return node.entry;
     }
@@ -293,7 +301,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     if (notes || placeholderNotes) {
       return notesId;
     }
-    return;
+    return undefined;
   },
   resolveActivationLabel = function resolveActivationLabel(
     isEntry: boolean,
@@ -305,7 +313,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     return label;
   },
   isPlainTabForward = function isPlainTabForward(
-    event: ReactKeyboardEvent<HTMLButtonElement>,
+    event: LockedReactKeyboardEvent<LockedHTMLButtonElement>,
   ): boolean {
     return (
       event.key === "Tab" &&
@@ -316,7 +324,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     );
   },
   doesFocusCardMenu = function doesFocusCardMenu(
-    event: ReactKeyboardEvent<HTMLButtonElement>,
+    event: LockedReactKeyboardEvent<LockedHTMLButtonElement>,
   ): boolean {
     const menu = event.currentTarget.parentElement?.querySelector<HTMLElement>(
       ".showcase-item-menu-trigger",
@@ -329,7 +337,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     return false;
   },
   isFlipChord = function isFlipChord(
-    event: ReactKeyboardEvent<HTMLButtonElement>,
+    event: LockedReactKeyboardEvent<LockedHTMLButtonElement>,
   ): boolean {
     return (
       (event.key === "ArrowLeft" || event.key === "ArrowRight") &&
@@ -338,7 +346,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
       !event.altKey
     );
   },
-  CheckIcon = function CheckIcon() {
+  CheckIcon = function CheckIcon(): JSX.Element {
     return (
       <svg
         aria-hidden="true"
@@ -361,7 +369,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
   },
   // A quiet stack mark for the sibling chip: three offset notes, not an action
   // Glyph. It reads as "more of this" without competing with the card's photo.
-  StackIcon = function StackIcon() {
+  StackIcon = function StackIcon(): JSX.Element {
     return (
       <svg
         aria-hidden="true"
@@ -388,13 +396,13 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     count,
     node,
     onOpen,
-  }: SiblingChipProperties) {
+  }: SiblingChipProperties): JSX.Element | undefined {
     const value = Number(count) || 0,
       noun = pluralWord(value, "note", "notes"),
       siblingWord = pluralWord(value, "sibling", "siblings");
 
     if (value <= 0) {
-      return;
+      return undefined;
     }
 
     return (
@@ -424,7 +432,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     note,
     onToggleOwned,
     state,
-  }: StateLabelProperties) {
+  }: StateLabelProperties): JSX.Element {
     const isOwned = state === "owned",
       { ariaLabel, content, focus, title } = resolveStateLabelCopy(isOwned);
     return (
@@ -436,7 +444,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
         title={title}
         type="button"
       >
-        {Boolean(isOwned) && <CheckIcon />}
+        {isOwned && <CheckIcon />}
         {content}
       </button>
     );
@@ -444,9 +452,9 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
   CatalogGrade = function CatalogGrade({
     grade,
     layout,
-  }: CatalogGradeProperties) {
+  }: CatalogGradeProperties): JSX.Element | undefined {
     if (!grade) {
-      return;
+      return undefined;
     }
 
     return (
@@ -465,7 +473,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     onFlipToggle,
     showFlip,
     swapped,
-  }: CardPhotoProperties) {
+  }: CardPhotoProperties): JSX.Element {
     const frontPath = resolveFrontPath(image),
       isSoleBack = image?.type === "back",
       frontVisible = Boolean(frontPath) && !swapped,
@@ -479,7 +487,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
           backVisible,
         )}
         {!image && <span className="showcase-card-no-image">No image</span>}
-        {Boolean(showFlip) && (
+        {showFlip && (
           <ShowcaseFlipControl onToggle={onFlipToggle} swapped={swapped} />
         )}
       </span>
@@ -497,24 +505,24 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     state,
     toggleable = false,
     variant,
-  }: CatalogCardFrameProperties) {
-    let resolvedAriaPressed, resolvedClassName;
-    if (state === "unseen" || !toggleable) {
-      resolvedAriaPressed = undefined;
-    } else {
-      resolvedAriaPressed = pressed;
-    }
-
+  }: CatalogCardFrameProperties): JSX.Element {
+    const resolvedAriaPressed = resolveAriaPressed(state, pressed, toggleable);
+    let resolvedClassName = "";
     if (pressed) {
       resolvedClassName = " showcase-card--back";
-    } else {
-      resolvedClassName = "";
     }
     return (
       <button
         aria-describedby={describedBy}
         aria-label={label}
-        ref={buttonRef}
+        ref={(element: LockedHTMLButtonElement | null): void => {
+          const reference = buttonRef;
+          if (typeof reference === "function") {
+            reference(element);
+          } else if (reference != undefined) {
+            Reflect.set(reference, "current", element);
+          }
+        }}
         // Only a card with a distinct back is a face toggle; a card that can
         // Only open the viewer must not announce a pressed state it cannot
         // Change.
@@ -534,13 +542,41 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     onOpenNote,
     onPresent,
   }: {
-    node: DomainTypes.ShowcaseNode;
-    onOpenNote?: (
+    readonly node: DomainTypes.ShowcaseNode;
+    readonly onOpenNote?: (
       node: DomainTypes.ShowcaseNode,
       side: "front" | "back",
     ) => void;
-    onPresent?: (node: DomainTypes.ShowcaseNode) => void;
-  }) {
+    readonly onPresent?: (node: DomainTypes.ShowcaseNode) => void;
+  }): {
+    backPath: string;
+    cardButtonRef: RefObject<HTMLButtonElement | null>;
+    code: string;
+    date: string;
+    denomination: string;
+    entry: boolean;
+    flipVisible: boolean;
+    grade: CatalogGradeValue | undefined;
+    handleBlur: (event: LockedReactFocusEvent<LockedHTMLDivElement>) => void;
+    handleFlipToggle: (isViaPointer: boolean) => void;
+    handleFocus: () => void;
+    handleKeyDown: (
+      event: LockedReactKeyboardEvent<LockedHTMLButtonElement>,
+    ) => void;
+    handleMouseEnter: () => void;
+    handleMouseLeave: () => void;
+    hasDistinctBack: boolean;
+    image: { path: string; type: string; variant: string } | undefined;
+    label: string;
+    metaLine: string;
+    note: DomainTypes.Note | undefined;
+    notes: string;
+    notesDescriptionId: string | undefined;
+    openBody: () => void;
+    placeholderNotes: string;
+    state: DomainTypes.OwnershipState;
+    swapped: boolean;
+  } {
     const [hovered, setHovered] = useState(false),
       [focused, setFocused] = useState(false),
       [flipped, setFlipped] = useState(false),
@@ -578,24 +614,22 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
         placeholderNotes,
         notesId,
       ),
-      openBody = function openBody() {
+      openBody = function openBody(): void {
         if (entry) {
           onPresent?.(node);
           return;
         }
 
-        let value: "back" | "front";
+        let value: "back" | "front" = "front";
         if (swapped) {
           value = "back";
-        } else {
-          value = "front";
         }
         onOpenNote?.(node, value);
       },
-      handleMouseEnter = function handleMouseEnter() {
+      handleMouseEnter = function handleMouseEnter(): void {
         setHovered(true);
       },
-      handleMouseLeave = function handleMouseLeave() {
+      handleMouseLeave = function handleMouseLeave(): void {
         setHovered(false);
         // Leaving the card returns to the front, however the back was reached.
         setFlipped(false);
@@ -606,10 +640,12 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
         }
         pointerFocusReference.current = undefined;
       },
-      handleFocus = function handleFocus() {
+      handleFocus = function handleFocus(): void {
         setFocused(true);
       },
-      handleBlur = function handleBlur(event: ReactFocusEvent<HTMLDivElement>) {
+      handleBlur = function handleBlur(
+        event: LockedReactFocusEvent<LockedHTMLDivElement>,
+      ): void {
         // Focus moving between the card, the dots and the ownership footer is
         // Still "inside the card"; only leaving the cell returns to the front.
         if (
@@ -623,7 +659,9 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
         setFocused(false);
         setFlipped(false);
       },
-      handleFlipToggle = function handleFlipToggle(isViaPointer: boolean) {
+      handleFlipToggle = function handleFlipToggle(
+        isViaPointer: boolean,
+      ): void {
         if (!hasDistinctBack) {
           return;
         }
@@ -639,8 +677,8 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
         pointerFocusReference.current = cardButton ?? undefined;
       },
       handleKeyDown = function handleKeyDown(
-        event: ReactKeyboardEvent<HTMLButtonElement>,
-      ) {
+        event: LockedReactKeyboardEvent<LockedHTMLButtonElement>,
+      ): void {
         if (event.defaultPrevented) {
           return;
         }
@@ -697,7 +735,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     notes,
     notesDescriptionId,
     showEmptyNotice,
-  }: CatalogRailDetailsProperties) {
+  }: CatalogRailDetailsProperties): JSX.Element {
     return (
       <span className="showcase-catalog-rail">
         <span className="showcase-catalog-railtop">{grip}</span>
@@ -709,7 +747,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
         {Boolean(date) && <span className="showcase-catalog-date">{date}</span>}
         <ShowcaseCardNotes id={notesDescriptionId} layout="rail" text={notes} />
         <CatalogGrade grade={grade} layout="rail" />
-        {Boolean(showEmptyNotice && !notes) && (
+        {showEmptyNotice && !notes && (
           <span className="showcase-catalog-empty">
             No specimen recorded yet.
           </span>
@@ -724,7 +762,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     grip,
     notesDescriptionId,
     placeholderNotes,
-  }: UnseenCatalogRailBodyProperties) {
+  }: UnseenCatalogRailBodyProperties): JSX.Element {
     return (
       <span className="showcase-catalog-body">
         <span className="showcase-catalog-wellshot">
@@ -757,7 +795,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     onFlipToggle,
     showFlip,
     swapped,
-  }: CatalogRailBodyProperties) {
+  }: CatalogRailBodyProperties): JSX.Element {
     return (
       <span className="showcase-catalog-body">
         <CardPhoto
@@ -785,9 +823,9 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     code,
     grip,
   }: {
-    code: string;
-    grip: ReactNode;
-  }) {
+    readonly code: string;
+    readonly grip: LockedReactNode;
+  }): JSX.Element {
     return (
       <span className="showcase-catalog-topline">
         {grip}
@@ -795,7 +833,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
       </span>
     );
   },
-  CatalogWellshot = function CatalogWellshot() {
+  CatalogWellshot = function CatalogWellshot(): JSX.Element {
     return (
       <span className="showcase-catalog-wellshot">
         <ShowcaseCatalogWell />
@@ -805,8 +843,8 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
   CatalogMetaLine = function CatalogMetaLine({
     metaLine,
   }: {
-    metaLine: string;
-  }) {
+    readonly metaLine: string;
+  }): JSX.Element {
     return (
       <span className="showcase-catalog-meta">
         <span className="showcase-catalog-line">{metaLine}</span>
@@ -817,9 +855,9 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     grade,
     metaLine,
   }: {
-    grade: CatalogGradeValue | undefined;
-    metaLine: string;
-  }) {
+    readonly grade: CatalogGradeValue | undefined;
+    readonly metaLine: string;
+  }): JSX.Element {
     return (
       <span className="showcase-catalog-meta">
         <span className="showcase-catalog-line">{metaLine}</span>
@@ -837,7 +875,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     onOpenSiblings,
     onPresent,
     onToggleOwned,
-  }: ShowcaseCatalogCardProperties) {
+  }: ShowcaseCatalogCardProperties): JSX.Element {
     const {
       backPath,
       cardButtonRef,
@@ -867,7 +905,9 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     } = useCatalogCardState({ node, onOpenNote, onPresent });
 
     if (state === "unseen") {
-      const openFinder = () => onOpenFinder?.(node);
+      const openFinder = (): void => {
+        onOpenFinder?.(node);
+      };
 
       if (layout === "rail") {
         return (

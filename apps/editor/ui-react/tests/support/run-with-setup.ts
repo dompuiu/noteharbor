@@ -3,7 +3,7 @@ type RegisterCleanup = (cleanup: Cleanup) => void;
 
 const runWithSetup = async function runWithSetup(
   setup: (registerCleanup: RegisterCleanup) => void | Promise<void>,
-  run: () => Promise<void>,
+  run: () => void | Promise<void>,
 ): Promise<void> {
   const cleanups: Cleanup[] = [];
 
@@ -11,7 +11,7 @@ const runWithSetup = async function runWithSetup(
     await setup((cleanup) => {
       cleanups.push(cleanup);
     });
-    await run();
+    await Promise.resolve(run());
   } finally {
     for (const cleanup of cleanups) {
       cleanup();

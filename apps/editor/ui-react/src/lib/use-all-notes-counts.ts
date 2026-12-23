@@ -2,33 +2,29 @@ import type DomainTypes from "../types/domain";
 import { useMemo } from "react";
 
 interface CollectionOption {
-  label: string;
-  value: string;
+  readonly label: string;
+  readonly value: string;
 }
 
 interface UseAllNotesCountsOptions {
-  collections: DomainTypes.Collection[];
-  notes: DomainTypes.Note[];
-  shownCount: number;
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly notes: readonly DomainTypes.Note[];
+  readonly shownCount: number;
 }
 
 // The counts above the card and the collection picker's options, both derived
 // From the fetched library.
 const noteCountLabel = function noteCountLabel(count: number): string {
-    let text;
+    let text = "notes";
     if (count === 1) {
       text = "note";
-    } else {
-      text = "notes";
     }
     return `${count} ${text}`;
   },
   collectionCountLabel = function collectionCountLabel(count: number): string {
-    let text;
+    let text = "collections";
     if (count === 1) {
       text = "collection";
-    } else {
-      text = "collections";
     }
     return `${count} ${text}`;
   },
@@ -36,7 +32,13 @@ const noteCountLabel = function noteCountLabel(count: number): string {
     collections,
     notes,
     shownCount,
-  }: UseAllNotesCountsOptions) {
+  }: UseAllNotesCountsOptions): {
+    collectionCount: number;
+    collectionOptions: CollectionOption[];
+    countText: (hasActiveFilters: boolean) => string;
+    scopeText: string;
+    totalCount: number;
+  } {
     const totalCount = notes.length,
       collectionCount = collections.length,
       countsByCollection = useMemo<Map<number, number>>(() => {
@@ -69,16 +71,14 @@ const noteCountLabel = function noteCountLabel(count: number): string {
         return returnValue;
       }, [collections, countsByCollection, totalCount]);
 
-      let scopeTextValue;
+      let scopeTextValue = `across ${collectionCountLabel(collectionCount)}`;
       if (collectionCount === 1) {
         scopeTextValue = "in 1 collection";
-      } else {
-        scopeTextValue = `across ${collectionCountLabel(collectionCount)}`;
       }
       return {
         collectionCount,
         collectionOptions,
-        countText: (hasActiveFilters: boolean) => {
+        countText: (hasActiveFilters: boolean): string => {
           if (hasActiveFilters) {
             return `${shownCount} of ${noteCountLabel(totalCount)}`;
           }

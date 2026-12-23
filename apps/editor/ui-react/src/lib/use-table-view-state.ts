@@ -1,5 +1,6 @@
 import {
   type Dispatch,
+  type RefObject,
   type SetStateAction,
   useEffect,
   useRef,
@@ -11,44 +12,51 @@ import notesTableStateModule from "./notes-table-state";
 import tableColumnsModule from "./table-columns";
 
 interface TableView {
-  sortKey: string | undefined;
-  sortDirection: DomainTypes.SortDirection;
-  visibleColumnKeys: string[];
+  readonly sortKey: string | undefined;
+  readonly sortDirection: DomainTypes.SortDirection;
+  readonly visibleColumnKeys: readonly string[];
 }
 
 interface UseTableViewStateOptions {
-  collectionId: number | undefined;
-  collections: DomainTypes.Collection[];
-  collectionsError: string;
-  initialRoute: TableRoute;
-  loadingCollections: boolean;
-  setConditions: Dispatch<SetStateAction<DomainTypes.FilterCondition[]>>;
+  readonly collectionId: number | undefined;
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly collectionsError: string;
+  readonly initialRoute: TableRoute;
+  readonly loadingCollections: boolean;
+  readonly setConditions: Dispatch<
+    SetStateAction<readonly DomainTypes.FilterCondition[]>
+  >;
 }
 
 interface UseTableViewPersistenceOptions {
-  collectionId: number | undefined;
-  collections: DomainTypes.Collection[];
-  collectionsError: string;
-  loadingCollections: boolean;
-  savedTableViewRef: {
-    current: { collectionId: number | undefined; tableView: TableView };
+  readonly collectionId: number | undefined;
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly collectionsError: string;
+  readonly loadingCollections: boolean;
+  readonly savedTableViewRef: {
+    readonly current: {
+      readonly collectionId: number | undefined;
+      readonly tableView: TableView;
+    };
   };
-  tableView: TableView;
+  readonly tableView: TableView;
 }
 
 interface HideColumnVisibilityOptions {
-  key: string;
-  removeFieldConditions: (field: string) => void;
-  setTableView: Dispatch<SetStateAction<TableView>>;
-  sortDirection: DomainTypes.SortDirection;
-  sortKey: string | undefined;
-  visibleColumnKeys: string[];
+  readonly key: string;
+  readonly removeFieldConditions: (field: string) => void;
+  readonly setTableView: Dispatch<SetStateAction<TableView>>;
+  readonly sortDirection: DomainTypes.SortDirection;
+  readonly sortKey: string | undefined;
+  readonly visibleColumnKeys: readonly string[];
 }
 
 interface CreateTableViewActionsOptions {
-  setConditions: Dispatch<SetStateAction<DomainTypes.FilterCondition[]>>;
-  setTableView: Dispatch<SetStateAction<TableView>>;
-  tableView: TableView;
+  readonly setConditions: Dispatch<
+    SetStateAction<readonly DomainTypes.FilterCondition[]>
+  >;
+  readonly setTableView: Dispatch<SetStateAction<TableView>>;
+  readonly tableView: TableView;
 }
 
 // A slideshow URL that carries sort context owns the sort for the render it
@@ -82,7 +90,11 @@ const {
     routeSortKey: string | undefined,
     savedSortKey: string | undefined,
   ): string | undefined {
-    if (routeSortKey && validSortKeys.has(routeSortKey)) {
+    if (
+      routeSortKey !== undefined &&
+      routeSortKey !== "" &&
+      validSortKeys.has(routeSortKey)
+    ) {
       return routeSortKey;
     }
     return savedSortKey;
@@ -118,7 +130,14 @@ const {
   useTableViewStorage = function useTableViewStorage(
     collectionId: number | undefined,
     initialRoute: TableRoute,
-  ) {
+  ): {
+    savedTableViewRef: RefObject<{
+      collectionId: number | undefined;
+      tableView: TableView;
+    }>;
+    setTableView: Dispatch<SetStateAction<TableView>>;
+    tableView: TableView;
+  } {
     const [tableView, setTableView] = useState<TableView>(() =>
         initialTableView(collectionId, initialRoute),
       ),
@@ -150,7 +169,7 @@ const {
     loadingCollections,
     savedTableViewRef,
     tableView,
-  }: UseTableViewPersistenceOptions) {
+  }: UseTableViewPersistenceOptions): void {
     useEffect(() => {
       // Drops saved settings from before the per-collection table state.
       clearLegacyTableState();
@@ -158,11 +177,7 @@ const {
 
     useEffect(() => {
       // A deleted collection leaves nobody to read its saved table structure.
-      if (
-        loadingCollections ||
-        collectionsError ||
-        !Array.isArray(collections)
-      ) {
+      if (loadingCollections || collectionsError) {
         return;
       }
 
@@ -174,7 +189,7 @@ const {
         isSwitchedCollection = saved.collectionId !== collectionId,
         isUnchanged = saved.tableView === tableView;
 
-      savedTableViewRef.current = { collectionId, tableView };
+      Reflect.set(savedTableViewRef, "current", { collectionId, tableView });
 
       // The first load and a collection switch adopt what storage already says;
       // Only a user change is written back. That keeps a slideshow link's sort
@@ -188,7 +203,7 @@ const {
   },
   restoreColumnVisibility = function restoreColumnVisibility(
     key: string,
-    visibleColumnKeys: string[],
+    visibleColumnKeys: readonly string[],
     setTableView: Dispatch<SetStateAction<TableView>>,
   ): void {
     const restoredColumns = hideableColumnKeys.filter(
@@ -206,11 +221,11 @@ const {
   },
   resolveSortAfterHide = function resolveSortAfterHide(
     current: {
-      sortDirection: DomainTypes.SortDirection;
-      sortKey: string | undefined;
+      readonly sortDirection: DomainTypes.SortDirection;
+      readonly sortKey: string | undefined;
     },
     removedKey: string,
-    remaining: string[],
+    remaining: readonly string[],
   ): { sortDirection: DomainTypes.SortDirection; sortKey: string | undefined } {
     if (current.sortKey !== removedKey) {
       return current;
@@ -275,14 +290,25 @@ const {
     setConditions,
     setTableView,
     tableView,
-  }: CreateTableViewActionsOptions) {
+  }: CreateTableViewActionsOptions): {
+    resetSort: () => void;
+    sortDirection: DomainTypes.SortDirection;
+    sortKey: string | undefined;
+    toggleColumnVisibility: (key: string) => void;
+    toggleSort: (key: string) => void;
+    visibleColumnKeys: readonly string[];
+  } {
     const { sortDirection, sortKey, visibleColumnKeys } = tableView,
-      removeFieldConditions = function removeFieldConditions(field: string) {
+      removeFieldConditions = function removeFieldConditions(
+        field: string,
+      ): void {
         setConditions((current) =>
           current.filter((condition) => condition.field !== field),
         );
       },
-      toggleColumnVisibility = function toggleColumnVisibility(key: string) {
+      toggleColumnVisibility = function toggleColumnVisibility(
+        key: string,
+      ): void {
         if (!visibleColumnKeys.includes(key)) {
           restoreColumnVisibility(key, visibleColumnKeys, setTableView);
           return;
@@ -297,13 +323,11 @@ const {
           visibleColumnKeys,
         });
       },
-      toggleSort = function toggleSort(key: string) {
+      toggleSort = function toggleSort(key: string): void {
         setTableView((current) => {
-          let sortDirectionValue: DomainTypes.SortDirection;
+          let sortDirectionValue: DomainTypes.SortDirection = "asc";
           if (current.sortKey === key && current.sortDirection === "asc") {
             sortDirectionValue = "desc";
-          } else {
-            sortDirectionValue = "asc";
           }
           return {
             ...current,
@@ -314,7 +338,7 @@ const {
       },
       // Columns are structure, not view state: Reset view restores the default
       // Order but leaves the collector's column choice alone.
-      resetSort = function resetSort() {
+      resetSort = function resetSort(): void {
         const defaults = defaultTableState();
         setTableView((current) => {
           const returnValue = {
@@ -345,7 +369,14 @@ const {
     initialRoute,
     loadingCollections,
     setConditions,
-  }: UseTableViewStateOptions) {
+  }: UseTableViewStateOptions): {
+    resetSort: () => void;
+    sortDirection: DomainTypes.SortDirection;
+    sortKey: string | undefined;
+    toggleColumnVisibility: (key: string) => void;
+    toggleSort: (key: string) => void;
+    visibleColumnKeys: readonly string[];
+  } {
     const { savedTableViewRef, setTableView, tableView } = useTableViewStorage(
       collectionId,
       initialRoute,

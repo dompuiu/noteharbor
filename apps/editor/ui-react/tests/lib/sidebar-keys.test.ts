@@ -5,16 +5,18 @@ const { shiftArrowDirection, shouldIgnoreSidebarKey, sidebarKeyCommand } =
     sidebarKeysModule,
   key = function key(
     keyName: string,
-    modifiers: Partial<Pick<KeyboardEvent, "shiftKey" | "metaKey">> = {},
+    modifiers: Readonly<
+      Partial<Readonly<Pick<LockedDOMKeyboardEvent, "shiftKey" | "metaKey">>>
+    > = {},
   ): KeyboardEvent {
-    return {
+    return new KeyboardEvent("keydown", {
       altKey: false,
       ctrlKey: false,
       key: keyName,
       metaKey: false,
       shiftKey: false,
       ...modifiers,
-    } as KeyboardEvent;
+    });
   };
 
 describe("shouldIgnoreSidebarKey", () => {

@@ -17,18 +17,48 @@ import nodePath from "node:path";
 import setupSccache from "../setup-sccache.js";
 import { tmpdir } from "node:os";
 
-const functions = {
+/** @typedef {import("../setup-sccache.js").ReadonlyBuffer} ReadonlyBuffer */
+/** @typedef {{ readonly write: ((value: string) => number) & ((value: string, offset: number, length: number, encoding?: BufferEncoding) => number) }} MutableBuffer */
+
+const TAR_BLOCK_SIZE = 512,
+  TAR_NAME_LENGTH = 100,
+  TAR_PERMISSION_OFFSET = 100,
+  TAR_UID_OFFSET = 108,
+  TAR_GID_OFFSET = 116,
+  TAR_OCTAL_FIELD_LENGTH = 8,
+  TAR_SIZE_OFFSET = 124,
+  TAR_NUMERIC_FIELD_LENGTH = 12,
+  TAR_SIZE_DIGITS = 11,
+  TAR_MTIME_OFFSET = 136,
+  TAR_CHECKSUM_OFFSET = 148,
+  TAR_CHECKSUM_DIGITS = 6,
+  TAR_TYPE_OFFSET = 156,
+  TAR_MAGIC_OFFSET = 257,
+  TAR_MAGIC_LENGTH = 6,
+  TAR_VERSION_OFFSET = 263,
+  TAR_VERSION_LENGTH = 2,
+  TAR_OCTAL_RADIX = 8,
+  TAR_END_ARCHIVE_BYTES = 1024,
+  EXECUTABLE_MASK = 0o111,
+  {
+    assertDownloadedBinary,
+    bufferFromBytes,
+    paddedBody,
+    requireRelease,
+    sha256,
+    tarChecksum,
+    tarEntry,
+    tarGz,
+    writeTarChecksum,
+    writeTarField,
+    writeTarHeaderFields,
+    writeTarMeta,
+  } = {
     /**
-    @param {{   binary: string,   logs: string[],   release: { asset: string, binary: string, sha256: string, url: string },   requested: string | undefined,   result: string | undefined, }} context
+    @param {{ readonly binary: string, readonly logs: readonly string[], readonly release: { readonly asset: string, readonly binary: string, readonly sha256: string, readonly url: string }, readonly requested: string | undefined, readonly result: string | undefined }} context
     @returns {void}
     */
-    assertDownloadedBinary: function assertDownloadedBinary({
-      binary,
-      logs,
-      release,
-      requested,
-      result,
-    }) {
+    assertDownloadedBinary: ({ binary, logs, release, requested, result }) => {
       expect(result).toBe(binary);
       expect(requested).toBe(release.url);
       expect(readFileSync(binary, "utf8")).toBe("#!/bin/sh\n");
@@ -39,50 +69,71 @@ const functions = {
       }
     },
     /**
-    @param {Buffer} contents
+    @param {ReadonlyBuffer} contents
     @returns {Buffer}
     */
-    paddedBody: function paddedBody(contents) {
+    bufferFromBytes: (contents) => {
+      const buffer = Buffer.alloc(contents.length);
+      for (let index = 0; index < contents.length; index += 1) {
+        const byte = contents.at(index);
+        if (byte !== undefined) {
+          buffer[index] = byte;
+        }
+      }
+      return buffer;
+    },
+    /**
+    @param {ReadonlyBuffer} contents
+    @returns {Buffer}
+    */
+    paddedBody: (contents) => {
       const body = Buffer.alloc(
         Math.ceil(contents.length / TAR_BLOCK_SIZE) * TAR_BLOCK_SIZE,
       );
-      contents.copy(body);
+      for (let index = 0; index < contents.length; index += 1) {
+        const byte = contents.at(index);
+        if (byte !== undefined) {
+          body[index] = byte;
+        }
+      }
       return body;
     },
     /**
-    @param {{ asset: string, binary: string, sha256: string, url: string } | undefined} release
-    @returns {{ asset: string, binary: string, sha256: string, url: string }}
+    @param {{ readonly asset: string, readonly binary: string, readonly sha256: string, readonly url: string } | undefined} release
+    @returns {{ readonly asset: string, readonly binary: string, readonly sha256: string, readonly url: string }}
     */
-    requireRelease: function requireRelease(release) {
-      if (!release) {
+    requireRelease: (release) => {
+      if (release === undefined) {
         throw new Error("expected supported sccache releases");
       }
       return release;
     },
     /**
-    @param {Buffer} buffer
+    @param {ReadonlyBuffer} buffer
     @returns {string}
     */
-    sha256: function sha256(buffer) {
-      return createHash("sha256").update(buffer).digest("hex");
-    },
+    sha256: (buffer) =>
+      createHash("sha256").update(bufferFromBytes(buffer)).digest("hex"),
     /**
-    @param {Buffer} header
+    @param {ReadonlyBuffer} header
     @returns {number}
     */
-    tarChecksum: function tarChecksum(header) {
+    tarChecksum: (header) => {
       let sum = 0;
-      for (const byte of header) {
-        sum += byte;
+      for (let index = 0; index < header.length; index += 1) {
+        const byte = header.at(index);
+        if (byte !== undefined) {
+          sum += byte;
+        }
       }
       return sum;
     },
     /**
     @param {string} name
-    @param {Buffer} contents
+    @param {ReadonlyBuffer} contents
     @returns {Buffer}
     */
-    tarEntry: function tarEntry(name, contents) {
+    tarEntry: (name, contents) => {
       const header = Buffer.alloc(TAR_BLOCK_SIZE),
         body = paddedBody(contents);
       writeTarField(header, { length: TAR_NAME_LENGTH, offset: 0 }, name);
@@ -92,20 +143,24 @@ const functions = {
       return Buffer.concat([header, body]);
     },
     /**
-    @param {Buffer[]} entries
+    @param {readonly ReadonlyBuffer[]} entries
     @returns {Buffer}
     */
-    tarGz: function tarGz(entries) {
-      return gzipSync(
-        Buffer.concat([...entries, Buffer.alloc(TAR_END_ARCHIVE_BYTES)]),
+    tarGz: (entries) => {
+      const returnValue = gzipSync(
+        Buffer.concat([
+          ...entries.map((entry) => bufferFromBytes(entry)),
+          Buffer.alloc(TAR_END_ARCHIVE_BYTES),
+        ]),
       );
+      return returnValue;
     },
     /**
-    @param {Buffer} header
+    @param {MutableBuffer} header
     @param {number} sum
     @returns {void}
     */
-    writeTarChecksum: function writeTarChecksum(header, sum) {
+    writeTarChecksum: (header, sum) => {
       writeTarField(
         header,
         { length: TAR_OCTAL_FIELD_LENGTH, offset: TAR_CHECKSUM_OFFSET },
@@ -113,20 +168,20 @@ const functions = {
       );
     },
     /**
-    @param {Buffer} header
-    @param {{ length: number, offset: number }} field
+    @param {MutableBuffer} header
+    @param {{ readonly length: number, readonly offset: number }} field
     @param {string} value
     @returns {void}
     */
-    writeTarField: function writeTarField(header, { offset, length }, value) {
+    writeTarField: (header, { offset, length }, value) => {
       header.write(value, offset, length, "utf8");
     },
     /**
-    @param {Buffer} header
-    @param {Buffer} contents
+    @param {MutableBuffer} header
+    @param {ReadonlyBuffer} contents
     @returns {void}
     */
-    writeTarHeaderFields: function writeTarHeaderFields(header, contents) {
+    writeTarHeaderFields: (header, contents) => {
       writeTarField(
         header,
         { length: TAR_OCTAL_FIELD_LENGTH, offset: TAR_PERMISSION_OFFSET },
@@ -152,14 +207,15 @@ const functions = {
         { length: TAR_NUMERIC_FIELD_LENGTH, offset: TAR_MTIME_OFFSET },
         "00000000000\0",
       );
-      header.fill(TAR_HEADER_SPACE, TAR_CHECKSUM_OFFSET, TAR_TYPE_OFFSET);
+      const spaces = " ".repeat(TAR_TYPE_OFFSET - TAR_CHECKSUM_OFFSET);
+      header.write(spaces, TAR_CHECKSUM_OFFSET, spaces.length, "utf8");
       writeTarField(header, { length: 1, offset: TAR_TYPE_OFFSET }, "0");
     },
     /**
-    @param {Buffer} header
+    @param {MutableBuffer} header
     @returns {void}
     */
-    writeTarMeta: function writeTarMeta(header) {
+    writeTarMeta: (header) => {
       writeTarField(
         header,
         { length: TAR_MAGIC_LENGTH, offset: TAR_MAGIC_OFFSET },
@@ -172,42 +228,8 @@ const functions = {
       );
     },
   },
-  {
-    assertDownloadedBinary,
-    paddedBody,
-    requireRelease,
-    sha256,
-    tarChecksum,
-    tarEntry,
-    tarGz,
-    writeTarChecksum,
-    writeTarField,
-    writeTarHeaderFields,
-    writeTarMeta,
-  } = functions,
   { ensureSccache, extractTarGzFile, sccacheRelease } = setupSccache,
   { join } = nodePath,
-  TAR_BLOCK_SIZE = 512,
-  TAR_NAME_LENGTH = 100,
-  TAR_PERMISSION_OFFSET = 100,
-  TAR_UID_OFFSET = 108,
-  TAR_GID_OFFSET = 116,
-  TAR_OCTAL_FIELD_LENGTH = 8,
-  TAR_SIZE_OFFSET = 124,
-  TAR_NUMERIC_FIELD_LENGTH = 12,
-  TAR_SIZE_DIGITS = 11,
-  TAR_MTIME_OFFSET = 136,
-  TAR_CHECKSUM_OFFSET = 148,
-  TAR_CHECKSUM_DIGITS = 6,
-  TAR_TYPE_OFFSET = 156,
-  TAR_MAGIC_OFFSET = 257,
-  TAR_MAGIC_LENGTH = 6,
-  TAR_VERSION_OFFSET = 263,
-  TAR_VERSION_LENGTH = 2,
-  TAR_HEADER_SPACE = 0x20,
-  TAR_OCTAL_RADIX = 8,
-  TAR_END_ARCHIVE_BYTES = 1024,
-  EXECUTABLE_MASK = 0o111,
   SHA256_HEX_LENGTH = 64;
 
 describe("sccache setup", () => {
@@ -276,15 +298,19 @@ describe("sccache setup", () => {
         url: "https://example.test/test.tar.gz",
       },
       logs = /** @type {string[]} */ ([]);
-    let requested;
+    let requested = "";
     try {
       const result = await ensureSccache({
         arch: "x64",
         env: { NOTE_HARBOR_SCCACHE_BIN: binary },
         fetchImpl: async (url) => {
           requested = url;
+          await Promise.resolve();
           return {
-            arrayBuffer: async () => archive,
+            arrayBuffer: async () => {
+              await Promise.resolve();
+              return archive;
+            },
             ok: true,
             status: 200,
           };
@@ -309,12 +335,13 @@ describe("sccache setup", () => {
     const directory = mkdtempSync(join(tmpdir(), "noteharbor-sccache-")),
       binary = join(directory, "sccache");
     writeFileSync(binary, "existing");
-    let probed;
+    let probed = "";
     try {
       const result = await ensureSccache({
         arch: "x64",
         env: { NOTE_HARBOR_SCCACHE_BIN: binary },
         fetchImpl: async () => {
+          await Promise.resolve();
           throw new Error("fetch should not run");
         },
         home: directory,
@@ -349,10 +376,14 @@ describe("sccache setup", () => {
         env: { NOTE_HARBOR_SCCACHE_BIN: binary },
         fetchImpl: async () => {
           const returnValue = {
-            arrayBuffer: async () => archive,
+            arrayBuffer: async () => {
+              await Promise.resolve();
+              return archive;
+            },
             ok: true,
             status: 200,
           };
+          await Promise.resolve();
           return returnValue;
         },
         home: directory,
@@ -392,10 +423,14 @@ describe("sccache setup 2", () => {
         env: { NOTE_HARBOR_SCCACHE_BIN: binary },
         fetchImpl: async () => {
           const returnValue = {
-            arrayBuffer: async () => archive,
+            arrayBuffer: async () => {
+              await Promise.resolve();
+              return archive;
+            },
             ok: true,
             status: 200,
           };
+          await Promise.resolve();
           return returnValue;
         },
         home: directory,
@@ -431,10 +466,14 @@ describe("sccache setup 2", () => {
         env: { NOTE_HARBOR_SCCACHE_BIN: binary },
         fetchImpl: async () => {
           const returnValue = {
-            arrayBuffer: async () => new ArrayBuffer(0),
+            arrayBuffer: async () => {
+              await Promise.resolve();
+              return new ArrayBuffer(0);
+            },
             ok: false,
             status: 404,
           };
+          await Promise.resolve();
           return returnValue;
         },
         home: directory,

@@ -1,10 +1,11 @@
+import type { JSX } from "react";
 import { Link } from "react-router-dom";
 import routesModule from "../lib/routes";
 
 interface AllNotesEmptyContentProperties {
-  collectionName: string | undefined;
-  emptyLibrary: boolean;
-  onClearFilters: () => void;
+  readonly collectionName: string | undefined;
+  readonly emptyLibrary: boolean;
+  readonly onClearFilters: () => void;
 }
 
 // The All notes empty view: a library with no notes reads differently from a
@@ -14,7 +15,7 @@ const { CATALOG_ROUTES } = routesModule,
     collectionName,
     emptyLibrary,
     onClearFilters,
-  }: AllNotesEmptyContentProperties) {
+  }: AllNotesEmptyContentProperties): JSX.Element {
     if (emptyLibrary) {
       return (
         <div className="table-empty-state">
@@ -35,11 +36,9 @@ const { CATALOG_ROUTES } = routesModule,
       );
     }
 
-    let content;
-    if (collectionName) {
+    let content = "No note matches every filter in this view.";
+    if (collectionName !== undefined && collectionName.length > 0) {
       content = `No notes in ${collectionName} match every filter in this view.`;
-    } else {
-      content = "No note matches every filter in this view.";
     }
     return (
       <div className="table-empty-state">

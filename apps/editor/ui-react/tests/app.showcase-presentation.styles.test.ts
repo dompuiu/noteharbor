@@ -6,11 +6,13 @@ import stylesSourceModule from "./support/styles-source";
 // And the reduced-motion block drops that transition (presentation spec §8).
 
 const { styles } = stylesSourceModule,
-  requireMatch = function requireMatch(pattern: RegExp): RegExpMatchArray {
+  requireMatch = function requireMatch(
+    pattern: Readonly<RegExp>,
+  ): readonly string[] {
     const match = styles.match(pattern);
 
     if (!match) {
-      throw new Error(`Expected the stylesheet to match ${String(pattern)}`);
+      throw new Error(`Expected the stylesheet to match ${pattern.source}`);
     }
 
     return match;
@@ -22,8 +24,8 @@ const { styles } = stylesSourceModule,
     expect(meta).toMatch(/padding:\s*2px 11px 6px/);
   },
   requireLastMatch = function requireLastMatch(
-    matches: RegExpMatchArray[],
-  ): RegExpMatchArray {
+    matches: readonly (readonly string[])[],
+  ): readonly string[] {
     const match = matches.at(-1);
 
     if (!match) {

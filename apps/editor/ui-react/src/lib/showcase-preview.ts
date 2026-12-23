@@ -11,20 +11,20 @@ import showcaseTreeModule from "./showcase-tree";
 import textValue from "./text";
 
 interface ShowcasePreviewNote {
-  nodeId: number;
-  note: DomainTypes.Note;
+  readonly nodeId: number;
+  readonly note: DomainTypes.Note;
 }
 
 interface ShowcasePreviewItem {
-  alt: string;
-  kind: "front" | "back";
-  label: string;
-  nodeId: number;
-  note: DomainTypes.Note;
-  noteId: number;
-  noteLabel: string;
-  src: string;
-  thumb: string;
+  readonly alt: string;
+  readonly kind: "front" | "back";
+  readonly label: string;
+  readonly nodeId: number;
+  readonly note: DomainTypes.Note;
+  readonly noteId: number;
+  readonly noteLabel: string;
+  readonly src: string;
+  readonly thumb: string;
 }
 
 // Depth-first visible notes. Returns [{ nodeId, note }] in display order.
@@ -32,10 +32,10 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
   { pickNoteImage } = showcaseImagesModule,
   { showcaseNoteDisplayParts } = showcaseNoteLabelsModule,
   collectShowcasePreviewNotes = function collectShowcasePreviewNotes(
-    nodes: DomainTypes.ShowcaseNode[] | undefined,
-  ): ShowcasePreviewNote[] {
+    nodes: readonly DomainTypes.ShowcaseNode[] | undefined,
+  ): readonly ShowcasePreviewNote[] {
     const out: ShowcasePreviewNote[] = [],
-      walk = function walk(list: DomainTypes.ShowcaseNode[]) {
+      walk = function walk(list: readonly DomainTypes.ShowcaseNode[]): void {
         for (const node of list) {
           if (node.node_type === "note") {
             if (node.note) {
@@ -78,37 +78,21 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
       pickNoteImage(note, type, "full")
     );
   },
-  // Flattened front/back items over the whole showcase. Missing sides are
-  // Skipped (no `includeMissingSides`): imageless notes yield zero items.
-  getShowcasePreviewItems = function getShowcasePreviewItems(
-    nodes: DomainTypes.ShowcaseNode[] | undefined,
-  ): ShowcasePreviewItem[] {
-    const items: ShowcasePreviewItem[] = [];
-
-    for (const { nodeId, note } of collectShowcasePreviewNotes(nodes)) {
-      items.push(...previewItemsForNote(nodeId, note));
+  // The note's identity for the popover's visible heading: the side lives in the
+  // Front | Back toggle beside it, never in this string.
+  showcasePreviewLabel = function showcasePreviewLabel(
+    note: DomainTypes.Note | undefined,
+  ): string {
+    const parts = showcaseNoteDisplayParts(note);
+    if (parts.length > 0) {
+      return parts.join(", ");
     }
-
-    return items;
-  },
-  // The tray's sibling filmstrip: the same front/back queue over a plain Note
-  // List, because siblings need not be Showcase nodes and never enter the URL.
-  getSiblingPreviewItems = function getSiblingPreviewItems(
-    notes: DomainTypes.Note[] | undefined,
-  ): ShowcasePreviewItem[] {
-    const items: ShowcasePreviewItem[] = [],
-      availableNotes = notes ?? [];
-
-    for (const note of availableNotes) {
-      items.push(...previewItemsForNote(note.id, note));
-    }
-
-    return items;
+    return "Untitled note";
   },
   previewItemsForNote = function previewItemsForNote(
     nodeId: number,
     note: DomainTypes.Note,
-  ): ShowcasePreviewItem[] {
+  ): readonly ShowcasePreviewItem[] {
     const items: ShowcasePreviewItem[] = [],
       frontSource = fullSource(note, "front"),
       backSource = fullSource(note, "back"),
@@ -146,11 +130,38 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
 
     return items;
   },
+  // Flattened front/back items over the whole showcase. Missing sides are
+  // Skipped (no `includeMissingSides`): imageless notes yield zero items.
+  getShowcasePreviewItems = function getShowcasePreviewItems(
+    nodes: readonly DomainTypes.ShowcaseNode[] | undefined,
+  ): readonly ShowcasePreviewItem[] {
+    const items: ShowcasePreviewItem[] = [];
+
+    for (const { nodeId, note } of collectShowcasePreviewNotes(nodes)) {
+      items.push(...previewItemsForNote(nodeId, note));
+    }
+
+    return items;
+  },
+  // The tray's sibling filmstrip: the same front/back queue over a plain Note
+  // List, because siblings need not be Showcase nodes and never enter the URL.
+  getSiblingPreviewItems = function getSiblingPreviewItems(
+    notes: readonly DomainTypes.Note[] | undefined,
+  ): readonly ShowcasePreviewItem[] {
+    const items: ShowcasePreviewItem[] = [],
+      availableNotes = notes ?? [];
+
+    for (const note of availableNotes) {
+      items.push(...previewItemsForNote(note.id, note));
+    }
+
+    return items;
+  },
   // Index of the requested card face. Falls back to the node's first item when
   // The kind is missing (e.g. front requested on a back-only note); -1 when the
   // Node has no items at all.
   findShowcasePreviewIndex = function findShowcasePreviewIndex(
-    items: ShowcasePreviewItem[],
+    items: readonly ShowcasePreviewItem[],
     nodeId: number,
     kind: string,
   ): number {
@@ -201,9 +212,9 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
     previewNodeId,
     previewKind,
   }: {
-    node?: unknown;
-    previewNodeId?: number;
-    previewKind?: string;
+    readonly node?: unknown;
+    readonly previewNodeId?: number;
+    readonly previewKind?: string;
   }): string {
     const parameters = new URLSearchParams();
 
@@ -231,7 +242,7 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
   // Category). Categories never have their own level.
   getShowcasePreviewContainingLevelId =
     function getShowcasePreviewContainingLevelId(
-      nodes: DomainTypes.ShowcaseNode[],
+      nodes: readonly DomainTypes.ShowcaseNode[],
       previewNodeId: number,
     ): number | undefined {
       const path = findNodeIdPath(nodes, previewNodeId);
@@ -254,17 +265,6 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
 
       return undefined;
     },
-  // The note's identity for the popover's visible heading: the side lives in the
-  // Front | Back toggle beside it, never in this string.
-  showcasePreviewLabel = function showcasePreviewLabel(
-    note: DomainTypes.Note | undefined,
-  ): string {
-    const parts = showcaseNoteDisplayParts(note);
-    if (parts.length > 0) {
-      return parts.join(", ");
-    }
-    return "Untitled note";
-  },
   showcasePreviewModule = {
     buildShowcasePreviewSearch,
     collectShowcasePreviewNotes,

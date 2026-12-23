@@ -3,7 +3,7 @@ import type DomainTypes from "../types/domain";
 import type TableViewTypes from "../types/table-view";
 import textValue from "./text";
 
-type StickyStyle = CSSProperties & Record<string, string>;
+type StickyStyle = CSSProperties & Readonly<Record<string, string>>;
 
 // Header and body cells build their classes from the same column model, so a
 // Compact column keeps one content box and one alignment in both places.
@@ -72,8 +72,8 @@ const highlightPatternCacheLimit = 200,
       firstPinnedEndColumnKey,
       lastStickyColumnKey,
     }: {
-      firstPinnedEndColumnKey: string | undefined;
-      lastStickyColumnKey: string | undefined;
+      readonly firstPinnedEndColumnKey: string | undefined;
+      readonly lastStickyColumnKey: string | undefined;
     },
   ): string {
     if (column.pin === "end") {
@@ -105,8 +105,8 @@ const highlightPatternCacheLimit = 200,
   },
   stickyCellStyle = function stickyCellStyle(
     column: DomainTypes.TableColumn,
-    stickyLeftByColumn: Record<string, number>,
-    stickyRightByColumn?: Record<string, number>,
+    stickyLeftByColumn: Readonly<Record<string, number>>,
+    stickyRightByColumn?: Readonly<Record<string, number>>,
   ): StickyStyle | undefined {
     if (column.pin === "end") {
       return {
@@ -121,6 +121,24 @@ const highlightPatternCacheLimit = 200,
     return {
       "--table-sticky-left": `${stickyLeftByColumn[column.key] ?? 0}px`,
     };
+  },
+  versionedImagePath = function versionedImagePath(
+    path: string | undefined,
+    version: string | undefined,
+  ): string | undefined {
+    if (path === undefined || path === "") {
+      return undefined;
+    }
+
+    let separator = "?";
+    if (path.includes("?")) {
+      separator = "&";
+    }
+
+    if (version !== undefined && version !== "") {
+      return `${path}${separator}v=${encodeURIComponent(version)}`;
+    }
+    return path;
   },
   pickImage = function pickImage(
     note: DomainTypes.Note,
@@ -143,7 +161,7 @@ const highlightPatternCacheLimit = 200,
     for (const [type, variant] of slots) {
       const imagePath = pickImage(note, type, variant);
 
-      if (imagePath) {
+      if (imagePath !== undefined && imagePath !== "") {
         return { path: imagePath, type, variant };
       }
     }
@@ -192,10 +210,10 @@ const highlightPatternCacheLimit = 200,
       stickyLeftByColumn,
       stickyRightByColumn,
     }: {
-      firstPinnedEndColumnKey?: string;
-      lastStickyColumnKey: string | undefined;
-      stickyLeftByColumn: Record<string, number>;
-      stickyRightByColumn?: Record<string, number>;
+      readonly firstPinnedEndColumnKey?: string;
+      readonly lastStickyColumnKey: string | undefined;
+      readonly stickyLeftByColumn: Readonly<Record<string, number>>;
+      readonly stickyRightByColumn?: Readonly<Record<string, number>>;
     },
   ): TableViewTypes.StickyCellAttributes {
     if (column.pin !== "end" && !column.sticky) {
@@ -256,26 +274,6 @@ const highlightPatternCacheLimit = 200,
         return part;
       });
     }
-  },
-  versionedImagePath = function versionedImagePath(
-    path: string | undefined,
-    version: string | undefined,
-  ): string | undefined {
-    if (!path) {
-      return undefined;
-    }
-
-    let separator;
-    if (path.includes("?")) {
-      separator = "&";
-    } else {
-      separator = "?";
-    }
-
-    if (version) {
-      return `${path}${separator}v=${encodeURIComponent(version)}`;
-    }
-    return path;
   },
   // The one derivation of a note's table picture. The row model carries it for
   // Every note in the painted list; the screens that can talk about a note

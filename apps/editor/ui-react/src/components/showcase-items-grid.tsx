@@ -1,4 +1,5 @@
 import type DomainTypes from "../types/domain";
+import type { JSX } from "react";
 import ShowcaseAddCard from "./showcase-add-card";
 import ShowcaseCatalogCard from "./showcase-catalog-card";
 import ShowcaseGrid from "./showcase-grid";
@@ -11,30 +12,33 @@ import showcaseTreeModule from "../lib/showcase-tree";
 import useShowcaseReorder from "../lib/showcase-reorder";
 
 interface ShowcaseItemsGridProperties extends ShowcaseGridActionProperties {
-  parent: DomainTypes.ShowcaseNode | undefined;
-  items: DomainTypes.ShowcaseNode[];
-  onRenameGrouping: (node: DomainTypes.ShowcaseNode) => void;
+  readonly parent: DomainTypes.ShowcaseNode | undefined;
+  readonly items: readonly DomainTypes.ShowcaseNode[];
+  readonly onRenameGrouping: (node: DomainTypes.ShowcaseNode) => void;
 }
 
 interface ReorderActionsOptions {
-  isGroupingParent: boolean;
-  moveNode: (node: DomainTypes.ShowcaseNode, direction: number) => void;
-  node: DomainTypes.ShowcaseNode;
-  onMoveInto: ShowcaseGridActionProperties["onMoveInto"];
-  onMoveOut: ShowcaseGridActionProperties["onMoveOut"];
-  reorderEnabled: boolean;
+  readonly isGroupingParent: boolean;
+  readonly moveNode: (
+    node: DomainTypes.ShowcaseNode,
+    direction: number,
+  ) => void;
+  readonly node: DomainTypes.ShowcaseNode;
+  readonly onMoveInto: ShowcaseGridActionProperties["onMoveInto"];
+  readonly onMoveOut: ShowcaseGridActionProperties["onMoveOut"];
+  readonly reorderEnabled: boolean;
 }
 
 interface NoteActionsOptions {
-  catalogState: ReturnType<typeof nodeCatalogState>;
-  isNote: boolean;
-  node: DomainTypes.ShowcaseNode;
-  onDuplicate: ShowcaseGridActionProperties["onDuplicate"];
-  onEditNote: ShowcaseGridActionProperties["onEditNote"];
-  onOpenSiblings: ShowcaseGridActionProperties["onOpenSiblings"];
-  onOwnershipToggle: ShowcaseGridActionProperties["onOwnershipToggle"];
-  onReplaceNote: ShowcaseGridActionProperties["onReplaceNote"];
-  ownershipNote: DomainTypes.ShowcaseNode["note"];
+  readonly catalogState: ReturnType<typeof nodeCatalogState>;
+  readonly isNote: boolean;
+  readonly node: DomainTypes.ShowcaseNode;
+  readonly onDuplicate: ShowcaseGridActionProperties["onDuplicate"];
+  readonly onEditNote: ShowcaseGridActionProperties["onEditNote"];
+  readonly onOpenSiblings: ShowcaseGridActionProperties["onOpenSiblings"];
+  readonly onOwnershipToggle: ShowcaseGridActionProperties["onOwnershipToggle"];
+  readonly onReplaceNote: ShowcaseGridActionProperties["onReplaceNote"];
+  readonly ownershipNote: DomainTypes.ShowcaseNode["note"];
 }
 
 const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
@@ -47,7 +51,7 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
     action: () => void,
   ): (() => void) | undefined {
     if (!isEnabled) {
-      return;
+      return undefined;
     }
     return action;
   },
@@ -56,9 +60,11 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
     node: DomainTypes.ShowcaseNode,
   ): (() => void) | undefined {
     if (!handler) {
-      return;
+      return undefined;
     }
-    return () => handler(node);
+    return () => {
+      handler(node);
+    };
   },
   noteEditAction = function noteEditAction(
     ownershipNote: DomainTypes.ShowcaseNode["note"],
@@ -66,16 +72,18 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
     nodeId: number,
   ): (() => void) | undefined {
     if (!ownershipNote || !onEditNote) {
-      return;
+      return undefined;
     }
-    return () => onEditNote(ownershipNote, nodeId);
+    return () => {
+      onEditNote(ownershipNote, nodeId);
+    };
   },
   ownershipNoteFor = function ownershipNoteFor(
     node: DomainTypes.ShowcaseNode,
     isNote: boolean,
   ): DomainTypes.ShowcaseNode["note"] {
     if (!isNote) {
-      return;
+      return undefined;
     }
     return node.note;
   },
@@ -84,7 +92,7 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
     ownershipNote: DomainTypes.ShowcaseNode["note"],
   ): ReturnType<typeof nodeCatalogState> {
     if (ownershipNote == undefined) {
-      return;
+      return undefined;
     }
     return nodeCatalogState(node);
   },
@@ -97,7 +105,7 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
     if (catalogState === "seen") {
       return false;
     }
-    return;
+    return undefined;
   },
   resolveReorderActions = function resolveReorderActions({
     isGroupingParent,
@@ -106,9 +114,16 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
     onMoveInto,
     onMoveOut,
     reorderEnabled,
-  }: ReorderActionsOptions) {
+  }: ReorderActionsOptions): {
+    onMoveDown: (() => void) | undefined;
+    onMoveInto: (() => void) | undefined;
+    onMoveOut: (() => void) | undefined;
+    onMoveUp: (() => void) | undefined;
+  } {
     return {
-      onMoveDown: optionalAction(reorderEnabled, () => moveNode(node, 1)),
+      onMoveDown: optionalAction(reorderEnabled, () => {
+        moveNode(node, 1);
+      }),
       onMoveInto: optionalAction(reorderEnabled && Boolean(onMoveInto), () =>
         onMoveInto?.(node),
       ),
@@ -116,7 +131,9 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
         reorderEnabled && isGroupingParent && Boolean(onMoveOut),
         () => onMoveOut?.(node),
       ),
-      onMoveUp: optionalAction(reorderEnabled, () => moveNode(node, -1)),
+      onMoveUp: optionalAction(reorderEnabled, () => {
+        moveNode(node, -1);
+      }),
     };
   },
   resolveNoteActions = function resolveNoteActions({
@@ -129,7 +146,14 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
     onOwnershipToggle,
     onReplaceNote,
     ownershipNote,
-  }: NoteActionsOptions) {
+  }: NoteActionsOptions): {
+    onDuplicate: (() => void) | undefined;
+    onEditNote: (() => void) | undefined;
+    onOpenSiblings: (() => void) | undefined;
+    onReplaceNote: (() => void) | undefined;
+    onToggleOwned: (() => void) | undefined;
+    owned: boolean | undefined;
+  } {
     return {
       onDuplicate: nodeAction(onDuplicate, node),
       onEditNote: noteEditAction(ownershipNote, onEditNote, node.id),
@@ -178,20 +202,23 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
     onSetCover,
     onClearCover,
     onMoveInto,
-  }: ShowcaseItemsGridProperties) {
+  }: ShowcaseItemsGridProperties): JSX.Element {
     const reorder = useShowcaseReorder({
         nodes: items,
         onDragState,
         onMove: (sourceId, parentId, position) => {
           void onMove(sourceId, parentId, position);
         },
-        onReorder: (orderedIds) =>
-          onReorder(parent?.id ?? undefined, orderedIds),
+        onReorder: (orderedIds) => {
+          onReorder(parent?.id ?? undefined, orderedIds);
+        },
       }),
       isGroupingParent = parent?.node_type === "grouping",
-      drawerFor = function drawerFor(node: DomainTypes.ShowcaseNode) {
+      drawerFor = function drawerFor(
+        node: DomainTypes.ShowcaseNode,
+      ): JSX.Element | undefined {
         if (!isContainer(node) || reorder.drawerId !== node.id) {
-          return;
+          return undefined;
         }
 
         return (
@@ -213,7 +240,7 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
       moveNode = function moveNode(
         node: DomainTypes.ShowcaseNode,
         direction: number,
-      ) {
+      ): void {
         const ids = items.map((entry) => entry.id),
           index = ids.indexOf(node.id),
           nextIndex = index + direction;
@@ -234,8 +261,8 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
         {
           isGrouping = false,
           isShell = false,
-        }: { isGrouping?: boolean; isShell?: boolean } = {},
-      ) {
+        }: { readonly isGrouping?: boolean; readonly isShell?: boolean } = {},
+      ): JSX.Element {
         const index = items.findIndex((entry) => entry.id === node.id),
           label = showcaseNodeLabel(node),
           isNote = isNoteNode(node),
@@ -271,24 +298,44 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
             isNote={isNote}
             isShell={isShell}
             label={label || "item"}
-            onAddCatalogShell={() => onAddShellAfter(parent, node)}
-            onAddGrouping={() => onAddGroupingAfter(parent, node)}
-            onAddNote={() => onAddNoteAfter(parent, node)}
-            onClearCover={() => onClearCover(node)}
+            onAddCatalogShell={() => {
+              onAddShellAfter(parent, node);
+            }}
+            onAddGrouping={() => {
+              onAddGroupingAfter(parent, node);
+            }}
+            onAddNote={() => {
+              onAddNoteAfter(parent, node);
+            }}
+            onClearCover={() => {
+              onClearCover(node);
+            }}
             onDuplicate={noteActions.onDuplicate}
-            onEditDetails={() => onEditShell(node)}
+            onEditDetails={() => {
+              onEditShell(node);
+            }}
             onEditNote={noteActions.onEditNote}
             onMoveDown={reorderActions.onMoveDown}
             onMoveInto={reorderActions.onMoveInto}
             onMoveOut={reorderActions.onMoveOut}
             onMoveUp={reorderActions.onMoveUp}
-            onOpen={() => onOpenGrouping(node)}
+            onOpen={() => {
+              onOpenGrouping(node);
+            }}
             onOpenSiblings={noteActions.onOpenSiblings}
-            onRemove={() => onRemove(node)}
-            onRename={() => onRenameGrouping(node)}
+            onRemove={() => {
+              onRemove(node);
+            }}
+            onRename={() => {
+              onRenameGrouping(node);
+            }}
             onReplaceNote={noteActions.onReplaceNote}
-            onReplaceShell={() => onOpenShell(node)}
-            onSetCover={() => onSetCover(node)}
+            onReplaceShell={() => {
+              onOpenShell(node);
+            }}
+            onSetCover={() => {
+              onSetCover(node);
+            }}
             onToggleOwned={noteActions.onToggleOwned}
             owned={noteActions.owned}
             showCoverActions={!isGrouping && isGroupingParent}
@@ -298,11 +345,9 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
       },
       renderCatalogEntry = function renderCatalogEntry(
         node: DomainTypes.ShowcaseNode,
-      ) {
-        let resolvedReorder;
-        if (reorderEnabled) {
-          resolvedReorder = reorder;
-        } else {
+      ): JSX.Element {
+        let resolvedReorder: typeof reorder | undefined = reorder;
+        if (!reorderEnabled) {
           resolvedReorder = undefined;
         }
         return (
@@ -333,12 +378,10 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
       },
       renderGroupingItem = function renderGroupingItem(
         node: DomainTypes.ShowcaseNode,
-      ) {
-        let resolvedDrawer, resolvedReorder;
-        if (reorderEnabled) {
-          resolvedDrawer = drawerFor(node);
-          resolvedReorder = reorder;
-        } else {
+      ): JSX.Element {
+        let resolvedDrawer: JSX.Element | undefined = drawerFor(node),
+          resolvedReorder: typeof reorder | undefined = reorder;
+        if (!reorderEnabled) {
           resolvedDrawer = undefined;
           resolvedReorder = undefined;
         }
@@ -362,7 +405,9 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
                   layout={catalogLayout}
                   menu={menu}
                   node={node}
-                  onOpen={() => onOpenGrouping(node)}
+                  onOpen={() => {
+                    onOpenGrouping(node);
+                  }}
                   springing={reorderEnabled && reorder.springId === node.id}
                 />
               );
@@ -371,11 +416,11 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
           </ShowcaseReorderableCell>
         );
       },
-      renderNoteItem = function renderNoteItem(node: DomainTypes.ShowcaseNode) {
-        let resolvedReorder;
-        if (reorderEnabled) {
-          resolvedReorder = reorder;
-        } else {
+      renderNoteItem = function renderNoteItem(
+        node: DomainTypes.ShowcaseNode,
+      ): JSX.Element {
+        let resolvedReorder: typeof reorder | undefined = reorder;
+        if (!reorderEnabled) {
           resolvedReorder = undefined;
         }
         return (
@@ -405,7 +450,9 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
           </ShowcaseReorderableCell>
         );
       },
-      renderItem = function renderItem(node: DomainTypes.ShowcaseNode) {
+      renderItem = function renderItem(
+        node: DomainTypes.ShowcaseNode,
+      ): JSX.Element | undefined {
         if (isCatalogEntry(node)) {
           return renderCatalogEntry(node);
         }
@@ -415,13 +462,17 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
         if (node.node_type === "note") {
           return renderNoteItem(node);
         }
-        return;
+        return undefined;
       };
 
     return (
       <ShowcaseGrid catalogLayout={catalogLayout} size={photoSize}>
         {items.map((item) => renderItem(item))}
-        <ShowcaseAddCard onAdd={() => onAdd(parent)} />
+        <ShowcaseAddCard
+          onAdd={() => {
+            onAdd(parent);
+          }}
+        />
       </ShowcaseGrid>
     );
   };

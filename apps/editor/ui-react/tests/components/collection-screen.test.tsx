@@ -1,8 +1,8 @@
+import type { ComponentProps, JSX } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import CollectionScreen from "../../src/components/collection-screen";
-import type { ComponentProps } from "react";
 import type NotesTable from "../../src/components/notes-table";
 import collectionsModule from "../../src/lib/collections";
 import confirmDialogModule from "../../src/components/confirm-dialog";
@@ -17,7 +17,7 @@ const { CATALOG_ROUTES } = routesModule,
   { makeCollection } = fixturesModule,
   { useCollections } = collectionsModule,
   { useConfirmation } = confirmDialogModule,
-  EmptyTableHead = function EmptyTableHead() {
+  EmptyTableHead = function EmptyTableHead(): JSX.Element {
     return (
       <thead>
         <tr>
@@ -26,7 +26,7 @@ const { CATALOG_ROUTES } = routesModule,
       </thead>
     );
   },
-  EmptyTableBody = function EmptyTableBody() {
+  EmptyTableBody = function EmptyTableBody(): JSX.Element {
     return (
       <tbody>
         <tr>
@@ -35,7 +35,7 @@ const { CATALOG_ROUTES } = routesModule,
       </tbody>
     );
   },
-  EmptyNotesTable = function EmptyNotesTable() {
+  EmptyNotesTable = function EmptyNotesTable(): JSX.Element {
     return (
       <table>
         <EmptyTableHead />
@@ -43,7 +43,7 @@ const { CATALOG_ROUTES } = routesModule,
       </table>
     );
   },
-  TestRoutes = function TestRoutes() {
+  TestRoutes = function TestRoutes(): JSX.Element {
     return (
       <Routes>
         {/* Deleting the last collection lands here; the app's home redirect
@@ -63,10 +63,10 @@ const { CATALOG_ROUTES } = routesModule,
   UPDATED_NOTE_COUNT = 4,
   UNKNOWN_COLLECTION_ID = 99,
   collectionsContext = function collectionsContext(
-    overrides: Partial<CollectionsContextValue> = {},
+    overrides: Readonly<Partial<CollectionsContextValue>> = {},
   ): CollectionsContextValue {
     return {
-      beginPendingCollection: vi.fn(),
+      beginPendingCollection: vi.fn<() => void>(),
       collections: [
         makeCollection({ id: 1, name: "Default", note_count: 3 }),
         makeCollection({ id: 2, name: "Archive", note_count: 0 }),
@@ -78,18 +78,19 @@ const { CATALOG_ROUTES } = routesModule,
       deleteCollection: vi.fn(),
       discardPendingCollection: vi.fn(),
       loadingCollections: false,
-      markDisconnected: vi.fn(),
+      markDisconnected: vi.fn<(reason: unknown) => void>(),
       pendingCollection: undefined,
       refreshCollections: vi.fn(async () => {}),
       renameCollection: vi.fn(),
       reorderCollections: vi.fn().mockResolvedValue([]),
-      setCollectionNoteCount: vi.fn(),
-      updatePendingCollectionName: vi.fn(),
+      setCollectionNoteCount:
+        vi.fn<(collectionId: number, count: number) => void>(),
+      updatePendingCollectionName: vi.fn<(name: string) => void>(),
       ...overrides,
     };
   },
   confirmControls = function confirmControls(
-    overrides: Partial<ConfirmationApi> = {},
+    overrides: Readonly<Partial<ConfirmationApi>> = {},
   ): ConfirmationApi {
     return {
       confirm: vi.fn().mockResolvedValue(false),
@@ -98,11 +99,11 @@ const { CATALOG_ROUTES } = routesModule,
       ...overrides,
     };
   },
-  PathnameProbe = function PathnameProbe() {
+  PathnameProbe = function PathnameProbe(): JSX.Element {
     const { pathname } = useLocation();
     return <output data-testid="pathname">{pathname}</output>;
   },
-  renderAt = function renderAt(path: string) {
+  renderAt = function renderAt(path: string): ReturnType<typeof render> {
     return render(
       <MemoryRouter initialEntries={[path]}>
         <PathnameProbe />
@@ -112,16 +113,20 @@ const { CATALOG_ROUTES } = routesModule,
       </MemoryRouter>,
     );
   },
-  renderView = function renderView(id: number | string) {
+  renderView = function renderView(
+    id: number | string,
+  ): ReturnType<typeof render> {
     return renderAt(CATALOG_ROUTES.collection(id));
   },
-  renderEdit = function renderEdit(id: number | string) {
+  renderEdit = function renderEdit(
+    id: number | string,
+  ): ReturnType<typeof render> {
     return renderAt(CATALOG_ROUTES.collectionEdit(id));
   },
   typeCollectionName = async function typeCollectionName(
     user: ReturnType<typeof userEvent.setup>,
     value: string,
-  ) {
+  ): Promise<void> {
     const input = screen.getByRole("textbox", { name: "Collection name" });
     await user.clear(input);
     await user.type(input, value);
@@ -151,10 +156,9 @@ vi.mock("../../src/components/confirm-dialog", () => {
   return returnValue;
 });
 
-vi.mock("../../src/components/notes-table", () => {
-  type NotesTableProperties = ComponentProps<typeof NotesTable>;
-
-  const returnValue = {
+vi.mock(
+  "../../src/components/notes-table",
+  (): {
     default: ({
       collectionId,
       isNewCollection,
@@ -180,120 +184,177 @@ vi.mock("../../src/components/notes-table", () => {
       onRenameCollection,
       onDeleteCollection,
       onNoteCountChange,
-    }: NotesTableProperties) => {
-      if (isNewCollection) {
-        return (
-          <div data-testid="notes-table" data-new-collection="true">
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                void onSaveNewCollection?.();
-              }}
+    }: ComponentProps<typeof NotesTable>) => JSX.Element;
+  } => {
+    type NotesTableProperties = ComponentProps<typeof NotesTable>;
+
+    const returnValue = {
+      default: ({
+        collectionId,
+        isNewCollection,
+        draftCollectionName,
+        onNewCollectionNameChange,
+        onSaveNewCollection,
+        onCancelNewCollection,
+        savingNewCollection,
+        draftCollectionError,
+        isCollectionEditing,
+        collectionEditName,
+        onCollectionEditNameChange,
+        onCollectionEditNameBlur,
+        onCollectionEditNameKeyDown,
+        collectionEditFieldRef,
+        collectionEditError,
+        onSaveCollectionEdit,
+        onCancelCollectionEdit,
+        onDeleteCollectionEdit,
+        savingCollectionEdit,
+        deletingCollectionEdit,
+        canSaveCollectionEdit,
+        onRenameCollection,
+        onDeleteCollection,
+        onNoteCountChange,
+      }: NotesTableProperties): JSX.Element => {
+        if (isNewCollection === true) {
+          return (
+            <div data-testid="notes-table" data-new-collection="true">
+              <form
+                onSubmit={(
+                  event: LockedReactFormEvent<LockedHTMLFormElement>,
+                ) => {
+                  event.preventDefault();
+                  void onSaveNewCollection?.();
+                }}
+              >
+                <input
+                  aria-label="Collection name"
+                  onChange={(
+                    event: LockedReactChangeEvent<LockedHTMLInputElement>,
+                  ) => onNewCollectionNameChange?.(event.target.value)}
+                  value={draftCollectionName ?? ""}
+                />
+                <button
+                  aria-label="Save"
+                  disabled={savingNewCollection}
+                  onClick={() => {
+                    void onSaveNewCollection?.();
+                  }}
+                  type="button"
+                >
+                  Save
+                </button>
+                <button
+                  aria-label="Cancel"
+                  onClick={() => onCancelNewCollection?.()}
+                  type="button"
+                >
+                  Cancel
+                </button>
+              </form>
+              {Boolean(draftCollectionError) && (
+                <p role="alert">{draftCollectionError}</p>
+              )}
+              <EmptyNotesTable />
+              <button aria-label="Add note" disabled type="button">
+                Add note
+              </button>
+            </div>
+          );
+        }
+        if (isCollectionEditing === true) {
+          let content = "Save";
+          if (savingCollectionEdit === true) {
+            content = "Saving…";
+          }
+          return (
+            <div
+              data-collection-id={collectionId ?? ""}
+              data-testid="notes-table"
             >
               <input
                 aria-label="Collection name"
-                onChange={(event) =>
-                  onNewCollectionNameChange?.(event.target.value)
-                }
-                value={draftCollectionName ?? ""}
+                onBlur={() => onCollectionEditNameBlur?.()}
+                onChange={(
+                  event: LockedReactChangeEvent<LockedHTMLInputElement>,
+                ) => onCollectionEditNameChange?.(event.target.value)}
+                onKeyDown={(
+                  event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+                ) => onCollectionEditNameKeyDown?.(event)}
+                ref={(element: LockedHTMLInputElement | null): void => {
+                  if (collectionEditFieldRef !== undefined) {
+                    Reflect.set(collectionEditFieldRef, "current", element);
+                  }
+                }}
+                value={collectionEditName ?? ""}
               />
+              {Boolean(collectionEditError) && (
+                <p role="alert">{collectionEditError}</p>
+              )}
               <button
-                aria-label="Save"
-                disabled={savingNewCollection}
-                onClick={() => onSaveNewCollection?.()}
+                disabled={deletingCollectionEdit}
+                onClick={() => onDeleteCollectionEdit?.()}
                 type="button"
               >
-                Save
+                Delete collection
               </button>
               <button
-                aria-label="Cancel"
-                onClick={() => onCancelNewCollection?.()}
+                disabled={savingCollectionEdit}
+                onClick={() => onCancelCollectionEdit?.()}
                 type="button"
               >
                 Cancel
               </button>
-            </form>
-            {Boolean(draftCollectionError) && (
-              <p role="alert">{draftCollectionError}</p>
-            )}
-            <EmptyNotesTable />
-            <button aria-label="Add note" disabled type="button">
-              Add note
-            </button>
-          </div>
-        );
-      }
-      if (isCollectionEditing) {
-        let content;
-        if (savingCollectionEdit) {
-          content = "Saving…";
-        } else {
-          content = "Save";
+              <button
+                disabled={
+                  canSaveCollectionEdit !== true ||
+                  savingCollectionEdit === true
+                }
+                onClick={() => {
+                  void onSaveCollectionEdit?.();
+                }}
+                type="button"
+              >
+                {content}
+              </button>
+              Banknotes table
+            </div>
+          );
         }
         return (
           <div
             data-collection-id={collectionId ?? ""}
             data-testid="notes-table"
           >
-            <input
-              aria-label="Collection name"
-              onBlur={() => onCollectionEditNameBlur?.()}
-              onChange={(event) =>
-                onCollectionEditNameChange?.(event.target.value)
-              }
-              onKeyDown={(event) => onCollectionEditNameKeyDown?.(event)}
-              ref={collectionEditFieldRef}
-              value={collectionEditName ?? ""}
-            />
-            {Boolean(collectionEditError) && (
-              <p role="alert">{collectionEditError}</p>
-            )}
-            <button
-              disabled={deletingCollectionEdit}
-              onClick={() => onDeleteCollectionEdit?.()}
-              type="button"
-            >
-              Delete collection
-            </button>
-            <button
-              disabled={savingCollectionEdit}
-              onClick={() => onCancelCollectionEdit?.()}
-              type="button"
-            >
-              Cancel
-            </button>
-            <button
-              disabled={!canSaveCollectionEdit || savingCollectionEdit}
-              onClick={() => onSaveCollectionEdit?.()}
-              type="button"
-            >
-              {content}
-            </button>
             Banknotes table
+            <button
+              onClick={() => {
+                void onRenameCollection?.("Renamed");
+              }}
+              type="button"
+            >
+              Mock rename
+            </button>
+            <button
+              onClick={() => {
+                void onDeleteCollection?.();
+              }}
+              type="button"
+            >
+              Mock delete
+            </button>
+            <button
+              onClick={() => onNoteCountChange?.(1, UPDATED_NOTE_COUNT)}
+              type="button"
+            >
+              Mock note count
+            </button>
           </div>
         );
-      }
-      return (
-        <div data-collection-id={collectionId ?? ""} data-testid="notes-table">
-          Banknotes table
-          <button onClick={() => onRenameCollection?.("Renamed")} type="button">
-            Mock rename
-          </button>
-          <button onClick={() => onDeleteCollection?.()} type="button">
-            Mock delete
-          </button>
-          <button
-            onClick={() => onNoteCountChange?.(1, UPDATED_NOTE_COUNT)}
-            type="button"
-          >
-            Mock note count
-          </button>
-        </div>
-      );
-    },
-  };
-  return returnValue;
-});
+      },
+    };
+    return returnValue;
+  },
+);
 
 type CollectionsContextValue = ReturnType<typeof useCollections>;
 type ConfirmationApi = ReturnType<typeof useConfirmation>;
@@ -302,7 +363,7 @@ describe("collection screen view mode", () => {
   test("skips its own header copy since the banknotes table shows the name", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { container } = renderView(1);
 
       // The table owns the title now; the view keeps no panel of its own.
@@ -315,7 +376,7 @@ describe("collection screen view mode", () => {
   test("hands the table the route collection id for its notes", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       renderView(2);
 
       expect(screen.getByTestId("notes-table")).toHaveAttribute(
@@ -346,7 +407,7 @@ describe("collection screen view mode", () => {
   test("hands the table the collection editing state in edit mode", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       renderEdit(2);
 
       expect(screen.getByTestId("notes-table")).toHaveAttribute(
@@ -391,14 +452,13 @@ describe("collection screen view mode", () => {
       renderView(2);
       await user.click(screen.getByRole("button", { name: "Mock delete" }));
 
-      await waitFor(() =>
-        expect(context.deleteCollection).toHaveBeenCalledWith(2),
-      );
       await waitFor(() => {
-        const returnValue = expect(
-          screen.getByTestId("pathname"),
-        ).toHaveTextContent("/catalog/collections/1/view");
-        return returnValue;
+        expect(context.deleteCollection).toHaveBeenCalledWith(2);
+      });
+      await waitFor(() => {
+        expect(screen.getByTestId("pathname")).toHaveTextContent(
+          "/catalog/collections/1/view",
+        );
       });
     });
   });
@@ -418,10 +478,9 @@ describe("collection screen view mode", () => {
       await user.click(screen.getByRole("button", { name: "Mock delete" }));
 
       await waitFor(() => {
-        const returnValue = expect(
-          screen.getByTestId("pathname"),
-        ).toHaveTextContent("/catalog/collections");
-        return returnValue;
+        expect(screen.getByTestId("pathname")).toHaveTextContent(
+          "/catalog/collections",
+        );
       });
     });
   });
@@ -429,7 +488,7 @@ describe("collection screen view mode", () => {
   test("an unknown collection shows the not-found state", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       renderView(UNKNOWN_COLLECTION_ID);
 
       expect(screen.getByText("Collection not found.")).toBeInTheDocument();
@@ -441,7 +500,7 @@ describe("collection screen edit mode", () => {
   test("focuses the title field on entering edit mode", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       renderEdit(2);
 
       const input = screen.getByRole("textbox", { name: "Collection name" });
@@ -534,7 +593,7 @@ describe("collection screen edit mode", () => {
   test("offers no default-collection control", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       renderEdit(2);
 
       expect(
@@ -599,7 +658,7 @@ describe("collection screen new draft", () => {
   test("renders the view-like draft table with a focused title field", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       vi.mocked(useCollections).mockReturnValue(
         collectionsContext({
           pendingCollection: { id: "new", name: "Collection" },
@@ -622,8 +681,8 @@ describe("collection screen new draft", () => {
   test("a direct load stages a pending draft so the sidebar agrees", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const beginPendingCollection = vi.fn();
+    await runWithSetupModule(setupTest, () => {
+      const beginPendingCollection = vi.fn<() => void>();
       vi.mocked(useCollections).mockReturnValue(
         collectionsContext({
           beginPendingCollection,
@@ -698,7 +757,7 @@ describe("collection screen new draft", () => {
     await runWithSetupModule(setupTest, async () => {
       const user = userEvent.setup(),
         createCollection = vi.fn(),
-        updatePendingCollectionName = vi.fn();
+        updatePendingCollectionName = vi.fn<(name: string) => void>();
       vi.mocked(useCollections).mockReturnValue(
         collectionsContext({
           createCollection,

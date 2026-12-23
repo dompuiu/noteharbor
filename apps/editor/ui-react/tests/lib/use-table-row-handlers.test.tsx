@@ -1,48 +1,53 @@
 import { describe, expect, test, vi } from "vitest";
+import type { JSX } from "react";
 import { render } from "@testing-library/react";
 import useTableRowHandlers from "../../src/lib/use-table-row-handlers";
 
-const Harness = function Harness({
-  registerRowElement,
-}: {
-  registerRowElement: () => void;
-}) {
-  const { rowHandlers } = useTableRowHandlers({
-    applyTagFilter: vi.fn(),
-    focusedRowIdRef: { current: undefined },
-    handleCopyNoteDetails: vi.fn(),
-    handleDeleteNote: vi.fn(async () => true),
-    handleRowReorder: vi.fn(),
-    hideThumbPreview: vi.fn(),
-    lastRowFocusNoteIdRef: { current: undefined },
-    mouseFocusSuppressRef: { current: false },
-    openCreateNoteAfter: vi.fn(),
-    openEditor: vi.fn(),
-    openMoveForNote: vi.fn(),
-    openSlideshow: vi.fn(),
+const noop = function noop(): void {},
+  Harness = function Harness({
     registerRowElement,
-    setActiveNoteId: vi.fn(),
-    showThumbPreview: vi.fn(),
-    thumbPreviewElementMapRef: { current: new Map() },
-    toggleNote: vi.fn(),
-  });
+  }: {
+    readonly registerRowElement: () => void;
+  }): JSX.Element {
+    const { rowHandlers } = useTableRowHandlers({
+      applyTagFilter: noop,
+      focusedRowIdRef: { current: undefined },
+      handleCopyNoteDetails: noop,
+      handleDeleteNote: vi.fn(async () => {
+        await Promise.resolve();
+        return true;
+      }),
+      handleRowReorder: noop,
+      hideThumbPreview: noop,
+      lastRowFocusNoteIdRef: { current: undefined },
+      mouseFocusSuppressRef: { current: false },
+      openCreateNoteAfter: noop,
+      openEditor: noop,
+      openMoveForNote: noop,
+      openSlideshow: noop,
+      registerRowElement,
+      setActiveNoteId: noop,
+      showThumbPreview: noop,
+      thumbPreviewElementMapRef: { current: new Map() },
+      toggleNote: noop,
+    });
 
-  return (
-    <div
-      ref={(element) => {
-        if (element) {
-          rowHandlers.onRowElement(1, element);
-        }
-      }}
-    />
-  );
-};
+    return (
+      <div
+        ref={(element: LockedHTMLDivElement | null) => {
+          if (element !== null) {
+            rowHandlers.onRowElement(1, element);
+          }
+        }}
+      />
+    );
+  };
 
 describe("useTableRowHandlers", () => {
   test("registers a row from its initial commit callback ref", () => {
     expect.hasAssertions();
 
-    const registerRowElement = vi.fn();
+    const registerRowElement = vi.fn<() => void>();
     render(<Harness registerRowElement={registerRowElement} />);
 
     expect(registerRowElement).toHaveBeenCalledWith(

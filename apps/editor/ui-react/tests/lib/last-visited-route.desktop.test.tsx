@@ -7,6 +7,7 @@ import {
 } from "react-router-dom";
 import { describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { JSX } from "react";
 import lastVisitedRouteModule from "../../src/lib/last-visited-route";
 import runWithSetupModule from "../support/run-with-setup";
 
@@ -17,7 +18,7 @@ const { LAST_VISITED_ROUTE_STORAGE_KEY, LastVisitedRouteSync } =
     delete globalThis.noteHarborDesktop;
     vi.restoreAllMocks();
   },
-  LocationProbe = function LocationProbe() {
+  LocationProbe = function LocationProbe(): JSX.Element {
     const location = useLocation();
     return (
       <output data-testid="location">
@@ -25,19 +26,29 @@ const { LAST_VISITED_ROUTE_STORAGE_KEY, LastVisitedRouteSync } =
       </output>
     );
   },
-  HashNavigator = function HashNavigator() {
+  HashNavigator = function HashNavigator(): JSX.Element {
     const navigate = useNavigate();
 
     return (
       <>
         <button
-          onClick={() => navigate("/catalog/all-notes#slideshow/2")}
+          onClick={() => {
+            void (async (): Promise<void> => {
+              await Promise.resolve();
+              await navigate("/catalog/all-notes#slideshow/2");
+            })();
+          }}
           type="button"
         >
           note 2
         </button>
         <button
-          onClick={() => navigate("/catalog/all-notes#slideshow/3")}
+          onClick={() => {
+            void (async (): Promise<void> => {
+              await Promise.resolve();
+              await navigate("/catalog/all-notes#slideshow/3");
+            })();
+          }}
           type="button"
         >
           note 3
@@ -45,16 +56,18 @@ const { LAST_VISITED_ROUTE_STORAGE_KEY, LastVisitedRouteSync } =
       </>
     );
   },
-  DesktopRoutes = function DesktopRoutes() {
+  DesktopRoutes = function DesktopRoutes(): JSX.Element {
     return (
       <Routes>
         <Route element={<LocationProbe />} path="*" />
       </Routes>
     );
   },
-  renderWithSync = function renderWithSync(initialEntries: string[]) {
+  renderWithSync = function renderWithSync(
+    initialEntries: readonly string[],
+  ): ReturnType<typeof render> {
     return render(
-      <MemoryRouter initialEntries={initialEntries}>
+      <MemoryRouter initialEntries={[...initialEntries]}>
         <LastVisitedRouteSync />
         <HashNavigator />
         <DesktopRoutes />
@@ -78,16 +91,14 @@ describe("last visited route sync in the desktop app", () => {
       renderWithSync(["/catalog/collections/1/view"]);
 
       await waitFor(() => {
-        const returnValue = expect(
-          localStorage.getItem(LAST_VISITED_ROUTE_STORAGE_KEY),
-        ).toBe("/catalog/collections/1/view");
-        return returnValue;
-      });
-      await waitFor(() => {
-        const returnValue = expect(setLastVisitedRoute).toHaveBeenCalledWith(
+        expect(localStorage.getItem(LAST_VISITED_ROUTE_STORAGE_KEY)).toBe(
           "/catalog/collections/1/view",
         );
-        return returnValue;
+      });
+      await waitFor(() => {
+        expect(setLastVisitedRoute).toHaveBeenCalledWith(
+          "/catalog/collections/1/view",
+        );
       });
     });
   });
@@ -104,9 +115,9 @@ describe("last visited route sync in the desktop app", () => {
 
       renderWithSync(["/catalog/all-notes"]);
 
-      await waitFor(() =>
-        expect(setLastVisitedRoute).toHaveBeenCalledWith("/catalog/all-notes"),
-      );
+      await waitFor(() => {
+        expect(setLastVisitedRoute).toHaveBeenCalledWith("/catalog/all-notes");
+      });
 
       expect(setLastVisitedRoute).toHaveBeenCalledTimes(1);
 
@@ -114,10 +125,9 @@ describe("last visited route sync in the desktop app", () => {
       fireEvent.click(screen.getByRole("button", { name: "note 3" }));
 
       await waitFor(() => {
-        const returnValue = expect(
-          screen.getByTestId("location").textContent,
-        ).toBe("/catalog/all-notes#slideshow/3");
-        return returnValue;
+        expect(screen.getByTestId("location").textContent).toBe(
+          "/catalog/all-notes#slideshow/3",
+        );
       });
 
       expect(setLastVisitedRoute).toHaveBeenCalledTimes(1);
@@ -139,10 +149,9 @@ describe("last visited route sync in the desktop app", () => {
       renderWithSync(["/"]);
 
       await waitFor(() => {
-        const returnValue = expect(
-          screen.getByTestId("location").textContent,
-        ).toBe("/catalog/import-export");
-        return returnValue;
+        expect(screen.getByTestId("location").textContent).toBe(
+          "/catalog/import-export",
+        );
       });
 
       expect(getLastVisitedRoute).toHaveBeenCalledTimes(1);
@@ -161,10 +170,9 @@ describe("last visited route sync in the desktop app", () => {
       renderWithSync(["/"]);
 
       await waitFor(() => {
-        const returnValue = expect(
-          screen.getByTestId("location").textContent,
-        ).toBe("/portfolio/showcases/2/view");
-        return returnValue;
+        expect(screen.getByTestId("location").textContent).toBe(
+          "/portfolio/showcases/2/view",
+        );
       });
     });
   });
@@ -175,9 +183,9 @@ describe("last visited route sync in the desktop app", () => {
     await runWithSetupModule(setupTest, async () => {
       renderWithSync(["/"]);
 
-      await waitFor(() =>
-        expect(screen.getByTestId("location").textContent).toBe("/"),
-      );
+      await waitFor(() => {
+        expect(screen.getByTestId("location").textContent).toBe("/");
+      });
     });
   });
 });

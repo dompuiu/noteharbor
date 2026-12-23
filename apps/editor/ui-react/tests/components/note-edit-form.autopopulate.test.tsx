@@ -12,6 +12,7 @@ import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
 import NoteEditForm from "../../src/components/note-edit-form";
 import apiModule from "../../src/lib/api";
+import domTypeGuards from "../../src/lib/dom-guards";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
@@ -32,14 +33,17 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../../src/lib/collections", () => {
-  const returnValue = {
-    default: {
-      useCollections: () => ({ collections: [] }),
-    },
-  };
-  return returnValue;
-});
+vi.mock(
+  "../../src/lib/collections",
+  (): { default: { useCollections: () => { collections: never[] } } } => {
+    const returnValue = {
+      default: {
+        useCollections: (): { collections: never[] } => ({ collections: [] }),
+      },
+    };
+    return returnValue;
+  },
+);
 
 // Runs before module imports, so appMode detects the desktop runtime.
 const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
@@ -58,15 +62,15 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
       };
     }),
   requireElement = function requireElement(
-    value: Element | null | undefined,
+    value: LockedElement | null | undefined,
     message: string,
   ): HTMLElement {
     if (!value) {
       throw new Error(`Missing ${message}`);
     }
-    return value as unknown as HTMLElement;
+    return domTypeGuards.requireHTMLElement(value);
   },
-  renderForm = async function renderForm() {
+  renderForm = async function renderForm(): Promise<HTMLElement> {
     render(
       <MemoryRouter>
         <NoteEditForm noteId={2} selectedCollectionId={1} />
@@ -78,29 +82,38 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
   scrapeReport = function scrapeReport(): HTMLElement | null {
     return document.querySelector(".scrape-result-message");
   },
-  expectBusyScrapeControl = async function expectBusyScrapeControl() {
-    const busyButton = await screen.findByRole("button", {
-      name: "Scraping grading page…",
-    });
+  expectBusyScrapeControl =
+    async function expectBusyScrapeControl(): Promise<void> {
+      const busyButton = await screen.findByRole("button", {
+        name: "Scraping grading page…",
+      });
 
-    expect(busyButton).toBeDisabled();
-    expect(busyButton).toHaveAttribute("aria-busy", "true");
-    expect(busyButton.querySelector(".scrape-spinner")).toHaveAttribute(
-      "aria-hidden",
-      "true",
-    );
-  },
-  verifyFilledScrapeValues = function verifyFilledScrapeValues() {
+      expect(busyButton).toBeDisabled();
+      expect(busyButton).toHaveAttribute("aria-busy", "true");
+      expect(busyButton.querySelector(".scrape-spinner")).toHaveAttribute(
+        "aria-hidden",
+        "true",
+      );
+    },
+  verifyFilledScrapeValues = function verifyFilledScrapeValues(): void {
     expect(screen.getByLabelText("Grade")).toHaveValue("65 EPQ");
     expect(screen.getByLabelText("Serial")).toHaveValue("123456");
     expect(screen.getByLabelText("Watermark")).toHaveValue("ABC");
   },
   verifyScrapedMarks = function verifyScrapedMarks(blocks: {
-    gradeBlock: HTMLElement;
-    serialBlock: HTMLElement;
-  }) {
-    expect(within(blocks.gradeBlock).getByText("Scraped")).toBeInTheDocument();
-    expect(within(blocks.serialBlock).getByText("Scraped")).toBeInTheDocument();
+    readonly gradeBlock: LockedHTMLElement;
+    readonly serialBlock: LockedHTMLElement;
+  }): void {
+    expect(
+      within(domTypeGuards.requireHTMLElement(blocks.gradeBlock)).getByText(
+        "Scraped",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(domTypeGuards.requireHTMLElement(blocks.serialBlock)).getByText(
+        "Scraped",
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText("Grade")).toHaveAccessibleDescription(
       "Scraped from PMG",
     );
@@ -124,34 +137,39 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
 
       expect(status).toHaveAttribute("aria-live", "polite");
 
-      await waitFor(() => expect(status).toHaveTextContent(text));
+      await waitFor(() => {
+        expect(status).toHaveTextContent(text);
+      });
       return status;
     },
     startScrape = async function startScrape(
-      beforeClick?: (button: HTMLElement) => void,
+      beforeClick?: (button: LockedHTMLElement) => void,
     ): Promise<ReturnType<typeof userEvent.setup>> {
       const user = userEvent.setup(),
         button = await renderForm();
 
       beforeClick?.(button);
 
-      await waitFor(() =>
-        expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
-      );
+      await waitFor(() => {
+        expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled();
+      });
       await user.click(button);
 
       return user;
     },
     expectScrapeButtonIdle = function expectScrapeButtonIdle(
-      button: HTMLElement,
-    ) {
+      button: LockedHTMLElement,
+    ): void {
       expect(button).toHaveTextContent("Scrape page");
       // The full verb and object stay in the accessible name.
       expect(button).toHaveAccessibleName("Scrape grading page");
       // The report's live region exists before a scrape writes into it.
       expect(scrapeReport()).toBeEmptyDOMElement();
     },
-    scrapedFieldBlocks = function scrapedFieldBlocks() {
+    scrapedFieldBlocks = function scrapedFieldBlocks(): {
+      gradeBlock: HTMLElement;
+      serialBlock: HTMLElement;
+    } {
       const gradeBlock = requireElement(
           screen.getByLabelText("Grade").closest(".field-block"),
           "Grade block",
@@ -164,19 +182,21 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
       return { gradeBlock, serialBlock };
     },
     verifyUndoClearsFields = function verifyUndoClearsFields(blocks: {
-      gradeBlock: HTMLElement;
-    }) {
+      readonly gradeBlock: LockedHTMLElement;
+    }): void {
       expect(screen.getByLabelText("Grade")).toHaveValue("");
       expect(screen.getByLabelText("Serial")).toHaveValue("");
       expect(screen.getByLabelText("Watermark")).toHaveValue("");
       expect(scrapeReport()).toBeEmptyDOMElement();
       expect(
-        within(blocks.gradeBlock).queryByText("Scraped"),
+        within(domTypeGuards.requireHTMLElement(blocks.gradeBlock)).queryByText(
+          "Scraped",
+        ),
       ).not.toBeInTheDocument();
     },
     verifyFilledScrapeUndo = async function verifyFilledScrapeUndo(
       user: ReturnType<typeof userEvent.setup>,
-    ) {
+    ): Promise<void> {
       verifyFilledScrapeValues();
 
       const blocks = scrapedFieldBlocks();
@@ -189,7 +209,7 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
     },
     resolveAllScrapeConflicts = async function resolveAllScrapeConflicts(
       user: ReturnType<typeof userEvent.setup>,
-    ) {
+    ): Promise<void> {
       await expect(
         screen.findByRole("heading", {
           name: "Review scraped conflicts",
@@ -206,7 +226,7 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
     },
     verifyAppliedConflictUndo = async function verifyAppliedConflictUndo(
       user: ReturnType<typeof userEvent.setup>,
-    ) {
+    ): Promise<void> {
       expect(screen.getByLabelText("Denomination")).toHaveValue("1 Dollar");
       expect(screen.getByLabelText("Grade")).toHaveValue("65 EPQ");
 
@@ -225,7 +245,7 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
       expect(screen.getByLabelText("Grade")).toHaveValue("");
     },
     verifyScrapeReportInUrlLabelRow =
-      function verifyScrapeReportInUrlLabelRow() {
+      function verifyScrapeReportInUrlLabelRow(): void {
         const urlBlock = requireElement(
             screen.getByLabelText("URL").closest(".field-block"),
             "URL block",
@@ -245,7 +265,7 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
     verifyEditedFieldDropsScrapeMark =
       async function verifyEditedFieldDropsScrapeMark(
         user: ReturnType<typeof userEvent.setup>,
-      ) {
+      ): Promise<void> {
         const gradeBlock = requireElement(
           screen.getByLabelText("Grade").closest(".field-block"),
           "Grade block",
@@ -268,246 +288,298 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
           screen.queryByRole("button", { name: "Undo" }),
         ).not.toBeInTheDocument();
       },
-    expectChromeLaunchAndScrape = function expectChromeLaunchAndScrape() {
+    expectChromeLaunchAndScrape = function expectChromeLaunchAndScrape(): void {
       expect(bridge.openScrapeBrowser).toHaveBeenCalledTimes(1);
       expect(scrapePreview).toHaveBeenCalledTimes(1);
     },
-    registerBrowserHandlingTests = function registerBrowserHandlingTests() {
-      test("uses an already-available browser without launching Chrome", async () => {
-        expect.hasAssertions();
-
-        await runWithSetupModule(setupTest, async () => {
-          const user = userEvent.setup();
-          {
-            const button = await renderForm();
-
-            await waitFor(() =>
-              expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
-            );
-            await user.click(button);
-          }
-
-          await waitFor(() => expect(scrapePreview).toHaveBeenCalledTimes(1));
-
-          expect(scrapePreview).toHaveBeenCalledWith(
-            NOTE_URL,
-            expect.objectContaining({ timeoutMs: 45_000 }),
-          );
-          expect(bridge.openScrapeBrowser).not.toHaveBeenCalled();
-        });
-      });
-
-      test("launches Chrome when it is not available, then scrapes", async () => {
-        expect.hasAssertions();
-
-        await runWithSetupModule(setupTest, async () => {
-          const user = userEvent.setup();
-          bridge.getScrapeBrowserStatus.mockResolvedValue(unavailableStatus);
-          {
-            const button = await renderForm();
-
-            await waitFor(() =>
-              expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
-            );
-            await user.click(button);
-          }
-
-          await waitFor(() =>
-            expect(bridge.openScrapeBrowser).toHaveBeenCalledTimes(1),
-          );
-          await waitFor(() => expect(scrapePreview).toHaveBeenCalledTimes(1));
-        });
-      });
-
-      test("keeps waiting for Chrome past the old 10-second gate", async () => {
-        expect.hasAssertions();
-
-        await runWithSetupModule(setupTest, async () => {
-          const button = await renderForm();
-          await waitFor(() =>
-            expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
-          );
-
-          vi.useFakeTimers();
-          {
-            const startedAt = Date.now();
-            bridge.getScrapeBrowserStatus.mockImplementation(async () =>
-              scrapeBrowserStatus(startedAt),
-            );
-            bridge.openScrapeBrowser.mockResolvedValue(unavailableStatus);
-
-            await act(async () => {
-              fireEvent.click(button);
-            });
-
-            await act(async () => {
-              await vi.advanceTimersByTimeAsync(SCRAPE_WAIT_ADVANCE_MS);
-            });
-
-            expectChromeLaunchAndScrape();
-          }
-        });
-      });
-
-      test("does not scrape when Chrome fails to launch", async () => {
-        expect.hasAssertions();
-
-        await runWithSetupModule(setupTest, async () => {
-          const user = userEvent.setup();
-          bridge.getScrapeBrowserStatus.mockResolvedValue(unavailableStatus);
-          bridge.openScrapeBrowser.mockResolvedValue({
-            available: false,
-            error: "Chrome could not be found.",
-            launching: false,
-            supported: true,
-          });
-          {
-            const button = await renderForm();
-
-            await waitFor(() =>
-              expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
-            );
-            await user.click(button);
-          }
-
-          await waitFor(() =>
-            expect(bridge.openScrapeBrowser).toHaveBeenCalledTimes(1),
-          );
-
-          expect(scrapePreview).not.toHaveBeenCalled();
-        });
-      });
-
-      test("names the action and shows progress on the control while scraping", async () => {
-        expect.hasAssertions();
-
-        await runWithSetupModule(setupTest, async () => {
-          let resolvePreview:
-            | ((value: ApiTypes.ScrapePreviewResult) => void)
-            | undefined;
-          vi.mocked(scrapePreview).mockReturnValue(
-            new Promise((resolve) => {
-              resolvePreview = resolve;
-            }),
-          );
-          await startScrape((button) => expectScrapeButtonIdle(button));
-
-          await expectBusyScrapeControl();
-
-          await act(async () => {
-            resolvePreview?.({ images: [], scraped_data: {} });
-          });
-        });
-      });
-
-      test("reports a filled scrape with its source and count, and marks each field", async () => {
-        expect.hasAssertions();
-
-        await runWithSetupModule(setupTest, async () => {
-          vi.mocked(getNote).mockResolvedValue({
-            note: {
-              ...notePayload(),
-              denomination: "",
-              grade: "",
-              serial: "",
-              watermark: "",
-            },
-          });
-          vi.mocked(scrapePreview).mockResolvedValue({
-            images: [],
-            scraped_data: {
-              grade: "65 EPQ",
-              serial_number: "123456",
-              watermark: "ABC",
-            },
-          });
-          const user = await startScrape();
-
-          await findScrapeStatus("Filled 3 fields from PMG.");
-
-          await verifyFilledScrapeUndo(user);
-        });
-      });
-
-      test("keeps a PMG catalog prefix that follows the region code", async () => {
-        expect.hasAssertions();
-
-        await runWithSetupModule(setupTest, async () => {
-          const user = userEvent.setup();
-          vi.mocked(getNote).mockResolvedValue({
-            note: {
-              ...notePayload(),
-              catalog_number: "",
-              denomination: "",
-              grade: "",
-              issue_date: "",
-              serial: "",
-            },
-          });
-          // PMG cert 2268927-003: the note reference is the region code (ROM)
-          // Plus the catalog number (M8), so the catalog is M8, not 8.
-          vi.mocked(scrapePreview).mockResolvedValue({
-            images: [],
-            scraped_data: {
-              grade: "65 EPQ",
-              note: "ROMM8",
-              note_description:
-                "Romania / German Occupation WWI, 1000 Lei ND (1917)",
-              pmg_cert: "2268927-003",
-              region: "ROM",
-              serial: "A574029",
-            },
-          });
-          {
-            const button = await renderForm();
-
-            await waitFor(() =>
-              expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
-            );
-            await user.click(button);
-          }
-
-          await findScrapeStatus("Filled 5 fields from PMG.");
-
-          expect(screen.getByLabelText("Catalog #")).toHaveValue("M8");
-        });
-      });
-
-      test("marks a scraped Notes field too", async () => {
-        expect.hasAssertions();
-
-        await runWithSetupModule(setupTest, async () => {
-          vi.mocked(getNote).mockResolvedValue({
-            note: {
-              ...notePayload(),
-              grade: "",
-              grading_company: "PCGS",
-              notes: "",
-              url: "https://www.pcgs.com/banknotes/cert/123",
-            },
-          });
-          vi.mocked(scrapePreview).mockResolvedValue({
-            images: [],
-            scraped_data: { banknote_details: "Toning", display_grade: "65" },
-          });
-          await startScrape();
-
-          await findScrapeStatus("Filled 2 fields from PCGS.");
-
-          expect(screen.getByLabelText("Notes")).toHaveValue("Toning");
-
-          {
-            const notesBlock = requireElement(
-              screen.getByLabelText("Notes").closest(".field-block"),
-              "Notes block",
-            );
-
-            expect(within(notesBlock).getByText("Scraped")).toBeInTheDocument();
-          }
-        });
-      });
+    availableStatus = {
+      available: true,
+      error: undefined,
+      launching: false,
+      supported: true,
     },
-    registerScrapeReportTests = function registerScrapeReportTests() {
+    unavailableStatus = {
+      available: false,
+      error: undefined,
+      launching: false,
+      supported: true,
+    },
+    scrapeBrowserStatus = function scrapeBrowserStatus(startedAt: number): {
+      available: boolean;
+      error: undefined;
+      launching: boolean;
+      supported: boolean;
+    } {
+      if (Date.now() - startedAt >= BROWSER_READY_DELAY_MS) {
+        return availableStatus;
+      }
+      return unavailableStatus;
+    },
+    setupTest = function setupTest(): void {
+      vi.stubGlobal("noteHarborDesktop", bridge);
+      vi.clearAllMocks();
+      bridge.getScrapeBrowserStatus
+        .mockReset()
+        .mockResolvedValue(availableStatus);
+      bridge.openScrapeBrowser.mockReset().mockResolvedValue(availableStatus);
+      vi.mocked(getNote).mockReset().mockResolvedValue({ note: notePayload() });
+      vi.mocked(getNotes).mockReset().mockResolvedValue({ notes: [] });
+      vi.mocked(getTags).mockReset().mockResolvedValue({ tags: [] });
+      vi.mocked(scrapePreview)
+        .mockReset()
+        .mockResolvedValue({ images: [], scraped_data: {} });
+    },
+    registerBrowserHandlingTests =
+      function registerBrowserHandlingTests(): void {
+        test("uses an already-available browser without launching Chrome", async () => {
+          expect.hasAssertions();
+
+          await runWithSetupModule(setupTest, async () => {
+            const user = userEvent.setup();
+            {
+              const button = await renderForm();
+
+              await waitFor(() => {
+                expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled();
+              });
+              await user.click(button);
+            }
+
+            await waitFor(() => {
+              expect(scrapePreview).toHaveBeenCalledTimes(1);
+            });
+
+            expect(scrapePreview).toHaveBeenCalledWith(
+              NOTE_URL,
+              expect.objectContaining({ timeoutMs: 45_000 }),
+            );
+            expect(bridge.openScrapeBrowser).not.toHaveBeenCalled();
+          });
+        });
+
+        test("launches Chrome when it is not available, then scrapes", async () => {
+          expect.hasAssertions();
+
+          await runWithSetupModule(setupTest, async () => {
+            const user = userEvent.setup();
+            bridge.getScrapeBrowserStatus.mockResolvedValue(unavailableStatus);
+            {
+              const button = await renderForm();
+
+              await waitFor(() => {
+                expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled();
+              });
+              await user.click(button);
+            }
+
+            await waitFor(() => {
+              expect(bridge.openScrapeBrowser).toHaveBeenCalledTimes(1);
+            });
+            await waitFor(() => {
+              expect(scrapePreview).toHaveBeenCalledTimes(1);
+            });
+          });
+        });
+
+        test("keeps waiting for Chrome past the old 10-second gate", async () => {
+          expect.hasAssertions();
+
+          await runWithSetupModule(setupTest, async () => {
+            const button = await renderForm();
+            await waitFor(() => {
+              expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled();
+            });
+
+            vi.useFakeTimers();
+            {
+              const startedAt = Date.now(),
+                browserStatus = function browserStatus(): {
+                  available: boolean;
+                  error: undefined;
+                  launching: boolean;
+                  supported: boolean;
+                } {
+                  return scrapeBrowserStatus(startedAt);
+                };
+              bridge.getScrapeBrowserStatus.mockImplementation(browserStatus);
+              bridge.openScrapeBrowser.mockResolvedValue(unavailableStatus);
+
+              act(() => {
+                fireEvent.click(button);
+              });
+
+              await act(async () => {
+                await vi.advanceTimersByTimeAsync(SCRAPE_WAIT_ADVANCE_MS);
+              });
+
+              expectChromeLaunchAndScrape();
+            }
+          });
+        });
+
+        test("does not scrape when Chrome fails to launch", async () => {
+          expect.hasAssertions();
+
+          await runWithSetupModule(setupTest, async () => {
+            const user = userEvent.setup();
+            bridge.getScrapeBrowserStatus.mockResolvedValue(unavailableStatus);
+            bridge.openScrapeBrowser.mockResolvedValue({
+              available: false,
+              error: "Chrome could not be found.",
+              launching: false,
+              supported: true,
+            });
+            {
+              const button = await renderForm();
+
+              await waitFor(() => {
+                expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled();
+              });
+              await user.click(button);
+            }
+
+            await waitFor(() => {
+              expect(bridge.openScrapeBrowser).toHaveBeenCalledTimes(1);
+            });
+
+            expect(scrapePreview).not.toHaveBeenCalled();
+          });
+        });
+
+        test("names the action and shows progress on the control while scraping", async () => {
+          expect.hasAssertions();
+
+          await runWithSetupModule(setupTest, async () => {
+            const previewResolver: {
+              resolve?: (value: ApiTypes.ScrapePreviewResult) => void;
+            } = {};
+            vi.mocked(scrapePreview).mockReturnValue(
+              new Promise((resolve) => {
+                previewResolver.resolve = resolve;
+              }),
+            );
+            await startScrape((button) => {
+              expectScrapeButtonIdle(button);
+            });
+
+            await expectBusyScrapeControl();
+
+            act(() => {
+              previewResolver.resolve?.({ images: [], scraped_data: {} });
+            });
+          });
+        });
+
+        test("reports a filled scrape with its source and count, and marks each field", async () => {
+          expect.hasAssertions();
+
+          await runWithSetupModule(setupTest, async () => {
+            vi.mocked(getNote).mockResolvedValue({
+              note: {
+                ...notePayload(),
+                denomination: "",
+                grade: "",
+                serial: "",
+                watermark: "",
+              },
+            });
+            vi.mocked(scrapePreview).mockResolvedValue({
+              images: [],
+              scraped_data: {
+                grade: "65 EPQ",
+                serial_number: "123456",
+                watermark: "ABC",
+              },
+            });
+            const user = await startScrape();
+
+            await findScrapeStatus("Filled 3 fields from PMG.");
+
+            await verifyFilledScrapeUndo(user);
+          });
+        });
+
+        test("keeps a PMG catalog prefix that follows the region code", async () => {
+          expect.hasAssertions();
+
+          await runWithSetupModule(setupTest, async () => {
+            const user = userEvent.setup();
+            vi.mocked(getNote).mockResolvedValue({
+              note: {
+                ...notePayload(),
+                catalog_number: "",
+                denomination: "",
+                grade: "",
+                issue_date: "",
+                serial: "",
+              },
+            });
+            // PMG cert 2268927-003: the note reference is the region code (ROM)
+            // Plus the catalog number (M8), so the catalog is M8, not 8.
+            vi.mocked(scrapePreview).mockResolvedValue({
+              images: [],
+              scraped_data: {
+                grade: "65 EPQ",
+                note: "ROMM8",
+                note_description:
+                  "Romania / German Occupation WWI, 1000 Lei ND (1917)",
+                pmg_cert: "2268927-003",
+                region: "ROM",
+                serial: "A574029",
+              },
+            });
+            {
+              const button = await renderForm();
+
+              await waitFor(() => {
+                expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled();
+              });
+              await user.click(button);
+            }
+
+            await findScrapeStatus("Filled 5 fields from PMG.");
+
+            expect(screen.getByLabelText("Catalog #")).toHaveValue("M8");
+          });
+        });
+
+        test("marks a scraped Notes field too", async () => {
+          expect.hasAssertions();
+
+          await runWithSetupModule(setupTest, async () => {
+            vi.mocked(getNote).mockResolvedValue({
+              note: {
+                ...notePayload(),
+                grade: "",
+                grading_company: "PCGS",
+                notes: "",
+                url: "https://www.pcgs.com/banknotes/cert/123",
+              },
+            });
+            vi.mocked(scrapePreview).mockResolvedValue({
+              images: [],
+              scraped_data: { banknote_details: "Toning", display_grade: "65" },
+            });
+            await startScrape();
+
+            await findScrapeStatus("Filled 2 fields from PCGS.");
+
+            expect(screen.getByLabelText("Notes")).toHaveValue("Toning");
+
+            {
+              const notesBlock = requireElement(
+                screen.getByLabelText("Notes").closest(".field-block"),
+                "Notes block",
+              );
+
+              expect(
+                within(notesBlock).getByText("Scraped"),
+              ).toBeInTheDocument();
+            }
+          });
+        });
+      },
+    registerScrapeReportTests = function registerScrapeReportTests(): void {
       test("reports the total after conflict decisions and undoes every scraped field", async () => {
         expect.hasAssertions();
 
@@ -544,9 +616,9 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
           {
             const button = await renderForm();
 
-            await waitFor(() =>
-              expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
-            );
+            await waitFor(() => {
+              expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled();
+            });
             await user.click(button);
           }
 
@@ -655,9 +727,9 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
           {
             const button = await renderForm();
 
-            await waitFor(() =>
-              expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
-            );
+            await waitFor(() => {
+              expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled();
+            });
             await user.click(button);
           }
 
@@ -707,38 +779,6 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
           await verifyEditedFieldDropsScrapeMark(user);
         });
       });
-    },
-    setupTest = function setupTest(): void {
-      vi.stubGlobal("noteHarborDesktop", bridge);
-      vi.clearAllMocks();
-      bridge.getScrapeBrowserStatus
-        .mockReset()
-        .mockResolvedValue(availableStatus);
-      bridge.openScrapeBrowser.mockReset().mockResolvedValue(availableStatus);
-      vi.mocked(getNote).mockReset().mockResolvedValue({ note: notePayload() });
-      vi.mocked(getNotes).mockReset().mockResolvedValue({ notes: [] });
-      vi.mocked(getTags).mockReset().mockResolvedValue({ tags: [] });
-      vi.mocked(scrapePreview)
-        .mockReset()
-        .mockResolvedValue({ images: [], scraped_data: {} });
-    },
-    availableStatus = {
-      available: true,
-      error: undefined,
-      launching: false,
-      supported: true,
-    },
-    unavailableStatus = {
-      available: false,
-      error: undefined,
-      launching: false,
-      supported: true,
-    },
-    scrapeBrowserStatus = function scrapeBrowserStatus(startedAt: number) {
-      if (Date.now() - startedAt >= BROWSER_READY_DELAY_MS) {
-        return availableStatus;
-      }
-      return unavailableStatus;
     };
 
   describe("note editor autopopulate browser handling", () => {

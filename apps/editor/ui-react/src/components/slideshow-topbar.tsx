@@ -1,46 +1,47 @@
 import type DomainTypes from "../types/domain";
+import type { JSX } from "react";
 import NoteCounter from "./note-counter";
 import tableFiltersModule from "../lib/table-filters";
 
 interface SlideshowTopbarProperties {
-  collectionName: string;
-  currentIndex: number;
-  filterConditions: DomainTypes.FilterCondition[];
-  note: DomainTypes.Note;
-  noteCollectionName: string;
-  notesLength: number;
-  onAdd?: (noteId: number) => void;
-  onClose: () => void;
-  onCopy: () => void;
-  onEdit?: (noteId: number) => void;
-  onJump?: (position: number) => void;
-  perNoteCollection: boolean;
-  progressPercent: number;
-  readOnly: boolean;
-  walkingCopy: string;
+  readonly collectionName: string;
+  readonly currentIndex: number;
+  readonly filterConditions: readonly DomainTypes.FilterCondition[];
+  readonly note: DomainTypes.Note;
+  readonly noteCollectionName: string;
+  readonly notesLength: number;
+  readonly onAdd?: (noteId: number) => void;
+  readonly onClose: () => void;
+  readonly onCopy: () => void;
+  readonly onEdit?: (noteId: number) => void;
+  readonly onJump?: (position: number) => void;
+  readonly perNoteCollection: boolean;
+  readonly progressPercent: number;
+  readonly readOnly: boolean;
+  readonly walkingCopy: string;
 }
 
 interface SlideshowProgressRailProperties {
-  progressPercent: number;
+  readonly progressPercent: number;
 }
 
 interface SlideshowHeadingProperties {
-  content: string;
-  filterConditions: DomainTypes.FilterCondition[];
-  walkingCopy: string;
+  readonly content: string;
+  readonly filterConditions: readonly DomainTypes.FilterCondition[];
+  readonly walkingCopy: string;
 }
 
 interface SlideshowProgressProperties {
-  currentIndex: number;
-  notesLength: number;
-  onJump: ((position: number) => void) | undefined;
-  progressPercent: number;
+  readonly currentIndex: number;
+  readonly notesLength: number;
+  readonly onJump: ((position: number) => void) | undefined;
+  readonly progressPercent: number;
 }
 
 const { filterFieldLabel } = tableFiltersModule,
   SlideshowProgressRail = function SlideshowProgressRail({
     progressPercent,
-  }: SlideshowProgressRailProperties) {
+  }: SlideshowProgressRailProperties): JSX.Element {
     return (
       <span aria-hidden="true" className="slideshow-progress-rail">
         <span
@@ -54,7 +55,7 @@ const { filterFieldLabel } = tableFiltersModule,
     content,
     filterConditions,
     walkingCopy,
-  }: SlideshowHeadingProperties) {
+  }: SlideshowHeadingProperties): JSX.Element {
     return (
       <div className="slideshow-heading">
         <p className="eyebrow">{walkingCopy}</p>
@@ -62,17 +63,12 @@ const { filterFieldLabel } = tableFiltersModule,
           <p className="slideshow-collection-name">{content}</p>
           {filterConditions.map((condition) => {
             const fieldLabel = filterFieldLabel(condition.field);
-            let text, resolvedClassName;
+            let text = "",
+              resolvedClassName = "";
 
             if (condition.negated) {
               text = "not ";
-            } else {
-              text = "";
-            }
-            if (condition.negated) {
               resolvedClassName = " table-filter-chip--negated";
-            } else {
-              resolvedClassName = "";
             }
             return (
               <span
@@ -96,7 +92,7 @@ const { filterFieldLabel } = tableFiltersModule,
     notesLength,
     onJump,
     progressPercent,
-  }: SlideshowProgressProperties) {
+  }: SlideshowProgressProperties): JSX.Element {
     return (
       <div className="slideshow-progress">
         <NoteCounter
@@ -134,12 +130,10 @@ const { filterFieldLabel } = tableFiltersModule,
     progressPercent,
     readOnly,
     walkingCopy,
-  }: SlideshowTopbarProperties) {
-    let content;
+  }: SlideshowTopbarProperties): JSX.Element {
+    let content = collectionName;
     if (perNoteCollection) {
       content = noteCollectionName;
-    } else {
-      content = collectionName;
     }
     return (
       <header className="slideshow-topbar">
@@ -168,7 +162,9 @@ const { filterFieldLabel } = tableFiltersModule,
             <button
               aria-label="Add before this note"
               className="button"
-              onClick={() => onAdd(note.id)}
+              onClick={() => {
+                onAdd(note.id);
+              }}
               title="Add note before this one (a)"
               type="button"
             >
@@ -179,7 +175,9 @@ const { filterFieldLabel } = tableFiltersModule,
             <button
               aria-label="Edit note"
               className="button button-primary"
-              onClick={() => onEdit(note.id)}
+              onClick={() => {
+                onEdit(note.id);
+              }}
               title="Edit note (e)"
               type="button"
             >

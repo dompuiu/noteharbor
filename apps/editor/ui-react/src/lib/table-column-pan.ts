@@ -20,7 +20,7 @@ const COLUMN_SCROLL_STEP = 200,
   // Paint a shadow, matching the prototype's 2px guard.
   COLUMN_PAN_SHADOW_THRESHOLD_PX = 2,
   isColumnPanTarget = function isColumnPanTarget(
-    target: EventTarget | null | undefined,
+    target: LockedEventTarget | null | undefined,
   ): boolean {
     return !(target instanceof Element && target.closest(nonPanTargetSelector));
   },
@@ -57,10 +57,10 @@ const COLUMN_SCROLL_STEP = 200,
     clientX,
     max,
   }: {
-    startScrollLeft: number;
-    startX: number;
-    clientX: number;
-    max: number;
+    readonly startScrollLeft: number;
+    readonly startX: number;
+    readonly clientX: number;
+    readonly max: number;
   }): number {
     return clampColumnScrollLeft(startScrollLeft, -(clientX - startX), max);
   },

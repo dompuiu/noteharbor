@@ -1,14 +1,14 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import tagsFieldModule from "../../src/components/tags-field";
-import userEvent from "@testing-library/user-event";
 
 var { HighlightMatch, TagsField } = tagsFieldModule;
 
 const renderField = function renderField(
-    properties: Partial<ComponentProps<typeof TagsField>> = {},
-  ) {
+    properties: LockNode<Partial<ComponentProps<typeof TagsField>>> = {},
+  ): ReturnType<typeof render> {
     return render(
       <TagsField
         onChange={() => {}}
@@ -18,13 +18,15 @@ const renderField = function renderField(
     );
   },
   setupTagsField = function setupTagsField(
-    properties: Partial<ComponentProps<typeof TagsField>> = {},
-  ) {
+    properties: LockNode<Partial<ComponentProps<typeof TagsField>>> = {},
+  ): UserEvent {
     const user = userEvent.setup();
     renderField(properties);
     return user;
   },
-  requireSpan = function requireSpan(element: Element | null): HTMLSpanElement {
+  requireSpan = function requireSpan(
+    element: LockedElement | null,
+  ): HTMLSpanElement {
     if (!(element instanceof HTMLSpanElement)) {
       throw new TypeError("Expected the label span");
     }
@@ -86,7 +88,7 @@ describe("tags field chips", () => {
   test("a chip cross removes exactly that tag", async () => {
     expect.hasAssertions();
 
-    const onChange = vi.fn(),
+    const onChange = vi.fn<(tags: readonly string[]) => void>(),
       user = userEvent.setup();
     renderField({ onChange });
 
@@ -99,7 +101,7 @@ describe("tags field chips", () => {
   test("clear all reuses the table filter's clear affordance", async () => {
     expect.hasAssertions();
 
-    const onChange = vi.fn(),
+    const onChange = vi.fn<(tags: readonly string[]) => void>(),
       user = userEvent.setup();
     renderField({ onChange });
 

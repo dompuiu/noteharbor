@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent } from "react";
 import type DomainTypes from "../types/domain";
 import editableElementModule from "./editable-element";
 import showcaseScreenModule from "./showcase-screen";
@@ -15,13 +15,15 @@ type CardShortcut =
   | "escape";
 
 interface UseShowcaseShortcutsOptions {
-  sectionRef: RefObject<HTMLElement | null | undefined>;
-  nodesRef: RefObject<DomainTypes.ShowcaseNode[]>;
-  enabled: boolean;
-  drillDepth: number;
-  onShowHelp: () => void;
-  onNavigateUp: (targetIndex: number) => void;
-  onAddAfter: (
+  readonly sectionRef: LockedReferenceObject<
+    LockedHTMLElement | null | undefined
+  >;
+  readonly nodesRef: LockedReferenceObject<readonly DomainTypes.ShowcaseNode[]>;
+  readonly enabled: boolean;
+  readonly drillDepth: number;
+  readonly onShowHelp: () => void;
+  readonly onNavigateUp: (targetIndex: number) => void;
+  readonly onAddAfter: (
     parent: DomainTypes.ShowcaseNode,
     node: DomainTypes.ShowcaseNode,
   ) => void;
@@ -50,11 +52,14 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
     ["l", "next"],
   ]),
   cardShortcut = function cardShortcut(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
   ): CardShortcut | undefined {
     return cardShortcutByKey.get(event.key);
   },
-  pagePitch = function pagePitch(tops: number[], rects: DOMRect[]): number {
+  pagePitch = function pagePitch(
+    tops: readonly number[],
+    rects: readonly LockedDOMRect[],
+  ): number {
     if (tops.length > 1) {
       return tops[1] - tops[0];
     }
@@ -68,7 +73,7 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
     }
     return 1;
   },
-  pageStep = function pageStep(cards: HTMLElement[]) {
+  pageStep = function pageStep(cards: readonly LockedHTMLElement[]): number {
     if (cards.length < 2) {
       return 1;
     }
@@ -76,17 +81,20 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
     const rects = cards.map((card) => card.getBoundingClientRect()),
       firstTop = rects[0].top,
       columns =
-        rects.filter((rect) => Math.abs(rect.top - firstTop) < 1).length || 1;
+        rects.filter((rect: LockedDOMRect) => Math.abs(rect.top - firstTop) < 1)
+          .length || 1;
     {
-      const tops = [...new Set(rects.map((rect) => Math.round(rect.top)))];
+      const tops = [
+        ...new Set(rects.map((rect: LockedDOMRect) => Math.round(rect.top))),
+      ];
       tops.sort((left, right) => left - right);
 
       return Math.max(1, pageRowsPerPage(pagePitch(tops, rects)) * columns);
     }
   },
   cardIndex = function cardIndex(
-    cards: HTMLElement[],
-    current: HTMLElement | undefined,
+    cards: readonly LockedHTMLElement[],
+    current: LockedHTMLElement | undefined,
   ): number {
     if (current) {
       return cards.indexOf(current);
@@ -107,7 +115,7 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
     return 0;
   },
   cardNodeId = function cardNodeId(
-    card: HTMLElement | undefined,
+    card: LockedHTMLElement | undefined,
   ): number | undefined {
     const rawNodeId = card?.dataset.showcaseNodeId;
 
@@ -117,8 +125,8 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
     return Number(rawNodeId);
   },
   cardNode = function cardNode(
-    card: HTMLElement | undefined,
-    nodes: DomainTypes.ShowcaseNode[],
+    card: LockedHTMLElement | undefined,
+    nodes: readonly DomainTypes.ShowcaseNode[],
   ): DomainTypes.ShowcaseNode | undefined {
     const nodeId = cardNodeId(card);
 
@@ -129,7 +137,7 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
   },
   parentNodeFor = function parentNodeFor(
     node: DomainTypes.ShowcaseNode | undefined,
-    nodes: DomainTypes.ShowcaseNode[],
+    nodes: readonly DomainTypes.ShowcaseNode[],
   ): DomainTypes.ShowcaseNode | undefined {
     if (!node) {
       return undefined;
@@ -143,7 +151,7 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
     return findNodeById(nodes, parentId);
   },
   isShowcaseShortcutEvent = function isShowcaseShortcutEvent(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     isEnabled: boolean,
   ): boolean {
     if (!isEnabled || isEditableElement(event.target)) {
@@ -173,8 +181,8 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
     onShowHelp,
     onNavigateUp,
     onAddAfter,
-  }: UseShowcaseShortcutsOptions) {
-    const cardElements = function cardElements(): HTMLElement[] {
+  }: UseShowcaseShortcutsOptions): { focusCardAt: (index: number) => void } {
+    const cardElements = function cardElements(): readonly HTMLElement[] {
         const root = sectionRef.current;
 
         if (!root) {
@@ -188,7 +196,8 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
 
         if (
           !(active instanceof Element) ||
-          !sectionRef.current?.contains(active)
+          sectionRef.current == undefined ||
+          !sectionRef.current.contains(active)
         ) {
           return undefined;
         }
@@ -201,7 +210,7 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
           undefined
         );
       },
-      focusCardAt = function focusCardAt(index: number) {
+      focusCardAt = function focusCardAt(index: number): void {
         const cards = cardElements();
 
         if (cards.length === 0) {
@@ -213,7 +222,7 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
           cards[clamped]?.focus();
         }
       },
-      moveCardFocus = function moveCardFocus(offset: number) {
+      moveCardFocus = function moveCardFocus(offset: number): void {
         const cards = cardElements();
 
         if (cards.length === 0) {
@@ -232,7 +241,7 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
           cards[nextIndex]?.focus();
         }
       },
-      pageCardFocus = function pageCardFocus(direction: number) {
+      pageCardFocus = function pageCardFocus(direction: number): void {
         const cards = cardElements();
 
         if (cards.length === 0) {
@@ -259,7 +268,7 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
 
         return false;
       },
-      runEscape = function runEscape(event: KeyboardEvent) {
+      runEscape = function runEscape(event: LockedDOMKeyboardEvent): void {
         const card = focusedCard();
 
         if (card) {
@@ -281,15 +290,20 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
       },
       runCardShortcut = function runCardShortcut(
         shortcut: CardShortcut,
-        event: KeyboardEvent,
-      ) {
-        const actions: Record<CardShortcut, (event: KeyboardEvent) => void> = {
+        event: LockedDOMKeyboardEvent,
+      ): void {
+        const actions: Record<
+          CardShortcut,
+          (event: LockedDOMKeyboardEvent) => void
+        > = {
           add: (event) => {
             if (doesAddAfterFocusedCard()) {
               event.preventDefault();
             }
           },
-          escape: (event) => runEscape(event),
+          escape: (event) => {
+            runEscape(event);
+          },
           first: (event) => {
             event.preventDefault();
             focusCardAt(0);
@@ -318,7 +332,7 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
 
         actions[shortcut](event);
       },
-      handleGlobalKeyDown = useEffectEvent((event: KeyboardEvent) => {
+      handleGlobalKeyDown = useEffectEvent((event: LockedDOMKeyboardEvent) => {
         if (!isShowcaseShortcutEvent(event, enabled)) {
           return;
         }
@@ -338,7 +352,9 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
 
     useEffect(() => {
       addEventListener("keydown", handleGlobalKeyDown);
-      return () => removeEventListener("keydown", handleGlobalKeyDown);
+      return (): void => {
+        removeEventListener("keydown", handleGlobalKeyDown);
+      };
     }, []);
 
     return { focusCardAt };

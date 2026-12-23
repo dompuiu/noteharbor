@@ -27,63 +27,13 @@ import entryPath from "./entry.js";
 import { execFileSync } from "node:child_process";
 import nodePath from "node:path";
 
-const functions = {
-    /**
-    @param {string} name
-    @returns {void}
-    */
-    apply: function apply(name) {
-      const item = findCase(name);
-      requireNoState();
-      requireHooks();
-      requireCleanTree();
-      requireDependencies(item);
-      applyItem(item);
-    },
-    /**
-    @param {DrillCase} item
-    @returns {void}
-    */
-    applyItem: function applyItem(item) {
-      const mutated = mutateItem(item);
-      stageApplied(item, mutated);
-      printApplied(item);
-    },
-    /**
-    @param {DrillCase} item
-    @param {string} source
-    @returns {string}
-    */
-    applyMutation: function applyMutation(item, source) {
-      try {
-        return item.mutate(source);
-      } catch (error) {
-        console.error(
-          `gate-drill: ${item.file} moved: ${/** @type {Error} */ (error).message}`,
-        );
-        console.error("Update the case anchors in scripts/gate-drill.js.");
-        throw exit(1);
-      }
-    },
-    clearState: function clearState() {
-      rmSync(statePath(), { force: true });
-    },
-    /**
-    @param {DrillCase} item
-    @returns {string}
-    */
-    commitOutcome: function commitOutcome(item) {
-      if (item.expected === "pass") {
-        return "expected to commit";
-      }
-      return "must refuse";
-    },
+const { duplicateRustBlock, duplicateRustTest, replaceFirst, rustCaseTest } = {
     /**
     @param {string} source
     @param {string} name
     @returns {string}
     */
-    duplicateRustBlock: function duplicateRustBlock(source, name) {
+    duplicateRustBlock: (source, name) => {
       const startAnchor = `#[tokio::test]\nasync fn ${name}() {`,
         start = source.indexOf(startAnchor),
         end = source.indexOf("\n}\n", start);
@@ -100,7 +50,7 @@ const functions = {
     @param {string} name
     @returns {string}
     */
-    duplicateRustTest: function duplicateRustTest(source, name) {
+    duplicateRustTest: (source, name) => {
       const block = duplicateRustBlock(source, name),
         copy = replaceFirst(
           block,
@@ -109,89 +59,13 @@ const functions = {
         );
       return `${source}\n${copy}\n`;
     },
-    /** @type {(code: number) => Error & { exitCode: number }} */
-    exit: function exit(code) {
-      const error = /** @type {Error & { exitCode: number }} */ (
-        new Error("exit")
-      );
-      error.exitCode = code;
-      return error;
-    },
-    /**
-    @param {string} name
-    @returns {DrillCase}
-    */
-    findCase: function findCase(name) {
-      const item = CASES.find((candidate) => candidate.name === name);
-      if (!item) {
-        console.error(`gate-drill: unknown case '${name}'.`);
-        console.error("Run without an argument to list the cases.");
-        throw exit(2);
-      }
-      return item;
-    },
-    /**
-    @param {...string} arguments_
-    @returns {string}
-    */
-    git: function git(...arguments_) {
-      return execFileSync("git", arguments_, {
-        cwd: ROOT,
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "pipe"],
-      }).trim();
-    },
-    gitDirectory: function gitDirectory() {
-      return git("rev-parse", "--absolute-git-dir");
-    },
-    list: function list() {
-      const width = Math.max(...CASES.map(({ name }) => name.length)),
-        caseLabel = "case".padEnd(width + 2);
-      console.log(`${caseLabel}gate`);
-      for (const item of CASES) {
-        console.log(
-          `${item.name.padEnd(width + 2)}${item.expect.replace("pre-commit: ", "")}`,
-        );
-      }
-      console.log("\nApply one with `node scripts/gate-drill.js <case>`.");
-    },
-    /**
-    @param {DrillCase} item
-    @returns {{ path: string, source: string, next: string }}
-    */
-    mutateItem: function mutateItem(item) {
-      const path = join(ROOT, item.file),
-        source = readFileSync(path, "utf8"),
-        next = applyMutation(item, source);
-      requireChanged(source, next);
-      return { next, path, source };
-    },
-    /**
-    @param {DrillCase} item
-    @returns {void}
-    */
-    printApplied: function printApplied(item) {
-      console.log(`gate-drill: applied ${item.name} to ${item.file}`);
-      console.log(`  breaks:  ${item.breaks}`);
-      console.log(`  expect:  ${item.expect}`);
-      console.log(`  commit:  git commit -m drill    (${commitOutcome(item)})`);
-      console.log("  restore: node scripts/gate-drill.js reset");
-    },
-    /** @returns {DrillState | undefined} */
-    readState: function readState() {
-      const path = statePath();
-      if (!existsSync(path)) {
-        return;
-      }
-      return JSON.parse(readFileSync(path, "utf8"));
-    },
     /**
     @param {string} source
     @param {string} anchor
     @param {string} next
     @returns {string}
     */
-    replaceFirst: function replaceFirst(source, anchor, next) {
+    replaceFirst: (source, anchor, next) => {
       const at = source.indexOf(anchor);
       if (at === -1) {
         throw new Error(`anchor not found: ${JSON.stringify(anchor)}`);
@@ -199,179 +73,13 @@ const functions = {
       return source.slice(0, at) + next + source.slice(at + anchor.length);
     },
     /**
-    @param {string} source
-    @param {string} next
-    @returns {void}
-    */
-    requireChanged: function requireChanged(source, next) {
-      if (next !== source) {
-        return;
-      }
-
-      console.error(
-        "gate-drill: the case changed nothing; the anchor is stale.",
-      );
-      throw exit(1);
-    },
-    requireCleanTree: function requireCleanTree() {
-      const dirty = git("status", "--porcelain", "--untracked-files=no");
-      if (dirty === "") {
-        return;
-      }
-
-      console.error(
-        "gate-drill: the tree has tracked changes; commit or stash them first.",
-      );
-      throw exit(1);
-    },
-    /**
-    @param {DrillCase} item
-    @returns {void}
-    */
-    requireDependencies: function requireDependencies(item) {
-      if (item.deps === undefined || existsSync(join(ROOT, item.deps))) {
-        return;
-      }
-      console.error(
-        `gate-drill: ${item.name} needs ${item.deps}; ${
-          item.install ?? "run `pnpm install` first."
-        }`,
-      );
-      throw exit(1);
-    },
-    requireHooks: function requireHooks() {
-      let hooks = "";
-      try {
-        hooks = git("config", "--get", "core.hooksPath");
-      } catch {
-        hooks = "";
-      }
-      if (hooks === ".githooks") {
-        return;
-      }
-
-      console.error(
-        "gate-drill: Git is not running the committed hooks; run " +
-          "`pnpm install` (or `node scripts/install-hooks.js`) first.",
-      );
-      throw exit(1);
-    },
-    requireNoState: function requireNoState() {
-      const state = readState();
-      if (!state) {
-        return;
-      }
-
-      console.error(
-        `gate-drill: '${state.case}' is still applied; run ` +
-          "`node scripts/gate-drill.js reset` first.",
-      );
-      throw exit(1);
-    },
-    reset: function reset() {
-      const state = readState();
-      if (!state) {
-        console.log("gate-drill: nothing to reset.");
-        return;
-      }
-      restoreFile(state);
-      clearState();
-      console.log(`gate-drill: restored ${state.file}`);
-    },
-    /**
-    @param {DrillState} state
-    @returns {void}
-    */
-    restoreFile: function restoreFile(state) {
-      if (git("rev-parse", "HEAD") !== state.head) {
-        console.error(
-          "gate-drill: HEAD moved since the case was applied; restoring the " +
-            "bytes only. Drop any drill commit yourself.",
-        );
-      }
-      git("reset", "-q", "--", state.file);
-      writeFileSync(join(ROOT, state.file), state.original);
-    },
-    /**
     @param {string} snippet
     @returns {(source: string) => string}
     */
-    rustCaseTest: function rustCaseTest(snippet) {
-      return (source) => source + snippet;
-    },
-    /**
-    @param {number} code
-    @returns {void}
-    */
-    setExitCode: function setExitCode(code) {
-      process.exitCode = code;
-    },
-    /**
-    @param {DrillCase} item
-    @param {{ path: string, source: string, next: string }} mutated
-    @returns {void}
-    */
-    stageApplied: function stageApplied(item, { path, source, next }) {
-      writeState({
-        case: item.name,
-        file: item.file,
-        head: git("rev-parse", "HEAD"),
-        original: source,
-      });
-      writeFileSync(path, next);
-      git("add", "--", item.file);
-    },
-    statePath: function statePath() {
-      return join(gitDirectory(), "gate-drill.json");
-    },
-    usage: function usage() {
-      console.log(`usage: node scripts/gate-drill.js [case|reset]
-       node scripts/gate-drill.js --list
-
-Cases break one gate each; apply one, try to commit, then reset.`);
-    },
-    /**
-    @param {DrillState} state
-    @returns {void}
-    */
-    writeState: function writeState(state) {
-      mkdirSync(dirname(statePath()), { recursive: true });
-      writeFileSync(statePath(), `${JSON.stringify(state, undefined, 2)}\n`);
-    },
+    rustCaseTest: (snippet) => (source) => source + snippet,
   },
-  {
-    apply,
-    applyItem,
-    applyMutation,
-    clearState,
-    commitOutcome,
-    duplicateRustBlock,
-    duplicateRustTest,
-    exit,
-    findCase,
-    git,
-    gitDirectory,
-    list,
-    mutateItem,
-    printApplied,
-    readState,
-    replaceFirst,
-    requireChanged,
-    requireCleanTree,
-    requireDependencies,
-    requireHooks,
-    requireNoState,
-    reset,
-    restoreFile,
-    rustCaseTest,
-    setExitCode,
-    stageApplied,
-    statePath,
-    usage,
-    writeState,
-  } = functions,
-  /** @typedef {{   name: string,   gate: string,   deps: string | undefined,   install?: string,   expect: string,   expected?: string,   file: string,   mutate: (source: string) => string,   breaks: string, }} DrillCase */
-  /** @typedef {{ case: string, file: string, original: string, head: string }} DrillState */
+  /** @typedef {{ readonly name: string, readonly gate: string, readonly deps: string | undefined, readonly install?: string, readonly expect: string, readonly expected?: string, readonly file: string, readonly mutate: (source: string) => string, readonly breaks: string }} DrillCase */
+  /** @typedef {{ readonly case: string, readonly file: string, readonly original: string, readonly head: string }} DrillState */
   { dirname, join, resolve } = nodePath,
   ROOT = resolve(import.meta.dirname, ".."),
   RUST_TESTS = "apps/editor/server-rust/src/error/tests.rs",
@@ -679,6 +387,315 @@ fn gate_drill_test_failure() {
       name: "dup",
     },
   ]),
+  {
+    apply,
+    applyItem,
+    applyMutation,
+    clearState,
+    commitOutcome,
+    exit,
+    findCase,
+    git,
+    gitDirectory,
+    list,
+    mutateItem,
+    printApplied,
+    readState,
+    requireChanged,
+    requireCleanTree,
+    requireDependencies,
+    requireHooks,
+    requireNoState,
+    reset,
+    restoreFile,
+    setExitCode,
+    stageApplied,
+    statePath,
+    usage,
+    writeState,
+  } = {
+    /**
+    @param {string} name
+    @returns {void}
+    */
+    apply: (name) => {
+      const item = findCase(name);
+      requireNoState();
+      requireHooks();
+      requireCleanTree();
+      requireDependencies(item);
+      applyItem(item);
+    },
+    /**
+    @param {DrillCase} item
+    @returns {void}
+    */
+    applyItem: (item) => {
+      const mutated = mutateItem(item);
+      stageApplied(item, mutated);
+      printApplied(item);
+    },
+    /**
+    @param {DrillCase} item
+    @param {string} source
+    @returns {string}
+    */
+    applyMutation: (item, source) => {
+      try {
+        return item.mutate(source);
+      } catch (error) {
+        let message = String(error);
+        if (
+          typeof error === "object" &&
+          error !== null &&
+          "message" in error &&
+          typeof error.message === "string"
+        ) {
+          message = error.message;
+        }
+        console.error(`gate-drill: ${item.file} moved: ${message}`);
+        console.error("Update the case anchors in scripts/gate-drill.js.");
+        throw exit(1);
+      }
+    },
+    clearState: () => {
+      rmSync(statePath(), { force: true });
+    },
+    /**
+    @param {DrillCase} item
+    @returns {string}
+    */
+    commitOutcome: (item) => {
+      if (item.expected === "pass") {
+        return "expected to commit";
+      }
+      return "must refuse";
+    },
+    /** @type {(code: number) => Error & { exitCode: number }} */
+    exit: (code) => Object.assign(new Error("exit"), { exitCode: code }),
+    /**
+    @param {string} name
+    @returns {DrillCase}
+    */
+    findCase: (name) => {
+      const item = CASES.find((candidate) => candidate.name === name);
+      if (!item) {
+        console.error(`gate-drill: unknown case '${name}'.`);
+        console.error("Run without an argument to list the cases.");
+        throw exit(2);
+      }
+      return item;
+    },
+    /**
+    @param {readonly string[]} arguments_
+    @returns {string}
+    */
+    git: (arguments_) => {
+      const output = execFileSync("git", [...arguments_], {
+        cwd: ROOT,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+      }).trim();
+      return output;
+    },
+    gitDirectory: () => git(["rev-parse", "--absolute-git-dir"]),
+    list: () => {
+      const width = Math.max(...CASES.map(({ name }) => name.length)),
+        caseLabel = "case".padEnd(width + 2);
+      console.log(`${caseLabel}gate`);
+      for (const item of CASES) {
+        console.log(
+          `${item.name.padEnd(width + 2)}${item.expect.replace("pre-commit: ", "")}`,
+        );
+      }
+      console.log("\nApply one with `node scripts/gate-drill.js <case>`.");
+    },
+    /**
+    @param {DrillCase} item
+    @returns {{ path: string, source: string, next: string }}
+    */
+    mutateItem: (item) => {
+      const path = join(ROOT, item.file),
+        source = readFileSync(path, "utf8"),
+        next = applyMutation(item, source);
+      requireChanged(source, next);
+      return { next, path, source };
+    },
+    /**
+    @param {DrillCase} item
+    @returns {void}
+    */
+    printApplied: (item) => {
+      console.log(`gate-drill: applied ${item.name} to ${item.file}`);
+      console.log(`  breaks:  ${item.breaks}`);
+      console.log(`  expect:  ${item.expect}`);
+      console.log(`  commit:  git commit -m drill    (${commitOutcome(item)})`);
+      console.log("  restore: node scripts/gate-drill.js reset");
+    },
+    /** @returns {DrillState | undefined} */
+    readState: () => {
+      const path = statePath();
+      if (!existsSync(path)) {
+        return void 0;
+      }
+      {
+        const parsed = /** @type {unknown} */ (
+          JSON.parse(readFileSync(path, "utf8"))
+        );
+        if (
+          typeof parsed !== "object" ||
+          parsed === null ||
+          !("case" in parsed) ||
+          typeof parsed.case !== "string" ||
+          !("file" in parsed) ||
+          typeof parsed.file !== "string" ||
+          !("head" in parsed) ||
+          typeof parsed.head !== "string" ||
+          !("original" in parsed) ||
+          typeof parsed.original !== "string"
+        ) {
+          return void 0;
+        }
+        return {
+          case: parsed.case,
+          file: parsed.file,
+          head: parsed.head,
+          original: parsed.original,
+        };
+      }
+    },
+    /**
+    @param {string} source
+    @param {string} next
+    @returns {void}
+    */
+    requireChanged: (source, next) => {
+      if (next !== source) {
+        return;
+      }
+
+      console.error(
+        "gate-drill: the case changed nothing; the anchor is stale.",
+      );
+      throw exit(1);
+    },
+    requireCleanTree: () => {
+      const dirty = git(["status", "--porcelain", "--untracked-files=no"]);
+      if (dirty === "") {
+        return;
+      }
+
+      console.error(
+        "gate-drill: the tree has tracked changes; commit or stash them first.",
+      );
+      throw exit(1);
+    },
+    /**
+    @param {DrillCase} item
+    @returns {void}
+    */
+    requireDependencies: (item) => {
+      if (item.deps === undefined || existsSync(join(ROOT, item.deps))) {
+        return;
+      }
+      console.error(
+        `gate-drill: ${item.name} needs ${item.deps}; ${
+          item.install ?? "run `pnpm install` first."
+        }`,
+      );
+      throw exit(1);
+    },
+    requireHooks: () => {
+      let hooks = "";
+      try {
+        hooks = git(["config", "--get", "core.hooksPath"]);
+      } catch {
+        hooks = "";
+      }
+      if (hooks === ".githooks") {
+        return;
+      }
+
+      console.error(
+        "gate-drill: Git is not running the committed hooks; run " +
+          "`pnpm install` (or `node scripts/install-hooks.js`) first.",
+      );
+      throw exit(1);
+    },
+    requireNoState: () => {
+      const state = readState();
+      if (!state) {
+        return;
+      }
+
+      console.error(
+        `gate-drill: '${state.case}' is still applied; run ` +
+          "`node scripts/gate-drill.js reset` first.",
+      );
+      throw exit(1);
+    },
+    reset: () => {
+      const state = readState();
+      if (!state) {
+        console.log("gate-drill: nothing to reset.");
+        return;
+      }
+      restoreFile(state);
+      clearState();
+      console.log(`gate-drill: restored ${state.file}`);
+    },
+    /**
+    @param {DrillState} state
+    @returns {void}
+    */
+    restoreFile: (state) => {
+      if (git(["rev-parse", "HEAD"]) !== state.head) {
+        console.error(
+          "gate-drill: HEAD moved since the case was applied; restoring the " +
+            "bytes only. Drop any drill commit yourself.",
+        );
+      }
+      git(["reset", "-q", "--", state.file]);
+      writeFileSync(join(ROOT, state.file), state.original);
+    },
+    /**
+    @param {number} code
+    @returns {void}
+    */
+    setExitCode: (code) => {
+      process.exitCode = code;
+    },
+    /**
+    @param {DrillCase} item
+    @param {{ readonly path: string, readonly source: string, readonly next: string }} mutated
+    @returns {void}
+    */
+    stageApplied: (item, { path, source, next }) => {
+      writeState({
+        case: item.name,
+        file: item.file,
+        head: git(["rev-parse", "HEAD"]),
+        original: source,
+      });
+      writeFileSync(path, next);
+      git(["add", "--", item.file]);
+    },
+    statePath: () => join(gitDirectory(), "gate-drill.json"),
+    usage: () => {
+      console.log(`usage: node scripts/gate-drill.js [case|reset]
+       node scripts/gate-drill.js --list
+
+Cases break one gate each; apply one, try to commit, then reset.`);
+    },
+    /**
+    @param {DrillState} state
+    @returns {void}
+    */
+    writeState: (state) => {
+      mkdirSync(dirname(statePath()), { recursive: true });
+      writeFileSync(statePath(), `${JSON.stringify(state, undefined, 2)}\n`);
+    },
+  },
   entry = entryPath(process.argv[1]);
 
 if (entry === realpathSync(import.meta.filename)) {
@@ -700,11 +717,21 @@ if (entry === realpathSync(import.meta.filename)) {
   try {
     run();
   } catch (error) {
-    const signal = /** @type {{ exitCode?: number }} */ (error);
-    if (typeof signal.exitCode !== "number") {
+    let exitCode = 1,
+      hasExitCode = false;
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "exitCode" in error &&
+      typeof error.exitCode === "number"
+    ) {
+      exitCode = error.exitCode;
+      hasExitCode = true;
+    }
+    if (!hasExitCode) {
       throw error;
     }
-    setExitCode(signal.exitCode);
+    setExitCode(exitCode);
   }
 }
 

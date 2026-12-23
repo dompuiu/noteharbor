@@ -1,5 +1,6 @@
-import { type ComponentProps, createRef } from "react";
+import { type ComponentProps, type JSX, createRef } from "react";
 import { MemoryRouter, useNavigate } from "react-router-dom";
+import { type Mock, describe, expect, test, vi } from "vitest";
 import {
   act,
   fireEvent,
@@ -8,44 +9,54 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
 import AnchoredPopover from "../../src/components/anchored-popover";
 import userEvent from "@testing-library/user-event";
 
 type PopoverProperties = ComponentProps<typeof AnchoredPopover>;
 
 interface HarnessProperties {
-  align?: PopoverProperties["align"];
-  children?: PopoverProperties["children"];
-  closeOnRouteChange?: boolean;
-  initialFocus?: PopoverProperties["initialFocus"];
-  onKeyDown?: PopoverProperties["onKeyDown"];
-  onOuterKeyDown?: (event: React.KeyboardEvent<HTMLDivElement>) => void;
-  popoverRef?: React.Ref<{ open: () => void }>;
-  revealOnOpen?: boolean;
-  role?: "dialog" | "menu";
-  routeChanger?: boolean;
+  readonly align?: PopoverProperties["align"];
+  readonly children?: PopoverProperties["children"];
+  readonly closeOnRouteChange?: boolean;
+  readonly initialFocus?: PopoverProperties["initialFocus"];
+  readonly onKeyDown?: PopoverProperties["onKeyDown"];
+  readonly onOuterKeyDown?: (
+    event: LockedReactKeyboardEvent<LockedHTMLDivElement>,
+  ) => void;
+  readonly popoverRef?: LockedReference<{ readonly open: () => void }>;
+  readonly revealOnOpen?: boolean;
+  readonly role?: "dialog" | "menu";
+  readonly routeChanger?: boolean;
 }
 
 interface RectInput {
-  bottom: number;
-  height: number;
-  left: number;
-  right: number;
-  top: number;
-  width: number;
+  readonly bottom: number;
+  readonly height: number;
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly width: number;
 }
 
-const RouteChanger = function RouteChanger() {
-    const navigate = useNavigate();
+const RouteChanger = function RouteChanger(): JSX.Element {
+    const navigate = useNavigate(),
+      changeRoute = async function changeRoute(): Promise<void> {
+        await Promise.resolve();
+        void navigate("/elsewhere");
+      };
 
     return (
-      <button onClick={() => navigate("/elsewhere")} type="button">
+      <button
+        onClick={() => {
+          void changeRoute();
+        }}
+        type="button"
+      >
         Change route
       </button>
     );
   },
-  DefaultPanelBody = function DefaultPanelBody() {
+  DefaultPanelBody = function DefaultPanelBody(): JSX.Element {
     return (
       <>
         <input aria-label="Panel choice" type="checkbox" />
@@ -64,11 +75,11 @@ const RouteChanger = function RouteChanger() {
     revealOnOpen,
     role = "dialog",
     routeChanger = false,
-  }: HarnessProperties) {
+  }: HarnessProperties): JSX.Element {
     return (
       <div onKeyDown={onOuterKeyDown}>
         <button type="button">Outside</button>
-        {Boolean(routeChanger) && <RouteChanger />}
+        {routeChanger && <RouteChanger />}
         <AnchoredPopover
           align={align}
           panelClass="test-panel"
@@ -76,13 +87,18 @@ const RouteChanger = function RouteChanger() {
           initialFocus={initialFocus}
           onKeyDown={onKeyDown}
           panelLabel="Test panel"
-          ref={popoverRef}
+          ref={(element: { readonly open: () => void } | null): void => {
+            const reference = popoverRef;
+            if (typeof reference === "function") {
+              reference(element);
+            } else if (reference !== undefined && reference !== null) {
+              Reflect.set(reference, "current", element);
+            }
+          }}
           renderTrigger={({ open, triggerProps }) => {
-            let content;
+            let content = "Open";
             if (open) {
               content = "Opened";
-            } else {
-              content = "Open";
             }
             return (
               <button {...triggerProps} className="test-trigger" type="button">
@@ -98,7 +114,7 @@ const RouteChanger = function RouteChanger() {
       </div>
     );
   },
-  Harness = function Harness(properties: HarnessProperties) {
+  Harness = function Harness(properties: HarnessProperties): JSX.Element {
     return (
       <MemoryRouter>
         <HarnessContent {...properties} />
@@ -125,43 +141,6 @@ const RouteChanger = function RouteChanger() {
       y: top,
     };
   },
-  // `jsdom` lays nothing out, so the positioning tests hand the trigger and panel
-  // Their own viewport boxes.
-  mockRects = function mockRects() {
-    return vi
-      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
-      .mockImplementation(function mockedRect(this: HTMLElement) {
-        if (this.classList.contains("test-panel")) {
-          return panelBox;
-        }
-        return anchorBox;
-      });
-  },
-  trigger = function trigger() {
-    return screen.getByRole("button", { name: /Open/ });
-  },
-  panel = function panel() {
-    return screen.queryByRole("dialog", { name: "Test panel" });
-  },
-  requirePanel = function requirePanel(): HTMLElement {
-    const found = panel();
-
-    if (!found) {
-      throw new Error("Expected the test panel to be open");
-    }
-
-    return found;
-  },
-  focusPanelInput = function focusPanelInput(
-    openPanel: HTMLElement,
-  ): Element | undefined {
-    const input = openPanel.querySelector("input");
-
-    if (!input) {
-      return undefined;
-    }
-    return input;
-  },
   anchorBox = rect({
     bottom: 60,
     height: 40,
@@ -178,6 +157,43 @@ const RouteChanger = function RouteChanger() {
     top: 0,
     width: 160,
   }),
+  // `jsdom` lays nothing out, so the positioning tests hand the trigger and panel
+  // Their own viewport boxes.
+  mockRects = function mockRects(): Mock<() => DOMRect> {
+    return vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function mockedRect(this: LockedHTMLElement) {
+        if (this.classList.contains("test-panel")) {
+          return panelBox;
+        }
+        return anchorBox;
+      });
+  },
+  trigger = function trigger(): HTMLElement {
+    return screen.getByRole("button", { name: /Open/ });
+  },
+  panel = function panel(): HTMLElement | null {
+    return screen.queryByRole("dialog", { name: "Test panel" });
+  },
+  requirePanel = function requirePanel(): HTMLElement {
+    const found = panel();
+
+    if (!found) {
+      throw new Error("Expected the test panel to be open");
+    }
+
+    return found;
+  },
+  focusPanelInput = function focusPanelInput(
+    openPanel: LockedHTMLElement,
+  ): Element | undefined {
+    const input = openPanel.querySelector("input");
+
+    if (!input) {
+      return undefined;
+    }
+    return input;
+  },
   expectTriggerClosed = function expectTriggerClosed(): void {
     expect(trigger()).toHaveAttribute("aria-expanded", "false");
     expect(trigger()).toHaveAttribute("aria-haspopup", "dialog");
@@ -189,7 +205,7 @@ const RouteChanger = function RouteChanger() {
     expect(trigger()).toHaveAccessibleName("Opened");
   },
   registerPopoverTriggerAndFocusTests =
-    function registerPopoverTriggerAndFocusTests() {
+    function registerPopoverTriggerAndFocusTests(): void {
       test("wires the trigger's aria to the panel while it is open", async () => {
         expect.hasAssertions();
 
@@ -283,12 +299,15 @@ const RouteChanger = function RouteChanger() {
       });
     },
   registerPopoverEscapeAndDismissalTests =
-    function registerPopoverEscapeAndDismissalTests() {
+    function registerPopoverEscapeAndDismissalTests(): void {
       test("closes on Escape from the trigger while the panel is open", async () => {
         expect.hasAssertions();
 
         const user = userEvent.setup(),
-          onOuterKeyDown = vi.fn();
+          onOuterKeyDown =
+            vi.fn<
+              (event: LockedReactKeyboardEvent<LockedHTMLDivElement>) => void
+            >();
         render(<Harness onOuterKeyDown={onOuterKeyDown} />);
 
         await user.click(trigger());
@@ -301,10 +320,13 @@ const RouteChanger = function RouteChanger() {
         expect(onOuterKeyDown).not.toHaveBeenCalled();
       });
 
-      test("leaves Escape alone while closed", async () => {
+      test("leaves Escape alone while closed", () => {
         expect.hasAssertions();
 
-        const onOuterKeyDown = vi.fn();
+        const onOuterKeyDown =
+          vi.fn<
+            (event: LockedReactKeyboardEvent<LockedHTMLDivElement>) => void
+          >();
         render(<Harness onOuterKeyDown={onOuterKeyDown} />);
 
         fireEvent.keyDown(trigger(), { key: "Escape" });
@@ -317,7 +339,7 @@ const RouteChanger = function RouteChanger() {
         expect.hasAssertions();
 
         const user = userEvent.setup(),
-          onKeyDown = vi.fn();
+          onKeyDown = vi.fn<NonNullable<PopoverProperties["onKeyDown"]>>();
         render(<Harness onKeyDown={onKeyDown} />);
 
         await user.click(trigger());
@@ -333,7 +355,7 @@ const RouteChanger = function RouteChanger() {
         expect.hasAssertions();
 
         const user = userEvent.setup(),
-          onKeyDown = vi.fn();
+          onKeyDown = vi.fn<NonNullable<PopoverProperties["onKeyDown"]>>();
         render(<Harness onKeyDown={onKeyDown} />);
 
         await user.click(trigger());
@@ -352,7 +374,12 @@ const RouteChanger = function RouteChanger() {
           <Harness>
             {({ close }) => {
               const returnValue = (
-                <button onClick={() => close()} type="button">
+                <button
+                  onClick={() => {
+                    close();
+                  }}
+                  type="button"
+                >
                   Dismiss
                 </button>
               );
@@ -397,7 +424,7 @@ const RouteChanger = function RouteChanger() {
       });
     },
   registerPopoverDismissalAndLayoutTests =
-    function registerPopoverDismissalAndLayoutTests() {
+    function registerPopoverDismissalAndLayoutTests(): void {
       test("closes when focus leaves the trigger and panel", async () => {
         expect.hasAssertions();
 
@@ -420,11 +447,15 @@ const RouteChanger = function RouteChanger() {
 
         await user.click(trigger());
         dispatchEvent(new Event("scroll"));
-        await waitFor(() => expect(panel()).toBeNull());
+        await waitFor(() => {
+          expect(panel()).toBeNull();
+        });
 
         await user.click(trigger());
         dispatchEvent(new Event("resize"));
-        await waitFor(() => expect(panel()).toBeNull());
+        await waitFor(() => {
+          expect(panel()).toBeNull();
+        });
       });
 
       test("aligns the panel's left edge with the trigger's by default", async () => {
@@ -471,7 +502,7 @@ const RouteChanger = function RouteChanger() {
 
         const user = userEvent.setup(),
           popoverReference = createRef<{ open: () => void }>(),
-          reveal = vi.fn();
+          reveal = vi.fn<() => void>();
         render(<Harness popoverRef={popoverReference} revealOnOpen />);
 
         trigger().scrollIntoView = reveal;
@@ -500,7 +531,9 @@ const RouteChanger = function RouteChanger() {
 
         fireEvent.click(screen.getByRole("button", { name: "Change route" }));
 
-        await waitFor(() => expect(panel()).toBeNull());
+        await waitFor(() => {
+          expect(panel()).toBeNull();
+        });
       });
     };
 

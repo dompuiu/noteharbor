@@ -1,18 +1,18 @@
-import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import { type JSX, useEffect, useMemo, useRef, useState } from "react";
 import type DomainTypes from "../types/domain";
 import tableCellsModule from "../lib/table-cells";
 
 interface PositionPickerProperties {
-  notes: DomainTypes.Note[];
-  onSelect: (id: number) => void;
-  selectedId: number | undefined;
+  readonly notes: readonly DomainTypes.Note[];
+  readonly onSelect: (id: number) => void;
+  readonly selectedId: number | undefined;
 }
 
 interface PositionPickerItemProperties {
-  note: DomainTypes.Note;
-  onSelect: (id: number) => void;
-  selectedButtonRef: RefObject<HTMLButtonElement | null>;
-  selectedId: number | undefined;
+  readonly note: DomainTypes.Note;
+  readonly onSelect: (id: number) => void;
+  readonly selectedButtonRef: LockedReferenceObject<LockedHTMLButtonElement | null>;
+  readonly selectedId: number | undefined;
 }
 
 const { noteThumbnailPath } = tableCellsModule,
@@ -26,8 +26,8 @@ const { noteThumbnailPath } = tableCellsModule,
   },
   resolveSelectedReference = function resolveSelectedReference(
     isSelected: boolean,
-    selectedButtonReference: RefObject<HTMLButtonElement | null>,
-  ): RefObject<HTMLButtonElement | null> | undefined {
+    selectedButtonReference: LockedReferenceObject<LockedHTMLButtonElement | null>,
+  ): LockedReferenceObject<LockedHTMLButtonElement | null> | undefined {
     if (isSelected) {
       return selectedButtonReference;
     }
@@ -36,9 +36,9 @@ const { noteThumbnailPath } = tableCellsModule,
   PositionThumb = function PositionThumb({
     thumb,
   }: {
-    thumb: string | undefined;
-  }) {
-    if (thumb) {
+    readonly thumb: string | undefined;
+  }): JSX.Element {
+    if (thumb != undefined && thumb !== "") {
       return <img alt="" src={thumb} />;
     }
     return <span aria-hidden="true">—</span>;
@@ -46,21 +46,23 @@ const { noteThumbnailPath } = tableCellsModule,
   PositionTitle = function PositionTitle({
     denomination,
   }: {
-    denomination: string | undefined;
-  }) {
-    return (
-      <span className="position-picker-title">
-        {denomination || <span className="muted">No denomination</span>}
-      </span>
+    readonly denomination: string | undefined;
+  }): JSX.Element {
+    let content: JSX.Element | string = (
+      <span className="muted">No denomination</span>
     );
+    if (denomination != undefined && denomination !== "") {
+      content = denomination;
+    }
+    return <span className="position-picker-title">{content}</span>;
   },
   PositionSubtitle = function PositionSubtitle({
     catalogNumber,
     grade,
   }: {
-    catalogNumber: string | undefined;
-    grade: string | undefined;
-  }) {
+    readonly catalogNumber: string | undefined;
+    readonly grade: string | undefined;
+  }): JSX.Element {
     return (
       <span className="position-picker-subtitle">
         {[catalogNumber, grade].filter(Boolean).join(" · ") || (
@@ -74,15 +76,25 @@ const { noteThumbnailPath } = tableCellsModule,
     onSelect,
     selectedButtonRef,
     selectedId,
-  }: PositionPickerItemProperties) {
+  }: PositionPickerItemProperties): JSX.Element {
     const isSelected = note.id === selectedId,
       thumb = noteThumbnailPath(note);
 
     return (
       <button
         className={`position-picker-item${resolveItemClassName(isSelected)}`}
-        onClick={() => onSelect(note.id)}
-        ref={resolveSelectedReference(isSelected, selectedButtonRef)}
+        onClick={() => {
+          onSelect(note.id);
+        }}
+        ref={(element: LockedHTMLButtonElement | null): void => {
+          const reference = resolveSelectedReference(
+            isSelected,
+            selectedButtonRef,
+          );
+          if (reference != undefined) {
+            Reflect.set(reference, "current", element);
+          }
+        }}
         type="button"
       >
         <div className="position-picker-thumb">
@@ -102,7 +114,7 @@ const { noteThumbnailPath } = tableCellsModule,
     notes,
     onSelect,
     selectedId,
-  }: PositionPickerProperties) {
+  }: PositionPickerProperties): JSX.Element {
     const filterLabel = "Filter by denomination or catalog number",
       [filter, setFilter] = useState(""),
       listReference = useRef<HTMLDivElement>(null),
@@ -126,7 +138,8 @@ const { noteThumbnailPath } = tableCellsModule,
 
       if (
         hasAutoScrolledReference.current ||
-        !selectedId ||
+        selectedId == undefined ||
+        selectedId === 0 ||
         !listElement ||
         !selectedElement
       ) {
@@ -147,10 +160,10 @@ const { noteThumbnailPath } = tableCellsModule,
       hasAutoScrolledReference.current = true;
     }, [selectedId]);
 
-    let content;
-    if (filteredNotes.length === 0) {
-      content = <p className="muted position-picker-empty">No notes match.</p>;
-    } else {
+    let content: JSX.Element | JSX.Element[] = (
+      <p className="muted position-picker-empty">No notes match.</p>
+    );
+    if (filteredNotes.length > 0) {
       content = filteredNotes.map((note) => {
         const returnValue = (
           <PositionPickerItem
@@ -169,7 +182,9 @@ const { noteThumbnailPath } = tableCellsModule,
         <input
           aria-label={filterLabel}
           className="filter-input"
-          onChange={(event) => setFilter(event.target.value)}
+          onChange={(event: LockedReactChangeEvent<LockedHTMLInputElement>) => {
+            setFilter(event.target.value);
+          }}
           placeholder={filterLabel}
           type="text"
           value={filter}

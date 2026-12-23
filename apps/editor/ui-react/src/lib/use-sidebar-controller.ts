@@ -1,6 +1,7 @@
 import {
-  type DragEvent as ReactDragEvent,
+  type Dispatch,
   type RefObject,
+  type SetStateAction,
   useEffect,
   useEffectEvent,
   useRef,
@@ -9,6 +10,7 @@ import {
 import sidebarModelModule, {
   type CursorItemStop,
   type CursorStop,
+  type IconName,
   type RowScope,
   type RowTarget,
   type SidebarDropTarget,
@@ -18,6 +20,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import COLLECTION_DRAFT_DISCARDED from "./draft-messages";
 import type DomainTypes from "../types/domain";
 import type UiTypes from "../types/ui";
+import domTypeGuards from "./dom-guards";
 import editableElementModule from "./editable-element";
 import reorderIdsModule from "./reorder-ids";
 import routesModule from "./routes";
@@ -25,16 +28,18 @@ import sidebarKeysModule from "./sidebar-keys";
 import useSidebarPin from "./use-sidebar-pin";
 
 interface UseSidebarControllerOptions {
-  beginPendingCollection: () => void;
-  collections: DomainTypes.Collection[];
-  createShowcase: (name?: string) => Promise<DomainTypes.Showcase>;
-  discardPendingCollection: () => boolean;
-  pageFocusRef?: RefObject<HTMLElement | null>;
-  pendingCollection: { name: string } | undefined;
-  reorderCollections: (ids: number[]) => Promise<unknown>;
-  reorderShowcases: (ids: number[]) => Promise<unknown>;
-  showcases: DomainTypes.Showcase[];
-  toastHost: RefObject<UiTypes.ToastHandle | null> | undefined;
+  readonly beginPendingCollection: () => void;
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly createShowcase: (name?: string) => Promise<DomainTypes.Showcase>;
+  readonly discardPendingCollection: () => boolean;
+  readonly pageFocusRef?: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly pendingCollection: { readonly name: string } | undefined;
+  readonly reorderCollections: (ids: readonly number[]) => Promise<unknown>;
+  readonly reorderShowcases: (ids: readonly number[]) => Promise<unknown>;
+  readonly showcases: readonly DomainTypes.Showcase[];
+  readonly toastHost:
+    | LockedReferenceObject<UiTypes.ToastHandle | null>
+    | undefined;
 }
 
 // The rail's behaviour: the keyboard cursor, the drag-to-reorder state and the
@@ -57,30 +62,32 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
   { ownsPrintableShortcut } = editableElementModule,
   takeReturnFocus = function takeReturnFocus(
     isRestoreFocus: boolean,
-    returnFocusReference: { current: HTMLElement | undefined },
-  ): HTMLElement | undefined {
-    let returnFocus;
-    if (isRestoreFocus) {
-      returnFocus = returnFocusReference.current;
-    } else {
+    returnFocusReference: { readonly current: LockedHTMLElement | undefined },
+  ): LockedHTMLElement | undefined {
+    let returnFocus = returnFocusReference.current;
+    if (!isRestoreFocus) {
       returnFocus = undefined;
     }
-    returnFocusReference.current = undefined;
+    Reflect.set(returnFocusReference, "current", undefined);
     return returnFocus;
   },
   doesRestoreReturnFocus = function doesRestoreReturnFocus(
-    returnFocus: HTMLElement,
+    returnFocus: LockedHTMLElement,
   ): boolean {
     if (returnFocus.isConnected) {
       returnFocus.focus({ preventScroll: true });
-      if (document.activeElement === returnFocus) {
+      if (
+        document.activeElement === domTypeGuards.requireElement(returnFocus)
+      ) {
         return true;
       }
     }
     return false;
   },
   focusPageFallback = function focusPageFallback(
-    pageFocusReference: { current: HTMLElement | null } | undefined,
+    pageFocusReference:
+      | { readonly current: LockedHTMLElement | null }
+      | undefined,
   ): void {
     if (pageFocusReference?.current) {
       pageFocusReference.current.focus({ preventScroll: true });
@@ -91,13 +98,13 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     }
   },
   isPageFocus = function isPageFocus(
-    active: Element | null,
-    nav: HTMLElement | null,
+    active: LockedElement | null,
+    nav: LockedHTMLElement | null,
   ): active is HTMLElement {
     return (
       active instanceof HTMLElement &&
       active !== document.body &&
-      !nav?.contains(active)
+      nav?.contains(active) !== true
     );
   },
   itemStopFrom = function itemStopFrom(
@@ -106,46 +113,46 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     if (stop?.kind === "item") {
       return stop;
     }
-    return;
+    return undefined;
   },
   stopFromCursorIndex = function stopFromCursorIndex(
-    cursorStops: CursorStop[],
+    cursorStops: readonly CursorStop[],
     cursorIndex: number,
   ): CursorItemStop | undefined {
     return itemStopFrom(cursorStops.at(cursorIndex));
   },
   activeSidebarStopIndex = function activeSidebarStopIndex(
-    active: Element,
+    active: LockedElement,
   ): number | undefined {
     const link = active
       .closest(".sidebar-row")
       ?.querySelector<HTMLElement>(".sidebar-link");
     if (!link) {
-      return;
+      return undefined;
     }
     {
       const index = Number(link.dataset.sidebarIndex);
       if (!Number.isInteger(index)) {
-        return;
+        return undefined;
       }
       return index;
     }
   },
   stopFromActiveElement = function stopFromActiveElement(
-    cursorStops: CursorStop[],
-    navReference: { current: HTMLElement | null },
+    cursorStops: readonly CursorStop[],
+    navReference: { readonly current: LockedHTMLElement | null },
   ): CursorItemStop | undefined {
     const active = document.activeElement;
     if (
       !(active instanceof Element) ||
-      !navReference.current?.contains(active)
+      navReference.current?.contains(active) !== true
     ) {
-      return;
+      return undefined;
     }
     {
       const index = activeSidebarStopIndex(active);
       if (index == undefined) {
-        return;
+        return undefined;
       }
       return itemStopFrom(cursorStops[index]);
     }
@@ -169,7 +176,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     return (current + step + count) % count;
   },
   handleOpenKey = function handleOpenKey(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     openCursor: () => void,
   ): void {
     if (ownsPrintableShortcut(document.activeElement ?? undefined)) {
@@ -184,10 +191,12 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     event,
     stepCursor,
   }: {
-    activateCursorStop: () => void;
-    command: Exclude<ReturnType<typeof sidebarKeyCommand>, "open">;
-    event: KeyboardEvent;
-    stepCursor: (command: "next" | "previous" | "first" | "last") => void;
+    readonly activateCursorStop: () => void;
+    readonly command: Exclude<ReturnType<typeof sidebarKeyCommand>, "open">;
+    readonly event: LockedDOMKeyboardEvent;
+    readonly stepCursor: (
+      command: "next" | "previous" | "first" | "last",
+    ) => void;
   }): void {
     if (command === "none") {
       return;
@@ -204,9 +213,9 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     handleJump,
     inSidebar,
   }: {
-    event: KeyboardEvent;
-    handleJump: (direction: number) => boolean;
-    inSidebar: boolean;
+    readonly event: LockedDOMKeyboardEvent;
+    readonly handleJump: (direction: number) => boolean;
+    readonly inSidebar: boolean;
   }): boolean {
     const jump = shiftArrowDirection(event);
     if (jump == undefined || !inSidebar) {
@@ -223,13 +232,15 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     linksRef,
     setCursorIndex,
   }: {
-    cursorIndex: number | undefined;
-    cursorStops: CursorStop[];
-    linksRef: { current: (HTMLElement | null)[] };
-    setCursorIndex: (value: number | undefined) => void;
-  }) {
+    readonly cursorIndex: number | undefined;
+    readonly cursorStops: readonly CursorStop[];
+    readonly linksRef: {
+      readonly current: readonly (LockedHTMLElement | null)[];
+    };
+    readonly setCursorIndex: (value: number | undefined) => void;
+  }): void {
     useEffect(() => {
-      linksRef.current.length = cursorStops.length;
+      Reflect.set(linksRef.current, "length", cursorStops.length);
     }, [cursorStops.length, linksRef]);
     // Move DOM focus with the cursor so Tab/Escape and screen readers track it.
     // `preventScroll` matches every other focus call in the rail: without it
@@ -254,21 +265,21 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     pendingMoveFocusRef,
     showcases,
   }: {
-    collections: DomainTypes.Collection[];
-    focusRowAfterMove: (
+    readonly collections: readonly DomainTypes.Collection[];
+    readonly focusRowAfterMove: (
       scope: RowScope,
       rowId: number | string | undefined,
     ) => void;
-    pendingMoveFocusRef: { current: RowTarget | undefined };
-    showcases: DomainTypes.Showcase[];
-  }) {
+    readonly pendingMoveFocusRef: { readonly current: RowTarget | undefined };
+    readonly showcases: readonly DomainTypes.Showcase[];
+  }): void {
     const landPendingMoveFocus = useEffectEvent(() => {
       if (pendingMoveFocusRef.current == undefined) {
         return;
       }
 
       const moved = pendingMoveFocusRef.current;
-      pendingMoveFocusRef.current = undefined;
+      Reflect.set(pendingMoveFocusRef, "current", undefined);
       focusRowAfterMove(moved.scope, moved.id);
     });
 
@@ -285,44 +296,54 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     handleJump,
     navRef,
   }: {
-    handleCursorKey: (event: KeyboardEvent, isInSidebar: boolean) => void;
-    handleEscape: (event: KeyboardEvent, isInSidebar: boolean) => void;
-    handleJump: (direction: number) => boolean;
-    navRef: { current: HTMLElement | null };
-  }) {
-    const handleSidebarKeyDown = useEffectEvent((event: KeyboardEvent) => {
-      if (shouldIgnoreSidebarKey(event)) {
-        return;
-      }
+    readonly handleCursorKey: (
+      event: LockedDOMKeyboardEvent,
+      isInSidebar: boolean,
+    ) => void;
+    readonly handleEscape: (
+      event: LockedDOMKeyboardEvent,
+      isInSidebar: boolean,
+    ) => void;
+    readonly handleJump: (direction: number) => boolean;
+    readonly navRef: { readonly current: LockedHTMLElement | null };
+  }): void {
+    const handleSidebarKeyDown = useEffectEvent(
+      (event: LockedDOMKeyboardEvent) => {
+        if (shouldIgnoreSidebarKey(event)) {
+          return;
+        }
 
-      const { target } = event,
-        inSidebar =
-          target instanceof Node && Boolean(navRef.current?.contains(target));
+        const { target } = event,
+          inSidebar =
+            target instanceof Node && Boolean(navRef.current?.contains(target));
 
-      if (event.key === "Escape") {
-        handleEscape(event, inSidebar);
-        return;
-      }
+        if (event.key === "Escape") {
+          handleEscape(event, inSidebar);
+          return;
+        }
 
-      if (doesHandleSidebarArrow({ event, handleJump, inSidebar })) {
-        return;
-      }
+        if (doesHandleSidebarArrow({ event, handleJump, inSidebar })) {
+          return;
+        }
 
-      handleCursorKey(event, inSidebar);
-    });
+        handleCursorKey(event, inSidebar);
+      },
+    );
 
     useEffect(() => {
       addEventListener("keydown", handleSidebarKeyDown);
-      return () => removeEventListener("keydown", handleSidebarKeyDown);
+      return (): void => {
+        removeEventListener("keydown", handleSidebarKeyDown);
+      };
     }, []);
   },
   useDiscardPendingOnRoute = function useDiscardPendingOnRoute({
     discardPendingFor,
     pathname,
   }: {
-    discardPendingFor: (nextPath: string) => void;
-    pathname: string;
-  }) {
+    readonly discardPendingFor: (nextPath: string) => void;
+    readonly pathname: string;
+  }): void {
     const discardPendingOnRoute = useEffectEvent((nextPath: string) => {
       discardPendingFor(nextPath);
     });
@@ -346,7 +367,53 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     reorderShowcases,
     showcases,
     toastHost,
-  }: UseSidebarControllerOptions) {
+  }: UseSidebarControllerOptions): {
+    clearDrag: () => void;
+    cursorIndex: number | undefined;
+    dragActive: boolean;
+    draggedRow: RowTarget | undefined;
+    dropRow: (
+      scope: RowScope,
+      id: number | string,
+      placement: "before" | "after",
+    ) => Promise<void>;
+    dropTarget: SidebarDropTarget | undefined;
+    groups: readonly {
+      readonly id: string;
+      readonly icon: IconName;
+      readonly label: string;
+      readonly items: readonly SidebarItem[];
+    }[];
+    handleActionClick: (item: SidebarItem) => void;
+    handleLinkClick: (to: string) => void;
+    leaveDropTarget: (scope: RowScope, id: number | string) => void;
+    linksRef: RefObject<(LockedHTMLElement | null)[]>;
+    moveBounds: (item: SidebarItem) => {
+      canMoveDown: boolean;
+      canMoveUp: boolean;
+    };
+    moveRow: (
+      item: SidebarItem,
+      direction: number,
+      { jump }?: { readonly jump?: boolean },
+    ) => Promise<void>;
+    navRef: RefObject<HTMLElement | null>;
+    pinIndex: number;
+    pinned: boolean;
+    setCursorIndex: Dispatch<SetStateAction<number | undefined>>;
+    startDrag: (
+      scope: RowScope,
+      id: number | string,
+      event: LockedReactDragEvent<LockedHTMLElement>,
+    ) => void;
+    stopIndexByKey: Map<string, number>;
+    togglePinned: () => void;
+    updateDropTarget: (
+      scope: RowScope,
+      id: number | string,
+      event: LockedReactDragEvent<LockedHTMLElement>,
+    ) => void;
+  } {
     const { pathname } = useLocation(),
       navigate = useNavigate(),
       { pinned, togglePinned } = useSidebarPin(),
@@ -362,7 +429,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
       // Would overwrite the first with a stale order when both land.
       reorderInFlightReference = useRef(false),
       navReference = useRef<HTMLElement | null>(null),
-      linksReference = useRef<(HTMLElement | null)[]>([]),
+      linksReference = useRef<(LockedHTMLElement | null)[]>([]),
       // The control that held focus when "b" opened the rail. Escape hands focus
       // Back to it so opening the menu never loses the page's place, whether that
       // Was a table row, the selection bar, or another control.
@@ -372,7 +439,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
       // Cursor on that row's link in its new place.
       pendingMoveFocusReference = useRef<RowTarget | undefined>(undefined),
       groups = sidebarGroups({ collections, pendingCollection, showcases }),
-      cursorStops: CursorStop[] = cursorStopsFor(groups),
+      cursorStops: readonly CursorStop[] = cursorStopsFor(groups),
       stopIndexByKey = new Map(
         cursorStops.map((stop, index) => [stop.key, index]),
       ),
@@ -397,10 +464,13 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     });
 
     {
-      const toast = function toast(message: string, tone: "danger" | "info") {
+      const toast = function toast(
+          message: string,
+          tone: "danger" | "info",
+        ): void {
           toastHost?.current?.show(message, tone);
         },
-        handleNewShowcase = async function handleNewShowcase() {
+        handleNewShowcase = async function handleNewShowcase(): Promise<void> {
           // A showcase is a live document: create the row, then open its one
           // Editable view. There is no draft route to save.
           try {
@@ -413,7 +483,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
             );
           }
         },
-        handleNewCollection = function handleNewCollection() {
+        handleNewCollection = function handleNewCollection(): void {
           // Deferred creation, mirroring showcases: stage a draft row and open its
           // Edit canvas. Nothing POSTs until Save; Cancel or leaving the route
           // Discards the draft.
@@ -422,7 +492,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
         },
         runNewAction = function runNewAction(
           actionKind: SidebarItem["actionKind"],
-        ) {
+        ): void {
           if (actionKind === "new-collection") {
             handleNewCollection();
             return;
@@ -437,7 +507,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
         // Than on <body>.
         leaveCursor = function leaveCursor({
           restoreFocus = false,
-        }: { restoreFocus?: boolean } = {}): void {
+        }: { readonly restoreFocus?: boolean } = {}): void {
           setCursorIndex(undefined);
           const returnFocus = takeReturnFocus(
             restoreFocus,
@@ -448,18 +518,20 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
           }
           focusPageFallback(pageFocusRef);
         },
-        handleActionClick = function handleActionClick(item: SidebarItem) {
+        handleActionClick = function handleActionClick(
+          item: SidebarItem,
+        ): void {
           runNewAction(item.actionKind);
           leaveCursor();
         },
         // Leaving a collection draft route drops its staged row. Showcases have no
         // Draft route any more: a new one is a real server row from the start.
-        discardPendingFor = function discardPendingFor(nextPath: string) {
+        discardPendingFor = function discardPendingFor(nextPath: string): void {
           if (nextPath !== draftCollectionPath && discardPendingCollection()) {
             toast(COLLECTION_DRAFT_DISCARDED, "info");
           }
         },
-        openCursor = function openCursor() {
+        openCursor = function openCursor(): void {
           const active = document.activeElement;
           if (isPageFocus(active, navReference.current)) {
             returnFocusReference.current = active;
@@ -477,13 +549,13 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
         },
         activateItemStop = function activateItemStop(
           item: SidebarItem | undefined,
-        ) {
+        ): void {
           if (item?.type === "action") {
             runNewAction(item.actionKind);
             return;
           }
 
-          if (!item || !item.to) {
+          if (item?.to === undefined || item.to === "") {
             return;
           }
 
@@ -531,17 +603,17 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
             focusRowAfterMove(scope, rowId);
           }
         },
-        clearDrag = function clearDrag() {
+        clearDrag = function clearDrag(): void {
           setDraggedRow(undefined);
           setDropTarget(undefined);
         },
         startDrag = function startDrag(
           scope: RowScope,
           id: number | string,
-          event: ReactDragEvent<HTMLElement>,
+          event: LockedReactDragEvent<LockedHTMLElement>,
         ): void {
           event.stopPropagation();
-          event.dataTransfer.effectAllowed = "move";
+          Reflect.set(event.dataTransfer, "effectAllowed", "move");
           event.dataTransfer.setData("text/plain", String(id));
           setDraggedRow({ id, scope });
           setDropTarget({ id, placement: "before", scope });
@@ -549,7 +621,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
         updateDropTarget = function updateDropTarget(
           scope: RowScope,
           id: number | string,
-          event: ReactDragEvent<HTMLElement>,
+          event: LockedReactDragEvent<LockedHTMLElement>,
         ): void {
           // Any row in the dragged row's own group takes the hover; another group's
           // Rows leave the drop to the browser.
@@ -578,10 +650,11 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
           id: number | string,
         ): void {
           setDropTarget((current) => {
+            let nextTarget = current;
             if (sameRow(current, scope, id)) {
-              return;
+              nextTarget = undefined;
             }
-            return current;
+            return nextTarget;
           });
         },
         // One request at a time: a second order built from the same list would
@@ -589,26 +662,27 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
         // Took the order, false when it refused it, and undefined when the request was
         // Skipped — a skipped request has nothing to report.
         requestReorder = async function requestReorder(
-          ids: number[],
-          reorder: (ids: number[]) => Promise<unknown>,
+          ids: readonly number[],
+          reorder: (ids: readonly number[]) => Promise<unknown>,
         ): Promise<boolean | undefined> {
           if (reorderInFlightReference.current) {
-            return;
+            return undefined;
           }
 
           reorderInFlightReference.current = true;
-          let isLanded: boolean;
+          let isLanded = true;
 
           try {
             await reorder(ids);
-            isLanded = true;
           } catch {
             isLanded = false;
           }
           reorderInFlightReference.current = false;
           return isLanded;
         },
-        listFor = function listFor(scope: RowScope): { id: number }[] {
+        listFor = function listFor(
+          scope: RowScope,
+        ): readonly { readonly id: number }[] {
           if (scope === "showcase") {
             return showcases;
           }
@@ -616,7 +690,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
         },
         reorderFor = function reorderFor(
           scope: RowScope,
-        ): (ids: number[]) => Promise<unknown> {
+        ): (ids: readonly number[]) => Promise<unknown> {
           if (scope === "showcase") {
             return reorderShowcases;
           }
@@ -627,9 +701,9 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
           order,
           scope,
         }: {
-          movedId: number | string;
-          order: number[];
-          scope: RowScope;
+          readonly movedId: number | string;
+          readonly order: readonly number[];
+          readonly scope: RowScope;
         }): Promise<void> {
           const landed = await requestReorder(order, reorderFor(scope));
 
@@ -642,9 +716,9 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
           order,
           scope,
         }: {
-          id: number;
-          order: number[];
-          scope: RowScope;
+          readonly id: number;
+          readonly order: readonly number[];
+          readonly scope: RowScope;
         }): Promise<void> {
           const landed = await requestReorder(order, reorderFor(scope));
 
@@ -695,7 +769,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
         moveRow = async function moveRow(
           item: SidebarItem,
           direction: number,
-          { jump = false }: { jump?: boolean } = {},
+          { jump = false }: { readonly jump?: boolean } = {},
         ): Promise<void> {
           if (reorderInFlightReference.current) {
             return;
@@ -738,7 +812,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
           return stopFromActiveElement(cursorStops, navReference);
         },
         handleEscape = function handleEscape(
-          event: KeyboardEvent,
+          event: LockedDOMKeyboardEvent,
           isInSidebar: boolean,
         ): void {
           // Escape ends a drag even when the pointer started it and focus never
@@ -807,7 +881,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
           activateItemStop(stop?.item);
         },
         handleCursorKey = function handleCursorKey(
-          event: KeyboardEvent,
+          event: LockedDOMKeyboardEvent,
           isInSidebar: boolean,
         ): void {
           const command = sidebarKeyCommand(event, {
@@ -828,7 +902,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
             stepCursor,
           });
         },
-        handleLinkClick = function handleLinkClick(to: string) {
+        handleLinkClick = function handleLinkClick(to: string): void {
           // A click means "I'm leaving the rail". The browser focuses a clicked
           // Link, so without this the collapsed rail would keep keyboard focus and
           // Claim the arrow keys. Hand focus to the page. Leaving a draft route
@@ -869,28 +943,26 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
       // And clicked back on the page). A drop or Escape clear it too; hovering out
       // Never does.
       useEffect(() => {
-        if (!isDragActive) {
-          return;
-        }
-
         const handlePointerDown = function handlePointerDown(
-          event: PointerEvent,
-        ) {
+          event: LockedDOMPointerEvent,
+        ): void {
           if (
-            event.target instanceof Node &&
-            navReference.current?.contains(event.target)
+            !(event.target instanceof Node) ||
+            navReference.current?.contains(event.target) !== true
           ) {
-            return;
+            clearDrag();
           }
-
-          clearDrag();
         };
 
-        document.addEventListener("pointerdown", handlePointerDown, {
-          capture: true,
-        });
-        return () =>
+        if (isDragActive) {
+          document.addEventListener("pointerdown", handlePointerDown, {
+            capture: true,
+          });
+        }
+
+        return (): void => {
           document.removeEventListener("pointerdown", handlePointerDown, true);
+        };
       }, [isDragActive]);
 
       return {

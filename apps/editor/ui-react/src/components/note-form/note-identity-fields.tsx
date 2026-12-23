@@ -1,4 +1,4 @@
-import type { ChangeEventHandler, MouseEventHandler, RefObject } from "react";
+import type { ChangeEventHandler, JSX, MouseEventHandler } from "react";
 import noteFormModule, {
   type NoteFormState,
   type TextFieldName,
@@ -9,7 +9,11 @@ const { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, fieldInputId } =
     noteFormModule,
   IDENTITY_FIELDS = NOTE_TEXT_FIELD_NAMES.filter(
     (name) => name !== "url" && name !== "notes",
-  ).map((name) => [name, NOTE_FIELD_LABELS[name]] as [TextFieldName, string]),
+  ).map(function toFieldEntry(
+    name: TextFieldName,
+  ): readonly [TextFieldName, string] {
+    return [name, NOTE_FIELD_LABELS[name]];
+  }),
   scrapeResultClassName = function scrapeResultClassName(
     scrapeSummaryText: string,
   ): string {
@@ -24,7 +28,9 @@ const { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, fieldInputId } =
     }
     return "Scrape grading page";
   },
-  scrapeButtonIcon = function scrapeButtonIcon(isScraping: boolean) {
+  scrapeButtonIcon = function scrapeButtonIcon(
+    isScraping: boolean,
+  ): JSX.Element {
     if (isScraping) {
       return <span aria-hidden="true" className="scrape-spinner" />;
     }
@@ -42,11 +48,11 @@ const { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, fieldInputId } =
     resultClassName,
     scrapeSummaryText,
   }: {
-    hasUndo: boolean;
-    onUndo: () => void;
-    resultClassName: string;
-    scrapeSummaryText: string;
-  }) {
+    readonly hasUndo: boolean;
+    readonly onUndo: () => void;
+    readonly resultClassName: string;
+    readonly scrapeSummaryText: string;
+  }): JSX.Element {
     return (
       <div className={`scrape-result${resultClassName}`}>
         <p
@@ -56,7 +62,7 @@ const { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, fieldInputId } =
         >
           {scrapeSummaryText}
         </p>
-        {Boolean(hasUndo) && (
+        {hasUndo && (
           <button
             className="scrape-result-undo"
             onClick={onUndo}
@@ -76,12 +82,12 @@ const { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, fieldInputId } =
     onScrape,
     scraping,
   }: {
-    ariaLabel: string;
-    buttonLabel: string;
-    canScrape: boolean;
-    onScrape: () => void;
-    scraping: boolean;
-  }) {
+    readonly ariaLabel: string;
+    readonly buttonLabel: string;
+    readonly canScrape: boolean;
+    readonly onScrape: () => void;
+    readonly scraping: boolean;
+  }): JSX.Element {
     return (
       <button
         aria-busy={scraping || undefined}
@@ -103,7 +109,7 @@ const { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, fieldInputId } =
     onChange,
     onContextMenu,
     scrapedFieldSource,
-  }: NoteIdentityFieldsProperties) {
+  }: NoteIdentityFieldsProperties): JSX.Element {
     return (
       <>
         {IDENTITY_FIELDS.map(([name, label]) => {
@@ -111,17 +117,9 @@ const { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, fieldInputId } =
             sourceId = `${inputId}-source`,
             scrapedFrom = scrapedFieldSource(name);
 
-          let resolvedAriaDescribedby, resolvedReference;
-          if (scrapedFrom) {
-            resolvedAriaDescribedby = sourceId;
-          } else {
+          let resolvedAriaDescribedby: string | undefined = sourceId;
+          if (!scrapedFrom) {
             resolvedAriaDescribedby = undefined;
-          }
-
-          if (name === "denomination") {
-            resolvedReference = firstFieldRef;
-          } else {
-            resolvedReference = undefined;
           }
           return (
             <div className="field-block" key={name}>
@@ -139,7 +137,11 @@ const { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, fieldInputId } =
                 name={name}
                 onChange={onChange}
                 onContextMenu={onContextMenu}
-                ref={resolvedReference}
+                ref={(element: LockedHTMLInputElement | null): void => {
+                  if (name === "denomination") {
+                    Reflect.set(firstFieldRef, "current", element);
+                  }
+                }}
                 value={form[name]}
               />
             </div>
@@ -158,7 +160,7 @@ const { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, fieldInputId } =
     scrapeSummaryText,
     scraping,
     url,
-  }: NoteUrlFieldProperties) {
+  }: NoteUrlFieldProperties): JSX.Element {
     const resultClassName = scrapeResultClassName(scrapeSummaryText),
       ariaLabel = scrapeAriaLabel(scraping),
       buttonLabel = scrapeButtonLabel(scraping);
@@ -203,15 +205,13 @@ const { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, fieldInputId } =
     onChange,
     onContextMenu,
     scrapedFieldSource,
-  }: NoteNotesFieldProperties) {
+  }: NoteNotesFieldProperties): JSX.Element {
     const notesInputId = fieldInputId("notes"),
       notesSourceId = `${notesInputId}-source`,
       notesScrapedFrom = scrapedFieldSource("notes");
 
-    let resolvedAriaDescribedby;
-    if (notesScrapedFrom) {
-      resolvedAriaDescribedby = notesSourceId;
-    } else {
+    let resolvedAriaDescribedby: string | undefined = notesSourceId;
+    if (!notesScrapedFrom) {
       resolvedAriaDescribedby = undefined;
     }
     return (
@@ -244,30 +244,42 @@ const { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, fieldInputId } =
   };
 
 interface NoteIdentityFieldsProperties {
-  firstFieldRef: RefObject<HTMLInputElement | null>;
-  form: NoteFormState;
-  onChange: ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>;
-  onContextMenu: MouseEventHandler<HTMLInputElement | HTMLTextAreaElement>;
-  scrapedFieldSource: (fieldName: string) => string;
+  readonly firstFieldRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+  readonly form: NoteFormState;
+  readonly onChange: ChangeEventHandler<
+    LockedHTMLInputElement | LockedHTMLTextAreaElement
+  >;
+  readonly onContextMenu: MouseEventHandler<
+    LockedHTMLInputElement | LockedHTMLTextAreaElement
+  >;
+  readonly scrapedFieldSource: (fieldName: string) => string;
 }
 
 interface NoteUrlFieldProperties {
-  canScrape: boolean;
-  hasUndo: boolean;
-  onChange: ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>;
-  onContextMenu: MouseEventHandler<HTMLInputElement | HTMLTextAreaElement>;
-  onScrape: () => void;
-  onUndo: () => void;
-  scrapeSummaryText: string;
-  scraping: boolean;
-  url: string;
+  readonly canScrape: boolean;
+  readonly hasUndo: boolean;
+  readonly onChange: ChangeEventHandler<
+    LockedHTMLInputElement | LockedHTMLTextAreaElement
+  >;
+  readonly onContextMenu: MouseEventHandler<
+    LockedHTMLInputElement | LockedHTMLTextAreaElement
+  >;
+  readonly onScrape: () => void;
+  readonly onUndo: () => void;
+  readonly scrapeSummaryText: string;
+  readonly scraping: boolean;
+  readonly url: string;
 }
 
 interface NoteNotesFieldProperties {
-  form: NoteFormState;
-  onChange: ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>;
-  onContextMenu: MouseEventHandler<HTMLInputElement | HTMLTextAreaElement>;
-  scrapedFieldSource: (fieldName: string) => string;
+  readonly form: NoteFormState;
+  readonly onChange: ChangeEventHandler<
+    LockedHTMLInputElement | LockedHTMLTextAreaElement
+  >;
+  readonly onContextMenu: MouseEventHandler<
+    LockedHTMLInputElement | LockedHTMLTextAreaElement
+  >;
+  readonly scrapedFieldSource: (fieldName: string) => string;
 }
 
 export default noteIdentityFieldsModule;

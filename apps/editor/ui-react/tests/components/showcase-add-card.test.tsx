@@ -9,7 +9,13 @@ describe("showcase add card", () => {
 
     const user = userEvent.setup(),
       onAdd = vi.fn();
-    render(<ShowcaseAddCard onAdd={onAdd} />);
+    render(
+      <ShowcaseAddCard
+        onAdd={() => {
+          onAdd();
+        }}
+      />,
+    );
 
     {
       const card = screen.getByRole("button", {

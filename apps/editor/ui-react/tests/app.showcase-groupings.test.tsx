@@ -3,9 +3,11 @@ import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type DomainTypes from "../src/types/domain";
+import type { JSX } from "react";
 import apiModule from "../src/lib/api";
 import appModule from "../src/app";
 import collectionsModule from "../src/lib/collections";
+import domTypeGuards from "../src/lib/dom-guards";
 import fixturesModule from "./support/fixtures";
 import routesModule from "../src/lib/routes";
 import runWithSetupModule from "./support/run-with-setup";
@@ -44,7 +46,7 @@ vi.mock("../src/lib/api", () => {
       deleteCollection: vi.fn(),
       deleteNode: vi.fn(),
       duplicateNode: vi.fn(),
-      getAllNotes: vi.fn(async () => ({ notes: [] })),
+      getAllNotes: vi.fn(() => ({ notes: [] })),
       getCategories: vi.fn(),
       getCollections: vi.fn(),
       getHealth: vi.fn(),
@@ -62,33 +64,42 @@ vi.mock("../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../src/components/notes-table", () => {
+vi.mock("../src/components/notes-table", (): { default: () => JSX.Element } => {
   const returnValue = {
-    default: () => <div>Banknotes screen</div>,
+    default: (): JSX.Element => <div>Banknotes screen</div>,
   };
   return returnValue;
 });
 
-vi.mock("../src/components/collection-screen", () => {
-  const returnValue = {
-    default: () => <div>Collection screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/collection-screen",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Collection screen</div>,
+    };
+    return returnValue;
+  },
+);
 
-vi.mock("../src/components/import-screen", () => {
-  const returnValue = {
-    default: () => <div>Import and export screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/import-screen",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Import and export screen</div>,
+    };
+    return returnValue;
+  },
+);
 
-vi.mock("../src/components/note-edit-form", () => {
-  const returnValue = {
-    default: () => <div>Note editor screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/note-edit-form",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Note editor screen</div>,
+    };
+    return returnValue;
+  },
+);
 
 const TOP_NOTE_NODE_ID = 11,
   DEEP_NOTE_NODE_ID = 12,
@@ -142,21 +153,15 @@ const TOP_NOTE_NODE_ID = 11,
     children = [],
     coverNote,
   }: {
-    id: number;
-    name: string;
-    children?: DomainTypes.ShowcaseNode[];
-    coverNote?: DomainTypes.Note;
+    readonly id: number;
+    readonly name: string;
+    readonly children?: readonly DomainTypes.ShowcaseNode[];
+    readonly coverNote?: DomainTypes.Note;
   }): DomainTypes.ShowcaseNode {
-    let coverNoteIdValue;
-    if (coverNote) {
-      coverNoteIdValue = coverNote.id;
-    } else {
-      coverNoteIdValue = undefined;
-    }
     return makeShowcaseNode({
       children,
       cover_note: coverNote,
-      cover_note_id: coverNoteIdValue,
+      cover_note_id: coverNote?.id,
       id,
       name,
       node_type: "grouping",
@@ -169,7 +174,7 @@ const TOP_NOTE_NODE_ID = 11,
   // Groupings stay hidden there).
   summerTree = function summerTree({
     coverNote,
-  }: { coverNote?: DomainTypes.Note } = {}): DomainTypes.ShowcaseNode {
+  }: { readonly coverNote?: DomainTypes.Note } = {}): DomainTypes.ShowcaseNode {
     const sub = groupingNode({
       children: [
         noteNode(TOP_NOTE_NODE_ID),
@@ -192,7 +197,7 @@ const TOP_NOTE_NODE_ID = 11,
       node_type: "category",
     });
   },
-  ShowcaseShellContent = function ShowcaseShellContent() {
+  ShowcaseShellContent = function ShowcaseShellContent(): JSX.Element {
     return (
       <CollectionsProvider>
         <ShowcasesProvider>
@@ -201,15 +206,7 @@ const TOP_NOTE_NODE_ID = 11,
       </CollectionsProvider>
     );
   },
-  renderAt = function renderAt(path: string) {
-    return render(
-      <MemoryRouter initialEntries={[path]}>
-        <LocationProbe />
-        <ShowcaseShellContent />
-      </MemoryRouter>,
-    );
-  },
-  LocationProbe = function LocationProbe() {
+  LocationProbe = function LocationProbe(): JSX.Element {
     const location = useLocation();
     return (
       <>
@@ -218,10 +215,18 @@ const TOP_NOTE_NODE_ID = 11,
       </>
     );
   },
-  currentSearch = function currentSearch() {
+  renderAt = function renderAt(path: string): ReturnType<typeof render> {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <LocationProbe />
+        <ShowcaseShellContent />
+      </MemoryRouter>,
+    );
+  },
+  currentSearch = function currentSearch(): string {
     return screen.getByTestId("search").textContent;
   },
-  groupingCard = function groupingCard(name: string) {
+  groupingCard = function groupingCard(name: string): HTMLElement {
     return screen.getByRole("button", { name: `Open grouping ${name}` });
   },
   // A category placement "Winter" holding a "Proofs" grouping with a nested
@@ -241,7 +246,9 @@ const TOP_NOTE_NODE_ID = 11,
       node_type: "category",
     });
   },
-  twoShowcases = function twoShowcases() {
+  twoShowcases = function twoShowcases(): {
+    showcases: DomainTypes.Showcase[];
+  } {
     return {
       showcases: [
         makeShowcase({
@@ -328,12 +335,19 @@ const TOP_NOTE_NODE_ID = 11,
   },
   fillAndAddGrouping = async function fillAndAddGrouping(
     user: UserEvent,
-    dialog: HTMLElement,
+    dialog: LockedHTMLElement,
     name: string,
   ): Promise<void> {
-    await user.type(within(dialog).getByLabelText("Grouping name"), name);
+    await user.type(
+      within(domTypeGuards.requireHTMLElement(dialog)).getByLabelText(
+        "Grouping name",
+      ),
+      name,
+    );
     await user.click(
-      within(dialog).getByRole("button", { name: "Add grouping" }),
+      within(domTypeGuards.requireHTMLElement(dialog)).getByRole("button", {
+        name: "Add grouping",
+      }),
     );
   },
   renameGroupingTo = async function renameGroupingTo(
@@ -365,11 +379,12 @@ const TOP_NOTE_NODE_ID = 11,
   },
   mockDuplicateShowcaseTrees = function mockDuplicateShowcaseTrees(): void {
     vi.mocked(getShowcases).mockResolvedValue(twoShowcases());
-    vi.mocked(getShowcaseTree).mockImplementation((id) => {
+    vi.mocked(getShowcaseTree).mockImplementation(async (id) => {
+      await Promise.resolve();
       if (id === 1) {
-        return Promise.resolve({ nodes: [summerTree()], showcase_id: 1 });
+        return { nodes: [summerTree()], showcase_id: 1 };
       }
-      return Promise.resolve({ nodes: [winterTree()], showcase_id: 2 });
+      return { nodes: [winterTree()], showcase_id: 2 };
     });
   },
   openDuplicateDialog = async function openDuplicateDialog(
@@ -382,30 +397,44 @@ const TOP_NOTE_NODE_ID = 11,
     return screen.findByRole("dialog");
   },
   expectDuplicateDialogTargets = async function expectDuplicateDialogTargets(
-    dialog: HTMLElement,
+    dialog: LockedHTMLElement,
   ): Promise<void> {
     expect(
-      within(dialog).getByRole("heading", { name: "Duplicate “Sub”" }),
+      within(domTypeGuards.requireHTMLElement(dialog)).getByRole("heading", {
+        name: "Duplicate “Sub”",
+      }),
     ).toBeInTheDocument();
-    expect(within(dialog).getByRole("radio", { name: /Target/ })).toBeChecked();
+    expect(
+      within(domTypeGuards.requireHTMLElement(dialog)).getByRole("radio", {
+        name: /Target/,
+      }),
+    ).toBeChecked();
     // The first container in the loaded tree is preselected.
     await expect(
-      within(dialog).findByRole("radio", { name: "Winter" }),
+      within(domTypeGuards.requireHTMLElement(dialog)).findByRole("radio", {
+        name: "Winter",
+      }),
     ).resolves.toBeChecked();
     expect(
-      within(dialog).getByRole("radio", { name: "Winter › Proofs › Nested" }),
+      within(domTypeGuards.requireHTMLElement(dialog)).getByRole("radio", {
+        name: "Winter › Proofs › Nested",
+      }),
     ).toBeInTheDocument();
   },
   selectProofsAndConfirmDuplicate =
     async function selectProofsAndConfirmDuplicate(
       user: UserEvent,
-      dialog: HTMLElement,
+      dialog: LockedHTMLElement,
     ): Promise<void> {
       await user.click(
-        within(dialog).getByRole("radio", { name: "Winter › Proofs" }),
+        within(domTypeGuards.requireHTMLElement(dialog)).getByRole("radio", {
+          name: "Winter › Proofs",
+        }),
       );
       await user.click(
-        within(dialog).getByRole("button", { name: "Duplicate" }),
+        within(domTypeGuards.requireHTMLElement(dialog)).getByRole("button", {
+          name: "Duplicate",
+        }),
       );
     },
   expectDuplicateCompleted =
@@ -422,7 +451,9 @@ const TOP_NOTE_NODE_ID = 11,
         screen.findByText("Duplicated Sub to Target"),
       ).resolves.toBeInTheDocument();
 
-      await waitFor(() => expect(getShowcases).toHaveBeenCalledTimes(2));
+      await waitFor(() => {
+        expect(getShowcases).toHaveBeenCalledTimes(2);
+      });
 
       // A grouping copy never touches the category pool.
       expect(getCategories).toHaveBeenCalledTimes(1);
@@ -430,77 +461,91 @@ const TOP_NOTE_NODE_ID = 11,
 
       // Closing returns focus to the menu trigger that opened the dialog.
       await waitFor(() => {
-        const returnValue = expect(
+        expect(
           screen.getByRole("button", { name: "Actions for Sub" }),
         ).toHaveFocus();
-        return returnValue;
       });
     },
   mockEmptyTargetShowcaseTrees = function mockEmptyTargetShowcaseTrees(): void {
     vi.mocked(getShowcases).mockResolvedValue(twoShowcases());
-    vi.mocked(getShowcaseTree).mockImplementation((id) => {
+    vi.mocked(getShowcaseTree).mockImplementation(async (id) => {
+      await Promise.resolve();
       if (id === 1) {
-        return Promise.resolve({ nodes: [summerTree()], showcase_id: 1 });
+        return { nodes: [summerTree()], showcase_id: 1 };
       }
-      return Promise.resolve({ nodes: [], showcase_id: 2 });
+      return { nodes: [], showcase_id: 2 };
     });
   },
   expectDuplicateHasNowhereToLand =
     async function expectDuplicateHasNowhereToLand(
-      dialog: HTMLElement,
+      dialog: LockedHTMLElement,
     ): Promise<void> {
       await expect(
-        within(dialog).findByText(
+        within(domTypeGuards.requireHTMLElement(dialog)).findByText(
           "This showcase has no category or grouping to hold the copy.",
         ),
       ).resolves.toBeInTheDocument();
       expect(
-        within(dialog).getByRole("button", { name: "Duplicate" }),
+        within(domTypeGuards.requireHTMLElement(dialog)).getByRole("button", {
+          name: "Duplicate",
+        }),
       ).toBeDisabled();
     },
   mockRetryingShowcaseTree = function mockRetryingShowcaseTree(): void {
     let isFailed = false;
 
     vi.mocked(getShowcases).mockResolvedValue(twoShowcases());
-    vi.mocked(getShowcaseTree).mockImplementation((id) => {
+    vi.mocked(getShowcaseTree).mockImplementation(async (id) => {
+      await Promise.resolve();
       if (id === 1) {
-        return Promise.resolve({ nodes: [summerTree()], showcase_id: 1 });
+        return { nodes: [summerTree()], showcase_id: 1 };
       }
 
       if (!isFailed) {
         isFailed = true;
-        return Promise.reject(new Error("Tree unavailable."));
+        throw new Error("Tree unavailable.");
       }
 
-      return Promise.resolve({ nodes: [winterTree()], showcase_id: 2 });
+      return { nodes: [winterTree()], showcase_id: 2 };
     });
   },
   expectRetryLoadsDuplicateTree = async function expectRetryLoadsDuplicateTree(
     user: UserEvent,
-    dialog: HTMLElement,
+    dialog: LockedHTMLElement,
   ): Promise<void> {
-    await expect(within(dialog).findByRole("alert")).resolves.toHaveTextContent(
-      "Tree unavailable.",
+    await expect(
+      within(domTypeGuards.requireHTMLElement(dialog)).findByRole("alert"),
+    ).resolves.toHaveTextContent("Tree unavailable.");
+
+    await user.click(
+      within(domTypeGuards.requireHTMLElement(dialog)).getByRole("button", {
+        name: "Try again",
+      }),
     );
 
-    await user.click(within(dialog).getByRole("button", { name: "Try again" }));
-
     await expect(
-      within(dialog).findByRole("radio", { name: "Winter" }),
+      within(domTypeGuards.requireHTMLElement(dialog)).findByRole("radio", {
+        name: "Winter",
+      }),
     ).resolves.toBeChecked();
   },
   expectRefusedDuplicateKeepsDialogOpen =
     async function expectRefusedDuplicateKeepsDialogOpen(
       user: UserEvent,
-      dialog: HTMLElement,
+      dialog: LockedHTMLElement,
     ): Promise<void> {
-      await within(dialog).findByRole("radio", { name: "Winter" });
+      await within(domTypeGuards.requireHTMLElement(dialog)).findByRole(
+        "radio",
+        { name: "Winter" },
+      );
       await user.click(
-        within(dialog).getByRole("button", { name: "Duplicate" }),
+        within(domTypeGuards.requireHTMLElement(dialog)).getByRole("button", {
+          name: "Duplicate",
+        }),
       );
 
       await expect(
-        within(dialog).findByRole("alert"),
+        within(domTypeGuards.requireHTMLElement(dialog)).findByRole("alert"),
       ).resolves.toHaveTextContent(
         "The destination parent is not in the target showcase.",
       );

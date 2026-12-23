@@ -1,5 +1,6 @@
 import {
-  type RefObject,
+  type Dispatch,
+  type SetStateAction,
   useEffect,
   useEffectEvent,
   useRef,
@@ -11,18 +12,23 @@ import type TableViewTypes from "../types/table-view";
 import noteViewModule from "./note-view";
 
 interface UseTableFiltersOptions {
-  collectionId: number | undefined;
-  currentRoute: TableRoute;
-  filterBarRef: RefObject<{ focus: () => void; reset: () => void } | null>;
-  initialConditions: () => DomainTypes.FilterCondition[];
-  resetColumnScrollRef: RefObject<(() => void) | undefined>;
+  readonly collectionId: number | undefined;
+  readonly currentRoute: TableRoute;
+  readonly filterBarRef: LockedReferenceObject<{
+    readonly focus: () => void;
+    readonly reset: () => void;
+  } | null>;
+  readonly initialConditions: () => readonly DomainTypes.FilterCondition[];
+  readonly resetColumnScrollRef: LockedReferenceObject<
+    (() => void) | undefined
+  >;
 }
 
 interface TableRouteResetOptions {
-  collectionId: number | undefined;
-  currentRoute: TableRoute;
-  filterBarRef: UseTableFiltersOptions["filterBarRef"];
-  resetColumnScrollRef: UseTableFiltersOptions["resetColumnScrollRef"];
+  readonly collectionId: number | undefined;
+  readonly currentRoute: TableRoute;
+  readonly filterBarRef: UseTableFiltersOptions["filterBarRef"];
+  readonly resetColumnScrollRef: UseTableFiltersOptions["resetColumnScrollRef"];
 }
 
 // The Table screen's filter chips: the state, the two resets they answer to,
@@ -34,7 +40,7 @@ const { addTagCondition } = noteViewModule,
     currentRoute,
     filterBarRef,
     resetColumnScrollRef,
-  }: TableRouteResetOptions) {
+  }: TableRouteResetOptions): void {
     const readCurrentRoute = useEffectEvent(() => currentRoute);
 
     useEffect(() => {
@@ -55,11 +61,24 @@ const { addTagCondition } = noteViewModule,
     filterBarRef,
     initialConditions,
     resetColumnScrollRef,
-  }: UseTableFiltersOptions) {
+  }: UseTableFiltersOptions): {
+    applyTagFilter: (
+      tagName: string,
+      options?: { readonly replace?: boolean },
+    ) => void;
+    clearAllFilters: () => void;
+    clearFiltersAndResetDraft: () => void;
+    conditions: readonly DomainTypes.FilterCondition[];
+    handleConditionsChange: (next: TableViewTypes.ConditionsUpdater) => void;
+    hasActiveFilters: boolean;
+    setConditions: Dispatch<
+      SetStateAction<readonly DomainTypes.FilterCondition[]>
+    >;
+  } {
     // Filter chips: view state only. A cold-opened slideshow URL carries the
     // Chips so closing the slideshow returns to the same filtered table.
     const [conditions, setConditions] =
-        useState<DomainTypes.FilterCondition[]>(initialConditions),
+        useState<readonly DomainTypes.FilterCondition[]>(initialConditions),
       hadConditionsReference = useRef(conditions.length > 0),
       hasActiveFilters = conditions.length > 0,
       // Filters reset only when the viewed collection actually changes. Route
@@ -96,20 +115,20 @@ const { addTagCondition } = noteViewModule,
     {
       const handleConditionsChange = function handleConditionsChange(
           next: TableViewTypes.ConditionsUpdater,
-        ) {
+        ): void {
           setConditions(next);
         },
-        clearFiltersAndResetDraft = function clearFiltersAndResetDraft() {
+        clearFiltersAndResetDraft = function clearFiltersAndResetDraft(): void {
           setConditions([]);
           filterBarRef.current?.reset();
         },
-        clearAllFilters = function clearAllFilters() {
+        clearAllFilters = function clearAllFilters(): void {
           setConditions([]);
         },
         applyTagFilter = function applyTagFilter(
           tagName: string,
-          { replace = false }: { replace?: boolean } = {},
-        ) {
+          { replace = false }: { readonly replace?: boolean } = {},
+        ): void {
           setConditions((current) =>
             addTagCondition(current, tagName, { replace }),
           );

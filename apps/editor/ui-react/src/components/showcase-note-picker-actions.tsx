@@ -1,13 +1,15 @@
+import type { JSX } from "react";
+
 interface ShowcaseNotePickerActionsProperties {
-  addError: string;
-  availableCount: number;
-  busy: boolean;
-  embedded: boolean;
-  ready: boolean;
-  selectedCount: number;
-  singleSelect: boolean;
-  visibleCount: number;
-  onAdd: (isCloseAfter: boolean) => void;
+  readonly addError: string;
+  readonly availableCount: number;
+  readonly busy: boolean;
+  readonly embedded: boolean;
+  readonly ready: boolean;
+  readonly selectedCount: number;
+  readonly singleSelect: boolean;
+  readonly visibleCount: number;
+  readonly onAdd: (isCloseAfter: boolean) => void;
 }
 
 // The picker footer: the count (with the selection carried across filters)
@@ -49,12 +51,12 @@ const pickerCountText = function pickerCountText(
     singleSelect,
     visibleCount,
     onAdd,
-  }: ShowcaseNotePickerActionsProperties) {
+  }: ShowcaseNotePickerActionsProperties): JSX.Element {
     const count = pickerCountText(visibleCount, availableCount),
       resolvedClassName = pickerButtonClassName(singleSelect, embedded),
       content2 = pickerAddLabel(singleSelect, selectedCount);
 
-    let content;
+    let content = <span />;
     if (ready) {
       content = (
         <p
@@ -65,8 +67,6 @@ const pickerCountText = function pickerCountText(
           {Boolean(selectedCount) && ` · ${selectedCount} selected`}
         </p>
       );
-    } else {
-      content = <span />;
     }
 
     return (
@@ -76,7 +76,9 @@ const pickerCountText = function pickerCountText(
           <button
             className={`button${resolvedClassName}`}
             disabled={!selectedCount || busy}
-            onClick={() => onAdd(false)}
+            onClick={() => {
+              onAdd(false);
+            }}
             type="button"
           >
             {content2}
@@ -85,7 +87,9 @@ const pickerCountText = function pickerCountText(
             <button
               className="button button-primary"
               disabled={!selectedCount || busy}
-              onClick={() => onAdd(true)}
+              onClick={() => {
+                onAdd(true);
+              }}
               type="button"
             >
               Add &amp; close

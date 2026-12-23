@@ -3,23 +3,24 @@ import showcaseScreenModule, {
   type MeterAria,
 } from "../lib/showcase-screen";
 import type { CatalogCounts } from "../lib/showcase-tree";
+import type { JSX } from "react";
 import ShowcaseLayoutControl from "./showcase-layout-control";
 import ShowcasePhotoSizeControl from "./showcase-photo-size-control";
 
 interface ShowcaseFilterRailProperties {
-  cardFilter: CardFilter;
-  catalogLayout: string;
-  levelTotals: CatalogCounts;
-  meterAria: MeterAria;
-  ownedPercent: number;
-  photoSize: string;
-  slideshowReady: boolean;
-  slideshowTitle: string;
-  onChangeCardFilter: (filter: CardFilter) => void;
-  onChangeCatalogLayout: (value: string) => void;
-  onChangePhotoSize: (value: string) => void;
-  onFocusFirstCard: () => void;
-  onOpenPresentation: () => void;
+  readonly cardFilter: CardFilter;
+  readonly catalogLayout: string;
+  readonly levelTotals: CatalogCounts;
+  readonly meterAria: MeterAria;
+  readonly ownedPercent: number;
+  readonly photoSize: string;
+  readonly slideshowReady: boolean;
+  readonly slideshowTitle: string;
+  readonly onChangeCardFilter: (filter: CardFilter) => void;
+  readonly onChangeCatalogLayout: (value: string) => void;
+  readonly onChangePhotoSize: (value: string) => void;
+  readonly onFocusFirstCard: () => void;
+  readonly onOpenPresentation: () => void;
 }
 
 // The view rail belongs to every Showcase: the card filter chips, the one
@@ -32,18 +33,20 @@ const { CARD_FILTERS } = showcaseScreenModule,
     filter,
     onChange,
   }: {
-    active: boolean;
-    count: number;
-    filter: { label: string; value: CardFilter };
-    onChange: (filter: CardFilter) => void;
-  }) {
+    readonly active: boolean;
+    readonly count: number;
+    readonly filter: { readonly label: string; readonly value: CardFilter };
+    readonly onChange: (filter: CardFilter) => void;
+  }): JSX.Element {
     return (
       <button
         aria-label={`${filter.label} (${count})`}
         aria-pressed={active}
         className="showcase-filter-chip"
         data-showcase-filter={filter.value}
-        onClick={() => onChange(filter.value)}
+        onClick={() => {
+          onChange(filter.value);
+        }}
         type="button"
       >
         <span>{filter.label}</span>
@@ -56,10 +59,10 @@ const { CARD_FILTERS } = showcaseScreenModule,
     meterAria,
     ownedPercent,
   }: {
-    levelTotals: CatalogCounts;
-    meterAria: MeterAria;
-    ownedPercent: number;
-  }) {
+    readonly levelTotals: CatalogCounts;
+    readonly meterAria: MeterAria;
+    readonly ownedPercent: number;
+  }): JSX.Element {
     return (
       <span className="showcase-filter-progress">
         <span className="showcase-progress-label">
@@ -78,7 +81,7 @@ const { CARD_FILTERS } = showcaseScreenModule,
         <span aria-hidden="true" className="showcase-progress-pct">
           {`${ownedPercent}%`}
         </span>
-        {Boolean(levelTotals.complete) && (
+        {levelTotals.complete && (
           <span className="showcase-complete-chip">
             <span aria-hidden="true" className="showcase-complete-mark">
               ✓
@@ -103,7 +106,7 @@ const { CARD_FILTERS } = showcaseScreenModule,
     onChangePhotoSize,
     onFocusFirstCard,
     onOpenPresentation,
-  }: ShowcaseFilterRailProperties) {
+  }: ShowcaseFilterRailProperties): JSX.Element {
     return (
       <div className="showcase-filter-bar">
         <div
@@ -112,10 +115,8 @@ const { CARD_FILTERS } = showcaseScreenModule,
           role="group"
         >
           {CARD_FILTERS.map((filter) => {
-            let count;
-            if (filter.value === "all") {
-              count = levelTotals.total;
-            } else {
+            let count = levelTotals.total;
+            if (filter.value !== "all") {
               count = levelTotals[filter.value];
             }
 

@@ -1,10 +1,12 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
+import type { JSX } from "react";
 import { MemoryRouter } from "react-router-dom";
 import apiModule from "../src/lib/api";
 import appModule from "../src/app";
 import collectionsModule from "../src/lib/collections";
+import domTypeGuards from "../src/lib/dom-guards";
 import fixturesModule from "./support/fixtures";
 import routesModule from "../src/lib/routes";
 import runWithSetupModule from "./support/run-with-setup";
@@ -29,12 +31,7 @@ var {
   { CollectionsProvider } = collectionsModule,
   { SHOWCASE_ROUTES } = routesModule,
   { ShellContent } = appModule,
-  { ShowcasesProvider } = showcasesModule,
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    localStorage.clear();
-    installCategoryApiMocks();
-  };
+  { ShowcasesProvider } = showcasesModule;
 
 // The showcase category tests render the real shell (sidebar + routes) with the
 // Web API mocked. The other screens are stubbed so the assertions land on the
@@ -68,33 +65,42 @@ vi.mock("../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../src/components/notes-table", () => {
+vi.mock("../src/components/notes-table", (): { default: () => JSX.Element } => {
   const returnValue = {
-    default: () => <div>Banknotes screen</div>,
+    default: (): JSX.Element => <div>Banknotes screen</div>,
   };
   return returnValue;
 });
 
-vi.mock("../src/components/collection-screen", () => {
-  const returnValue = {
-    default: () => <div>Collection screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/collection-screen",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Collection screen</div>,
+    };
+    return returnValue;
+  },
+);
 
-vi.mock("../src/components/import-screen", () => {
-  const returnValue = {
-    default: () => <div>Import and export screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/import-screen",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Import and export screen</div>,
+    };
+    return returnValue;
+  },
+);
 
-vi.mock("../src/components/note-edit-form", () => {
-  const returnValue = {
-    default: () => <div>Note editor screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/note-edit-form",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Note editor screen</div>,
+    };
+    return returnValue;
+  },
+);
 
 const SUMMER_NODE = makeShowcaseNode({
     category_id: 1,
@@ -103,7 +109,7 @@ const SUMMER_NODE = makeShowcaseNode({
     node_type: "category",
   }),
   WINTER_NODE_ID = 11,
-  CategoryAppProviders = function CategoryAppProviders() {
+  CategoryAppProviders = function CategoryAppProviders(): JSX.Element {
     return (
       <CollectionsProvider>
         <ShowcasesProvider>
@@ -112,7 +118,7 @@ const SUMMER_NODE = makeShowcaseNode({
       </CollectionsProvider>
     );
   },
-  renderAt = function renderAt(path: string) {
+  renderAt = function renderAt(path: string): ReturnType<typeof render> {
     return render(
       <MemoryRouter initialEntries={[path]}>
         <CategoryAppProviders />
@@ -155,6 +161,19 @@ const SUMMER_NODE = makeShowcaseNode({
     vi.mocked(deleteNode).mockResolvedValue({
       node: makeShowcaseNode({ id: 10 }),
     });
+  },
+  requireHTMLElement = function requireHTMLElement(
+    value: unknown,
+  ): HTMLElement {
+    if (!(value instanceof HTMLElement)) {
+      throw new TypeError("Expected an HTML element");
+    }
+    return value;
+  },
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    installCategoryApiMocks();
   },
   openNewCategoryDialog = async function openNewCategoryDialog(
     user: UserEvent,
@@ -240,11 +259,11 @@ const SUMMER_NODE = makeShowcaseNode({
     });
   },
   expectCategoryHeadings = function expectCategoryHeadings(
-    expected: string[],
+    expected: readonly string[],
   ): void {
     const headings = screen
       .getAllByRole("heading", { level: 2 })
-      .map((heading) => heading.textContent);
+      .map((heading: LockedElement) => heading.textContent);
 
     expect(headings).toStrictEqual(expected);
   },
@@ -303,36 +322,49 @@ const SUMMER_NODE = makeShowcaseNode({
   },
   expectDuplicateCategoryDialogOptions =
     async function expectDuplicateCategoryDialogOptions(
-      dialog: HTMLElement,
+      dialog: LockedHTMLElement,
     ): Promise<void> {
       await waitFor(() => {
-        const returnValue = expect(dialog).toContainElement(
-          document.activeElement as HTMLElement | null,
+        expect(dialog).toContainElement(
+          requireHTMLElement(document.activeElement),
         );
-        return returnValue;
       });
 
       await expect(
-        within(dialog).findByText("Already in this showcase"),
+        within(domTypeGuards.requireHTMLElement(dialog)).findByText(
+          "Already in this showcase",
+        ),
       ).resolves.toBeInTheDocument();
       expect(
-        within(dialog).getByRole("radio", { name: /Third/ }),
+        within(domTypeGuards.requireHTMLElement(dialog)).getByRole("radio", {
+          name: /Third/,
+        }),
       ).toBeDisabled();
       expect(
-        within(dialog).getByRole("radio", { name: /Second/ }),
+        within(domTypeGuards.requireHTMLElement(dialog)).getByRole("radio", {
+          name: /Second/,
+        }),
       ).toBeChecked();
-      expect(within(dialog).getByText("0 entries")).toBeInTheDocument();
-      expect(within(dialog).getByText("2 entries")).toBeInTheDocument();
+      expect(
+        within(domTypeGuards.requireHTMLElement(dialog)).getByText("0 entries"),
+      ).toBeInTheDocument();
+      expect(
+        within(domTypeGuards.requireHTMLElement(dialog)).getByText("2 entries"),
+      ).toBeInTheDocument();
     },
   confirmDuplicateCategory = async function confirmDuplicateCategory(
     user: UserEvent,
-    dialog: HTMLElement,
+    dialog: LockedHTMLElement,
   ): Promise<void> {
-    const duplicateButton = within(dialog).getByRole("button", {
+    const duplicateButton = within(
+      domTypeGuards.requireHTMLElement(dialog),
+    ).getByRole("button", {
       name: "Duplicate",
     });
 
-    await waitFor(() => expect(duplicateButton).toBeEnabled());
+    await waitFor(() => {
+      expect(duplicateButton).toBeEnabled();
+    });
     await user.click(duplicateButton);
   },
   expectCategoryDuplicateCompleted =
@@ -362,20 +394,24 @@ const SUMMER_NODE = makeShowcaseNode({
   attemptRefusedCategoryDuplicate =
     async function attemptRefusedCategoryDuplicate(
       user: UserEvent,
-      dialog: HTMLElement,
+      dialog: LockedHTMLElement,
     ): Promise<void> {
-      const duplicateButton = within(dialog).getByRole("button", {
+      const duplicateButton = within(
+        domTypeGuards.requireHTMLElement(dialog),
+      ).getByRole("button", {
         name: "Duplicate",
       });
 
-      await waitFor(() => expect(duplicateButton).toBeEnabled());
+      await waitFor(() => {
+        expect(duplicateButton).toBeEnabled();
+      });
       await user.click(duplicateButton);
 
       await expect(
-        within(dialog).findByRole("alert"),
+        within(domTypeGuards.requireHTMLElement(dialog)).findByRole("alert"),
       ).resolves.toHaveTextContent("This category is already in the showcase.");
     },
-  registerCategoryCanvasTests = function registerCategoryCanvasTests() {
+  registerCategoryCanvasTests = function registerCategoryCanvasTests(): void {
     test("shows an expanded section per top-level category", async () => {
       expect.hasAssertions();
 
@@ -582,7 +618,7 @@ const SUMMER_NODE = makeShowcaseNode({
     });
   },
   registerCategoryCanvasEditingTests =
-    function registerCategoryCanvasEditingTests() {
+    function registerCategoryCanvasEditingTests(): void {
       test("deleting an unused suggestion removes it from the pool list", async () => {
         expect.hasAssertions();
 
@@ -605,7 +641,9 @@ const SUMMER_NODE = makeShowcaseNode({
             }),
           );
 
-          await waitFor(() => expect(deleteCategory).toHaveBeenCalledWith(2));
+          await waitFor(() => {
+            expect(deleteCategory).toHaveBeenCalledWith(2);
+          });
 
           expect(
             screen.queryByRole("option", { name: "Vienna" }),
@@ -775,7 +813,7 @@ const SUMMER_NODE = makeShowcaseNode({
       });
     },
   registerCategoryCanvasDuplicateTests =
-    function registerCategoryCanvasDuplicateTests() {
+    function registerCategoryCanvasDuplicateTests(): void {
       test("a rename failure shows once, inside the dialog", async () => {
         expect.hasAssertions();
 

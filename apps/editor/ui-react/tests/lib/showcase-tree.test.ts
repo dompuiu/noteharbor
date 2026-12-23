@@ -64,7 +64,7 @@ const {
   },
   grouping = function grouping(
     id: number,
-    children: DomainTypes.ShowcaseNode[] = [],
+    children: readonly DomainTypes.ShowcaseNode[] = [],
   ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       children,
@@ -75,7 +75,7 @@ const {
   },
   category = function category(
     id: number,
-    children: DomainTypes.ShowcaseNode[] = [],
+    children: readonly DomainTypes.ShowcaseNode[] = [],
   ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       children,
@@ -85,7 +85,7 @@ const {
     });
   },
   requireNode = function requireNode(
-    nodes: DomainTypes.ShowcaseNode[],
+    nodes: readonly DomainTypes.ShowcaseNode[],
     id: number,
   ): DomainTypes.ShowcaseNode {
     const node = findNodeById(nodes, id);
@@ -97,7 +97,7 @@ const {
     return node;
   },
   // Category 1 > [Group 2 > note 4, note 3], category 5.
-  tree = function tree(): DomainTypes.ShowcaseNode[] {
+  tree = function tree(): readonly DomainTypes.ShowcaseNode[] {
     return [
       category(1, [grouping(2, [noteNode(SEEN_NOTE_ID)]), noteNode(NOTE_ID)]),
       category(TOP_CATEGORY_ID),
@@ -128,7 +128,7 @@ const {
   },
   // Category 1 > grouping 2 > shells 20 and 21; shell 22 and owned note leaf 3
   // Under category 1; category 5 > grouping 6 > shell 23, seen note leaf 4.
-  catalogTree = function catalogTree(): DomainTypes.ShowcaseNode[] {
+  catalogTree = function catalogTree(): readonly DomainTypes.ShowcaseNode[] {
     return [
       category(1, [
         grouping(2, [entryNode(FIRST_SHELL_ID), entryNode(SECOND_SHELL_ID)]),
@@ -510,7 +510,9 @@ describe("catalogPresentationNotes", () => {
     ];
 
     expect(
-      catalogPresentationNotes(tree).map((slide) => slide.nodeId),
+      catalogPresentationNotes(tree).map(
+        (slide: { readonly nodeId: number }) => slide.nodeId,
+      ),
     ).toStrictEqual([ADDITIONAL_OWNED_NOTE_ID, NOTE_ID]);
   });
 

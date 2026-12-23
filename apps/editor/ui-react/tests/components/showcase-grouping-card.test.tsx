@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import type DomainTypes from "../../src/types/domain";
 import ShowcaseGroupingCard from "../../src/components/showcase-grouping-card";
+import domTypeGuards from "../../src/lib/dom-guards";
 import fixturesModule from "../support/fixtures";
 import userEvent from "@testing-library/user-event";
 
@@ -37,8 +38,8 @@ const { makeCatalogEntry, makeImage, makeNote, makeShowcaseNode } =
     });
   },
   groupingNode = function groupingNode(
-    children: DomainTypes.ShowcaseNode[],
-    overrides: Partial<DomainTypes.ShowcaseNode> = {},
+    children: readonly DomainTypes.ShowcaseNode[],
+    overrides: Readonly<Partial<DomainTypes.ShowcaseNode>> = {},
   ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       children,
@@ -49,15 +50,17 @@ const { makeCatalogEntry, makeImage, makeNote, makeShowcaseNode } =
     });
   },
   requireElement = function requireElement(
-    element: Element | null | undefined,
+    element: LockedElement | null | undefined,
   ): Element {
     if (!element) {
       throw new Error("expected element");
     }
 
-    return element;
+    return domTypeGuards.requireElement(element);
   },
-  expectHeaderContent = function expectHeaderContent(header: Element) {
+  expectHeaderContent = function expectHeaderContent(
+    header: LockedElement,
+  ): void {
     expect(header).not.toBeNull();
     expect(header).toHaveTextContent("1 leu - Tip 1 (1915-1938)");
     // The folder leads the title, on the same x as a catalog code.
@@ -72,22 +75,22 @@ const { makeCatalogEntry, makeImage, makeNote, makeShowcaseNode } =
     grip,
     menu,
   }: {
-    card: HTMLElement;
-    container: HTMLElement;
-    grip: HTMLElement;
-    menu: HTMLElement;
-  }) {
+    readonly card: LockedHTMLElement;
+    readonly container: LockedHTMLElement;
+    readonly grip: LockedHTMLElement;
+    readonly menu: LockedHTMLElement;
+  }): void {
     expect(container.querySelector(".showcase-grouping")).toContainElement(
-      grip,
+      domTypeGuards.requireHTMLElement(grip),
     );
-    expect(card).not.toContainElement(grip);
-    expect(card).not.toContainElement(menu);
+    expect(card).not.toContainElement(domTypeGuards.requireHTMLElement(grip));
+    expect(card).not.toContainElement(domTypeGuards.requireHTMLElement(menu));
     expect(container.querySelector(".showcase-reorder-bar")).toBeNull();
     expect(
       container.querySelector(".showcase-grouping-action"),
     ).toHaveTextContent("Open");
   },
-  expectRailParts = function expectRailParts(rail: Element) {
+  expectRailParts = function expectRailParts(rail: LockedElement): void {
     expect(rail).not.toBeNull();
     expect(rail).toHaveTextContent("Grouping");
 
@@ -109,7 +112,9 @@ const { makeCatalogEntry, makeImage, makeNote, makeShowcaseNode } =
       expect(nameText.querySelector("svg")).toBeNull();
     }
   },
-  expectRailFooterCount = function expectRailFooterCount(rail: Element) {
+  expectRailFooterCount = function expectRailFooterCount(
+    rail: LockedElement,
+  ): void {
     expect(rail).toHaveTextContent("3 notes");
     expect(
       rail.querySelector(".showcase-grouping-rail-count"),
@@ -120,9 +125,9 @@ const { makeCatalogEntry, makeImage, makeNote, makeShowcaseNode } =
     card,
     container,
   }: {
-    card: HTMLElement;
-    container: HTMLElement;
-  }) {
+    readonly card: LockedHTMLElement;
+    readonly container: LockedHTMLElement;
+  }): void {
     expect(container.querySelector(".showcase-grouping-head")).toBeNull();
     expect(container.querySelector(".showcase-grouping-meta")).toBeNull();
     expect(
@@ -133,7 +138,7 @@ const { makeCatalogEntry, makeImage, makeNote, makeShowcaseNode } =
   renderCard = function renderCard(
     node: DomainTypes.ShowcaseNode,
     options: RenderCardOptions = {},
-  ) {
+  ): ReturnType<typeof render> {
     const grip = <span data-testid="grouping-grip" />,
       menu = (
         <button data-testid="grouping-menu" type="button">
@@ -147,14 +152,14 @@ const { makeCatalogEntry, makeImage, makeNote, makeShowcaseNode } =
         layout={options.layout}
         menu={menu}
         node={node}
-        onOpen={options.onOpen ?? (() => {})}
+        onOpen={options.onOpen ?? ((): void => {})}
       />,
     );
   };
 
 interface RenderCardOptions {
-  layout?: string;
-  onOpen?: () => void;
+  readonly layout?: string;
+  readonly onOpen?: () => void;
 }
 
 describe("showcase grouping card folio", () => {
@@ -231,7 +236,7 @@ describe("showcase grouping card folio", () => {
   test("the resolved cover is the image and the button opens the grouping", async () => {
     expect.hasAssertions();
 
-    const onOpen = vi.fn(),
+    const onOpen = vi.fn<() => void>(),
       cover = note(),
       { container } = renderCard(
         groupingNode([noteNode(FIRST_NOTE_NODE_ID, cover)], {

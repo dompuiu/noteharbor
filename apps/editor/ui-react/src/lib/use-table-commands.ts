@@ -1,38 +1,40 @@
 import type DomainTypes from "../types/domain";
-import type { RefObject } from "react";
 
 interface DeleteFocus {
-  rowNoteId: number | undefined;
-  emptiesView: boolean;
+  readonly rowNoteId: number | undefined;
+  readonly emptiesView: boolean;
 }
 
 interface FocusCursor {
-  requestFocus: (
+  readonly requestFocus: (
     noteId: number,
-    options: { after?: () => void; selector: string },
+    options: { readonly after?: () => void; readonly selector: string },
   ) => void;
 }
 
 interface UseTableCommandsOptions {
-  activeNoteId: number | undefined;
-  cursor: FocusCursor;
-  deferredAnchorFocusRef: RefObject<boolean>;
-  deferredRowFocusNoteIdRef: RefObject<number | undefined>;
-  filterBarRef: RefObject<{ focus: () => void; reset: () => void } | null>;
-  focusTableAnchor: () => void;
-  moveCursorFocus: (
+  readonly activeNoteId: number | undefined;
+  readonly cursor: FocusCursor;
+  readonly deferredAnchorFocusRef: LockedReferenceObject<boolean>;
+  readonly deferredRowFocusNoteIdRef: LockedReferenceObject<number | undefined>;
+  readonly filterBarRef: LockedReferenceObject<{
+    readonly focus: () => void;
+    readonly reset: () => void;
+  } | null>;
+  readonly focusTableAnchor: () => void;
+  readonly moveCursorFocus: (
     offset: number,
     options: {
-      onAfterFocus?: (noteId: number) => void;
-      onBeforeFirst: () => void;
+      readonly onAfterFocus?: (noteId: number) => void;
+      readonly onBeforeFirst: () => void;
     },
   ) => void;
-  orderedNotes: DomainTypes.Note[];
-  pageCursor: (
+  readonly orderedNotes: readonly DomainTypes.Note[];
+  readonly pageCursor: (
     direction: number,
-    options: { onAfterFocus?: (noteId: number) => void },
+    options: { readonly onAfterFocus?: (noteId: number) => void },
   ) => void;
-  selectedIdsRef: RefObject<number[]>;
+  readonly selectedIdsRef: LockedReferenceObject<readonly number[]>;
 }
 
 // The filter, focus and paging commands the screen's chrome calls. Each one
@@ -50,21 +52,34 @@ const useTableCommands = function useTableCommands({
   orderedNotes,
   pageCursor,
   selectedIdsRef,
-}: UseTableCommandsOptions) {
+}: UseTableCommandsOptions): {
+  bulkBarExitNoteId: () => number | undefined;
+  focusRowActionsButtonByNoteId: (noteId: number | undefined) => void;
+  focusRowCheckboxByNoteId: (noteId: number | undefined) => void;
+  landFocusAfterDelete: ({ rowNoteId, emptiesView }: DeleteFocus) => void;
+  moveRowFocus: (
+    offset: number,
+    onAfterFocus?: (noteId: number) => void,
+  ) => void;
+  pageTable: (
+    direction: number,
+    onAfterFocus?: (noteId: number) => void,
+  ) => void;
+} {
   const landFocusAfterDelete = function landFocusAfterDelete({
       rowNoteId,
       emptiesView,
-    }: DeleteFocus) {
+    }: DeleteFocus): void {
       if (rowNoteId != undefined) {
-        deferredRowFocusNoteIdRef.current = rowNoteId;
+        Reflect.set(deferredRowFocusNoteIdRef, "current", rowNoteId);
       } else if (emptiesView) {
-        deferredAnchorFocusRef.current = true;
+        Reflect.set(deferredAnchorFocusRef, "current", true);
       }
     },
     // The row a bar exit returns to: the live keyboard cursor when it still
     // Exists, otherwise the row selected most recently (the end of the
     // Selection array, which is also the checkbox the user touched last).
-    bulkBarExitNoteId = function bulkBarExitNoteId() {
+    bulkBarExitNoteId = function bulkBarExitNoteId(): number | undefined {
       if (
         activeNoteId != undefined &&
         orderedNotes.some((note) => note.id === activeNoteId)
@@ -78,7 +93,7 @@ const useTableCommands = function useTableCommands({
     focusRowControlByNoteId = function focusRowControlByNoteId(
       noteId: number | undefined,
       selector: string,
-    ) {
+    ): void {
       if (
         noteId == undefined ||
         orderedNotes.every((note) => note.id !== noteId)
@@ -93,19 +108,19 @@ const useTableCommands = function useTableCommands({
     },
     focusRowCheckboxByNoteId = function focusRowCheckboxByNoteId(
       noteId: number | undefined,
-    ) {
+    ): void {
       focusRowControlByNoteId(noteId, 'input[type="checkbox"]');
     },
     focusRowActionsButtonByNoteId = function focusRowActionsButtonByNoteId(
       noteId: number | undefined,
-    ) {
+    ): void {
       focusRowControlByNoteId(noteId, 'button[aria-haspopup="menu"]');
     },
     moveRowFocus = function moveRowFocus(
       offset: number,
       onAfterFocus?: (noteId: number) => void,
-    ) {
-      return moveCursorFocus(offset, {
+    ): void {
+      moveCursorFocus(offset, {
         onAfterFocus,
         onBeforeFirst: () => filterBarRef.current?.focus(),
       });
@@ -113,8 +128,8 @@ const useTableCommands = function useTableCommands({
     pageTable = function pageTable(
       direction: number,
       onAfterFocus?: (noteId: number) => void,
-    ) {
-      return pageCursor(direction, { onAfterFocus });
+    ): void {
+      pageCursor(direction, { onAfterFocus });
     };
 
   return {

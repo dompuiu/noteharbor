@@ -1,5 +1,13 @@
-import { useLayoutEffect, useState } from "react";
+import {
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+  useLayoutEffect,
+  useState,
+} from "react";
 import type DomainTypes from "../types/domain";
+import type TableViewTypes from "../types/table-view";
+import type { VirtualItem } from "@tanstack/react-virtual";
 import createRowModelLookup from "./row-model-lookup";
 import tableCellsModule from "./table-cells";
 import tableColumnsModule from "./table-columns";
@@ -7,6 +15,7 @@ import useColumnPan from "./use-column-pan";
 import useDependencyVersion from "./use-dependency-version";
 import useTableCursor from "./use-table-cursor";
 import useTableFind from "./use-table-find";
+import type useVirtualizer from "./use-virtualizer";
 
 const { cellClass, stickyCellAttributes } = tableCellsModule,
   {
@@ -39,7 +48,168 @@ const { cellClass, stickyCellAttributes } = tableCellsModule,
     resetKey,
     rows,
     searchColumns,
-  }: UseNotesTableOptions) {
+  }: UseNotesTableOptions): {
+    columnPan: {
+      columnPanAvailable: boolean;
+      handleColumnPanClickCapture: (
+        event: LockedReactMouseEvent<LockedHTMLDivElement>,
+      ) => void;
+      handleColumnPanMouseDown: (
+        event: LockedReactMouseEvent<LockedHTMLDivElement>,
+      ) => void;
+      handleColumnPanPointerDown: (
+        event: LockedReactPointerEvent<LockedHTMLDivElement>,
+      ) => void;
+      handleColumnPanPointerEnd: (
+        event?: LockedReactPointerEvent<LockedHTMLDivElement>,
+      ) => void;
+      handleColumnPanPointerMove: (
+        event: LockedReactPointerEvent<LockedHTMLDivElement>,
+      ) => void;
+      panColumnsBy: (delta: number) => boolean;
+      panColumnsToEdge: (isForward: boolean) => boolean;
+      resetColumnScroll: () => void;
+      scrollHandlers: {
+        onClickCapture: (
+          event: LockedReactMouseEvent<LockedHTMLDivElement>,
+        ) => void;
+        onLostPointerCapture: (
+          event?: LockedReactPointerEvent<LockedHTMLDivElement>,
+        ) => void;
+        onMouseDown: (
+          event: LockedReactMouseEvent<LockedHTMLDivElement>,
+        ) => void;
+        onPointerCancel: (
+          event?: LockedReactPointerEvent<LockedHTMLDivElement>,
+        ) => void;
+        onPointerDown: (
+          event: LockedReactPointerEvent<LockedHTMLDivElement>,
+        ) => void;
+        onPointerMove: (
+          event: LockedReactPointerEvent<LockedHTMLDivElement>,
+        ) => void;
+        onPointerUp: (
+          event?: LockedReactPointerEvent<LockedHTMLDivElement>,
+        ) => void;
+      };
+      syncColumnScroll: (scroller: LockedHTMLDivElement | undefined) => boolean;
+    };
+    columnWidths: Record<string, number>;
+    cursor: {
+      activeNoteId: number | undefined;
+      bottomSpacerHeight: number;
+      cancelPendingFocus: () => void;
+      clearRowCursor: () => void;
+      ensureRowVisible: (element: LockedHTMLElement) => void;
+      focusFirstRow: () => void;
+      focusLastRow: () => void;
+      focusRowByNoteId: (
+        noteId: number | undefined,
+        options?: {
+          readonly after?: () => void;
+          readonly pinToTop?: boolean;
+          readonly selector?: string;
+        },
+      ) => void;
+      focusedRowIdRef: RefObject<number | undefined>;
+      lastActiveNoteIdRef: RefObject<number | undefined>;
+      markActiveNote: (noteId: number) => void;
+      moveRowFocus: (
+        offset: number,
+        {
+          onAfterFocus,
+          onBeforeFirst,
+        }?: {
+          readonly onAfterFocus?: (noteId: number) => void;
+          readonly onBeforeFirst?: () => void;
+        },
+      ) => number | undefined;
+      pageRows: (
+        direction: number,
+        { onAfterFocus }?: { readonly onAfterFocus?: (noteId: number) => void },
+      ) => number | undefined;
+      pinRowToTop: (element: LockedHTMLElement) => void;
+      registerRowElement: (
+        noteId: number,
+        element: LockedHTMLElement | null | undefined,
+      ) => void;
+      requestFocus: (
+        noteId: number | undefined,
+        {
+          after,
+          pinToTop,
+          selector,
+        }?: {
+          readonly after?: () => void;
+          readonly pinToTop?: boolean;
+          readonly selector?: string;
+        },
+      ) => void;
+      revealRow: (noteId: number) => void;
+      rowElementMapRef: RefObject<Map<number, LockedHTMLElement>>;
+      rowVirtualizer: ReturnType<
+        typeof useVirtualizer<HTMLDivElement, HTMLTableRowElement>
+      >;
+      scrollRef: RefObject<HTMLDivElement | null>;
+      setActiveNoteId: Dispatch<SetStateAction<number | undefined>>;
+      topSpacerHeight: number;
+      virtualRows: VirtualItem[];
+    };
+    find: {
+      barProps: {
+        canSearchAll: boolean;
+        currentIndex: number;
+        filtersActive: boolean;
+        inputRef: RefObject<HTMLInputElement | null>;
+        matchCount: number;
+        onClose: () => void;
+        onQueryChange: Dispatch<SetStateAction<string>>;
+        onSearchAll: () => void;
+        onStep: (direction: number) => void;
+        pending: boolean;
+        query: string;
+      };
+      canSearchAll: boolean;
+      close: () => void;
+      currentIndex: number;
+      currentMatchId: number | undefined;
+      handleShortcut: (event: LockedDOMKeyboardEvent) => boolean;
+      inputRef: RefObject<HTMLInputElement | null>;
+      isOpen: boolean;
+      marksByNoteId: Map<number, Record<string, readonly string[]>>;
+      matches: readonly DomainTypes.Note[];
+      open: () => void;
+      pending: boolean;
+      query: string;
+      queryActive: boolean;
+      searchAll: () => void;
+      setQuery: Dispatch<SetStateAction<string>>;
+      status: string;
+      step: (direction: number) => void;
+    };
+    rowModelsByNoteId: {
+      get: (noteId: number) =>
+        | {
+            cells: Map<string, TableViewTypes.StickyCellAttributes>;
+            frontThumb: string | undefined;
+            marks: Readonly<Record<string, readonly string[]>>;
+            tagPlan:
+              | {
+                  visibleTags: readonly DomainTypes.Tag[];
+                  hiddenTags: readonly DomainTypes.Tag[];
+                }
+              | undefined;
+          }
+        | undefined;
+    };
+    setVScrollVisible: Dispatch<SetStateAction<boolean>>;
+    tableCellAttributes: (
+      column: DomainTypes.TableColumn,
+    ) => TableViewTypes.StickyCellAttributes;
+    tableWidth: number | undefined;
+    totalColumnCount: number;
+    vScrollVisible: boolean;
+  } {
     const cursor = useTableCursor({ indexRows, rows }),
       measureVersion = useDependencyVersion(measureDependencies),
       [tableWidth, setTableWidth] = useState<number | undefined>(),
@@ -77,7 +247,11 @@ const { cellClass, stickyCellAttributes } = tableCellsModule,
       // The lazy model cache answers by note id, so it needs an id lookup. That
       // One pass is cheap next to a row model and survives a geometry change.
       notesById = new Map<number, DomainTypes.Note>(
-        rows.map((note): [number, DomainTypes.Note] => [note.id, note]),
+        rows.map(function toNoteEntry(
+          note: DomainTypes.Note,
+        ): readonly [number, DomainTypes.Note] {
+          return [note.id, note];
+        }),
       ),
       rowModelsByNoteId = createRowModelLookup({
         columnWidths,
@@ -93,7 +267,7 @@ const { cellClass, stickyCellAttributes } = tableCellsModule,
     {
       const tableCellAttributes = function tableCellAttributes(
           column: DomainTypes.TableColumn,
-        ) {
+        ): TableViewTypes.StickyCellAttributes {
           return stickyCellAttributes(column, cellClass(column), {
             firstPinnedEndColumnKey,
             lastStickyColumnKey,
@@ -114,7 +288,7 @@ const { cellClass, stickyCellAttributes } = tableCellsModule,
         const scroller = cursor.scrollRef.current;
 
         if (!scroller) {
-          return;
+          return (): void => {};
         }
 
         {
@@ -132,7 +306,9 @@ const { cellClass, stickyCellAttributes } = tableCellsModule,
           {
             const observer = new ResizeObserver(measure);
             observer.observe(scroller);
-            return () => observer.disconnect();
+            return (): void => {
+              observer.disconnect();
+            };
           }
         }
         // `measureDeps` is the caller's list of values that remount the scroller.
@@ -154,18 +330,18 @@ const { cellClass, stickyCellAttributes } = tableCellsModule,
   };
 
 interface UseNotesTableOptions {
-  allRows: readonly DomainTypes.Note[];
-  columns: readonly DomainTypes.TableColumn[];
-  conditions: readonly DomainTypes.FilterCondition[];
-  hasActiveFilters: boolean;
-  indexRows?: readonly DomainTypes.Note[];
-  measureDeps?: readonly unknown[];
-  onFocusAnchor?: () => void;
-  onPanEnd?: () => void;
-  onSearchAll?: () => void;
-  resetKey?: unknown;
-  rows: readonly DomainTypes.Note[];
-  searchColumns: readonly DomainTypes.TableColumn[];
+  readonly allRows: readonly DomainTypes.Note[];
+  readonly columns: readonly DomainTypes.TableColumn[];
+  readonly conditions: readonly DomainTypes.FilterCondition[];
+  readonly hasActiveFilters: boolean;
+  readonly indexRows?: readonly DomainTypes.Note[];
+  readonly measureDeps?: readonly unknown[];
+  readonly onFocusAnchor?: () => void;
+  readonly onPanEnd?: () => void;
+  readonly onSearchAll?: () => void;
+  readonly resetKey?: unknown;
+  readonly rows: readonly DomainTypes.Note[];
+  readonly searchColumns: readonly DomainTypes.TableColumn[];
 }
 
 export default useNotesTable;

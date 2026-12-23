@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useId, useRef, useState } from "react";
+import { type JSX, useEffect, useId, useRef, useState } from "react";
 import type DomainTypes from "../types/domain";
 import type { PositionMode } from "../lib/note-form";
 import apiModule from "../lib/api";
@@ -10,42 +10,48 @@ import { useNavigate } from "react-router-dom";
 import useWindowShortcuts from "../lib/use-window-shortcuts";
 
 interface MoveNotesDialogProperties {
-  collections: DomainTypes.Collection[];
-  currentCollectionId: number;
-  noteIds: number[];
-  onClose: () => void;
-  onMoved?: (destinationCollectionId: number, movedCount: number) => void;
-  onStayed?: (message: string | undefined, movedIds: number[]) => void;
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly currentCollectionId: number;
+  readonly noteIds: readonly number[];
+  readonly onClose: () => void;
+  readonly onMoved?: (
+    destinationCollectionId: number,
+    movedCount: number,
+  ) => void;
+  readonly onStayed?: (
+    message: string | undefined,
+    movedIds: readonly number[],
+  ) => void;
 }
 
 interface UseMoveNotesTargetOptions {
-  destinationCollectionId: number | undefined;
-  noteIds: number[];
-  requestKey: string;
-  sameCollection: boolean;
-  setError: (message: string) => void;
-  setPositionReferenceId: (id: number | undefined) => void;
+  readonly destinationCollectionId: number | undefined;
+  readonly noteIds: readonly number[];
+  readonly requestKey: string;
+  readonly sameCollection: boolean;
+  readonly setError: (message: string) => void;
+  readonly setPositionReferenceId: (id: number | undefined) => void;
 }
 
 interface MoveNotesDialogFormProperties {
-  cancelRef: RefObject<HTMLButtonElement | null>;
-  collections: DomainTypes.Collection[];
-  currentCollectionId: number;
-  emptyPositionMessage: string;
-  error: string;
-  onCollectionChange: (collectionId: number) => void;
-  onClose: () => void;
-  onMove: () => Promise<void>;
-  onPositionModeChange: (mode: PositionMode) => void;
-  onPositionReferenceChange: (id: number | undefined) => void;
-  onShowCollectionAfterChange: (isShow: boolean) => void;
-  positionInvalid: boolean;
-  positionMode: PositionMode;
-  positionNotes: DomainTypes.Note[];
-  positionReferenceId: number | undefined;
-  saving: boolean;
-  selectedCollectionId: number | undefined;
-  showCollectionAfter: boolean;
+  readonly cancelRef: LockedReferenceObject<LockedHTMLButtonElement | null>;
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly currentCollectionId: number;
+  readonly emptyPositionMessage: string;
+  readonly error: string;
+  readonly onCollectionChange: (collectionId: number) => void;
+  readonly onClose: () => void;
+  readonly onMove: () => Promise<void>;
+  readonly onPositionModeChange: (mode: PositionMode) => void;
+  readonly onPositionReferenceChange: (id: number | undefined) => void;
+  readonly onShowCollectionAfterChange: (isShow: boolean) => void;
+  readonly positionInvalid: boolean;
+  readonly positionMode: PositionMode;
+  readonly positionNotes: readonly DomainTypes.Note[];
+  readonly positionReferenceId: number | undefined;
+  readonly saving: boolean;
+  readonly selectedCollectionId: number | undefined;
+  readonly showCollectionAfter: boolean;
 }
 
 const { CollectionPositionFields, needsPositionReference } =
@@ -63,7 +69,7 @@ const { CollectionPositionFields, needsPositionReference } =
   // Endpoint (one note travels as a list of one), so the row menu and the bulk
   // Bar move notes through the same all-or-nothing path.
   firstOtherCollection = function firstOtherCollection(
-    collections: DomainTypes.Collection[],
+    collections: readonly DomainTypes.Collection[],
     currentCollectionId: number,
   ): DomainTypes.Collection | undefined {
     return (
@@ -101,9 +107,9 @@ const { CollectionPositionFields, needsPositionReference } =
     sameCollection,
     setError,
     setPositionReferenceId,
-  }: UseMoveNotesTargetOptions) {
+  }: UseMoveNotesTargetOptions): { targetNotes: readonly DomainTypes.Note[] } {
     const targetRequestReference = useRef(0),
-      [targetNotes, setTargetNotes] = useState<DomainTypes.Note[]>([]),
+      [targetNotes, setTargetNotes] = useState<readonly DomainTypes.Note[]>([]),
       [preparedRequestKey, setPreparedRequestKey] = useState<
         string | undefined
       >();
@@ -120,7 +126,7 @@ const { CollectionPositionFields, needsPositionReference } =
       const requestId = ++targetRequestReference.current;
 
       if (destinationCollectionId == undefined || sameCollection) {
-        return () => {
+        return (): void => {
           targetRequestReference.current += 1;
         };
       }
@@ -135,9 +141,7 @@ const { CollectionPositionFields, needsPositionReference } =
 
             const movingIds = new Set(noteIds);
             setTargetNotes(
-              ((payload.notes as DomainTypes.Note[] | undefined) ?? []).filter(
-                (note) => !movingIds.has(note.id),
-              ),
+              payload.notes.filter((note) => !movingIds.has(note.id)),
             );
           },
           loadTargetNotes = async function loadTargetNotes(): Promise<void> {
@@ -152,12 +156,46 @@ const { CollectionPositionFields, needsPositionReference } =
         void loadTargetNotes();
       }
 
-      return () => {
+      return (): void => {
         targetRequestReference.current += 1;
       };
     }, [destinationCollectionId, noteIds, sameCollection, setError]);
 
     return { targetNotes };
+  },
+  MoveNotesDialogActions = function MoveNotesDialogActions({
+    cancelRef,
+    onClose,
+    positionInvalid,
+    saving,
+  }: {
+    readonly cancelRef: LockedReferenceObject<LockedHTMLButtonElement | null>;
+    readonly onClose: () => void;
+    readonly positionInvalid: boolean;
+    readonly saving: boolean;
+  }): JSX.Element {
+    return (
+      <div className="confirm-dialog-actions">
+        <button
+          className="button"
+          disabled={saving}
+          onClick={onClose}
+          ref={(element: LockedHTMLButtonElement | null): void => {
+            Reflect.set(cancelRef, "current", element);
+          }}
+          type="button"
+        >
+          Cancel
+        </button>
+        <button
+          className="button button-primary"
+          disabled={saving || positionInvalid}
+          type="submit"
+        >
+          {resolveSubmitLabel(saving)}
+        </button>
+      </div>
+    );
   },
   MoveNotesDialogForm = function MoveNotesDialogForm({
     cancelRef,
@@ -178,11 +216,11 @@ const { CollectionPositionFields, needsPositionReference } =
     saving,
     selectedCollectionId,
     showCollectionAfter,
-  }: MoveNotesDialogFormProperties) {
+  }: MoveNotesDialogFormProperties): JSX.Element {
     return (
       <form
         className="move-dialog-form"
-        onSubmit={(event) => {
+        onSubmit={(event: LockedReactFormEvent<LockedHTMLFormElement>) => {
           event.preventDefault();
           void onMove();
         }}
@@ -212,38 +250,6 @@ const { CollectionPositionFields, needsPositionReference } =
       </form>
     );
   },
-  MoveNotesDialogActions = function MoveNotesDialogActions({
-    cancelRef,
-    onClose,
-    positionInvalid,
-    saving,
-  }: {
-    cancelRef: RefObject<HTMLButtonElement | null>;
-    onClose: () => void;
-    positionInvalid: boolean;
-    saving: boolean;
-  }) {
-    return (
-      <div className="confirm-dialog-actions">
-        <button
-          className="button"
-          disabled={saving}
-          onClick={onClose}
-          ref={cancelRef}
-          type="button"
-        >
-          Cancel
-        </button>
-        <button
-          className="button button-primary"
-          disabled={saving || positionInvalid}
-          type="submit"
-        >
-          {resolveSubmitLabel(saving)}
-        </button>
-      </div>
-    );
-  },
   MoveNotesDialog = function MoveNotesDialog({
     collections,
     currentCollectionId,
@@ -251,7 +257,7 @@ const { CollectionPositionFields, needsPositionReference } =
     onClose,
     onMoved,
     onStayed,
-  }: MoveNotesDialogProperties) {
+  }: MoveNotesDialogProperties): JSX.Element {
     const navigate = useNavigate(),
       titleId = useId(),
       cancelReference = useRef<HTMLButtonElement>(null),
@@ -312,11 +318,11 @@ const { CollectionPositionFields, needsPositionReference } =
     {
       const handleCollectionChange = function handleCollectionChange(
           collectionId: number,
-        ) {
+        ): void {
           setDestinationCollectionId(collectionId);
           setPositionMode("end");
         },
-        finishMove = function finishMove(collectionId: number) {
+        finishMove = function finishMove(collectionId: number): void {
           const collectionName = targetCollection?.name ?? "the collection",
             message = resolveMovedMessage(noteIds.length, collectionName);
 
@@ -337,7 +343,9 @@ const { CollectionPositionFields, needsPositionReference } =
             onStayed?.(message, noteIds);
           }
         },
-        executeMove = async function executeMove(collectionId: number) {
+        executeMove = async function executeMove(
+          collectionId: number,
+        ): Promise<void> {
           try {
             await moveNotes({
               ids: noteIds,
@@ -355,7 +363,7 @@ const { CollectionPositionFields, needsPositionReference } =
           }
           setSaving(false);
         },
-        handleMove = async function handleMove() {
+        handleMove = async function handleMove(): Promise<void> {
           if (saving) {
             return;
           }

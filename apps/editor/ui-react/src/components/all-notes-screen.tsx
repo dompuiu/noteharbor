@@ -1,5 +1,5 @@
 import {
-  type ReactNode,
+  type JSX,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -30,13 +30,13 @@ import useAllNotesSlideshow from "../lib/use-all-notes-slideshow";
 import useAllNotesTableState from "../lib/use-all-notes-table-state";
 
 interface ViewInputs {
-  collectionId: number | undefined;
-  collectionSortKey: string;
-  conditions: DomainTypes.FilterCondition[];
-  notes: DomainTypes.Note[];
-  searchColumns: DomainTypes.TableColumn[];
-  sortDirection: DomainTypes.SortDirection;
-  sortKey: string | undefined;
+  readonly collectionId: number | undefined;
+  readonly collectionSortKey: string;
+  readonly conditions: readonly DomainTypes.FilterCondition[];
+  readonly notes: readonly DomainTypes.Note[];
+  readonly searchColumns: readonly DomainTypes.TableColumn[];
+  readonly sortDirection: DomainTypes.SortDirection;
+  readonly sortKey: string | undefined;
 }
 
 const {
@@ -54,7 +54,7 @@ const {
   { useConfirmation } = confirmDialogModule,
   { useToastHost } = toastModule,
   isOverlayKeyEventTarget = function isOverlayKeyEventTarget(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
   ): boolean {
     return (
       event.target instanceof Element &&
@@ -67,7 +67,7 @@ const {
     );
   },
   doesBlurEditableKeyTarget = function doesBlurEditableKeyTarget(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
   ): boolean {
     if (
       !(event.target instanceof HTMLElement) ||
@@ -83,14 +83,14 @@ const {
     showSubtitle,
     subtitle,
   }: {
-    showSubtitle: boolean;
-    subtitle: string;
-  }) {
+    readonly showSubtitle: boolean;
+    readonly subtitle: string;
+  }): JSX.Element {
     return (
       <div className="panel-heading panel-heading--compact">
         <div className="panel-heading-copy">
           <h1>All notes</h1>
-          {Boolean(showSubtitle) && (
+          {showSubtitle && (
             <p className="muted all-notes-subtitle">{subtitle}</p>
           )}
         </div>
@@ -100,15 +100,15 @@ const {
   NoteEditOverlay = function NoteEditOverlay({
     children,
   }: {
-    children: ReactNode;
-  }) {
+    readonly children: LockedReactNode;
+  }): JSX.Element {
     return (
       <section className="edit-note-overlay">
         <div className="edit-note-overlay-frame">{children}</div>
       </section>
     );
   },
-  AllNotesScreen = function AllNotesScreen() {
+  AllNotesScreen = function AllNotesScreen(): JSX.Element {
     const {
         collections,
         collectionsError,
@@ -158,13 +158,13 @@ const {
         collections.find((entry) => entry.id === route.rawCollection) ??
         undefined,
       selectedCollectionId = selectedCollection?.id ?? undefined,
-      visibleColumns = useMemo<DomainTypes.TableColumn[]>(
+      visibleColumns = useMemo<readonly DomainTypes.TableColumn[]>(
         () => columnsVisibleIn(allNotesColumns, visibleColumnKeys),
         [visibleColumnKeys],
       ),
       // The All-fields chip and Find only search the columns the collector can
       // See, so a hidden column can never keep hiding rows.
-      searchColumns = useMemo<DomainTypes.TableColumn[]>(
+      searchColumns = useMemo<readonly DomainTypes.TableColumn[]>(
         () => searchColumnsFor(visibleColumnKeys),
         [visibleColumnKeys],
       );
@@ -268,7 +268,7 @@ const {
       {
         const dropHiddenColumnFilters = function dropHiddenColumnFilters(
             key: string,
-          ) {
+          ): void {
             if (conditions.every((condition) => condition.field !== key)) {
               return;
             }
@@ -278,7 +278,7 @@ const {
               current.filter((condition) => condition.field !== key),
             );
           },
-          fallbackColumnSort = function fallbackColumnSort(key: string) {
+          fallbackColumnSort = function fallbackColumnSort(key: string): void {
             if (sortKey !== key) {
               return;
             }
@@ -288,7 +288,7 @@ const {
             setSavedSort({ sortDirection: "asc", sortKey: undefined });
             route.clearSortParam();
           },
-          hideVisibleColumn = function hideVisibleColumn(key: string) {
+          hideVisibleColumn = function hideVisibleColumn(key: string): void {
             const remaining = visibleColumnKeys.filter(
               (currentKey) => currentKey !== key,
             );
@@ -301,10 +301,10 @@ const {
             fallbackColumnSort(key);
             setVisibleColumnKeys(remaining);
           },
-          handleToggleColumn = function handleToggleColumn(key: string) {
+          handleToggleColumn = function handleToggleColumn(key: string): void {
             const column = allNotesColumns.find((entry) => entry.key === key);
 
-            if (!column?.hideable) {
+            if (column?.hideable !== true) {
               return;
             }
 
@@ -320,18 +320,20 @@ const {
 
             hideVisibleColumn(key);
           },
-          handleOpenNote = function handleOpenNote(note: DomainTypes.Note) {
+          handleOpenNote = function handleOpenNote(
+            note: DomainTypes.Note,
+          ): void {
             route.openSlideshow(note.id);
           },
-          handleAddNote = function handleAddNote() {
+          handleAddNote = function handleAddNote(): void {
             imagePreviewOpenReference.current = false;
             setCreatingNote(true);
           },
-          handleCloseCreateNote = function handleCloseCreateNote() {
+          handleCloseCreateNote = function handleCloseCreateNote(): void {
             imagePreviewOpenReference.current = false;
             setCreatingNote(false);
           },
-          handleEditNote = function handleEditNote(noteId: number) {
+          handleEditNote = function handleEditNote(noteId: number): void {
             const note =
               slideshowNotes.find((entry) => entry.id === noteId) ??
               visibleNotes.find((entry) => entry.id === noteId);
@@ -345,7 +347,7 @@ const {
           },
           handleEditNoteSaved = function handleEditNoteSaved({
             intent,
-          }: SaveSuccessResult) {
+          }: SaveSuccessResult): void {
             if (intent !== "stay") {
               handleCloseEditNote();
               toastHostReference?.current?.show("Note saved", "success");
@@ -353,12 +355,12 @@ const {
 
             reload();
           },
-          handleCreateNoteSaved = function handleCreateNoteSaved() {
+          handleCreateNoteSaved = function handleCreateNoteSaved(): void {
             imagePreviewOpenReference.current = false;
             setCreatingNote(false);
             reload();
           },
-          handleRetry = async function handleRetry() {
+          handleRetry = async function handleRetry(): Promise<void> {
             if (collectionsError) {
               await refreshCollections();
               return;
@@ -366,13 +368,15 @@ const {
 
             reload();
           },
-          content = (function selectContent() {
+          content = (function selectContent(): JSX.Element {
             if (displayError || loading) {
               return (
                 <AllNotesLoadState
                   error={displayError}
                   loading={loading}
-                  onRetry={handleRetry}
+                  onRetry={() => {
+                    void handleRetry();
+                  }}
                 />
               );
             }
@@ -421,11 +425,9 @@ const {
           })();
 
         useEffect(() => {
-          if (!creatingNote && !editingNote) {
-            return;
-          }
-
-          const handleKeyDown = function handleKeyDown(event: KeyboardEvent) {
+          const handleKeyDown = function handleKeyDown(
+            event: LockedDOMKeyboardEvent,
+          ): void {
             if (
               event.key !== "Escape" ||
               imagePreviewOpenReference.current ||
@@ -445,9 +447,13 @@ const {
             setCreatingNote(false);
           };
 
-          addEventListener("keydown", handleKeyDown);
+          if (creatingNote || editingNote) {
+            addEventListener("keydown", handleKeyDown);
+          }
 
-          return () => removeEventListener("keydown", handleKeyDown);
+          return (): void => {
+            removeEventListener("keydown", handleKeyDown);
+          };
         }, [
           confirmOpen,
           creatingNote,
@@ -467,7 +473,7 @@ const {
               {content}
             </div>
 
-            {Boolean(creatingNote) && (
+            {creatingNote && (
               <NoteEditOverlay>
                 <NoteEditForm
                   cancelLabel="Close"
@@ -489,7 +495,9 @@ const {
                 <NoteEditForm
                   cancelLabel="Close"
                   noteId={editingNote.id}
-                  onCancel={() => guardEditNoteExit(handleCloseEditNote)}
+                  onCancel={() => {
+                    guardEditNoteExit(handleCloseEditNote);
+                  }}
                   onDirtyChange={handleEditorDirtyChange}
                   onImagePreviewChange={(isOpen: boolean) => {
                     imagePreviewOpenReference.current = isOpen;
@@ -503,7 +511,7 @@ const {
               </NoteEditOverlay>
             )}
 
-            {Boolean(slideshowOpen) && (
+            {slideshowOpen && (
               <Slideshow
                 collectionName="All notes"
                 currentIndex={slideshowIndex}
@@ -511,21 +519,21 @@ const {
                 perNoteCollection
                 filterConditions={conditions}
                 notes={slideshowNotes}
-                onChangeIndex={(updater) =>
-                  route.handleChangeSlideshowIndex(updater, visibleNotes)
-                }
+                onChangeIndex={(updater) => {
+                  route.handleChangeSlideshowIndex(updater, visibleNotes);
+                }}
                 onClose={route.handleCloseSlideshow}
                 onClosePreview={route.handleClosePreview}
                 onEdit={handleEditNote}
-                onJump={(position) =>
-                  route.handleChangeSlideshowIndex(position - 1, visibleNotes)
-                }
-                onJumpPreview={(position) =>
-                  route.jumpToPreview(position, visibleNotes)
-                }
-                onMovePreview={(offset) =>
-                  route.movePreview(offset, visibleNotes)
-                }
+                onJump={(position) => {
+                  route.handleChangeSlideshowIndex(position - 1, visibleNotes);
+                }}
+                onJumpPreview={(position) => {
+                  route.jumpToPreview(position, visibleNotes);
+                }}
+                onMovePreview={(offset) => {
+                  route.movePreview(offset, visibleNotes);
+                }}
                 onOpenPreview={route.handleOpenPreview}
                 onPreviewEnd={() => route.jumpPreview("end", visibleNotes)}
                 onPreviewStart={() => route.jumpPreview("start", visibleNotes)}

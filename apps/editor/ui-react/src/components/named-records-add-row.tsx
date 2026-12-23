@@ -1,23 +1,25 @@
 import type { NamedRecord, NamedRecordsColumn } from "../lib/named-records";
-import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
+import type { JSX } from "react";
 
 interface NamedRecordsAddRowProperties<T extends NamedRecord> {
-  canReorder: boolean;
-  draftName: string;
-  extraColumns: NamedRecordsColumn<T>[];
-  inputRef: RefObject<HTMLInputElement | null>;
-  itemLabel: string;
-  onCancel: () => void;
-  onDraftNameChange: (name: string) => void;
-  onKeyDown: (event: ReactKeyboardEvent<HTMLInputElement>) => void;
-  onSave: () => void;
-  saving: boolean;
+  readonly canReorder: boolean;
+  readonly draftName: string;
+  readonly extraColumns: readonly NamedRecordsColumn<T>[];
+  readonly inputRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+  readonly itemLabel: string;
+  readonly onCancel: () => void;
+  readonly onDraftNameChange: (name: string) => void;
+  readonly onKeyDown: (
+    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+  ) => void;
+  readonly onSave: () => void;
+  readonly saving: boolean;
 }
 
 interface NamedRecordsAddActionsProperties {
-  onCancel: () => void;
-  onSave: () => void;
-  saving: boolean;
+  readonly onCancel: () => void;
+  readonly onSave: () => void;
+  readonly saving: boolean;
 }
 
 /* The row a new record is typed into: the same cells as a saved row, with the
@@ -26,7 +28,7 @@ const NamedRecordsAddActions = function NamedRecordsAddActions({
     onCancel,
     onSave,
     saving,
-  }: NamedRecordsAddActionsProperties) {
+  }: NamedRecordsAddActionsProperties): JSX.Element {
     return (
       <div className="inline-actions">
         <button
@@ -59,19 +61,25 @@ const NamedRecordsAddActions = function NamedRecordsAddActions({
     onKeyDown,
     onSave,
     saving,
-  }: NamedRecordsAddRowProperties<T>) {
+  }: NamedRecordsAddRowProperties<T>): JSX.Element {
     return (
       <tr className="named-record-row named-record-row--editing">
-        {Boolean(canReorder) && <td className="named-records-drag-cell" />}
+        {canReorder && <td className="named-records-drag-cell" />}
         <td className="named-records-name-cell">
           <input
             aria-label={`New ${itemLabel} name`}
             className="named-records-name-input"
             disabled={saving}
-            onChange={(event) => onDraftNameChange(event.target.value)}
+            onChange={(
+              event: LockedReactChangeEvent<LockedHTMLInputElement>,
+            ) => {
+              onDraftNameChange(event.target.value);
+            }}
             onKeyDown={onKeyDown}
             placeholder={`New ${itemLabel} name`}
-            ref={inputRef}
+            ref={(element: LockedHTMLInputElement | null): void => {
+              Reflect.set(inputRef, "current", element);
+            }}
             value={draftName}
           />
         </td>

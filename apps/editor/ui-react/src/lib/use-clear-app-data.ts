@@ -6,19 +6,19 @@ import routesModule from "./routes";
 import { useState } from "react";
 
 interface UseClearAppDataOptions {
-  busyMessage: string;
-  isBusy: boolean;
-  onClearResult: () => void;
-  requestConfirmation: (
+  readonly busyMessage: string;
+  readonly isBusy: boolean;
+  readonly onClearResult: () => void;
+  readonly requestConfirmation: (
     options: UiTypes.ConfirmationOptions,
   ) => Promise<boolean>;
-  setError: (message: string) => void;
+  readonly setError: (message: string) => void;
 }
 
 interface PerformClearOptions {
-  onClearResult: () => void;
-  setClearingData: (isClearing: boolean) => void;
-  setError: (message: string) => void;
+  readonly onClearResult: () => void;
+  readonly setClearingData: (isClearing: boolean) => void;
+  readonly setError: (message: string) => void;
 }
 
 // The danger zone: delete every collection, showcase and picture. It asks
@@ -31,7 +31,7 @@ const { CATALOG_ROUTES } = routesModule,
     onClearResult,
     setClearingData,
     setError,
-  }: PerformClearOptions) {
+  }: PerformClearOptions): Promise<void> {
     setClearingData(true);
     setError("");
     onClearResult();
@@ -50,9 +50,12 @@ const { CATALOG_ROUTES } = routesModule,
     onClearResult,
     requestConfirmation,
     setError,
-  }: UseClearAppDataOptions) {
+  }: UseClearAppDataOptions): {
+    clearData: () => Promise<void>;
+    clearingData: boolean;
+  } {
     const [clearingData, setClearingData] = useState(false),
-      clearData = async function clearData() {
+      clearData = async function clearData(): Promise<void> {
         if (isBusy) {
           setError(busyMessage);
           return;

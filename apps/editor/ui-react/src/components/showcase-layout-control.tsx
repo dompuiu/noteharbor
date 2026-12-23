@@ -1,20 +1,20 @@
-import { type KeyboardEvent as ReactKeyboardEvent, useId } from "react";
+import { type JSX, useId } from "react";
 import catalogLayoutModule from "../lib/catalog-layout";
 
 interface ShowcaseLayoutControlProperties {
-  onArrowDown?: () => void;
-  onChange: (value: string) => void;
-  value: string;
+  readonly onArrowDown?: () => void;
+  readonly onChange: (value: string) => void;
+  readonly value: string;
 }
 
 interface LayoutIconProperties {
-  name: string;
+  readonly name: string;
 }
 
 interface ShowcaseLayoutOptionProperties {
-  onChange: (value: string) => void;
-  option: (typeof CATALOG_LAYOUT_OPTIONS)[number];
-  value: string;
+  readonly onChange: (value: string) => void;
+  readonly option: (typeof CATALOG_LAYOUT_OPTIONS)[number];
+  readonly value: string;
 }
 
 // The two-way catalog card layout control. It is a labelled radio group so a
@@ -27,7 +27,9 @@ interface ShowcaseLayoutOptionProperties {
 // A `div[role=group]` (not fieldset/legend) keeps the legend out of the flow,
 // Exactly like the photo-size pill beside it.
 const { CATALOG_LAYOUT_OPTIONS } = catalogLayoutModule,
-  LayoutIcon = function LayoutIcon({ name }: LayoutIconProperties) {
+  LayoutIcon = function LayoutIcon({
+    name,
+  }: LayoutIconProperties): JSX.Element {
     if (name === "rail") {
       return (
         <svg
@@ -112,14 +114,16 @@ const { CATALOG_LAYOUT_OPTIONS } = catalogLayoutModule,
     onChange,
     option,
     value,
-  }: ShowcaseLayoutOptionProperties) {
+  }: ShowcaseLayoutOptionProperties): JSX.Element {
     return (
       <label className="showcase-layout-option" title={option.label}>
         <input
           aria-label={option.label}
           checked={value === option.value}
           name="showcase-catalog-layout"
-          onChange={() => onChange(option.value)}
+          onChange={() => {
+            onChange(option.value);
+          }}
           type="radio"
           value={option.value}
         />
@@ -132,11 +136,11 @@ const { CATALOG_LAYOUT_OPTIONS } = catalogLayoutModule,
     onArrowDown,
     onChange,
     value,
-  }: ShowcaseLayoutControlProperties) {
+  }: ShowcaseLayoutControlProperties): JSX.Element {
     const labelId = useId(),
       handleKeyDown = function handleKeyDown(
-        event: ReactKeyboardEvent<HTMLDivElement>,
-      ) {
+        event: LockedReactKeyboardEvent<LockedHTMLDivElement>,
+      ): void {
         if (event.key === "ArrowDown") {
           event.preventDefault();
           onArrowDown?.();

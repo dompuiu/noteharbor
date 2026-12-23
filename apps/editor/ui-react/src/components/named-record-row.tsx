@@ -1,38 +1,47 @@
+import type { JSX, ReactNode } from "react";
 import type { NamedRecord, NamedRecordsColumn } from "../lib/named-records";
-import type {
-  DragEvent as ReactDragEvent,
-  FocusEvent as ReactFocusEvent,
-  KeyboardEvent as ReactKeyboardEvent,
-  ReactNode,
-} from "react";
 
 interface NamedRecordRowProperties<T extends NamedRecord> {
-  canReorder: boolean;
-  draftName: string;
-  extraColumns: NamedRecordsColumn<T>[];
-  isBusy: boolean;
-  isDragging: boolean;
-  isEditing: boolean;
-  isFocused: boolean;
-  onBeginEdit: () => void;
-  onCancelEdit: () => void;
-  onCommitEdit: () => void;
-  onDelete: () => void;
-  onDraftNameChange: (name: string) => void;
-  onDragEnd: () => void;
-  onDragLeave: (event: ReactDragEvent<HTMLTableRowElement>) => void;
-  onDragOver: (event: ReactDragEvent<HTMLTableRowElement>) => void;
-  onDragStart: (event: ReactDragEvent<HTMLButtonElement>) => void;
-  onDrop: (event: ReactDragEvent<HTMLTableRowElement>) => void;
-  onEditKeyDown: (event: ReactKeyboardEvent<HTMLInputElement>) => void;
-  onFocus: () => void;
-  onMouseDown: () => void;
-  onMouseUp: () => void;
-  onRowBlur: (event: ReactFocusEvent<HTMLTableRowElement>) => void;
-  onRowKeyDown: (event: ReactKeyboardEvent<HTMLTableRowElement>) => void;
-  onSetDefault: () => void;
-  record: T;
-  registerRow: (element: HTMLTableRowElement | null) => void;
+  readonly canReorder: boolean;
+  readonly draftName: string;
+  readonly extraColumns: readonly NamedRecordsColumn<T>[];
+  readonly isBusy: boolean;
+  readonly isDragging: boolean;
+  readonly isEditing: boolean;
+  readonly isFocused: boolean;
+  readonly onBeginEdit: () => void;
+  readonly onCancelEdit: () => void;
+  readonly onCommitEdit: () => void;
+  readonly onDelete: () => void;
+  readonly onDraftNameChange: (name: string) => void;
+  readonly onDragEnd: () => void;
+  readonly onDragLeave: (
+    event: LockedReactDragEvent<LockedHTMLTableRowElement>,
+  ) => void;
+  readonly onDragOver: (
+    event: LockedReactDragEvent<LockedHTMLTableRowElement>,
+  ) => void;
+  readonly onDragStart: (
+    event: LockedReactDragEvent<LockedHTMLButtonElement>,
+  ) => void;
+  readonly onDrop: (
+    event: LockedReactDragEvent<LockedHTMLTableRowElement>,
+  ) => void;
+  readonly onEditKeyDown: (
+    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+  ) => void;
+  readonly onFocus: () => void;
+  readonly onMouseDown: () => void;
+  readonly onMouseUp: () => void;
+  readonly onRowBlur: (
+    event: LockedReactFocusEvent<LockedHTMLTableRowElement>,
+  ) => void;
+  readonly onRowKeyDown: (
+    event: LockedReactKeyboardEvent<LockedHTMLTableRowElement>,
+  ) => void;
+  readonly onSetDefault: () => void;
+  readonly record: T;
+  readonly registerRow: (element: LockedHTMLTableRowElement | null) => void;
 }
 
 /* One saved record: its drag grip when the caller allows reordering, the name
@@ -57,7 +66,9 @@ const modifierClass = function modifierClass(
           className="named-records-name-input"
           disabled={properties.isBusy}
           onKeyDown={properties.onEditKeyDown}
-          onChange={(event) => properties.onDraftNameChange(event.target.value)}
+          onChange={(event: LockedReactChangeEvent<LockedHTMLInputElement>) => {
+            properties.onDraftNameChange(event.target.value);
+          }}
           value={properties.draftName}
         />
       );
@@ -78,7 +89,7 @@ const modifierClass = function modifierClass(
     }
     return "☆";
   },
-  RenameRecordIcon = function RenameRecordIcon() {
+  RenameRecordIcon = function RenameRecordIcon(): JSX.Element {
     return (
       <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
         <path
@@ -91,7 +102,7 @@ const modifierClass = function modifierClass(
       </svg>
     );
   },
-  DeleteRecordIcon = function DeleteRecordIcon() {
+  DeleteRecordIcon = function DeleteRecordIcon(): JSX.Element {
     return (
       <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
         <path d="M5 7h14" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -160,7 +171,7 @@ const modifierClass = function modifierClass(
       </div>
     );
   },
-  DragHandleDots = function DragHandleDots() {
+  DragHandleDots = function DragHandleDots(): JSX.Element {
     return (
       <span aria-hidden="true" className="drag-handle-dots">
         <span />
@@ -177,17 +188,21 @@ const modifierClass = function modifierClass(
     onDragStart,
     recordName,
   }: {
-    onDragEnd: () => void;
-    onDragStart: (event: ReactDragEvent<HTMLButtonElement>) => void;
-    recordName: string;
-  }) {
+    readonly onDragEnd: () => void;
+    readonly onDragStart: (
+      event: LockedReactDragEvent<LockedHTMLButtonElement>,
+    ) => void;
+    readonly recordName: string;
+  }): JSX.Element {
     return (
       <button
         aria-label={`Reorder ${recordName}`}
         className="drag-handle"
         draggable
         tabIndex={-1}
-        onClick={(event) => event.stopPropagation()}
+        onClick={(event: LockedReactMouseEvent<LockedHTMLButtonElement>) => {
+          event.stopPropagation();
+        }}
         onDragEnd={onDragEnd}
         onDragStart={onDragStart}
         type="button"
@@ -198,7 +213,7 @@ const modifierClass = function modifierClass(
   },
   NamedRecordRow = function NamedRecordRow<T extends NamedRecord>(
     properties: NamedRecordRowProperties<T>,
-  ) {
+  ): JSX.Element {
     const {
         canReorder,
         extraColumns,
@@ -242,7 +257,7 @@ const modifierClass = function modifierClass(
         ref={registerRow}
         tabIndex={0}
       >
-        {Boolean(canReorder) && (
+        {canReorder && (
           <td className="named-records-drag-cell">
             <DragHandleButton
               onDragEnd={onDragEnd}

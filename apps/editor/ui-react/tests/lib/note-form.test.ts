@@ -33,7 +33,7 @@ const {
   REFERENCE_NOTE_ID = 3,
   SAVED_NOTE_ID = 4,
   draftImages = function draftImages(
-    overrides: Partial<NoteDraftImages> = {},
+    overrides: Readonly<Partial<NoteDraftImages>> = {},
   ): NoteDraftImages {
     return {
       currentImages: [],

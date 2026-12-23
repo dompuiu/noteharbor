@@ -8,58 +8,66 @@ import errorsModule from "./errors";
 // What the result card reports: the exported file, where the desktop shell
 // Saved it, and what the export left out.
 interface ArchiveResult {
-  exported?: string;
-  path?: string;
-  selectedCount?: number;
-  selectedShowcaseCount?: number;
-  omittedShowcases?: string[];
+  readonly exported?: string;
+  readonly path?: string;
+  readonly selectedCount?: number;
+  readonly selectedShowcaseCount?: number;
+  readonly omittedShowcases?: readonly string[];
 }
 
 interface UseArchiveExportOptions {
-  collections: DomainTypes.Collection[];
-  showcases: DomainTypes.Showcase[];
-  isBusy: boolean;
-  busyMessage: string;
-  onClearResult: () => void;
-  onExported: (result: ArchiveResult) => void;
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly showcases: readonly DomainTypes.Showcase[];
+  readonly isBusy: boolean;
+  readonly busyMessage: string;
+  readonly onClearResult: () => void;
+  readonly onExported: (result: ArchiveResult) => void;
   /** The screen owns the transfer flags so its operation poll can follow them. */
-  setExportingArchive: (isExporting: boolean) => void;
-  setError: (message: string) => void;
-  exportingArchive: boolean;
+  readonly setExportingArchive: (isExporting: boolean) => void;
+  readonly setError: (message: string) => void;
+  readonly exportingArchive: boolean;
 }
 
 interface ExportBlockState {
-  blockedExportMessage: string;
-  isExportBlocked: boolean;
+  readonly blockedExportMessage: string;
+  readonly isExportBlocked: boolean;
 }
 
 interface ExportSelectionContext {
-  collectionNameById: Map<number, string>;
-  requiredCollectionIdsByShowcaseId: Map<number, number[]>;
-  selectedExportCollectionIds: number[];
-  selectedExportShowcaseIds: number[];
-  showcases: DomainTypes.Showcase[];
+  readonly collectionNameById: Readonly<Map<number, string>>;
+  readonly requiredCollectionIdsByShowcaseId: Readonly<
+    Map<number, readonly number[]>
+  >;
+  readonly selectedExportCollectionIds: readonly number[];
+  readonly selectedExportShowcaseIds: readonly number[];
+  readonly showcases: readonly DomainTypes.Showcase[];
 }
 
 interface ShowcaseToggleOptions {
-  checked: boolean;
-  requiredCollectionIdsByShowcaseId: Map<number, number[]>;
-  setSelectedExportCollectionIds: Dispatch<SetStateAction<number[]>>;
-  setSelectedExportShowcaseIds: Dispatch<SetStateAction<number[]>>;
-  showcaseId: number;
+  readonly checked: boolean;
+  readonly requiredCollectionIdsByShowcaseId: Readonly<
+    Map<number, readonly number[]>
+  >;
+  readonly setSelectedExportCollectionIds: Dispatch<
+    SetStateAction<readonly number[]>
+  >;
+  readonly setSelectedExportShowcaseIds: Dispatch<
+    SetStateAction<readonly number[]>
+  >;
+  readonly showcaseId: number;
 }
 
 interface ArchiveExportRun {
-  blockedExportMessage: string;
-  busyMessage: string;
-  isBusy: boolean;
-  isExportBlocked: boolean;
-  onClearResult: () => void;
-  onExported: (result: ArchiveResult) => void;
-  selectedExportCollectionIds: number[];
-  selectedExportShowcaseIds: number[];
-  setError: (message: string) => void;
-  setExportingArchive: (isExporting: boolean) => void;
+  readonly blockedExportMessage: string;
+  readonly busyMessage: string;
+  readonly isBusy: boolean;
+  readonly isExportBlocked: boolean;
+  readonly onClearResult: () => void;
+  readonly onExported: (result: ArchiveResult) => void;
+  readonly selectedExportCollectionIds: readonly number[];
+  readonly selectedExportShowcaseIds: readonly number[];
+  readonly setError: (message: string) => void;
+  readonly setExportingArchive: (isExporting: boolean) => void;
 }
 
 // Keep a selection in step with the records the screen currently has: drop
@@ -69,9 +77,9 @@ const { errorMessage } = errorsModule,
   { exportArchive } = apiModule,
   { exportedPath } = archiveFilesModule,
   retainIds = function retainIds(
-    validIds: number[],
-    current: number[],
-  ): number[] {
+    validIds: readonly number[],
+    current: readonly number[],
+  ): readonly number[] {
     const currentSet = new Set(current),
       retained = validIds.filter((id) => currentSet.has(id));
 
@@ -88,7 +96,9 @@ const { errorMessage } = errorsModule,
 
     return retained;
   },
-  usableIds = function usableIds(records: { id: number | string }[]): number[] {
+  usableIds = function usableIds(
+    records: readonly { readonly id: number | string }[],
+  ): readonly number[] {
     return records
       .map((record) => Number(record.id))
       .filter((id) => Number.isInteger(id) && id > 0);
@@ -96,11 +106,9 @@ const { errorMessage } = errorsModule,
   // Tracks a selection against the records the screen currently has, dropping
   // Ids that vanished during render instead of in an effect.
   useRetainedIds = function useRetainedIds(
-    records: {
-      id: number | string;
-    }[],
-  ): [number[], Dispatch<SetStateAction<number[]>>] {
-    const [selectedIds, setSelectedIds] = useState<number[]>([]),
+    records: readonly { readonly id: number | string }[],
+  ): readonly [readonly number[], Dispatch<SetStateAction<readonly number[]>>] {
+    const [selectedIds, setSelectedIds] = useState<readonly number[]>([]),
       usableIdsNow = usableIds(records),
       usableKey = usableIdsNow.join(","),
       [previousKey, setPreviousKey] = useState<string>();
@@ -115,7 +123,7 @@ const { errorMessage } = errorsModule,
   missingCollections = function missingCollections(
     context: ExportSelectionContext,
     showcaseId: number,
-  ): number[] {
+  ): readonly number[] {
     return (
       context.requiredCollectionIdsByShowcaseId.get(showcaseId) ?? []
     ).filter((id) => !context.selectedExportCollectionIds.includes(id));
@@ -124,7 +132,7 @@ const { errorMessage } = errorsModule,
     context: ExportSelectionContext,
     showcase: DomainTypes.Showcase,
   ): string | undefined {
-    const showcaseId = Number(showcase.id);
+    const showcaseId = showcase.id;
 
     if (!context.selectedExportShowcaseIds.includes(showcaseId)) {
       return undefined;
@@ -169,8 +177,8 @@ const { errorMessage } = errorsModule,
     };
   },
   appendMissingIds = function appendMissingIds(
-    setSelected: Dispatch<SetStateAction<number[]>>,
-    ids: number[],
+    setSelected: Dispatch<SetStateAction<readonly number[]>>,
+    ids: readonly number[],
   ): void {
     setSelected((current) => {
       const missing = ids.filter((id) => !current.includes(id));
@@ -183,7 +191,7 @@ const { errorMessage } = errorsModule,
     });
   },
   toggleSelectedId = function toggleSelectedId(
-    setSelected: Dispatch<SetStateAction<number[]>>,
+    setSelected: Dispatch<SetStateAction<readonly number[]>>,
     id: number,
     isChecked: boolean,
   ): void {
@@ -291,7 +299,7 @@ const { errorMessage } = errorsModule,
   ): Promise<void> {
     const errorText = validateExportRun(run);
 
-    if (errorText) {
+    if (errorText !== undefined && errorText !== "") {
       run.setError(errorText);
       return;
     }
@@ -313,7 +321,23 @@ const { errorMessage } = errorsModule,
     onExported,
     setError,
     setExportingArchive,
-  }: UseArchiveExportOptions) {
+  }: UseArchiveExportOptions): {
+    readonly blockedExportMessage: string;
+    readonly exportingArchive: boolean;
+    readonly handleCollectionToggle: (
+      collectionId: number,
+      isChecked: boolean,
+    ) => void;
+    readonly handleShowcaseToggle: (
+      showcaseId: number,
+      isChecked: boolean,
+    ) => void;
+    readonly isExportBlocked: boolean;
+    readonly runExport: () => Promise<void>;
+    readonly selectedExportCollectionIds: readonly number[];
+    readonly selectedExportShowcaseIds: readonly number[];
+    readonly summary: string;
+  } {
     const [selectedExportCollectionIds, setSelectedExportCollectionIds] =
         useRetainedIds(collections),
       [selectedExportShowcaseIds, setSelectedExportShowcaseIds] =
@@ -324,7 +348,7 @@ const { errorMessage } = errorsModule,
       requiredCollectionIdsByShowcaseId = new Map(
         showcases.map((showcase) => {
           const returnValue: [number, number[]] = [
-            Number(showcase.id),
+            showcase.id,
             showcase.required_collection_ids
               .map(Number)
               .filter((id) => Number.isInteger(id) && id > 0),
@@ -335,7 +359,7 @@ const { errorMessage } = errorsModule,
       collectionNameById = new Map(
         collections.map((collection) => {
           const returnValue: [number, string] = [
-            Number(collection.id),
+            collection.id,
             collection.name,
           ];
           return returnValue;
@@ -353,7 +377,7 @@ const { errorMessage } = errorsModule,
       handleCollectionToggle = function handleCollectionToggle(
         collectionId: number,
         isChecked: boolean,
-      ) {
+      ): void {
         toggleSelectedId(
           setSelectedExportCollectionIds,
           collectionId,
@@ -363,7 +387,7 @@ const { errorMessage } = errorsModule,
       handleShowcaseToggle = function handleShowcaseToggle(
         showcaseId: number,
         isChecked: boolean,
-      ) {
+      ): void {
         applyShowcaseToggle({
           checked: isChecked,
           requiredCollectionIdsByShowcaseId,
@@ -372,7 +396,7 @@ const { errorMessage } = errorsModule,
           showcaseId,
         });
       },
-      runExport = async function runExport() {
+      runExport = async function runExport(): Promise<void> {
         await runArchiveExport({
           blockedExportMessage,
           busyMessage,

@@ -8,11 +8,11 @@ type ImageVariant = "full" | "thumbnail";
 type SaveIntent = "stay" | "return";
 
 interface SaveSuccessResult {
-  collection?: DomainTypes.Collection;
-  intent: SaveIntent;
-  message?: string;
-  note: DomainTypes.Note;
-  reorderedNotes?: DomainTypes.Note[];
+  readonly collection?: DomainTypes.Collection;
+  readonly intent: SaveIntent;
+  readonly message?: string;
+  readonly note: DomainTypes.Note;
+  readonly reorderedNotes?: readonly DomainTypes.Note[];
 }
 
 type SaveSuccessHandler = (result: SaveSuccessResult) => void;
@@ -29,7 +29,17 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
     url: "URL",
     watermark: "Watermark",
   } as const,
-  NOTE_TEXT_FIELD_NAMES = Object.keys(NOTE_FIELD_LABELS) as TextFieldName[],
+  NOTE_TEXT_FIELD_NAMES: readonly TextFieldName[] = [
+    "catalog_number",
+    "denomination",
+    "grade",
+    "grading_company",
+    "issue_date",
+    "notes",
+    "serial",
+    "url",
+    "watermark",
+  ],
   TEXT_FIELD_NAMES = new Set<string>(NOTE_TEXT_FIELD_NAMES),
   emptyNoteForm: NoteFormState = {
     catalog_number: "",
@@ -90,8 +100,12 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
   },
   jsonObjectEntries = function jsonObjectEntries(
     value: DomainTypes.JsonValue | undefined,
-  ): [string, DomainTypes.JsonValue][] {
-    if (!value || typeof value !== "object") {
+  ): readonly [string, DomainTypes.JsonValue][] {
+    if (
+      value == undefined ||
+      typeof value !== "object" ||
+      Array.isArray(value)
+    ) {
       return [];
     }
 
@@ -113,7 +127,7 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
     };
   },
   pickImage = function pickImage(
-    images: DomainTypes.ImageRecord[],
+    images: readonly DomainTypes.ImageRecord[],
     type: string,
     variant: string,
   ): DomainTypes.ImageRecord | undefined {
@@ -124,7 +138,7 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
   // The editor's card descriptor for a type and variant. It is the slot the
   // Reader sees, not the image row the slot paints.
   pickSlot = function pickSlot(
-    slots: ImageSlot[],
+    slots: readonly ImageSlot[],
     type: string,
     variant: string,
   ): ImageSlot | undefined {
@@ -135,9 +149,9 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
     pendingImage,
     isDeleted,
   }: {
-    currentImage: DomainTypes.ImageRecord | undefined;
-    pendingImage: File | undefined;
-    isDeleted: boolean;
+    readonly currentImage: DomainTypes.ImageRecord | undefined;
+    readonly pendingImage: LockedFile | undefined;
+    readonly isDeleted: boolean;
   }): boolean {
     if (pendingImage) {
       return true;
@@ -177,13 +191,14 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
     state: EditorState,
   ): string {
     const deletedSlots = Object.keys(state.deletedSlots).filter(
-        (key) => state.deletedSlots[key],
+        (key) => state.deletedSlots[key] === true,
       ),
       images = state.currentImages.map(
         (image) => `${image.type}:${image.variant}:${image.localPath}`,
       ),
       pendingImages = Object.entries(state.pendingImages).map(
-        ([key, file]) => `${key}:${file?.name ?? ""}:${file?.size ?? ""}`,
+        ([key, file]: readonly [string, LockedFile | undefined]) =>
+          `${key}:${file?.name ?? ""}:${file?.size ?? ""}`,
       ),
       pendingScrapedImages = Object.keys(state.pendingScrapedImages);
     deletedSlots.sort(
@@ -212,36 +227,36 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
   },
   applyDeletedSlotFields = function applyDeletedSlotFields(
     payload: ApiTypes.NoteInput,
-    deletedSlots: Record<string, boolean | undefined>,
+    deletedSlots: Readonly<Record<string, boolean | undefined>>,
   ): void {
     for (const slot of imageSlots) {
       const isDeleted = deletedSlots[slot.key];
-      if (isDeleted) {
-        payload[deleteFieldForSlot(slot)] = true;
+      if (isDeleted === true) {
+        Reflect.set(payload, deleteFieldForSlot(slot), true);
       }
     }
   },
   applyPendingScrapedImageFields = function applyPendingScrapedImageFields(
     payload: ApiTypes.NoteInput,
-    pendingImages: Record<string, File | undefined>,
-    pendingScrapedImages: Record<string, string | undefined>,
+    pendingImages: Readonly<Record<string, LockedFile | undefined>>,
+    pendingScrapedImages: Readonly<Record<string, string | undefined>>,
   ): void {
     for (const [key, url] of Object.entries(pendingScrapedImages)) {
       const pendingImage = pendingImages[key];
       if (!pendingImage) {
-        payload[`${key}_url`] = url;
+        Reflect.set(payload, `${key}_url`, url);
       }
     }
   },
   applyGeneratedThumbnailFields = function applyGeneratedThumbnailFields(
     payload: ApiTypes.NoteInput,
-    generatedThumbnails: Record<ThumbSide, boolean>,
+    generatedThumbnails: Readonly<Record<ThumbSide, boolean>>,
   ): void {
     const thumbnailSides: ThumbSide[] = ["front", "back"];
     for (const type of thumbnailSides) {
       const isGenerated = generatedThumbnails[type];
       if (isGenerated) {
-        payload[generateFieldForType(type)] = true;
+        Reflect.set(payload, generateFieldForType(type), true);
       }
     }
   },
@@ -252,9 +267,9 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
     pendingImages,
     pendingScrapedImages,
     scrapeDetails,
-  }: Omit<NoteDraftImages, "currentImages"> & {
-    form: NoteFormState;
-    scrapeDetails: DomainTypes.JsonValue | undefined;
+  }: Readonly<Omit<NoteDraftImages, "currentImages">> & {
+    readonly form: NoteFormState;
+    readonly scrapeDetails: DomainTypes.JsonValue | undefined;
   }): ApiTypes.NoteInput {
     const payload: ApiTypes.NoteInput = {
       ...form,
@@ -275,7 +290,7 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
   validateNoteDraft = function validateNoteDraft({
     targetCollectionId,
   }: {
-    targetCollectionId: number | undefined;
+    readonly targetCollectionId: number | undefined;
   }): string | undefined {
     if (!isCollectionId(targetCollectionId)) {
       return "Select a collection before saving the note.";
@@ -284,10 +299,10 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
     return undefined;
   },
   insertSavedAt = function insertSavedAt(
-    withoutSaved: number[],
+    withoutSaved: readonly number[],
     savedNoteId: number,
     insertAt: number,
-  ): number[] {
+  ): readonly number[] {
     return [
       ...withoutSaved.slice(0, insertAt),
       savedNoteId,
@@ -296,7 +311,7 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
   },
   resolveReferenceIndex = function resolveReferenceIndex(
     positionReferenceId: number | undefined,
-    withoutSaved: number[],
+    withoutSaved: readonly number[],
   ): number {
     if (positionReferenceId == undefined) {
       return -1;
@@ -309,11 +324,11 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
     savedNoteId,
     withoutSaved,
   }: {
-    positionMode: PositionMode;
-    positionReferenceId: number | undefined;
-    savedNoteId: number;
-    withoutSaved: number[];
-  }): number[] {
+    readonly positionMode: PositionMode;
+    readonly positionReferenceId: number | undefined;
+    readonly savedNoteId: number;
+    readonly withoutSaved: readonly number[];
+  }): readonly number[] {
     const referenceIndex = resolveReferenceIndex(
       positionReferenceId,
       withoutSaved,
@@ -334,11 +349,11 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
     savedNoteId,
     withoutSaved,
   }: {
-    positionMode: PositionMode;
-    positionReferenceId: number | undefined;
-    savedNoteId: number;
-    withoutSaved: number[];
-  }): number[] {
+    readonly positionMode: PositionMode;
+    readonly positionReferenceId: number | undefined;
+    readonly savedNoteId: number;
+    readonly withoutSaved: readonly number[];
+  }): readonly number[] {
     if (positionMode === "start") {
       return [savedNoteId, ...withoutSaved];
     }
@@ -360,11 +375,11 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
     positionReferenceId,
     savedNoteId,
   }: {
-    collectionId: number;
-    positionMode: PositionMode;
-    positionReferenceId: number | undefined;
-    savedNoteId: number;
-  }): Promise<DomainTypes.Note[] | undefined> {
+    readonly collectionId: number;
+    readonly positionMode: PositionMode;
+    readonly positionReferenceId: number | undefined;
+    readonly savedNoteId: number;
+  }): Promise<readonly DomainTypes.Note[] | undefined> {
     if (positionMode === "keep") {
       return undefined;
     }
@@ -390,12 +405,12 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
     selectedCollectionId,
     targetCollectionId,
   }: {
-    draft: SaveNoteDraftInput["draft"];
-    isCreateMode: boolean;
-    noteId: SaveNoteDraftInput["noteId"];
-    selectedCollectionId: number | undefined;
-    targetCollectionId: number;
-  }) {
+    readonly draft: SaveNoteDraftInput["draft"];
+    readonly isCreateMode: boolean;
+    readonly noteId: SaveNoteDraftInput["noteId"];
+    readonly selectedCollectionId: number | undefined;
+    readonly targetCollectionId: number;
+  }): Promise<ApiTypes.NotePayload> {
     const payload = buildNotePayload(draft);
     if (isCreateMode) {
       return createNote(payload, targetCollectionId);
@@ -475,62 +490,62 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
 type TextFieldName = keyof typeof NOTE_FIELD_LABELS;
 
 interface NoteFormState {
-  denomination: string;
-  issue_date: string;
-  catalog_number: string;
-  grading_company: string;
-  grade: string;
-  watermark: string;
-  serial: string;
-  url: string;
-  notes: string;
-  owned: boolean;
-  tags: string[];
-  [field: string]: string | boolean | string[];
+  readonly denomination: string;
+  readonly issue_date: string;
+  readonly catalog_number: string;
+  readonly grading_company: string;
+  readonly grade: string;
+  readonly watermark: string;
+  readonly serial: string;
+  readonly url: string;
+  readonly notes: string;
+  readonly owned: boolean;
+  readonly tags: readonly string[];
+  readonly [field: string]: string | boolean | readonly string[];
 }
 
 interface ImageSlot {
-  key: string;
-  type: ThumbSide;
-  variant: ImageVariant;
-  label: string;
+  readonly key: string;
+  readonly type: ThumbSide;
+  readonly variant: ImageVariant;
+  readonly label: string;
 }
 
 interface NoteDraftImages {
-  currentImages: DomainTypes.ImageRecord[];
-  deletedSlots: Record<string, boolean | undefined>;
-  generatedThumbnails: Record<ThumbSide, boolean>;
-  pendingImages: Record<string, File | undefined>;
-  pendingScrapedImages: Record<string, string | undefined>;
+  readonly currentImages: readonly DomainTypes.ImageRecord[];
+  readonly deletedSlots: Readonly<Record<string, boolean | undefined>>;
+  readonly generatedThumbnails: Readonly<Record<ThumbSide, boolean>>;
+  readonly pendingImages: Readonly<Record<string, LockedFile | undefined>>;
+  readonly pendingScrapedImages: Readonly<Record<string, string | undefined>>;
 }
 
 interface EditorState extends NoteDraftImages {
-  destinationCollectionId: number | undefined;
-  form: NoteFormState;
-  positionMode: PositionMode;
-  positionReferenceId: number | undefined;
-  scrapeDetails: DomainTypes.JsonValue | undefined;
+  readonly destinationCollectionId: number | undefined;
+  readonly form: NoteFormState;
+  readonly positionMode: PositionMode;
+  readonly positionReferenceId: number | undefined;
+  readonly scrapeDetails: DomainTypes.JsonValue | undefined;
 }
 
 interface SaveNoteDraftInput {
-  destinationCollectionId: number | undefined;
-  draft: Omit<NoteDraftImages, "currentImages"> & {
-    form: NoteFormState;
-    scrapeDetails: DomainTypes.JsonValue | undefined;
+  readonly destinationCollectionId: number | undefined;
+  readonly draft: Readonly<Omit<NoteDraftImages, "currentImages">> & {
+    readonly form: NoteFormState;
+    readonly scrapeDetails: DomainTypes.JsonValue | undefined;
   };
-  isCreateMode: boolean;
-  movingToDifferentCollection: boolean;
-  noteId: number | string | undefined;
-  positionMode: PositionMode;
-  positionReferenceId: number | undefined;
-  selectedCollectionId: number | undefined;
-  targetCollectionId: number;
+  readonly isCreateMode: boolean;
+  readonly movingToDifferentCollection: boolean;
+  readonly noteId: number | string | undefined;
+  readonly positionMode: PositionMode;
+  readonly positionReferenceId: number | undefined;
+  readonly selectedCollectionId: number | undefined;
+  readonly targetCollectionId: number;
 }
 
 interface SaveNoteDraftResult {
-  moved: boolean;
-  note: DomainTypes.Note;
-  reorderedNotes: DomainTypes.Note[] | undefined;
+  readonly moved: boolean;
+  readonly note: DomainTypes.Note;
+  readonly reorderedNotes: readonly DomainTypes.Note[] | undefined;
 }
 
 // eslint-disable-next-line import/no-named-export -- Named type exports: the module default is its runtime value.

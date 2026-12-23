@@ -7,10 +7,11 @@ import {
   useParams,
 } from "react-router-dom";
 import {
-  type ReactNode,
+  type JSX,
   type RefObject,
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -36,18 +37,32 @@ import showcasesModule from "./lib/showcases";
 import toastModule from "./components/toast";
 
 interface NoteEditorDestinationProperties {
-  emptyLibrary: boolean;
-  selectedCollectionId: number | undefined;
+  readonly emptyLibrary: boolean;
+  readonly selectedCollectionId: number | undefined;
 }
 
 interface CatalogPromptHeadingProperties {
-  body: string;
-  heading: string;
+  readonly body: string;
+  readonly heading: string;
 }
 
 interface AppMainProperties {
-  children: ReactNode;
-  pageFocusRef: RefObject<HTMLSpanElement | null>;
+  readonly children: LockedReactNode;
+  readonly pageFocusRef: LockedReferenceObject<LockedHTMLSpanElement | null>;
+}
+
+interface ShellContentOptions {
+  readonly checkingConnection: boolean;
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly collectionsError: string;
+  readonly disconnectedReason: ApiTypes.ConnectionReason | undefined;
+  readonly handleRetry: () => Promise<void>;
+  readonly loadingCollections: boolean;
+  readonly loadingShowcases: boolean;
+  readonly noteEditorCollection: DomainTypes.Collection | undefined;
+  readonly showcases: readonly DomainTypes.Showcase[];
+  readonly showcasesError: string;
+  readonly showEmptyLibrary: boolean;
 }
 
 // The note editor can't open onto a collection that doesn't exist, so an empty
@@ -64,7 +79,18 @@ const {
   { ToastProvider } = toastModule,
   { attachMenuBarToggle } = menuBarModule,
   { getHealth } = apiModule,
-  useShellConnection = function useShellConnection() {
+  useShellConnection = function useShellConnection(): {
+    checkingConnection: boolean;
+    collections: readonly DomainTypes.Collection[];
+    collectionsError: string;
+    disconnectedReason: ApiTypes.ConnectionReason | undefined;
+    handleRetry: () => Promise<void>;
+    loadingCollections: boolean;
+    loadingShowcases: boolean;
+    pageFocusRef: RefObject<HTMLSpanElement | null>;
+    showcases: readonly DomainTypes.Showcase[];
+    showcasesError: string;
+  } {
     const collectionsApi = useCollections(),
       {
         collections,
@@ -115,7 +141,7 @@ const {
         await refreshCollections();
       };
 
-    useEffect(() => {
+    useLayoutEffect(() => {
       disconnectedReference.current = disconnectedReason;
     }, [disconnectedReason]);
 
@@ -135,7 +161,7 @@ const {
 
           markDisconnected(result.reason);
         }),
-        handleRetry = async function handleRetry() {
+        handleRetry = async function handleRetry(): Promise<void> {
           setCheckingConnection(true);
 
           try {
@@ -155,12 +181,14 @@ const {
       }, [location.pathname]);
 
       useEffect(() => {
-        const handleWindowFocus = function handleWindowFocus() {
+        const handleWindowFocus = function handleWindowFocus(): void {
           void probeConnection();
         };
 
         window.addEventListener("focus", handleWindowFocus);
-        return () => window.removeEventListener("focus", handleWindowFocus);
+        return (): void => {
+          window.removeEventListener("focus", handleWindowFocus);
+        };
       }, []);
 
       // A failed retry pins its reason; a collections load that later succeeds
@@ -190,7 +218,7 @@ const {
   CatalogPromptHeading = function CatalogPromptHeading({
     body,
     heading,
-  }: CatalogPromptHeadingProperties) {
+  }: CatalogPromptHeadingProperties): JSX.Element {
     return (
       <div className="panel-heading">
         <div className="panel-heading-copy">
@@ -204,7 +232,7 @@ const {
   EmptyCatalogPanel = function EmptyCatalogPanel({
     body,
     heading,
-  }: CatalogPromptHeadingProperties) {
+  }: CatalogPromptHeadingProperties): JSX.Element {
     return (
       <section className="screen-stack narrow-stack">
         <div className="panel">
@@ -214,14 +242,19 @@ const {
       </section>
     );
   },
-  AppMain = function AppMain({ children, pageFocusRef }: AppMainProperties) {
+  AppMain = function AppMain({
+    children,
+    pageFocusRef,
+  }: AppMainProperties): JSX.Element {
     return (
       <div className="app-main">
         <main>
           <span
             aria-hidden="true"
             className="page-focus-anchor"
-            ref={pageFocusRef}
+            ref={(element: LockedHTMLElement | null): void => {
+              Reflect.set(pageFocusRef, "current", element);
+            }}
             tabIndex={-1}
           />
           {children}
@@ -232,7 +265,7 @@ const {
   NoteEditorDestination = function NoteEditorDestination({
     emptyLibrary,
     selectedCollectionId,
-  }: NoteEditorDestinationProperties) {
+  }: NoteEditorDestinationProperties): JSX.Element {
     const { id: noteId } = useParams<{ id: string }>();
 
     if (emptyLibrary) {
@@ -255,7 +288,7 @@ const {
   // Collection in sidebar order, or to the empty-library prompt when there is
   // Nothing to show yet. This is also where `/`, unknown paths, and the
   // Retired `/catalog/banknotes` address land.
-  CollectionHomeRedirect = function CollectionHomeRedirect() {
+  CollectionHomeRedirect = function CollectionHomeRedirect(): JSX.Element {
     const { collections, loadingCollections } = useCollections();
 
     if (loadingCollections) {
@@ -286,7 +319,7 @@ const {
   // A bare `/portfolio/showcases/:id` URL (the pre-`view`-segment shape, and any
   // Hand-typed mode-less link) lands on the showcase view with the query kept, so
   // A `?node=` deep link still drills.
-  LegacyShowcaseRedirect = function LegacyShowcaseRedirect() {
+  LegacyShowcaseRedirect = function LegacyShowcaseRedirect(): JSX.Element {
     const { id = "" } = useParams(),
       location = useLocation();
     return (
@@ -298,14 +331,12 @@ const {
   },
   // The retired `/edit` segment lands on the same always-editable view. A
   // `new` draft URL has no server row to show; it returns to the Showcases hub.
-  ShowcaseEditRedirect = function ShowcaseEditRedirect() {
+  ShowcaseEditRedirect = function ShowcaseEditRedirect(): JSX.Element {
     const { id = "" } = useParams(),
       location = useLocation();
-    let pathnameValue;
+    let pathnameValue = SHOWCASE_ROUTES.showcase(id);
     if (id === NEW_SHOWCASE_ID) {
       pathnameValue = SHOWCASE_ROUTES.showcases;
-    } else {
-      pathnameValue = SHOWCASE_ROUTES.showcase(id);
     }
     return (
       <Navigate
@@ -317,7 +348,98 @@ const {
       />
     );
   },
-  ShellContent = function ShellContent() {
+  resolveShellContent = function resolveShellContent(
+    options: ShellContentOptions,
+  ): JSX.Element {
+    const {
+      checkingConnection,
+      collections,
+      collectionsError,
+      disconnectedReason,
+      handleRetry,
+      loadingCollections,
+      loadingShowcases,
+      noteEditorCollection,
+      showcases,
+      showcasesError,
+      showEmptyLibrary,
+    } = options;
+
+    if (disconnectedReason) {
+      return (
+        <ConnectionError
+          checking={checkingConnection}
+          onRetry={() => {
+            void handleRetry();
+          }}
+          reason={disconnectedReason}
+        />
+      );
+    }
+
+    return (
+      <Routes>
+        <Route element={<AllNotesScreen />} path={CATALOG_ROUTES.allNotes} />
+        <Route
+          element={<CollectionScreen key="collection-view" mode="view" />}
+          path={CATALOG_ROUTES.collection(":id")}
+        />
+        <Route
+          element={<CollectionScreen key="collection-edit" mode="edit" />}
+          path={CATALOG_ROUTES.collectionEdit(":id")}
+        />
+        <Route
+          element={<CollectionHomeRedirect />}
+          path={CATALOG_ROUTES.collections}
+        />
+        {/* Retired with the sidebar collections: old bookmarks land on
+            the collections home, which resolves to the first collection. */}
+        <Route
+          element={<Navigate replace to={DEFAULT_DESTINATION} />}
+          path="/catalog/banknotes"
+        />
+        <Route
+          element={
+            <ImportScreen
+              collections={collections}
+              collectionsError={collectionsError}
+              loadingCollections={loadingCollections}
+              showcases={showcases}
+              showcasesError={showcasesError}
+              loadingShowcases={loadingShowcases}
+            />
+          }
+          path={CATALOG_ROUTES.importExport}
+        />
+        <Route
+          element={
+            <NoteEditorDestination
+              emptyLibrary={showEmptyLibrary}
+              selectedCollectionId={noteEditorCollection?.id ?? undefined}
+            />
+          }
+          path={CATALOG_ROUTES.noteEdit(":id")}
+        />
+        <Route
+          element={<ShowcaseScreen />}
+          path={SHOWCASE_ROUTES.showcase(":id")}
+        />
+        <Route
+          element={<ShowcaseEditRedirect />}
+          path={SHOWCASE_ROUTES.showcaseEdit(":id")}
+        />
+        <Route
+          element={<LegacyShowcaseRedirect />}
+          path="/portfolio/showcases/:id"
+        />
+        <Route
+          element={<Navigate replace to={DEFAULT_DESTINATION} />}
+          path="*"
+        />
+      </Routes>
+    );
+  },
+  ShellContent = function ShellContent(): JSX.Element {
     const {
         checkingConnection,
         collections,
@@ -339,80 +461,21 @@ const {
       // First collection in sidebar order — the same destination the home
       // Resolves to.
       noteEditorCollection =
-        (collections[0] as DomainTypes.Collection | undefined) ?? undefined;
+        (collections[0] as DomainTypes.Collection | undefined) ?? undefined,
+      content = resolveShellContent({
+        checkingConnection,
+        collections,
+        collectionsError,
+        disconnectedReason,
+        handleRetry,
+        loadingCollections,
+        loadingShowcases,
+        noteEditorCollection,
+        showEmptyLibrary,
+        showcases,
+        showcasesError,
+      });
 
-    let content;
-    if (disconnectedReason) {
-      content = (
-        <ConnectionError
-          checking={checkingConnection}
-          onRetry={handleRetry}
-          reason={disconnectedReason}
-        />
-      );
-    } else {
-      content = (
-        <Routes>
-          <Route element={<AllNotesScreen />} path={CATALOG_ROUTES.allNotes} />
-          <Route
-            element={<CollectionScreen key="collection-view" mode="view" />}
-            path={CATALOG_ROUTES.collection(":id")}
-          />
-          <Route
-            element={<CollectionScreen key="collection-edit" mode="edit" />}
-            path={CATALOG_ROUTES.collectionEdit(":id")}
-          />
-          <Route
-            element={<CollectionHomeRedirect />}
-            path={CATALOG_ROUTES.collections}
-          />
-          {/* Retired with the sidebar collections: old bookmarks land on
-            the collections home, which resolves to the first collection. */}
-          <Route
-            element={<Navigate replace to={DEFAULT_DESTINATION} />}
-            path="/catalog/banknotes"
-          />
-          <Route
-            element={
-              <ImportScreen
-                collections={collections}
-                collectionsError={collectionsError}
-                loadingCollections={loadingCollections}
-                showcases={showcases}
-                showcasesError={showcasesError}
-                loadingShowcases={loadingShowcases}
-              />
-            }
-            path={CATALOG_ROUTES.importExport}
-          />
-          <Route
-            element={
-              <NoteEditorDestination
-                emptyLibrary={showEmptyLibrary}
-                selectedCollectionId={noteEditorCollection?.id ?? undefined}
-              />
-            }
-            path={CATALOG_ROUTES.noteEdit(":id")}
-          />
-          <Route
-            element={<ShowcaseScreen />}
-            path={SHOWCASE_ROUTES.showcase(":id")}
-          />
-          <Route
-            element={<ShowcaseEditRedirect />}
-            path={SHOWCASE_ROUTES.showcaseEdit(":id")}
-          />
-          <Route
-            element={<LegacyShowcaseRedirect />}
-            path="/portfolio/showcases/:id"
-          />
-          <Route
-            element={<Navigate replace to={DEFAULT_DESTINATION} />}
-            path="*"
-          />
-        </Routes>
-      );
-    }
     return (
       <ToastProvider>
         <div className="app-shell">
@@ -423,7 +486,7 @@ const {
       </ToastProvider>
     );
   },
-  Shell = function Shell() {
+  Shell = function Shell(): JSX.Element {
     return (
       <CollectionsProvider>
         <ShowcasesProvider>
@@ -432,12 +495,12 @@ const {
       </CollectionsProvider>
     );
   },
-  App = function App() {
+  App = function App(): JSX.Element {
     // Desktop auto-hide menu bar parity: the shell starts the native menu
     // Hidden on Windows/Linux, and solitary Alt presses toggle it back.
-    useEffect(() => {
+    useEffect((): undefined | (() => void) => {
       if (!isDesktopRuntime) {
-        return;
+        return undefined;
       }
       return attachMenuBarToggle(globalThis);
     }, []);
@@ -445,12 +508,14 @@ const {
     // In the desktop WebView Alt+Left/Right would move through the page
     // History (previous/next screen). Claim it so Alt+arrows never leave the
     // Current screen; the Note editor reuses it for previous/next note.
-    useEffect(() => {
+    useEffect((): undefined | (() => void) => {
       if (!isDesktopRuntime) {
-        return;
+        return undefined;
       }
 
-      const blockHistoryKeys = function blockHistoryKeys(event: KeyboardEvent) {
+      const blockHistoryKeys = function blockHistoryKeys(
+        event: LockedDOMKeyboardEvent,
+      ): void {
         if (
           event.altKey &&
           (event.key === "ArrowLeft" || event.key === "ArrowRight")
@@ -461,7 +526,9 @@ const {
 
       addEventListener("keydown", blockHistoryKeys);
 
-      return () => removeEventListener("keydown", blockHistoryKeys);
+      return (): void => {
+        removeEventListener("keydown", blockHistoryKeys);
+      };
     }, []);
 
     return (

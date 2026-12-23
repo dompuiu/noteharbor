@@ -1,6 +1,6 @@
 import {
-  type ReactNode,
-  type RefObject,
+  type JSX,
+  type ReactPortal,
   useEffect,
   useId,
   useLayoutEffect,
@@ -22,7 +22,9 @@ const panelGap = 6,
   defaultPanelBottom = 82,
   minPanelHeight = 180,
   viewportHeightShare = 0.7,
-  panelCentre = function panelCentre(barBox: DOMRect | undefined): number {
+  panelCentre = function panelCentre(
+    barBox: LockedDOMRect | undefined,
+  ): number {
     if (barBox) {
       return barBox.left + barBox.width / 2;
     }
@@ -37,7 +39,9 @@ const panelGap = 6,
       ),
     );
   },
-  panelBottom = function panelBottom(barBox: DOMRect | undefined): number {
+  panelBottom = function panelBottom(
+    barBox: LockedDOMRect | undefined,
+  ): number {
     if (barBox) {
       return Math.max(
         viewportMargin,
@@ -47,7 +51,7 @@ const panelGap = 6,
     return defaultPanelBottom;
   },
   panelAvailable = function panelAvailable(
-    barBox: DOMRect | undefined,
+    barBox: LockedDOMRect | undefined,
     bottom: number,
   ): number {
     if (barBox) {
@@ -69,9 +73,9 @@ const panelGap = 6,
   // It and clamped to the viewport. Using `bottom` rather than a measured `top`
   // Keeps the panel attached when its content grows or shrinks.
   panelLayout = function panelLayout(
-    anchor: Element | undefined,
+    anchor: LockedElement | undefined,
     width: number,
-  ) {
+  ): { bottom: number; left: number; maxHeight: number; width: number } {
     const clampedWidth = Math.min(
         width,
         window.innerWidth - viewportMargin * 2,
@@ -87,8 +91,8 @@ const panelGap = 6,
     };
   },
   trapPanelTab = function trapPanelTab(
-    event: React.KeyboardEvent<HTMLDivElement>,
-    panelReference: RefObject<HTMLDivElement | null>,
+    event: LockedReactKeyboardEvent<LockedHTMLDivElement>,
+    panelReference: LockedReferenceObject<LockedHTMLDivElement | null>,
   ): void {
     const items = [
         ...(panelReference.current?.querySelectorAll<HTMLElement>(
@@ -117,12 +121,12 @@ const panelGap = 6,
     title,
     titleId,
   }: {
-    onClose: () => void;
-    saving: boolean;
-    scope: string;
-    title: string;
-    titleId: string;
-  }) {
+    readonly onClose: () => void;
+    readonly saving: boolean;
+    readonly scope: string;
+    readonly title: string;
+    readonly titleId: string;
+  }): JSX.Element {
     return (
       <div className="bulk-panel-header">
         <div>
@@ -159,13 +163,13 @@ const panelGap = 6,
     secondary,
     title,
     width = defaultPanelWidth,
-  }: BulkPanelProperties) {
+  }: BulkPanelProperties): ReactPortal {
     const panelReference = useRef<HTMLDivElement | null>(null),
       titleId = useId(),
       [layout, setLayout] = useState(() => panelLayout(undefined, width)),
       handleKeyDown = function handleKeyDown(
-        event: React.KeyboardEvent<HTMLDivElement>,
-      ) {
+        event: LockedReactKeyboardEvent<LockedHTMLDivElement>,
+      ): void {
         if (event.key === "Escape") {
           if (saving) {
             return;
@@ -183,14 +187,15 @@ const panelGap = 6,
       };
 
     useLayoutEffect(() => {
-      const update = () =>
+      const update = (): void => {
         setLayout(panelLayout(anchorRef.current ?? undefined, width));
+      };
 
       update();
       window.addEventListener("resize", update);
       window.addEventListener("scroll", update, { capture: true });
 
-      return () => {
+      return (): void => {
         window.removeEventListener("resize", update);
         window.removeEventListener("scroll", update, true);
       };
@@ -209,12 +214,10 @@ const panelGap = 6,
       }
     }, [error]);
 
-    let content;
+    let content = primaryLabel;
 
     if (saving) {
       content = "Applying…";
-    } else {
-      content = primaryLabel;
     }
     return createPortal(
       <div
@@ -279,21 +282,23 @@ const panelGap = 6,
   };
 
 interface BulkPanelProperties {
-  anchorRef: RefObject<Element | null>;
-  announcer?: string;
-  children: ReactNode;
-  error?: string;
-  focusRef: RefObject<{ focus: () => void } | null>;
-  id: string;
-  onClose: () => void;
-  onPrimary: () => void;
-  primaryDisabled?: boolean;
-  primaryLabel: string;
-  saving?: boolean;
-  scope?: string;
-  secondary?: ReactNode;
-  title: string;
-  width?: number;
+  readonly anchorRef: LockedReferenceObject<LockedElement | null>;
+  readonly announcer?: string;
+  readonly children: LockedReactNode;
+  readonly error?: string;
+  readonly focusRef: LockedReferenceObject<{
+    readonly focus: () => void;
+  } | null>;
+  readonly id: string;
+  readonly onClose: () => void;
+  readonly onPrimary: () => void;
+  readonly primaryDisabled?: boolean;
+  readonly primaryLabel: string;
+  readonly saving?: boolean;
+  readonly scope?: string;
+  readonly secondary?: LockedReactNode;
+  readonly title: string;
+  readonly width?: number;
 }
 
 export default BulkPanel;

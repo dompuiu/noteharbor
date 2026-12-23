@@ -7,15 +7,33 @@ import gates from "../gates.js";
 import nodePath from "node:path";
 import { readFileSync } from "node:fs";
 
-const functions = {
+const { GATES, SCRIPT_EXEMPTIONS, TOOL_KINDS } = gates,
+  { resolve } = nodePath,
+  ROOT = resolve(import.meta.dirname, "../.."),
+  prePushHook = readFileSync(resolve(ROOT, ".githooks/pre-push"), "utf8"),
+  SCRIPT_PREFIX = /^(?:lint|test|gate)(?::|$)/,
+  AGGREGATE_RUN = /\b(?:npm|pnpm)\s+run\s+[\w:-]+/,
+  PRE_PUSH_COMMAND =
+    /^(?:(?:if|then|elif|else)\s+|&&\s*|\|\|\s*)?pnpm\s+(?:run\s+)?(?<script>[A-Za-z][\w:-]*)/,
+  {
+    assertGateDependencies,
+    assertGateFailure,
+    assertGateFields,
+    assertGateProbe,
+    hasText,
+    leafScripts,
+    prePushScripts,
+    readScripts,
+    requireGate,
+  } = {
     /**
     @param {import("../gates.js").Gate} gate
     @returns {void}
     */
-    assertGateDependencies: function assertGateDependencies(gate) {
+    assertGateDependencies: (gate) => {
       for (const dependency of gate.deps) {
-        expect(Boolean(TOOL_KINDS.has(dependency.tool))).toBe(true);
-        expect(Boolean(dependency.missing.message)).toBe(true);
+        expect(TOOL_KINDS.has(dependency.tool)).toBe(true);
+        expect(dependency.missing.message.length).toBeGreaterThan(0);
 
         if (dependency.tool === "node_modules") {
           expect(Boolean(dependency.path)).toBe(true);
@@ -26,12 +44,10 @@ const functions = {
     @param {import("../gates.js").Gate} gate
     @returns {void}
     */
-    assertGateFailure: function assertGateFailure(gate) {
+    assertGateFailure: (gate) => {
       expect(Boolean(gate.failure.message)).toBe(true);
       expect(
-        Boolean(
-          Array.isArray(gate.failure.hints) && gate.failure.hints.length > 0,
-        ),
+        Array.isArray(gate.failure.hints) && gate.failure.hints.length > 0,
       ).toBe(true);
 
       for (const hint of gate.failure.hints) {
@@ -42,14 +58,10 @@ const functions = {
     @param {import("../gates.js").Gate} gate
     @returns {void}
     */
-    assertGateFields: function assertGateFields(gate) {
+    assertGateFields: (gate) => {
       expect(Boolean(gate.script)).toBe(true);
-      expect(Boolean(Array.isArray(gate.paths) && gate.paths.length > 0)).toBe(
-        true,
-      );
-      expect(Boolean(Array.isArray(gate.deps) && gate.deps.length > 0)).toBe(
-        true,
-      );
+      expect(Array.isArray(gate.paths) && gate.paths.length > 0).toBe(true);
+      expect(Array.isArray(gate.deps) && gate.deps.length > 0).toBe(true);
 
       assertGateDependencies(gate);
       assertGateFailure(gate);
@@ -59,12 +71,12 @@ const functions = {
     @param {import("../gates.js").Gate} gate
     @returns {void}
     */
-    assertGateProbe: function assertGateProbe(gate) {
+    assertGateProbe: (gate) => {
       if (!gate.probe) {
         return;
       }
 
-      expect(Boolean(Array.isArray(gate.probe.args))).toBe(true);
+      expect(Array.isArray(gate.probe.args)).toBe(true);
       expect(gate.probe.skipStatus).toBeTypeOf("number");
       expect(Boolean(gate.probe.failure.message)).toBe(true);
     },
@@ -72,16 +84,18 @@ const functions = {
     @param {unknown} value
     @returns {boolean}
     */
-    hasText: function hasText(value) {
-      return typeof value === "string" && value.trim().length > 0;
+    hasText: (value) => typeof value === "string" && value.trim().length > 0,
+    /** @returns {string[]} */
+    leafScripts: () => {
+      const scripts = readScripts(),
+        returnValue = Object.keys(scripts)
+          .filter((name) => SCRIPT_PREFIX.test(name))
+          .filter((name) => !AGGREGATE_RUN.test(scripts[name]));
+      return returnValue;
     },
-    leafScripts: function leafScripts() {
-      return Object.entries(scripts)
-        .filter(([name]) => SCRIPT_PREFIX.test(name))
-        .filter(([, command]) => !AGGREGATE_RUN.test(command))
-        .map(([name]) => name);
-    },
-    prePushScripts: function prePushScripts() {
+    /** @returns {Set<string>} */
+    prePushScripts: () => {
+      /** @type {Set<string>} */
       const names = new Set();
       for (const line of prePushHook.split("\n")) {
         const trimmed = line.trimStart();
@@ -97,39 +111,46 @@ const functions = {
       }
       return names;
     },
+    /** @returns {Record<string, string>} */
+    readScripts: () => {
+      const parsed = /** @type {unknown} */ (
+        JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8"))
+      );
+      if (
+        typeof parsed !== "object" ||
+        parsed === null ||
+        !("scripts" in parsed) ||
+        typeof parsed.scripts !== "object" ||
+        parsed.scripts === null
+      ) {
+        throw new TypeError("package.json has no scripts object");
+      }
+      {
+        /** @type {Record<string, string>} */
+        const scripts = {};
+        for (const [name, command] of Object.entries(parsed.scripts)) {
+          if (typeof command !== "string") {
+            throw new TypeError(`package.json script ${name} is not a string`);
+          }
+          scripts[name] = command;
+        }
+        return scripts;
+      }
+    },
     /**
-    @param {Map<string, import("../gates.js").Gate>} gates
+    @param {{ readonly get: (key: string) => import("../gates.js").Gate | undefined }} gates
     @param {string} gateId
     @param {string} caseName
     @returns {import("../gates.js").Gate}
     */
-    requireGate: function requireGate(gates, gateId, caseName) {
+    requireGate: (gates, gateId, caseName) => {
       const gate = gates.get(gateId);
-      if (!gate) {
+      if (gate === undefined) {
         throw new Error(`gate-drill case ${caseName} targets unknown gate`);
       }
       return gate;
     },
-  },
-  {
-    assertGateDependencies,
-    assertGateFailure,
-    assertGateFields,
-    assertGateProbe,
-    hasText,
-    leafScripts,
-    prePushScripts,
-    requireGate,
-  } = functions,
-  { GATES, SCRIPT_EXEMPTIONS, TOOL_KINDS } = gates,
-  { resolve } = nodePath,
-  ROOT = resolve(import.meta.dirname, "../.."),
-  { scripts } = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8")),
-  prePushHook = readFileSync(resolve(ROOT, ".githooks/pre-push"), "utf8"),
-  SCRIPT_PREFIX = /^(?:lint|test|gate)(?::|$)/,
-  AGGREGATE_RUN = /\b(?:npm|pnpm)\s+run\s+[\w:-]+/,
-  PRE_PUSH_COMMAND =
-    /^(?:(?:if|then|elif|else)\s+|&&\s*|\|\|\s*)?pnpm\s+(?:run\s+)?(?<script>[A-Za-z][\w:-]*)/;
+  };
 
 describe("gate manifest", () => {
   test("gate manifest entries have the fields the runner needs", () => {
@@ -148,8 +169,9 @@ describe("gate manifest", () => {
   test("every script referenced by a gate exists in package.json", () => {
     expect.hasAssertions();
 
+    const scripts = readScripts();
     for (const gate of GATES) {
-      expect(Boolean(Object.hasOwn(scripts, gate.script))).toBe(true);
+      expect(Object.hasOwn(scripts, gate.script)).toBe(true);
     }
   });
 
@@ -176,9 +198,10 @@ describe("gate manifest", () => {
   test("every script exemption names a script and a reason", () => {
     expect.hasAssertions();
 
-    const leaves = new Set(leafScripts());
+    const leaves = new Set(leafScripts()),
+      scripts = readScripts();
     for (const { script, reason } of SCRIPT_EXEMPTIONS) {
-      expect(Boolean(Object.hasOwn(scripts, script))).toBe(true);
+      expect(Object.hasOwn(scripts, script)).toBe(true);
       expect(leaves.has(script)).toBe(true);
       expect(hasText(reason)).toBe(true);
     }

@@ -1,4 +1,4 @@
-import { type ReactNode, createRef } from "react";
+import { type JSX, type RefObject, createRef } from "react";
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
@@ -14,7 +14,45 @@ import userEvent from "@testing-library/user-event";
 var { getCollections, getNotes, getShowcases } = apiModule,
   { makeCollection, makeNote } = fixturesModule,
   { CollectionsProvider } = collectionsModule,
-  { ShowcasesProvider } = showcasesModule,
+  { ShowcasesProvider } = showcasesModule;
+
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      createCollection: vi.fn(),
+      createShowcase: vi.fn(),
+      deleteNote: vi.fn(),
+      deleteShowcase: vi.fn(),
+      getCollections: vi.fn(),
+      getNotes: vi.fn(),
+      getShowcases: vi.fn(),
+      renameShowcase: vi.fn(),
+      reorderCollections: vi.fn(),
+      reorderNotes: vi.fn(),
+      reorderShowcases: vi.fn(),
+    },
+  };
+  return returnValue;
+});
+
+class FakeResizeObserver {
+  public observe(): void {}
+  public unobserve(): void {}
+  public disconnect(): void {}
+}
+
+const ROW_HEIGHT = 43,
+  TestProviders = function TestProviders({
+    children,
+  }: {
+    readonly children: LockedReactNode;
+  }): JSX.Element {
+    return (
+      <CollectionsProvider>
+        <ShowcasesProvider>{children}</ShowcasesProvider>
+      </CollectionsProvider>
+    );
+  },
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
     localStorage.clear();
@@ -36,11 +74,9 @@ var { getCollections, getNotes, getShowcases } = apiModule,
     vi.mocked(getShowcases).mockResolvedValue({ showcases: [] });
     vi.mocked(getNotes).mockResolvedValue({
       notes: [1, 2].map((id) => {
-        let denominationValue;
+        let denominationValue = "BBBB";
         if (id === 1) {
           denominationValue = "AAAA";
-        } else {
-          denominationValue = "BBBB";
         }
         return makeNote({
           catalog_number: "",
@@ -57,47 +93,20 @@ var { getCollections, getNotes, getShowcases } = apiModule,
         });
       }),
     });
-  };
-
-vi.mock("../../src/lib/api", () => {
-  const returnValue = {
-    default: {
-      createCollection: vi.fn(),
-      createShowcase: vi.fn(),
-      deleteNote: vi.fn(),
-      deleteShowcase: vi.fn(),
-      getCollections: vi.fn(),
-      getNotes: vi.fn(),
-      getShowcases: vi.fn(),
-      renameShowcase: vi.fn(),
-      reorderCollections: vi.fn(),
-      reorderNotes: vi.fn(),
-      reorderShowcases: vi.fn(),
-    },
-  };
-  return returnValue;
-});
-
-const ROW_HEIGHT = 43,
-  TestProviders = function TestProviders({
-    children,
-  }: {
-    children: ReactNode;
-  }) {
-    return (
-      <CollectionsProvider>
-        <ShowcasesProvider>{children}</ShowcasesProvider>
-      </CollectionsProvider>
-    );
   },
   TableRegion = function TableRegion({
     pageFocusRef,
   }: {
-    pageFocusRef: ReturnType<typeof createRef<HTMLSpanElement>>;
-  }) {
+    readonly pageFocusRef: { readonly current: LockedHTMLSpanElement | null };
+  }): JSX.Element {
     return (
       <main>
-        <span ref={pageFocusRef} tabIndex={-1} />
+        <span
+          ref={(element: LockedHTMLSpanElement | null): void => {
+            Reflect.set(pageFocusRef, "current", element);
+          }}
+          tabIndex={-1}
+        />
         <NotesTable
           collection={makeCollection({ id: 1, name: "Default" })}
           collectionId={1}
@@ -108,7 +117,11 @@ const ROW_HEIGHT = 43,
       </main>
     );
   },
-  renderApp = async function renderApp() {
+  renderApp = async function renderApp(): Promise<
+    ReturnType<typeof render> & {
+      readonly pageFocusRef: RefObject<HTMLSpanElement | null>;
+    }
+  > {
     const pageFocusReference = createRef<HTMLSpanElement>(),
       view = render(
         <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
@@ -124,7 +137,7 @@ const ROW_HEIGHT = 43,
   },
   selectRowAndOpenRail = async function selectRowAndOpenRail(
     user: ReturnType<typeof userEvent.setup>,
-    row: HTMLElement,
+    row: LockedHTMLElement,
   ): Promise<HTMLElement> {
     const checkbox = screen.getByRole("checkbox", { name: "Select AAAA" });
     row.focus();
@@ -137,8 +150,8 @@ const ROW_HEIGHT = 43,
     return checkbox;
   },
   expectRailOpenWithSelection = function expectRailOpenWithSelection(
-    row: HTMLElement,
-    checkbox: HTMLElement,
+    row: LockedHTMLElement,
+    checkbox: LockedHTMLElement,
   ): void {
     expect(
       screen.getByRole("region", { name: "Selection actions" }),
@@ -150,8 +163,8 @@ const ROW_HEIGHT = 43,
   },
   closeRailWithEscape = async function closeRailWithEscape(
     user: ReturnType<typeof userEvent.setup>,
-    row: HTMLElement,
-    checkbox: HTMLElement,
+    row: LockedHTMLElement,
+    checkbox: LockedHTMLElement,
   ): Promise<void> {
     await user.keyboard("{Escape}");
 
@@ -163,7 +176,7 @@ const ROW_HEIGHT = 43,
     expect(checkbox).toBeChecked();
   },
   expectCursorPaintCleared = async function expectCursorPaintCleared(
-    row: HTMLElement,
+    row: LockedHTMLElement,
   ): Promise<void> {
     // Leaving the row for the page content still drops the cursor paint.
     screen.getByRole("searchbox").focus();
@@ -185,7 +198,7 @@ const ROW_HEIGHT = 43,
   },
   openRailWithB = async function openRailWithB(
     user: ReturnType<typeof userEvent.setup>,
-    checkbox: HTMLElement,
+    checkbox: LockedHTMLElement,
   ): Promise<void> {
     await user.keyboard("{b}");
 
@@ -196,7 +209,7 @@ const ROW_HEIGHT = 43,
   },
   closeRailToCheckbox = async function closeRailToCheckbox(
     user: ReturnType<typeof userEvent.setup>,
-    checkbox: HTMLElement,
+    checkbox: LockedHTMLElement,
   ): Promise<void> {
     await user.keyboard("{Escape}");
 
@@ -238,39 +251,84 @@ const ROW_HEIGHT = 43,
     }
   };
 
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
         getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[];
+        measureElement: () => void;
+        scrollToIndex: () => void;
+        scrollToOffset: () => void;
+      } => {
+        const returnValue = {
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[] => {
+            const returnValue = Array.from(
+              { length: count },
+              (
+                _,
+                index,
+              ): {
+                end: number;
+                index: number;
+                key: number;
+                size: number;
+                start: number;
+              } => {
+                const returnValue = {
+                  end: (index + 1) * ROW_HEIGHT,
+                  index,
+                  key: index,
+                  size: ROW_HEIGHT,
+                  start: index * ROW_HEIGHT,
+                };
+                return returnValue;
+              },
+            );
             return returnValue;
-          });
-          return returnValue;
-        },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
-      };
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
-
-class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
+          },
+          measureElement: (): void => {},
+          scrollToIndex: (): void => {},
+          scrollToOffset: (): void => {},
+        };
+        return returnValue;
+      },
+    };
+    return returnValue;
+  },
+);
 
 describe("sidebar selection", () => {
   test("b opens the rail without dropping the selection or the row focus", async () => {

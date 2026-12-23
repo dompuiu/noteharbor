@@ -1,10 +1,37 @@
+import { type Mock, describe, expect, test, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
 import type DomainTypes from "../../src/types/domain";
-import type { RefObject } from "react";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useShowcasePickerList from "../../src/lib/use-showcase-picker-list";
+
+interface PickerListController {
+  readonly focusFirstRow: () => void;
+  readonly handleListKeyDown: (
+    event: LockedReactKeyboardEvent<LockedHTMLDivElement>,
+  ) => void;
+  readonly hideThumbPreview: (noteId: number) => void;
+  readonly registerRowElement: (
+    noteId: number,
+    element?: LockedHTMLDivElement | null,
+  ) => void;
+  readonly registerThumbElement: (
+    noteId: number,
+    element?: LockedHTMLElement | null,
+  ) => void;
+  readonly scrollbarWidth: number;
+  readonly showThumbPreview: (noteId: number) => void;
+  readonly thumbPreview:
+    | { readonly noteId: number; readonly offsetY: number }
+    | undefined;
+  readonly useVirtualList: boolean;
+}
+
+interface PickerListSetupResult {
+  readonly filterBarRef: { readonly current: { readonly focus: Mock } };
+  readonly listRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly result: { readonly current: PickerListController };
+}
 
 const {
     virtual,
@@ -40,14 +67,25 @@ const {
       },
     };
   }),
+  isLockedKeyboardEvent = function isLockedKeyboardEvent(
+    value: unknown,
+  ): value is LockedReactKeyboardEvent<LockedHTMLDivElement> {
+    return (
+      value != undefined &&
+      typeof value === "object" &&
+      "key" in value &&
+      "target" in value &&
+      "preventDefault" in value
+    );
+  },
   keyEvent = function keyEvent(
     key: string,
     {
       target = document.createElement("input"),
       metaKey = false,
-    }: { target?: HTMLElement; metaKey?: boolean } = {},
-  ) {
-    return {
+    }: { readonly target?: LockedHTMLElement; readonly metaKey?: boolean } = {},
+  ): LockedReactKeyboardEvent<LockedHTMLDivElement> {
+    const event = {
       altKey: false,
       ctrlKey: false,
       key,
@@ -55,13 +93,17 @@ const {
       preventDefault: vi.fn(),
       shiftKey: false,
       target,
-    } as never;
+    };
+    if (!isLockedKeyboardEvent(event)) {
+      throw new TypeError("Expected a keyboard event");
+    }
+    return event;
   },
   expectRowFocusAndScroll = function expectRowFocusAndScroll(
-    fixture: { checkbox: HTMLInputElement },
-    list: HTMLDivElement,
+    fixture: { readonly checkbox: LockedHTMLInputElement },
+    list: LockedHTMLDivElement,
     offset: number,
-  ) {
+  ): void {
     expect(fixture.checkbox).toHaveFocus();
     expect(list.scrollTop).toBe(offset);
   },
@@ -78,30 +120,42 @@ const {
     });
   };
 
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
     default: () => {
-      const returnValue = {
-        getTotalSize: () => 0,
-        getVirtualItems: () => [],
-        scrollToIndex: virtual.scrollToIndex,
-        scrollToOffset: virtual.scrollToOffset,
-      };
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
+      getTotalSize: () => number;
+      getVirtualItems: () => never[];
+      scrollToIndex: Mock;
+      scrollToOffset: Mock;
+    };
+  } => {
+    const returnValue = {
+      default: (): {
+        getTotalSize: () => number;
+        getVirtualItems: () => never[];
+        scrollToIndex: Mock;
+        scrollToOffset: Mock;
+      } => {
+        const returnValue = {
+          getTotalSize: (): number => 0,
+          getVirtualItems: (): never[] => [],
+          scrollToIndex: virtual.scrollToIndex,
+          scrollToOffset: virtual.scrollToOffset,
+        };
+        return returnValue;
+      },
+    };
+    return returnValue;
+  },
+);
 
 {
   const { makeNote } = fixturesModule,
     rect = function rect({
       top = 0,
       bottom = DEFAULT_RECT_BOTTOM,
-    }: {
-      top?: number;
-      bottom?: number;
-    } = {}) {
+    }: { readonly top?: number; readonly bottom?: number } = {}): DOMRect {
       return {
         bottom,
         height: bottom - top,
@@ -112,13 +166,11 @@ vi.mock("../../src/lib/use-virtualizer", () => {
         width: DEFAULT_RECT_RIGHT,
         x: 0,
         y: top,
-      } as DOMRect;
+      };
     },
     makeShell = function makeShell({
       bounds = rect(),
-    }: {
-      bounds?: DOMRect;
-    } = {}) {
+    }: { readonly bounds?: LockedDOMRect } = {}): HTMLDivElement {
       const shell = document.createElement("div");
       Object.defineProperties(shell, {
         clientHeight: {
@@ -135,13 +187,16 @@ vi.mock("../../src/lib/use-virtualizer", () => {
         },
       });
       shell.scrollTop = 0;
-      shell.getBoundingClientRect = () => bounds;
+      shell.getBoundingClientRect = (): Readonly<DOMRect> => bounds;
       return shell;
     },
-    makeRow = function makeRow(bounds = rect()) {
+    makeRow = function makeRow(bounds: Readonly<DOMRect> = rect()): {
+      checkbox: HTMLInputElement;
+      row: HTMLDivElement;
+    } {
       const row = document.createElement("div");
       row.setAttribute("class", "showcase-note-row");
-      row.getBoundingClientRect = () => bounds;
+      row.getBoundingClientRect = (): DOMRect => bounds;
       {
         const checkbox = document.createElement("input");
         checkbox.type = "checkbox";
@@ -152,51 +207,48 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     },
     setup = function setup(
       overrides: {
-        visible?: DomainTypes.Note[];
-        addedIds?: Set<number>;
-        list?: HTMLDivElement;
+        readonly visible?: readonly DomainTypes.Note[];
+        readonly addedIds?: Readonly<Set<number>>;
+        readonly list?: LockedHTMLDivElement;
       } = {},
-    ) {
+    ): PickerListSetupResult {
       const visible = overrides.visible ?? [
           makeNote({ id: 1 }),
           makeNote({ id: 2 }),
         ],
         addedIds = overrides.addedIds ?? new Set<number>(),
-        filterBarReference = { current: { focus: vi.fn() } };
-      let listValue: HTMLDivElement | undefined;
+        filterBarReference = { current: { focus: vi.fn() } },
+        listReference: LockedReferenceObject<LockedHTMLDivElement | null> = {
+          current: makeShell(),
+        };
       if (Object.hasOwn(overrides, "list")) {
-        listValue = overrides.list;
-      } else {
-        listValue = makeShell();
+        Reflect.set(listReference, "current", overrides.list);
       }
       {
-        const listReference = {
-          current: listValue,
-        } as RefObject<HTMLDivElement | null>;
-        {
-          const { result } = renderHook(() => {
-            const returnValue = useShowcasePickerList({
-              addedIds,
-              filterBarRef: filterBarReference,
-              listRef: listReference,
-              resetKey: "one",
-              visible,
-            });
-            return returnValue;
-          });
-          return {
+        const { result } = renderHook(() => {
+          const returnValue = useShowcasePickerList({
+            addedIds,
             filterBarRef: filterBarReference,
             listRef: listReference,
-            result,
-          };
-        }
+            resetKey: "one",
+            visible,
+          });
+          return returnValue;
+        });
+        return {
+          filterBarRef: filterBarReference,
+          listRef: listReference,
+          result,
+        };
       }
     },
     focusFirstRowAndExpectVirtualScroll =
       function focusFirstRowAndExpectVirtualScroll(
         result: ReturnType<typeof setup>["result"],
-      ) {
-        act(() => result.current.focusFirstRow());
+      ): void {
+        act(() => {
+          result.current.focusFirstRow();
+        });
 
         expect(result.current.useVirtualList).toBe(false);
         expect(virtual.scrollToIndex).toHaveBeenCalledWith(0, {
@@ -206,22 +258,28 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     registerRowWithoutCheckbox = function registerRowWithoutCheckbox(
       result: ReturnType<typeof setup>["result"],
       noteId: number,
-    ) {
+    ): void {
       const noCheckbox = document.createElement("div");
       document.body.append(noCheckbox);
-      act(() => result.current.registerRowElement(noteId, noCheckbox));
+      act(() => {
+        result.current.registerRowElement(noteId, noCheckbox);
+      });
     },
     createThumb = function createThumb(): HTMLDivElement {
       const thumb = document.createElement("div");
-      thumb.getBoundingClientRect = () => rect({ bottom: 40 });
+      thumb.getBoundingClientRect = (): DOMRect => rect({ bottom: 40 });
       return thumb;
     },
     expectRegisteredThumbVisible = function expectRegisteredThumbVisible(
       result: ReturnType<typeof setup>["result"],
-      thumb: HTMLDivElement,
-    ) {
-      act(() => result.current.registerThumbElement(1, thumb));
-      act(() => result.current.showThumbPreview(1));
+      thumb: LockedHTMLDivElement,
+    ): void {
+      act(() => {
+        result.current.registerThumbElement(1, thumb);
+      });
+      act(() => {
+        result.current.showThumbPreview(1);
+      });
 
       expect(result.current.thumbPreview).toStrictEqual({
         noteId: 1,
@@ -231,8 +289,10 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     hideThumbKeepingPreview = function hideThumbKeepingPreview(
       result: ReturnType<typeof setup>["result"],
       noteId: number,
-    ) {
-      act(() => result.current.hideThumbPreview(noteId));
+    ): void {
+      act(() => {
+        result.current.hideThumbPreview(noteId);
+      });
 
       expect(result.current.thumbPreview).toStrictEqual({
         noteId: 1,
@@ -242,20 +302,26 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     hideThumbExpectingMissing = function hideThumbExpectingMissing(
       result: ReturnType<typeof setup>["result"],
       noteId: number,
-    ) {
-      act(() => result.current.hideThumbPreview(noteId));
+    ): void {
+      act(() => {
+        result.current.hideThumbPreview(noteId);
+      });
 
       expect(result.current.thumbPreview).toBeUndefined();
     },
     registerThumbWithoutShellExpectingMissing =
       function registerThumbWithoutShellExpectingMissing(
         result: ReturnType<typeof setup>["result"],
-        listReference: RefObject<HTMLDivElement | null>,
-        thumb: HTMLDivElement,
-      ) {
-        listReference.current = undefined as unknown as HTMLDivElement;
-        act(() => result.current.registerThumbElement(1, thumb));
-        act(() => result.current.showThumbPreview(1));
+        listReference: LockedReferenceObject<LockedHTMLDivElement | null>,
+        thumb: LockedHTMLDivElement,
+      ): void {
+        Reflect.set(listReference, "current", undefined);
+        act(() => {
+          result.current.registerThumbElement(1, thumb);
+        });
+        act(() => {
+          result.current.showThumbPreview(1);
+        });
 
         expect(result.current.thumbPreview).toBeUndefined();
       };
@@ -264,7 +330,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     test("handles a missing scroll shell and missing row checkboxes", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         const { result } = setup({ list: undefined }),
           { row, checkbox } = makeRow();
 
@@ -272,7 +338,9 @@ vi.mock("../../src/lib/use-virtualizer", () => {
 
         focusFirstRowAndExpectVirtualScroll(result);
 
-        act(() => result.current.registerRowElement(1, row));
+        act(() => {
+          result.current.registerRowElement(1, row);
+        });
 
         expect(checkbox).toHaveFocus();
 
@@ -290,7 +358,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     test("measures the scrollbar gutter on resize", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         const list = makeShell();
         {
           const { result } = setup({ list });
@@ -309,23 +377,29 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     test("focuses pending rows, scrolls above and below the viewport, and moves with keys", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         const list = makeShell({ bounds: rect({ bottom: 300, top: 100 }) }),
           firstRow = makeRow(rect({ bottom: 90, top: 50 })),
           secondRow = makeRow(rect({ bottom: 400, top: 200 })),
           { result } = setup({ list });
 
-        act(() => result.current.focusFirstRow());
+        act(() => {
+          result.current.focusFirstRow();
+        });
 
         expect(virtual.scrollToIndex).toHaveBeenCalledWith(0, {
           align: "auto",
         });
 
-        act(() => result.current.registerRowElement(1, firstRow.row));
+        act(() => {
+          result.current.registerRowElement(1, firstRow.row);
+        });
 
         expectRowFocusAndScroll(firstRow, list, SCROLL_OFFSET_ABOVE_VIEWPORT);
 
-        act(() => result.current.registerRowElement(2, secondRow.row));
+        act(() => {
+          result.current.registerRowElement(2, secondRow.row);
+        });
         act(() => {
           result.current.handleListKeyDown(
             keyEvent("ArrowDown", { target: firstRow.checkbox }),
@@ -340,11 +414,13 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     test("drops a thumbnail preview whose element or shell is missing", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         const list = makeShell(),
           { result, listRef } = setup({ list });
 
-        act(() => result.current.showThumbPreview(1));
+        act(() => {
+          result.current.showThumbPreview(1);
+        });
 
         expect(result.current.thumbPreview).toBeUndefined();
 
@@ -364,7 +440,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     test("ignores modified keys and non-row controls", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         const { row, checkbox } = makeRow();
         row.append(checkbox);
         {
@@ -390,7 +466,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     test("handles empty lists and all-added lists without moving focus", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         const empty = setup({ visible: [] }),
           { checkbox } = makeRow();
 
@@ -430,7 +506,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     test("skips disabled added rows and empty edge jumps", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         const added = setup({ addedIds: new Set([1, 2]) });
         {
           const { row, checkbox } = makeRow();
@@ -453,11 +529,11 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     test("pages through rows and activates a checkbox with Enter", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         const list = makeShell(),
           first = makeRow(rect({ bottom: 160, top: 120 })),
           second = makeRow(rect({ bottom: 200, top: 160 })),
-          click = vi.fn();
+          click = vi.fn((): void => {});
 
         second.checkbox.addEventListener("click", click);
 
@@ -495,7 +571,7 @@ vi.mock("../../src/lib/use-virtualizer", () => {
     test("removes registered rows and thumbs", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         const { result } = setup();
         {
           const { row } = makeRow();

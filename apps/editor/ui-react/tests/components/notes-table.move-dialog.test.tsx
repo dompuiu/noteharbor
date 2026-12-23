@@ -3,8 +3,10 @@ import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type DomainTypes from "../../src/types/domain";
+import type { JSX } from "react";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
+import domTypeGuards from "../../src/lib/dom-guards";
 import fixturesModule from "../support/fixtures";
 import notesTableStateModule from "../../src/lib/notes-table-state";
 import runWithSetupModule from "../support/run-with-setup";
@@ -23,34 +25,6 @@ vi.mock("../../src/lib/api", () => {
       reorderNotes: vi.fn(),
       scrapePreview: vi.fn(),
       updateNote: vi.fn(),
-    },
-  };
-  return returnValue;
-});
-
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
-        getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
-            return returnValue;
-          });
-          return returnValue;
-        },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
-      };
-      return returnValue;
     },
   };
   return returnValue;
@@ -75,7 +49,7 @@ const {
     return returnValue;
   }),
   noteById = function noteById(
-    notes: DomainTypes.Note[],
+    notes: readonly DomainTypes.Note[],
     id: number,
   ): DomainTypes.Note {
     const found = notes.find((entry) => entry.id === id);
@@ -103,7 +77,7 @@ const {
 
     return value;
   },
-  LocationProbe = function LocationProbe() {
+  LocationProbe = function LocationProbe(): JSX.Element {
     const location = useLocation();
     return (
       <div data-testid="route">
@@ -113,26 +87,28 @@ const {
       </div>
     );
   },
-  currentRoute = function currentRoute() {
+  currentRoute = function currentRoute(): string {
     return screen.getByTestId("route").textContent;
   },
   openRowMenu = async function openRowMenu(
     user: UserEvent,
     denomination: string,
-  ) {
+  ): Promise<HTMLElement> {
     await screen.findByText(denomination);
     await user.click(
       screen.getByRole("button", { name: `Actions for ${denomination}` }),
     );
     return screen.findByRole("menu", { name: `Actions for ${denomination}` });
   },
-  openBulkMove = async function openBulkMove(user: UserEvent) {
+  openBulkMove = async function openBulkMove(
+    user: UserEvent,
+  ): Promise<HTMLElement> {
     await screen.findByText("AAAA");
     await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
     await user.click(screen.getByRole("button", { name: "Move to…" }));
     return screen.findByRole("dialog", { name: "Move note" });
   },
-  selectNote = async function selectNote(user: UserEvent) {
+  selectNote = async function selectNote(user: UserEvent): Promise<void> {
     await screen.findByText("AAAA");
     await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
   },
@@ -151,7 +127,7 @@ const {
     },
   selectNotesForMove = async function selectNotesForMove(
     user: UserEvent,
-    denominations: string[],
+    denominations: readonly string[],
   ): Promise<void> {
     await screen.findByText("AAAA");
     for (const denomination of denominations) {
@@ -162,41 +138,127 @@ const {
     await user.click(screen.getByRole("button", { name: "Move to…" }));
   },
   expectBulkMoveDefaults = function expectBulkMoveDefaults(
-    dialog: HTMLElement,
+    dialog: LockedHTMLElement,
   ): void {
     expect(
-      within(dialog).getByRole("combobox", { name: "Collection" }),
+      within(domTypeGuards.requireHTMLElement(dialog)).getByRole("combobox", {
+        name: "Collection",
+      }),
     ).toHaveValue("Other");
     expect(
-      within(dialog).getByRole("combobox", {
+      within(domTypeGuards.requireHTMLElement(dialog)).getByRole("combobox", {
         name: "Position in collection",
       }),
     ).toHaveValue("End of collection");
   },
   expectMoveDisabledWithoutReference =
-    function expectMoveDisabledWithoutReference(dialog: HTMLElement): void {
+    function expectMoveDisabledWithoutReference(
+      dialog: LockedHTMLElement,
+    ): void {
       expect(
-        within(dialog).getByRole("button", { name: "Move" }),
+        within(domTypeGuards.requireHTMLElement(dialog)).getByRole("button", {
+          name: "Move",
+        }),
       ).toBeDisabled();
       expect(
-        within(dialog).getByText(
+        within(domTypeGuards.requireHTMLElement(dialog)).getByText(
           "Select a reference note from the list below.",
         ),
       ).toBeInTheDocument();
     },
   moveWithoutRedirect = async function moveWithoutRedirect(
     user: UserEvent,
-    dialog: HTMLElement,
+    dialog: LockedHTMLElement,
   ): Promise<void> {
     await user.click(
-      within(dialog).getByRole("checkbox", {
+      within(domTypeGuards.requireHTMLElement(dialog)).getByRole("checkbox", {
         name: "Show Other after moving",
       }),
     );
-    await user.click(within(dialog).getByRole("button", { name: "Move" }));
+    await user.click(
+      within(domTypeGuards.requireHTMLElement(dialog)).getByRole("button", {
+        name: "Move",
+      }),
+    );
   };
 
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
+        getVirtualItems: () => {
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[];
+        measureElement: () => void;
+        scrollToIndex: () => void;
+        scrollToOffset: () => void;
+      } => {
+        const returnValue = {
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[] => {
+            const returnValue = Array.from({ length: count }, (_, index) => {
+              const returnValue = {
+                end: (index + 1) * ROW_HEIGHT,
+                index,
+                key: index,
+                size: ROW_HEIGHT,
+                start: index * ROW_HEIGHT,
+              };
+              return returnValue;
+            });
+            return returnValue;
+          },
+          measureElement: (): void => {},
+          scrollToIndex: (): void => {},
+          scrollToOffset: (): void => {},
+        };
+        return returnValue;
+      },
+    };
+    return returnValue;
+  },
+);
+
 {
+  let notesDatabase: DomainTypes.Note[] = [],
+    targetNotes: DomainTypes.Note[] = [];
+
+  class FakeResizeObserver {
+    public observe(): void {}
+    public unobserve(): void {}
+    public disconnect(): void {}
+  }
+
   const { makeCollection, makeNote } = fixturesModule,
     { chooseSelectOption } = selectFieldModule,
     { getNotes, moveNotes } = apiModule,
@@ -205,6 +267,13 @@ const {
       makeCollection({ id: 1, name: "Test" }),
       makeCollection({ id: 2, name: "Other" }),
     ],
+    note = function note(id: number, denomination: string): DomainTypes.Note {
+      return makeNote({
+        denomination,
+        display_order: id,
+        id,
+      });
+    },
     setupTest = function setupTest(): void {
       vi.clearAllMocks();
       localStorage.clear();
@@ -231,17 +300,17 @@ const {
         note(SECOND_TARGET_NOTE_ID, "TARGET-2"),
       ];
       vi.mocked(getNotes).mockImplementation(async (collectionId) => {
-        let notesValue;
+        await Promise.resolve();
+        let notesValue = [...notesDatabase];
         if (collectionId === 2) {
           notesValue = [...targetNotes];
-        } else {
-          notesValue = [...notesDatabase];
         }
         return {
           notes: notesValue,
         };
       });
       vi.mocked(moveNotes).mockImplementation(async ({ ids }) => {
+        await Promise.resolve();
         const returnValue = {
           notes: ids.map((id) => {
             const returnValue = {
@@ -254,16 +323,11 @@ const {
         return returnValue;
       });
     },
-    note = function note(id: number, denomination: string): DomainTypes.Note {
-      return makeNote({
-        denomination,
-        display_order: id,
-        id,
-      });
-    },
     renderTable = function renderTable({
       collectionList = collections,
-    }: { collectionList?: typeof collections } = {}) {
+    }: {
+      readonly collectionList?: readonly DomainTypes.Collection[];
+    } = {}): ReturnType<typeof render> {
       return render(
         <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
           <LocationProbe />
@@ -279,7 +343,7 @@ const {
     },
     expectBulkBarWithMoveAction = async function expectBulkBarWithMoveAction(
       user: UserEvent,
-    ) {
+    ): Promise<void> {
       const { unmount } = renderTable();
       await selectNote(user);
       {
@@ -287,7 +351,7 @@ const {
           labels = within(bar)
             .getAllByRole("button")
             .map(
-              (button) =>
+              (button: LockedHTMLElement) =>
                 button.getAttribute("aria-label") ?? button.textContent,
             );
 
@@ -304,11 +368,11 @@ const {
       unmount();
     },
     expectRowMenuMovePlacement = function expectRowMenuMovePlacement(
-      menu: HTMLElement,
+      menu: LockedHTMLElement,
     ): void {
-      const labels = within(menu)
+      const labels = within(domTypeGuards.requireHTMLElement(menu))
           .getAllByRole("menuitem")
-          .map((item) => item.textContent),
+          .map((item: LockedHTMLElement) => item.textContent),
         children = [...menu.children],
         separatorIndex = children.findIndex(
           (child) => child.className === "row-actions-menu-separator",
@@ -350,9 +414,11 @@ const {
     },
     pickReferenceNote = async function pickReferenceNote(
       user: UserEvent,
-      dialog: HTMLElement,
+      dialog: LockedHTMLElement,
     ): Promise<void> {
-      const picker = await within(dialog).findByText("TARGET-1");
+      const picker = await within(
+        domTypeGuards.requireHTMLElement(dialog),
+      ).findByText("TARGET-1");
       await user.click(
         requireElement(picker.closest("button"), "note picker button"),
       );
@@ -367,14 +433,6 @@ const {
           screen.queryByRole("region", { name: "Selection actions" }),
         ).not.toBeInTheDocument();
       };
-
-  let notesDatabase: DomainTypes.Note[], targetNotes: DomainTypes.Note[];
-
-  class FakeResizeObserver {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
 
   describe("moving notes from the table", () => {
     test("the bulk bar puts Move to… before Delete, and hides it with one collection", async () => {

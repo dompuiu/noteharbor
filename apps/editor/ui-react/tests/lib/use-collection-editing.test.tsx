@@ -1,14 +1,74 @@
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { type Location, MemoryRouter, useLocation } from "react-router-dom";
+import { type Mock, describe, expect, test, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
-import type { ReactNode } from "react";
+import type DomainTypes from "../../src/types/domain";
+import type { JSX } from "react";
 import deferred from "../support/deferred";
 import fixturesModule from "../support/fixtures";
 import useCollectionEditing from "../../src/lib/use-collection-editing";
 
 var { makeCollection } = fixturesModule;
 
-const setup = function setup(overrides: Record<string, unknown> = {}) {
+const BLANK_INPUT_WIDTH = 3,
+  wrapper = ({
+    children,
+  }: {
+    readonly children: LockedReactNode;
+  }): JSX.Element => {
+    const returnValue = (
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        {children}
+      </MemoryRouter>
+    );
+    return returnValue;
+  },
+  setup = function setup(overrides: Readonly<Record<string, unknown>> = {}): {
+    options: {
+      beginPendingCollection: Mock;
+      collection: DomainTypes.Collection;
+      collectionId: number;
+      collections: DomainTypes.Collection[];
+      confirm: Mock<() => Promise<boolean>>;
+      confirmOpen: boolean;
+      createCollection: Mock<() => Promise<DomainTypes.Collection>>;
+      deleteCollection: Mock<() => Promise<{ nextCollectionId: undefined }>>;
+      discardPendingCollection: Mock<() => boolean>;
+      editMode: boolean;
+      isNew: boolean;
+      loadingCollections: boolean;
+      pendingCollection: undefined;
+      renameCollection: Mock<() => Promise<DomainTypes.Collection>>;
+      toastHost: { current: { show: Mock } };
+      updatePendingCollectionName: Mock;
+    };
+    result: {
+      current: {
+        editing: {
+          changeName: (value: string) => void;
+          changeNewCollectionName: (value: string) => void;
+          commitName: () => void;
+          deleting: boolean;
+          dirty: boolean;
+          handleCancel: () => void;
+          handleDelete: () => Promise<void>;
+          handleInlineDelete: () => Promise<void>;
+          handleInlineRename: (name: string) => Promise<void>;
+          handleNameKeyDown: (
+            event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+          ) => void;
+          handleSave: () => Promise<void>;
+          nameDraft: string;
+          nameError: string;
+          nameFieldRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+          saveError: string;
+          saving: boolean;
+        };
+        location: Location;
+      };
+    };
+    toastShow: Mock;
+    unmount: () => void;
+  } {
     const collection = makeCollection({ id: 1, name: "Vault" }),
       toastShow = vi.fn(),
       options = {
@@ -16,16 +76,28 @@ const setup = function setup(overrides: Record<string, unknown> = {}) {
         collection,
         collectionId: 1,
         collections: [collection],
-        confirm: vi.fn(async () => true),
+        confirm: vi.fn(async () => {
+          await Promise.resolve();
+          return true;
+        }),
         confirmOpen: false,
-        createCollection: vi.fn(async () => makeCollection({ id: 2 })),
-        deleteCollection: vi.fn(async () => ({ nextCollectionId: undefined })),
+        createCollection: vi.fn(async () => {
+          await Promise.resolve();
+          return makeCollection({ id: 2 });
+        }),
+        deleteCollection: vi.fn(async () => {
+          await Promise.resolve();
+          return { nextCollectionId: undefined };
+        }),
         discardPendingCollection: vi.fn(() => true),
         editMode: true,
         isNew: false,
         loadingCollections: false,
         pendingCollection: undefined,
-        renameCollection: vi.fn(async () => makeCollection()),
+        renameCollection: vi.fn(async () => {
+          await Promise.resolve();
+          return makeCollection();
+        }),
         toastHost: { current: { show: toastShow } },
         updatePendingCollectionName: vi.fn(),
         ...overrides,
@@ -43,35 +115,63 @@ const setup = function setup(overrides: Record<string, unknown> = {}) {
     return { options, result, toastShow, unmount };
   },
   enterNameKey = function enterNameKey({
-    currentTarget,
+    blur,
     key,
     preventDefault,
     result,
   }: {
-    currentTarget: { blur: () => void };
-    key: string;
-    preventDefault: () => void;
-    result: EditingResult;
-  }) {
+    readonly blur: () => void;
+    readonly key: string;
+    readonly preventDefault: () => void;
+    readonly result: EditingResult;
+  }): void {
+    const input = document.createElement("input"),
+      nativeEvent = new KeyboardEvent("keydown", { key });
+    Reflect.set(input, "blur", blur);
     act(() => {
-      const returnValue = result.current.editing.handleNameKeyDown({
-        currentTarget,
+      result.current.editing.handleNameKeyDown({
+        altKey: false,
+        bubbles: true,
+        cancelable: true,
+        charCode: 0,
+        code: "",
+        ctrlKey: false,
+        currentTarget: input,
+        defaultPrevented: false,
+        detail: 0,
+        eventPhase: 0,
+        getModifierState: () => false,
+        isDefaultPrevented: () => false,
+        isPropagationStopped: () => false,
+        isTrusted: true,
         key,
+        keyCode: 0,
+        locale: "",
+        location: 0,
+        metaKey: false,
+        nativeEvent,
+        persist: () => {},
         preventDefault,
-        stopPropagation: vi.fn(),
-      } as never);
-      return returnValue;
+        repeat: false,
+        shiftKey: false,
+        stopPropagation: () => {},
+        target: input,
+        timeStamp: 0,
+        type: "keydown",
+        which: 0,
+      });
     });
   },
   expectInvalidBlankName = function expectInvalidBlankName(
     result: EditingResult,
     preventDefault: () => void,
     blur: () => void,
-  ) {
-    // eslint-disable-next-line eslint/no-magic-numbers -- Fixed-width blank input.
-    act(() => result.current.editing.changeName(" ".repeat(3)));
+  ): void {
+    act(() => {
+      result.current.editing.changeName(" ".repeat(BLANK_INPUT_WIDTH));
+    });
     enterNameKey({
-      currentTarget: { blur },
+      blur,
       key: "Enter",
       preventDefault,
       result,
@@ -87,8 +187,10 @@ const setup = function setup(overrides: Record<string, unknown> = {}) {
     result: EditingResult,
     value: string,
     expected: string,
-  ) {
-    act(() => result.current.editing.changeName(value));
+  ): void {
+    act(() => {
+      result.current.editing.changeName(value);
+    });
 
     expect(result.current.editing.nameDraft).toBe(expected);
   },
@@ -96,9 +198,13 @@ const setup = function setup(overrides: Record<string, unknown> = {}) {
     result: EditingResult,
     value: string,
     expected: string,
-  ) {
-    act(() => result.current.editing.changeName(value));
-    act(() => result.current.editing.commitName());
+  ): void {
+    act(() => {
+      result.current.editing.changeName(value);
+    });
+    act(() => {
+      result.current.editing.commitName();
+    });
 
     expect(result.current.editing.nameDraft).toBe(expected);
   },
@@ -106,37 +212,41 @@ const setup = function setup(overrides: Record<string, unknown> = {}) {
     result: EditingResult,
     options: EditingOptions,
     blur: () => void,
-  ) {
+  ): void {
     enterNameKey({
-      currentTarget: { blur },
+      blur,
       key: "Escape",
-      preventDefault: vi.fn(),
+      preventDefault: vi.fn<() => void>(),
       result,
     });
 
     expect(result.current.location.pathname).toBe(
       "/catalog/collections/1/view",
     );
-    expect(options.renameCollection).not.toHaveBeenCalled();
+    expect(options.renameCollection.mock.calls[0]).toBeUndefined();
   },
-  expectEmptyCollectionsCancel = function expectEmptyCollectionsCancel() {
+  expectEmptyCollectionsCancel = function expectEmptyCollectionsCancel(): void {
     const empty = setup({
       collection: undefined,
       collections: [],
       discardPendingCollection: vi.fn(() => false),
       isNew: true,
     });
-    act(() => empty.result.current.editing.handleCancel());
+    act(() => {
+      empty.result.current.editing.handleCancel();
+    });
 
     expect(empty.result.current.location.pathname).toBe("/catalog/collections");
   },
-  deleteEditing = async function deleteEditing(view: EditingSetup) {
+  deleteEditing = async function deleteEditing(
+    view: EditingSetup,
+  ): Promise<void> {
     await act(async () => {
       await view.result.current.editing.handleDelete();
     });
   },
   expectDeleteWithoutCollectionSkips =
-    async function expectDeleteWithoutCollectionSkips() {
+    async function expectDeleteWithoutCollectionSkips(): Promise<void> {
       const none = setup({ collection: undefined, isNew: false });
       await deleteEditing(none);
 
@@ -144,45 +254,71 @@ const setup = function setup(overrides: Record<string, unknown> = {}) {
 
       none.unmount();
     },
-  expectDeclinedDeleteSkips = async function expectDeclinedDeleteSkips() {
-    const declined = setup({ confirm: vi.fn(async () => false) });
-    await deleteEditing(declined);
+  expectDeclinedDeleteSkips =
+    async function expectDeclinedDeleteSkips(): Promise<void> {
+      const declined = setup({
+        confirm: vi.fn(async () => {
+          await Promise.resolve();
+          return false;
+        }),
+      });
+      await deleteEditing(declined);
 
-    expect(declined.options.deleteCollection).not.toHaveBeenCalled();
+      expect(declined.options.deleteCollection).not.toHaveBeenCalled();
 
-    declined.unmount();
-  },
-  expectFailedDeleteReported = async function expectFailedDeleteReported() {
-    const failing = setup({
-      deleteCollection: vi.fn(async () => {
-        throw new Error("Delete failed.");
-      }),
-    });
-    await deleteEditing(failing);
+      declined.unmount();
+    },
+  expectFailedDeleteReported =
+    async function expectFailedDeleteReported(): Promise<void> {
+      const failing = setup({
+        deleteCollection: vi.fn(async () => {
+          await Promise.resolve();
+          throw new Error("Delete failed.");
+        }),
+      });
+      await deleteEditing(failing);
 
-    expect(failing.result.current.editing.nameError).toBe("Delete failed.");
-    expect(failing.result.current.editing.deleting).toBe(false);
-  },
-  wrapper = ({ children }: { children: ReactNode }) => {
-    const returnValue = (
-      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-        {children}
-      </MemoryRouter>
-    );
-    return returnValue;
+      expect(failing.result.current.editing.nameError).toBe("Delete failed.");
+      expect(failing.result.current.editing.deleting).toBe(false);
+    };
+
+interface EditingView {
+  readonly changeName: (value: string) => void;
+  readonly commitName: () => void;
+  readonly handleDelete: () => Promise<void>;
+  readonly handleNameKeyDown: (
+    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+  ) => void;
+  readonly nameDraft: string;
+  readonly nameError: string;
+}
+
+interface EditingResultView {
+  readonly current: {
+    readonly editing: EditingView;
+    readonly location: { readonly pathname: string };
   };
+}
 
-type EditingSetup = ReturnType<typeof setup>;
-type EditingResult = EditingSetup["result"];
-type EditingOptions = EditingSetup["options"];
+interface EditingOptionsView {
+  readonly renameCollection: {
+    readonly mock: { readonly calls: readonly unknown[] };
+  };
+}
+
+type EditingSetup = Readonly<{
+  readonly result: EditingResultView;
+}>;
+type EditingResult = EditingResultView;
+type EditingOptions = EditingOptionsView;
 
 describe("useCollectionEditing name draft", () => {
   test("validates, commits, and cancels the name field", () => {
     expect.hasAssertions();
 
     const { result, options } = setup(),
-      preventDefault = vi.fn(),
-      blur = vi.fn();
+      preventDefault = vi.fn<() => void>(),
+      blur = vi.fn<() => void>();
 
     expectInvalidBlankName(result, preventDefault, blur);
     changeAndExpectName(result, "Vault", "Vault");
@@ -202,7 +338,9 @@ describe("useCollectionEditing name draft", () => {
       editMode: true,
       isNew: false,
     });
-    act(() => result.current.editing.commitName());
+    act(() => {
+      result.current.editing.commitName();
+    });
 
     expect(result.current.editing.nameDraft).toBe("Collection");
   });
@@ -217,7 +355,9 @@ describe("useCollectionEditing name draft", () => {
       pendingCollection: { name: "Collection" },
     });
 
-    act(() => result.current.editing.changeNewCollectionName("New one"));
+    act(() => {
+      result.current.editing.changeNewCollectionName("New one");
+    });
 
     expect(options.updatePendingCollectionName).toHaveBeenCalledWith("New one");
     expect(options.beginPendingCollection).toHaveBeenCalled();
@@ -239,7 +379,9 @@ describe("useCollectionEditing save and delete", () => {
     view.unmount();
     {
       const editing = setup();
-      act(() => editing.result.current.editing.changeName(" "));
+      act(() => {
+        editing.result.current.editing.changeName(" ");
+      });
       await act(async () => {
         await editing.result.current.editing.handleSave();
       });
@@ -254,7 +396,9 @@ describe("useCollectionEditing save and delete", () => {
     expect.hasAssertions();
 
     const { result, options } = setup();
-    act(() => result.current.editing.changeName("Renamed"));
+    act(() => {
+      result.current.editing.changeName("Renamed");
+    });
     await act(async () => {
       await result.current.editing.handleSave();
     });
@@ -262,7 +406,9 @@ describe("useCollectionEditing save and delete", () => {
     expect(options.renameCollection).toHaveBeenCalledWith(1, "Renamed");
 
     options.renameCollection.mockRejectedValueOnce(new Error("Save failed."));
-    act(() => result.current.editing.changeName("Again"));
+    act(() => {
+      result.current.editing.changeName("Again");
+    });
     await act(async () => {
       await result.current.editing.handleSave();
     });
@@ -284,7 +430,10 @@ describe("useCollectionEditing save and delete", () => {
     {
       const broken = setup({
         collection: undefined,
-        createCollection: vi.fn(async () => ({ id: undefined })),
+        createCollection: vi.fn(async () => {
+          await Promise.resolve();
+          return { id: undefined };
+        }),
         isNew: true,
       });
       await act(async () => {
@@ -303,18 +452,20 @@ describe("useCollectionEditing save and delete", () => {
     const pending = deferred<ReturnType<typeof makeCollection>>(),
       { result, options } = setup({
         collection: undefined,
-        createCollection: vi.fn(() => pending.promise),
+        createCollection: vi.fn(async () => pending.promise),
         isNew: true,
       });
 
-    let save!: Promise<void>;
+    let save = Promise.resolve();
     act(() => {
       save = result.current.editing.handleSave();
     });
 
     expect(result.current.editing.saving).toBe(true);
 
-    act(() => result.current.editing.handleCancel());
+    act(() => {
+      result.current.editing.handleCancel();
+    });
 
     expect(result.current.editing.saving).toBe(true);
 
@@ -334,7 +485,9 @@ describe("useCollectionEditing save and delete", () => {
       collections: [makeCollection({ id: 4 })],
       isNew: true,
     });
-    act(() => view.result.current.editing.handleCancel());
+    act(() => {
+      view.result.current.editing.handleCancel();
+    });
 
     expect(view.options.discardPendingCollection).toHaveBeenCalled();
     expect(view.toastShow).toHaveBeenCalled();
@@ -363,7 +516,10 @@ describe("useCollectionEditing save and delete", () => {
     expect.hasAssertions();
 
     const { result, options } = setup({
-      deleteCollection: vi.fn(async () => ({ nextCollectionId: 7 })),
+      deleteCollection: vi.fn(async () => {
+        await Promise.resolve();
+        return { nextCollectionId: 7 };
+      }),
     });
     await act(async () => {
       await result.current.editing.handleInlineDelete();
@@ -388,12 +544,13 @@ describe("useCollectionEditing save and delete", () => {
 
     const pending = deferred<{ nextCollectionId: number | undefined }>(),
       { result, options } = setup({
-        deleteCollection: vi.fn(() => pending.promise),
+        deleteCollection: vi.fn(async () => pending.promise),
       });
 
-    let first!: Promise<void>;
+    let first = Promise.resolve();
     await act(async () => {
       first = result.current.editing.handleDelete();
+      await Promise.resolve();
     });
 
     expect(result.current.editing.deleting).toBe(true);

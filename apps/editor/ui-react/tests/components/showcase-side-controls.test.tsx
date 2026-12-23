@@ -3,7 +3,18 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import ShowcaseLayoutControl from "../../src/components/showcase-layout-control";
 import ShowcasePhotoSizeControl from "../../src/components/showcase-photo-size-control";
 
-const cases = [
+interface ControlCase {
+  readonly Control:
+    | typeof ShowcaseLayoutControl
+    | typeof ShowcasePhotoSizeControl;
+  readonly changedValue: string;
+  readonly groupName: string;
+  readonly name: string;
+  readonly optionLabel: string;
+  readonly value: string;
+}
+
+const cases: readonly ControlCase[] = [
   {
     Control: ShowcasePhotoSizeControl,
     changedValue: "large",
@@ -24,12 +35,12 @@ const cases = [
 
 describe.each(cases)(
   "$name",
-  ({ Control, groupName, value, optionLabel, changedValue }) => {
+  ({ changedValue, Control, groupName, optionLabel, value }: ControlCase) => {
     test("changes on radio selection and handles ArrowDown and ArrowUp", () => {
       expect.hasAssertions();
 
-      const onChange = vi.fn(),
-        onArrowDown = vi.fn();
+      const onChange = vi.fn<(value: string) => void>(),
+        onArrowDown = vi.fn<() => void>();
       render(
         <Control onChange={onChange} onArrowDown={onArrowDown} value={value} />,
       );

@@ -1,45 +1,42 @@
-import {
-  type DragEvent as ReactDragEvent,
-  type ReactNode,
-  type RefObject,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type JSX, useEffect, useRef, useState } from "react";
 import DRAG_PREVIEW_OFFSET from "../lib/drag-preview";
 import type DomainTypes from "../types/domain";
 import NoteRow from "./note-row";
 import type TableViewTypes from "../types/table-view";
 
 interface TableRowsProperties {
-  activeNoteId: number | undefined;
-  canMove: boolean;
-  canReorder: boolean;
-  columns: DomainTypes.TableColumn[];
-  dragStateRef: RefObject<TableViewTypes.DragState>;
-  emptyContent: ReactNode;
-  findCurrentNoteId: number | undefined;
-  findMarksByNoteId: {
-    get: (noteId: number) => Record<string, string[]> | undefined;
+  readonly activeNoteId: number | undefined;
+  readonly canMove: boolean;
+  readonly canReorder: boolean;
+  readonly columns: readonly DomainTypes.TableColumn[];
+  readonly dragStateRef: LockedReferenceObject<TableViewTypes.DragState>;
+  readonly emptyContent: LockedReactNode;
+  readonly findCurrentNoteId: number | undefined;
+  readonly findMarksByNoteId: {
+    readonly get: (
+      noteId: number,
+    ) => Record<string, readonly string[]> | undefined;
   };
-  handlers: TableViewTypes.RowHandlers;
-  notes: DomainTypes.Note[];
-  onReorder: (
+  readonly handlers: TableViewTypes.RowHandlers;
+  readonly notes: readonly DomainTypes.Note[];
+  readonly onReorder: (
     draggedNoteId: number | undefined,
     targetNoteId: number,
     placement: TableViewTypes.DropPlacement,
   ) => void | Promise<void>;
-  reorderRail: boolean;
-  rowElementFor: (noteId: number) => HTMLTableRowElement | undefined;
-  rowModelsByNoteId: {
-    get: (noteId: number) => TableViewTypes.NoteRowModel | undefined;
+  readonly reorderRail: boolean;
+  readonly rowElementFor: (
+    noteId: number,
+  ) => LockedHTMLTableRowElement | undefined;
+  readonly rowModelsByNoteId: {
+    readonly get: (noteId: number) => TableViewTypes.NoteRowModel | undefined;
   };
-  selectedIdSet: { has: (noteId: number) => boolean };
-  showGutter: boolean;
-  topSpacerHeight: number;
-  bottomSpacerHeight: number;
-  totalColumnCount: number;
-  virtualRows: { index: number }[];
+  readonly selectedIdSet: { readonly has: (noteId: number) => boolean };
+  readonly showGutter: boolean;
+  readonly topSpacerHeight: number;
+  readonly bottomSpacerHeight: number;
+  readonly totalColumnCount: number;
+  readonly virtualRows: readonly { readonly index: number }[];
 }
 
 // The note rows, together with the drag-and-drop feedback that only ever
@@ -55,8 +52,8 @@ interface TableRowsProperties {
 // That sees a drag over the sticky header, which is exactly where a drag pauses
 // To scroll up.
 const placementForEvent = function placementForEvent(
-    event: ReactDragEvent<HTMLTableRowElement>,
-    row: HTMLTableRowElement,
+    event: LockedReactDragEvent<LockedHTMLTableRowElement>,
+    row: LockedHTMLTableRowElement,
   ): TableViewTypes.DropPlacement {
     const bounds = row.getBoundingClientRect();
     if (event.clientY < bounds.top + bounds.height / 2) {
@@ -64,8 +61,17 @@ const placementForEvent = function placementForEvent(
     }
     return "after";
   },
+  dropPlacementFor = function dropPlacementFor(
+    dropTarget: TableViewTypes.DragState["dropTarget"],
+    noteId: number,
+  ): TableViewTypes.DropPlacement | undefined {
+    if (dropTarget?.noteId === noteId) {
+      return dropTarget.placement;
+    }
+    return undefined;
+  },
   createDragPreview = function createDragPreview(
-    row: HTMLTableRowElement,
+    row: LockedHTMLTableRowElement,
   ): HTMLTableElement {
     // A cloned <tr> only lays out inside a table, and its <colgroup>
     // Carries the column widths the real row was painted with. Wrap both
@@ -106,7 +112,7 @@ const placementForEvent = function placementForEvent(
     bottomSpacerHeight,
     totalColumnCount,
     virtualRows,
-  }: TableRowsProperties) {
+  }: TableRowsProperties): JSX.Element {
     const [drag, setDrag] = useState<TableViewTypes.DragState>(() => {
         const returnValue = {
           draggedNoteId: undefined,
@@ -132,7 +138,7 @@ const placementForEvent = function placementForEvent(
     });
 
     {
-      const clearDragPreview = function clearDragPreview() {
+      const clearDragPreview = function clearDragPreview(): void {
           if (!dragPreviewReference.current) {
             return;
           }
@@ -140,18 +146,20 @@ const placementForEvent = function placementForEvent(
           dragPreviewReference.current.remove();
           dragPreviewReference.current = undefined;
         },
-        setDragState = function setDragState(next: TableViewTypes.DragState) {
-          dragStateRef.current = next;
+        setDragState = function setDragState(
+          next: TableViewTypes.DragState,
+        ): void {
+          Reflect.set(dragStateRef, "current", next);
           setDrag(next);
         },
-        clearDrag = function clearDrag() {
+        clearDrag = function clearDrag(): void {
           clearDragPreview();
           setDragState({ draggedNoteId: undefined, dropTarget: undefined });
         },
         moveDropTarget = function moveDropTarget(
           noteId: number,
-          event: ReactDragEvent<HTMLTableRowElement>,
-        ) {
+          event: LockedReactDragEvent<LockedHTMLTableRowElement>,
+        ): void {
           const row = latestPropertiesReference.current.rowElementFor(noteId);
 
           if (!row) {
@@ -174,13 +182,13 @@ const placementForEvent = function placementForEvent(
         },
         onDragStart = function onDragStart(
           note: DomainTypes.Note,
-          event: ReactDragEvent<HTMLButtonElement>,
-        ) {
+          event: LockedReactDragEvent<LockedHTMLButtonElement>,
+        ): void {
           const row = latestPropertiesReference.current.rowElementFor(note.id);
 
           clearDragPreview();
           event.stopPropagation();
-          event.dataTransfer.effectAllowed = "move";
+          Reflect.set(event.dataTransfer, "effectAllowed", "move");
           event.dataTransfer.setData("text/plain", String(note.id));
 
           if (row) {
@@ -201,8 +209,8 @@ const placementForEvent = function placementForEvent(
         },
         onRowDragOver = function onRowDragOver(
           note: DomainTypes.Note,
-          event: ReactDragEvent<HTMLTableRowElement>,
-        ) {
+          event: LockedReactDragEvent<LockedHTMLTableRowElement>,
+        ): void {
           if (
             !latestPropertiesReference.current.canReorder ||
             dragStateRef.current.draggedNoteId == undefined
@@ -215,8 +223,8 @@ const placementForEvent = function placementForEvent(
         },
         onRowDragLeave = function onRowDragLeave(
           note: DomainTypes.Note,
-          event: ReactDragEvent<HTMLTableRowElement>,
-        ) {
+          event: LockedReactDragEvent<LockedHTMLTableRowElement>,
+        ): void {
           // The drop placeholder is a sibling row inserted into this same tbody, so
           // Moving the pointer onto it (or onto a neighbouring row) must not clear
           // The target. Clearing it would unmount the placeholder, drop the pointer
@@ -226,7 +234,7 @@ const placementForEvent = function placementForEvent(
 
           if (
             event.relatedTarget instanceof Node &&
-            body?.contains(event.relatedTarget)
+            body?.contains(event.relatedTarget) === true
           ) {
             return;
           }
@@ -243,7 +251,7 @@ const placementForEvent = function placementForEvent(
         reorderOver = function reorderOver(
           targetNoteId: number,
           placement: TableViewTypes.DropPlacement,
-        ) {
+        ): void {
           const { draggedNoteId } = dragStateRef.current;
 
           clearDrag();
@@ -255,11 +263,11 @@ const placementForEvent = function placementForEvent(
         },
         onRowDrop = function onRowDrop(
           note: DomainTypes.Note,
-          event: ReactDragEvent<HTMLTableRowElement>,
-        ) {
+          event: LockedReactDragEvent<LockedHTMLTableRowElement>,
+        ): void {
           event.preventDefault();
           const { dropTarget } = dragStateRef.current;
-          let nextPlacement: TableViewTypes.DropPlacement;
+          let nextPlacement: TableViewTypes.DropPlacement = "after";
           if (dropTarget?.noteId === note.id) {
             nextPlacement = dropTarget.placement;
           } else if (
@@ -268,15 +276,13 @@ const placementForEvent = function placementForEvent(
               event.currentTarget.getBoundingClientRect().height / 2
           ) {
             nextPlacement = "before";
-          } else {
-            nextPlacement = "after";
           }
 
           reorderOver(note.id, nextPlacement);
         },
         onBodyDragOver = function onBodyDragOver(
-          event: ReactDragEvent<HTMLTableSectionElement>,
-        ) {
+          event: LockedReactDragEvent<LockedHTMLTableSectionElement>,
+        ): void {
           if (
             !latestPropertiesReference.current.canReorder ||
             dragStateRef.current.draggedNoteId == undefined
@@ -287,8 +293,8 @@ const placementForEvent = function placementForEvent(
           event.preventDefault();
         },
         onBodyDrop = function onBodyDrop(
-          event: ReactDragEvent<HTMLTableSectionElement>,
-        ) {
+          event: LockedReactDragEvent<LockedHTMLTableSectionElement>,
+        ): void {
           const { draggedNoteId, dropTarget } = dragStateRef.current;
 
           // A row or the placeholder already handled this drop.
@@ -304,7 +310,7 @@ const placementForEvent = function placementForEvent(
           event.preventDefault();
           reorderOver(dropTarget.noteId, dropTarget.placement);
         },
-        onDragEnd = function onDragEnd() {
+        onDragEnd = function onDragEnd(): void {
           clearDrag();
         },
         dragHandlers = {
@@ -347,12 +353,10 @@ const placementForEvent = function placementForEvent(
               }
 
               {
-                let dropPlacement;
-                if (drag.dropTarget && drag.dropTarget.noteId === note.id) {
-                  dropPlacement = drag.dropTarget.placement;
-                } else {
-                  dropPlacement = undefined;
-                }
+                const dropPlacement = dropPlacementFor(
+                  drag.dropTarget,
+                  note.id,
+                );
 
                 return (
                   <NoteRow

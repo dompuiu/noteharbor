@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from "vitest";
+import { type Mock, describe, expect, test, vi } from "vitest";
 import allNotesColumnsModule from "../../src/lib/all-notes-columns";
 import runWithSetupModule from "../support/run-with-setup";
 
@@ -15,7 +15,12 @@ const {
     localStorage.clear();
     delete globalThis.noteHarborDesktop;
   },
-  installBridge = function installBridge(overrides = {}) {
+  installBridge = function installBridge(overrides = {}): {
+    clearCollectionTableStates: Mock<() => Promise<void>>;
+    getTableStates: Mock;
+    removeTableState: Mock<() => Promise<void>>;
+    setTableState: Mock<() => Promise<void>>;
+  } {
     const bridge = {
       clearCollectionTableStates: vi.fn(async () => {}),
       getTableStates: vi.fn().mockResolvedValue({}),
@@ -41,7 +46,7 @@ describe("all notes table state", () => {
   test("defaults to collection order with every column visible", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       expect(loadAllNotesTableState()).toStrictEqual({
         sortDirection: "asc",
         sortKey: undefined,
@@ -56,7 +61,7 @@ describe("all notes table state", () => {
   test("round-trips the sort and columns", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       saveAllNotesTableState({
         sortDirection: "asc",
         sortKey: "issue_date",
@@ -74,7 +79,7 @@ describe("all notes table state", () => {
   test("keeps the collection sort and drops a sort on a hidden column", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       localStorage.setItem(
         allNotesTableStateStorageKey,
         JSON.stringify({
@@ -105,7 +110,7 @@ describe("all notes table state", () => {
   test("ignores an unknown sort key", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       localStorage.setItem(
         allNotesTableStateStorageKey,
         JSON.stringify({
@@ -125,7 +130,7 @@ describe("all notes table state", () => {
   test("mirrors every save through the desktop bridge", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const setTableState = vi.fn(async () => {});
       installBridge({ setTableState });
 

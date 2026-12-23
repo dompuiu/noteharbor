@@ -10,6 +10,7 @@ import {
 } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import type DomainTypes from "../src/types/domain";
+import type { JSX } from "react";
 import apiModule from "../src/lib/api";
 import appModule from "../src/app";
 import collectionsModule from "../src/lib/collections";
@@ -53,33 +54,42 @@ vi.mock("../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../src/components/notes-table", () => {
+vi.mock("../src/components/notes-table", (): { default: () => JSX.Element } => {
   const returnValue = {
-    default: () => <div>Banknotes screen</div>,
+    default: (): JSX.Element => <div>Banknotes screen</div>,
   };
   return returnValue;
 });
 
-vi.mock("../src/components/collection-screen", () => {
-  const returnValue = {
-    default: () => <div>Collection screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/collection-screen",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Collection screen</div>,
+    };
+    return returnValue;
+  },
+);
 
-vi.mock("../src/components/import-screen", () => {
-  const returnValue = {
-    default: () => <div>Import and export screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/import-screen",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Import and export screen</div>,
+    };
+    return returnValue;
+  },
+);
 
-vi.mock("../src/components/note-edit-form", () => {
-  const returnValue = {
-    default: () => <div>Note editor screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/note-edit-form",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Note editor screen</div>,
+    };
+    return returnValue;
+  },
+);
 
 const {
     getAllNotes,
@@ -109,7 +119,7 @@ const {
   CARD_WIDTH = 200,
   VIEWPORT_HEIGHT = 250,
   PAGE_DOWN_CARD_INDEX = 6,
-  FRONT = (id: number) => {
+  FRONT = (id: number): DomainTypes.ImageRecord => {
     const returnValue = makeImage({
       localPath: `/api/images/notes/${id}/front.jpg`,
       type: "front",
@@ -132,7 +142,10 @@ const {
   }),
   note = function note(
     id: number,
-    { denomination, issue_date }: { denomination: string; issue_date: string },
+    {
+      denomination,
+      issue_date,
+    }: { readonly denomination: string; readonly issue_date: string },
   ): DomainTypes.Note {
     return makeNote({
       denomination,
@@ -161,9 +174,9 @@ const {
     name,
     children = [],
   }: {
-    id: number;
-    name: string;
-    children?: DomainTypes.ShowcaseNode[];
+    readonly id: number;
+    readonly name: string;
+    readonly children?: readonly DomainTypes.ShowcaseNode[];
   }): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       children,
@@ -180,10 +193,10 @@ const {
     children = [],
     position = 1,
   }: {
-    id: number;
-    name: string;
-    children?: DomainTypes.ShowcaseNode[];
-    position?: number;
+    readonly id: number;
+    readonly name: string;
+    readonly children?: readonly DomainTypes.ShowcaseNode[];
+    readonly position?: number;
   }): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       category_id: id,
@@ -194,7 +207,7 @@ const {
       position,
     });
   },
-  summerTree = function summerTree(): DomainTypes.ShowcaseNode[] {
+  summerTree = function summerTree(): readonly DomainTypes.ShowcaseNode[] {
     const subNote = note(SUB_NOTE_ID, {
         denomination: "10 lei",
         issue_date: "1930",
@@ -229,7 +242,9 @@ const {
       categoryNode({ children: [], id: 11, name: "Vienna", position: 2 }),
     ];
   },
-  manyNotes = function manyNotes(count: number): DomainTypes.ShowcaseNode[] {
+  manyNotes = function manyNotes(
+    count: number,
+  ): readonly DomainTypes.ShowcaseNode[] {
     return Array.from({ length: count }, (_, index) => {
       const returnValue = noteNode(
         MANY_NOTES_FIRST_NODE_ID + index,
@@ -242,19 +257,11 @@ const {
       return returnValue;
     });
   },
-  renderAt = function renderAt(path: string) {
-    return render(
-      <MemoryRouter initialEntries={[path]}>
-        <LocationProbe />
-        <ShowcaseRoot />
-      </MemoryRouter>,
-    );
-  },
-  LocationProbe = function LocationProbe() {
+  LocationProbe = function LocationProbe(): JSX.Element {
     const location = useLocation();
     return <span data-testid="search">{location.search}</span>;
   },
-  ShowcaseRoot = function ShowcaseRoot() {
+  ShowcaseRoot = function ShowcaseRoot(): JSX.Element {
     return (
       <CollectionsProvider>
         <ShowcasesProvider>
@@ -263,40 +270,67 @@ const {
       </CollectionsProvider>
     );
   },
-  search = function search() {
+  renderAt = function renderAt(path: string): ReturnType<typeof render> {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <LocationProbe />
+        <ShowcaseRoot />
+      </MemoryRouter>,
+    );
+  },
+  search = function search(): string {
     return screen.getByTestId("search").textContent;
   },
   stubGridRects = function stubGridRects(
-    cards: Element[],
+    cards: readonly LockedElement[],
     columns: number,
-    { height = DEFAULT_CARD_HEIGHT }: { height?: number } = {},
-  ) {
+    { height = DEFAULT_CARD_HEIGHT }: { readonly height?: number } = {},
+  ): void {
     for (const [index, card] of cards.entries()) {
       const row = Math.floor(index / columns),
         column = index % columns;
-      card.getBoundingClientRect = () => {
-        const returnValue = {
-          // A fabricated DOM rect is narrowed to the browser's type below.
-          bottom: row * height + height,
-          height,
-          left: column * CARD_WIDTH,
-          right: column * CARD_WIDTH + CARD_WIDTH,
-          toJSON: () => {},
-          top: row * height,
-          width: CARD_WIDTH,
-          x: column * CARD_WIDTH,
-          y: row * height,
-        };
-        return returnValue;
-      };
+      Reflect.set(
+        card,
+        "getBoundingClientRect",
+        (): {
+          bottom: number;
+          height: number;
+          left: number;
+          right: number;
+          toJSON: () => void;
+          top: number;
+          width: number;
+          x: number;
+          y: number;
+        } => {
+          const returnValue = {
+            // A fabricated DOM rect is narrowed to the browser's type below.
+            bottom: row * height + height,
+            height,
+            left: column * CARD_WIDTH,
+            right: column * CARD_WIDTH + CARD_WIDTH,
+            toJSON: (): void => {},
+            top: row * height,
+            width: CARD_WIDTH,
+            x: column * CARD_WIDTH,
+            y: row * height,
+          };
+          return returnValue;
+        },
+      );
     }
   },
-  firstContentCards = async function firstContentCards() {
+  firstContentCards = async function firstContentCards(): Promise<{
+    note: HTMLElement;
+    sub: HTMLElement;
+  }> {
     const note = await screen.findByRole("button", { name: "1917 · 1 leu" }),
       sub = screen.getByRole("button", { name: "Open grouping Sub" });
     return { note, sub };
   },
-  setupManyNotesView = async function setupManyNotesView() {
+  setupManyNotesView = async function setupManyNotesView(): Promise<
+    HTMLElement[]
+  > {
     vi.mocked(getShowcaseTree).mockResolvedValue({
       nodes: [
         categoryNode({
@@ -310,7 +344,7 @@ const {
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await screen.findAllByRole("button", { name: /^1917 #\d+ · 1 leu$/ });
     const cards = [
-      ...document.querySelectorAll(
+      ...document.querySelectorAll<HTMLElement>(
         ".showcase-screen .showcase-card, .showcase-screen .showcase-ghost-add",
       ),
     ];
@@ -322,12 +356,16 @@ const {
     return cards;
   },
   openPreviewWithKey = async function openPreviewWithKey(
-    card: HTMLElement,
+    card: LockedHTMLElement,
     keyChord: string,
   ): Promise<void> {
-    act(() => card.focus());
+    act(() => {
+      card.focus();
+    });
     await userEvent.keyboard(keyChord);
-    await waitFor(() => expect(search()).toBe("?preview=400%3Afront"));
+    await waitFor(() => {
+      expect(search()).toBe("?preview=400%3Afront");
+    });
   },
   openDeepGrouping = async function openDeepGrouping(): Promise<HTMLElement> {
     renderAt(SHOWCASE_ROUTES.showcase(1));
@@ -337,13 +375,17 @@ const {
     const deep = await screen.findByRole("button", {
       name: "Open grouping Deep",
     });
-    act(() => deep.focus());
+    act(() => {
+      deep.focus();
+    });
     return deep;
   },
   openSummerAddDialog = async function openSummerAddDialog(
-    note: HTMLElement,
+    note: LockedHTMLElement,
   ): Promise<void> {
-    act(() => note.focus());
+    act(() => {
+      note.focus();
+    });
     const summer = screen.getByRole("region", { name: "Category Summer" });
     await userEvent.click(
       within(summer).getByRole("button", {
@@ -359,7 +401,9 @@ const {
       screen.getByRole("button", { name: "Rename showcase: My showcase" }),
     );
     const field = await screen.findByLabelText("Showcase name");
-    act(() => field.focus());
+    act(() => {
+      field.focus();
+    });
     fireEvent.keyDown(field, { key: "ArrowDown" });
   },
   openShowcaseRename = async function openShowcaseRename(
@@ -457,7 +501,9 @@ describe("moving card focus", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const cards = await setupManyNotesView();
-      act(() => (cards[0] as HTMLElement).focus());
+      act(() => {
+        cards[0].focus();
+      });
 
       fireEvent.keyDown(document.body, { key: "PageDown" });
 
@@ -480,10 +526,14 @@ describe("opening the focused card", () => {
         name: "Open grouping Sub",
       });
 
-      act(() => sub.focus());
+      act(() => {
+        sub.focus();
+      });
       await userEvent.keyboard("{Enter}");
 
-      await waitFor(() => expect(search()).toBe("?node=20"));
+      await waitFor(() => {
+        expect(search()).toBe("?node=20");
+      });
     });
   });
 
@@ -503,11 +553,15 @@ describe("opening the focused card", () => {
         screen.getByRole("button", { name: "Close preview" }),
       );
 
-      await waitFor(() => expect(search()).toBe(""));
+      await waitFor(() => {
+        expect(search()).toBe("");
+      });
 
       await openPreviewWithKey(card, " ");
 
-      act(() => card.blur());
+      act(() => {
+        card.blur();
+      });
     });
   });
 });
@@ -525,7 +579,9 @@ describe("escape and focus restoration", () => {
 
       fireEvent.keyDown(document.body, { key: "Escape" });
 
-      await waitFor(() => expect(search()).toBe(""));
+      await waitFor(() => {
+        expect(search()).toBe("");
+      });
 
       await expect(
         screen.findByRole("button", { name: "Open grouping Sub" }),
@@ -550,10 +606,9 @@ describe("escape and focus restoration", () => {
       await userEvent.click(within(breadcrumb).getByText("My showcase"));
 
       await waitFor(() => {
-        const returnValue = expect(
+        expect(
           screen.getByRole("button", { name: "Open grouping Sub" }),
         ).toHaveFocus();
-        return returnValue;
       });
     });
   });
@@ -569,7 +624,9 @@ describe("keyboard add and menus", () => {
         name: "Open grouping Sub",
       });
 
-      act(() => sub.focus());
+      act(() => {
+        sub.focus();
+      });
       fireEvent.keyDown(document.body, { key: "a" });
 
       {
@@ -618,7 +675,9 @@ describe("keyboard add and menus", () => {
           done = within(dialog).getByRole("button", {
             name: "Close add dialog",
           });
-        act(() => done.focus());
+        act(() => {
+          done.focus();
+        });
 
         fireEvent.keyDown(done, { key: "/" });
 
@@ -638,7 +697,9 @@ describe("keyboard add and menus", () => {
         name: "Actions for Sub",
       });
 
-      act(() => trigger.focus());
+      act(() => {
+        trigger.focus();
+      });
       await userEvent.keyboard("{Enter}");
       {
         const menu = await screen.findByRole("menu", {

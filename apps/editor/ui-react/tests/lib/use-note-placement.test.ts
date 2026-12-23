@@ -1,5 +1,8 @@
+import type { Dispatch, SetStateAction } from "react";
+import { type Mock, describe, expect, test, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
+import type DomainTypes from "../../src/types/domain";
+import type { PositionMode } from "../../src/lib/note-form";
 import deferred from "../support/deferred";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
@@ -19,9 +22,9 @@ const { api, THIRD_COLLECTION_ID, CURRENT_DESTINATION_NOTE_ID } = vi.hoisted(
     },
   ),
   rejectNotesLoad = async function rejectNotesLoad(
-    target: { reject: (reason: Error) => void },
+    target: { readonly reject: (reason: unknown) => void },
     message: string,
-  ) {
+  ): Promise<void> {
     await act(async () => {
       target.reject(new Error(message));
       await Promise.resolve();
@@ -32,12 +35,45 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
 
 {
   const { makeCollection, makeNote, makeTag } = fixturesModule,
-    setup = function setup(overrides: Record<string, unknown> = {}) {
-      const setError = vi.fn();
+    setup = function setup(
+      overrides: Readonly<Partial<Parameters<typeof useNotePlacement>[0]>> = {},
+    ): {
+      options: Parameters<typeof useNotePlacement>[0];
+      result: {
+        current: {
+          captionCollection: DomainTypes.Collection | undefined;
+          destinationCollectionId: number | undefined;
+          destinationDiffers: boolean;
+          destinationNotesError: string;
+          destinationNotesLoading: boolean;
+          handleDestinationCollectionChange: (
+            rawCollectionId: string | number,
+          ) => void;
+          handlePositionModeChange: (mode: PositionMode) => void;
+          hasTargetCollection: boolean;
+          movingToDifferentCollection: boolean;
+          otherNotes: DomainTypes.Note[];
+          positionInvalid: boolean;
+          positionMode: PositionMode;
+          positionReferenceId: number | undefined;
+          reset: () => void;
+          setAllNotes: Dispatch<SetStateAction<readonly DomainTypes.Note[]>>;
+          setPositionReferenceId: Dispatch<SetStateAction<number | undefined>>;
+          setShowCollectionAfterSave: Dispatch<SetStateAction<boolean>>;
+          showCollectionAfterSave: boolean;
+          targetCollection: DomainTypes.Collection | undefined;
+          targetCollectionId: number | undefined;
+        };
+      };
+      setError: Mock;
+      setSuggestions: Mock;
+      unmount: () => void;
+    } {
+      const setError = vi.fn((): void => {});
       {
-        const setSuggestions = vi.fn();
+        const setSuggestions = vi.fn((): void => {});
         {
-          const options = {
+          const options: Parameters<typeof useNotePlacement>[0] = {
             collections: [
               makeCollection({ id: 1, name: "One" }),
               makeCollection({ id: 2, name: "Two" }),
@@ -46,50 +82,170 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
             initialPositionReferenceId: 5,
             isCreateMode: true,
             noteId: undefined,
-            selectedCollectionId: 1 as number | undefined,
+            selectedCollectionId: 1,
             setError,
             setSuggestions,
             ...overrides,
           };
           {
             const { result, unmount } = renderHook(() =>
-              useNotePlacement(options as never),
+              useNotePlacement(options),
             );
             return { options, result, setError, setSuggestions, unmount };
           }
         }
       }
     },
-    setupStaleNoteRequests = function setupStaleNoteRequests() {
-      const first = deferred<{ notes: ReturnType<typeof makeNote>[] }>(),
-        second = deferred<{ notes: ReturnType<typeof makeNote>[] }>();
+    setupStaleNoteRequests = function setupStaleNoteRequests(): {
+      first: {
+        promise: Promise<{
+          readonly notes: readonly ReturnType<
+            (
+              overrides?: Readonly<Partial<DomainTypes.Note>>,
+            ) => DomainTypes.Note
+          >[];
+        }>;
+        reject: (error: unknown) => void;
+        resolve: (value: {
+          readonly notes: readonly ReturnType<
+            (
+              overrides?: Readonly<Partial<DomainTypes.Note>>,
+            ) => DomainTypes.Note
+          >[];
+        }) => void;
+      };
+      result: {
+        current: {
+          captionCollection: DomainTypes.Collection | undefined;
+          destinationCollectionId: number | undefined;
+          destinationDiffers: boolean;
+          destinationNotesError: string;
+          destinationNotesLoading: boolean;
+          handleDestinationCollectionChange: (
+            rawCollectionId: string | number,
+          ) => void;
+          handlePositionModeChange: (mode: PositionMode) => void;
+          hasTargetCollection: boolean;
+          movingToDifferentCollection: boolean;
+          otherNotes: DomainTypes.Note[];
+          positionInvalid: boolean;
+          positionMode: PositionMode;
+          positionReferenceId: number | undefined;
+          reset: () => void;
+          setAllNotes: Dispatch<SetStateAction<readonly DomainTypes.Note[]>>;
+          setPositionReferenceId: Dispatch<SetStateAction<number | undefined>>;
+          setShowCollectionAfterSave: Dispatch<SetStateAction<boolean>>;
+          showCollectionAfterSave: boolean;
+          targetCollection: DomainTypes.Collection | undefined;
+          targetCollectionId: number | undefined;
+        };
+      };
+      second: {
+        promise: Promise<{
+          readonly notes: readonly ReturnType<
+            (
+              overrides?: Readonly<Partial<DomainTypes.Note>>,
+            ) => DomainTypes.Note
+          >[];
+        }>;
+        reject: (error: unknown) => void;
+        resolve: (value: {
+          readonly notes: readonly ReturnType<
+            (
+              overrides?: Readonly<Partial<DomainTypes.Note>>,
+            ) => DomainTypes.Note
+          >[];
+        }) => void;
+      };
+      setError: Mock;
+    } {
+      const first = deferred<{
+          readonly notes: readonly ReturnType<typeof makeNote>[];
+        }>(),
+        second = deferred<{
+          readonly notes: readonly ReturnType<typeof makeNote>[];
+        }>();
       api.getNotes
         .mockReturnValueOnce(first.promise)
         .mockReturnValueOnce(second.promise);
       {
         const { result, setError } = setup();
-        act(() => result.current.handleDestinationCollectionChange(2));
-        act(() =>
-          result.current.handleDestinationCollectionChange(THIRD_COLLECTION_ID),
-        );
+        act(() => {
+          result.current.handleDestinationCollectionChange(2);
+        });
+        act(() => {
+          result.current.handleDestinationCollectionChange(THIRD_COLLECTION_ID);
+        });
         return { first, result, second, setError };
       }
     },
     STALE_NOTE_ID = 8,
     resolveNotesLoad = async function resolveNotesLoad(
       target: {
-        resolve: (value: { notes: ReturnType<typeof makeNote>[] }) => void;
+        readonly resolve: (value: {
+          readonly notes: readonly ReturnType<typeof makeNote>[];
+        }) => void;
       },
       noteId: number,
-    ) {
+    ): Promise<void> {
       await act(async () => {
         target.resolve({ notes: [makeNote({ id: noteId })] });
         await Promise.resolve();
       });
     },
-    setupStaleTagRequests = function setupStaleTagRequests() {
-      const firstTags = deferred<{ tags: { name: string }[] }>(),
-        secondTags = deferred<{ tags: { name: string }[] }>();
+    setupStaleTagRequests = function setupStaleTagRequests(): {
+      firstTags: {
+        promise: Promise<{
+          readonly tags: readonly { readonly name: string }[];
+        }>;
+        reject: (error: unknown) => void;
+        resolve: (value: {
+          readonly tags: readonly { readonly name: string }[];
+        }) => void;
+      };
+      result: {
+        current: {
+          captionCollection: DomainTypes.Collection | undefined;
+          destinationCollectionId: number | undefined;
+          destinationDiffers: boolean;
+          destinationNotesError: string;
+          destinationNotesLoading: boolean;
+          handleDestinationCollectionChange: (
+            rawCollectionId: string | number,
+          ) => void;
+          handlePositionModeChange: (mode: PositionMode) => void;
+          hasTargetCollection: boolean;
+          movingToDifferentCollection: boolean;
+          otherNotes: DomainTypes.Note[];
+          positionInvalid: boolean;
+          positionMode: PositionMode;
+          positionReferenceId: number | undefined;
+          reset: () => void;
+          setAllNotes: Dispatch<SetStateAction<readonly DomainTypes.Note[]>>;
+          setPositionReferenceId: Dispatch<SetStateAction<number | undefined>>;
+          setShowCollectionAfterSave: Dispatch<SetStateAction<boolean>>;
+          showCollectionAfterSave: boolean;
+          targetCollection: DomainTypes.Collection | undefined;
+          targetCollectionId: number | undefined;
+        };
+      };
+      secondTags: {
+        promise: Promise<{
+          readonly tags: readonly { readonly name: string }[];
+        }>;
+        reject: (error: unknown) => void;
+        resolve: (value: {
+          readonly tags: readonly { readonly name: string }[];
+        }) => void;
+      };
+      setSuggestions: Mock;
+    } {
+      const firstTags = deferred<{
+          readonly tags: readonly { readonly name: string }[];
+        }>(),
+        secondTags = deferred<{
+          readonly tags: readonly { readonly name: string }[];
+        }>();
       api.getTags
         .mockReturnValueOnce(firstTags.promise)
         .mockReturnValueOnce(secondTags.promise);
@@ -97,17 +253,23 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
         const { result, setSuggestions } = setup({
           selectedCollectionId: undefined,
         });
-        act(() => result.current.handleDestinationCollectionChange(2));
-        act(() =>
-          result.current.handleDestinationCollectionChange(THIRD_COLLECTION_ID),
-        );
+        act(() => {
+          result.current.handleDestinationCollectionChange(2);
+        });
+        act(() => {
+          result.current.handleDestinationCollectionChange(THIRD_COLLECTION_ID);
+        });
         return { firstTags, result, secondTags, setSuggestions };
       }
     },
     resolveTagsLoad = async function resolveTagsLoad(
-      target: { resolve: (value: { tags: { name: string }[] }) => void },
+      target: {
+        readonly resolve: (value: {
+          readonly tags: readonly { readonly name: string }[];
+        }) => void;
+      },
       name: string,
-    ) {
+    ): Promise<void> {
       await act(async () => {
         target.resolve({ tags: [makeTag({ name })] });
         await Promise.resolve();
@@ -123,10 +285,12 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
     test("switching back to the source collection restores the initial position", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         const { result } = setup();
 
-        act(() => result.current.handleDestinationCollectionChange(1));
+        act(() => {
+          result.current.handleDestinationCollectionChange(1);
+        });
 
         expect(result.current.destinationNotesLoading).toBe(false);
         expect(result.current.destinationNotesError).toBe("");
@@ -144,9 +308,9 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
         expect(result.current.destinationNotesLoading).toBe(true);
 
         await resolveNotesLoad(second, CURRENT_DESTINATION_NOTE_ID);
-        await waitFor(() =>
-          expect(result.current.destinationNotesLoading).toBe(false),
-        );
+        await waitFor(() => {
+          expect(result.current.destinationNotesLoading).toBe(false);
+        });
 
         expect(result.current.otherNotes.map((note) => note.id)).toStrictEqual([
           CURRENT_DESTINATION_NOTE_ID,
@@ -174,10 +338,9 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
 
         await rejectNotesLoad(current, "load failed");
         await waitFor(() => {
-          const returnValue = expect(result.current.destinationNotesError).toBe(
+          expect(result.current.destinationNotesError).toBe(
             "Could not load this collection’s notes.",
           );
-          return returnValue;
         });
 
         expect(setError).toHaveBeenCalledWith("load failed");
@@ -196,9 +359,9 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
           setupStaleTagRequests();
 
         await resolveTagsLoad(secondTags, "silver");
-        await waitFor(() =>
-          expect(setSuggestions).toHaveBeenCalledWith(["silver"]),
-        );
+        await waitFor(() => {
+          expect(setSuggestions).toHaveBeenCalledWith(["silver"]);
+        });
 
         await resolveTagsLoad(firstTags, "stale");
 

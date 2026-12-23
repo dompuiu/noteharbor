@@ -6,12 +6,18 @@ const { getCollections } = apiModule,
   HTTP_REDIRECT = 300,
   HTTP_INTERNAL_SERVER_ERROR = 500,
   HTTP_SERVICE_UNAVAILABLE = 503,
-  stubFetch = function stubFetch(implementation: () => Promise<unknown>) {
+  stubFetch = function stubFetch(implementation: () => Promise<unknown>): void {
     vi.stubGlobal("fetch", vi.fn(implementation));
   },
-  jsonResponse = function jsonResponse(status: number, body: unknown) {
+  jsonResponse = function jsonResponse(
+    status: number,
+    body: unknown,
+  ): { json: () => Promise<unknown>; ok: boolean; status: number } {
     return {
-      json: async () => body,
+      json: async (): Promise<unknown> => {
+        await Promise.resolve();
+        return body;
+      },
       ok: status >= HTTP_OK && status < HTTP_REDIRECT,
       status,
     };
@@ -23,7 +29,10 @@ describe("getCollections connection reason", () => {
   test("flags an unreachable server when fetch rejects", async () => {
     expect.hasAssertions();
 
-    stubFetch(() => Promise.reject(new Error("connection refused")));
+    stubFetch(async () => {
+      await Promise.resolve();
+      throw new Error("connection refused");
+    });
 
     await expect(getCollections()).rejects.toMatchObject({ reason: "server" });
   });
@@ -32,6 +41,7 @@ describe("getCollections connection reason", () => {
     expect.hasAssertions();
 
     stubFetch(async () => {
+      await Promise.resolve();
       const returnValue = jsonResponse(HTTP_SERVICE_UNAVAILABLE, {
         error: "Database unavailable.",
       });
@@ -46,9 +56,10 @@ describe("getCollections connection reason", () => {
   test("flags any other failure as generic", async () => {
     expect.hasAssertions();
 
-    stubFetch(async () =>
-      jsonResponse(HTTP_INTERNAL_SERVER_ERROR, { error: "boom" }),
-    );
+    stubFetch(async () => {
+      await Promise.resolve();
+      return jsonResponse(HTTP_INTERNAL_SERVER_ERROR, { error: "boom" });
+    });
 
     await expect(getCollections()).rejects.toMatchObject({ reason: "generic" });
   });
@@ -56,7 +67,10 @@ describe("getCollections connection reason", () => {
   test("resolves the payload on success", async () => {
     expect.hasAssertions();
 
-    stubFetch(async () => jsonResponse(HTTP_OK, { collections: [] }));
+    stubFetch(async () => {
+      await Promise.resolve();
+      return jsonResponse(HTTP_OK, { collections: [] });
+    });
 
     await expect(getCollections()).resolves.toStrictEqual({ collections: [] });
   });

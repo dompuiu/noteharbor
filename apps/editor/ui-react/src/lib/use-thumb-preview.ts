@@ -8,21 +8,25 @@ import {
 } from "react";
 
 interface ThumbPreviewState {
-  noteId: number;
-  top: number | undefined;
-  left: number | undefined;
+  readonly noteId: number;
+  readonly top: number | undefined;
+  readonly left: number | undefined;
 }
 
 interface ThumbPreviewPosition {
-  left: number;
-  top: number;
+  readonly left: number;
+  readonly top: number;
 }
 
 interface SyncThumbPreviewOptions {
-  setThumbPreviewState: Dispatch<SetStateAction<ThumbPreviewState | undefined>>;
-  state: ThumbPreviewState | undefined;
-  tableScrollRef: RefObject<HTMLElement | null>;
-  thumbPreviewElementMapRef: RefObject<Map<number, HTMLElement>>;
+  readonly setThumbPreviewState: Dispatch<
+    SetStateAction<ThumbPreviewState | undefined>
+  >;
+  readonly state: ThumbPreviewState | undefined;
+  readonly tableScrollRef: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly thumbPreviewElementMapRef: LockedReferenceObject<
+    Readonly<Map<number, LockedHTMLElement>>
+  >;
 }
 
 // The one preview bubble the table hosts in a portal. Rows register their
@@ -31,8 +35,8 @@ interface SyncThumbPreviewOptions {
 const THUMB_PREVIEW_MARGIN = 8,
   THUMB_PREVIEW_GAP = 12,
   computeThumbPreviewPosition = function computeThumbPreviewPosition(
-    thumbElement: HTMLElement,
-    scrollerElement: HTMLElement,
+    thumbElement: LockedHTMLElement,
+    scrollerElement: LockedHTMLElement,
   ): ThumbPreviewPosition {
     const scrollerBounds = scrollerElement.getBoundingClientRect(),
       thumbBounds = thumbElement.getBoundingClientRect(),
@@ -73,7 +77,7 @@ const THUMB_PREVIEW_MARGIN = 8,
     return { ...current, ...position };
   },
   attachThumbPreviewListeners = function attachThumbPreviewListeners(
-    scrollerElement: HTMLElement,
+    scrollerElement: LockedHTMLElement,
     update: () => void,
   ): () => void {
     scrollerElement.addEventListener("scroll", update, {
@@ -93,28 +97,29 @@ const THUMB_PREVIEW_MARGIN = 8,
       scroller = options.tableScrollRef.current;
 
     if (previewNoteId === undefined || !scroller) {
-      return;
+      return undefined;
     }
 
     {
-      const updateThumbPreviewPosition = function updateThumbPreviewPosition() {
-        const thumbElement =
-          options.thumbPreviewElementMapRef.current.get(previewNoteId);
+      const updateThumbPreviewPosition =
+        function updateThumbPreviewPosition(): void {
+          const thumbElement =
+            options.thumbPreviewElementMapRef.current.get(previewNoteId);
 
-        if (!thumbElement) {
-          options.setThumbPreviewState(undefined);
-          return;
-        }
+          if (!thumbElement) {
+            options.setThumbPreviewState(undefined);
+            return;
+          }
 
-        options.setThumbPreviewState((current) => {
-          const returnValue = withThumbPreviewPosition(
-            current,
-            previewNoteId,
-            computeThumbPreviewPosition(thumbElement, scroller),
-          );
-          return returnValue;
-        });
-      };
+          options.setThumbPreviewState((current) => {
+            const returnValue = withThumbPreviewPosition(
+              current,
+              previewNoteId,
+              computeThumbPreviewPosition(thumbElement, scroller),
+            );
+            return returnValue;
+          });
+        };
 
       updateThumbPreviewPosition();
 
@@ -123,7 +128,15 @@ const THUMB_PREVIEW_MARGIN = 8,
   },
   useThumbPreview = function useThumbPreview({
     tableScrollRef,
-  }: UseThumbPreviewOptions) {
+  }: UseThumbPreviewOptions): {
+    hideThumbPreview: (noteId: number) => void;
+    setThumbPreviewState: Dispatch<
+      SetStateAction<ThumbPreviewState | undefined>
+    >;
+    showThumbPreview: (noteId: number) => void;
+    thumbPreviewElementMapRef: RefObject<Map<number, HTMLElement>>;
+    thumbPreviewState: ThumbPreviewState | undefined;
+  } {
     const thumbPreviewElementMapReference = useRef(
         new Map<number, HTMLElement>(),
       ),
@@ -142,13 +155,13 @@ const THUMB_PREVIEW_MARGIN = 8,
     }, [tableScrollRef, thumbPreviewState]);
 
     {
-      const showThumbPreview = function showThumbPreview(noteId: number) {
+      const showThumbPreview = function showThumbPreview(noteId: number): void {
           setThumbPreviewState({ left: undefined, noteId, top: undefined });
         },
-        hideThumbPreview = function hideThumbPreview(noteId: number) {
-          setThumbPreviewState((current) => {
+        hideThumbPreview = function hideThumbPreview(noteId: number): void {
+          setThumbPreviewState((current): ThumbPreviewState | undefined => {
             if (current?.noteId === noteId) {
-              return;
+              return undefined;
             }
             return current;
           });
@@ -165,7 +178,7 @@ const THUMB_PREVIEW_MARGIN = 8,
   };
 
 interface UseThumbPreviewOptions {
-  tableScrollRef: RefObject<HTMLElement | null>;
+  readonly tableScrollRef: LockedReferenceObject<LockedHTMLElement | null>;
 }
 
 export default useThumbPreview;

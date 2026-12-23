@@ -1,9 +1,11 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import type { JSX } from "react";
 import NotesTable from "../../src/components/notes-table";
 import type NotesTableProperties from "../../src/components/notes-table.types";
 import apiModule from "../../src/lib/api";
+import deferred from "../support/deferred";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
@@ -19,8 +21,20 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
+class FakeResizeObserver {
+  public observe(): void {}
+  public unobserve(): void {}
+  public disconnect(): void {}
+}
+
 const { makeCollection, makeNote } = fixturesModule,
   { getNotes } = apiModule,
+  note = function note(
+    id: number,
+    denomination: string,
+  ): ReturnType<typeof makeNote> {
+    return makeNote({ denomination, display_order: id, id });
+  },
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
     localStorage.clear();
@@ -46,19 +60,13 @@ const { makeCollection, makeNote } = fixturesModule,
     });
   },
   ROW_HEIGHT = 43,
-  note = function note(
-    id: number,
-    denomination: string,
-  ): ReturnType<typeof makeNote> {
-    return makeNote({ denomination, display_order: id, id });
-  },
-  PathnameProbe = function PathnameProbe() {
+  PathnameProbe = function PathnameProbe(): JSX.Element {
     const { pathname } = useLocation();
     return <output data-testid="pathname">{pathname}</output>;
   },
   renderTable = function renderTable(
-    overrides: Partial<NotesTableProperties> = {},
-  ) {
+    overrides: Readonly<Partial<NotesTableProperties>> = {},
+  ): ReturnType<typeof render> {
     return render(
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
         <PathnameProbe />
@@ -105,7 +113,8 @@ const { makeCollection, makeNote } = fixturesModule,
     expect(screen.getAllByRole("button", { name: "Cancel" })).toHaveLength(1);
     expect(
       [...(field.closest("form")?.querySelectorAll("button") ?? [])].map(
-        (button) => button.textContent.trim(),
+        (button: { readonly textContent: string | null }) =>
+          (button.textContent ?? "").trim(),
       ),
     ).toStrictEqual(["Save", "Cancel"]);
 
@@ -115,7 +124,7 @@ const { makeCollection, makeNote } = fixturesModule,
   expectEmptyCollectionNameRefused =
     async function expectEmptyCollectionNameRefused(
       user: ReturnType<typeof userEvent.setup>,
-      onRenameCollection: ReturnType<typeof vi.fn>,
+      onRenameCollection: unknown,
     ): Promise<void> {
       const field = collectionNameField();
 
@@ -135,13 +144,11 @@ const { makeCollection, makeNote } = fixturesModule,
   beginSavingRename = async function beginSavingRename(
     user: ReturnType<typeof userEvent.setup>,
   ): Promise<{ finish: () => void }> {
-    let finishRename: (() => void) | undefined;
-    const onRenameCollection = vi.fn((_name: string) => {
-      const returnValue = new Promise<void>((resolve) => {
-        finishRename = resolve;
+    const renameDeferred = deferred<true>(),
+      onRenameCollection = vi.fn(async (_name: string) => {
+        await Promise.resolve();
+        await renameDeferred.promise;
       });
-      return returnValue;
-    });
 
     renderTable({ onRenameCollection });
     await clickRenameCollection(user);
@@ -149,15 +156,12 @@ const { makeCollection, makeNote } = fixturesModule,
       const field = collectionNameField();
       await user.clear(field);
       await user.type(field, "Renamed{Enter}");
-      await waitFor(() =>
-        expect(onRenameCollection).toHaveBeenCalledWith("Renamed"),
-      );
+      await waitFor(() => {
+        expect(onRenameCollection).toHaveBeenCalledWith("Renamed");
+      });
       return {
-        finish: () => {
-          if (!finishRename) {
-            throw new Error("rename never started");
-          }
-          finishRename();
+        finish: (): void => {
+          renameDeferred.resolve(true);
         },
       };
     }
@@ -257,48 +261,80 @@ const { makeCollection, makeNote } = fixturesModule,
           );
 
           await waitFor(() => {
-            const returnValue = expect(
+            expect(
               screen.queryByRole("textbox", { name: "Collection name" }),
             ).not.toBeInTheDocument();
-            return returnValue;
           });
         });
       });
     };
 
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
         getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[];
+        measureElement: () => void;
+        scrollToIndex: () => void;
+        scrollToOffset: () => void;
+      } => {
+        const returnValue = {
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[] => {
+            const returnValue = Array.from({ length: count }, (_, index) => {
+              const returnValue = {
+                end: (index + 1) * ROW_HEIGHT,
+                index,
+                key: index,
+                size: ROW_HEIGHT,
+                start: index * ROW_HEIGHT,
+              };
+              return returnValue;
+            });
             return returnValue;
-          });
-          return returnValue;
-        },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
-      };
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
-
-class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
+          },
+          measureElement: (): void => {},
+          scrollToIndex: (): void => {},
+          scrollToOffset: (): void => {},
+        };
+        return returnValue;
+      },
+    };
+    return returnValue;
+  },
+);
 
 describe("collection actions in the table header", () => {
   describe("inline collection rename", () => {
@@ -313,14 +349,13 @@ describe("collection actions in the table header", () => {
         await clickRenameCollection(user);
         await renameCollectionInPlace(user);
 
-        await waitFor(() =>
-          expect(onRenameCollection).toHaveBeenCalledWith("Renamed"),
-        );
         await waitFor(() => {
-          const returnValue = expect(
+          expect(onRenameCollection).toHaveBeenCalledWith("Renamed");
+        });
+        await waitFor(() => {
+          expect(
             screen.queryByRole("textbox", { name: "Collection name" }),
           ).not.toBeInTheDocument();
-          return returnValue;
         });
 
         expect(document.activeElement).toBe(
@@ -341,9 +376,9 @@ describe("collection actions in the table header", () => {
         await expectRenameSaveButtonForm(user);
         await user.click(screen.getByRole("button", { name: "Save" }));
 
-        await waitFor(() =>
-          expect(onRenameCollection).toHaveBeenCalledWith("Renamed"),
-        );
+        await waitFor(() => {
+          expect(onRenameCollection).toHaveBeenCalledWith("Renamed");
+        });
 
         expect(
           screen.queryByRole("textbox", { name: "Collection name" }),
@@ -376,10 +411,9 @@ describe("collection actions in the table header", () => {
         ).not.toBeInTheDocument();
 
         await waitFor(() => {
-          const returnValue = expect(
+          expect(
             screen.getByRole("button", { name: "Rename collection: Test" }),
           ).toHaveFocus();
-          return returnValue;
         });
       });
     });
@@ -440,10 +474,9 @@ describe("collection actions in the table header", () => {
 
         finish();
         await waitFor(() => {
-          const returnValue = expect(
+          expect(
             screen.queryByRole("textbox", { name: "Collection name" }),
           ).not.toBeInTheDocument();
-          return returnValue;
         });
       });
     });
@@ -519,7 +552,9 @@ describe("collection actions in the table header", () => {
 
       await user.click(screen.getByRole("button", { name: "Delete" }));
 
-      await waitFor(() => expect(onDeleteCollection).toHaveBeenCalledTimes(1));
+      await waitFor(() => {
+        expect(onDeleteCollection).toHaveBeenCalledTimes(1);
+      });
     });
   });
 

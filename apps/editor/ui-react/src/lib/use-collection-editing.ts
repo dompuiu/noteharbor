@@ -1,10 +1,4 @@
-import {
-  type KeyboardEvent as ReactKeyboardEvent,
-  type RefObject,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useRef, useState } from "react";
 import COLLECTION_DRAFT_DISCARDED from "./draft-messages";
 import type { CollectionsContextValue } from "./collections";
 import type DomainTypes from "../types/domain";
@@ -16,129 +10,133 @@ import routesModule from "./routes";
 import { useNavigate } from "react-router-dom";
 
 interface UseCollectionEditingOptions {
-  beginPendingCollection: () => void;
-  collection: DomainTypes.Collection | undefined;
-  collectionId: number;
-  collections: DomainTypes.Collection[];
-  confirm: (options: UiTypes.ConfirmationOptions) => Promise<boolean>;
-  confirmOpen: boolean;
-  createCollection: CollectionsContextValue["createCollection"];
-  deleteCollection: CollectionsContextValue["deleteCollection"];
-  discardPendingCollection: () => boolean;
-  editMode: boolean;
-  isNew: boolean;
-  loadingCollections: boolean;
-  pendingCollection: { name: string } | undefined;
-  renameCollection: CollectionsContextValue["renameCollection"];
-  toastHost: RefObject<UiTypes.ToastHandle | null> | undefined;
-  updatePendingCollectionName: (name: string) => void;
+  readonly beginPendingCollection: () => void;
+  readonly collection: DomainTypes.Collection | undefined;
+  readonly collectionId: number;
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly confirm: (options: UiTypes.ConfirmationOptions) => Promise<boolean>;
+  readonly confirmOpen: boolean;
+  readonly createCollection: CollectionsContextValue["createCollection"];
+  readonly deleteCollection: CollectionsContextValue["deleteCollection"];
+  readonly discardPendingCollection: () => boolean;
+  readonly editMode: boolean;
+  readonly isNew: boolean;
+  readonly loadingCollections: boolean;
+  readonly pendingCollection: { readonly name: string } | undefined;
+  readonly renameCollection: CollectionsContextValue["renameCollection"];
+  readonly toastHost:
+    | LockedReferenceObject<UiTypes.ToastHandle | null>
+    | undefined;
+  readonly updatePendingCollectionName: (name: string) => void;
 }
 
 interface CollectionEditingStateOptions {
-  beginPendingCollection: () => void;
-  collection: DomainTypes.Collection | undefined;
-  collectionId: number;
-  editMode: boolean;
-  isNew: boolean;
-  pendingCollection: { name: string } | undefined;
+  readonly beginPendingCollection: () => void;
+  readonly collection: DomainTypes.Collection | undefined;
+  readonly collectionId: number;
+  readonly editMode: boolean;
+  readonly isNew: boolean;
+  readonly pendingCollection: { readonly name: string } | undefined;
 }
 
 interface CollectionEditingState {
-  currentName: string;
-  deleting: boolean;
-  nameDraft: string;
-  nameError: string;
-  nameFieldRef: RefObject<HTMLInputElement | null>;
-  navigate: ReturnType<typeof useNavigate>;
-  saveError: string;
-  saving: boolean;
-  setDeleting: (isDeleting: boolean) => void;
-  setNameDraft: (name: string) => void;
-  setNameError: (message: string) => void;
-  setSaveError: (message: string) => void;
-  setSaving: (isSaving: boolean) => void;
+  readonly currentName: string;
+  readonly deleting: boolean;
+  readonly nameDraft: string;
+  readonly nameError: string;
+  readonly nameFieldRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+  readonly navigate: ReturnType<typeof useNavigate>;
+  readonly saveError: string;
+  readonly saving: boolean;
+  readonly setDeleting: (isDeleting: boolean) => void;
+  readonly setNameDraft: (name: string) => void;
+  readonly setNameError: (message: string) => void;
+  readonly setSaveError: (message: string) => void;
+  readonly setSaving: (isSaving: boolean) => void;
 }
 
 interface CommitCollectionNameOptions {
-  collection: DomainTypes.Collection | undefined;
-  isNew: boolean;
-  nameDraft: string;
-  setNameDraft: (name: string) => void;
-  setNameError: (message: string) => void;
+  readonly collection: DomainTypes.Collection | undefined;
+  readonly isNew: boolean;
+  readonly nameDraft: string;
+  readonly setNameDraft: (name: string) => void;
+  readonly setNameError: (message: string) => void;
 }
 
 interface LeaveDraftCollectionOptions {
-  collections: DomainTypes.Collection[];
-  discardPendingCollection: () => boolean;
-  navigate: ReturnType<typeof useNavigate>;
-  toastHost: RefObject<UiTypes.ToastHandle | null> | undefined;
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly discardPendingCollection: () => boolean;
+  readonly navigate: ReturnType<typeof useNavigate>;
+  readonly toastHost:
+    | LockedReferenceObject<UiTypes.ToastHandle | null>
+    | undefined;
 }
 
 interface CollectionSaveGate {
-  confirmOpen: boolean;
-  editMode: boolean;
-  isNew: boolean;
-  loadingCollections: boolean;
-  saving: boolean;
+  readonly confirmOpen: boolean;
+  readonly editMode: boolean;
+  readonly isNew: boolean;
+  readonly loadingCollections: boolean;
+  readonly saving: boolean;
 }
 
 interface SaveCollectionOptions extends CollectionSaveGate {
-  collection: DomainTypes.Collection | undefined;
-  collectionId: number;
-  createCollection: CollectionsContextValue["createCollection"];
-  nameDraft: string;
-  navigate: ReturnType<typeof useNavigate>;
-  renameCollection: CollectionsContextValue["renameCollection"];
-  setNameError: (message: string) => void;
-  setSaveError: (message: string) => void;
-  setSaving: (isSaving: boolean) => void;
+  readonly collection: DomainTypes.Collection | undefined;
+  readonly collectionId: number;
+  readonly createCollection: CollectionsContextValue["createCollection"];
+  readonly nameDraft: string;
+  readonly navigate: ReturnType<typeof useNavigate>;
+  readonly renameCollection: CollectionsContextValue["renameCollection"];
+  readonly setNameError: (message: string) => void;
+  readonly setSaveError: (message: string) => void;
+  readonly setSaving: (isSaving: boolean) => void;
 }
 
 interface SaveCollectionNowOptions extends SaveCollectionOptions {
-  trimmedName: string;
+  readonly trimmedName: string;
 }
 
 interface CreateSavedCollectionOptions {
-  createCollection: CollectionsContextValue["createCollection"];
-  navigate: ReturnType<typeof useNavigate>;
-  setSaveError: (message: string) => void;
-  setSaving: (isSaving: boolean) => void;
-  trimmedName: string;
+  readonly createCollection: CollectionsContextValue["createCollection"];
+  readonly navigate: ReturnType<typeof useNavigate>;
+  readonly setSaveError: (message: string) => void;
+  readonly setSaving: (isSaving: boolean) => void;
+  readonly trimmedName: string;
 }
 
 interface PersistCollectionRenameOptions {
-  collection: DomainTypes.Collection | undefined;
-  collectionId: number;
-  navigate: ReturnType<typeof useNavigate>;
-  renameCollection: CollectionsContextValue["renameCollection"];
-  trimmedName: string;
+  readonly collection: DomainTypes.Collection | undefined;
+  readonly collectionId: number;
+  readonly navigate: ReturnType<typeof useNavigate>;
+  readonly renameCollection: CollectionsContextValue["renameCollection"];
+  readonly trimmedName: string;
 }
 
 interface ConfirmCollectionDeleteOptions {
-  collection: DomainTypes.Collection;
-  confirm: (options: UiTypes.ConfirmationOptions) => Promise<boolean>;
-  deleteCollection: CollectionsContextValue["deleteCollection"];
-  navigate: ReturnType<typeof useNavigate>;
-  setDeleting: (isDeleting: boolean) => void;
-  setNameError: (message: string) => void;
+  readonly collection: DomainTypes.Collection;
+  readonly confirm: (options: UiTypes.ConfirmationOptions) => Promise<boolean>;
+  readonly deleteCollection: CollectionsContextValue["deleteCollection"];
+  readonly navigate: ReturnType<typeof useNavigate>;
+  readonly setDeleting: (isDeleting: boolean) => void;
+  readonly setNameError: (message: string) => void;
 }
 
 interface ValidatedCollectionNameOptions {
-  nameDraft: string;
-  setNameError: (message: string) => void;
+  readonly nameDraft: string;
+  readonly setNameError: (message: string) => void;
 }
 
 interface BeginCollectionSaveOptions {
-  setNameError: (message: string) => void;
-  setSaveError: (message: string) => void;
-  setSaving: (isSaving: boolean) => void;
+  readonly setNameError: (message: string) => void;
+  readonly setSaveError: (message: string) => void;
+  readonly setSaving: (isSaving: boolean) => void;
 }
 
 interface CollectionDirtyOptions {
-  collection: DomainTypes.Collection | undefined;
-  editMode: boolean;
-  isNew: boolean;
-  nameDraft: string;
+  readonly collection: DomainTypes.Collection | undefined;
+  readonly editMode: boolean;
+  readonly isNew: boolean;
+  readonly nameDraft: string;
 }
 
 // Everything the collection screen does to one collection: the name draft
@@ -168,6 +166,14 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
     setNameDraft(trimmed);
     setNameError("");
   },
+  collectionLandingRoute = function collectionLandingRoute(
+    nextCollectionId: number | undefined,
+  ): string {
+    if (nextCollectionId != undefined) {
+      return CATALOG_ROUTES.collection(nextCollectionId);
+    }
+    return DEFAULT_DESTINATION;
+  },
   leaveDraftCollection = function leaveDraftCollection({
     collections,
     discardPendingCollection,
@@ -188,14 +194,6 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
     }
 
     return collection;
-  },
-  collectionLandingRoute = function collectionLandingRoute(
-    nextCollectionId: number | undefined,
-  ): string {
-    if (nextCollectionId != undefined) {
-      return CATALOG_ROUTES.collection(nextCollectionId);
-    }
-    return DEFAULT_DESTINATION;
   },
   canSaveCollection = function canSaveCollection({
     confirmOpen,
@@ -455,7 +453,26 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
   },
   useCollectionEditing = function useCollectionEditing(
     options: UseCollectionEditingOptions,
-  ) {
+  ): {
+    changeName: (value: string) => void;
+    changeNewCollectionName: (value: string) => void;
+    commitName: () => void;
+    deleting: boolean;
+    dirty: boolean;
+    handleCancel: () => void;
+    handleDelete: () => Promise<void>;
+    handleInlineDelete: () => Promise<void>;
+    handleInlineRename: (name: string) => Promise<void>;
+    handleNameKeyDown: (
+      event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+    ) => void;
+    handleSave: () => Promise<void>;
+    nameDraft: string;
+    nameError: string;
+    nameFieldRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+    saveError: string;
+    saving: boolean;
+  } {
     const {
         beginPendingCollection,
         collection,
@@ -496,11 +513,11 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
         pendingCollection,
       }),
       isDirty = isCollectionDirty({ collection, editMode, isNew, nameDraft }),
-      clearErrors = function clearErrors() {
+      clearErrors = function clearErrors(): void {
         setNameError("");
         setSaveError("");
       },
-      changeName = function changeName(value: string) {
+      changeName = function changeName(value: string): void {
         setNameDraft(value);
         clearErrors();
       },
@@ -508,13 +525,13 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
       // Every keystroke.
       changeNewCollectionName = function changeNewCollectionName(
         value: string,
-      ) {
+      ): void {
         changeName(value);
         updatePendingCollectionName(value);
       },
       // In edit mode the name field is part of the draft: blur/Enter only validate
       // Locally, and Save persists the rename.
-      commitName = function commitName() {
+      commitName = function commitName(): void {
         commitCollectionName({
           collection,
           isNew,
@@ -523,7 +540,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
           setNameError,
         });
       },
-      handleCancel = function handleCancel() {
+      handleCancel = function handleCancel(): void {
         if (saving) {
           return;
         }
@@ -544,8 +561,8 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
         void navigate(CATALOG_ROUTES.collection(collectionId));
       },
       handleNameKeyDown = function handleNameKeyDown(
-        event: ReactKeyboardEvent<HTMLInputElement>,
-      ) {
+        event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+      ): void {
         if (event.key === "Enter") {
           event.preventDefault();
           commitName();
@@ -563,7 +580,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
         // Discarded and the view returns.
         handleCancel();
       },
-      handleSave = async function handleSave() {
+      handleSave = async function handleSave(): Promise<void> {
         await saveCollection({
           collection,
           collectionId,
@@ -581,17 +598,19 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
           setSaving,
         });
       },
-      handleInlineRename = async function handleInlineRename(name: string) {
+      handleInlineRename = async function handleInlineRename(
+        name: string,
+      ): Promise<void> {
         await renameCollection(requireCollection(collection).id, name);
       },
-      handleInlineDelete = async function handleInlineDelete() {
+      handleInlineDelete = async function handleInlineDelete(): Promise<void> {
         const { nextCollectionId } = await deleteCollection(
           requireCollection(collection).id,
         );
 
         void navigate(collectionLandingRoute(nextCollectionId));
       },
-      handleDelete = async function handleDelete() {
+      handleDelete = async function handleDelete(): Promise<void> {
         if (!collection || deleting) {
           return;
         }

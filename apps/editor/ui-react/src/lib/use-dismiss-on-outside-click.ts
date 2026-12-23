@@ -1,10 +1,10 @@
-import { type RefObject, useEffect } from "react";
+import { useEffect } from "react";
 
 interface UseDismissOnOutsideClickOptions {
-  containerRef: RefObject<HTMLElement | null>;
-  dropdownRef: RefObject<HTMLElement | null>;
-  isOpen: boolean;
-  setOpen: (isOpen: boolean) => void;
+  readonly containerRef: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly dropdownRef: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly isOpen: boolean;
+  readonly setOpen: (isOpen: boolean) => void;
 }
 
 // Closes a floating option list when a mousedown lands outside both the field
@@ -14,27 +14,29 @@ const useDismissOnOutsideClick = function useDismissOnOutsideClick({
   dropdownRef,
   isOpen,
   setOpen,
-}: UseDismissOnOutsideClickOptions) {
-  useEffect(() => {
+}: UseDismissOnOutsideClickOptions): void {
+  useEffect((): undefined | (() => void) => {
     if (!isOpen) {
-      return;
+      return undefined;
     }
 
-    const handleMouseDown = (event: MouseEvent) => {
+    const handleMouseDown = (event: LockedDOMMouseEvent): void => {
       if (!(event.target instanceof Node)) {
         return;
       }
 
       if (
-        !containerRef.current?.contains(event.target) &&
-        !dropdownRef.current?.contains(event.target)
+        containerRef.current?.contains(event.target) !== true &&
+        dropdownRef.current?.contains(event.target) !== true
       ) {
         setOpen(false);
       }
     };
 
     document.addEventListener("mousedown", handleMouseDown);
-    return () => document.removeEventListener("mousedown", handleMouseDown);
+    return (): void => {
+      document.removeEventListener("mousedown", handleMouseDown);
+    };
   }, [containerRef, dropdownRef, isOpen, setOpen]);
 };
 

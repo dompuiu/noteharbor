@@ -1,10 +1,4 @@
-import {
-  Fragment,
-  type MouseEvent as ReactMouseEvent,
-  type ReactNode,
-  memo,
-  useState,
-} from "react";
+import { Fragment, type JSX, type ReactNode, memo, useState } from "react";
 import ActionsMenu from "./actions-menu";
 import type DomainTypes from "../types/domain";
 import type TableViewTypes from "../types/table-view";
@@ -49,40 +43,41 @@ import textValue from "../lib/text";
 // A new `columns` array or an inline handler re-renders every row, which is the
 // Cost this boundary exists to avoid.
 interface ActionsMenuItem {
-  key: string;
-  icon: string;
-  label: string;
-  onSelect?: () => void;
-  href?: string;
-  shortcut?: string;
-  disabled?: boolean;
-  danger?: boolean;
-  separated?: boolean;
+  readonly key: string;
+  readonly icon: string;
+  readonly label: string;
+  readonly onSelect?: () => void;
+  readonly href?: string;
+  readonly shortcut?: string;
+  readonly disabled?: boolean;
+  readonly danger?: boolean;
+  readonly separated?: boolean;
 }
 
 interface NoteRowProperties {
-  canMove: boolean;
-  canMoveDown: boolean;
-  canMoveUp: boolean;
-  canReorder: boolean;
-  columns: DomainTypes.TableColumn[];
-  dropPlacement: TableViewTypes.DropPlacement | undefined;
-  findMarks: Record<string, string[]> | undefined;
-  handlers: TableViewTypes.RowHandlers & TableViewTypes.DragRowHandlers;
-  index: number;
-  isActive: boolean;
-  isDragging: boolean;
-  isFindCurrent: boolean;
-  isSelected: boolean;
-  model: TableViewTypes.NoteRowModel;
-  note: DomainTypes.Note;
-  reorderRail: boolean;
-  showGutter: boolean;
-  totalColumnCount: number;
+  readonly canMove: boolean;
+  readonly canMoveDown: boolean;
+  readonly canMoveUp: boolean;
+  readonly canReorder: boolean;
+  readonly columns: readonly DomainTypes.TableColumn[];
+  readonly dropPlacement: TableViewTypes.DropPlacement | undefined;
+  readonly findMarks: Readonly<Record<string, readonly string[]>> | undefined;
+  readonly handlers: TableViewTypes.RowHandlers &
+    TableViewTypes.DragRowHandlers;
+  readonly index: number;
+  readonly isActive: boolean;
+  readonly isDragging: boolean;
+  readonly isFindCurrent: boolean;
+  readonly isSelected: boolean;
+  readonly model: TableViewTypes.NoteRowModel;
+  readonly note: DomainTypes.Note;
+  readonly reorderRail: boolean;
+  readonly showGutter: boolean;
+  readonly totalColumnCount: number;
 }
 
 interface TableDropPlaceholderRowProperties {
-  totalColumnCount: number;
+  readonly totalColumnCount: number;
 }
 
 const { gradeTier, noteField } = tableColumnsModule,
@@ -95,7 +90,7 @@ const { gradeTier, noteField } = tableColumnsModule,
     if (isActive) {
       return elementClass;
     }
-    return;
+    return undefined;
   },
   resolveAriaCurrent = function resolveAriaCurrent(
     isFindCurrent: boolean,
@@ -103,12 +98,12 @@ const { gradeTier, noteField } = tableColumnsModule,
     if (isFindCurrent) {
       return "true";
     }
-    return;
+    return undefined;
   },
   mergeRowMarks = function mergeRowMarks(
-    findMarks: Record<string, string[]> | undefined,
-    marks: Record<string, string[]>,
-  ): Record<string, string[]> {
+    findMarks: Readonly<Record<string, readonly string[]>> | undefined,
+    marks: Readonly<Record<string, readonly string[]>>,
+  ): Record<string, readonly string[]> {
     if (!findMarks || Object.keys(findMarks).length === 0) {
       return marks;
     }
@@ -131,7 +126,34 @@ const { gradeTier, noteField } = tableColumnsModule,
     if (isReorderRail) {
       return "Alt+ArrowUp Alt+ArrowDown";
     }
-    return;
+    return undefined;
+  },
+  isDragEvent = function isDragEvent<Item extends LockedHTMLElement>(
+    value: unknown,
+  ): value is LockedReactDragEvent<Item> {
+    return (
+      value != undefined &&
+      typeof value === "object" &&
+      "dataTransfer" in value &&
+      "preventDefault" in value
+    );
+  },
+  toDragHandler = function toDragHandler<Item extends LockedHTMLElement>(
+    handler: (event: LockedReactDragEvent<Item>) => void,
+  ): (event: unknown) => void {
+    return function handleDragEvent(event: unknown): void {
+      if (isDragEvent<Item>(event)) {
+        handler(event);
+      }
+    };
+  },
+  resolveOrderTitle = function resolveOrderTitle(
+    displayOrder: number | undefined,
+  ): string | undefined {
+    if (displayOrder === undefined) {
+      return undefined;
+    }
+    return String(displayOrder);
   },
   // An empty field reads as the same muted dash the tags, grade and
   // Thumbnail cells use, so one absence never looks like two different
@@ -139,14 +161,14 @@ const { gradeTier, noteField } = tableColumnsModule,
   resolvePlainDataContent = function resolvePlainDataContent(
     value: unknown,
     isEmpty: boolean,
-    marks: string[] | undefined,
+    marks: readonly string[] | undefined,
   ): ReactNode {
     if (isEmpty) {
       return <span className="muted">-</span>;
     }
     return highlightTerms(value, marks);
   },
-  DragHandleDots = function DragHandleDots() {
+  DragHandleDots = function DragHandleDots(): JSX.Element {
     return (
       <span className="drag-handle-dots" aria-hidden="true">
         <span />
@@ -160,7 +182,7 @@ const { gradeTier, noteField } = tableColumnsModule,
   },
   TableDropPlaceholderRow = function TableDropPlaceholderRow({
     totalColumnCount,
-  }: TableDropPlaceholderRowProperties) {
+  }: TableDropPlaceholderRowProperties): JSX.Element {
     return (
       <tr className="table-drop-placeholder-row" aria-hidden="true">
         <td className="table-drop-placeholder-cell" colSpan={totalColumnCount}>
@@ -217,18 +239,18 @@ const { gradeTier, noteField } = tableColumnsModule,
         failedThumbSource != undefined &&
         failedThumbSource === model.frontThumb,
       rowReference = function rowReference(
-        element: HTMLTableRowElement | null,
-      ) {
+        element: LockedHTMLTableRowElement | null,
+      ): void {
         handlers.onRowElement(note.id, element);
       },
       thumbWrapReference = function thumbWrapReference(
-        element: HTMLSpanElement | null,
-      ) {
+        element: LockedHTMLSpanElement | null,
+      ): void {
         handlers.onThumbElement(note.id, element);
       },
       actionsReference = function actionsReference(
         instance: TableViewTypes.ActionsMenuHandle | null,
-      ) {
+      ): void {
         handlers.onActionsRef(note.id, instance);
       },
       // Filter and find marks share one cell treatment: a term found by either
@@ -239,28 +261,42 @@ const { gradeTier, noteField } = tableColumnsModule,
       // Derived content; the row only spreads it onto the <td>.
       cellAttributes = function cellAttributes(
         column: DomainTypes.TableColumn,
-      ) {
+      ): TableViewTypes.StickyCellAttributes {
         return model.cells.get(column.key) ?? {};
       },
       renderReorderCell = function renderReorderCell(
         column: DomainTypes.TableColumn,
-      ) {
+      ): JSX.Element {
         return (
           <td
             className={cellAttributes(column).elementClass}
             style={cellAttributes(column).style}
-            onClick={(event) => event.stopPropagation()}
+            onClick={(
+              event: LockedReactMouseEvent<LockedHTMLTableCellElement>,
+            ) => {
+              event.stopPropagation();
+            }}
           >
-            {Boolean(reorderRail) && (
+            {reorderRail && (
               <button
                 aria-label={`Reorder ${noteLabel}`}
                 className="drag-handle"
                 draggable={canReorder}
                 tabIndex={-1}
                 title="Drag to reorder · Alt+Up/Down to move"
-                onClick={(event) => event.stopPropagation()}
-                onDragEnd={() => handlers.onDragEnd()}
-                onDragStart={(event) => handlers.onDragStart(note, event)}
+                onClick={(
+                  event: LockedReactMouseEvent<LockedHTMLButtonElement>,
+                ) => {
+                  event.stopPropagation();
+                }}
+                onDragEnd={() => {
+                  handlers.onDragEnd();
+                }}
+                onDragStart={toDragHandler(
+                  (event: LockedReactDragEvent<LockedHTMLButtonElement>) => {
+                    handlers.onDragStart(note, event);
+                  },
+                )}
                 type="button"
               >
                 <DragHandleDots />
@@ -270,8 +306,8 @@ const { gradeTier, noteField } = tableColumnsModule,
         );
       },
       handleSelectionCellClick = function handleSelectionCellClick(
-        event: ReactMouseEvent<HTMLTableCellElement>,
-      ) {
+        event: LockedReactMouseEvent<LockedHTMLTableCellElement>,
+      ): void {
         event.stopPropagation();
 
         if (event.target === event.currentTarget) {
@@ -280,7 +316,7 @@ const { gradeTier, noteField } = tableColumnsModule,
       },
       renderSelectionCell = function renderSelectionCell(
         column: DomainTypes.TableColumn,
-      ) {
+      ): JSX.Element {
         // The 44px cell toggles its row's selection; a pointer on the box itself
         // Lands on the input's own change. See the stylesheet for the geometry.
         return (
@@ -292,7 +328,9 @@ const { gradeTier, noteField } = tableColumnsModule,
             <input
               aria-label={`Select ${noteLabel}`}
               checked={isSelected}
-              onChange={() => handlers.onToggleSelection(note.id)}
+              onChange={() => {
+                handlers.onToggleSelection(note.id);
+              }}
               type="checkbox"
             />
           </td>
@@ -300,13 +338,8 @@ const { gradeTier, noteField } = tableColumnsModule,
       },
       renderOrderCell = function renderOrderCell(
         column: DomainTypes.TableColumn,
-      ) {
-        let orderTitle;
-        if (note.display_order == undefined) {
-          orderTitle = undefined;
-        } else {
-          orderTitle = String(note.display_order);
-        }
+      ): JSX.Element {
+        const orderTitle = resolveOrderTitle(note.display_order);
 
         return (
           <td
@@ -320,20 +353,33 @@ const { gradeTier, noteField } = tableColumnsModule,
       },
       renderThumbnailCell = function renderThumbnailCell(
         column: DomainTypes.TableColumn,
-      ) {
-        let content;
-        if (model.frontThumb && !isThumbFailed) {
+      ): JSX.Element {
+        let content = <span className="muted">-</span>;
+        if (
+          model.frontThumb !== undefined &&
+          model.frontThumb.length > 0 &&
+          !isThumbFailed
+        ) {
           content = (
             <span
               className="table-thumb-wrap"
-              onBlur={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget)) {
+              onBlur={(event: LockedReactFocusEvent<LockedHTMLSpanElement>) => {
+                if (
+                  !(event.relatedTarget instanceof Node) ||
+                  !event.currentTarget.contains(event.relatedTarget)
+                ) {
                   handlers.onThumbLeave(note.id);
                 }
               }}
-              onFocus={() => handlers.onThumbEnter(note.id)}
-              onMouseEnter={() => handlers.onThumbEnter(note.id)}
-              onMouseLeave={() => handlers.onThumbLeave(note.id)}
+              onFocus={() => {
+                handlers.onThumbEnter(note.id);
+              }}
+              onMouseEnter={() => {
+                handlers.onThumbEnter(note.id);
+              }}
+              onMouseLeave={() => {
+                handlers.onThumbLeave(note.id);
+              }}
               ref={thumbWrapReference}
             >
               <img
@@ -341,13 +387,13 @@ const { gradeTier, noteField } = tableColumnsModule,
                 className="table-thumb"
                 decoding="async"
                 loading="lazy"
-                onError={() => setFailedThumbSource(model.frontThumb)}
+                onError={() => {
+                  setFailedThumbSource(model.frontThumb);
+                }}
                 src={model.frontThumb}
               />
             </span>
           );
-        } else {
-          content = <span className="muted">-</span>;
         }
         return (
           <td
@@ -360,7 +406,7 @@ const { gradeTier, noteField } = tableColumnsModule,
       },
       renderTagsDataCell = function renderTagsDataCell(
         column: DomainTypes.TableColumn,
-      ) {
+      ): JSX.Element {
         return (
           <td
             className={cellAttributes(column).elementClass}
@@ -376,12 +422,12 @@ const { gradeTier, noteField } = tableColumnsModule,
       },
       renderGradeDataCell = function renderGradeDataCell(
         column: DomainTypes.TableColumn,
-      ) {
+      ): JSX.Element {
         // Grade is the first attribute a collector compares across a row, and
         // The one the catalogue is bought and sold on. It reads as a value, not
         // As more body text: tabular figures so columns of grades line up, and
         // A tint that separates the uncirculated band from the rest.
-        const gradeValue = String(note.grade ?? "").trim();
+        const gradeValue = (note.grade ?? "").trim();
 
         if (!gradeValue) {
           return (
@@ -414,28 +460,30 @@ const { gradeTier, noteField } = tableColumnsModule,
         column: DomainTypes.TableColumn,
         title: string | undefined,
         isEmpty: boolean,
-      ) {
+      ): JSX.Element {
         // The denomination is the note's source link: collectors expect it to
         // Open the page the note came from, not the slideshow. The row itself
         // And the row menu's Open item still reach the Note slideshow. A note
         // Without a source URL renders as plain text.
-        let content;
+        let content = highlightTerms(note.denomination, rowMarks.denomination);
         if (isEmpty) {
           content = <span className="muted">-</span>;
-        } else if (note.url) {
+        } else if (note.url !== undefined && note.url.length > 0) {
           content = (
             <a
               draggable={false}
               href={note.url}
-              onClick={(event) => event.stopPropagation()}
+              onClick={(
+                event: LockedReactMouseEvent<LockedHTMLAnchorElement>,
+              ) => {
+                event.stopPropagation();
+              }}
               rel="noreferrer"
               target="_blank"
             >
               {highlightTerms(note.denomination, rowMarks.denomination)}
             </a>
           );
-        } else {
-          content = highlightTerms(note.denomination, rowMarks.denomination);
         }
         return (
           <td
@@ -450,8 +498,8 @@ const { gradeTier, noteField } = tableColumnsModule,
       renderPlainDataCell = function renderPlainDataCell(
         column: DomainTypes.TableColumn,
         title: string | undefined,
-        content: ReactNode,
-      ) {
+        content: LockedReactNode,
+      ): JSX.Element {
         return (
           <td
             className={cellAttributes(column).elementClass}
@@ -464,7 +512,7 @@ const { gradeTier, noteField } = tableColumnsModule,
       },
       renderDataCell = function renderDataCell(
         column: DomainTypes.TableColumn,
-      ) {
+      ): JSX.Element {
         // The cell clips to one line (see the stylesheet), so a long value cannot
         // Grow the row past the virtualizer's fixed height. The title carries the
         // Whole value to a pointer; an empty field gets no tooltip.
@@ -495,38 +543,46 @@ const { gradeTier, noteField } = tableColumnsModule,
       },
       renderActionsCell = function renderActionsCell(
         column: DomainTypes.TableColumn,
-      ) {
+      ): JSX.Element {
         const items: ActionsMenuItem[] = [
           {
             icon: "open",
             key: "open",
             label: "Open",
-            onSelect: () => handlers.onOpenNote(note.id),
+            onSelect: (): void => {
+              handlers.onOpenNote(note.id);
+            },
           },
           {
             icon: "edit",
             key: "edit",
             label: "Edit",
-            onSelect: () => handlers.onEditNote(note.id),
+            onSelect: (): void => {
+              handlers.onEditNote(note.id);
+            },
             shortcut: "e",
           },
           {
             icon: "copy",
             key: "copy",
             label: "Copy details",
-            onSelect: () => handlers.onCopyNote(note),
+            onSelect: (): void => {
+              handlers.onCopyNote(note);
+            },
             shortcut: "c",
           },
           {
             icon: "insert",
             key: "insert",
             label: "Insert note below",
-            onSelect: () => handlers.onInsertNoteAfter(note.id),
+            onSelect: (): void => {
+              handlers.onInsertNoteAfter(note.id);
+            },
             shortcut: "a",
           },
         ];
 
-        if (note.url) {
+        if (note.url !== undefined && note.url.length > 0) {
           items.push({
             href: note.url,
             icon: "source",
@@ -540,7 +596,9 @@ const { gradeTier, noteField } = tableColumnsModule,
             icon: "move",
             key: "move",
             label: "Move to…",
-            onSelect: () => handlers.onMoveNote(note.id),
+            onSelect: () => {
+              handlers.onMoveNote(note.id);
+            },
           });
         }
 
@@ -553,14 +611,18 @@ const { gradeTier, noteField } = tableColumnsModule,
               icon: "arrow-up",
               key: "move-up",
               label: "Move up",
-              onSelect: () => handlers.onReorderNote(note.id, -1),
+              onSelect: () => {
+                handlers.onReorderNote(note.id, -1);
+              },
             },
             {
               disabled: !canMoveDown,
               icon: "arrow-down",
               key: "move-down",
               label: "Move down",
-              onSelect: () => handlers.onReorderNote(note.id, 1),
+              onSelect: () => {
+                handlers.onReorderNote(note.id, 1);
+              },
             },
           );
         }
@@ -570,7 +632,9 @@ const { gradeTier, noteField } = tableColumnsModule,
           icon: "delete",
           key: "delete",
           label: "Delete",
-          onSelect: () => handlers.onDeleteNote(note.id),
+          onSelect: () => {
+            handlers.onDeleteNote(note.id);
+          },
           // Delete is destructive and always closes the menu: the rule sets it
           // Apart, whether Move to… precedes it or not.
           separated: true,
@@ -591,7 +655,9 @@ const { gradeTier, noteField } = tableColumnsModule,
           </td>
         );
       },
-      renderCell = function renderCell(column: DomainTypes.TableColumn) {
+      renderCell = function renderCell(
+        column: DomainTypes.TableColumn,
+      ): JSX.Element | undefined {
         switch (column.kind) {
           case "reorder": {
             return renderReorderCell(column);
@@ -612,11 +678,11 @@ const { gradeTier, noteField } = tableColumnsModule,
             return renderActionsCell(column);
           }
           default: {
-            return;
+            return undefined;
           }
         }
       },
-      rowClassName = function rowClassName() {
+      rowClassName = function rowClassName(): string {
         return [
           "table-row-link",
           resolveRowStateClass(isZebra, "table-row-link--zebra"),
@@ -639,15 +705,43 @@ const { gradeTier, noteField } = tableColumnsModule,
           aria-keyshortcuts={resolveAriaKeyshortcuts(reorderRail)}
           className={rowClassName()}
           data-index={index}
-          onBlur={(event) => handlers.onRowBlur(note, event)}
-          onClick={(event) => handlers.onRowClick(note, event)}
-          onDragLeave={(event) => handlers.onRowDragLeave(note, event)}
-          onDragOver={(event) => handlers.onRowDragOver(note, event)}
-          onDrop={(event) => handlers.onRowDrop(note, event)}
-          onFocus={() => handlers.onRowFocus(note)}
-          onKeyDown={(event) => handlers.onRowKeyDown(note, event)}
-          onMouseDown={() => handlers.onRowMouseDown()}
-          onMouseUp={() => handlers.onRowMouseUp()}
+          onBlur={(event: LockedReactFocusEvent<LockedHTMLTableRowElement>) => {
+            handlers.onRowBlur(note, event);
+          }}
+          onClick={(
+            event: LockedReactMouseEvent<LockedHTMLTableRowElement>,
+          ) => {
+            handlers.onRowClick(note, event);
+          }}
+          onDragLeave={toDragHandler(
+            (event: LockedReactDragEvent<LockedHTMLTableRowElement>) => {
+              handlers.onRowDragLeave(note, event);
+            },
+          )}
+          onDragOver={toDragHandler(
+            (event: LockedReactDragEvent<LockedHTMLTableRowElement>) => {
+              handlers.onRowDragOver(note, event);
+            },
+          )}
+          onDrop={toDragHandler(
+            (event: LockedReactDragEvent<LockedHTMLTableRowElement>) => {
+              handlers.onRowDrop(note, event);
+            },
+          )}
+          onFocus={() => {
+            handlers.onRowFocus(note);
+          }}
+          onKeyDown={(
+            event: LockedReactKeyboardEvent<LockedHTMLTableRowElement>,
+          ) => {
+            handlers.onRowKeyDown(note, event);
+          }}
+          onMouseDown={() => {
+            handlers.onRowMouseDown();
+          }}
+          onMouseUp={() => {
+            handlers.onRowMouseUp();
+          }}
           ref={rowReference}
           tabIndex={0}
         >
@@ -657,7 +751,7 @@ const { gradeTier, noteField } = tableColumnsModule,
             );
             return returnValue;
           })}
-          {Boolean(showGutter) && (
+          {showGutter && (
             <td aria-hidden="true" className="table-gutter-cell" />
           )}
         </tr>

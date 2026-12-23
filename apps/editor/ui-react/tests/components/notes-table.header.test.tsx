@@ -2,13 +2,21 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type DomainTypes from "../../src/types/domain";
+import type { JSX } from "react";
 import NotesTable from "../../src/components/notes-table";
 import type NotesTableProperties from "../../src/components/notes-table.types";
 import apiModule from "../../src/lib/api";
+import domTypeGuards from "../../src/lib/dom-guards";
 import filterBarModule from "../support/filter-bar";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
+
+class FakeResizeObserver {
+  public observe(): void {}
+  public unobserve(): void {}
+  public disconnect(): void {}
+}
 
 const { makeCollection, makeNote } = fixturesModule,
   { chooseFilterField } = filterBarModule,
@@ -22,7 +30,7 @@ const { makeCollection, makeNote } = fixturesModule,
       id,
     });
   },
-  requireElement = function requireElement<T extends Element>(
+  _requireElement = function _requireElement<T extends Element>(
     element: T | null | undefined,
     label: string,
   ): T {
@@ -32,13 +40,13 @@ const { makeCollection, makeNote } = fixturesModule,
 
     return element;
   },
-  PathnameProbe = function PathnameProbe() {
+  PathnameProbe = function PathnameProbe(): JSX.Element {
     const { pathname } = useLocation();
     return <output data-testid="pathname">{pathname}</output>;
   },
   renderTable = function renderTable(
-    overrides: Partial<NotesTableProperties> = {},
-  ) {
+    overrides: Readonly<Partial<NotesTableProperties>> = {},
+  ): ReturnType<typeof render> {
     return render(
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
         <PathnameProbe />
@@ -54,11 +62,34 @@ const { makeCollection, makeNote } = fixturesModule,
     );
   },
   buttonLabelsIn = function buttonLabelsIn(
-    container: Element | null | undefined,
+    container: LockedElement | null | undefined,
     label: string,
-  ): string[] {
-    const buttons = requireElement(container, label).querySelectorAll("button");
-    return [...buttons].map((button) => button.textContent.trim());
+  ): readonly string[] {
+    if (container == undefined) {
+      throw new Error(`missing ${label}`);
+    }
+    const buttons = domTypeGuards
+        .requireElement(container)
+        .querySelectorAll("button"),
+      labels: string[] = [];
+    for (const button of buttons) {
+      labels.push(button.textContent.trim());
+    }
+    return labels;
+  },
+  sortButtonLabels = function sortButtonLabels(
+    container: LockedElement | null | undefined,
+  ): readonly string[] {
+    if (container == undefined) {
+      throw new Error("missing table container");
+    }
+    const labels: string[] = [];
+    for (const button of domTypeGuards
+      .requireElement(container)
+      .querySelectorAll(":scope thead tr:first-child .sort-button")) {
+      labels[labels.length] = button.textContent.trim();
+    }
+    return labels;
   },
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
@@ -91,39 +122,72 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
         getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[];
+        measureElement: () => void;
+        scrollToIndex: () => void;
+        scrollToOffset: () => void;
+      } => {
+        const returnValue = {
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[] => {
+            const returnValue = Array.from({ length: count }, (_, index) => {
+              const returnValue = {
+                end: (index + 1) * ROW_HEIGHT,
+                index,
+                key: index,
+                size: ROW_HEIGHT,
+                start: index * ROW_HEIGHT,
+              };
+              return returnValue;
+            });
             return returnValue;
-          });
-          return returnValue;
-        },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
-      };
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
-
-class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
+          },
+          measureElement: (): void => {},
+          scrollToIndex: (): void => {},
+          scrollToOffset: (): void => {},
+        };
+        return returnValue;
+      },
+    };
+    return returnValue;
+  },
+);
 
 describe("notes table header controls", () => {
   test("keeps Add note in the table rail without a collection selector", async () => {
@@ -247,7 +311,7 @@ describe("notes table header controls", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const user = userEvent.setup(),
-        onCancelCollectionEdit = vi.fn();
+        onCancelCollectionEdit = vi.fn<() => void>();
       render(
         <MemoryRouter initialEntries={["/catalog/collections/1/edit"]}>
           <NotesTable
@@ -322,7 +386,7 @@ describe("notes table header collection editing", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const user = userEvent.setup(),
-        onCancelCollectionEdit = vi.fn();
+        onCancelCollectionEdit = vi.fn<() => void>();
       renderTable({
         collectionEditName: "Changed",
         isCollectionEditing: true,
@@ -366,11 +430,7 @@ describe("notes table header emphasis", () => {
       await screen.findByLabelText("Reorder AAAA");
 
       {
-        const labels = [
-          ...container.querySelectorAll(
-            ":scope thead tr:first-child .sort-button",
-          ),
-        ].map((button) => button.textContent.trim());
+        const labels = sortButtonLabels(container);
 
         expect(labels.length).toBeGreaterThan(0);
         expect(labels).toContain("Denomination");

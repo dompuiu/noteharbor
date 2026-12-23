@@ -75,7 +75,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
       return item.matches(pathname);
     }
 
-    if (!item.to) {
+    if (item.to === undefined || item.to.length === 0) {
       return false;
     }
 
@@ -101,10 +101,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
   // With no count (a draft, or a list payload without the field) falls back to
   // The name's two-character initials so no row is anonymous.
   initialsOf = function initialsOf(name?: string): string {
-    const words = String(name ?? "")
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean);
+    const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
 
     // A blank name still gets a mark; it never renders an empty link.
     if (words.length === 0) {
@@ -151,7 +148,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
   // A saved collection or showcase row is the only reorderable unit. Drafts are
   // Display-only; destinations and actions are not part of an order.
   isReorderableItem = function isReorderableItem(item: SidebarItem): boolean {
-    if (item.pending) {
+    if (item.pending === true) {
       return false;
     }
 
@@ -162,9 +159,9 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
   // Siblings under the collection. A pending (not-yet-saved) collection renders
   // As a draft row that vanishes on Cancel or on leaving its route.
   collectionSidebarItems = function collectionSidebarItems(
-    collections: DomainTypes.Collection[],
-    pendingCollection: { name: string } | undefined,
-  ): SidebarItem[] {
+    collections: readonly DomainTypes.Collection[],
+    pendingCollection: { readonly name: string } | undefined,
+  ): readonly SidebarItem[] {
     const items: SidebarItem[] = collections.map(
       (collection: DomainTypes.Collection) => {
         const returnValue: SidebarItem = {
@@ -205,8 +202,8 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
   },
   // The showcase rows, then the create action, hang off the Showcases group.
   showcaseSidebarItems = function showcaseSidebarItems(
-    showcases: DomainTypes.Showcase[],
-  ): SidebarItem[] {
+    showcases: readonly DomainTypes.Showcase[],
+  ): readonly SidebarItem[] {
     return showcases.map((showcase: DomainTypes.Showcase) => {
       const returnValue: SidebarItem = {
         // No new fetch from the rail: only a count the list payload already
@@ -229,10 +226,10 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     pendingCollection,
     showcases,
   }: {
-    collections: DomainTypes.Collection[];
-    pendingCollection: { name: string } | undefined;
-    showcases: DomainTypes.Showcase[];
-  }): SidebarGroup[] {
+    readonly collections: readonly DomainTypes.Collection[];
+    readonly pendingCollection: { readonly name: string } | undefined;
+    readonly showcases: readonly DomainTypes.Showcase[];
+  }): readonly SidebarGroup[] {
     return [
       {
         icon: "catalog",
@@ -257,8 +254,8 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
   // Link/action. Move buttons stay out of the sequence: Shift+↑/↓ moves the
   // Focused row without walking into a second control per row.
   cursorStopsFor = function cursorStopsFor(
-    groups: SidebarGroup[],
-  ): CursorStop[] {
+    groups: readonly SidebarGroup[],
+  ): readonly CursorStop[] {
     const stops: CursorStop[] = [{ key: SIDEBAR_PIN_STOP, kind: "pin" }];
 
     for (const group of groups) {
@@ -272,7 +269,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
   // The cursor opens on the current route's own row, or on the first stop when
   // The route is not one of the rail's destinations.
   activeStopIndex = function activeStopIndex(
-    stops: CursorStop[],
+    stops: readonly CursorStop[],
     pathname: string,
   ): number {
     const index = stops.findIndex((stop) => {
@@ -289,7 +286,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     return index;
   },
   stopIndexForRow = function stopIndexForRow(
-    stops: CursorStop[],
+    stops: readonly CursorStop[],
     scope: RowScope,
     rowId: number | string | undefined,
   ): number {
@@ -334,47 +331,47 @@ type IconName = keyof typeof ICONS;
 type RowScope = "collection" | "showcase";
 
 interface RowTarget {
-  scope: RowScope;
-  id: number | string;
+  readonly scope: RowScope;
+  readonly id: number | string;
 }
 
 interface SidebarItem {
-  icon: IconName;
-  key: string;
-  label: string;
-  to?: string;
-  ariaLabel?: string;
-  count?: number | string;
-  matches?: (pathname: string) => boolean;
-  collectionId?: number | string;
-  showcaseId?: number;
-  pending?: boolean;
-  type?: "action";
-  actionKind?: "new-collection" | "new-showcase";
+  readonly icon: IconName;
+  readonly key: string;
+  readonly label: string;
+  readonly to?: string;
+  readonly ariaLabel?: string;
+  readonly count?: number | string;
+  readonly matches?: (pathname: string) => boolean;
+  readonly collectionId?: number | string;
+  readonly showcaseId?: number;
+  readonly pending?: boolean;
+  readonly type?: "action";
+  readonly actionKind?: "new-collection" | "new-showcase";
 }
 
 interface SidebarGroup {
-  id: string;
-  icon: IconName;
-  label: string;
-  items: SidebarItem[];
+  readonly id: string;
+  readonly icon: IconName;
+  readonly label: string;
+  readonly items: readonly SidebarItem[];
 }
 
 interface CursorItemStop {
-  kind: "item";
-  item: SidebarItem;
-  key: string;
+  readonly kind: "item";
+  readonly item: SidebarItem;
+  readonly key: string;
 }
 
 interface CursorPinStop {
-  kind: "pin";
-  key: string;
+  readonly kind: "pin";
+  readonly key: string;
 }
 
 type CursorStop = CursorItemStop | CursorPinStop;
 
 interface SidebarDropTarget extends RowTarget {
-  placement: DropPlacement;
+  readonly placement: DropPlacement;
 }
 
 // eslint-disable-next-line import/no-named-export -- Named type exports: the module default is its runtime value.

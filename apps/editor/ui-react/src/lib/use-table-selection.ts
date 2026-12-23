@@ -1,5 +1,6 @@
 import {
   type Dispatch,
+  type RefObject,
   type SetStateAction,
   useEffect,
   useRef,
@@ -13,14 +14,14 @@ import type DomainTypes from "../types/domain";
 // Handler reads, and the derived lists every bulk surface shares.
 
 interface UseTableSelectionOptions {
-  notes: DomainTypes.Note[];
-  orderedNotes: DomainTypes.Note[];
+  readonly notes: readonly DomainTypes.Note[];
+  readonly orderedNotes: readonly DomainTypes.Note[];
 }
 
 const pruneSelectedIds = function pruneSelectedIds(
-    current: number[],
-    notes: DomainTypes.Note[],
-  ): number[] {
+    current: readonly number[],
+    notes: readonly DomainTypes.Note[],
+  ): readonly number[] {
     const next = current.filter((id) => notes.some((note) => note.id === id));
 
     // Keep the same array when nothing was pruned: a refetch must not look
@@ -31,9 +32,9 @@ const pruneSelectedIds = function pruneSelectedIds(
     return next;
   },
   usePrunedSelectedIds = function usePrunedSelectedIds(
-    notes: DomainTypes.Note[],
-    setSelectedIds: Dispatch<SetStateAction<number[]>>,
-  ) {
+    notes: readonly DomainTypes.Note[],
+    setSelectedIds: Dispatch<SetStateAction<readonly number[]>>,
+  ): void {
     const [previousNotes, setPreviousNotes] = useState(notes);
     if (previousNotes === notes) {
       return;
@@ -45,16 +46,28 @@ const pruneSelectedIds = function pruneSelectedIds(
   useTableSelection = function useTableSelection({
     notes,
     orderedNotes,
-  }: UseTableSelectionOptions) {
+  }: UseTableSelectionOptions): {
+    allVisibleSelected: boolean;
+    clearSelection: () => void;
+    selectedIdSet: Set<number>;
+    selectedIds: readonly number[];
+    selectedIdsRef: RefObject<readonly number[]>;
+    selectedNotes: DomainTypes.Note[];
+    selectionTabArmedRef: RefObject<boolean>;
+    setSelectedIds: Dispatch<SetStateAction<readonly number[]>>;
+    someVisibleSelected: boolean;
+    toggleAllVisible: () => void;
+    toggleNote: (noteId: number) => void;
+  } {
     // The bar's own buttons come before the rows in the intended tab cycle once
     // A selection exists. The ref tracks whether the next Tab should honour
     // That, and the live selection size so the window-level handler can read it
     // Without re-subscribing on every toggle.
     const selectionTabArmedReference = useRef<boolean>(false),
-      selectedIdsReference = useRef<number[]>([]),
+      selectedIdsReference = useRef<readonly number[]>([]),
       userSelectionChangeReference = useRef<boolean>(false),
       previousHasSelectionReference = useRef<boolean>(false),
-      [selectedIds, setSelectedIds] = useState<number[]>([]);
+      [selectedIds, setSelectedIds] = useState<readonly number[]>([]);
 
     useEffect(() => {
       // Arming is deliberately tied to user actions: the bar appearing and a
@@ -93,7 +106,7 @@ const pruneSelectedIds = function pruneSelectedIds(
           someVisibleSelected = orderedNotes.some((note) =>
             selectedIdSet.has(note.id),
           ),
-          toggleNote = function toggleNote(noteId: number) {
+          toggleNote = function toggleNote(noteId: number): void {
             userSelectionChangeReference.current = true;
             setSelectedIds((current) => {
               if (current.includes(noteId)) {
@@ -102,7 +115,7 @@ const pruneSelectedIds = function pruneSelectedIds(
               return [...current, noteId];
             });
           },
-          toggleAllVisible = function toggleAllVisible() {
+          toggleAllVisible = function toggleAllVisible(): void {
             userSelectionChangeReference.current = true;
 
             if (allVisibleSelected) {
@@ -121,7 +134,7 @@ const pruneSelectedIds = function pruneSelectedIds(
               return [...nextIds];
             });
           },
-          clearSelection = function clearSelection() {
+          clearSelection = function clearSelection(): void {
             setSelectedIds([]);
           };
 

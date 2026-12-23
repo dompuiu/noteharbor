@@ -8,6 +8,22 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
+const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
+  rowsInOrder = function rowsInOrder(
+    container: LockedHTMLElement,
+  ): readonly HTMLTableRowElement[] {
+    return [
+      ...container.querySelectorAll<HTMLTableRowElement>(
+        ":scope tbody tr.table-row-link",
+      ),
+    ];
+  },
+  zebraFlags = function zebraFlags(
+    rows: readonly LockedHTMLTableRowElement[],
+  ): readonly boolean[] {
+    return rows.map((row) => row.classList.contains("table-row-link--zebra"));
+  };
+
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
     default: {
@@ -19,51 +35,87 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
         getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[];
+        measureElement: () => void;
+        scrollToIndex: () => void;
+        scrollToOffset: () => void;
+      } => {
+        const returnValue = {
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[] => {
+            const returnValue = Array.from({ length: count }, (_, index) => {
+              const returnValue = {
+                end: (index + 1) * ROW_HEIGHT,
+                index,
+                key: index,
+                size: ROW_HEIGHT,
+                start: index * ROW_HEIGHT,
+              };
+              return returnValue;
+            });
             return returnValue;
-          });
-          return returnValue;
-        },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
-      };
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
-
-const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
-  rowsInOrder = function rowsInOrder(
-    container: HTMLElement,
-  ): HTMLTableRowElement[] {
-    return [
-      ...container.querySelectorAll<HTMLTableRowElement>(
-        ":scope tbody tr.table-row-link",
-      ),
-    ];
+          },
+          measureElement: (): void => {},
+          scrollToIndex: (): void => {},
+          scrollToOffset: (): void => {},
+        };
+        return returnValue;
+      },
+    };
+    return returnValue;
   },
-  zebraFlags = function zebraFlags(rows: HTMLTableRowElement[]): boolean[] {
-    return rows.map((row) => row.classList.contains("table-row-link--zebra"));
-  };
+);
+
+class FakeResizeObserver {
+  public observe(): void {}
+  public unobserve(): void {}
+  public disconnect(): void {}
+}
 
 {
   const { makeCollection, makeNote } = fixturesModule,
     { getNotes } = apiModule,
+    THIRD_NOTE_ID = 3,
+    NOTE_ROW_COUNT = 3,
+    note = function note(id: number, denomination: string): DomainTypes.Note {
+      return makeNote({ denomination, display_order: id, id });
+    },
     setupTest = function setupTest(): void {
       vi.clearAllMocks();
       localStorage.clear();
@@ -83,12 +135,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
         notes: [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")],
       });
     },
-    THIRD_NOTE_ID = 3,
-    NOTE_ROW_COUNT = 3,
-    note = function note(id: number, denomination: string): DomainTypes.Note {
-      return makeNote({ denomination, display_order: id, id });
-    },
-    renderTable = function renderTable() {
+    renderTable = function renderTable(): ReturnType<typeof render> {
       return render(
         <MemoryRouter>
           <NotesTable
@@ -101,12 +148,6 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
         </MemoryRouter>,
       );
     };
-
-  class FakeResizeObserver {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
 
   describe("notes table zebra striping", () => {
     test("odd visual positions carry the zebra class, even positions do not", async () => {
@@ -157,7 +198,9 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
         {
           const rows = rowsInOrder(container);
 
-          expect(rows.map((row) => row.textContent)).toStrictEqual([
+          expect(
+            rows.map((row: LockedHTMLTableRowElement) => row.textContent),
+          ).toStrictEqual([
             expect.stringContaining("CCCC"),
             expect.stringContaining("BBBB"),
             expect.stringContaining("AAAA"),
@@ -186,7 +229,8 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
 
           expect(
             nonDataRows.every(
-              (row) => !row.classList.contains("table-row-link--zebra"),
+              (row: LockedElement) =>
+                !row.classList.contains("table-row-link--zebra"),
             ),
           ).toBe(true);
         }

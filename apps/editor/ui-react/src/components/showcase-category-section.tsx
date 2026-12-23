@@ -1,4 +1,5 @@
 import type DomainTypes from "../types/domain";
+import type { JSX } from "react";
 import type ShowcaseGridActionProperties from "../types/showcase";
 import ShowcaseItemMenu from "./showcase-item-menu";
 import ShowcaseItemsGrid from "./showcase-items-grid";
@@ -7,43 +8,40 @@ import ShowcaseItemsGrid from "./showcase-items-grid";
 // Inline grid of its direct children. Groupings inside still drill (they nest);
 // Only the Category level is expanded, so a Category never needs an `onOpen`.
 interface ShowcaseCategorySectionProperties extends ShowcaseGridActionProperties {
-  category: DomainTypes.ShowcaseNode;
-  onRename: (node: DomainTypes.ShowcaseNode) => void;
-  onMoveUp?: (node: DomainTypes.ShowcaseNode) => void;
-  onMoveDown?: (node: DomainTypes.ShowcaseNode) => void;
-  canMoveUp?: boolean;
-  canMoveDown?: boolean;
+  readonly category: DomainTypes.ShowcaseNode;
+  readonly onRename: (node: DomainTypes.ShowcaseNode) => void;
+  readonly onMoveUp?: (node: DomainTypes.ShowcaseNode) => void;
+  readonly onMoveDown?: (node: DomainTypes.ShowcaseNode) => void;
+  readonly canMoveUp?: boolean;
+  readonly canMoveDown?: boolean;
 }
 
 const countLabel = function countLabel(
     count: number,
     singular: string,
     plural: string,
-  ) {
-    let text;
+  ): string {
+    let text = plural;
     if (count === 1) {
       text = singular;
-    } else {
-      text = plural;
     }
     return `${count} ${text}`;
   },
-  categoryMeta = function categoryMeta(children: DomainTypes.ShowcaseNode[]) {
+  categoryMeta = function categoryMeta(
+    children: readonly DomainTypes.ShowcaseNode[],
+  ): string {
     const groupings = children.filter(
         (node) => node.node_type === "grouping",
       ).length,
       entries = children.length - groupings;
-    let value, value2;
+    let value = "",
+      value2 = "";
     if (entries > 0) {
       value = countLabel(entries, "entry", "entries");
-    } else {
-      value = "";
     }
 
     if (groupings > 0) {
       value2 = countLabel(groupings, "grouping", "groupings");
-    } else {
-      value2 = "";
     }
     return [value, value2].filter(Boolean).join(" · ");
   },
@@ -80,7 +78,7 @@ const countLabel = function countLabel(
     canMoveDown = false,
     onSetCover,
     onClearCover,
-  }: ShowcaseCategorySectionProperties) {
+  }: ShowcaseCategorySectionProperties): JSX.Element {
     const { children } = category,
       meta = categoryMeta(children);
 
@@ -102,8 +100,12 @@ const countLabel = function countLabel(
             onDuplicate={() => onDuplicate?.(category)}
             onMoveDown={() => onMoveDown?.(category)}
             onMoveUp={() => onMoveUp?.(category)}
-            onRemove={() => onRemove(category)}
-            onRename={() => onRename(category)}
+            onRemove={() => {
+              onRemove(category);
+            }}
+            onRename={() => {
+              onRename(category);
+            }}
           />
         </div>
 

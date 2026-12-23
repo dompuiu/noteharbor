@@ -12,6 +12,7 @@ import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
+import domTypeGuards from "../../src/lib/dom-guards";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import testWindow from "../support/window";
@@ -30,6 +31,12 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
+class FakeResizeObserver {
+  public observe(): void {}
+  public unobserve(): void {}
+  public disconnect(): void {}
+}
+
 const ROW_HEIGHT = 43,
   SCROLL_CONTENT_WIDTH = 1600,
   PAN_STEP = 200,
@@ -42,7 +49,7 @@ const ROW_HEIGHT = 43,
   },
   pointerEvent = function pointerEvent(
     type: string,
-    properties: Record<string, unknown>,
+    properties: Readonly<Record<string, unknown>>,
   ): Event {
     const event = new Event(type, { bubbles: true, cancelable: true });
     Object.assign(event, properties);
@@ -58,7 +65,7 @@ const ROW_HEIGHT = 43,
 
     return element;
   },
-  renderTable = function renderTable() {
+  renderTable = function renderTable(): ReturnType<typeof render> {
     return render(
       <MemoryRouter>
         <NotesTable
@@ -78,7 +85,7 @@ const ROW_HEIGHT = 43,
     return makeNote({ denomination, display_order: id, id });
   },
   armHorizontalOverflow = function armHorizontalOverflow(
-    container: HTMLElement,
+    container: LockedHTMLElement,
   ): HTMLElement {
     const scroller = requireElement(
       container.querySelector<HTMLElement>(".table-scroll-x"),
@@ -100,7 +107,7 @@ const ROW_HEIGHT = 43,
   },
   verifyEdgePanKeys = async function verifyEdgePanKeys(
     user: UserEvent,
-    scroller: HTMLElement,
+    scroller: LockedHTMLElement,
   ): Promise<void> {
     await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
 
@@ -120,7 +127,7 @@ const ROW_HEIGHT = 43,
   },
   verifyLetterPanKeys = async function verifyLetterPanKeys(
     user: UserEvent,
-    scroller: HTMLElement,
+    scroller: LockedHTMLElement,
   ): Promise<void> {
     await user.keyboard("l");
 
@@ -138,23 +145,24 @@ const ROW_HEIGHT = 43,
 
     expect(scroller.scrollLeft).toBe(0);
   },
-  stubCapturingResizeObserver = function stubCapturingResizeObserver() {
-    const observers: (() => void)[] = [];
+  stubCapturingResizeObserver =
+    function stubCapturingResizeObserver(): (() => void)[] {
+      const observers: (() => void)[] = [];
 
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        constructor(callback: () => void) {
-          observers.push(callback);
-        }
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      },
-    );
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          public constructor(callback: () => void) {
+            observers.push(callback);
+          }
+          public observe(): void {}
+          public unobserve(): void {}
+          public disconnect(): void {}
+        },
+      );
 
-    return observers;
-  },
+      return observers;
+    },
   stubWindowWidth = function stubWindowWidth(width: number): void {
     rectMock.current?.mockReturnValue({
       bottom: 600,
@@ -168,60 +176,63 @@ const ROW_HEIGHT = 43,
       y: 0,
     });
   },
-  notifyResizeObservers = async function notifyResizeObservers(
-    observers: (() => void)[],
-  ): Promise<void> {
-    await act(async () => {
+  notifyResizeObservers = function notifyResizeObservers(
+    observers: readonly (() => void)[],
+  ): void {
+    act(() => {
       for (const callback of observers) {
         callback();
       }
     });
   },
   footerKeysElement = function footerKeysElement(
-    container: HTMLElement,
+    container: LockedHTMLElement,
   ): HTMLElement {
     return requireElement(
       container.querySelector<HTMLElement>(".table-footer-keys"),
       "footer keys",
     );
   },
-  verifyPanHintShowsOnOverflow = async function verifyPanHintShowsOnOverflow(
-    container: HTMLElement,
-    observers: (() => void)[],
-  ): Promise<HTMLElement> {
+  verifyPanHintShowsOnOverflow = function verifyPanHintShowsOnOverflow(
+    container: LockedHTMLElement,
+    observers: readonly (() => void)[],
+  ): HTMLElement {
     const scroller = armHorizontalOverflow(container);
 
     // A narrower window makes the table re-measure, which re-checks whether the
     // Columns still overflow.
     stubWindowWidth(OVERFLOW_WINDOW_WIDTH);
-    await notifyResizeObservers(observers);
+    notifyResizeObservers(observers);
 
     expect(footerKeysElement(container).textContent).toContain("to pan");
 
     return scroller;
   },
   verifyPanHintClearsWhenColumnsFit =
-    async function verifyPanHintClearsWhenColumnsFit(
-      container: HTMLElement,
-      observers: (() => void)[],
-    ): Promise<void> {
+    function verifyPanHintClearsWhenColumnsFit(
+      container: LockedHTMLElement,
+      observers: readonly (() => void)[],
+    ): void {
       stubWindowWidth(FITTED_WINDOW_WIDTH);
-      await notifyResizeObservers(observers);
+      notifyResizeObservers(observers);
 
       expect(footerKeysElement(container).textContent).not.toContain("to pan");
     },
   pointerDragToPan = async function pointerDragToPan(
     user: UserEvent,
-    target: HTMLElement,
-    scroller: HTMLElement,
+    target: LockedHTMLElement,
+    scroller: LockedHTMLElement,
   ): Promise<void> {
     await user.pointer([
       {
         coords: { clientX: 900, clientY: 300 },
         keys: "[MouseLeft>]",
-        target,
+        target: domTypeGuards.requireElement(target),
       },
-      { coords: { clientX: 800, clientY: 300 }, target },
+      {
+        coords: { clientX: 800, clientY: 300 },
+        target: domTypeGuards.requireElement(target),
+      },
       { keys: "[/MouseLeft]" },
     ]);
 
@@ -230,9 +241,9 @@ const ROW_HEIGHT = 43,
     });
   },
   focusRowAndWaitActive = async function focusRowAndWaitActive(
-    row: HTMLElement,
+    row: LockedHTMLElement,
   ): Promise<void> {
-    await act(async () => {
+    act(() => {
       row.focus();
     });
     await waitFor(() => {
@@ -240,8 +251,8 @@ const ROW_HEIGHT = 43,
     });
   },
   assertFirstRowKeepsPanFocus = function assertFirstRowKeepsPanFocus(
-    firstRow: HTMLElement,
-    secondRow: HTMLElement,
+    firstRow: LockedHTMLElement,
+    secondRow: LockedHTMLElement,
   ): void {
     expect(firstRow).toHaveFocus();
     expect(firstRow).toHaveClass("table-row-link--active");
@@ -249,7 +260,7 @@ const ROW_HEIGHT = 43,
     expect(secondRow).not.toHaveClass("table-row-link--active");
   },
   assertStickyHeaderCell = function assertStickyHeaderCell(
-    container: HTMLElement,
+    container: LockedHTMLElement,
   ): void {
     const header = requireElement(
       container.querySelector<HTMLTableCellElement>(
@@ -263,7 +274,7 @@ const ROW_HEIGHT = 43,
     expect(header.textContent).toBe("");
   },
   assertStickyBodyCell = function assertStickyBodyCell(
-    container: HTMLElement,
+    container: LockedHTMLElement,
   ): void {
     const body = requireElement(
       container.querySelector<HTMLTableCellElement>(
@@ -281,7 +292,7 @@ const ROW_HEIGHT = 43,
     );
   },
   assertRightPinShadow = function assertRightPinShadow(
-    container: HTMLElement,
+    container: LockedHTMLElement,
   ): void {
     const scroller = armHorizontalOverflow(container);
 
@@ -296,7 +307,7 @@ const ROW_HEIGHT = 43,
     expect(scroller.classList.contains("is-scrolled-end")).toBe(true);
   },
   verifyNarrowViewMenu = async function verifyNarrowViewMenu(
-    container: HTMLElement,
+    container: LockedHTMLElement,
     user: UserEvent,
   ): Promise<void> {
     const overflow = screen.getByRole("button", { name: "View options" });
@@ -341,39 +352,72 @@ const ROW_HEIGHT = 43,
     });
   };
 
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
         getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[];
+        measureElement: () => void;
+        scrollToIndex: () => void;
+        scrollToOffset: () => void;
+      } => {
+        const returnValue = {
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[] => {
+            const returnValue = Array.from({ length: count }, (_, index) => {
+              const returnValue = {
+                end: (index + 1) * ROW_HEIGHT,
+                index,
+                key: index,
+                size: ROW_HEIGHT,
+                start: index * ROW_HEIGHT,
+              };
+              return returnValue;
+            });
             return returnValue;
-          });
-          return returnValue;
-        },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
-      };
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
-
-class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
+          },
+          measureElement: (): void => {},
+          scrollToIndex: (): void => {},
+          scrollToOffset: (): void => {},
+        };
+        return returnValue;
+      },
+    };
+    return returnValue;
+  },
+);
 
 describe("notes table column keyboard panning", () => {
   test("shift/ctrl/cmd + Left/Right jump to the first and last column", async () => {
@@ -467,10 +511,7 @@ describe("notes table column keyboard panning", () => {
       expect(footerKeysElement(container).textContent).not.toContain("to pan");
 
       {
-        const scroller = await verifyPanHintShowsOnOverflow(
-          container,
-          observers,
-        );
+        const scroller = verifyPanHintShowsOnOverflow(container, observers);
 
         // Once the columns fit, the hint stops offering a gesture that would do
         // Nothing.
@@ -479,7 +520,7 @@ describe("notes table column keyboard panning", () => {
           value: 900,
         });
 
-        await verifyPanHintClearsWhenColumnsFit(container, observers);
+        verifyPanHintClearsWhenColumnsFit(container, observers);
       }
     });
   });

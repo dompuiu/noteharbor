@@ -1,117 +1,140 @@
 import type DomainTypes from "../types/domain";
-import type { DragEvent as ReactDragEvent } from "react";
+import type { JSX } from "react";
 import showcaseTreeModule from "../lib/showcase-tree";
 
 type DrawerPlacement = "before" | "after" | "into";
 
 interface DrawerTarget {
-  childId: number | undefined;
-  parentId: number | undefined;
-  placement: DrawerPlacement;
+  readonly childId: number | undefined;
+  readonly parentId: number | undefined;
+  readonly placement: DrawerPlacement;
 }
 
 interface DrawerRowOptions {
-  parentId: number | undefined;
-  children: DomainTypes.ShowcaseNode[];
+  readonly parentId: number | undefined;
+  readonly children: readonly DomainTypes.ShowcaseNode[];
 }
 
 interface DrawerSurfaceOptions {
-  children?: DomainTypes.ShowcaseNode[];
+  readonly children?: readonly DomainTypes.ShowcaseNode[];
 }
 
 interface ShowcaseSpringDrawerProperties {
-  drawerTarget: DrawerTarget | undefined;
-  draggedId: number | undefined;
-  items: DomainTypes.ShowcaseNode[];
-  label: string | undefined;
-  onDragOverSurface?: (
-    event: ReactDragEvent<HTMLElement>,
+  readonly drawerTarget: DrawerTarget | undefined;
+  readonly draggedId: number | undefined;
+  readonly items: readonly DomainTypes.ShowcaseNode[];
+  readonly label: string | undefined;
+  readonly onDragOverSurface?: (
+    event: LockedReactDragEvent<LockedHTMLElement>,
     options?: DrawerSurfaceOptions,
   ) => void;
-  onDragOverInto?: (event: ReactDragEvent<HTMLElement>, nodeId: number) => void;
-  onDragOverRow?: (
-    event: ReactDragEvent<HTMLElement>,
+  readonly onDragOverInto?: (
+    event: LockedReactDragEvent<LockedHTMLElement>,
+    nodeId: number,
+  ) => void;
+  readonly onDragOverRow?: (
+    event: LockedReactDragEvent<LockedHTMLElement>,
     nodeId: number,
     options: DrawerRowOptions,
   ) => void;
-  onDropSurface?: (
-    event: ReactDragEvent<HTMLElement>,
+  readonly onDropSurface?: (
+    event: LockedReactDragEvent<LockedHTMLElement>,
     options?: DrawerSurfaceOptions,
   ) => void;
-  onDropInto?: (
-    event: ReactDragEvent<HTMLElement>,
+  readonly onDropInto?: (
+    event: LockedReactDragEvent<LockedHTMLElement>,
     nodeId: number,
     options: DrawerSurfaceOptions,
   ) => void;
-  onDropRow?: (
-    event: ReactDragEvent<HTMLElement>,
+  readonly onDropRow?: (
+    event: LockedReactDragEvent<LockedHTMLElement>,
     nodeId: number,
     options: DrawerRowOptions,
   ) => void;
-  parentId: number;
+  readonly parentId: number;
 }
 
 interface SpringDrawerContentProperties {
-  draggedId: number | undefined;
-  drawerTarget: DrawerTarget | undefined;
-  empty: boolean;
-  emptyTarget: boolean;
-  items: DomainTypes.ShowcaseNode[];
-  onDragOverInto?: (event: ReactDragEvent<HTMLElement>, nodeId: number) => void;
-  onDragOverRow?: (
-    event: ReactDragEvent<HTMLElement>,
+  readonly draggedId: number | undefined;
+  readonly drawerTarget: DrawerTarget | undefined;
+  readonly empty: boolean;
+  readonly emptyTarget: boolean;
+  readonly items: readonly DomainTypes.ShowcaseNode[];
+  readonly onDragOverInto?: (
+    event: LockedReactDragEvent<LockedHTMLElement>,
+    nodeId: number,
+  ) => void;
+  readonly onDragOverRow?: (
+    event: LockedReactDragEvent<LockedHTMLElement>,
     nodeId: number,
     options: DrawerRowOptions,
   ) => void;
-  onDropInto?: (
-    event: ReactDragEvent<HTMLElement>,
+  readonly onDropInto?: (
+    event: LockedReactDragEvent<LockedHTMLElement>,
     nodeId: number,
     options: DrawerSurfaceOptions,
   ) => void;
-  onDropRow?: (
-    event: ReactDragEvent<HTMLElement>,
+  readonly onDropRow?: (
+    event: LockedReactDragEvent<LockedHTMLElement>,
     nodeId: number,
     options: DrawerRowOptions,
   ) => void;
-  parentId: number;
+  readonly parentId: number;
 }
 
 interface SpringDrawerRowProperties {
-  draggedId: number | undefined;
-  drawerTarget: DrawerTarget | undefined;
-  items: DomainTypes.ShowcaseNode[];
-  node: DomainTypes.ShowcaseNode;
-  onDragOverInto?: (event: ReactDragEvent<HTMLElement>, nodeId: number) => void;
-  onDragOverRow?: (
-    event: ReactDragEvent<HTMLElement>,
+  readonly draggedId: number | undefined;
+  readonly drawerTarget: DrawerTarget | undefined;
+  readonly items: readonly DomainTypes.ShowcaseNode[];
+  readonly node: DomainTypes.ShowcaseNode;
+  readonly onDragOverInto?: (
+    event: LockedReactDragEvent<LockedHTMLElement>,
+    nodeId: number,
+  ) => void;
+  readonly onDragOverRow?: (
+    event: LockedReactDragEvent<LockedHTMLElement>,
     nodeId: number,
     options: DrawerRowOptions,
   ) => void;
-  onDropInto?: (
-    event: ReactDragEvent<HTMLElement>,
+  readonly onDropInto?: (
+    event: LockedReactDragEvent<LockedHTMLElement>,
     nodeId: number,
     options: DrawerSurfaceOptions,
   ) => void;
-  onDropRow?: (
-    event: ReactDragEvent<HTMLElement>,
+  readonly onDropRow?: (
+    event: LockedReactDragEvent<LockedHTMLElement>,
     nodeId: number,
     options: DrawerRowOptions,
   ) => void;
-  parentId: number;
+  readonly parentId: number;
 }
 
 interface SpringIntoControlProperties {
-  drawerTarget: DrawerTarget | undefined;
-  node: DomainTypes.ShowcaseNode;
-  onDragOverInto?: (event: ReactDragEvent<HTMLElement>, nodeId: number) => void;
-  onDropInto?: (
-    event: ReactDragEvent<HTMLElement>,
+  readonly drawerTarget: DrawerTarget | undefined;
+  readonly node: DomainTypes.ShowcaseNode;
+  readonly onDragOverInto?: (
+    event: LockedReactDragEvent<LockedHTMLElement>,
+    nodeId: number,
+  ) => void;
+  readonly onDropInto?: (
+    event: LockedReactDragEvent<LockedHTMLElement>,
     nodeId: number,
     options: DrawerSurfaceOptions,
   ) => void;
 }
 
 const { showcaseNodeLabel, showcaseNodeTypeLabel } = showcaseTreeModule,
+  isDrawerDragEvent = function isDrawerDragEvent(
+    value: unknown,
+  ): value is LockedReactDragEvent<LockedHTMLElement> {
+    return (
+      value != undefined &&
+      typeof value === "object" &&
+      "preventDefault" in value &&
+      "stopPropagation" in value &&
+      "dataTransfer" in value
+    );
+  },
   isDrawerEmptyTarget = function isDrawerEmptyTarget(
     isEmpty: boolean,
     drawerTarget: DrawerTarget | undefined,
@@ -195,14 +218,20 @@ const { showcaseNodeLabel, showcaseNodeTypeLabel } = showcaseTreeModule,
     node,
     onDragOverInto,
     onDropInto,
-  }: SpringIntoControlProperties) {
+  }: SpringIntoControlProperties): JSX.Element {
     return (
       <span
         className={`showcase-spring-into${groupingIntoClassName(drawerTarget, node.id)}`}
-        onDragOver={(event) => onDragOverInto?.(event, node.id)}
-        onDrop={(event) =>
-          onDropInto?.(event, node.id, { children: node.children })
-        }
+        onDragOver={(event: unknown): void => {
+          if (isDrawerDragEvent(event)) {
+            onDragOverInto?.(event, node.id);
+          }
+        }}
+        onDrop={(event: unknown): void => {
+          if (isDrawerDragEvent(event)) {
+            onDropInto?.(event, node.id, { children: node.children });
+          }
+        }}
       >
         Into
       </span>
@@ -218,19 +247,23 @@ const { showcaseNodeLabel, showcaseNodeTypeLabel } = showcaseTreeModule,
     onDropInto,
     onDropRow,
     parentId,
-  }: SpringDrawerRowProperties) {
+  }: SpringDrawerRowProperties): JSX.Element {
     const placement = rowPlacement(drawerTarget, node, parentId);
 
     return (
       <li
         className={`showcase-spring-row${rowDropClassName(placement)}${rowSourceClassName(draggedId, node.id)}`}
         key={node.id}
-        onDragOver={(event) =>
-          onDragOverRow?.(event, node.id, { children: items, parentId })
-        }
-        onDrop={(event) =>
-          onDropRow?.(event, node.id, { children: items, parentId })
-        }
+        onDragOver={(event: unknown): void => {
+          if (isDrawerDragEvent(event)) {
+            onDragOverRow?.(event, node.id, { children: items, parentId });
+          }
+        }}
+        onDrop={(event: unknown): void => {
+          if (isDrawerDragEvent(event)) {
+            onDropRow?.(event, node.id, { children: items, parentId });
+          }
+        }}
       >
         <span className="showcase-spring-row-label">
           {showcaseNodeLabel(node)}
@@ -260,7 +293,7 @@ const { showcaseNodeLabel, showcaseNodeTypeLabel } = showcaseTreeModule,
     onDropInto,
     onDropRow,
     parentId,
-  }: SpringDrawerContentProperties) {
+  }: SpringDrawerContentProperties): JSX.Element {
     if (empty) {
       return (
         <p className={`showcase-spring-empty${emptyClassName(emptyTarget)}`}>
@@ -306,7 +339,7 @@ const { showcaseNodeLabel, showcaseNodeTypeLabel } = showcaseTreeModule,
     onDropInto,
     onDropRow,
     parentId,
-  }: ShowcaseSpringDrawerProperties) {
+  }: ShowcaseSpringDrawerProperties): JSX.Element {
     const isEmpty = items.length === 0,
       isEmptyTarget = isDrawerEmptyTarget(isEmpty, drawerTarget, parentId),
       isTargetSurface = isSurfaceTarget(isEmpty, drawerTarget, parentId);
@@ -315,8 +348,16 @@ const { showcaseNodeLabel, showcaseNodeTypeLabel } = showcaseTreeModule,
       <div
         className={`showcase-spring-drawer${surfaceClassName(isTargetSurface)}`}
         data-showcase-spring={parentId}
-        onDragOver={(event) => onDragOverSurface?.(event, { children: items })}
-        onDrop={(event) => onDropSurface?.(event, { children: items })}
+        onDragOver={(event: unknown): void => {
+          if (isDrawerDragEvent(event)) {
+            onDragOverSurface?.(event, { children: items });
+          }
+        }}
+        onDrop={(event: unknown): void => {
+          if (isDrawerDragEvent(event)) {
+            onDropSurface?.(event, { children: items });
+          }
+        }}
       >
         <p className="showcase-spring-title">
           <span>Inside</span>

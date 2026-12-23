@@ -32,18 +32,135 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import nodePath from "node:path";
 
-/** @typedef {{ count: number, covered: number }} LineCounts */
-/** @typedef {{ filename: string, summary: { lines: LineCounts } }} CoverageFile */
-/** @typedef {{ name: string, count: number, covered: number, floor: number, percent: number, baseline: number | undefined }} CoverageRow */
-/** @typedef {{ suffix: string, reason: string }} Exemption */
-/** @typedef {{ filename: string, count: number, covered: number, percent: number }} FileFailure */
+/** @typedef {{ readonly count: number, readonly covered: number }} LineCounts */
+/** @typedef {{ readonly filename: string, readonly summary: { readonly lines: LineCounts } }} CoverageFile */
+/** @typedef {{ readonly name: string, readonly count: number, readonly covered: number, readonly floor: number, readonly percent: number, readonly baseline: number | undefined }} CoverageRow */
+/** @typedef {{ readonly suffix: string, readonly reason: string }} Exemption */
+/** @typedef {{ readonly filename: string, readonly count: number, readonly covered: number, readonly percent: number }} FileFailure */
+/** @typedef {{ readonly floor: number, readonly name: string, readonly path: string }} CoverageModule */
+/** @typedef {{ readonly drop: number, readonly floorOk: boolean, readonly ratchetOk: boolean, readonly row: CoverageRow }} RowOutcome */
+/** @typedef {{ readonly at: string, readonly key: string, readonly rows: Readonly<Record<string, number>> }} CoverageStamp */
+/** @typedef {{ readonly count: number, readonly covered: number, readonly filename: string, readonly sourceLines: number }} ModuleFile */
+/** @typedef {{ readonly name: string, readonly count: number, readonly covered: number, readonly floor: number }} CoverageRowInput */
 
-const functions = {
+const { cargoEnvironment, cleanWorkspaceMembers, resolveTargetDirectory } =
+    cargoCache,
+  { dirname, join, relative } = nodePath,
+  PACKAGE = "editor_server_rust",
+  OVERALL_FLOOR = 95,
+  MODULES = /** @type {readonly CoverageModule[]} */ ([
+    { floor: 95, name: "archive", path: "/src/archive/" },
+    { floor: 95, name: "scrape", path: "/src/scrape/" },
+    { floor: 95, name: "images", path: "/src/images" },
+  ]),
+  PER_FILE_MIN_LINES = 100,
+  PER_FILE_FLOOR = 90,
+  RATCHET_TOLERANCE = 0.5,
+  ROOT = fileURLToPath(new URL("..", import.meta.url)),
+  BASELINE_PATH = new URL("coverage-baseline.json", import.meta.url),
+  STAMP_PATH = new URL("../target/coverage-stamp.json", import.meta.url),
+  PERCENT_SCALE = 100,
+  DECIMAL_ROUNDING_SCALE = 10,
+  RATCHET_EPSILON = 1e-9,
+  METRIC_NAME_WIDTH = 10,
+  METRIC_PERCENT_WIDTH = 5,
+  // `cargo-llvm-cov` deletes and merges every profraw under one target dir, so two
+  // Worktrees running coverage from a shared dir corrupt each other's profiles.
+  // Give each worktree its own instrumented dir under the cache; the plain gate
+  // Build still shares dependency artifacts.
+  WORKTREE_KEY_LENGTH = 12,
+  WORKTREE_KEY = createHash("sha256")
+    .update(ROOT)
+    .digest("hex")
+    .slice(0, WORKTREE_KEY_LENGTH),
+  COVERAGE_TARGET_PATH = join(
+    resolveTargetDirectory(),
+    "coverage",
+    WORKTREE_KEY,
+  ),
+  LLVM_TARGET_PATH = join(COVERAGE_TARGET_PATH, "llvm-cov-target"),
+  KEY_PATHS = [
+    "apps/editor/server-rust/**/*.rs",
+    "apps/editor/server-rust/Cargo.toml",
+    "Cargo.toml",
+    "Cargo.lock",
+    "rust-toolchain",
+    "rust-toolchain.toml",
+  ],
+  // Files that cannot be measured by this suite, with the reason each one is
+  // Left out of the aggregate and the per-file rule.
+  EXEMPTIONS = /** @type {readonly Exemption[]} */ ([
+    {
+      reason:
+        "attaches to a live Chrome over CDP via chromiumoxide; there is no unit harness for the browser session",
+      suffix: "/src/scrape/browser.rs",
+    },
+    {
+      reason: "binary wiring only; it starts the server and holds no logic",
+      suffix: "/src/main.rs",
+    },
+  ]),
+  {
+    baselineChangeLabel,
+    baselineLabel,
+    baselineValue,
+    buildRows,
+    cargo,
+    clean,
+    collectCoverageFiles,
+    coverageEnvironment,
+    coverageFile,
+    coverageFiles,
+    coverageRow,
+    createStamp,
+    failedRowCount,
+    fileLineCount,
+    hasSuffix,
+    isExempt,
+    isRecord,
+    linePercent,
+    loadCoverage,
+    logExemptions,
+    logRow,
+    logRows,
+    logStampStatus,
+    logUnmatchedExemptions,
+    measureReport,
+    missingExemptions,
+    modulePath,
+    normalizePath,
+    numberRecord,
+    perFileFailures,
+    ratchetFailuresFrom,
+    readBaseline,
+    readCoverageReport,
+    readStamp,
+    removeStamp,
+    report,
+    reportCoverageFailure,
+    reportExemptions,
+    reportPerFileFailures,
+    reportFiles,
+    reportRatchetFailures,
+    reportRows,
+    reportStatusError,
+    round1,
+    rowStatus,
+    run,
+    stampFrom,
+    status,
+    sumLines,
+    testOwnerPath,
+    treeKey,
+    updateBaseline,
+    writeBaseline,
+    writeStamp,
+  } = {
     /**
     @param {CoverageRow} row
     @returns {string}
     */
-    baselineChangeLabel: function baselineChangeLabel(row) {
+    baselineChangeLabel: (row) => {
       if (row.baseline === undefined) {
         return `${row.name} ${round1(row.percent).toFixed(1)}%`;
       }
@@ -56,7 +173,7 @@ const functions = {
     @param {CoverageRow} row
     @returns {string}
     */
-    baselineLabel: function baselineLabel(row) {
+    baselineLabel: (row) => {
       if (row.baseline === undefined) {
         return "no baseline";
       }
@@ -68,30 +185,31 @@ const functions = {
       return `baseline ${row.baseline.toFixed(1)}%  (${sign}${change.toFixed(1)} vs baseline)`;
     },
     /**
-    @param {Record<string, number>} baseline
+    @param {Readonly<Record<string, number>>} baseline
     @param {string} name
     @returns {number | undefined}
     */
-    baselineValue: function baselineValue(baseline, name) {
+    baselineValue: (baseline, name) => {
       const value = baseline[name];
       if (typeof value === "number") {
         return value;
       }
-      return;
+      return void 0;
     },
     /**
-    @param {CoverageFile[]} files
-    @param {Record<string, number>} baseline
-    @returns {CoverageRow[]}
+    @param {readonly CoverageFile[]} files
+    @param {Readonly<Record<string, number>>} baseline
+    @returns {readonly CoverageRow[]}
     */
-    buildRows: function buildRows(files, baseline) {
+    buildRows: (files, baseline) => {
+      /** @type {readonly CoverageRowInput[]} */
       const rows = [
         { name: "overall", ...sumLines(files), floor: OVERALL_FLOOR },
         ...MODULES.map(({ name, path, floor }) => {
           const returnValue = {
+            floor,
             name,
             ...sumLines(files, path),
-            floor,
           };
           return returnValue;
         }),
@@ -99,18 +217,19 @@ const functions = {
       return rows.map((row) => coverageRow(row, baseline));
     },
     /**
-    @param {string[]} arguments_
-    @param {import("node:child_process").StdioOptions} [stdio]
+    @param {readonly string[]} arguments_
+    @param {readonly (import("node:child_process").IOType | null | undefined)[]} [stdio]
     @returns {string}
     */
-    cargo: function cargo(arguments_, stdio = ["inherit", "pipe", "inherit"]) {
-      return execFileSync("cargo", arguments_, {
+    cargo: (arguments_, stdio = ["inherit", "pipe", "inherit"]) => {
+      const output = execFileSync("cargo", [...arguments_], {
         encoding: "utf8",
         env: coverageEnvironment(),
-        stdio,
+        stdio: [...stdio],
       });
+      return output;
     },
-    clean: function clean() {
+    clean: () => {
       rmSync(STAMP_PATH, { force: true });
       // `llvm-cov clean --workspace` keeps the dependency artifacts, so drop the
       // Whole instrumented target to reclaim the space. This worktree's dir only:
@@ -123,12 +242,28 @@ const functions = {
       console.log("Coverage artifacts and stamp removed.");
     },
     /**
+    @param {readonly unknown[]} rawFiles
+    @returns {readonly CoverageFile[]}
+    */
+    collectCoverageFiles: (rawFiles) => {
+      /** @type {CoverageFile[]} */
+      const files = [];
+      for (const rawFile of rawFiles) {
+        const file = coverageFile(rawFile);
+        if (file !== undefined) {
+          files.push(file);
+        }
+      }
+      // Integration tests under tests/ stay outside the measured source tree.
+      return files.filter((file) =>
+        normalizePath(file.filename).includes("/server-rust/src/"),
+      );
+    },
+    /**
     @param {string} [targetDirectory]
     @returns {NodeJS.ProcessEnv}
     */
-    coverageEnvironment: function coverageEnvironment(
-      targetDirectory = COVERAGE_TARGET_PATH,
-    ) {
+    coverageEnvironment: (targetDirectory = COVERAGE_TARGET_PATH) => {
       const environment = cargoEnvironment(process.env, targetDirectory);
       // An exported `cargo-llvm-cov` target dir would send artifacts outside the one
       // This script cleans and reads.
@@ -136,34 +271,60 @@ const functions = {
       return environment;
     },
     /**
-    @param {string} reportJson
-    @returns {CoverageFile[]}
+    @param {unknown} value
+    @returns {CoverageFile | undefined}
     */
-    coverageFiles: function coverageFiles(reportJson) {
-      /** @type {{ data: Array<{ files: CoverageFile[] }> }} */
-      const parsed = JSON.parse(reportJson);
-      // Integration tests under tests/ stay outside the measured source tree.
-      return parsed.data[0].files.filter((file) =>
-        normalizePath(file.filename).includes("/server-rust/src/"),
-      );
+    coverageFile: (value) => {
+      if (
+        !isRecord(value) ||
+        typeof value.filename !== "string" ||
+        !isRecord(value.summary) ||
+        !isRecord(value.summary.lines)
+      ) {
+        return void 0;
+      }
+      const lines = value.summary.lines;
+      if (
+        typeof lines.count !== "number" ||
+        typeof lines.covered !== "number"
+      ) {
+        return void 0;
+      }
+      return {
+        filename: value.filename,
+        summary: { lines: { count: lines.count, covered: lines.covered } },
+      };
     },
     /**
-    @param {{ name: string, count: number, covered: number, floor: number }} row
-    @param {Record<string, number>} baseline
+    @param {string} reportJson
+    @returns {readonly CoverageFile[]}
+    */
+    coverageFiles: (reportJson) => {
+      const parsed = /** @type {unknown} */ (JSON.parse(reportJson)),
+        rawFiles = reportFiles(parsed);
+      if (rawFiles === undefined) {
+        return [];
+      }
+      return collectCoverageFiles(rawFiles);
+    },
+    /**
+    @param {{ readonly name: string, readonly count: number, readonly covered: number, readonly floor: number }} row
+    @param {Readonly<Record<string, number>>} baseline
     @returns {CoverageRow}
     */
-    coverageRow: function coverageRow(row, baseline) {
-      return {
+    coverageRow: (row, baseline) => {
+      const returnValue = {
         ...row,
         baseline: baselineValue(baseline, row.name),
         percent: linePercent(row),
       };
+      return returnValue;
     },
     /**
-    @param {CoverageRow[]} rows
-    @returns {{ at: string, key: string, rows: Record<string, number> }}
+    @param {readonly CoverageRow[]} rows
+    @returns {{ readonly at: string, readonly key: string, readonly rows: Record<string, number> }}
     */
-    createStamp: function createStamp(rows) {
+    createStamp: (rows) => {
       const now = new Date(),
         timestamp = now.toISOString();
 
@@ -176,18 +337,20 @@ const functions = {
       };
     },
     /**
-    @param {Array<{ drop: number, floorOk: boolean, ratchetOk: boolean, row: CoverageRow }>} outcomes
+    @param {readonly RowOutcome[]} outcomes
     @returns {number}
     */
-    failedRowCount: function failedRowCount(outcomes) {
-      return outcomes.filter(({ floorOk, ratchetOk }) => !floorOk || !ratchetOk)
-        .length;
+    failedRowCount: (outcomes) => {
+      const returnValue = outcomes.filter(
+        ({ floorOk, ratchetOk }) => !floorOk || !ratchetOk,
+      ).length;
+      return returnValue;
     },
     /**
     @param {CoverageFile} file
     @returns {number}
     */
-    fileLineCount: function fileLineCount(file) {
+    fileLineCount: (file) => {
       try {
         return readFileSync(file.filename, "utf8").split(/\r?\n/).length;
       } catch {
@@ -199,21 +362,23 @@ const functions = {
     @param {string} suffix
     @returns {boolean}
     */
-    hasSuffix: function hasSuffix(file, suffix) {
-      return normalizePath(file.filename).endsWith(suffix);
-    },
+    hasSuffix: (file, suffix) => normalizePath(file.filename).endsWith(suffix),
     /**
     @param {CoverageFile} file
     @returns {boolean}
     */
-    isExempt: function isExempt(file) {
-      return EXEMPTIONS.some(({ suffix }) => hasSuffix(file, suffix));
-    },
+    isExempt: (file) =>
+      EXEMPTIONS.some(({ suffix }) => hasSuffix(file, suffix)),
+    /**
+    @param {unknown} value
+    @returns {value is Record<string, unknown>}
+    */
+    isRecord: (value) => typeof value === "object" && value !== null,
     /**
     @param {LineCounts} lines
     @returns {number}
     */
-    linePercent: function linePercent(lines) {
+    linePercent: (lines) => {
       if (lines.count === 0) {
         return 0;
       }
@@ -221,14 +386,14 @@ const functions = {
     },
     /**
     @param {string} reportJson
-    @returns {{ files: CoverageFile[], rows: CoverageRow[] }}
+    @returns {{ files: readonly CoverageFile[], rows: readonly CoverageRow[] }}
     */
-    loadCoverage: function loadCoverage(reportJson) {
+    loadCoverage: (reportJson) => {
       const files = coverageFiles(reportJson),
         rows = buildRows(files, readBaseline());
       return { files, rows };
     },
-    logExemptions: function logExemptions() {
+    logExemptions: () => {
       console.log("\nExempt:");
       for (const { suffix, reason } of EXEMPTIONS) {
         console.log(`  ${suffix.replace(/^\//, "")}: ${reason}`);
@@ -238,7 +403,7 @@ const functions = {
     @param {CoverageRow} row
     @param {string} status
     */
-    logRow: function logRow(row, status) {
+    logRow: (row, status) => {
       let counts = "no files matched";
       if (row.count !== 0) {
         counts = `${row.covered}/${row.count}`;
@@ -247,8 +412,8 @@ const functions = {
         requirement = `floor ${row.floor}%  ${baselineLabel(row)}`;
       console.log(`${metrics}  ${requirement}  ${status}`);
     },
-    /** @param {Array<{ drop: number, floorOk: boolean, ratchetOk: boolean, row: CoverageRow }>} outcomes */
-    logRows: function logRows(outcomes) {
+    /** @param {readonly RowOutcome[]} outcomes */
+    logRows: (outcomes) => {
       for (const { floorOk, ratchetOk, row } of outcomes) {
         let status = "FAIL";
         if (floorOk && ratchetOk) {
@@ -257,17 +422,19 @@ const functions = {
         logRow(row, status);
       }
     },
-    /** @param {{ key: string, rows: Record<string, number>, at: string }} stamp */
-    logStampStatus: function logStampStatus(stamp) {
-      const rows = Object.entries(stamp.rows)
-        .map(([name, percent]) => `${name} ${percent.toFixed(1)}%`)
-        .join(", ");
-      console.log(`coverage: green for this tree (${rows}) at ${stamp.at}`);
+    /** @param {CoverageStamp} stamp */
+    logStampStatus: (stamp) => {
+      /** @type {string[]} */
+      const rows = [];
+      for (const [name, percent] of Object.entries(stamp.rows)) {
+        rows.push(`${name} ${percent.toFixed(1)}%`);
+      }
+      console.log(
+        `coverage: green for this tree (${rows.join(", ")}) at ${stamp.at}`,
+      );
     },
-    /** @param {Exemption[]} unmatchedExemptions */
-    logUnmatchedExemptions: function logUnmatchedExemptions(
-      unmatchedExemptions,
-    ) {
+    /** @param {readonly Exemption[]} unmatchedExemptions */
+    logUnmatchedExemptions: (unmatchedExemptions) => {
       if (unmatchedExemptions.length === 0) {
         return;
       }
@@ -277,7 +444,7 @@ const functions = {
       }
     },
     /** @returns {string} */
-    measureReport: function measureReport() {
+    measureReport: () => {
       // Members must rebuild here too: their instrumented binaries embed this
       // Worktree's paths.
       const cleaned = cleanWorkspaceMembers({
@@ -298,20 +465,21 @@ const functions = {
       ]);
     },
     /**
-    @param {CoverageFile[]} files
-    @returns {Exemption[]}
+    @param {readonly CoverageFile[]} files
+    @returns {readonly Exemption[]}
     */
-    missingExemptions: function missingExemptions(files) {
-      return EXEMPTIONS.filter(({ suffix }) =>
+    missingExemptions: (files) => {
+      const returnValue = EXEMPTIONS.filter(({ suffix }) =>
         files.every((file) => !hasSuffix(file, suffix)),
       );
+      return returnValue;
     },
     /**
     Map an extracted test file back to the source module it belongs to, so a module and its moved tests stay one per-file unit as they were inline.
     @param {string} filename
     @returns {string}
     */
-    modulePath: function modulePath(filename) {
+    modulePath: (filename) => {
       const path = normalizePath(filename),
         match = /\/(?:tests|coverage_tests)\.rs$/.exec(path);
       if (!match) {
@@ -323,15 +491,30 @@ const functions = {
     @param {string} filename
     @returns {string}
     */
-    normalizePath: function normalizePath(filename) {
-      return filename.replaceAll("\\", "/");
+    normalizePath: (filename) => filename.replaceAll("\\", "/"),
+    /**
+    @param {unknown} value
+    @returns {Record<string, number> | undefined}
+    */
+    numberRecord: (value) => {
+      if (!isRecord(value)) {
+        return void 0;
+      }
+      /** @type {Record<string, number>} */
+      const record = {};
+      for (const [key, entry] of Object.entries(value)) {
+        if (typeof entry === "number") {
+          record[key] = entry;
+        }
+      }
+      return record;
     },
     /**
-    @param {CoverageFile[]} files
-    @returns {FileFailure[]}
+    @param {readonly CoverageFile[]} files
+    @returns {readonly FileFailure[]}
     */
-    perFileFailures: function perFileFailures(files) {
-      /** @type {Map<string, { filename: string, count: number, covered: number, sourceLines: number }>} */
+    perFileFailures: (files) => {
+      /** @type {Map<string, ModuleFile>} */
       const modules = new Map();
       for (const file of files) {
         if (isExempt(file)) {
@@ -344,15 +527,18 @@ const functions = {
             filename,
             sourceLines: 0,
           };
-        entry.count += file.summary.lines.count;
-        entry.covered += file.summary.lines.covered;
-        entry.sourceLines += fileLineCount(file);
-        modules.set(filename, entry);
+        modules.set(filename, {
+          count: entry.count + file.summary.lines.count,
+          covered: entry.covered + file.summary.lines.covered,
+          filename,
+          sourceLines: entry.sourceLines + fileLineCount(file),
+        });
       }
       return modules
         .values()
         .filter((file) => file.sourceLines > PER_FILE_MIN_LINES)
         .map((file) => {
+          /** @type {FileFailure} */
           const returnValue = {
             count: file.count,
             covered: file.covered,
@@ -365,23 +551,27 @@ const functions = {
         .toArray();
     },
     /**
-    @param {Array<{ drop: number, floorOk: boolean, ratchetOk: boolean, row: CoverageRow }>} outcomes
-    @returns {Array<CoverageRow & { drop: number }>}
+    @param {readonly RowOutcome[]} outcomes
+    @returns {readonly (CoverageRow & { readonly drop: number })[]}
     */
-    ratchetFailuresFrom: function ratchetFailuresFrom(outcomes) {
-      return outcomes
+    ratchetFailuresFrom: (outcomes) => {
+      const returnValue = outcomes
         .filter(({ ratchetOk }) => !ratchetOk)
         .map(({ drop, row }) => ({ ...row, drop }));
+      return returnValue;
     },
     /** @returns {Record<string, number>} */
-    readBaseline: function readBaseline() {
+    readBaseline: () => {
       if (!existsSync(BASELINE_PATH)) {
         return {};
       }
-      return JSON.parse(readFileSync(BASELINE_PATH, "utf8"));
+      const parsed = /** @type {unknown} */ (
+        JSON.parse(readFileSync(BASELINE_PATH, "utf8"))
+      );
+      return numberRecord(parsed) ?? {};
     },
     /** @returns {string} */
-    readCoverageReport: function readCoverageReport() {
+    readCoverageReport: () => {
       try {
         return measureReport();
       } catch (error) {
@@ -389,41 +579,77 @@ const functions = {
         throw error;
       }
     },
-    removeStamp: function removeStamp() {
+    /** @returns {CoverageStamp | undefined} */
+    readStamp: () => {
+      if (!existsSync(STAMP_PATH)) {
+        reportStatusError(
+          "coverage: no stamp for this worktree. Run pnpm test:editor:rust:cov.",
+        );
+        return void 0;
+      }
+      const parsed = /** @type {unknown} */ (
+          JSON.parse(readFileSync(STAMP_PATH, "utf8"))
+        ),
+        stamp = stampFrom(parsed);
+      if (stamp === undefined) {
+        reportStatusError("coverage: stamp is malformed.");
+        return void 0;
+      }
+      return stamp;
+    },
+    removeStamp: () => {
       rmSync(STAMP_PATH, { force: true });
     },
     /**
-    @param {CoverageRow[]} rows
-    @param {CoverageFile[]} files
+    @param {readonly CoverageRow[]} rows
+    @param {readonly CoverageFile[]} files
     @returns {number}
     */
-    report: function report(rows, files) {
+    report: (rows, files) => {
       console.log(`Rust line coverage (${PACKAGE})`);
       const { failed, ratchetFailures } = reportRows(rows);
       reportRatchetFailures(ratchetFailures);
       return failed + reportPerFileFailures(files) + reportExemptions(files);
     },
     /** @param {number} failed */
-    reportCoverageFailure: function reportCoverageFailure(failed) {
+    reportCoverageFailure: (failed) => {
       removeStamp();
       console.error(`${failed} coverage check(s) failed.`);
       process.exitCode = 1;
     },
     /**
-    @param {CoverageFile[]} files
+    @param {readonly CoverageFile[]} files
     @returns {number}
     */
-    reportExemptions: function reportExemptions(files) {
+    reportExemptions: (files) => {
       const unmatchedExemptions = missingExemptions(files);
       logUnmatchedExemptions(unmatchedExemptions);
       logExemptions();
       return unmatchedExemptions.length;
     },
     /**
-    @param {CoverageFile[]} files
+    @param {string} reportJson
+    @returns {readonly CoverageFile[]}
+    */
+    /**
+    @param {unknown} value
+    @returns {readonly unknown[] | undefined}
+    */
+    reportFiles: (value) => {
+      if (!isRecord(value) || !Array.isArray(value.data)) {
+        return void 0;
+      }
+      const first = /** @type {unknown} */ (value.data[0]);
+      if (!isRecord(first) || !Array.isArray(first.files)) {
+        return void 0;
+      }
+      return /** @type {readonly unknown[]} */ (first.files);
+    },
+    /**
+    @param {readonly CoverageFile[]} files
     @returns {number}
     */
-    reportPerFileFailures: function reportPerFileFailures(files) {
+    reportPerFileFailures: (files) => {
       const fileFailures = perFileFailures(files);
       if (fileFailures.length === 0) {
         return 0;
@@ -439,8 +665,8 @@ const functions = {
       }
       return fileFailures.length;
     },
-    /** @param {Array<CoverageRow & { drop: number }>} ratchetFailures */
-    reportRatchetFailures: function reportRatchetFailures(ratchetFailures) {
+    /** @param {readonly (CoverageRow & { readonly drop: number })[]} ratchetFailures */
+    reportRatchetFailures: (ratchetFailures) => {
       if (ratchetFailures.length === 0) {
         return;
       }
@@ -448,18 +674,19 @@ const functions = {
         `\nRows more than ${RATCHET_TOLERANCE} points below baseline:`,
       );
       for (const row of ratchetFailures) {
+        const baseline = row.baseline ?? row.percent;
         console.log(
           `${row.name} ${row.percent.toFixed(1)}% is ` +
             `${row.drop.toFixed(2)} points below ` +
-            `baseline ${/** @type {number} */ (row.baseline).toFixed(1)}%`,
+            `baseline ${baseline.toFixed(1)}%`,
         );
       }
     },
     /**
-    @param {CoverageRow[]} rows
-    @returns {{ failed: number, ratchetFailures: Array<CoverageRow & { drop: number }> }}
+    @param {readonly CoverageRow[]} rows
+    @returns {{ failed: number, ratchetFailures: readonly (CoverageRow & { readonly drop: number })[] }}
     */
-    reportRows: function reportRows(rows) {
+    reportRows: (rows) => {
       const outcomes = rows.map((row) => ({ ...rowStatus(row), row }));
       logRows(outcomes);
       return {
@@ -468,7 +695,7 @@ const functions = {
       };
     },
     /** @param {string} message */
-    reportStatusError: function reportStatusError(message) {
+    reportStatusError: (message) => {
       console.error(message);
       process.exitCode = 1;
     },
@@ -476,16 +703,13 @@ const functions = {
     @param {number} value
     @returns {number}
     */
-    round1: function round1(value) {
-      return (
-        Math.round(value * DECIMAL_ROUNDING_SCALE) / DECIMAL_ROUNDING_SCALE
-      );
-    },
+    round1: (value) =>
+      Math.round(value * DECIMAL_ROUNDING_SCALE) / DECIMAL_ROUNDING_SCALE,
     /**
     @param {CoverageRow} row
     @returns {{ drop: number, floorOk: boolean, ratchetOk: boolean }}
     */
-    rowStatus: function rowStatus(row) {
+    rowStatus: (row) => {
       let drop = 0;
       if (row.baseline !== undefined) {
         drop = row.baseline - row.percent;
@@ -494,7 +718,7 @@ const functions = {
         isRatchetOk = drop <= RATCHET_TOLERANCE + RATCHET_EPSILON;
       return { drop, floorOk: isFloorOk, ratchetOk: isRatchetOk };
     },
-    run: function run() {
+    run: () => {
       // Run the instrumented suite once, then read the report from the same data.
       // A thrown run leaves no stamp, so status cannot report an old green result.
       const reportJson = readCoverageReport(),
@@ -507,16 +731,29 @@ const functions = {
       updateBaseline(rows);
       writeStamp(rows);
     },
-    status: function status() {
-      if (!existsSync(STAMP_PATH)) {
-        reportStatusError(
-          "coverage: no stamp for this worktree. Run pnpm test:editor:rust:cov.",
-        );
+    /**
+    @param {unknown} value
+    @returns {CoverageStamp | undefined}
+    */
+    stampFrom: (value) => {
+      if (
+        !isRecord(value) ||
+        typeof value.at !== "string" ||
+        typeof value.key !== "string"
+      ) {
+        return void 0;
+      }
+      const rows = numberRecord(value.rows);
+      if (rows === undefined) {
+        return void 0;
+      }
+      return { at: value.at, key: value.key, rows };
+    },
+    status: () => {
+      const stamp = readStamp();
+      if (stamp === undefined) {
         return;
       }
-      const stamp =
-        /** @type {{ key: string, rows: Record<string, number>, at: string }} */
-        (JSON.parse(readFileSync(STAMP_PATH, "utf8")));
       if (stamp.key !== treeKey()) {
         reportStatusError(
           "coverage: stamp is stale. Rust files changed since the last green " +
@@ -527,17 +764,21 @@ const functions = {
       logStampStatus(stamp);
     },
     /**
-    @param {CoverageFile[]} files
+    @param {readonly CoverageFile[]} files
     @param {string} [path]
     @returns {LineCounts}
     */
-    sumLines: function sumLines(files, path) {
+    sumLines: (files, path) => {
       const lines = { count: 0, covered: 0 };
       for (const file of files) {
         if (isExempt(file)) {
           continue;
         }
-        if (path && !normalizePath(file.filename).includes(path)) {
+        if (
+          path !== undefined &&
+          path !== "" &&
+          !normalizePath(file.filename).includes(path)
+        ) {
           continue;
         }
         lines.count += file.summary.lines.count;
@@ -550,7 +791,7 @@ const functions = {
     @param {string} directory
     @returns {string}
     */
-    testOwnerPath: function testOwnerPath(path, directory) {
+    testOwnerPath: (path, directory) => {
       const parent = directory.slice(0, directory.lastIndexOf("/")),
         name = directory.slice(directory.lastIndexOf("/") + 1),
         sibling = normalizePath(join(parent, `${name}.rs`)),
@@ -569,7 +810,7 @@ const functions = {
     // The stamp answers one question: did the last green run measure this tree?
     // Hash the working tree, not the index, because that is what `llvm-cov` read.
     /** @returns {string} */
-    treeKey: function treeKey() {
+    treeKey: () => {
       const list = execFileSync(
           "git",
           [
@@ -601,8 +842,8 @@ const functions = {
       paths.sort((left, right) => Number(left > right) - Number(left < right));
       return digestOfPaths();
     },
-    /** @param {CoverageRow[]} rows */
-    updateBaseline: function updateBaseline(rows) {
+    /** @param {readonly CoverageRow[]} rows */
+    updateBaseline: (rows) => {
       const raised = rows.filter(
         (row) =>
           row.baseline === undefined || round1(row.percent) > row.baseline,
@@ -615,8 +856,8 @@ const functions = {
         `\nBaseline updated: ${raised.map((row) => baselineChangeLabel(row)).join(", ")}`,
       );
     },
-    /** @param {CoverageRow[]} rows */
-    writeBaseline: function writeBaseline(rows) {
+    /** @param {readonly CoverageRow[]} rows */
+    writeBaseline: (rows) => {
       /** @type {Record<string, number>} */
       const next = {};
       for (const row of rows) {
@@ -624,8 +865,8 @@ const functions = {
       }
       writeFileSync(BASELINE_PATH, `${JSON.stringify(next, undefined, 2)}\n`);
     },
-    /** @param {CoverageRow[]} rows */
-    writeStamp: function writeStamp(rows) {
+    /** @param {readonly CoverageRow[]} rows */
+    writeStamp: (rows) => {
       // A fresh checkout has no target/ because the gate writes outside it.
       mkdirSync(dirname(fileURLToPath(STAMP_PATH)), { recursive: true });
       const stamp = createStamp(rows);
@@ -635,112 +876,6 @@ const functions = {
       );
     },
   },
-  {
-    baselineChangeLabel,
-    baselineLabel,
-    baselineValue,
-    buildRows,
-    cargo,
-    clean,
-    coverageEnvironment,
-    coverageFiles,
-    coverageRow,
-    createStamp,
-    failedRowCount,
-    fileLineCount,
-    hasSuffix,
-    isExempt,
-    linePercent,
-    loadCoverage,
-    logExemptions,
-    logRow,
-    logRows,
-    logStampStatus,
-    logUnmatchedExemptions,
-    measureReport,
-    missingExemptions,
-    modulePath,
-    normalizePath,
-    perFileFailures,
-    ratchetFailuresFrom,
-    readBaseline,
-    readCoverageReport,
-    removeStamp,
-    report,
-    reportCoverageFailure,
-    reportExemptions,
-    reportPerFileFailures,
-    reportRatchetFailures,
-    reportRows,
-    reportStatusError,
-    round1,
-    rowStatus,
-    run,
-    status,
-    sumLines,
-    testOwnerPath,
-    treeKey,
-    updateBaseline,
-    writeBaseline,
-    writeStamp,
-  } = functions,
-  { cargoEnvironment, cleanWorkspaceMembers, resolveTargetDirectory } =
-    cargoCache,
-  { dirname, join, relative } = nodePath,
-  PACKAGE = "editor_server_rust",
-  OVERALL_FLOOR = 95,
-  MODULES = [
-    { floor: 95, name: "archive", path: "/src/archive/" },
-    { floor: 95, name: "scrape", path: "/src/scrape/" },
-    { floor: 95, name: "images", path: "/src/images" },
-  ],
-  PER_FILE_MIN_LINES = 100,
-  PER_FILE_FLOOR = 90,
-  RATCHET_TOLERANCE = 0.5,
-  ROOT = fileURLToPath(new URL("..", import.meta.url)),
-  BASELINE_PATH = new URL("coverage-baseline.json", import.meta.url),
-  STAMP_PATH = new URL("../target/coverage-stamp.json", import.meta.url),
-  // `cargo-llvm-cov` deletes and merges every profraw under one target dir, so two
-  // Worktrees running coverage from a shared dir corrupt each other's profiles.
-  // Give each worktree its own instrumented dir under the cache; the plain gate
-  // Build still shares dependency artifacts.
-  WORKTREE_KEY_LENGTH = 12,
-  PERCENT_SCALE = 100,
-  DECIMAL_ROUNDING_SCALE = 10,
-  RATCHET_EPSILON = 1e-9,
-  METRIC_NAME_WIDTH = 10,
-  METRIC_PERCENT_WIDTH = 5,
-  WORKTREE_KEY = createHash("sha256")
-    .update(ROOT)
-    .digest("hex")
-    .slice(0, WORKTREE_KEY_LENGTH),
-  COVERAGE_TARGET_PATH = join(
-    resolveTargetDirectory(),
-    "coverage",
-    WORKTREE_KEY,
-  ),
-  LLVM_TARGET_PATH = join(COVERAGE_TARGET_PATH, "llvm-cov-target"),
-  KEY_PATHS = [
-    "apps/editor/server-rust/**/*.rs",
-    "apps/editor/server-rust/Cargo.toml",
-    "Cargo.toml",
-    "Cargo.lock",
-    "rust-toolchain",
-    "rust-toolchain.toml",
-  ],
-  // Files that cannot be measured by this suite, with the reason each one is
-  // Left out of the aggregate and the per-file rule.
-  EXEMPTIONS = [
-    {
-      reason:
-        "attaches to a live Chrome over CDP via chromiumoxide; there is no unit harness for the browser session",
-      suffix: "/src/scrape/browser.rs",
-    },
-    {
-      reason: "binary wiring only; it starts the server and holds no logic",
-      suffix: "/src/main.rs",
-    },
-  ],
   mode = process.argv[2];
 
 if (mode === "--status") {

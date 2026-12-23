@@ -30,18 +30,111 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import nodePath from "node:path";
 
-/** @typedef {{ count: number, covered: number }} LineCounts */
-/** @typedef {{ filename: string, summary: { lines: LineCounts } }} CoverageFile */
-/** @typedef {{ name: string, count: number, covered: number, floor: number, percent: number, baseline: number | undefined }} CoverageRow */
-/** @typedef {{ suffix: string, reason: string }} Exemption */
-/** @typedef {{ filename: string, count: number, covered: number, percent: number }} FileFailure */
+/** @typedef {{ readonly count: number, readonly covered: number }} LineCounts */
+/** @typedef {{ readonly filename: string, readonly summary: { readonly lines: LineCounts } }} CoverageFile */
+/** @typedef {{ readonly name: string, readonly count: number, readonly covered: number, readonly floor: number, readonly percent: number, readonly baseline: number | undefined }} CoverageRow */
+/** @typedef {{ readonly suffix: string, readonly reason: string }} Exemption */
+/** @typedef {{ readonly filename: string, readonly count: number, readonly covered: number, readonly percent: number }} FileFailure */
+/** @typedef {{ readonly floor: number, readonly name: string, readonly path: string }} CoverageDirectory */
+/** @typedef {{ readonly drop: number, readonly floorOk: boolean, readonly ratchetOk: boolean, readonly row: CoverageRow }} RowOutcome */
+/** @typedef {{ readonly at: string, readonly key: string, readonly rows: Readonly<Record<string, number>> }} CoverageStamp */
+/** @typedef {{ readonly name: string, readonly count: number, readonly covered: number, readonly floor: number }} CoverageRowInput */
 
-const functions = {
+const { dirname, join, relative } = nodePath,
+  OVERALL_FLOOR = 95,
+  DIRECTORIES = /** @type {readonly CoverageDirectory[]} */ ([
+    { floor: 87, name: "components", path: "/src/components/" },
+    { floor: 94, name: "note-form", path: "/src/components/note-form/" },
+    { floor: 88.5, name: "lib", path: "/src/lib/" },
+  ]),
+  PER_FILE_MIN_LINES = 100,
+  PER_FILE_FLOOR = 29,
+  RATCHET_TOLERANCE = 0.5,
+  RATCHET_EPSILON = 1e-9,
+  PERCENT_SCALE = 100,
+  DECIMAL_ROUNDING_SCALE = 10,
+  METRIC_NAME_WIDTH = 10,
+  METRIC_PERCENT_WIDTH = 5,
+  ROOT = fileURLToPath(new URL("..", import.meta.url)),
+  UI_ROOT = join(ROOT, "apps", "editor", "ui-react"),
+  REPORT_DIR = join(ROOT, "target", "ui-coverage"),
+  REPORT_PATH = join(REPORT_DIR, "coverage-summary.json"),
+  BASELINE_PATH = new URL("ui-coverage-baseline.json", import.meta.url),
+  STAMP_PATH = new URL("../target/ui-coverage-stamp.json", import.meta.url),
+  KEY_PATHS = [
+    "apps/editor/ui-react",
+    "pnpm-lock.yaml",
+    "package.json",
+    "scripts/check-ui-cov.js",
+    "scripts/ui-coverage-baseline.json",
+  ],
+  // Files that cannot be measured by this suite, with the reason each one is
+  // Left out of the aggregate and the per-file rule.
+  EXEMPTIONS = /** @type {readonly Exemption[]} */ ([
+    {
+      reason: "app entry wiring only; it mounts React and holds no logic",
+      suffix: "/src/main.tsx",
+    },
+  ]),
+  {
+    baselineChangeLabel,
+    baselineLabel,
+    baselineValue,
+    buildRows,
+    clean,
+    coverageRow,
+    createStamp,
+    doesHandleFailure,
+    failedRowCount,
+    fileLineCount,
+    hasSuffix,
+    isExempt,
+    linePercent,
+    loadUiCoverage,
+    isRecord,
+    logExemptions,
+    logRow,
+    logRows,
+    logStampStatus,
+    logUnmatchedExemptions,
+    markSuiteFailed,
+    missingExemptions,
+    normalizePath,
+    numberRecord,
+    perFileFailures,
+    prepareUiReport,
+    ratchetFailuresFrom,
+    readBaseline,
+    readFiles,
+    readStamp,
+    removeStamp,
+    report,
+    reportCoverageFailure,
+    reportExemptions,
+    reportFiles,
+    reportMissingReport,
+    reportMissingVitest,
+    reportPerFileFailures,
+    reportRatchetFailures,
+    reportRows,
+    reportStatusError,
+    round1,
+    rowStatus,
+    run,
+    runSuite,
+    stampFrom,
+    status,
+    sumLines,
+    treeKey,
+    updateBaseline,
+    writeBaseline,
+    writeStamp,
+  } = {
     /**
     @param {CoverageRow} row
     @returns {string}
     */
-    baselineChangeLabel: function baselineChangeLabel(row) {
+    baselineChangeLabel: (row) => {
       if (row.baseline === undefined) {
         return `${row.name} ${round1(row.percent).toFixed(1)}%`;
       }
@@ -54,7 +147,7 @@ const functions = {
     @param {CoverageRow} row
     @returns {string}
     */
-    baselineLabel: function baselineLabel(row) {
+    baselineLabel: (row) => {
       if (row.baseline === undefined) {
         return "no baseline";
       }
@@ -66,58 +159,60 @@ const functions = {
       return `baseline ${row.baseline.toFixed(1)}%  (${sign}${change.toFixed(1)} vs baseline)`;
     },
     /**
-    @param {Record<string, number>} baseline
+    @param {Readonly<Record<string, number>>} baseline
     @param {string} name
     @returns {number | undefined}
     */
-    baselineValue: function baselineValue(baseline, name) {
+    baselineValue: (baseline, name) => {
       const value = baseline[name];
       if (typeof value === "number") {
         return value;
       }
-      return;
+      return void 0;
     },
     /**
-    @param {CoverageFile[]} files
-    @param {Record<string, number>} baseline
-    @returns {CoverageRow[]}
+    @param {readonly CoverageFile[]} files
+    @param {Readonly<Record<string, number>>} baseline
+    @returns {readonly CoverageRow[]}
     */
-    buildRows: function buildRows(files, baseline) {
+    buildRows: (files, baseline) => {
+      /** @type {readonly CoverageRowInput[]} */
       const rows = [
         { name: "overall", ...sumLines(files), floor: OVERALL_FLOOR },
         ...DIRECTORIES.map(({ name, path, floor }) => {
           const returnValue = {
+            floor,
             name,
             ...sumLines(files, path),
-            floor,
           };
           return returnValue;
         }),
       ];
       return rows.map((row) => coverageRow(row, baseline));
     },
-    clean: function clean() {
+    clean: () => {
       rmSync(STAMP_PATH, { force: true });
       rmSync(REPORT_DIR, { force: true, recursive: true });
       console.log("UI coverage report and stamp removed.");
     },
     /**
-    @param {{ name: string, count: number, covered: number, floor: number }} row
-    @param {Record<string, number>} baseline
+    @param {{ readonly name: string, readonly count: number, readonly covered: number, readonly floor: number }} row
+    @param {Readonly<Record<string, number>>} baseline
     @returns {CoverageRow}
     */
-    coverageRow: function coverageRow(row, baseline) {
-      return {
+    coverageRow: (row, baseline) => {
+      const returnValue = {
         ...row,
         baseline: baselineValue(baseline, row.name),
         percent: linePercent(row),
       };
+      return returnValue;
     },
     /**
-    @param {CoverageRow[]} rows
-    @returns {{ at: string, key: string, rows: Record<string, number> }}
+    @param {readonly CoverageRow[]} rows
+    @returns {{ readonly at: string, readonly key: string, readonly rows: Record<string, number> }}
     */
-    createStamp: function createStamp(rows) {
+    createStamp: (rows) => {
       const now = new Date(),
         timestamp = now.toISOString();
 
@@ -133,7 +228,7 @@ const functions = {
     @param {number} failed
     @returns {boolean}
     */
-    doesHandleFailure: function doesHandleFailure(failed) {
+    doesHandleFailure: (failed) => {
       if (failed === 0) {
         return false;
       }
@@ -141,18 +236,20 @@ const functions = {
       return true;
     },
     /**
-    @param {Array<{ drop: number, floorOk: boolean, ratchetOk: boolean, row: CoverageRow }>} outcomes
+    @param {readonly RowOutcome[]} outcomes
     @returns {number}
     */
-    failedRowCount: function failedRowCount(outcomes) {
-      return outcomes.filter(({ floorOk, ratchetOk }) => !floorOk || !ratchetOk)
-        .length;
+    failedRowCount: (outcomes) => {
+      const returnValue = outcomes.filter(
+        ({ floorOk, ratchetOk }) => !floorOk || !ratchetOk,
+      ).length;
+      return returnValue;
     },
     /**
     @param {CoverageFile} file
     @returns {number}
     */
-    fileLineCount: function fileLineCount(file) {
+    fileLineCount: (file) => {
       try {
         return readFileSync(file.filename, "utf8").split(/\r?\n/).length;
       } catch {
@@ -164,33 +261,35 @@ const functions = {
     @param {string} suffix
     @returns {boolean}
     */
-    hasSuffix: function hasSuffix(file, suffix) {
-      return normalizePath(file.filename).endsWith(suffix);
-    },
+    hasSuffix: (file, suffix) => normalizePath(file.filename).endsWith(suffix),
     /**
     @param {CoverageFile} file
     @returns {boolean}
     */
-    isExempt: function isExempt(file) {
-      return EXEMPTIONS.some(({ suffix }) => hasSuffix(file, suffix));
-    },
+    isExempt: (file) =>
+      EXEMPTIONS.some(({ suffix }) => hasSuffix(file, suffix)),
+    /**
+    @param {unknown} value
+    @returns {value is Record<string, unknown>}
+    */
+    isRecord: (value) => typeof value === "object" && value !== null,
     /**
     @param {LineCounts} lines
     @returns {number}
     */
-    linePercent: function linePercent(lines) {
+    linePercent: (lines) => {
       if (lines.count === 0) {
         return 0;
       }
       return (lines.covered / lines.count) * PERCENT_SCALE;
     },
-    /** @returns {{ files: CoverageFile[], rows: CoverageRow[] }} */
-    loadUiCoverage: function loadUiCoverage() {
+    /** @returns {{ files: readonly CoverageFile[], rows: readonly CoverageRow[] }} */
+    loadUiCoverage: () => {
       const files = readFiles(),
         rows = buildRows(files, readBaseline());
       return { files, rows };
     },
-    logExemptions: function logExemptions() {
+    logExemptions: () => {
       console.log("\nExempt:");
       for (const { suffix, reason } of EXEMPTIONS) {
         console.log(`  ${suffix.replace(/^\//, "")}: ${reason}`);
@@ -200,7 +299,7 @@ const functions = {
     @param {CoverageRow} row
     @param {string} status
     */
-    logRow: function logRow(row, status) {
+    logRow: (row, status) => {
       let counts = "no files matched";
       if (row.count !== 0) {
         counts = `${row.covered}/${row.count}`;
@@ -209,8 +308,8 @@ const functions = {
         requirement = `floor ${row.floor}%  ${baselineLabel(row)}`;
       console.log(`${metrics}  ${requirement}  ${status}`);
     },
-    /** @param {Array<{ drop: number, floorOk: boolean, ratchetOk: boolean, row: CoverageRow }>} outcomes */
-    logRows: function logRows(outcomes) {
+    /** @param {readonly RowOutcome[]} outcomes */
+    logRows: (outcomes) => {
       for (const { floorOk, ratchetOk, row } of outcomes) {
         let status = "FAIL";
         if (floorOk && ratchetOk) {
@@ -219,17 +318,19 @@ const functions = {
         logRow(row, status);
       }
     },
-    /** @param {{ key: string, rows: Record<string, number>, at: string }} stamp */
-    logStampStatus: function logStampStatus(stamp) {
-      const rows = Object.entries(stamp.rows)
-        .map(([name, percent]) => `${name} ${percent.toFixed(1)}%`)
-        .join(", ");
-      console.log(`UI coverage: green for this tree (${rows}) at ${stamp.at}`);
+    /** @param {CoverageStamp} stamp */
+    logStampStatus: (stamp) => {
+      /** @type {string[]} */
+      const rows = [];
+      for (const [name, percent] of Object.entries(stamp.rows)) {
+        rows.push(`${name} ${percent.toFixed(1)}%`);
+      }
+      console.log(
+        `UI coverage: green for this tree (${rows.join(", ")}) at ${stamp.at}`,
+      );
     },
-    /** @param {Exemption[]} unmatchedExemptions */
-    logUnmatchedExemptions: function logUnmatchedExemptions(
-      unmatchedExemptions,
-    ) {
+    /** @param {readonly Exemption[]} unmatchedExemptions */
+    logUnmatchedExemptions: (unmatchedExemptions) => {
       if (unmatchedExemptions.length === 0) {
         return;
       }
@@ -239,50 +340,72 @@ const functions = {
       }
     },
     /** @param {unknown} error */
-    markSuiteFailed: function markSuiteFailed(error) {
-      const status = /** @type {{ status?: unknown }} */ (error).status;
-      if (typeof status === "number") {
-        process.exitCode = status;
-      } else {
-        process.exitCode = 1;
+    markSuiteFailed: (error) => {
+      let status = 1;
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "status" in error &&
+        typeof error.status === "number"
+      ) {
+        status = error.status;
       }
+      process.exitCode = status;
     },
     /**
-    @param {CoverageFile[]} files
-    @returns {Exemption[]}
+    @param {readonly CoverageFile[]} files
+    @returns {readonly Exemption[]}
     */
-    missingExemptions: function missingExemptions(files) {
-      return EXEMPTIONS.filter(({ suffix }) =>
+    missingExemptions: (files) => {
+      const returnValue = EXEMPTIONS.filter(({ suffix }) =>
         files.every((file) => !hasSuffix(file, suffix)),
       );
+      return returnValue;
     },
     /**
     @param {string} filename
     @returns {string}
     */
-    normalizePath: function normalizePath(filename) {
-      return filename.replaceAll("\\", "/");
+    normalizePath: (filename) => filename.replaceAll("\\", "/"),
+    /**
+    @param {unknown} value
+    @returns {Record<string, number> | undefined}
+    */
+    numberRecord: (value) => {
+      if (!isRecord(value)) {
+        return void 0;
+      }
+      /** @type {Record<string, number>} */
+      const record = {};
+      for (const [key, entry] of Object.entries(value)) {
+        if (typeof entry === "number") {
+          record[key] = entry;
+        }
+      }
+      return record;
     },
     /**
-    @param {CoverageFile[]} files
-    @returns {FileFailure[]}
+    @param {readonly CoverageFile[]} files
+    @returns {readonly FileFailure[]}
     */
-    perFileFailures: function perFileFailures(files) {
-      return files
+    perFileFailures: (files) => {
+      const returnValue = files
         .filter((file) => !isExempt(file))
         .filter((file) => file.summary.lines.count > 0)
         .filter((file) => fileLineCount(file) > PER_FILE_MIN_LINES)
         .map((file) => {
-          const returnValue = {
+          /** @type {FileFailure} */
+          const failure = {
             filename: normalizePath(file.filename).replace(/.*ui-react\//, ""),
             ...file.summary.lines,
             percent: linePercent(file.summary.lines),
           };
-          return returnValue;
+          return failure;
         })
         .filter((file) => file.percent < PER_FILE_FLOOR);
+      return returnValue;
     },
-    prepareUiReport: function prepareUiReport() {
+    prepareUiReport: () => {
       if (!runSuite()) {
         removeStamp();
         return false;
@@ -294,29 +417,100 @@ const functions = {
       return true;
     },
     /**
-    @param {Array<{ drop: number, floorOk: boolean, ratchetOk: boolean, row: CoverageRow }>} outcomes
-    @returns {Array<CoverageRow & { drop: number }>}
+    @param {readonly RowOutcome[]} outcomes
+    @returns {readonly (CoverageRow & { readonly drop: number })[]}
     */
-    ratchetFailuresFrom: function ratchetFailuresFrom(outcomes) {
-      return outcomes
+    ratchetFailuresFrom: (outcomes) => {
+      const returnValue = outcomes
         .filter(({ ratchetOk }) => !ratchetOk)
         .map(({ drop, row }) => ({ ...row, drop }));
+      return returnValue;
     },
     /** @returns {Record<string, number>} */
-    readBaseline: function readBaseline() {
+    readBaseline: () => {
       if (!existsSync(BASELINE_PATH)) {
         return {};
       }
-      return JSON.parse(readFileSync(BASELINE_PATH, "utf8"));
+      const parsed = /** @type {unknown} */ (
+        JSON.parse(readFileSync(BASELINE_PATH, "utf8"))
+      );
+      return numberRecord(parsed) ?? {};
     },
-    /** @returns {CoverageFile[]} */
-    readFiles: function readFiles() {
-      /** @type {Record<string, { lines: { total: number, covered: number } }>} */
-      const summary = JSON.parse(readFileSync(REPORT_PATH, "utf8"));
-      return Object.entries(summary)
-        .filter(([filename]) => filename !== "total")
-        .map(([filename, entry]) => {
-          const returnValue = {
+    /** @returns {readonly CoverageFile[]} */
+    readFiles: () => {
+      const summary = /** @type {unknown} */ (
+        JSON.parse(readFileSync(REPORT_PATH, "utf8"))
+      );
+      return reportFiles(summary);
+    },
+    /** @returns {CoverageStamp | undefined} */
+    readStamp: () => {
+      if (!existsSync(STAMP_PATH)) {
+        reportStatusError(
+          "UI coverage: no stamp for this worktree. Run pnpm test:editor:ui:cov.",
+        );
+        return void 0;
+      }
+      const parsed = /** @type {unknown} */ (
+          JSON.parse(readFileSync(STAMP_PATH, "utf8"))
+        ),
+        stamp = stampFrom(parsed);
+      if (stamp === undefined) {
+        reportStatusError("UI coverage: stamp is malformed.");
+        return void 0;
+      }
+      return stamp;
+    },
+    removeStamp: () => {
+      rmSync(STAMP_PATH, { force: true });
+    },
+    /**
+    @param {readonly CoverageRow[]} rows
+    @param {readonly CoverageFile[]} files
+    @returns {number}
+    */
+    report: (rows, files) => {
+      console.log("TypeScript UI line coverage (editor_ui_react)");
+      const { failed, ratchetFailures } = reportRows(rows);
+      reportRatchetFailures(ratchetFailures);
+      return failed + reportPerFileFailures(files) + reportExemptions(files);
+    },
+    /** @param {number} failed */
+    reportCoverageFailure: (failed) => {
+      removeStamp();
+      console.error(`${failed} coverage check(s) failed.`);
+      process.exitCode = 1;
+    },
+    /**
+    @param {readonly CoverageFile[]} files
+    @returns {number}
+    */
+    reportExemptions: (files) => {
+      const unmatchedExemptions = missingExemptions(files);
+      logUnmatchedExemptions(unmatchedExemptions);
+      logExemptions();
+      return unmatchedExemptions.length;
+    },
+    /**
+    @param {unknown} summary
+    @returns {readonly CoverageFile[]}
+    */
+    reportFiles: (summary) => {
+      if (!isRecord(summary)) {
+        return [];
+      }
+      /** @type {CoverageFile[]} */
+      const files = [];
+      for (const [filename, entry] of Object.entries(summary)) {
+        if (
+          filename !== "total" &&
+          isRecord(entry) &&
+          isRecord(entry.lines) &&
+          typeof entry.lines.total === "number" &&
+          typeof entry.lines.covered === "number" &&
+          normalizePath(filename).includes("/apps/editor/ui-react/")
+        ) {
+          files.push({
             filename,
             summary: {
               lines: {
@@ -324,59 +518,27 @@ const functions = {
                 covered: entry.lines.covered,
               },
             },
-          };
-          return returnValue;
-        })
-        .filter((file) =>
-          normalizePath(file.filename).includes("/apps/editor/ui-react/"),
-        );
+          });
+        }
+      }
+      return files;
     },
-    removeStamp: function removeStamp() {
-      rmSync(STAMP_PATH, { force: true });
-    },
-    /**
-    @param {CoverageRow[]} rows
-    @param {CoverageFile[]} files
-    @returns {number}
-    */
-    report: function report(rows, files) {
-      console.log("TypeScript UI line coverage (editor_ui_react)");
-      const { failed, ratchetFailures } = reportRows(rows);
-      reportRatchetFailures(ratchetFailures);
-      return failed + reportPerFileFailures(files) + reportExemptions(files);
-    },
-    /** @param {number} failed */
-    reportCoverageFailure: function reportCoverageFailure(failed) {
-      removeStamp();
-      console.error(`${failed} coverage check(s) failed.`);
-      process.exitCode = 1;
-    },
-    /**
-    @param {CoverageFile[]} files
-    @returns {number}
-    */
-    reportExemptions: function reportExemptions(files) {
-      const unmatchedExemptions = missingExemptions(files);
-      logUnmatchedExemptions(unmatchedExemptions);
-      logExemptions();
-      return unmatchedExemptions.length;
-    },
-    reportMissingReport: function reportMissingReport() {
+    reportMissingReport: () => {
       removeStamp();
       console.error(
         `UI coverage: report missing at ${relative(ROOT, REPORT_PATH)}.`,
       );
       process.exitCode = 1;
     },
-    reportMissingVitest: function reportMissingVitest() {
+    reportMissingVitest: () => {
       console.error("UI coverage: vitest is not installed; run pnpm install.");
       process.exitCode = 1;
     },
     /**
-    @param {CoverageFile[]} files
+    @param {readonly CoverageFile[]} files
     @returns {number}
     */
-    reportPerFileFailures: function reportPerFileFailures(files) {
+    reportPerFileFailures: (files) => {
       const fileFailures = perFileFailures(files);
       if (fileFailures.length === 0) {
         return 0;
@@ -392,8 +554,8 @@ const functions = {
       }
       return fileFailures.length;
     },
-    /** @param {Array<CoverageRow & { drop: number }>} ratchetFailures */
-    reportRatchetFailures: function reportRatchetFailures(ratchetFailures) {
+    /** @param {readonly (CoverageRow & { readonly drop: number })[]} ratchetFailures */
+    reportRatchetFailures: (ratchetFailures) => {
       if (ratchetFailures.length === 0) {
         return;
       }
@@ -401,18 +563,19 @@ const functions = {
         `\nRows more than ${RATCHET_TOLERANCE} points below baseline:`,
       );
       for (const row of ratchetFailures) {
+        const baseline = row.baseline ?? row.percent;
         console.log(
           `${row.name} ${row.percent.toFixed(1)}% is ` +
             `${row.drop.toFixed(2)} points below ` +
-            `baseline ${/** @type {number} */ (row.baseline).toFixed(1)}%`,
+            `baseline ${baseline.toFixed(1)}%`,
         );
       }
     },
     /**
-    @param {CoverageRow[]} rows
-    @returns {{ failed: number, ratchetFailures: Array<CoverageRow & { drop: number }> }}
+    @param {readonly CoverageRow[]} rows
+    @returns {{ failed: number, ratchetFailures: readonly (CoverageRow & { readonly drop: number })[] }}
     */
-    reportRows: function reportRows(rows) {
+    reportRows: (rows) => {
       const outcomes = rows.map((row) => ({ ...rowStatus(row), row }));
       logRows(outcomes);
       return {
@@ -421,7 +584,7 @@ const functions = {
       };
     },
     /** @param {string} message */
-    reportStatusError: function reportStatusError(message) {
+    reportStatusError: (message) => {
       console.error(message);
       process.exitCode = 1;
     },
@@ -429,16 +592,13 @@ const functions = {
     @param {number} value
     @returns {number}
     */
-    round1: function round1(value) {
-      return (
-        Math.round(value * DECIMAL_ROUNDING_SCALE) / DECIMAL_ROUNDING_SCALE
-      );
-    },
+    round1: (value) =>
+      Math.round(value * DECIMAL_ROUNDING_SCALE) / DECIMAL_ROUNDING_SCALE,
     /**
     @param {CoverageRow} row
     @returns {{ drop: number, floorOk: boolean, ratchetOk: boolean }}
     */
-    rowStatus: function rowStatus(row) {
+    rowStatus: (row) => {
       let drop = 0;
       if (row.baseline !== undefined) {
         drop = row.baseline - row.percent;
@@ -447,7 +607,7 @@ const functions = {
         isRatchetOk = drop <= RATCHET_TOLERANCE + RATCHET_EPSILON;
       return { drop, floorOk: isFloorOk, ratchetOk: isRatchetOk };
     },
-    run: function run() {
+    run: () => {
       // Run the instrumented suite once, then read the report from the same data.
       // A failed run leaves no stamp, so status cannot report an old green result.
       if (!prepareUiReport()) {
@@ -460,7 +620,7 @@ const functions = {
       updateBaseline(rows);
       writeStamp(rows);
     },
-    runSuite: function runSuite() {
+    runSuite: () => {
       const vitest = join(UI_ROOT, "node_modules", "vitest", "vitest.mjs");
       if (!existsSync(vitest)) {
         reportMissingVitest();
@@ -477,16 +637,29 @@ const functions = {
         return false;
       }
     },
-    status: function status() {
-      if (!existsSync(STAMP_PATH)) {
-        reportStatusError(
-          "UI coverage: no stamp for this worktree. Run pnpm test:editor:ui:cov.",
-        );
+    /**
+    @param {unknown} value
+    @returns {CoverageStamp | undefined}
+    */
+    stampFrom: (value) => {
+      if (
+        !isRecord(value) ||
+        typeof value.at !== "string" ||
+        typeof value.key !== "string"
+      ) {
+        return void 0;
+      }
+      const rows = numberRecord(value.rows);
+      if (rows === undefined) {
+        return void 0;
+      }
+      return { at: value.at, key: value.key, rows };
+    },
+    status: () => {
+      const stamp = readStamp();
+      if (stamp === undefined) {
         return;
       }
-      const stamp =
-        /** @type {{ key: string, rows: Record<string, number>, at: string }} */
-        (JSON.parse(readFileSync(STAMP_PATH, "utf8")));
       if (stamp.key !== treeKey()) {
         reportStatusError(
           "UI coverage: stamp is stale. UI files changed since the last green " +
@@ -497,17 +670,21 @@ const functions = {
       logStampStatus(stamp);
     },
     /**
-    @param {CoverageFile[]} files
+    @param {readonly CoverageFile[]} files
     @param {string} [path]
     @returns {LineCounts}
     */
-    sumLines: function sumLines(files, path) {
+    sumLines: (files, path) => {
       const lines = { count: 0, covered: 0 };
       for (const file of files) {
         if (isExempt(file)) {
           continue;
         }
-        if (path && !normalizePath(file.filename).includes(path)) {
+        if (
+          path !== undefined &&
+          path !== "" &&
+          !normalizePath(file.filename).includes(path)
+        ) {
           continue;
         }
         lines.count += file.summary.lines.count;
@@ -518,7 +695,7 @@ const functions = {
     // The stamp answers one question: did the last green run measure this tree?
     // Hash the working tree, not the index, because that is what Vitest read.
     /** @returns {string} */
-    treeKey: function treeKey() {
+    treeKey: () => {
       const list = execFileSync(
           "git",
           [
@@ -550,8 +727,8 @@ const functions = {
       paths.sort((left, right) => Number(left > right) - Number(left < right));
       return digestOfPaths();
     },
-    /** @param {CoverageRow[]} rows */
-    updateBaseline: function updateBaseline(rows) {
+    /** @param {readonly CoverageRow[]} rows */
+    updateBaseline: (rows) => {
       const raised = rows.filter(
         (row) =>
           row.baseline === undefined || round1(row.percent) > row.baseline,
@@ -564,8 +741,8 @@ const functions = {
         `\nBaseline updated: ${raised.map((row) => baselineChangeLabel(row)).join(", ")}`,
       );
     },
-    /** @param {CoverageRow[]} rows */
-    writeBaseline: function writeBaseline(rows) {
+    /** @param {readonly CoverageRow[]} rows */
+    writeBaseline: (rows) => {
       /** @type {Record<string, number>} */
       const next = {};
       for (const row of rows) {
@@ -573,8 +750,8 @@ const functions = {
       }
       writeFileSync(BASELINE_PATH, `${JSON.stringify(next, undefined, 2)}\n`);
     },
-    /** @param {CoverageRow[]} rows */
-    writeStamp: function writeStamp(rows) {
+    /** @param {readonly CoverageRow[]} rows */
+    writeStamp: (rows) => {
       mkdirSync(dirname(fileURLToPath(STAMP_PATH)), { recursive: true });
       const stamp = createStamp(rows);
       writeFileSync(STAMP_PATH, `${JSON.stringify(stamp, undefined, 2)}\n`);
@@ -583,91 +760,6 @@ const functions = {
       );
     },
   },
-  {
-    baselineChangeLabel,
-    baselineLabel,
-    baselineValue,
-    buildRows,
-    clean,
-    coverageRow,
-    createStamp,
-    failedRowCount,
-    fileLineCount,
-    doesHandleFailure,
-    hasSuffix,
-    isExempt,
-    linePercent,
-    loadUiCoverage,
-    logExemptions,
-    logRow,
-    logRows,
-    logStampStatus,
-    logUnmatchedExemptions,
-    markSuiteFailed,
-    missingExemptions,
-    normalizePath,
-    perFileFailures,
-    prepareUiReport,
-    ratchetFailuresFrom,
-    readBaseline,
-    readFiles,
-    removeStamp,
-    report,
-    reportCoverageFailure,
-    reportExemptions,
-    reportMissingReport,
-    reportMissingVitest,
-    reportPerFileFailures,
-    reportRatchetFailures,
-    reportRows,
-    reportStatusError,
-    round1,
-    rowStatus,
-    run,
-    runSuite,
-    status,
-    sumLines,
-    treeKey,
-    updateBaseline,
-    writeBaseline,
-    writeStamp,
-  } = functions,
-  { dirname, join, relative } = nodePath,
-  OVERALL_FLOOR = 95,
-  DIRECTORIES = [
-    { floor: 87, name: "components", path: "/src/components/" },
-    { floor: 94, name: "note-form", path: "/src/components/note-form/" },
-    { floor: 88.5, name: "lib", path: "/src/lib/" },
-  ],
-  PER_FILE_MIN_LINES = 100,
-  PER_FILE_FLOOR = 29,
-  RATCHET_TOLERANCE = 0.5,
-  RATCHET_EPSILON = 1e-9,
-  PERCENT_SCALE = 100,
-  DECIMAL_ROUNDING_SCALE = 10,
-  METRIC_NAME_WIDTH = 10,
-  METRIC_PERCENT_WIDTH = 5,
-  ROOT = fileURLToPath(new URL("..", import.meta.url)),
-  UI_ROOT = join(ROOT, "apps", "editor", "ui-react"),
-  REPORT_DIR = join(ROOT, "target", "ui-coverage"),
-  REPORT_PATH = join(REPORT_DIR, "coverage-summary.json"),
-  BASELINE_PATH = new URL("ui-coverage-baseline.json", import.meta.url),
-  STAMP_PATH = new URL("../target/ui-coverage-stamp.json", import.meta.url),
-  KEY_PATHS = [
-    "apps/editor/ui-react",
-    "pnpm-lock.yaml",
-    "package.json",
-    "scripts/check-ui-cov.js",
-    "scripts/ui-coverage-baseline.json",
-  ],
-  // Files that cannot be measured by this suite, with the reason each one is
-  // Left out of the aggregate and the per-file rule.
-  EXEMPTIONS = [
-    {
-      reason: "app entry wiring only; it mounts React and holds no logic",
-      suffix: "/src/main.tsx",
-    },
-  ],
   mode = process.argv[2];
 
 if (mode === "--status") {

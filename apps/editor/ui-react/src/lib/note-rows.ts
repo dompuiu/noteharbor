@@ -8,8 +8,8 @@ import type DomainTypes from "../types/domain";
 const noteDisplayName = function noteDisplayName(
     note: DomainTypes.Note | undefined,
   ): string {
-    const catalog = String(note?.catalog_number ?? "").trim(),
-      denomination = String(note?.denomination ?? "").trim(),
+    const catalog = (note?.catalog_number ?? "").trim(),
+      denomination = (note?.denomination ?? "").trim(),
       name = [catalog, denomination].filter(Boolean).join(" · ");
 
     return name || `Note ${note?.id ?? ""}`.replace(/\s+$/, "");
@@ -17,14 +17,12 @@ const noteDisplayName = function noteDisplayName(
   noteIdentityDetails = function noteIdentityDetails(
     note: DomainTypes.Note | undefined,
   ): string {
-    let value;
-    if (note?.serial) {
+    let value = "";
+    if (note?.serial !== undefined && note.serial.length > 0) {
       value = `serial ${note.serial}`;
-    } else {
-      value = undefined;
     }
     return [note?.grading_company, note?.grade, value, note?.issue_date]
-      .map((part) => String(part ?? "").trim())
+      .map((part) => (part ?? "").trim())
       .filter(Boolean)
       .join(" · ");
   },
@@ -35,21 +33,23 @@ const noteDisplayName = function noteDisplayName(
   // Deletions take the last visible row, which needs the table anchor instead
   // Of a row. The slot is picked before the delete because a position cannot be
   // Resolved against a list that no longer contains the removed rows.
+  resolveRowNoteId = function resolveRowNoteId(
+    firstRemovedIndex: number,
+    remaining: readonly DomainTypes.Note[],
+  ): number | undefined {
+    if (firstRemovedIndex === -1 || remaining.length === 0) {
+      return undefined;
+    }
+    return remaining[Math.min(firstRemovedIndex, remaining.length - 1)].id;
+  },
   deleteFocusAfterRemoval = function deleteFocusAfterRemoval(
-    noteList: DomainTypes.Note[],
-    removedIds: number[],
+    noteList: readonly DomainTypes.Note[],
+    removedIds: readonly number[],
   ): { rowNoteId: number | undefined; emptiesView: boolean } {
     const removed = new Set(removedIds),
       remaining = noteList.filter((note) => !removed.has(note.id)),
-      firstRemovedIndex = noteList.findIndex((note) => removed.has(note.id));
-
-    let rowNoteIdValue;
-    if (firstRemovedIndex === -1 || remaining.length === 0) {
-      rowNoteIdValue = undefined;
-    } else {
-      rowNoteIdValue =
-        remaining[Math.min(firstRemovedIndex, remaining.length - 1)].id;
-    }
+      firstRemovedIndex = noteList.findIndex((note) => removed.has(note.id)),
+      rowNoteIdValue = resolveRowNoteId(firstRemovedIndex, remaining);
     return {
       emptiesView: noteList.length > 0 && remaining.length === 0,
       rowNoteId: rowNoteIdValue,
@@ -61,7 +61,7 @@ const noteDisplayName = function noteDisplayName(
   // Against the list the delete is applied to, before the removal lands, so the
   // Landing is known before the route-sync effect reacts to the shorter list.
   slideshowLandingNoteId = function slideshowLandingNoteId(
-    noteList: DomainTypes.Note[],
+    noteList: readonly DomainTypes.Note[],
     removedId: number,
   ): number | undefined {
     const removedIndex = noteList.findIndex((note) => note.id === removedId);
@@ -92,9 +92,9 @@ const noteDisplayName = function noteDisplayName(
   // Optimistic list never shows stale IDs while the refetch is skipped. A note
   // Without a `display_order` only filters, matching the backend's no-op.
   dropNotesAndRenumber = function dropNotesAndRenumber(
-    noteList: DomainTypes.Note[],
-    removedIds: number[],
-  ): DomainTypes.Note[] {
+    noteList: readonly DomainTypes.Note[],
+    removedIds: readonly number[],
+  ): readonly DomainTypes.Note[] {
     const removed = new Set(removedIds);
 
     if (removed.size === 0) {
@@ -133,9 +133,9 @@ const noteDisplayName = function noteDisplayName(
     }
   },
   dropNoteAndRenumber = function dropNoteAndRenumber(
-    noteList: DomainTypes.Note[],
+    noteList: readonly DomainTypes.Note[],
     removedId: number,
-  ): DomainTypes.Note[] {
+  ): readonly DomainTypes.Note[] {
     return dropNotesAndRenumber(noteList, [removedId]);
   },
   noteRowsModule = {

@@ -1,9 +1,5 @@
 import {
-  type ComponentType,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type MouseEvent as ReactMouseEvent,
-  type ReactNode,
-  type RefObject,
+  type JSX,
   useEffect,
   useEffectEvent,
   useInsertionEffect,
@@ -14,6 +10,7 @@ import AddNoteButton from "./add-note-button";
 import type DomainTypes from "../types/domain";
 import NotesTableView from "./notes-table-view";
 import SelectField from "./select-field";
+import type TableViewTypes from "../types/table-view";
 import allNotesColumnsModule from "../lib/all-notes-columns";
 import editableElementModule from "../lib/editable-element";
 import resolveListboxMove from "../lib/listbox-move";
@@ -22,139 +19,128 @@ import tableColumnsModule from "../lib/table-columns";
 import useNotesTable from "../lib/use-notes-table";
 
 interface CollectionOption {
-  label: string;
-  value: string;
+  readonly label: string;
+  readonly value: string;
 }
 
 interface DragState {
-  draggedNoteId: number | undefined;
-  dropTarget: string | undefined;
+  readonly draggedNoteId: number | undefined;
+  readonly dropTarget:
+    | {
+        readonly noteId: number;
+        readonly placement: TableViewTypes.DropPlacement;
+      }
+    | undefined;
 }
 
 interface RowHandlersImpl {
-  onApplyTagFilter: (tagName: string, options?: { replace?: boolean }) => void;
-  onOpenNote: (note: DomainTypes.Note) => void;
-  onRowClick: (
-    note: DomainTypes.Note,
-    event: ReactMouseEvent<HTMLElement>,
+  readonly onApplyTagFilter: (
+    tagName: string,
+    options?: { readonly replace?: boolean },
   ) => void;
-  onRowElement: (noteId: number, element: HTMLElement | null) => void;
-  onRowFocus: (note: DomainTypes.Note) => void;
-  onRowKeyDown: (
+  readonly onOpenNote: (noteId: number) => void;
+  readonly onRowClick: (
     note: DomainTypes.Note,
-    event: ReactKeyboardEvent<HTMLElement>,
+    event: LockedReactMouseEvent<LockedHTMLElement>,
+  ) => void;
+  readonly onRowElement: (
+    noteId: number,
+    element: LockedHTMLElement | null,
+  ) => void;
+  readonly onRowFocus: (note: DomainTypes.Note) => void;
+  readonly onRowKeyDown: (
+    note: DomainTypes.Note,
+    event: LockedReactKeyboardEvent<LockedHTMLElement>,
   ) => void;
 }
 
 interface RowHandlers {
-  onActionsRef: () => void;
-  onApplyTagFilter: RowHandlersImpl["onApplyTagFilter"];
-  onCopyNote: () => void;
-  onDeleteNote: () => void;
-  onEditNote: () => void;
-  onInsertNoteAfter: () => void;
-  onMoveNote: () => void;
-  onOpenNote: RowHandlersImpl["onOpenNote"];
-  onReorderNote: () => void;
-  onRowBlur: () => void;
-  onRowClick: RowHandlersImpl["onRowClick"];
-  onRowElement: RowHandlersImpl["onRowElement"];
-  onRowFocus: RowHandlersImpl["onRowFocus"];
-  onRowKeyDown: RowHandlersImpl["onRowKeyDown"];
-  onRowMouseDown: () => void;
-  onRowMouseUp: () => void;
-  onThumbElement: () => void;
-  onThumbEnter: () => void;
-  onThumbLeave: () => void;
-  onToggleSelection: () => void;
+  readonly onActionsRef: () => void;
+  readonly onApplyTagFilter: RowHandlersImpl["onApplyTagFilter"];
+  readonly onCopyNote: () => void;
+  readonly onDeleteNote: () => void;
+  readonly onEditNote: () => void;
+  readonly onInsertNoteAfter: () => void;
+  readonly onMoveNote: () => void;
+  readonly onOpenNote: RowHandlersImpl["onOpenNote"];
+  readonly onReorderNote: () => void;
+  readonly onRowBlur: () => void;
+  readonly onRowClick: RowHandlersImpl["onRowClick"];
+  readonly onRowElement: RowHandlersImpl["onRowElement"];
+  readonly onRowFocus: RowHandlersImpl["onRowFocus"];
+  readonly onRowKeyDown: RowHandlersImpl["onRowKeyDown"];
+  readonly onRowMouseDown: () => void;
+  readonly onRowMouseUp: () => void;
+  readonly onThumbElement: () => void;
+  readonly onThumbEnter: () => void;
+  readonly onThumbLeave: () => void;
+  readonly onToggleSelection: () => void;
 }
 
 type ConditionsUpdater =
-  | DomainTypes.FilterCondition[]
-  | ((current: DomainTypes.FilterCondition[]) => DomainTypes.FilterCondition[]);
+  | readonly DomainTypes.FilterCondition[]
+  | ((
+      current: readonly DomainTypes.FilterCondition[],
+    ) => readonly DomainTypes.FilterCondition[]);
 
-type NotesTable = ReturnType<typeof useNotesTable>;
+interface TableCursor {
+  readonly activeNoteId: number | undefined;
+  readonly cancelPendingFocus: () => void;
+  readonly clearRowCursor: () => void;
+  readonly focusFirstRow: () => void;
+  readonly focusLastRow: () => void;
+  readonly focusRowByNoteId: (
+    noteId: number | undefined,
+    options?: {
+      readonly after?: () => void;
+      readonly pinToTop?: boolean;
+      readonly selector?: string;
+    },
+  ) => void;
+  readonly lastActiveNoteIdRef: { readonly current: number | undefined };
+  readonly markActiveNote: (noteId: number) => void;
+  readonly moveRowFocus: (
+    offset: number,
+    options?: {
+      readonly onAfterFocus?: (noteId: number) => void;
+      readonly onBeforeFirst?: () => void;
+    },
+  ) => number | undefined;
+  readonly pageRows: (
+    direction: number,
+    options?: { readonly onAfterFocus?: (noteId: number) => void },
+  ) => number | undefined;
+  readonly registerRowElement: (
+    noteId: number,
+    element: LockedHTMLElement | null | undefined,
+  ) => void;
+}
 
-type TableCursor = NotesTable["cursor"];
+interface TableColumnPan {
+  readonly panColumnsBy: (delta: number) => boolean;
+}
+
+interface FilterBarHandle {
+  readonly focus: () => void;
+  readonly reset: () => void;
+}
+
+interface TableFind {
+  readonly handleShortcut: (event: LockedDOMKeyboardEvent) => boolean;
+  readonly status: string;
+}
 
 interface AllNotesKeyContext {
-  columnPan: NotesTable["columnPan"];
-  cursor: TableCursor;
-  filterBarRef: RefObject<HTMLElement | null>;
-  find: NotesTable["find"];
-  hasActiveFilters: boolean;
-  onClearFilters: () => void;
-  setShowShortcutsHelp: (isOpen: boolean) => void;
-  showShortcutsHelp: boolean;
-  slideshowActive: boolean;
-  tableFocusAnchorRef: RefObject<HTMLElement | null>;
-}
-
-interface NotesTableViewSurface {
-  allVisibleSelected: boolean;
-  ariaBusy: boolean;
-  canMove: boolean;
-  canReorder: boolean;
-  dragStateRef: RefObject<DragState>;
-  loading: boolean;
-  onReorder: () => void;
-  reorderRail: boolean;
-  selectedIdSet: Set<number>;
-  sortDirection: DomainTypes.SortDirection;
-  sortKey: string;
-  toggleAllVisible: () => void;
-  toggleSort: (key: string) => void;
-}
-
-interface NotesTableViewProperties {
-  ariaLabel: string;
-  canResetView: boolean;
-  columns: DomainTypes.TableColumn[];
-  emptyContent: ReactNode;
-  emptyView: boolean;
-  filterBar: {
-    conditions: DomainTypes.FilterCondition[];
-    hasRows: boolean;
-    onConditionsChange: (updater: ConditionsUpdater) => void;
-    searchColumns: DomainTypes.TableColumn[];
-    tagNames: string[];
-  };
-  filterBarRef: RefObject<HTMLElement | null>;
-  focusAnchorRef: RefObject<HTMLElement | null>;
-  footerSummary: ReactNode;
-  handlers: RowHandlers;
-  hideableColumns: DomainTypes.TableColumn[];
-  lastVisibleDataColumnKey: string | undefined;
-  onCloseShortcuts: () => void;
-  onResetView: () => void;
-  onToggleColumn: (key: string) => void;
-  railStart: ReactNode;
-  resetTitle: string;
-  rows: DomainTypes.Note[];
-  showShortcutsHelp: boolean;
-  showToolbar: boolean;
-  surface: NotesTableViewSurface;
-  table: NotesTable;
-  visibleColumnKeys: string[];
-}
-
-interface SelectFieldOption {
-  label: string;
-  value: string;
-}
-
-interface SelectFieldProperties {
-  ariaLabel: string;
-  onChange: (value: string) => void;
-  options: SelectFieldOption[];
-  value: string | number;
-  wrapperClassName?: string;
-}
-
-interface AddNoteButtonProperties {
-  disabled?: boolean;
-  onClick: () => void;
-  shortcut?: string;
+  readonly columnPan: TableColumnPan;
+  readonly cursor: TableCursor;
+  readonly filterBarRef: LockedReferenceObject<FilterBarHandle | null>;
+  readonly find: TableFind;
+  readonly hasActiveFilters: boolean;
+  readonly onClearFilters: () => void;
+  readonly setShowShortcutsHelp: (isOpen: boolean) => void;
+  readonly showShortcutsHelp: boolean;
+  readonly slideshowActive: boolean;
+  readonly tableFocusAnchorRef: LockedReferenceObject<LockedHTMLElement | null>;
 }
 
 // The shared table view, the select and the add button are still untyped JS
@@ -163,32 +149,26 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
   { allNotesDefaultSortKey } = allNotesColumnsModule,
   { getTableColumn } = tableColumnsModule,
   { isEditableElement } = editableElementModule,
-  TypedNotesTableView =
-    NotesTableView as unknown as ComponentType<NotesTableViewProperties>,
-  TypedSelectField =
-    SelectField as unknown as ComponentType<SelectFieldProperties>,
-  TypedAddNoteButton =
-    AddNoteButton as unknown as ComponentType<AddNoteButtonProperties>,
+  TypedNotesTableView = NotesTableView,
+  TypedSelectField = SelectField,
+  TypedAddNoteButton = AddNoteButton,
+  noop = (): void => {},
   noteCountLabel = function noteCountLabel(count: number): string {
-    let text;
+    let text = "notes";
     if (count === 1) {
       text = "note";
-    } else {
-      text = "notes";
     }
     return `${count} ${text}`;
   },
   collectionCountLabel = function collectionCountLabel(count: number): string {
-    let text;
+    let text = "collections";
     if (count === 1) {
       text = "collection";
-    } else {
-      text = "collections";
     }
     return `${count} ${text}`;
   },
   isInteractiveTarget = function isInteractiveTarget(
-    target: EventTarget | undefined,
+    target: LockedEventTarget | undefined,
   ): boolean {
     return Boolean(
       target instanceof Element &&
@@ -197,12 +177,14 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
   },
   useAllNotesRowHandlers = function useAllNotesRowHandlers({
     cursor,
+    notes,
     onApplyTagFilter,
     onOpenNote,
   }: {
-    cursor: TableCursor;
-    onApplyTagFilter: AllNotesTableProperties["onApplyTagFilter"];
-    onOpenNote: (note: DomainTypes.Note) => void;
+    readonly cursor: TableCursor;
+    readonly notes: readonly DomainTypes.Note[];
+    readonly onApplyTagFilter: AllNotesTableProperties["onApplyTagFilter"];
+    readonly onOpenNote: (note: DomainTypes.Note) => void;
   }): RowHandlers {
     const rowHandlerImplReference = useRef<RowHandlersImpl | undefined>(
         undefined,
@@ -210,18 +192,24 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
       openNote = function openNote(note: DomainTypes.Note): void {
         cursor.markActiveNote(note.id);
         onOpenNote(note);
+      },
+      openNoteById = function openNoteById(noteId: number): void {
+        const note = notes.find((entry) => entry.id === noteId);
+        if (note) {
+          openNote(note);
+        }
       };
 
     // Callback refs attach during layout, before any parent layout effect runs,
     // So mirror the handlers during mutation to be ready for the first rows.
-    useInsertionEffect(() => {
+    useInsertionEffect((): void => {
       rowHandlerImplReference.current = {
         onApplyTagFilter,
-        onOpenNote: openNote,
+        onOpenNote: openNoteById,
         onRowClick: (
           note: DomainTypes.Note,
-          event: ReactMouseEvent<HTMLElement>,
-        ) => {
+          event: LockedReactMouseEvent<LockedHTMLElement>,
+        ): void => {
           if (isInteractiveTarget(event.target)) {
             return;
           }
@@ -229,13 +217,13 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
           openNote(note);
         },
         onRowElement: cursor.registerRowElement,
-        onRowFocus: (note: DomainTypes.Note) => {
+        onRowFocus: (note: DomainTypes.Note): void => {
           cursor.markActiveNote(note.id);
         },
         onRowKeyDown: (
           note: DomainTypes.Note,
-          event: ReactKeyboardEvent<HTMLElement>,
-        ) => {
+          event: LockedReactKeyboardEvent<LockedHTMLElement>,
+        ): void => {
           if (event.target !== event.currentTarget || event.key !== "Enter") {
             return;
           }
@@ -259,7 +247,8 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
         onEditNote: noop,
         onInsertNoteAfter: noop,
         onMoveNote: noop,
-        onOpenNote: (note) => rowHandlerImplReference.current?.onOpenNote(note),
+        onOpenNote: (noteId) =>
+          rowHandlerImplReference.current?.onOpenNote(noteId),
         onReorderNote: noop,
         onRowBlur: noop,
         onRowClick: (note, event) =>
@@ -287,11 +276,11 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     sortKey,
     visibleColumnKeys,
   }: {
-    cursor: TableCursor;
-    paintedConditions: DomainTypes.FilterCondition[];
-    sortDirection: DomainTypes.SortDirection;
-    sortKey: string | undefined;
-    visibleColumnKeys: string[];
+    readonly cursor: TableCursor;
+    readonly paintedConditions: readonly DomainTypes.FilterCondition[];
+    readonly sortDirection: DomainTypes.SortDirection;
+    readonly sortKey: string | undefined;
+    readonly visibleColumnKeys: readonly string[];
   }): void {
     const resetStaleCursor = useEffectEvent(() => {
       cursor.cancelPendingFocus();
@@ -308,30 +297,33 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
   useAllNotesDocumentFocus = function useAllNotesDocumentFocus({
     cursor,
   }: {
-    cursor: TableCursor;
+    readonly cursor: TableCursor;
   }): void {
-    const handleDocumentFocusIn = useEffectEvent((event: FocusEvent) => {
-      if (
-        !(event.target instanceof Element) ||
-        event.target.closest("tr.table-row-link") ||
-        event.target.closest(".table-find-bar") ||
-        event.target.closest("#app-sidebar") ||
-        event.target.closest(".table-rail") ||
-        event.target === document.body
-      ) {
-        return;
-      }
+    const handleDocumentFocusIn = useEffectEvent(
+      (event: LockedDOMFocusEvent) => {
+        if (
+          !(event.target instanceof Element) ||
+          event.target.closest("tr.table-row-link") ||
+          event.target.closest(".table-find-bar") ||
+          event.target.closest("#app-sidebar") ||
+          event.target.closest(".table-rail") ||
+          event.target === document.body
+        ) {
+          return;
+        }
 
-      cursor.clearRowCursor();
-    });
+        cursor.clearRowCursor();
+      },
+    );
 
     useEffect(() => {
       // Focus moving out of a row and the table's own chrome drops the painted
       // Cursor. The sidebar keeps it lit while the rail is open, matching the
       // Collection table.
       document.addEventListener("focusin", handleDocumentFocusIn);
-      return () =>
+      return (): void => {
         document.removeEventListener("focusin", handleDocumentFocusIn);
+      };
     }, []);
   },
   restoreSlideshowRowFocus = function restoreSlideshowRowFocus(
@@ -341,7 +333,9 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     const frameId = requestAnimationFrame(() => {
       cursor.focusRowByNoteId(noteId);
     });
-    return () => cancelAnimationFrame(frameId);
+    return () => {
+      cancelAnimationFrame(frameId);
+    };
   },
   useAllNotesSlideshowRestore = function useAllNotesSlideshowRestore({
     cursor,
@@ -349,24 +343,24 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     previousSlideshowActiveRef,
     slideshowActive,
   }: {
-    cursor: TableCursor;
-    notes: DomainTypes.Note[];
-    previousSlideshowActiveRef: RefObject<boolean>;
-    slideshowActive: boolean;
+    readonly cursor: TableCursor;
+    readonly notes: readonly DomainTypes.Note[];
+    readonly previousSlideshowActiveRef: LockedReferenceObject<boolean>;
+    readonly slideshowActive: boolean;
   }): void {
     const restoreCursorAfterSlideshow = useEffectEvent(() => {
       const wasActive = previousSlideshowActiveRef.current;
-      previousSlideshowActiveRef.current = slideshowActive;
+      Reflect.set(previousSlideshowActiveRef, "current", slideshowActive);
 
       if (!wasActive || slideshowActive) {
-        return;
+        return (): void => {};
       }
 
       {
         const noteId = cursor.lastActiveNoteIdRef.current;
 
         if (noteId == undefined || notes.every((note) => note.id !== noteId)) {
-          return;
+          return (): void => {};
         }
 
         return restoreSlideshowRowFocus(cursor, noteId);
@@ -381,12 +375,12 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     );
   },
   isSidebarTarget = function isSidebarTarget(
-    target: EventTarget | undefined,
+    target: LockedEventTarget | undefined,
   ): boolean {
     return Boolean(target instanceof Element && target.closest("#app-sidebar"));
   },
   doesOverlayOwnKeys = function doesOverlayOwnKeys(
-    target: EventTarget | undefined,
+    target: LockedEventTarget | undefined,
   ): boolean {
     return (
       (target instanceof Element &&
@@ -404,10 +398,10 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     showShortcutsHelp,
     slideshowActive,
   }: {
-    event: KeyboardEvent;
-    find: NotesTable["find"];
-    showShortcutsHelp: boolean;
-    slideshowActive: boolean;
+    readonly event: LockedDOMKeyboardEvent;
+    readonly find: TableFind;
+    readonly showShortcutsHelp: boolean;
+    readonly slideshowActive: boolean;
   }): boolean {
     if (
       slideshowActive ||
@@ -421,7 +415,7 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     return isSidebarTarget(event.target ?? undefined);
   },
   doesHandleAllNotesHelpShortcut = function doesHandleAllNotesHelpShortcut(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     isEditable: boolean,
     setShowShortcutsHelp: (isOpen: boolean) => void,
   ): boolean {
@@ -433,9 +427,9 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     return false;
   },
   doesHandleAllNotesFocusShortcut = function doesHandleAllNotesFocusShortcut(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     isEditable: boolean,
-    filterBarReference: RefObject<HTMLElement | null>,
+    filterBarReference: LockedReferenceObject<FilterBarHandle | null>,
   ): boolean {
     if (event.key === "/" && !isEditable) {
       event.preventDefault();
@@ -450,10 +444,10 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     filterBarRef,
     setShowShortcutsHelp,
   }: {
-    editable: boolean;
-    event: KeyboardEvent;
-    filterBarRef: RefObject<HTMLElement | null>;
-    setShowShortcutsHelp: (isOpen: boolean) => void;
+    readonly editable: boolean;
+    readonly event: LockedDOMKeyboardEvent;
+    readonly filterBarRef: LockedReferenceObject<FilterBarHandle | null>;
+    readonly setShowShortcutsHelp: (isOpen: boolean) => void;
   }): boolean {
     if (
       event.metaKey ||
@@ -474,11 +468,11 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     onClearFilters,
     tableFocusAnchorRef,
   }: {
-    cursor: TableCursor;
-    event: KeyboardEvent;
-    hasActiveFilters: boolean;
-    onClearFilters: () => void;
-    tableFocusAnchorRef: RefObject<HTMLElement | null>;
+    readonly cursor: TableCursor;
+    readonly event: LockedDOMKeyboardEvent;
+    readonly hasActiveFilters: boolean;
+    readonly onClearFilters: () => void;
+    readonly tableFocusAnchorRef: LockedReferenceObject<LockedHTMLElement | null>;
   }): void {
     if (cursor.activeNoteId != undefined) {
       event.preventDefault();
@@ -497,7 +491,7 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
   applyAllNotesListboxMove = function applyAllNotesListboxMove(
     move: NonNullable<ReturnType<typeof resolveListboxMove>>,
     cursor: TableCursor,
-    filterBarReference: RefObject<HTMLElement | null>,
+    filterBarReference: LockedReferenceObject<FilterBarHandle | null>,
   ): void {
     if (move.type === "step") {
       cursor.moveRowFocus(move.delta, {
@@ -519,9 +513,9 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     cursor.focusLastRow();
   },
   doesHandleAllNotesListboxMove = function doesHandleAllNotesListboxMove(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     cursor: TableCursor,
-    filterBarReference: RefObject<HTMLElement | null>,
+    filterBarReference: LockedReferenceObject<FilterBarHandle | null>,
   ): boolean {
     const move = resolveListboxMove(event, {
       page: true,
@@ -537,7 +531,7 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     return true;
   },
   hasAllNotesModifierState = function hasAllNotesModifierState(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
   ): boolean {
     return (
       event.getModifierState("Shift") ||
@@ -547,8 +541,8 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     );
   },
   handleAllNotesPanKey = function handleAllNotesPanKey(
-    event: KeyboardEvent,
-    columnPan: NotesTable["columnPan"],
+    event: LockedDOMKeyboardEvent,
+    columnPan: TableColumnPan,
   ): void {
     if (hasAllNotesModifierState(event)) {
       return;
@@ -577,13 +571,13 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     onClearFilters,
     tableFocusAnchorRef,
   }: {
-    columnPan: NotesTable["columnPan"];
-    cursor: TableCursor;
-    event: KeyboardEvent;
-    filterBarRef: RefObject<HTMLElement | null>;
-    hasActiveFilters: boolean;
-    onClearFilters: () => void;
-    tableFocusAnchorRef: RefObject<HTMLElement | null>;
+    readonly columnPan: TableColumnPan;
+    readonly cursor: TableCursor;
+    readonly event: LockedDOMKeyboardEvent;
+    readonly filterBarRef: LockedReferenceObject<FilterBarHandle | null>;
+    readonly hasActiveFilters: boolean;
+    readonly onClearFilters: () => void;
+    readonly tableFocusAnchorRef: LockedReferenceObject<LockedHTMLElement | null>;
   }): void {
     if (event.key === "Escape") {
       handleAllNotesEscapeKey({
@@ -603,7 +597,7 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     handleAllNotesPanKey(event, columnPan);
   },
   handleAllNotesKeyDown = function handleAllNotesKeyDown(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     context: AllNotesKeyContext,
   ): void {
     const {
@@ -672,8 +666,8 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     } = context;
 
     useEffect(() => {
-      const handleKeyDown = (event: KeyboardEvent) => {
-        const returnValue = handleAllNotesKeyDown(event, {
+      const handleKeyDown = (event: LockedDOMKeyboardEvent): void => {
+        handleAllNotesKeyDown(event, {
           columnPan,
           cursor,
           filterBarRef,
@@ -685,11 +679,12 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
           slideshowActive,
           tableFocusAnchorRef,
         });
-        return returnValue;
       };
 
       addEventListener("keydown", handleKeyDown);
-      return () => removeEventListener("keydown", handleKeyDown);
+      return (): void => {
+        removeEventListener("keydown", handleKeyDown);
+      };
     }, [
       columnPan,
       cursor,
@@ -722,7 +717,7 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     sortDirection: DomainTypes.SortDirection,
     sortLabel: string,
   ): string {
-    if (!sortKey) {
+    if (sortKey === undefined || sortKey.length === 0) {
       return "";
     }
     return ` · sorted by ${sortLabel} ${allNotesSortWord(sortDirection)}`;
@@ -760,11 +755,11 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     tagNames,
     totalCount,
     visibleColumnKeys,
-  }: AllNotesTableProperties) {
+  }: AllNotesTableProperties): JSX.Element {
     // The filter bar keeps the urgent conditions; the rows and their marks land
     // One deferred step later. Without a deferred copy the two are the same.
     const paintedConditions = paintedConditionsProperty ?? conditions,
-      filterBarReference = useRef<HTMLElement | null>(null),
+      filterBarReference = useRef<FilterBarHandle | null>(null),
       tableFocusAnchorReference = useRef<HTMLElement | null>(null),
       previousSlideshowActiveReference = useRef(slideshowActive),
       dragStateReference = useRef<DragState>({
@@ -790,6 +785,7 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
       sortLabel = allNotesSortLabel(effectiveSortKey),
       rowHandlers = useAllNotesRowHandlers({
         cursor,
+        notes,
         onApplyTagFilter,
         onOpenNote,
       }),
@@ -798,7 +794,9 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
       collectionPicker = (
         <TypedSelectField
           ariaLabel="Collection"
-          onChange={onCollectionChange}
+          onChange={(value) => {
+            onCollectionChange(String(value));
+          }}
           options={collectionOptions}
           value={selectedCollectionId ?? ""}
           wrapperClassName="all-notes-collection-picker"
@@ -855,7 +853,9 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
         handlers={rowHandlers}
         hideableColumns={hideableColumns}
         lastVisibleDataColumnKey={lastVisibleDataColumnKey}
-        onCloseShortcuts={() => setShowShortcutsHelp(false)}
+        onCloseShortcuts={() => {
+          setShowShortcutsHelp(false);
+        }}
         onResetView={onResetView}
         onToggleColumn={onToggleColumn}
         railStart={
@@ -890,42 +890,44 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
         visibleColumnKeys={visibleColumnKeys}
       />
     );
-  },
-  noop = () => {};
+  };
 
 interface AllNotesTableProperties {
-  allNotes: DomainTypes.Note[];
-  canResetView: boolean;
-  collectionCount: number;
-  collectionOptions: CollectionOption[];
-  columns: DomainTypes.TableColumn[];
-  conditions: DomainTypes.FilterCondition[];
-  emptyContent: ReactNode;
-  hasActiveFilters: boolean;
-  hideableColumns: DomainTypes.TableColumn[];
-  lastVisibleDataColumnKey: string | undefined;
-  notes: DomainTypes.Note[];
-  onAddNote: () => void;
-  onApplyTagFilter: (tagName: string, options?: { replace?: boolean }) => void;
-  onClearFilters: () => void;
-  onCollectionChange: (value: string) => void;
-  onConditionsChange: (updater: ConditionsUpdater) => void;
-  onOpenNote: (note: DomainTypes.Note) => void;
-  onResetView: () => void;
-  onSearchAll: () => void;
-  onSort: (key: string) => void;
-  onToggleColumn: (key: string) => void;
-  paintedConditions?: DomainTypes.FilterCondition[];
-  rowsPending?: boolean;
-  searchColumns: DomainTypes.TableColumn[];
-  selectedCollectionId: number | undefined;
-  showToolbar?: boolean;
-  slideshowActive: boolean;
-  sortDirection: DomainTypes.SortDirection;
-  sortKey: string | undefined;
-  tagNames: string[];
-  totalCount: number;
-  visibleColumnKeys: string[];
+  readonly allNotes: readonly DomainTypes.Note[];
+  readonly canResetView: boolean;
+  readonly collectionCount: number;
+  readonly collectionOptions: readonly CollectionOption[];
+  readonly columns: readonly DomainTypes.TableColumn[];
+  readonly conditions: readonly DomainTypes.FilterCondition[];
+  readonly emptyContent: LockedReactNode;
+  readonly hasActiveFilters: boolean;
+  readonly hideableColumns: readonly DomainTypes.TableColumn[];
+  readonly lastVisibleDataColumnKey: string | undefined;
+  readonly notes: readonly DomainTypes.Note[];
+  readonly onAddNote: () => void;
+  readonly onApplyTagFilter: (
+    tagName: string,
+    options?: { readonly replace?: boolean },
+  ) => void;
+  readonly onClearFilters: () => void;
+  readonly onCollectionChange: (value: string) => void;
+  readonly onConditionsChange: (updater: ConditionsUpdater) => void;
+  readonly onOpenNote: (note: DomainTypes.Note) => void;
+  readonly onResetView: () => void;
+  readonly onSearchAll: () => void;
+  readonly onSort: (key: string) => void;
+  readonly onToggleColumn: (key: string) => void;
+  readonly paintedConditions?: readonly DomainTypes.FilterCondition[];
+  readonly rowsPending?: boolean;
+  readonly searchColumns: readonly DomainTypes.TableColumn[];
+  readonly selectedCollectionId: number | undefined;
+  readonly showToolbar?: boolean;
+  readonly slideshowActive: boolean;
+  readonly sortDirection: DomainTypes.SortDirection;
+  readonly sortKey: string | undefined;
+  readonly tagNames: readonly string[];
+  readonly totalCount: number;
+  readonly visibleColumnKeys: readonly string[];
 }
 
 export default AllNotesTable;

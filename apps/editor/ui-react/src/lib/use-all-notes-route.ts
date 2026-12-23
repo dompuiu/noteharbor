@@ -5,14 +5,14 @@ import noteViewModule from "./note-view";
 import tableColumnsModule from "./table-columns";
 
 interface SavedSort {
-  sortKey: string | undefined;
-  sortDirection: DomainTypes.SortDirection;
+  readonly sortKey: string | undefined;
+  readonly sortDirection: DomainTypes.SortDirection;
 }
 
 interface UseAllNotesRouteOptions {
-  previewKinds: string[];
-  savedSort: SavedSort;
-  setSavedSort: (sort: SavedSort) => void;
+  readonly previewKinds: readonly string[];
+  readonly savedSort: SavedSort;
+  readonly setSavedSort: (sort: SavedSort) => void;
 }
 
 // The All notes screen's URL: the filter chips, the collection scope, the sort
@@ -34,15 +34,15 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
     if (raw != undefined && validSortKeys.has(raw)) {
       return raw;
     }
-    return;
+    return undefined;
   },
   parseSlideshowHash = function parseSlideshowHash(
     hash: string | undefined,
   ): { noteId: number; previewKind: string | undefined } | undefined {
-    const match = slideshowHashPattern.exec(String(hash ?? ""));
+    const match = slideshowHashPattern.exec(hash ?? "");
 
     if (!match) {
-      return;
+      return undefined;
     }
 
     return {
@@ -56,10 +56,10 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
     dirParam,
     savedSort,
   }: {
-    hasRouteSort: boolean;
-    routeSortKey: string | undefined;
-    dirParam: string | null | undefined;
-    savedSort: SavedSort;
+    readonly hasRouteSort: boolean;
+    readonly routeSortKey: string | undefined;
+    readonly dirParam: string | null | undefined;
+    readonly savedSort: SavedSort;
   }): {
     sortDirection: DomainTypes.SortDirection;
     sortKey: string | undefined;
@@ -71,19 +71,21 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
       };
     }
 
-    let sortDirection: DomainTypes.SortDirection;
-    if (routeSortKey && dirParam === "desc") {
+    let sortDirection: DomainTypes.SortDirection = "asc";
+    if (
+      routeSortKey != undefined &&
+      routeSortKey !== "" &&
+      dirParam === "desc"
+    ) {
       sortDirection = "desc";
-    } else {
-      sortDirection = "asc";
     }
     return { sortDirection, sortKey: routeSortKey };
   },
   findSlideshowIndex = function findSlideshowIndex(
-    visibleNotes: { id: number }[],
+    visibleNotes: readonly { readonly id: number }[],
     slideshowNoteId: number | undefined,
   ): number {
-    if (!slideshowNoteId) {
+    if (slideshowNoteId == undefined || slideshowNoteId === 0) {
       return -1;
     }
     return visibleNotes.findIndex((note) => note.id === slideshowNoteId);
@@ -93,13 +95,11 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
     currentIndex: number,
     count: number,
   ): number {
-    let resolvedIndex;
     if (typeof updater === "function") {
-      resolvedIndex = updater(currentIndex);
-    } else {
-      resolvedIndex = updater;
+      const resolvedIndex = updater(currentIndex);
+      return ((resolvedIndex % count) + count) % count;
     }
-    return ((resolvedIndex % count) + count) % count;
+    return ((updater % count) + count) % count;
   },
   previewDirection = function previewDirection(offset: number): -1 | 1 {
     if (offset >= 0) {
@@ -108,7 +108,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
     return -1;
   },
   initialPreviewItemIndex = function initialPreviewItemIndex(
-    previewKinds: string[],
+    previewKinds: readonly string[],
     previewKind: string,
     direction: -1 | 1,
   ): number {
@@ -147,12 +147,12 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
     remainingSteps,
     visibleCount,
   }: {
-    direction: -1 | 1;
-    itemIndex: number;
-    noteIndex: number;
-    previewKinds: string[];
-    remainingSteps: number;
-    visibleCount: number;
+    readonly direction: -1 | 1;
+    readonly itemIndex: number;
+    readonly noteIndex: number;
+    readonly previewKinds: readonly string[];
+    readonly remainingSteps: number;
+    readonly visibleCount: number;
   }): { itemIndex: number; noteIndex: number } {
     let nextItemIndex = itemIndex,
       nextNoteIndex = noteIndex,
@@ -180,14 +180,14 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
     slideshowIndex,
     visibleNotes,
   }: {
-    offset: number;
-    previewKind: string;
-    previewKinds: string[];
-    slideshowIndex: number;
-    visibleNotes: { id: number }[];
+    readonly offset: number;
+    readonly previewKind: string;
+    readonly previewKinds: readonly string[];
+    readonly slideshowIndex: number;
+    readonly visibleNotes: readonly { readonly id: number }[];
   }): { itemIndex: number; noteIndex: number } | undefined {
     if (slideshowIndex < 0) {
-      return;
+      return undefined;
     }
 
     const direction = previewDirection(offset),
@@ -204,7 +204,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
   },
   edgeNoteIndex = function edgeNoteIndex(
     edge: "start" | "end",
-    visibleNotes: { id: number }[],
+    visibleNotes: readonly { readonly id: number }[],
   ): number {
     if (edge === "start") {
       return 0;
@@ -213,7 +213,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
   },
   edgePreviewKind = function edgePreviewKind(
     edge: "start" | "end",
-    previewKinds: string[],
+    previewKinds: readonly string[],
   ): string | undefined {
     if (edge === "start") {
       return previewKinds[0];
@@ -224,12 +224,56 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
     previewKinds,
     savedSort,
     setSavedSort,
-  }: UseAllNotesRouteOptions) {
+  }: UseAllNotesRouteOptions): {
+    clearSortParam: () => void;
+    conditions: readonly DomainTypes.FilterCondition[];
+    handleApplyTagFilter: (
+      tagName: string,
+      options?: { readonly replace?: boolean },
+    ) => void;
+    handleChangeSlideshowIndex: (
+      updater: number | ((current: number) => number),
+      visibleNotes: readonly { readonly id: number }[],
+    ) => void;
+    handleClearFilters: () => void;
+    handleClosePreview: (noteId: number) => void;
+    handleCloseSlideshow: () => void;
+    handleCollectionChange: (value: string) => void;
+    handleConditionsChange: (
+      updater:
+        | readonly DomainTypes.FilterCondition[]
+        | ((
+            current: readonly DomainTypes.FilterCondition[],
+          ) => readonly DomainTypes.FilterCondition[]),
+    ) => void;
+    handleOpenPreview: (noteId: number, kind: string) => void;
+    handleResetView: () => void;
+    handleSort: (key: string) => void;
+    jumpPreview: (
+      edge: "start" | "end",
+      visibleNotes: readonly { readonly id: number }[],
+    ) => boolean;
+    jumpToPreview: (
+      position: number,
+      visibleNotes: readonly { readonly id: number }[],
+    ) => void;
+    movePreview: (
+      offset: number,
+      visibleNotes: readonly { readonly id: number }[],
+    ) => void;
+    openSlideshow: (noteId: number) => void;
+    previewKind: string | undefined;
+    rawCollection: number;
+    slideshowActive: boolean;
+    slideshowNoteId: number | undefined;
+    sortDirection: DomainTypes.SortDirection;
+    sortKey: string | undefined;
+  } {
     const location = useLocation(),
       navigate = useNavigate(),
       [searchParameters, setSearchParameters] = useSearchParams(),
       conditionsParameter = searchParameters.get("fc") ?? "",
-      conditions: DomainTypes.FilterCondition[] =
+      conditions: readonly DomainTypes.FilterCondition[] =
         parseConditionsParam(conditionsParameter),
       rawCollection = Number(searchParameters.get("collection") ?? Number.NaN),
       routeSortKey = normalizeSortKey(
@@ -256,9 +300,9 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
       updateParameter = function updateParameter(
         name: string,
         value: string | number | undefined,
-      ) {
+      ): void {
         setSearchParameters(
-          (current) => {
+          (current: Readonly<URLSearchParams>) => {
             const next = new URLSearchParams(current);
 
             if (value == undefined || value === "") {
@@ -274,19 +318,19 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
       },
       handleConditionsChange = function handleConditionsChange(
         updater:
-          | DomainTypes.FilterCondition[]
+          | readonly DomainTypes.FilterCondition[]
           | ((
-              current: DomainTypes.FilterCondition[],
-            ) => DomainTypes.FilterCondition[]),
-      ) {
+              current: readonly DomainTypes.FilterCondition[],
+            ) => readonly DomainTypes.FilterCondition[]),
+      ): void {
         setSearchParameters(
-          (current) => {
+          (current: Readonly<URLSearchParams>) => {
             const currentConditions = parseConditionsParam(
                 current.get("fc") ?? "",
               ),
               next = new URLSearchParams(current);
 
-            let nextConditions;
+            let nextConditions = currentConditions;
             if (typeof updater === "function") {
               nextConditions = updater(currentConditions);
             } else {
@@ -304,7 +348,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
           { replace: true },
         );
       },
-      handleSort = function handleSort(key: string) {
+      handleSort = function handleSort(key: string): void {
         let nextSortKey: string | undefined = key,
           nextSortDirection: DomainTypes.SortDirection = "asc";
 
@@ -321,7 +365,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
           sortKey: nextSortKey,
         });
         setSearchParameters(
-          (current) => {
+          (current: Readonly<URLSearchParams>) => {
             const next = new URLSearchParams(current);
 
             if (nextSortKey == undefined) {
@@ -337,9 +381,9 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
           { replace: true },
         );
       },
-      handleClearFilters = function handleClearFilters() {
+      handleClearFilters = function handleClearFilters(): void {
         setSearchParameters(
-          (current) => {
+          (current: Readonly<URLSearchParams>) => {
             const next = new URLSearchParams(current);
             next.delete("collection");
             next.delete("fc");
@@ -348,9 +392,9 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
           { replace: true },
         );
       },
-      clearSortParameter = function clearSortParameter() {
+      clearSortParameter = function clearSortParameter(): void {
         setSearchParameters(
-          (current) => {
+          (current: Readonly<URLSearchParams>) => {
             const next = new URLSearchParams(current);
             next.delete("sort");
             next.delete("dir");
@@ -359,10 +403,10 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
           { replace: true },
         );
       },
-      handleResetView = function handleResetView() {
+      handleResetView = function handleResetView(): void {
         setSavedSort({ sortDirection: "asc", sortKey: undefined });
         setSearchParameters(
-          (current) => {
+          (current: Readonly<URLSearchParams>) => {
             const next = new URLSearchParams(current);
             next.delete("collection");
             next.delete("fc");
@@ -373,13 +417,15 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
           { replace: true },
         );
       },
-      handleCollectionChange = function handleCollectionChange(value: string) {
+      handleCollectionChange = function handleCollectionChange(
+        value: string,
+      ): void {
         updateParameter("collection", value);
       },
       handleApplyTagFilter = function handleApplyTagFilter(
         tagName: string,
-        { replace = false }: { replace?: boolean } = {},
-      ) {
+        { replace = false }: { readonly replace?: boolean } = {},
+      ): void {
         handleConditionsChange((current) =>
           addTagCondition(current, tagName, { replace }),
         );
@@ -392,17 +438,17 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
         slideshowNoteId = slideshowRoute?.noteId ?? undefined,
         previewKind = slideshowRoute?.previewKind ?? undefined,
         isSlideshowActive = slideshowNoteId != undefined,
-        openSlideshow = function openSlideshow(noteId: number) {
+        openSlideshow = function openSlideshow(noteId: number): void {
           void navigate(allNotesUrl(`#slideshow/${noteId}`));
         },
-        handleCloseSlideshow = function handleCloseSlideshow() {
+        handleCloseSlideshow = function handleCloseSlideshow(): void {
           void navigate(allNotesUrl(), { replace: true });
         },
         applySlideshowIndex = function applySlideshowIndex(
           updater: number | ((current: number) => number),
-          visibleNotes: { id: number }[],
+          visibleNotes: readonly { readonly id: number }[],
           slideshowIndex: number,
-        ) {
+        ): void {
           const boundedIndex = boundedSlideshowIndex(
               updater,
               slideshowIndex,
@@ -418,8 +464,8 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
         },
         handleChangeSlideshowIndex = function handleChangeSlideshowIndex(
           updater: number | ((current: number) => number),
-          visibleNotes: { id: number }[],
-        ) {
+          visibleNotes: readonly { readonly id: number }[],
+        ): void {
           const slideshowIndex = findSlideshowIndex(
             visibleNotes,
             slideshowNoteId,
@@ -434,10 +480,10 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
         handleOpenPreview = function handleOpenPreview(
           noteId: number,
           kind: string,
-        ) {
+        ): void {
           void navigate(allNotesUrl(`#slideshow/${noteId}/preview/${kind}`));
         },
-        handleClosePreview = function handleClosePreview(noteId: number) {
+        handleClosePreview = function handleClosePreview(noteId: number): void {
           void navigate(allNotesUrl(`#slideshow/${noteId}`), { replace: true });
         },
         navigateToPreviewTarget = function navigateToPreviewTarget({
@@ -446,11 +492,11 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
           slideshowIndex,
           visibleNotes,
         }: {
-          offset: number;
-          previewKind: string;
-          slideshowIndex: number;
-          visibleNotes: { id: number }[];
-        }) {
+          readonly offset: number;
+          readonly previewKind: string;
+          readonly slideshowIndex: number;
+          readonly visibleNotes: readonly { readonly id: number }[];
+        }): void {
           const target = previewMoveTarget({
             offset,
             previewKind: currentPreviewKind,
@@ -470,14 +516,19 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
         },
         movePreview = function movePreview(
           offset: number,
-          visibleNotes: { id: number }[],
-        ) {
+          visibleNotes: readonly { readonly id: number }[],
+        ): void {
           const slideshowIndex = findSlideshowIndex(
             visibleNotes,
             slideshowNoteId,
           );
 
-          if (!isSlideshowActive || visibleNotes.length === 0 || !previewKind) {
+          if (
+            !isSlideshowActive ||
+            visibleNotes.length === 0 ||
+            previewKind == undefined ||
+            previewKind === ""
+          ) {
             return;
           }
 
@@ -490,9 +541,14 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
         },
         jumpToPreview = function jumpToPreview(
           position: number,
-          visibleNotes: { id: number }[],
-        ) {
-          if (!isSlideshowActive || visibleNotes.length === 0 || !previewKind) {
+          visibleNotes: readonly { readonly id: number }[],
+        ): void {
+          if (
+            !isSlideshowActive ||
+            visibleNotes.length === 0 ||
+            previewKind == undefined ||
+            previewKind === ""
+          ) {
             return;
           }
 
@@ -516,9 +572,14 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
         },
         doesJumpPreview = function doesJumpPreview(
           edge: "start" | "end",
-          visibleNotes: { id: number }[],
+          visibleNotes: readonly { readonly id: number }[],
         ): boolean {
-          if (!isSlideshowActive || visibleNotes.length === 0 || !previewKind) {
+          if (
+            !isSlideshowActive ||
+            visibleNotes.length === 0 ||
+            previewKind == undefined ||
+            previewKind === ""
+          ) {
             return false;
           }
 

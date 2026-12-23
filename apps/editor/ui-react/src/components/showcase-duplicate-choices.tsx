@@ -2,32 +2,33 @@ import showcaseDuplicateModule, {
   type DuplicateTreeState,
 } from "../lib/showcase-duplicate";
 import type DomainTypes from "../types/domain";
+import type { JSX } from "react";
 
 interface ShowcaseDuplicateChoicesProperties {
-  busy: boolean;
-  headingId: string;
-  isGrouping: boolean;
-  selectedId: number | undefined;
-  showcases: DomainTypes.Showcase[];
-  source: DomainTypes.ShowcaseNode;
-  onSelect: (showcaseId: number) => void;
+  readonly busy: boolean;
+  readonly headingId: string;
+  readonly isGrouping: boolean;
+  readonly selectedId: number | undefined;
+  readonly showcases: readonly DomainTypes.Showcase[];
+  readonly source: DomainTypes.ShowcaseNode;
+  readonly onSelect: (showcaseId: number) => void;
 }
 
 interface ShowcaseDuplicateParentRowProperties {
-  busy: boolean;
-  choice: DuplicateTreeState["choices"][number];
-  parentId: number | undefined;
-  onSelect: (parentId: number) => void;
+  readonly busy: boolean;
+  readonly choice: DuplicateTreeState["choices"][number];
+  readonly parentId: number | undefined;
+  readonly onSelect: (parentId: number) => void;
 }
 
 interface ShowcaseDuplicateChoiceRowProperties {
-  ariaDescribedby: string | undefined;
-  busy: boolean;
-  placed: boolean;
-  reasonId: string;
-  selectedId: number | undefined;
-  showcase: DomainTypes.Showcase;
-  onSelect: (showcaseId: number) => void;
+  readonly ariaDescribedby: string | undefined;
+  readonly busy: boolean;
+  readonly placed: boolean;
+  readonly reasonId: string;
+  readonly selectedId: number | undefined;
+  readonly showcase: DomainTypes.Showcase;
+  readonly onSelect: (showcaseId: number) => void;
 }
 
 // The target Showcase list. A Category copy disables a target that already
@@ -41,7 +42,7 @@ const { entryCountLabel, placesCategory } = showcaseDuplicateModule,
     selectedId,
     showcase,
     onSelect,
-  }: ShowcaseDuplicateChoiceRowProperties) {
+  }: ShowcaseDuplicateChoiceRowProperties): JSX.Element {
     return (
       <div className="showcase-manager-row">
         <label className="showcase-manager-choice">
@@ -51,7 +52,9 @@ const { entryCountLabel, placesCategory } = showcaseDuplicateModule,
             checked={selectedId === showcase.id}
             disabled={placed || busy}
             name="duplicate-showcase"
-            onChange={() => onSelect(showcase.id)}
+            onChange={() => {
+              onSelect(showcase.id);
+            }}
             type="radio"
             value={showcase.id}
           />
@@ -60,7 +63,7 @@ const { entryCountLabel, placesCategory } = showcaseDuplicateModule,
             {entryCountLabel(showcase)}
           </span>
         </label>
-        {Boolean(placed) && (
+        {placed && (
           <span className="muted" id={reasonId}>
             Already in this showcase
           </span>
@@ -73,7 +76,7 @@ const { entryCountLabel, placesCategory } = showcaseDuplicateModule,
     choice,
     parentId,
     onSelect,
-  }: ShowcaseDuplicateParentRowProperties) {
+  }: ShowcaseDuplicateParentRowProperties): JSX.Element {
     return (
       <div className="showcase-manager-row">
         <label className="showcase-manager-choice">
@@ -81,7 +84,9 @@ const { entryCountLabel, placesCategory } = showcaseDuplicateModule,
             checked={parentId === choice.id}
             disabled={busy}
             name="duplicate-parent"
-            onChange={() => onSelect(choice.id)}
+            onChange={() => {
+              onSelect(choice.id);
+            }}
             type="radio"
             value={choice.id}
           />
@@ -100,7 +105,7 @@ const { entryCountLabel, placesCategory } = showcaseDuplicateModule,
     showcases,
     source,
     onSelect,
-  }: ShowcaseDuplicateChoicesProperties) {
+  }: ShowcaseDuplicateChoicesProperties): JSX.Element {
     return (
       <div
         aria-labelledby={headingId}
@@ -112,10 +117,8 @@ const { entryCountLabel, placesCategory } = showcaseDuplicateModule,
               !isGrouping && placesCategory(showcase, source.category_id),
             reasonId = `${headingId}-placed-${showcase.id}`;
 
-          let resolvedAriaDescribedby;
-          if (placed) {
-            resolvedAriaDescribedby = reasonId;
-          } else {
+          let resolvedAriaDescribedby: string | undefined = reasonId;
+          if (!placed) {
             resolvedAriaDescribedby = undefined;
           }
           return (
@@ -144,7 +147,7 @@ const { entryCountLabel, placesCategory } = showcaseDuplicateModule,
     tree,
     onRetry,
     onSelect,
-  }: ShowcaseDuplicateParentsProperties) {
+  }: ShowcaseDuplicateParentsProperties): JSX.Element {
     return (
       <div className="showcase-duplicate-parents">
         <p className="muted" id={headingId}>
@@ -208,13 +211,13 @@ const { entryCountLabel, placesCategory } = showcaseDuplicateModule,
   };
 
 interface ShowcaseDuplicateParentsProperties {
-  busy: boolean;
-  headingId: string;
-  parentId: number | undefined;
-  selectedShowcaseName?: string;
-  tree: DuplicateTreeState;
-  onRetry: () => void;
-  onSelect: (parentId: number) => void;
+  readonly busy: boolean;
+  readonly headingId: string;
+  readonly parentId: number | undefined;
+  readonly selectedShowcaseName?: string;
+  readonly tree: DuplicateTreeState;
+  readonly onRetry: () => void;
+  readonly onSelect: (parentId: number) => void;
 }
 
 export default showcaseDuplicateChoicesModule;

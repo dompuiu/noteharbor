@@ -1,3 +1,4 @@
+import type { ComponentProps, JSX } from "react";
 import {
   act,
   fireEvent,
@@ -7,7 +8,6 @@ import {
   within,
 } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import type { ComponentProps } from "react";
 import type DomainTypes from "../../src/types/domain";
 import Slideshow from "../../src/components/slideshow";
 import fixturesModule from "../support/fixtures";
@@ -35,7 +35,7 @@ const NATURAL_WIDTH = 2000,
     return value;
   },
   note = function note(
-    overrides: Partial<DomainTypes.Note> = {},
+    overrides: Readonly<Partial<DomainTypes.Note>> = {},
   ): DomainTypes.Note {
     return makeNote({
       catalog_number: "P-1",
@@ -53,9 +53,9 @@ const NATURAL_WIDTH = 2000,
     noteOverrides = {},
     properties = {},
   }: {
-    noteOverrides?: Partial<DomainTypes.Note>;
-    properties?: Partial<ComponentProps<typeof Slideshow>>;
-  } = {}) {
+    readonly noteOverrides?: Readonly<Partial<DomainTypes.Note>>;
+    readonly properties?: Readonly<Partial<ComponentProps<typeof Slideshow>>>;
+  } = {}): ReturnType<typeof render> {
     const entry = note(noteOverrides);
 
     return render(
@@ -82,10 +82,10 @@ const NATURAL_WIDTH = 2000,
     };
   },
   naturalSize = function naturalSize(
-    image: HTMLImageElement,
+    image: LockedHTMLImageElement,
     width: number,
     height: number,
-  ) {
+  ): void {
     Object.defineProperties(image, {
       naturalHeight: {
         configurable: true,
@@ -98,9 +98,9 @@ const NATURAL_WIDTH = 2000,
     });
   },
   expectScrapedCuratedDetails = function expectScrapedCuratedDetails(
-    curated: Element | null,
-    expectedTexts: string[],
-  ) {
+    curated: LockedElement | null,
+    expectedTexts: readonly string[],
+  ): void {
     for (const text of expectedTexts) {
       expect(curated).toHaveTextContent(text);
     }
@@ -109,9 +109,9 @@ const NATURAL_WIDTH = 2000,
   },
   expectScrapedDisclosure = function expectScrapedDisclosure(
     summaryText: string,
-    moreTexts: string[],
+    moreTexts: readonly string[],
     excluded: string,
-  ) {
+  ): void {
     const more = required(document.querySelector(".scraped-details-more"));
 
     expect(more.querySelector("summary")).toHaveTextContent(summaryText);
@@ -122,7 +122,9 @@ const NATURAL_WIDTH = 2000,
 
     expect(more).not.toHaveTextContent(excluded);
   },
-  expectUnloadedFullPlate = function expectUnloadedFullPlate(full: Element) {
+  expectUnloadedFullPlate = function expectUnloadedFullPlate(
+    full: LockedElement,
+  ): void {
     expect(full).toHaveAttribute(
       "src",
       "/front-full.jpg?v=2026-01-01T00%3A00%3A00Z&w=1600",
@@ -131,8 +133,8 @@ const NATURAL_WIDTH = 2000,
     expect(document.querySelector(".image-loading-spinner")).not.toBeNull();
   },
   expectReloadedNextPlate = function expectReloadedNextPlate(
-    firstFull: Element,
-  ) {
+    firstFull: LockedElement,
+  ): void {
     const nextFull = required(document.querySelector(".slide-plate-full"));
 
     expect(nextFull).not.toBe(firstFull);
@@ -146,7 +148,7 @@ const NATURAL_WIDTH = 2000,
 
     expect(nextFull).toHaveClass("slide-plate-full--loaded");
   },
-  zoomPreviewNotes = function zoomPreviewNotes(): DomainTypes.Note[] {
+  zoomPreviewNotes = function zoomPreviewNotes(): readonly DomainTypes.Note[] {
     return [
       note({
         id: 1,
@@ -176,10 +178,10 @@ const NATURAL_WIDTH = 2000,
     ];
   },
   zoomPreviewAt = function zoomPreviewAt(
-    notes: DomainTypes.Note[],
+    notes: readonly DomainTypes.Note[],
     currentIndex: number,
     previewKind: string,
-  ) {
+  ): JSX.Element {
     return (
       <Slideshow
         currentIndex={currentIndex}
@@ -190,16 +192,20 @@ const NATURAL_WIDTH = 2000,
       />
     );
   },
-  configureZoomPlate = function configureZoomPlate(image: HTMLImageElement) {
+  configureZoomPlate = function configureZoomPlate(
+    image: LockedHTMLImageElement,
+  ): void {
     naturalSize(image, NATURAL_WIDTH, NATURAL_HEIGHT);
-    image.getBoundingClientRect = () => plate(PLATE_WIDTH, PLATE_HEIGHT);
+    Reflect.set(image, "getBoundingClientRect", () =>
+      plate(PLATE_WIDTH, PLATE_HEIGHT),
+    );
     required(
       document.querySelector<HTMLElement>(".image-popover-image-wrap"),
-    ).getBoundingClientRect = () => plate(WRAP_WIDTH, WRAP_HEIGHT);
+    ).getBoundingClientRect = (): DOMRect => plate(WRAP_WIDTH, WRAP_HEIGHT);
   },
   expectZoomKeptAcrossFaces = async function expectZoomKeptAcrossFaces(
-    notes: DomainTypes.Note[],
-  ) {
+    notes: readonly DomainTypes.Note[],
+  ): Promise<void> {
     const { rerender } = render(zoomPreviewAt(notes, 0, "front")),
       image = required(
         await waitFor(() => {
@@ -229,20 +235,21 @@ const NATURAL_WIDTH = 2000,
 
     expect(image.style.width).toBe("");
   },
-  missingSideEntries = function missingSideEntries(): DomainTypes.Note[] {
-    return [
-      note({
-        id: 1,
-        images: [
-          makeImage({
-            localPath: "/front-full.jpg",
-            type: "front",
-            variant: "full",
-          }),
-        ],
-      }),
-    ];
-  },
+  missingSideEntries =
+    function missingSideEntries(): readonly DomainTypes.Note[] {
+      return [
+        note({
+          id: 1,
+          images: [
+            makeImage({
+              localPath: "/front-full.jpg",
+              type: "front",
+              variant: "full",
+            }),
+          ],
+        }),
+      ];
+    },
   missingSideSlideshow = function missingSideSlideshow({
     entries,
     onClosePreview,
@@ -250,12 +257,12 @@ const NATURAL_WIDTH = 2000,
     onMovePreview,
     previewKind,
   }: {
-    entries: DomainTypes.Note[];
-    onClosePreview: ComponentProps<typeof Slideshow>["onClosePreview"];
-    onEdit: ComponentProps<typeof Slideshow>["onEdit"];
-    onMovePreview: ComponentProps<typeof Slideshow>["onMovePreview"];
-    previewKind: ComponentProps<typeof Slideshow>["previewKind"];
-  }) {
+    readonly entries: readonly DomainTypes.Note[];
+    readonly onClosePreview: ComponentProps<typeof Slideshow>["onClosePreview"];
+    readonly onEdit: ComponentProps<typeof Slideshow>["onEdit"];
+    readonly onMovePreview: ComponentProps<typeof Slideshow>["onMovePreview"];
+    readonly previewKind: ComponentProps<typeof Slideshow>["previewKind"];
+  }): JSX.Element {
     return (
       <Slideshow
         currentIndex={0}
@@ -269,31 +276,37 @@ const NATURAL_WIDTH = 2000,
       />
     );
   },
-  setupMissingSidePreview = function setupMissingSidePreview() {
-    const onClosePreview = vi.fn(),
-      onEdit = vi.fn(),
-      onMovePreview = vi.fn(),
-      entries = missingSideEntries(),
-      rendered = render(
-        missingSideSlideshow({
-          entries,
-          onClosePreview,
-          onEdit,
-          onMovePreview,
-          previewKind: "front",
-        }),
-      );
-    return {
-      entries,
-      onClosePreview,
-      onEdit,
-      onMovePreview,
-      rerender: rendered.rerender,
-    };
+  setupMissingSidePreview =
+    function setupMissingSidePreview(): MissingSideController {
+      const onClosePreview = vi.fn((_id: number): void => {}),
+        onEdit = vi.fn((_id: number): void => {}),
+        onMovePreview = vi.fn((_offset: number): void => {}),
+        entries = missingSideEntries(),
+        rendered = render(
+          missingSideSlideshow({
+            entries,
+            onClosePreview,
+            onEdit,
+            onMovePreview,
+            previewKind: "front",
+          }),
+        );
+      return {
+        entries,
+        onClosePreview,
+        onEdit,
+        onMovePreview,
+        rerender: rendered.rerender,
+      };
+    },
+  requirePopover = function requirePopover(): PopoverQueries {
+    return within(
+      required(document.querySelector<HTMLElement>(".image-popover-overlay")),
+    );
   },
   expectMissingSideFront = function expectMissingSideFront(
     controller: MissingSideController,
-  ) {
+  ): void {
     expect(document.querySelector(".note-counter-value")).toHaveTextContent(
       "1 / 2",
     );
@@ -304,15 +317,10 @@ const NATURAL_WIDTH = 2000,
 
     expect(controller.onMovePreview).toHaveBeenCalledWith(1);
   },
-  requirePopover = function requirePopover() {
-    return within(
-      required(document.querySelector<HTMLElement>(".image-popover-overlay")),
-    );
-  },
   expectMissingSideBackControl = function expectMissingSideBackControl(
     popover: ReturnType<typeof requirePopover>,
     controller: MissingSideController,
-  ) {
+  ): void {
     const back = popover.getByRole("button", { name: "Back" });
 
     expect(back).toHaveAttribute("aria-pressed", "true");
@@ -325,7 +333,7 @@ const NATURAL_WIDTH = 2000,
   },
   expectMissingSideBackInert = function expectMissingSideBackInert(
     controller: MissingSideController,
-  ) {
+  ): void {
     controller.rerender(
       missingSideSlideshow({
         entries: controller.entries,
@@ -343,13 +351,16 @@ const NATURAL_WIDTH = 2000,
 
     expectMissingSideBackControl(popover, controller);
   },
-  expectLastNextTurnInert = function expectLastNextTurnInert() {
+  expectLastNextTurnInert = function expectLastNextTurnInert(): void {
     const next = screen.getByRole("button", { name: /^Next note/ });
 
     expect(next).toBeDisabled();
     expect(next).toHaveTextContent("End of set");
   },
-  setupWalkPlate = function setupWalkPlate() {
+  setupWalkPlate = function setupWalkPlate(): {
+    notes: DomainTypes.Note[];
+    rerender: (ui: LockedReactNode) => void;
+  } {
     vi.useFakeTimers();
     const first = note({
         id: 1,
@@ -393,7 +404,7 @@ const NATURAL_WIDTH = 2000,
 
     return { notes: [first, second], rerender: rendered.rerender };
   },
-  registerSlideCardScrapeTests = function registerSlideCardScrapeTests() {
+  registerSlideCardScrapeTests = function registerSlideCardScrapeTests(): void {
     test("a note without images gets one empty state, not two placeholders", () => {
       expect.hasAssertions();
 
@@ -506,7 +517,7 @@ const NATURAL_WIDTH = 2000,
       expect(document.querySelector(".scraped-details-more")).toBeNull();
     });
   },
-  registerSlideCardPlateTests = function registerSlideCardPlateTests() {
+  registerSlideCardPlateTests = function registerSlideCardPlateTests(): void {
     test("a front plate paints its thumbnail before the full scan loads", () => {
       expect.hasAssertions();
 
@@ -603,7 +614,7 @@ const NATURAL_WIDTH = 2000,
     test("the popover keeps the full scan while the room paints a preview", async () => {
       expect.hasAssertions();
 
-      const decode = vi.fn(() => Promise.resolve());
+      const decode = vi.fn(async () => {});
       HTMLImageElement.prototype.decode = decode;
 
       try {
@@ -665,7 +676,7 @@ const NATURAL_WIDTH = 2000,
     test("enter on the scraped-details summary does not open the preview", () => {
       expect.hasAssertions();
 
-      const onOpenPreview = vi.fn();
+      const onOpenPreview = vi.fn((): void => {});
 
       slideshow({
         noteOverrides: {
@@ -688,7 +699,9 @@ const NATURAL_WIDTH = 2000,
       expect(onOpenPreview).not.toHaveBeenCalled();
     });
   },
-  registerCatalogueHeaderTests = function registerCatalogueHeaderTests() {
+  header = (): Element | null =>
+    document.querySelector(".slideshow-collection-name"),
+  registerCatalogueHeaderTests = function registerCatalogueHeaderTests(): void {
     test("the header names the set, the filter and the walk", () => {
       expect.hasAssertions();
 
@@ -887,7 +900,7 @@ const NATURAL_WIDTH = 2000,
     test("the last note's next turn is inert and the arrow does not wrap", () => {
       expect.hasAssertions();
 
-      const onChangeIndex = vi.fn(),
+      const onChangeIndex = vi.fn((): void => {}),
         entries = [note({ id: 1 }), note({ id: 2 })];
 
       render(
@@ -926,11 +939,11 @@ const NATURAL_WIDTH = 2000,
       expect(previous).toHaveTextContent("Start of set");
     });
   },
-  registerCatalogueWalkTests = function registerCatalogueWalkTests() {
+  registerCatalogueWalkTests = function registerCatalogueWalkTests(): void {
     test("the End key reaches the last note even though the turns stop there", () => {
       expect.hasAssertions();
 
-      const onChangeIndex = vi.fn();
+      const onChangeIndex = vi.fn((): void => {});
 
       slideshow({
         properties: {
@@ -947,7 +960,7 @@ const NATURAL_WIDTH = 2000,
     test("enter skips a failed plate and opens the face that still loads", () => {
       expect.hasAssertions();
 
-      const onOpenPreview = vi.fn();
+      const onOpenPreview = vi.fn((): void => {});
 
       slideshow({
         noteOverrides: {
@@ -994,7 +1007,7 @@ const NATURAL_WIDTH = 2000,
       expect.hasAssertions();
 
       const user = userEvent.setup(),
-        onCopy = vi.fn();
+        onCopy = vi.fn((): void => {});
 
       render(
         <ToastProvider>
@@ -1022,7 +1035,7 @@ const NATURAL_WIDTH = 2000,
       expect.hasAssertions();
 
       const user = userEvent.setup(),
-        onCopy = vi.fn(),
+        onCopy = vi.fn((): void => {}),
         writeText = vi
           .spyOn(navigator.clipboard, "writeText")
           .mockRejectedValue(new Error("denied"));
@@ -1109,10 +1122,20 @@ const NATURAL_WIDTH = 2000,
 
       expect(document.querySelector(".slide-notes")).toBeNull();
     });
-  },
-  header = () => document.querySelector(".slideshow-collection-name");
+  };
 
-type MissingSideController = ReturnType<typeof setupMissingSidePreview>;
+interface MissingSideController {
+  readonly entries: readonly DomainTypes.Note[];
+  readonly onClosePreview: (id: number) => void;
+  readonly onEdit: (id: number) => void;
+  readonly onMovePreview: (offset: number) => void;
+  readonly rerender: (ui: LockedReactNode) => void;
+}
+
+interface PopoverQueries {
+  readonly getByRole: typeof screen.getByRole;
+  readonly queryByRole: typeof screen.queryByRole;
+}
 
 describe("slideshow slide card", () => {
   registerSlideCardScrapeTests();
@@ -1123,7 +1146,7 @@ describe("image popover over the slideshow", () => {
   test("keeps the zoom across a note's faces and resets on the next note", async () => {
     expect.hasAssertions();
 
-    const decode = vi.fn(() => Promise.resolve());
+    const decode = vi.fn(async () => {});
     HTMLImageElement.prototype.decode = decode;
 
     try {
@@ -1136,7 +1159,7 @@ describe("image popover over the slideshow", () => {
   test("the side toggle pages to the note's other face", async () => {
     expect.hasAssertions();
 
-    const onMovePreview = vi.fn(),
+    const onMovePreview = vi.fn((): void => {}),
       entries = [
         note({
           id: 1,
@@ -1210,7 +1233,7 @@ describe("slideshow walking", () => {
     expect.hasAssertions();
 
     vi.useFakeTimers();
-    const onChangeIndex = vi.fn();
+    const onChangeIndex = vi.fn((): void => {});
 
     slideshow({
       properties: {
@@ -1245,7 +1268,7 @@ describe("slideshow walking", () => {
     expect.hasAssertions();
 
     vi.useFakeTimers();
-    const onChangeIndex = vi.fn(),
+    const onChangeIndex = vi.fn((): void => {}),
       entries = [note({ id: 1 }), note({ id: 2 }), note({ id: 3 })],
       { rerender } = render(
         <Slideshow

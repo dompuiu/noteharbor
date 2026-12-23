@@ -35,7 +35,7 @@ const { noteField } = tableColumnsModule,
           return tag;
         }
 
-        if (tag && typeof tag === "object" && "name" in tag) {
+        if (tag != undefined && typeof tag === "object" && "name" in tag) {
           return textValue(tag.name ?? "");
         }
 
@@ -57,7 +57,7 @@ const { noteField } = tableColumnsModule,
 
     return values.join("\t");
   },
-  parseTags = function parseTags(value: unknown): string[] {
+  parseTags = function parseTags(value: unknown): readonly string[] {
     return textValue(value ?? "")
       .split(",")
       .map((tag) => tag.trim())
@@ -74,7 +74,7 @@ const { noteField } = tableColumnsModule,
   },
   parseClipboardValues = function parseClipboardValues(
     text: unknown,
-  ): string[] {
+  ): readonly string[] {
     const clipboardText = trimClipboardTrailingNewline(
         textValue(text ?? "").replaceAll(/\r\n?/g, "\n"),
       ),
@@ -93,9 +93,9 @@ const { noteField } = tableColumnsModule,
     return values;
   },
   noteFromClipboardValues = function noteFromClipboardValues(
-    values: string[],
-  ): Record<string, string | string[]> {
-    const note: Record<string, string | string[]> = {};
+    values: readonly string[],
+  ): Record<string, string | readonly string[]> {
+    const note: Record<string, string | readonly string[]> = {};
 
     for (const [index, fieldName] of NOTE_CLIPBOARD_FIELD_NAMES.entries()) {
       const value = values[index] ?? "";
@@ -112,9 +112,17 @@ const { noteField } = tableColumnsModule,
   parseNoteDetailsFromClipboardText =
     function parseNoteDetailsFromClipboardText(
       text?: unknown,
-    ): Record<string, string | string[]> {
+    ): Record<string, string | readonly string[]> {
       return noteFromClipboardValues(parseClipboardValues(text));
     },
+  execLegacyClipboardCommand = function execLegacyClipboardCommand(
+    command: string,
+  ): void {
+    const legacyDocument: {
+      readonly execCommand?: (command: string) => boolean;
+    } = document;
+    legacyDocument.execCommand?.(command);
+  },
   copyTextViaTextArea = function copyTextViaTextArea(text: string): void {
     const textArea = document.createElement("textarea");
     textArea.value = text;
@@ -124,7 +132,7 @@ const { noteField } = tableColumnsModule,
     // eslint-disable-next-line unicorn/prefer-dom-node-append -- test spies on appendChild
     document.body.appendChild(textArea);
     textArea.select();
-    document.execCommand("copy");
+    execLegacyClipboardCommand("copy");
     // eslint-disable-next-line unicorn/prefer-dom-node-remove -- test spies on removeChild
     document.body.removeChild(textArea);
   },

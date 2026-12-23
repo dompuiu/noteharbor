@@ -1,16 +1,16 @@
+import { type Dispatch, type SetStateAction, useState } from "react";
 import type { FocusRequest, NamedRecord } from "./named-records";
-import { type KeyboardEvent as ReactKeyboardEvent, useState } from "react";
 import type UiTypes from "../types/ui";
 import errorsModule from "./errors";
 
 interface UseNamedRecordsEditingOptions<T extends NamedRecord> {
-  confirm: (options: UiTypes.ConfirmationOptions) => Promise<boolean>;
-  onCreate: (name: string) => Promise<T | undefined> | T | undefined;
-  onDelete: (id: number) => void | Promise<void>;
-  onSetDefault: (id: number) => void | Promise<void>;
-  onUpdate: (id: number, name: string) => void | Promise<void>;
-  records: T[];
-  requestFocus: (request: FocusRequest) => void;
+  readonly confirm: (options: UiTypes.ConfirmationOptions) => Promise<boolean>;
+  readonly onCreate: (name: string) => Promise<T | undefined> | T | undefined;
+  readonly onDelete: (id: number) => void | Promise<void>;
+  readonly onSetDefault: (id: number) => void | Promise<void>;
+  readonly onUpdate: (id: number, name: string) => void | Promise<void>;
+  readonly records: readonly T[];
+  readonly requestFocus: (request: FocusRequest) => void;
 }
 
 // The in-place editing half of the records table: the add row, a row's name
@@ -19,7 +19,7 @@ interface UseNamedRecordsEditingOptions<T extends NamedRecord> {
 // The change left it.
 const { errorMessage } = errorsModule,
   focusRequestForCreated = function focusRequestForCreated(
-    created: { id: number } | undefined,
+    created: { readonly id: number } | undefined,
   ): FocusRequest {
     if (created) {
       return { id: created.id };
@@ -27,7 +27,7 @@ const { errorMessage } = errorsModule,
     return { add: true };
   },
   focusRequestForNeighbour = function focusRequestForNeighbour(
-    neighbour: { id: number } | undefined,
+    neighbour: { readonly id: number } | undefined,
   ): FocusRequest {
     if (neighbour) {
       return { id: neighbour.id };
@@ -44,7 +44,35 @@ const { errorMessage } = errorsModule,
     onUpdate,
     records,
     requestFocus,
-  }: UseNamedRecordsEditingOptions<T>) {
+  }: UseNamedRecordsEditingOptions<T>): {
+    beginAdd: () => void;
+    beginEdit: (record: T) => void;
+    busyId: number | undefined;
+    cancelAdd: () => void;
+    cancelEdit: ({ refocus }?: { readonly refocus?: boolean }) => void;
+    commitAdd: () => Promise<void>;
+    commitEdit: (record: T) => Promise<void>;
+    draftName: string;
+    editingId: number | undefined;
+    error: string;
+    handleAddKeyDown: (
+      event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+    ) => void;
+    handleEditKeyDown: (
+      event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+      record: T,
+    ) => void;
+    handleRowKeyDown: (
+      event: LockedReactKeyboardEvent<LockedHTMLTableRowElement>,
+      record: T,
+    ) => void;
+    isAdding: boolean;
+    requestDelete: (record: T) => Promise<void>;
+    saving: boolean;
+    setDefault: (record: T) => Promise<void>;
+    setDraftName: Dispatch<SetStateAction<string>>;
+    setError: Dispatch<SetStateAction<string>>;
+  } {
     const [editingId, setEditingId] = useState<number | undefined>(),
       [draftName, setDraftName] = useState(""),
       [isAdding, setIsAdding] = useState(false),
@@ -58,13 +86,13 @@ const { errorMessage } = errorsModule,
 
         if (!name) {
           setError("A name is required.");
-          return;
+          return undefined;
         }
 
         setError("");
         return name;
       },
-      beginEdit = function beginEdit(record: T) {
+      beginEdit = function beginEdit(record: T): void {
         setEditingId(record.id);
         setDraftName(record.name);
         setError("");
@@ -75,7 +103,7 @@ const { errorMessage } = errorsModule,
       // Row, so a click elsewhere is not undone by a jump back to the row.
       cancelEdit = function cancelEdit({
         refocus = false,
-      }: { refocus?: boolean } = {}) {
+      }: { readonly refocus?: boolean } = {}): void {
         setEditingId(undefined);
         setDraftName("");
 
@@ -83,7 +111,10 @@ const { errorMessage } = errorsModule,
           requestFocus({ id: editingId });
         }
       },
-      saveEdit = async function saveEdit(record: T, name: string) {
+      saveEdit = async function saveEdit(
+        record: T,
+        name: string,
+      ): Promise<void> {
         setBusyId(record.id);
         try {
           await onUpdate(record.id, name);
@@ -95,10 +126,10 @@ const { errorMessage } = errorsModule,
         }
         setBusyId(undefined);
       },
-      commitEdit = async function commitEdit(record: T) {
+      commitEdit = async function commitEdit(record: T): Promise<void> {
         const name = readDraftName();
 
-        if (!name) {
+        if (name == undefined) {
           return;
         }
 
@@ -109,17 +140,19 @@ const { errorMessage } = errorsModule,
 
         await saveEdit(record, name);
       },
-      beginAdd = function beginAdd() {
+      beginAdd = function beginAdd(): void {
         setIsAdding(true);
         setDraftName("");
         setError("");
       },
-      cancelAdd = function cancelAdd() {
+      cancelAdd = function cancelAdd(): void {
         setIsAdding(false);
         setDraftName("");
         requestFocus({ add: true });
       },
-      saveAddedRecord = async function saveAddedRecord(name: string) {
+      saveAddedRecord = async function saveAddedRecord(
+        name: string,
+      ): Promise<void> {
         setSaving(true);
         try {
           const created = await onCreate(name);
@@ -131,10 +164,10 @@ const { errorMessage } = errorsModule,
         }
         setSaving(false);
       },
-      commitAdd = async function commitAdd() {
+      commitAdd = async function commitAdd(): Promise<void> {
         const name = readDraftName();
 
-        if (!name) {
+        if (name == undefined) {
           return;
         }
 
@@ -143,7 +176,7 @@ const { errorMessage } = errorsModule,
       deleteRecord = async function deleteRecord(
         record: T,
         neighbour: T | undefined,
-      ) {
+      ): Promise<void> {
         setBusyId(record.id);
         setError("");
         try {
@@ -154,12 +187,14 @@ const { errorMessage } = errorsModule,
         }
         setBusyId(undefined);
       },
-      deleteConfirmedRecord = async function deleteConfirmedRecord(record: T) {
+      deleteConfirmedRecord = async function deleteConfirmedRecord(
+        record: T,
+      ): Promise<void> {
         const index = records.findIndex((entry) => entry.id === record.id),
           neighbour = records.at(index + 1) ?? undefined;
         await deleteRecord(record, neighbour);
       },
-      requestDelete = async function requestDelete(record: T) {
+      requestDelete = async function requestDelete(record: T): Promise<void> {
         const confirmed = await confirm({
           body: "This cannot be undone.",
           confirmLabel: "Delete",
@@ -172,7 +207,7 @@ const { errorMessage } = errorsModule,
 
         await deleteConfirmedRecord(record);
       },
-      setDefault = async function setDefault(record: T) {
+      setDefault = async function setDefault(record: T): Promise<void> {
         if (record.isDefault) {
           return;
         }
@@ -188,9 +223,9 @@ const { errorMessage } = errorsModule,
         setBusyId(undefined);
       },
       handleRowKeyDown = function handleRowKeyDown(
-        event: ReactKeyboardEvent<HTMLTableRowElement>,
+        event: LockedReactKeyboardEvent<LockedHTMLTableRowElement>,
         record: T,
-      ) {
+      ): void {
         // Only the row itself edits. Tab can move focus onto a control inside the
         // Row (star, rename, delete), and those must activate themselves instead
         // Of the row swallowing Enter/Space as it bubbles up.
@@ -206,9 +241,9 @@ const { errorMessage } = errorsModule,
         beginEdit(record);
       },
       handleEditKeyDown = function handleEditKeyDown(
-        event: ReactKeyboardEvent<HTMLInputElement>,
+        event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
         record: T,
-      ) {
+      ): void {
         if (event.key === "Enter") {
           event.preventDefault();
           void commitEdit(record);
@@ -223,8 +258,8 @@ const { errorMessage } = errorsModule,
         cancelEdit({ refocus: true });
       },
       handleAddKeyDown = function handleAddKeyDown(
-        event: ReactKeyboardEvent<HTMLInputElement>,
-      ) {
+        event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+      ): void {
         if (event.key === "Enter") {
           event.preventDefault();
           void commitAdd();

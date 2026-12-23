@@ -12,16 +12,28 @@ expect.extend(matchers);
 const FALLBACK_CHAR_WIDTH = 8,
   textContext = {
     font: "",
-    measureText: (text: string) => {
+    measureText: (text: string): { readonly width: number } => {
       const returnValue = {
         width: text.length * FALLBACK_CHAR_WIDTH,
       };
       return returnValue;
     },
-  } as unknown as CanvasRenderingContext2D;
+  },
+  isCanvasRenderingContext = function isCanvasRenderingContext(
+    value: unknown,
+  ): value is CanvasRenderingContext2D {
+    return (
+      value != undefined && typeof value === "object" && "measureText" in value
+    );
+  };
 
-HTMLCanvasElement.prototype.getContext = (() =>
-  textContext) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+if (isCanvasRenderingContext(textContext)) {
+  Reflect.set(
+    HTMLCanvasElement.prototype,
+    "getContext",
+    (): CanvasRenderingContext2D => textContext,
+  );
+}
 
 // eslint-disable-next-line vitest/no-hooks, vitest/require-top-level-describe -- Global setup cleans up after every test file.
 afterEach(() => {

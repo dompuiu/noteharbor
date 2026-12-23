@@ -26,7 +26,7 @@ describe("tag suggestion cloud", () => {
   test("clicking a suggestion adds that tag", async () => {
     expect.hasAssertions();
 
-    const onSelect = vi.fn(),
+    const onSelect = vi.fn<(tagName: string) => void>(),
       user = userEvent.setup();
     render(
       <TagSuggestionCloud

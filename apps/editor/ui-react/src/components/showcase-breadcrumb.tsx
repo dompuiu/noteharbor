@@ -6,27 +6,30 @@
 // (presentation spec §6).
 //
 import type DomainTypes from "../types/domain";
+import type { JSX } from "react";
 
 // `onNavigate(targetIndex)` takes the breadcrumb index of the level to open,
 // With `-1` meaning the Showcase root.
 interface ShowcaseBreadcrumbProperties {
-  showcaseName: string;
-  path: DomainTypes.ShowcaseNode[];
-  onNavigate: (targetIndex: number) => void;
+  readonly showcaseName: string;
+  readonly path: readonly DomainTypes.ShowcaseNode[];
+  readonly onNavigate: (targetIndex: number) => void;
 }
 
 const RootBreadcrumbItem = function RootBreadcrumbItem({
     onNavigate,
     showcaseName,
   }: {
-    onNavigate: (targetIndex: number) => void;
-    showcaseName: string;
-  }) {
+    readonly onNavigate: (targetIndex: number) => void;
+    readonly showcaseName: string;
+  }): JSX.Element {
     return (
       <li className="showcase-breadcrumb-item">
         <button
           className="showcase-breadcrumb-link"
-          onClick={() => onNavigate(-1)}
+          onClick={() => {
+            onNavigate(-1);
+          }}
           type="button"
         >
           {showcaseName}
@@ -34,7 +37,7 @@ const RootBreadcrumbItem = function RootBreadcrumbItem({
       </li>
     );
   },
-  BreadcrumbSeparator = function BreadcrumbSeparator() {
+  BreadcrumbSeparator = function BreadcrumbSeparator(): JSX.Element {
     return (
       <span aria-hidden="true" className="showcase-breadcrumb-sep">
         ›
@@ -44,8 +47,8 @@ const RootBreadcrumbItem = function RootBreadcrumbItem({
   CurrentBreadcrumbItem = function CurrentBreadcrumbItem({
     node,
   }: {
-    node: DomainTypes.ShowcaseNode;
-  }) {
+    readonly node: DomainTypes.ShowcaseNode;
+  }): JSX.Element {
     return (
       <li className="showcase-breadcrumb-item">
         <BreadcrumbSeparator />
@@ -58,8 +61,8 @@ const RootBreadcrumbItem = function RootBreadcrumbItem({
   CategoryBreadcrumbItem = function CategoryBreadcrumbItem({
     node,
   }: {
-    node: DomainTypes.ShowcaseNode;
-  }) {
+    readonly node: DomainTypes.ShowcaseNode;
+  }): JSX.Element {
     return (
       <li className="showcase-breadcrumb-item">
         <BreadcrumbSeparator />
@@ -72,16 +75,18 @@ const RootBreadcrumbItem = function RootBreadcrumbItem({
     node,
     onNavigate,
   }: {
-    index: number;
-    node: DomainTypes.ShowcaseNode;
-    onNavigate: (targetIndex: number) => void;
-  }) {
+    readonly index: number;
+    readonly node: DomainTypes.ShowcaseNode;
+    readonly onNavigate: (targetIndex: number) => void;
+  }): JSX.Element {
     return (
       <li className="showcase-breadcrumb-item">
         <BreadcrumbSeparator />
         <button
           className="showcase-breadcrumb-link"
-          onClick={() => onNavigate(index)}
+          onClick={() => {
+            onNavigate(index);
+          }}
           type="button"
         >
           {node.name}
@@ -93,7 +98,7 @@ const RootBreadcrumbItem = function RootBreadcrumbItem({
     showcaseName,
     path,
     onNavigate,
-  }: ShowcaseBreadcrumbProperties) {
+  }: ShowcaseBreadcrumbProperties): JSX.Element {
     return (
       <nav aria-label="Showcase breadcrumb" className="showcase-breadcrumb">
         <ol className="showcase-breadcrumb-list">

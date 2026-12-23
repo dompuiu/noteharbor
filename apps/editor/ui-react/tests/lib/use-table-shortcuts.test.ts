@@ -1,78 +1,177 @@
+import type { Dispatch, SetStateAction } from "react";
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
+import type DomainTypes from "../../src/types/domain";
+import type TableViewTypes from "../../src/types/table-view";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useTableShortcuts from "../../src/lib/use-table-shortcuts";
 
+interface ShortcutOptions {
+  readonly activeNoteId: number | undefined;
+  readonly announceReorderBlock: (message: string | undefined) => void;
+  readonly bulkBarRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly canRenameCollection: boolean;
+  readonly canReorder: boolean;
+  readonly clearRowCursor: () => void;
+  readonly clearSelection: () => void;
+  readonly collection: DomainTypes.Collection | undefined;
+  readonly collectionId: number | undefined;
+  readonly cancelCollectionRename: () => void;
+  readonly confirmOpenRef: LockedReferenceObject<boolean>;
+  readonly editorOverlayOpen: boolean;
+  readonly escapeResumeNoteIdRef: LockedReferenceObject<number | undefined>;
+  readonly focusFilterBar: () => void;
+  readonly findHandleShortcut: (event: LockedDOMKeyboardEvent) => boolean;
+  readonly focusRowByNoteId: (
+    noteId: number,
+    options?: {
+      readonly after?: () => void;
+      readonly pinToTop?: boolean;
+    },
+  ) => void;
+  readonly focusTableAnchor: () => void;
+  readonly focusedRowIdRef: LockedReferenceObject<number | undefined>;
+  readonly handleCopyNoteDetails: (note: DomainTypes.Note) => void;
+  readonly handleDeleteNote: (noteId: number) => Promise<boolean>;
+  readonly handleKeyboardReorder: (direction: number) => void;
+  readonly hasActiveFilters: boolean;
+  readonly isCollectionEditing: boolean;
+  readonly isNewCollection: boolean;
+  readonly moveRowFocus: (
+    offset: number,
+    onAfterFocus?: (noteId: number) => void,
+  ) => void;
+  readonly noCollections: boolean;
+  readonly onCancelCollectionEdit?: () => void;
+  readonly openCreateNote: () => void;
+  readonly openCreateNoteAfter: (referenceNoteId: number) => void;
+  readonly openEditor: (noteId: number) => void;
+  readonly openSlideshow: (noteId?: number) => void;
+  readonly orderedNotes: readonly DomainTypes.Note[];
+  readonly pageTable: (
+    direction: number,
+    onAfterFocus?: (noteId: number) => void,
+  ) => void;
+  readonly panColumnsBy: (delta: number) => boolean;
+  readonly panColumnsToEdge: (isToEnd: boolean) => boolean;
+  readonly renamingCollection: boolean;
+  readonly reorderHint: string | undefined;
+  readonly reorderRail: boolean;
+  readonly reorderSaveInFlightRef: LockedReferenceObject<boolean>;
+  readonly rowActionsMenuMapRef: LockedReferenceObject<
+    Readonly<Map<number, TableViewTypes.ActionsMenuHandle>>
+  >;
+  readonly rowElementMapRef: LockedReferenceObject<
+    Readonly<Map<number, LockedHTMLElement>>
+  >;
+  readonly savingCollectionRename: boolean;
+  readonly selectAllRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+  readonly selectedIdsRef: LockedReferenceObject<readonly number[]>;
+  readonly selectionTabArmedRef: LockedReferenceObject<boolean>;
+  readonly setConditions: Dispatch<
+    SetStateAction<readonly DomainTypes.FilterCondition[]>
+  >;
+  readonly setShowShortcutsHelp: (isOpen: boolean) => void;
+  readonly showShortcutsHelp: boolean;
+  readonly slideshowRouteActive: boolean;
+  readonly startCollectionRename: () => void;
+  readonly tableFocusAnchorRef: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly tableScreenRef: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly tableShellRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+}
+
 const { makeCollection, makeNote } = fixturesModule,
   MISSING_NOTE_ID = 99,
-  makeOptions = function makeOptions(overrides: Record<string, unknown> = {}) {
+  makeOptions = function makeOptions(
+    overrides: Readonly<Partial<ShortcutOptions>> = {},
+  ): ShortcutOptions {
     const note = makeNote({ id: 1 });
     return {
       activeNoteId: undefined,
-      announceReorderBlock: vi.fn(),
-      bulkBarRef: { current: undefined },
+      announceReorderBlock: vi.fn<(message: string | undefined) => void>(),
+      bulkBarRef: { current: document.createElement("div") },
       canRenameCollection: false,
       canReorder: false,
-      cancelCollectionRename: vi.fn(),
-      clearRowCursor: vi.fn(),
-      clearSelection: vi.fn(),
+      cancelCollectionRename: vi.fn<() => void>(),
+      clearRowCursor: vi.fn<() => void>(),
+      clearSelection: vi.fn<() => void>(),
       collection: makeCollection({ id: 1 }),
       collectionId: 1,
       confirmOpenRef: { current: false },
       editorOverlayOpen: false,
       escapeResumeNoteIdRef: { current: undefined },
       findHandleShortcut: vi.fn(() => false),
-      focusFilterBar: vi.fn(),
-      focusRowByNoteId:
-        vi.fn<
-          (
-            noteId: number,
-            options?: { after?: () => void; pinToTop?: boolean },
-          ) => void
-        >(),
-      focusTableAnchor: vi.fn(),
+      focusFilterBar: vi.fn<() => void>(),
+      focusRowByNoteId: vi.fn<
+        (
+          noteId: number,
+          options?: {
+            readonly after?: () => void;
+            readonly pinToTop?: boolean;
+          },
+        ) => void
+      >(),
+      focusTableAnchor: vi.fn<() => void>(),
       focusedRowIdRef: { current: undefined as number | undefined },
-      handleCopyNoteDetails: vi.fn(),
-      handleDeleteNote: vi.fn(async () => true),
-      handleKeyboardReorder: vi.fn(),
+      handleCopyNoteDetails: vi.fn<(note: DomainTypes.Note) => void>(),
+      handleDeleteNote: vi.fn<(noteId: number) => Promise<boolean>>(
+        async () => {
+          await Promise.resolve();
+          return true;
+        },
+      ),
+      handleKeyboardReorder: vi.fn<(direction: number) => void>(),
       hasActiveFilters: false,
       isCollectionEditing: false,
       isNewCollection: false,
-      moveRowFocus: vi.fn(),
+      moveRowFocus:
+        vi.fn<
+          (offset: number, onAfterFocus?: (noteId: number) => void) => void
+        >(),
       noCollections: false,
       onCancelCollectionEdit: undefined,
-      openCreateNote: vi.fn(),
-      openCreateNoteAfter: vi.fn(),
-      openEditor: vi.fn(),
-      openSlideshow: vi.fn(),
+      openCreateNote: vi.fn<() => void>(),
+      openCreateNoteAfter: vi.fn<(referenceNoteId: number) => void>(),
+      openEditor: vi.fn<(noteId: number) => void>(),
+      openSlideshow: vi.fn<(noteId?: number) => void>(),
       orderedNotes: [note],
-      pageTable: vi.fn(),
+      pageTable:
+        vi.fn<
+          (direction: number, onAfterFocus?: (noteId: number) => void) => void
+        >(),
       panColumnsBy: vi.fn(() => false),
       panColumnsToEdge: vi.fn(() => false),
       renamingCollection: false,
       reorderHint: undefined,
       reorderRail: false,
       reorderSaveInFlightRef: { current: false },
-      reorderTrigger: { scrollToOffset: vi.fn() },
-      rowActionsMenuMapRef: { current: new Map() },
-      rowElementMapRef: { current: new Map() },
+      rowActionsMenuMapRef: {
+        current: new Map<number, TableViewTypes.ActionsMenuHandle>(),
+      },
+      rowElementMapRef: { current: new Map<number, LockedHTMLElement>() },
       savingCollectionRename: false,
-      selectAllRef: { current: undefined },
+      selectAllRef: { current: document.createElement("input") },
       selectedIdsRef: { current: [] as number[] },
       selectionTabArmedRef: { current: false },
-      setConditions: vi.fn(),
-      setShowShortcutsHelp: vi.fn(),
+      setConditions:
+        vi.fn<
+          Dispatch<SetStateAction<readonly DomainTypes.FilterCondition[]>>
+        >(),
+      setShowShortcutsHelp: vi.fn<(isOpen: boolean) => void>(),
       showShortcutsHelp: false,
       slideshowRouteActive: false,
-      startCollectionRename: vi.fn(),
-      tableFocusAnchorRef: { current: undefined },
-      tableScreenRef: { current: undefined },
-      tableShellRef: { current: undefined },
+      startCollectionRename: vi.fn<() => void>(),
+      tableFocusAnchorRef: { current: document.createElement("div") },
+      tableScreenRef: { current: document.createElement("div") },
+      tableShellRef: { current: document.createElement("div") },
       ...overrides,
     };
   },
-  key = function key(keyName: string, target: EventTarget = document.body) {
+  key = function key(
+    keyName: string,
+    target: LockedEventTarget = document.body,
+  ): KeyboardEvent {
     const event = new KeyboardEvent("keydown", {
       bubbles: true,
       cancelable: true,
@@ -82,13 +181,15 @@ const { makeCollection, makeNote } = fixturesModule,
     return event;
   },
   setupShortcuts = function setupShortcuts(
-    overrides: Record<string, unknown> = {},
-  ) {
+    overrides: Readonly<Partial<ShortcutOptions>> = {},
+  ): ShortcutOptions {
     const options = makeOptions(overrides);
-    renderHook(() => useTableShortcuts(options as never));
+    renderHook(() => {
+      useTableShortcuts(options);
+    });
     return options;
   },
-  pressKeys = function pressKeys(...keyNames: string[]): void {
+  pressKeys = function pressKeys(...keyNames: readonly string[]): void {
     act(() => {
       for (const keyName of keyNames) {
         key(keyName);
@@ -96,22 +197,39 @@ const { makeCollection, makeNote } = fixturesModule,
     });
   },
   armFirstPageSelection = function armFirstPageSelection(
-    options: ReturnType<typeof makeOptions>,
+    pageTable: (
+      direction: number,
+      onAfterFocus?: (noteId: number) => void,
+    ) => void,
   ): void {
-    const arm = options.pageTable.mock.calls[0][1] as (id: number) => void;
-    arm(1);
+    const calls = vi.mocked(pageTable).mock.calls,
+      arm = calls[0]?.[1];
+
+    expect(arm).toBeTypeOf("function");
+
+    arm?.(1);
   },
   assertHomeRowFocused = function assertHomeRowFocused(
-    options: ReturnType<typeof makeOptions>,
+    focusRowByNoteId: (
+      noteId: number,
+      options?: {
+        readonly after?: () => void;
+        readonly pinToTop?: boolean;
+      },
+    ) => void,
   ): void {
-    const [noteId, focusOptions] = options.focusRowByNoteId.mock.calls[0] ?? [];
+    const [noteId, focusOptions] =
+      vi.mocked(focusRowByNoteId).mock.calls[0] ?? [];
 
     expect(noteId).toBe(1);
     expect(focusOptions?.after).toBeTypeOf("function");
 
     focusOptions?.after?.();
   },
-  setupSelectionEscapeTargets = function setupSelectionEscapeTargets() {
+  setupSelectionEscapeTargets = function setupSelectionEscapeTargets(): {
+    input: HTMLInputElement;
+    unrelated: HTMLDivElement;
+  } {
     const input = document.createElement("input"),
       row = document.createElement("tr"),
       unrelated = document.createElement("div");
@@ -121,16 +239,16 @@ const { makeCollection, makeNote } = fixturesModule,
     return { input, unrelated };
   },
   assertSelectionEscapeIgnored = function assertSelectionEscapeIgnored(
-    options: ReturnType<typeof makeOptions>,
-    target: EventTarget,
+    clearSelection: () => void,
+    target: LockedEventTarget,
   ): void {
     act(() => {
       key("Escape", target);
     });
 
-    expect(options.clearSelection).not.toHaveBeenCalled();
+    expect(clearSelection).not.toHaveBeenCalled();
   },
-  setupTableHeaderInput = function setupTableHeaderInput() {
+  setupTableHeaderInput = function setupTableHeaderInput(): HTMLInputElement {
     const table = document.createElement("table"),
       thead = document.createElement("thead"),
       input = document.createElement("input");
@@ -139,12 +257,12 @@ const { makeCollection, makeNote } = fixturesModule,
     document.body.append(table);
     return input;
   },
-  pressEscape = function pressEscape(target: EventTarget): void {
+  pressEscape = function pressEscape(target: LockedEventTarget): void {
     act(() => {
       key("Escape", target);
     });
   },
-  createKeyboardRow = function createKeyboardRow() {
+  createKeyboardRow = function createKeyboardRow(): HTMLTableRowElement {
     const row = document.createElement("tr");
     row.tabIndex = 0;
     row.setAttribute("class", "table-row-link");
@@ -152,35 +270,43 @@ const { makeCollection, makeNote } = fixturesModule,
     return row;
   },
   verifyRowDeleteAndCopyShortcuts = function verifyRowDeleteAndCopyShortcuts(
-    options: ReturnType<typeof makeOptions>,
-    row: HTMLTableRowElement,
+    {
+      handleCopyNoteDetails,
+      handleDeleteNote,
+      openSlideshow,
+    }: {
+      readonly handleCopyNoteDetails: (note: DomainTypes.Note) => void;
+      readonly handleDeleteNote: (noteId: number) => Promise<boolean>;
+      readonly openSlideshow: (noteId?: number) => void;
+    },
+    row: LockedHTMLTableRowElement,
   ): void {
     row.focus();
     act(() => {
       key("o", row);
     });
 
-    expect(options.openSlideshow).not.toHaveBeenCalled();
+    expect(openSlideshow).not.toHaveBeenCalled();
 
     act(() => {
       key("d", row);
       key("c", row);
     });
 
-    expect(options.handleDeleteNote).toHaveBeenCalledWith(1);
-    expect(options.handleCopyNoteDetails).toHaveBeenCalledWith(
-      makeNote({ id: 1 }),
-    );
+    expect(handleDeleteNote).toHaveBeenCalledWith(1);
+    expect(handleCopyNoteDetails).toHaveBeenCalledWith(makeNote({ id: 1 }));
   },
   verifyMissingNoteShortcutIgnored = function verifyMissingNoteShortcutIgnored(
-    row: HTMLTableRowElement,
+    row: LockedHTMLTableRowElement,
   ): void {
     const options = makeOptions({
         focusedRowIdRef: { current: MISSING_NOTE_ID },
         orderedNotes: [makeNote({ id: 2 })],
         rowElementMapRef: { current: new Map([[MISSING_NOTE_ID, row]]) },
       }),
-      { unmount } = renderHook(() => useTableShortcuts(options as never));
+      { unmount } = renderHook(() => {
+        useTableShortcuts(options);
+      });
     row.focus();
     act(() => {
       key("e", row);
@@ -202,46 +328,46 @@ describe("useTableShortcuts row navigation and selection escapes", () => {
   test("pages and jumps to the first and last row", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const options = setupShortcuts({
         selectedIdsRef: { current: [1] },
       });
 
       pressKeys("PageDown", "PageUp");
 
-      expect(options.pageTable.mock.calls).toStrictEqual([
+      expect(vi.mocked(options.pageTable).mock.calls).toStrictEqual([
         [1, expect.any(Function)],
         [-1, expect.any(Function)],
       ]);
 
-      armFirstPageSelection(options);
+      armFirstPageSelection(options.pageTable);
 
       expect(options.selectionTabArmedRef.current).toBe(true);
 
       pressKeys("Home", "End");
 
-      assertHomeRowFocused(options);
+      assertHomeRowFocused(options.focusRowByNoteId);
     });
   });
 
   test("selection Escape ignores editable fields and unrelated elements", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { input, unrelated } = setupSelectionEscapeTargets(),
         options = setupShortcuts({
           selectedIdsRef: { current: [1] },
         });
 
-      assertSelectionEscapeIgnored(options, input);
-      assertSelectionEscapeIgnored(options, unrelated);
+      assertSelectionEscapeIgnored(options.clearSelection, input);
+      assertSelectionEscapeIgnored(options.clearSelection, unrelated);
     });
   });
 
   test("header Escape falls back to the anchor without rows", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const input = setupTableHeaderInput(),
         options = setupShortcuts({ orderedNotes: [] });
 
@@ -257,12 +383,14 @@ describe("useTableShortcuts collection and row shortcuts", () => {
   test("escape cancels an inline rename while not saving", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const options = makeOptions({
         renamingCollection: true,
         savingCollectionRename: false,
       });
-      renderHook(() => useTableShortcuts(options as never));
+      renderHook(() => {
+        useTableShortcuts(options);
+      });
 
       act(() => {
         key("Escape");
@@ -275,7 +403,7 @@ describe("useTableShortcuts collection and row shortcuts", () => {
   test("tab does nothing when the bulk bar has no focusable item", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const shell = document.createElement("div"),
         target = document.createElement("button");
       shell.append(target);
@@ -287,7 +415,9 @@ describe("useTableShortcuts collection and row shortcuts", () => {
           selectionTabArmedRef: { current: true },
           tableShellRef: { current: shell },
         });
-        renderHook(() => useTableShortcuts(options as never));
+        renderHook(() => {
+          useTableShortcuts(options);
+        });
 
         act(() => {
           key("Tab", target);
@@ -301,14 +431,21 @@ describe("useTableShortcuts collection and row shortcuts", () => {
   test("row shortcuts ignore missing menu handles and missing notes, and run delete and copy", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const row = createKeyboardRow(),
         options = setupShortcuts({
           focusedRowIdRef: { current: 1 },
           rowElementMapRef: { current: new Map([[1, row]]) },
         });
 
-      verifyRowDeleteAndCopyShortcuts(options, row);
+      verifyRowDeleteAndCopyShortcuts(
+        {
+          handleCopyNoteDetails: options.handleCopyNoteDetails,
+          handleDeleteNote: options.handleDeleteNote,
+          openSlideshow: options.openSlideshow,
+        },
+        row,
+      );
       verifyMissingNoteShortcutIgnored(row);
     });
   });

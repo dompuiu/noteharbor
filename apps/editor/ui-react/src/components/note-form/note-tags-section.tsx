@@ -1,21 +1,21 @@
-import type { InputHTMLAttributes, RefObject } from "react";
+import type { InputHTMLAttributes, JSX } from "react";
 import TagSuggestionCloud from "./tag-suggestion-cloud";
 import tagsFieldModule from "../tags-field";
 
 interface TagsFieldHandle {
-  add: (tag: string) => void;
-  focus: () => void;
-  select: () => void;
+  readonly add: (tag: string) => void;
+  readonly focus: () => void;
+  readonly select: () => void;
 }
 interface NoteTagsSectionProperties {
-  inputProps: InputHTMLAttributes<HTMLInputElement>;
-  onChange: (tags: string[]) => void;
-  onSearch: (query: string) => void;
-  onSelectSuggestion: (tag: string) => void;
-  selected: string[];
-  suggestions: string[];
-  tagCloudQuery: string;
-  tagsFieldRef: RefObject<TagsFieldHandle | null>;
+  readonly inputProps: LockNode<InputHTMLAttributes<LockedHTMLInputElement>>;
+  readonly onChange: (tags: readonly string[]) => void;
+  readonly onSearch: (query: string) => void;
+  readonly onSelectSuggestion: (tag: string) => void;
+  readonly selected: readonly string[];
+  readonly suggestions: readonly string[];
+  readonly tagCloudQuery: string;
+  readonly tagsFieldRef: LockedReferenceObject<TagsFieldHandle | null>;
 }
 
 const { TagsField } = tagsFieldModule,
@@ -28,11 +28,13 @@ const { TagsField } = tagsFieldModule,
     suggestions,
     tagCloudQuery,
     tagsFieldRef,
-  }: NoteTagsSectionProperties) {
+  }: NoteTagsSectionProperties): JSX.Element {
     return (
       <div className="field-block full-span">
         <TagsField
-          ref={tagsFieldRef}
+          ref={(element: TagsFieldHandle | null): void => {
+            Reflect.set(tagsFieldRef, "current", element);
+          }}
           value={selected}
           vocabulary={suggestions}
           onChange={onChange}

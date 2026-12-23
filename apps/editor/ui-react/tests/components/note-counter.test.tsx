@@ -1,24 +1,34 @@
-import { describe, expect, test, vi } from "vitest";
+import { type Mock, describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import NoteCounter from "../../src/components/note-counter";
-import userEvent from "@testing-library/user-event";
 
 const ENTERED_POSITION = 7,
   DIGITS_ONLY_POSITION = 123,
   SHORT_TOTAL = 5,
   renderCounter = function renderCounter(
-    properties: Partial<ComponentProps<typeof NoteCounter>> = {},
-  ) {
+    properties: Readonly<Partial<ComponentProps<typeof NoteCounter>>> = {},
+  ): ReturnType<typeof render> {
     return render(<NoteCounter position={3} total={9} {...properties} />);
   },
-  renderedValue = function renderedValue(container: HTMLElement) {
+  renderedValue = function renderedValue(
+    container: LockedHTMLElement,
+  ): Element | null {
     return container.querySelector(".note-counter-value");
   },
-  openEditable = async function openEditable(properties = {}) {
+  openEditable = async function openEditable(
+    properties = {},
+  ): Promise<{ onJump: Mock; user: UserEvent }> {
     const onJump = vi.fn(),
       user = userEvent.setup();
-    renderCounter({ onJump, total: 20, ...properties });
+    renderCounter({
+      onJump: (position: number | undefined) => {
+        onJump(position);
+      },
+      total: 20,
+      ...properties,
+    });
 
     {
       const field = screen.getByRole("textbox", { name: "Note position" });
@@ -50,7 +60,14 @@ describe("note counter", () => {
     const onPrevious = vi.fn(),
       onNext = vi.fn(),
       user = userEvent.setup();
-    renderCounter({ onNext, onPrevious });
+    renderCounter({
+      onNext: () => {
+        onNext();
+      },
+      onPrevious: () => {
+        onPrevious();
+      },
+    });
 
     await user.click(
       screen.getByRole("button", { name: "Edit previous note" }),
@@ -149,10 +166,13 @@ describe("note counter's editable number", () => {
     expect(onJump).toHaveBeenCalledWith(DIGITS_ONLY_POSITION);
   });
 
-  test("the textbox exposes the number alone, not the total", async () => {
+  test("the textbox exposes the number alone, not the total", () => {
     expect.hasAssertions();
 
-    renderCounter({ onJump: vi.fn(), total: 9 });
+    renderCounter({
+      onJump: vi.fn<(position: number | undefined) => void>(),
+      total: 9,
+    });
 
     const field = screen.getByRole("textbox", { name: "Note position" });
 

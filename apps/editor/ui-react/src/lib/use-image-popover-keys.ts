@@ -1,26 +1,29 @@
-import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import keyboardModule, { type Direction } from "./keyboard";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import trapTabKey from "./dialog-focus";
 
 interface ImagePopoverKeyOptions {
-  keyHeldRef: RefObject<boolean>;
-  onClose: () => void;
-  onNext: () => void;
-  onPan: (direction: Direction) => void;
-  onPreviewEnd?: () => boolean | void;
-  onPreviewStart?: () => boolean | void;
-  onPrevious: () => void;
-  onResetZoom: () => void;
-  onZoomIn: () => void;
-  onZoomOut: () => void;
-  overlayRef: RefObject<HTMLElement | null>;
-  pageWithKey: (event: KeyboardEvent, move: () => void) => void;
-  pannable: boolean;
-  zoomed: boolean;
+  readonly keyHeldRef: LockedReferenceObject<boolean>;
+  readonly onClose: () => void;
+  readonly onNext: () => void;
+  readonly onPan: (direction: Direction) => void;
+  readonly onPreviewEnd?: () => boolean | undefined;
+  readonly onPreviewStart?: () => boolean | undefined;
+  readonly onPrevious: () => void;
+  readonly onResetZoom: () => void;
+  readonly onZoomIn: () => void;
+  readonly onZoomOut: () => void;
+  readonly overlayRef: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly pageWithKey: (
+    event: LockedDOMKeyboardEvent,
+    move: () => void,
+  ) => void;
+  readonly pannable: boolean;
+  readonly zoomed: boolean;
 }
 
 type Rule = (
-  event: KeyboardEvent,
+  event: LockedDOMKeyboardEvent,
   direction: Direction | undefined,
   options: ImagePopoverKeyOptions,
 ) => boolean;
@@ -29,7 +32,7 @@ type Rule = (
 // Rule runs before the modifier guard below. Alt is left for the platform.
 const { directionOf, hasModifierPressed } = keyboardModule,
   pageWithPanDirection = function pageWithPanDirection(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     direction: Direction,
     options: ImagePopoverKeyOptions,
   ): void {
@@ -42,7 +45,7 @@ const { directionOf, hasModifierPressed } = keyboardModule,
     }
   },
   shouldHandlePanRule = function shouldHandlePanRule(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     direction: Direction | undefined,
     options: ImagePopoverKeyOptions,
   ): boolean {
@@ -65,7 +68,7 @@ const { directionOf, hasModifierPressed } = keyboardModule,
   // The first Escape steps back to Fit and only the next one closes, the same
   // Two-stage unwind the scrim uses.
   shouldHandleEscapeRule = function shouldHandleEscapeRule(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     _direction: Direction | undefined,
     options: ImagePopoverKeyOptions,
   ): boolean {
@@ -82,7 +85,7 @@ const { directionOf, hasModifierPressed } = keyboardModule,
     return true;
   },
   shouldHandleZoomInRule = function shouldHandleZoomInRule(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     _direction: Direction | undefined,
     options: ImagePopoverKeyOptions,
   ): boolean {
@@ -95,7 +98,7 @@ const { directionOf, hasModifierPressed } = keyboardModule,
     return true;
   },
   shouldHandleZoomOutRule = function shouldHandleZoomOutRule(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     _direction: Direction | undefined,
     options: ImagePopoverKeyOptions,
   ): boolean {
@@ -108,7 +111,7 @@ const { directionOf, hasModifierPressed } = keyboardModule,
     return true;
   },
   shouldHandlePageRule = function shouldHandlePageRule(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     direction: Direction | undefined,
     options: ImagePopoverKeyOptions,
   ): boolean {
@@ -125,7 +128,7 @@ const { directionOf, hasModifierPressed } = keyboardModule,
     return false;
   },
   shouldHandleJumpRule = function shouldHandleJumpRule(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     _direction: Direction | undefined,
     options: ImagePopoverKeyOptions,
   ): boolean {
@@ -135,14 +138,14 @@ const { directionOf, hasModifierPressed } = keyboardModule,
 
     // A jump across notes resets through the noteKey effect; a jump to the same
     // Note's other face keeps the zoom like paging does.
-    let moved;
+    let isMoved = false;
     if (event.key === "Home") {
-      moved = options.onPreviewStart?.();
+      isMoved = options.onPreviewStart?.() === true;
     } else {
-      moved = options.onPreviewEnd?.();
+      isMoved = options.onPreviewEnd?.() === true;
     }
 
-    if (moved) {
+    if (isMoved) {
       event.preventDefault();
     }
 
@@ -156,13 +159,13 @@ const { directionOf, hasModifierPressed } = keyboardModule,
     shouldHandleJumpRule,
   ],
   applyImagePopoverKey = function applyImagePopoverKey(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     options: ImagePopoverKeyOptions,
   ): void {
     const direction = directionOf(event);
 
     if (direction) {
-      options.keyHeldRef.current = true;
+      Reflect.set(options.keyHeldRef, "current", true);
     }
 
     // Ctrl, Cmd and Shift are interchangeable for the arrow intents. The pan
@@ -192,7 +195,9 @@ const { directionOf, hasModifierPressed } = keyboardModule,
     });
 
     useEffect(() => {
-      const onKeyDown = function onKeyDown(event: KeyboardEvent): void {
+      const onKeyDown = function onKeyDown(
+        event: LockedDOMKeyboardEvent,
+      ): void {
         const { current } = optionsReference;
 
         if (
@@ -207,7 +212,9 @@ const { directionOf, hasModifierPressed } = keyboardModule,
 
       addEventListener("keydown", onKeyDown);
 
-      return () => removeEventListener("keydown", onKeyDown);
+      return (): void => {
+        removeEventListener("keydown", onKeyDown);
+      };
     }, []);
   };
 

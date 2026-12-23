@@ -1,12 +1,14 @@
+import type { JSX } from "react";
+
 interface ImportStatusLinesProperties {
-  busyMessage: string;
-  collectionsError: string;
-  error: string;
-  isBusy: boolean;
-  isTransferring: boolean;
-  loadingCollections: boolean;
-  loadingShowcases: boolean;
-  showcasesError: string;
+  readonly busyMessage: string;
+  readonly collectionsError: string;
+  readonly error: string;
+  readonly isBusy: boolean;
+  readonly isTransferring: boolean;
+  readonly loadingCollections: boolean;
+  readonly loadingShowcases: boolean;
+  readonly showcasesError: string;
 }
 
 /* The screen's one status block: loading lines, the two list errors, a busy
@@ -21,22 +23,22 @@ const ImportStatusLines = function ImportStatusLines({
   loadingCollections,
   loadingShowcases,
   showcasesError,
-}: ImportStatusLinesProperties) {
+}: ImportStatusLinesProperties): JSX.Element {
   return (
     <>
-      {Boolean(loadingCollections) && (
+      {loadingCollections && (
         <p className="import-status-line">Loading collections…</p>
       )}
       {Boolean(collectionsError) && (
         <p className="error-text">{collectionsError}</p>
       )}
-      {Boolean(loadingShowcases) && (
+      {loadingShowcases && (
         <p className="import-status-line">Loading showcases…</p>
       )}
       {Boolean(showcasesError) && (
         <p className="error-text">{showcasesError}</p>
       )}
-      {Boolean(isBusy && !isTransferring) && (
+      {isBusy && !isTransferring && (
         <p className="warning-text">{busyMessage}</p>
       )}
       {Boolean(error) && (

@@ -1,4 +1,5 @@
 import type DomainTypes from "../types/domain";
+import domTypeGuards from "./dom-guards";
 import tableFiltersModule from "./table-filters";
 
 // The conditions as the chip line reads them: one unit per chip, in table
@@ -59,7 +60,7 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
     return probe;
   },
   probeCanvasContext = function probeCanvasContext(
-    probe: HTMLSpanElement,
+    probe: LockedHTMLSpanElement,
   ): CanvasRenderingContext2D | undefined {
     const canvasContext = document.createElement("canvas").getContext("2d");
 
@@ -68,7 +69,7 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
     }
 
     {
-      const computed = getComputedStyle(probe);
+      const computed = getComputedStyle(domTypeGuards.requireElement(probe));
 
       canvasContext.font = `${computed.fontStyle} ${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
       return canvasContext;
@@ -109,7 +110,7 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
     }
   },
   measureTextWidth = function measureTextWidth(
-    context: CanvasRenderingContext2D | undefined,
+    context: TextMeasureContext | undefined,
     text: string,
     fallbackCharWidth: number,
   ): number {
@@ -161,12 +162,10 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
     );
   },
   chipWidth = function chipWidth(unit: FilterChipUnit): number {
-    let text;
+    let text = "";
 
     if (unit.condition.negated) {
       text = "!";
-    } else {
-      text = "";
     }
     const value = `${text}${unit.condition.value}`;
 
@@ -191,24 +190,10 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
     }
     return width;
   },
-  budgetForInlineWidth = function budgetForInlineWidth(
-    units: readonly FilterChipUnit[],
-    innerWidth: number,
-    inlineWidth: number,
-  ): { availableWidth: number | undefined; ownLine: boolean } {
-    if (
-      inlineWidth <= 0 ||
-      computeFilterChipPlan(units, inlineWidth).hiddenCount > 0
-    ) {
-      return { availableWidth: innerWidth, ownLine: true };
-    }
-
-    return { availableWidth: inlineWidth, ownLine: false };
-  },
   // Returns how many units stay on the line. One unit is always visible, even
   // When its chip is wider than the budget: the chip truncates, and a lone
   // Condition hidden behind `+1` would say less than the value it names.
-  totalChipWidth = function totalChipWidth(widths: number[]): number {
+  totalChipWidth = function totalChipWidth(widths: readonly number[]): number {
     let fullWidth = 0;
 
     for (const [index, width] of widths.entries()) {
@@ -221,7 +206,7 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
     return fullWidth;
   },
   widthForVisibleCount = function widthForVisibleCount(
-    widths: number[],
+    widths: readonly number[],
     visibleCount: number,
   ): number {
     const hiddenCount = widths.length - visibleCount;
@@ -235,7 +220,7 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
     return width;
   },
   fitChipPlan = function fitChipPlan(
-    widths: number[],
+    widths: readonly number[],
     budget: number,
   ): { hiddenCount: number; visibleCount: number } {
     for (
@@ -257,9 +242,18 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
   },
   filterChipUnits = function filterChipUnits(
     conditions: readonly DomainTypes.FilterCondition[],
-  ): FilterChipUnit[] {
+  ): readonly FilterChipUnit[] {
     return groupConditions(conditions).flatMap(
-      ({ field, items }, groupIndex) => {
+      (
+        {
+          field,
+          items,
+        }: {
+          readonly field: DomainTypes.FilterField;
+          readonly items: readonly DomainTypes.FilterCondition[];
+        },
+        groupIndex: number,
+      ) => {
         const returnValue = items.map((condition, index) => {
           const returnValue = {
             condition,
@@ -282,30 +276,6 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
   // Reports the rail's whole content box, because that is the row it gets. Until
   // The trailing cluster is measured the answer is "unknown", which the plan
   // Reads as "show everything" and the stylesheet as "wrap if you must".
-  computeFilterChipBudget = function computeFilterChipBudget({
-    actionsWidth,
-    railWidth,
-    units,
-  }: {
-    actionsWidth?: number;
-    railWidth?: number;
-    units: readonly FilterChipUnit[];
-  }): { availableWidth: number | undefined; ownLine: boolean } {
-    const validRailWidth = positiveWidth(railWidth),
-      validActionsWidth = positiveWidth(actionsWidth);
-
-    if (validRailWidth == undefined || validActionsWidth == undefined) {
-      return { availableWidth: undefined, ownLine: false };
-    }
-
-    {
-      const innerWidth = validRailWidth - railChipPadding,
-        inlineWidth =
-          innerWidth - filterFieldWidth - validActionsWidth - railChipGap * 2;
-
-      return budgetForInlineWidth(units, innerWidth, inlineWidth);
-    }
-  },
   computeFilterChipPlan = function computeFilterChipPlan(
     units: readonly FilterChipUnit[],
     availableWidth: number,
@@ -327,6 +297,44 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
 
     return fitChipPlan(widths, budget);
   },
+  budgetForInlineWidth = function budgetForInlineWidth(
+    units: readonly FilterChipUnit[],
+    innerWidth: number,
+    inlineWidth: number,
+  ): { availableWidth: number | undefined; ownLine: boolean } {
+    if (
+      inlineWidth <= 0 ||
+      computeFilterChipPlan(units, inlineWidth).hiddenCount > 0
+    ) {
+      return { availableWidth: innerWidth, ownLine: true };
+    }
+
+    return { availableWidth: inlineWidth, ownLine: false };
+  },
+  computeFilterChipBudget = function computeFilterChipBudget({
+    actionsWidth,
+    railWidth,
+    units,
+  }: {
+    readonly actionsWidth?: number;
+    readonly railWidth?: number;
+    readonly units: readonly FilterChipUnit[];
+  }): { availableWidth: number | undefined; ownLine: boolean } {
+    const validRailWidth = positiveWidth(railWidth),
+      validActionsWidth = positiveWidth(actionsWidth);
+
+    if (validRailWidth == undefined || validActionsWidth == undefined) {
+      return { availableWidth: undefined, ownLine: false };
+    }
+
+    {
+      const innerWidth = validRailWidth - railChipPadding,
+        inlineWidth =
+          innerWidth - filterFieldWidth - validActionsWidth - railChipGap * 2;
+
+      return budgetForInlineWidth(units, innerWidth, inlineWidth);
+    }
+  },
   tableFilterChipsModule = {
     computeFilterChipBudget,
     computeFilterChipPlan,
@@ -334,11 +342,15 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
   };
 
 interface FilterChipUnit {
-  condition: DomainTypes.FilterCondition;
-  field: DomainTypes.FilterField;
-  groupIndex: number;
-  index: number;
-  label: string;
+  readonly condition: DomainTypes.FilterCondition;
+  readonly field: DomainTypes.FilterField;
+  readonly groupIndex: number;
+  readonly index: number;
+  readonly label: string;
+}
+
+interface TextMeasureContext {
+  readonly measureText: (text: string) => { readonly width: number };
 }
 
 export default tableFilterChipsModule;

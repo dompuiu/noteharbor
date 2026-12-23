@@ -1,7 +1,8 @@
+import type { ComponentProps, JSX } from "react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import type { ComponentProps } from "react";
 import ImagePopover from "../../src/components/image-popover";
+import domTypeGuards from "../../src/lib/dom-guards";
 import imagePreloadModule from "../../src/lib/image-preload";
 import runWithSetupModule from "../support/run-with-setup";
 import testWindow from "../support/window";
@@ -19,8 +20,8 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
   CACHED_IMAGE_WIDTH = 800,
   pendingDecodeState = { bySource: new Map<string | null, () => void>() },
   popover = function popover(
-    overrides: Partial<ComponentProps<typeof ImagePopover>> = {},
-  ) {
+    overrides: Readonly<Partial<ComponentProps<typeof ImagePopover>>> = {},
+  ): JSX.Element {
     return (
       <ImagePopover
         alt="1 leu - 100, Front"
@@ -44,40 +45,11 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
       />
     );
   },
-  finishDecode = async function finishDecode(source: string) {
+  finishDecode = async function finishDecode(source: string): Promise<void> {
     await act(async () => {
       pendingDecodeState.bySource.get(source)?.();
+      await Promise.resolve();
     });
-  },
-  fullImage = function fullImage(): HTMLImageElement {
-    return document.querySelector(
-      ".image-popover-full",
-    ) as unknown as HTMLImageElement;
-  },
-  thumbImage = function thumbImage(): HTMLElement {
-    return document.querySelector(
-      ".image-popover-thumb",
-    ) as unknown as HTMLElement;
-  },
-  imageWrap = function imageWrap(): HTMLElement {
-    return document.querySelector(
-      ".image-popover-image-wrap",
-    ) as unknown as HTMLElement;
-  },
-  zoomLevel = function zoomLevel(): HTMLElement {
-    return document.querySelector(
-      ".image-popover-zoom-level",
-    ) as unknown as HTMLElement;
-  },
-  zoomButton = function zoomButton(label: string): HTMLElement {
-    return document.querySelector(
-      `[aria-label="${CSS.escape(label)}"]`,
-    ) as unknown as HTMLElement;
-  },
-  overlay = function overlay(): HTMLElement {
-    return document.querySelector(
-      ".image-popover-overlay",
-    ) as unknown as HTMLElement;
   },
   required = function required<T>(value: T | null | undefined): T {
     if (value == undefined) {
@@ -85,12 +57,50 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     }
     return value;
   },
+  fullImage = function fullImage(): HTMLImageElement {
+    return required(
+      document.querySelector<HTMLImageElement>(".image-popover-full"),
+    );
+  },
+  optionalFullImage = function optionalFullImage(): HTMLImageElement | null {
+    return document.querySelector<HTMLImageElement>(".image-popover-full");
+  },
+  thumbImage = function thumbImage(): HTMLElement {
+    return required(
+      document.querySelector<HTMLElement>(".image-popover-thumb"),
+    );
+  },
+  optionalThumbImage = function optionalThumbImage(): HTMLElement | null {
+    return document.querySelector<HTMLElement>(".image-popover-thumb");
+  },
+  imageWrap = function imageWrap(): HTMLElement {
+    return required(
+      document.querySelector<HTMLElement>(".image-popover-image-wrap"),
+    );
+  },
+  zoomLevel = function zoomLevel(): HTMLElement {
+    return required(
+      document.querySelector<HTMLElement>(".image-popover-zoom-level"),
+    );
+  },
+  zoomButton = function zoomButton(label: string): HTMLElement {
+    return required(
+      document.querySelector<HTMLElement>(
+        `[aria-label="${CSS.escape(label)}"]`,
+      ),
+    );
+  },
+  overlay = function overlay(): HTMLElement {
+    return required(
+      document.querySelector<HTMLElement>(".image-popover-overlay"),
+    );
+  },
   box = function box({
     width,
     height,
   }: {
-    width: number;
-    height: number;
+    readonly width: number;
+    readonly height: number;
   }): DOMRect {
     return {
       bottom: height,
@@ -105,19 +115,19 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     };
   },
   measureImageBox = function measureImageBox(
-    image: HTMLImageElement,
+    image: LockedHTMLImageElement,
     {
       naturalWidth,
       naturalHeight,
       fitWidth,
       fitHeight,
     }: {
-      naturalWidth: number;
-      naturalHeight: number;
-      fitWidth: number;
-      fitHeight: number;
+      readonly naturalWidth: number;
+      readonly naturalHeight: number;
+      readonly fitWidth: number;
+      readonly fitHeight: number;
     },
-  ) {
+  ): void {
     Object.defineProperties(image, {
       naturalHeight: {
         configurable: true,
@@ -128,22 +138,23 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
         value: naturalWidth,
       },
     });
-    image.getBoundingClientRect = () =>
-      box({ height: fitHeight, width: fitWidth });
-    fireEvent.load(image);
+    Reflect.set(image, "getBoundingClientRect", () =>
+      box({ height: fitHeight, width: fitWidth }),
+    );
+    fireEvent.load(domTypeGuards.requireElement(image));
   },
   measurePopoverWrap = function measurePopoverWrap({
     width,
     height,
   }: {
-    width: number;
-    height: number;
-  }) {
-    imageWrap().getBoundingClientRect = () => box({ height, width });
+    readonly width: number;
+    readonly height: number;
+  }): void {
+    imageWrap().getBoundingClientRect = (): DOMRect => box({ height, width });
   },
   measureStandardPlate = function measureStandardPlate(
-    image: HTMLImageElement,
-  ) {
+    image: LockedHTMLImageElement,
+  ): void {
     measureImageBox(image, {
       fitHeight: 250,
       fitWidth: 500,
@@ -152,16 +163,16 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     });
     measurePopoverWrap({ height: 600, width: 800 });
   },
-  expectWarmingThumbOnly = function expectWarmingThumbOnly() {
+  expectWarmingThumbOnly = function expectWarmingThumbOnly(): void {
     expect(thumbImage()).toHaveAttribute("src", THUMB_1);
     expect(imageWrap()).toHaveClass("image-popover-image-wrap--warming");
-    expect(fullImage()).toBeNull();
+    expect(optionalFullImage()).toBeNull();
     expect(document.querySelector(".image-loading-spinner")).not.toBeNull();
   },
   exerciseHeldFullPlate = function exerciseHeldFullPlate(
     rerender: ReturnType<typeof render>["rerender"],
-    element: HTMLImageElement,
-  ) {
+    element: LockedHTMLImageElement,
+  ): void {
     rerender(popover({ alt: "5 lei front", src: FRONT_2, thumb: THUMB_2 }));
 
     expect(fullImage()).toBe(element);
@@ -170,8 +181,8 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     expect(imageWrap()).toHaveClass("image-popover-image-wrap--warming");
   },
   finishHeldFullPlate = async function finishHeldFullPlate(
-    element: HTMLImageElement,
-  ) {
+    element: LockedHTMLImageElement,
+  ): Promise<void> {
     await finishDecode(FRONT_2);
 
     expect(fullImage()).toBe(element);
@@ -179,7 +190,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
   },
   exerciseArrowRelease = async function exerciseArrowRelease(
     rerender: ReturnType<typeof render>["rerender"],
-  ) {
+  ): Promise<void> {
     fireEvent.keyDown(testWindow, { key: "ArrowRight" });
     rerender(popover({ src: FRONT_2 }));
     rerender(popover({ src: FRONT_3 }));
@@ -195,7 +206,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
   exerciseHeldKeyRepeat = async function exerciseHeldKeyRepeat(
     rerender: ReturnType<typeof render>["rerender"],
     onNext: () => void,
-  ) {
+  ): Promise<void> {
     fireEvent.keyDown(testWindow, { key: "ArrowRight" });
 
     expect(onNext).toHaveBeenCalledTimes(1);
@@ -212,7 +223,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
   },
   exerciseLateImageError = function exerciseLateImageError(
     rerender: ReturnType<typeof render>["rerender"],
-  ) {
+  ): void {
     const element = fullImage();
 
     expect(element).toHaveAttribute("src", FRONT_1);
@@ -220,7 +231,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     rerender(popover({ src: BACK_1, thumb: BACK_THUMB_1 }));
     fireEvent.error(element);
   },
-  expectFitControls = function expectFitControls() {
+  expectFitControls = function expectFitControls(): void {
     const fit = screen.getByRole("button", { name: "Fit" });
 
     // The active option is a choice, not a disabled state.
@@ -239,7 +250,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
   },
   exerciseFaceSwitchKeepsZoom = async function exerciseFaceSwitchKeepsZoom(
     rerender: ReturnType<typeof render>["rerender"],
-  ) {
+  ): Promise<void> {
     const image = fullImage();
     measureStandardPlate(image);
     fireEvent.click(zoomButton("Zoom in"));
@@ -252,36 +263,40 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     expect(fullImage()).toHaveAttribute("src", BACK_1);
     expect(fullImage().style.width).toBe("625px");
   },
-  exerciseZoomInKeepsFitWell = function exerciseZoomInKeepsFitWell() {
-    const image = fullImage();
-    measureStandardPlate(image);
-    fireEvent.click(zoomButton("Zoom in"));
-    // Once the well is pinned, the room it gives the plate is the fit box.
-    measurePopoverWrap({ height: 250, width: 800 });
+  exerciseZoomInKeepsFitWell =
+    function exerciseZoomInKeepsFitWell(): HTMLImageElement {
+      const image = fullImage();
+      measureStandardPlate(image);
+      fireEvent.click(zoomButton("Zoom in"));
+      // Once the well is pinned, the room it gives the plate is the fit box.
+      measurePopoverWrap({ height: 250, width: 800 });
 
-    // The ladder crops inside the well the reader already sees: the well keeps
-    // The fit height instead of stretching to the room.
-    expect(imageWrap().style.height).toBe("250px");
-    expect(imageWrap()).toHaveClass("image-popover-image-wrap--zoomed");
-    expect(image.style.position).toBe("absolute");
-    expect(image.style.maxWidth).toBe("none");
-    expect(image.style.maxHeight).toBe("none");
+      // The ladder crops inside the well the reader already sees: the well keeps
+      // The fit height instead of stretching to the room.
+      expect(imageWrap().style.height).toBe("250px");
+      expect(imageWrap()).toHaveClass("image-popover-image-wrap--zoomed");
+      expect(image.style.position).toBe("absolute");
+      expect(image.style.maxWidth).toBe("none");
+      expect(image.style.maxHeight).toBe("none");
 
-    return image;
-  },
-  exerciseActualSizeStaysInWell = function exerciseActualSizeStaysInWell() {
-    const image = fullImage();
-    fireEvent.click(screen.getByRole("button", { name: "1:1" }));
-    measurePopoverWrap({ height: 250, width: 800 });
+      return image;
+    },
+  exerciseActualSizeStaysInWell =
+    function exerciseActualSizeStaysInWell(): void {
+      const image = fullImage();
+      fireEvent.click(screen.getByRole("button", { name: "1:1" }));
+      measurePopoverWrap({ height: 250, width: 800 });
 
-    // The reported bug: pressing 1:1 grew the panel. It now paints the scan at
-    // Its own pixels inside the same well.
-    expect(imageWrap().style.height).toBe("250px");
-    expect(image.style.width).toBe("2000px");
-    expect(image.style.height).toBe("1000px");
-    expect(zoomLevel()).toHaveTextContent("100%");
-  },
-  expectFitClearsWell = function expectFitClearsWell(image: HTMLImageElement) {
+      // The reported bug: pressing 1:1 grew the panel. It now paints the scan at
+      // Its own pixels inside the same well.
+      expect(imageWrap().style.height).toBe("250px");
+      expect(image.style.width).toBe("2000px");
+      expect(image.style.height).toBe("1000px");
+      expect(zoomLevel()).toHaveTextContent("100%");
+    },
+  expectFitClearsWell = function expectFitClearsWell(
+    image: LockedHTMLImageElement,
+  ): void {
     fireEvent.click(screen.getByRole("button", { name: "Fit" }));
 
     expect(imageWrap().style.height).toBe("");
@@ -289,19 +304,20 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     expect(image.style.position).toBe("");
   },
   setupZoomedMeasurement = function setupZoomedMeasurement(
-    image: HTMLImageElement,
-  ) {
+    image: LockedHTMLImageElement,
+  ): void {
     measureStandardPlate(image);
     fireEvent.click(zoomButton("Zoom in"));
     measurePopoverWrap({ height: 250, width: 800 });
 
-    let readClass, readStyle;
-    image.getBoundingClientRect = () => {
+    let readClass = "",
+      readStyle: string | null = "";
+    Reflect.set(image, "getBoundingClientRect", () => {
       readClass = imageWrap().className;
       readStyle = image.getAttribute("style");
       return box({ height: 250, width: 500 });
-    };
-    fireEvent.load(image);
+    });
+    fireEvent.load(domTypeGuards.requireElement(image));
 
     expect(readClass).toContain("image-popover-image-wrap--zoomed");
     expect(readStyle).toBeNull();
@@ -309,7 +325,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
   },
   exerciseFaceRemeasure = async function exerciseFaceRemeasure(
     rerender: ReturnType<typeof render>["rerender"],
-  ) {
+  ): Promise<HTMLImageElement> {
     const image = fullImage();
     measureStandardPlate(image);
     fireEvent.click(zoomButton("Zoom in"));
@@ -328,7 +344,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
   },
   exerciseBackFaceClamp = async function exerciseBackFaceClamp(
     rerender: ReturnType<typeof render>["rerender"],
-  ) {
+  ): Promise<HTMLImageElement> {
     const image = fullImage();
     measureStandardPlate(image);
     fireEvent.click(zoomButton("Zoom in"));
@@ -346,8 +362,8 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     return image;
   },
   expectBackFaceClamped = function expectBackFaceClamped(
-    image: HTMLImageElement,
-  ) {
+    image: LockedHTMLImageElement,
+  ): void {
     expect(image.style.width).toBe("800px");
     expect(image.style.height).toBe("800px");
     expect(imageWrap()).toHaveClass("image-popover-image-wrap--zoomed");
@@ -358,8 +374,8 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     );
   },
   exerciseLadderAfterClamp = function exerciseLadderAfterClamp(
-    image: HTMLImageElement,
-  ) {
+    image: LockedHTMLImageElement,
+  ): void {
     // The ladder now steps from the back's own fit.
     fireEvent.click(zoomButton("Zoom in"));
 
@@ -368,7 +384,8 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
   },
   exerciseZoomOutBeforeDecode = async function exerciseZoomOutBeforeDecode(
     rerender: ReturnType<typeof render>["rerender"],
-  ) {
+  ): Promise<void> {
+    await Promise.resolve();
     const image = fullImage();
     measureStandardPlate(image);
     fireEvent.click(zoomButton("Zoom in"));
@@ -382,8 +399,10 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     fireEvent.click(zoomButton("Zoom out"));
 
     expect(image.style.width).toBe("");
+
+    return;
   },
-  exerciseZoomInAndFit = function exerciseZoomInAndFit() {
+  exerciseZoomInAndFit = function exerciseZoomInAndFit(): HTMLImageElement {
     const image = fullImage();
     measureStandardPlate(image);
 
@@ -403,15 +422,15 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     return image;
   },
   exerciseActualSizeStop = function exerciseActualSizeStop(
-    image: HTMLImageElement,
-  ) {
+    image: LockedHTMLImageElement,
+  ): void {
     fireEvent.click(screen.getByRole("button", { name: "1:1" }));
 
     expect(image.style.width).toBe("2000px");
     expect(image.style.height).toBe("1000px");
     expect(zoomLevel()).toHaveTextContent("100%");
   },
-  expectActualSizeStopMarked = function expectActualSizeStopMarked() {
+  expectActualSizeStopMarked = function expectActualSizeStopMarked(): void {
     expect(screen.getByRole("button", { name: "1:1" })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -424,7 +443,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     // The pressed segment says 1:1, so the readout stays a percent.
     expect(zoomLevel()).not.toHaveTextContent("1:1");
   },
-  exerciseDoubleClickZoom = function exerciseDoubleClickZoom() {
+  exerciseDoubleClickZoom = function exerciseDoubleClickZoom(): void {
     const image = fullImage();
 
     measureImageBox(image, {
@@ -444,20 +463,23 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
       /^translate\(-37\.5\d*px, 81\.25px\)$/,
     );
   },
-  setupAlreadyFittedPlate = function setupAlreadyFittedPlate() {
-    const image = fullImage();
+  setupAlreadyFittedPlate =
+    function setupAlreadyFittedPlate(): HTMLImageElement {
+      const image = fullImage();
 
-    measureImageBox(image, {
-      fitHeight: 200,
-      fitWidth: 400,
-      naturalHeight: 200,
-      naturalWidth: 400,
-    });
-    measurePopoverWrap({ height: 600, width: 800 });
-    return image;
-  },
+      measureImageBox(image, {
+        fitHeight: 200,
+        fitWidth: 400,
+        naturalHeight: 200,
+        naturalWidth: 400,
+      });
+      measurePopoverWrap({ height: 600, width: 800 });
+      return image;
+    },
   exerciseActualSizeRefusesWhenFitted =
-    function exerciseActualSizeRefusesWhenFitted(image: HTMLImageElement) {
+    function exerciseActualSizeRefusesWhenFitted(
+      image: LockedHTMLImageElement,
+    ): void {
       const actualSize = screen.getByRole("button", { name: "1:1" });
 
       // Fit is already one image pixel per screen pixel, so the stop is inert:
@@ -474,8 +496,8 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
       expect(image.style.width).toBe("");
     },
   exerciseZoomPastActualSize = function exerciseZoomPastActualSize(
-    image: HTMLImageElement,
-  ) {
+    image: LockedHTMLImageElement,
+  ): void {
     fireEvent.click(zoomButton("Zoom in"));
 
     expect(image.style.width).toBe("500px");
@@ -484,7 +506,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     expect(zoomLevel()).toHaveTextContent("125%");
   },
   expectActualSizeStopAvailableAgain =
-    function expectActualSizeStopAvailableAgain() {
+    function expectActualSizeStopAvailableAgain(): void {
       // Zoomed past the 1:1 fit, the stop has work again: it returns to actual
       // Size, and its title stops claiming the image already sits there.
       expect(screen.getByRole("button", { name: "1:1" })).not.toHaveAttribute(
@@ -497,7 +519,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
 
       fireEvent.click(screen.getByRole("button", { name: "1:1" }));
     },
-  exerciseWheelZoom = function exerciseWheelZoom() {
+  exerciseWheelZoom = function exerciseWheelZoom(): void {
     const image = fullImage();
     measureStandardPlate(image);
 
@@ -523,7 +545,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
 
     expect(image.style.width).toBe("");
   },
-  setupTallPlate = function setupTallPlate() {
+  setupTallPlate = function setupTallPlate(): HTMLImageElement {
     const image = fullImage();
 
     measureImageBox(image, {
@@ -537,7 +559,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
   },
   exerciseScrimUnwindsZoom = function exerciseScrimUnwindsZoom(
     onClose: () => void,
-  ) {
+  ): void {
     const image = fullImage();
     measureStandardPlate(image);
     fireEvent.click(zoomButton("Zoom in"));
@@ -550,7 +572,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     expect(onClose).not.toHaveBeenCalled();
     expect(image.style.width).toBe("");
   },
-  expectDialogIdentity = function expectDialogIdentity() {
+  expectDialogIdentity = function expectDialogIdentity(): Element | null {
     const dialog = screen.getByRole("dialog", { name: "1 leu - 100" }),
       announcer = dialog.querySelector(
         '.image-popover-announcer[role="status"]',
@@ -577,7 +599,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
   },
   exerciseDialogAnnouncements = async function exerciseDialogAnnouncements(
     rerender: ReturnType<typeof render>["rerender"],
-  ) {
+  ): Promise<void> {
     const announcer = expectDialogIdentity();
 
     rerender(popover({ side: "back", src: BACK_1, thumb: BACK_THUMB_1 }));
@@ -585,7 +607,9 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
 
     expect(announcer).toHaveTextContent("1 leu - 100, Back, image 1 of 3");
   },
-  exerciseSideToggle = function exerciseSideToggle(onSelectSide: () => void) {
+  exerciseSideToggle = function exerciseSideToggle(
+    onSelectSide: () => void,
+  ): void {
     const front = screen.getByRole("button", { name: "Front" }),
       back = screen.getByRole("button", { name: "Back" });
 
@@ -599,7 +623,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     // The open side is not a switch away from itself.
     fireEvent.click(front);
   },
-  exerciseMissingSideState = function exerciseMissingSideState() {
+  exerciseMissingSideState = function exerciseMissingSideState(): void {
     const back = screen.getByRole("button", { name: "Back" });
 
     // `aria-disabled`, not disabled: the pressed state stays readable.
@@ -610,7 +634,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
 
     fireEvent.click(back);
   },
-  expectMissingPlateControls = function expectMissingPlateControls() {
+  expectMissingPlateControls = function expectMissingPlateControls(): void {
     expect(document.querySelector(".image-popover-empty-state")).not.toBeNull();
     expect(screen.getByText("front-full.jpg")).toBeInTheDocument();
     // The note still claims the scan, so the zoom instrument stays on screen,
@@ -625,7 +649,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
       "true",
     );
   },
-  expectMissingPlateStatus = function expectMissingPlateStatus() {
+  expectMissingPlateStatus = function expectMissingPlateStatus(): void {
     expect(screen.getByRole("button", { name: "1:1" })).toHaveAttribute(
       "title",
       "Image unavailable",
@@ -649,8 +673,8 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
       Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
     });
     pendingDecodeState.bySource.clear();
-    HTMLImageElement.prototype.decode = function decode(
-      this: HTMLImageElement,
+    HTMLImageElement.prototype.decode = async function decode(
+      this: LockedHTMLImageElement,
     ): Promise<void> {
       const source = this.getAttribute("src");
       return new Promise<void>((resolve) => {
@@ -673,7 +697,7 @@ describe("image popover image loading", () => {
         await finishDecode(FRONT_1);
 
         expect(fullImage()).toHaveAttribute("src", FRONT_1);
-        expect(thumbImage()).toBeNull();
+        expect(optionalThumbImage()).toBeNull();
         expect(imageWrap()).not.toHaveClass(
           "image-popover-image-wrap--warming",
         );
@@ -684,10 +708,10 @@ describe("image popover image loading", () => {
     test("does not paint a thumbnail when it is the full image", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         render(popover({ thumb: FRONT_1 }));
 
-        expect(thumbImage()).toBeNull();
+        expect(optionalThumbImage()).toBeNull();
       });
     });
 
@@ -704,7 +728,7 @@ describe("image popover image loading", () => {
           await finishHeldFullPlate(element);
         }
 
-        expect(thumbImage()).toBeNull();
+        expect(optionalThumbImage()).toBeNull();
         expect(imageWrap()).not.toHaveClass(
           "image-popover-image-wrap--warming",
         );
@@ -762,7 +786,7 @@ describe("image popover image loading", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      const onNext = vi.fn(),
+      const onNext = vi.fn<() => void>(),
         { rerender } = render(popover({ onNext }));
       await finishDecode(FRONT_1);
       await exerciseHeldKeyRepeat(rerender, onNext);
@@ -772,7 +796,7 @@ describe("image popover image loading", () => {
   test("shows a cached full image straight away", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const prototype = HTMLImageElement.prototype,
         completeSpy = vi
           .spyOn(prototype, "complete", "get")
@@ -785,7 +809,7 @@ describe("image popover image loading", () => {
         render(popover());
 
         expect(fullImage()).toHaveAttribute("src", FRONT_1);
-        expect(thumbImage()).toBeNull();
+        expect(optionalThumbImage()).toBeNull();
       } finally {
         completeSpy.mockRestore();
         widthSpy.mockRestore();
@@ -816,7 +840,7 @@ describe("image popover image loading", () => {
   test("reuses a warmed full image instead of probing it again", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const source = "/api/images/notes/9/front-full.jpg?v=1",
         warmed = preloadImage({ source });
       Object.defineProperties(warmed, {
@@ -838,13 +862,13 @@ describe("image popover image loading", () => {
       );
 
       expect(fullImage()).toHaveAttribute("src", source);
-      expect(thumbImage()).toBeNull();
+      expect(optionalThumbImage()).toBeNull();
     });
   });
 });
 
 {
-  const registerZoomGroupA = function registerZoomGroupA() {
+  const registerZoomGroupA = function registerZoomGroupA(): void {
       test("keeps Fit enabled and pressed while the image sits at fit", async () => {
         expect.hasAssertions();
 
@@ -1022,7 +1046,7 @@ describe("image popover image loading", () => {
         });
       });
     },
-    registerZoomGroupB = function registerZoomGroupB() {
+    registerZoomGroupB = function registerZoomGroupB(): void {
       test("does not shrink a scan that already fits the plate", async () => {
         expect.hasAssertions();
 
@@ -1044,7 +1068,7 @@ describe("image popover image loading", () => {
         expect.hasAssertions();
 
         await runWithSetupModule(setupTest, async () => {
-          const onClose = vi.fn();
+          const onClose = vi.fn<() => void>();
 
           render(popover({ onClose }));
           await finishDecode(FRONT_1);
@@ -1117,7 +1141,7 @@ describe("image popover image loading", () => {
         expect.hasAssertions();
 
         await runWithSetupModule(setupTest, async () => {
-          const onClose = vi.fn();
+          const onClose = vi.fn<() => void>();
 
           render(popover({ onClose }));
           await finishDecode(FRONT_1);
@@ -1137,7 +1161,7 @@ describe("image popover image loading", () => {
 }
 
 {
-  const registerSideGroupA = function registerSideGroupA() {
+  const registerSideGroupA = function registerSideGroupA(): void {
       test("names the dialog with the note and announces side and position", async () => {
         expect.hasAssertions();
 
@@ -1151,7 +1175,7 @@ describe("image popover image loading", () => {
       test("the collection sits beneath the title and joins the announcement", async () => {
         expect.hasAssertions();
 
-        await runWithSetupModule(setupTest, async () => {
+        await runWithSetupModule(setupTest, () => {
           render(popover({ collectionName: "Vault" }));
 
           const dialog = screen.getByRole("dialog", { name: "1 leu - 100" }),
@@ -1167,7 +1191,7 @@ describe("image popover image loading", () => {
       test("no collection line is painted when the source has none", async () => {
         expect.hasAssertions();
 
-        await runWithSetupModule(setupTest, async () => {
+        await runWithSetupModule(setupTest, () => {
           render(popover({ collectionName: "  " }));
 
           expect(
@@ -1199,8 +1223,8 @@ describe("image popover image loading", () => {
       test("the Front | Back toggle marks the open side and asks for the other", async () => {
         expect.hasAssertions();
 
-        await runWithSetupModule(setupTest, async () => {
-          const onSelectSide = vi.fn();
+        await runWithSetupModule(setupTest, () => {
+          const onSelectSide = vi.fn<() => void>();
 
           render(popover({ onSelectSide }));
           exerciseSideToggle(onSelectSide);
@@ -1212,9 +1236,9 @@ describe("image popover image loading", () => {
       test("a missing side shows the empty state without a zoom cluster", async () => {
         expect.hasAssertions();
 
-        await runWithSetupModule(setupTest, async () => {
-          const onEdit = vi.fn(),
-            onSelectSide = vi.fn();
+        await runWithSetupModule(setupTest, () => {
+          const onEdit = vi.fn<() => void>(),
+            onSelectSide = vi.fn<() => void>();
 
           render(
             popover({
@@ -1240,8 +1264,8 @@ describe("image popover image loading", () => {
       test("a present side stays reachable from a missing one", async () => {
         expect.hasAssertions();
 
-        await runWithSetupModule(setupTest, async () => {
-          const onSelectSide = vi.fn();
+        await runWithSetupModule(setupTest, () => {
+          const onSelectSide = vi.fn<() => void>();
 
           render(
             popover({
@@ -1266,7 +1290,7 @@ describe("image popover image loading", () => {
       test("the announcement says when a page has no image", async () => {
         expect.hasAssertions();
 
-        await runWithSetupModule(setupTest, async () => {
+        await runWithSetupModule(setupTest, () => {
           render(
             popover({
               availableSides: ["front"],
@@ -1299,22 +1323,22 @@ describe("image popover image loading", () => {
       test("a broken warming thumbnail also shows the missing state", async () => {
         expect.hasAssertions();
 
-        await runWithSetupModule(setupTest, async () => {
+        await runWithSetupModule(setupTest, () => {
           render(popover());
 
           fireEvent.error(thumbImage());
 
-          expect(fullImage()).toBeNull();
+          expect(optionalFullImage()).toBeNull();
           // The quiet line names the file that failed, not the full scan behind it.
           expect(screen.getByText("front-thumbnail.jpg")).toBeInTheDocument();
         });
       });
     },
-    registerSideGroupB = function registerSideGroupB() {
+    registerSideGroupB = function registerSideGroupB(): void {
       test("the image counter is a spinbutton so the position reads as one", async () => {
         expect.hasAssertions();
 
-        await runWithSetupModule(setupTest, async () => {
+        await runWithSetupModule(setupTest, () => {
           render(popover());
 
           const counter = screen.getByRole("spinbutton", {
@@ -1331,7 +1355,7 @@ describe("image popover image loading", () => {
       test("the image counter names the image domain in the pill", async () => {
         expect.hasAssertions();
 
-        await runWithSetupModule(setupTest, async () => {
+        await runWithSetupModule(setupTest, () => {
           render(popover());
 
           const counter = required(

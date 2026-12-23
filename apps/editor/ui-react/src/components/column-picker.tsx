@@ -1,11 +1,12 @@
 import AnchoredPopover from "./anchored-popover";
 import type DomainTypes from "../types/domain";
+import type { JSX } from "react";
 
 interface ColumnChoicesProperties {
-  columns: DomainTypes.TableColumn[];
-  disabledColumnKey: string | undefined;
-  onToggle: (key: string) => void;
-  visibleColumnKeys: string[];
+  readonly columns: readonly DomainTypes.TableColumn[];
+  readonly disabledColumnKey: string | undefined;
+  readonly onToggle: (key: string) => void;
+  readonly visibleColumnKeys: readonly string[];
 }
 
 // One checkbox per hideable column, with the last visible data column disabled
@@ -16,14 +17,16 @@ const ColumnChoices = function ColumnChoices({
     disabledColumnKey,
     onToggle,
     visibleColumnKeys,
-  }: ColumnChoicesProperties) {
+  }: ColumnChoicesProperties): JSX.Element[] {
     return columns.map((column) => {
       const returnValue = (
         <label className="table-columns-option" key={column.key}>
           <input
             checked={visibleColumnKeys.includes(column.key)}
             disabled={column.key === disabledColumnKey}
-            onChange={() => onToggle(column.key)}
+            onChange={() => {
+              onToggle(column.key);
+            }}
             type="checkbox"
           />
           <span>{column.label}</span>
@@ -32,7 +35,7 @@ const ColumnChoices = function ColumnChoices({
       return returnValue;
     });
   },
-  ColumnsIcon = function ColumnsIcon() {
+  ColumnsIcon = function ColumnsIcon(): JSX.Element {
     return (
       <svg
         aria-hidden="true"
@@ -57,7 +60,7 @@ const ColumnChoices = function ColumnChoices({
     disabledColumnKey,
     onToggle,
     visibleColumnKeys,
-  }: ColumnChoicesProperties) {
+  }: ColumnChoicesProperties): JSX.Element {
     return (
       <>
         <p className="table-columns-menu-heading">Visible columns</p>
@@ -78,7 +81,7 @@ const ColumnChoices = function ColumnChoices({
     disabledColumnKey,
     onToggle,
     visibleColumnKeys,
-  }: ColumnChoicesProperties) {
+  }: ColumnChoicesProperties): JSX.Element {
     return (
       <AnchoredPopover
         panelClass="table-columns-menu"
@@ -93,11 +96,9 @@ const ColumnChoices = function ColumnChoices({
         }}
         panelLabel="Visible columns"
         renderTrigger={({ open, triggerProps }) => {
-          let resolvedClassName;
+          let resolvedClassName = "";
           if (open) {
             resolvedClassName = " table-columns-toggle--open";
-          } else {
-            resolvedClassName = "";
           }
           return (
             <button

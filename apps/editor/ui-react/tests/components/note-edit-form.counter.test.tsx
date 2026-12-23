@@ -23,27 +23,38 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../../src/lib/collections", () => {
-  const returnValue = {
+vi.mock(
+  "../../src/lib/collections",
+  (): {
     default: {
-      useCollections: () => ({ collections: [{ id: 1, name: "Test" }] }),
-    },
-  };
-  return returnValue;
-});
+      useCollections: () => { collections: { id: number; name: string }[] };
+    };
+  } => {
+    const returnValue = {
+      default: {
+        useCollections: (): {
+          collections: { id: number; name: string }[];
+        } => ({ collections: [{ id: 1, name: "Test" }] }),
+      },
+    };
+    return returnValue;
+  },
+);
 
 const { getNote, getNotes, getTags } = apiModule,
   { makeNote } = fixturesModule,
+  notePayload = function notePayload(): DomainTypes.Note {
+    return makeNote({ denomination: "5 Lei", id: 1 });
+  },
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
     vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
     vi.mocked(getNotes).mockResolvedValue({ notes: [] });
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
   },
-  notePayload = function notePayload(): DomainTypes.Note {
-    return makeNote({ denomination: "5 Lei", id: 1 });
-  },
-  renderLoadedForm = async function renderLoadedForm(properties = {}) {
+  renderLoadedForm = async function renderLoadedForm(
+    properties = {},
+  ): Promise<ReturnType<typeof render>> {
     const result = render(
       <MemoryRouter>
         <NoteEditForm noteId={1} selectedCollectionId={1} {...properties} />

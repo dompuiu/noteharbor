@@ -1,22 +1,19 @@
 import type { NamedRecord, NamedRecordDropTarget } from "./named-records";
-import {
-  type DragEvent as ReactDragEvent,
-  type RefObject,
-  useRef,
-  useState,
-} from "react";
 import reorderIdsModule, { type DropPlacement } from "./reorder-ids";
+import { useRef, useState } from "react";
 import DRAG_PREVIEW_OFFSET from "./drag-preview";
 import errorsModule from "./errors";
 
 interface UseNamedRecordsDragOptions<T extends NamedRecord> {
-  canReorder: boolean;
-  onError: (message: string) => void;
-  onReorder?: (ids: number[]) => void | Promise<void>;
-  records: T[];
+  readonly canReorder: boolean;
+  readonly onError: (message: string) => void;
+  readonly onReorder?: (ids: readonly number[]) => void | Promise<void>;
+  readonly records: readonly T[];
   /** Clears the table's "this focus came from a press" latch. */
-  releaseFocusLatch: () => void;
-  rowRefs: RefObject<Map<number, HTMLTableRowElement>>;
+  readonly releaseFocusLatch: () => void;
+  readonly rowRefs: LockedReferenceObject<
+    Readonly<Map<number, LockedHTMLTableRowElement>>
+  >;
 }
 
 // The row drag: which row is lifted, which edge the pointer hovers, and the
@@ -31,14 +28,40 @@ const { dropPlacementAt, droppedOrder } = reorderIdsModule,
     records,
     releaseFocusLatch,
     rowRefs,
-  }: UseNamedRecordsDragOptions<T>) {
+  }: UseNamedRecordsDragOptions<T>): {
+    beginDrag: (
+      recordId: number,
+      event: LockedReactDragEvent<LockedHTMLButtonElement>,
+    ) => void;
+    clearDrag: () => void;
+    draggedId: number | undefined;
+    dropTarget: NamedRecordDropTarget | undefined;
+    handleBodyDragOver: (
+      event: LockedReactDragEvent<LockedHTMLTableSectionElement>,
+    ) => void;
+    handleBodyDrop: (
+      event: LockedReactDragEvent<LockedHTMLTableSectionElement>,
+    ) => void;
+    handleRowDragOver: (
+      recordId: number,
+      event: LockedReactDragEvent<LockedHTMLTableRowElement>,
+    ) => void;
+    handleRowDrop: (
+      recordId: number,
+      event: LockedReactDragEvent<LockedHTMLTableRowElement>,
+    ) => void;
+    leaveRow: (
+      recordId: number,
+      event: LockedReactDragEvent<LockedHTMLTableRowElement>,
+    ) => void;
+  } {
     const [draggedId, setDraggedId] = useState<number | undefined>(),
       [dropTarget, setDropTarget] = useState<
         NamedRecordDropTarget | undefined
       >(),
       // The floating clone shown under the pointer while a row is dragged.
       dragPreviewReference = useRef<HTMLElement | undefined>(undefined),
-      clearPreview = function clearPreview() {
+      clearPreview = function clearPreview(): void {
         if (!dragPreviewReference.current) {
           return;
         }
@@ -46,7 +69,7 @@ const { dropPlacementAt, droppedOrder } = reorderIdsModule,
         dragPreviewReference.current.remove();
         dragPreviewReference.current = undefined;
       },
-      clearDrag = function clearDrag() {
+      clearDrag = function clearDrag(): void {
         clearPreview();
         setDraggedId(undefined);
         setDropTarget(undefined);
@@ -56,10 +79,14 @@ const { dropPlacementAt, droppedOrder } = reorderIdsModule,
         releaseFocusLatch();
       },
       createDragPreview = function createDragPreview(
-        row: HTMLTableRowElement,
-        event: ReactDragEvent<HTMLButtonElement>,
+        row: LockedHTMLTableRowElement,
+        event: LockedReactDragEvent<LockedHTMLButtonElement>,
       ): void {
-        const preview = row.cloneNode(true) as HTMLElement;
+        const preview = row.cloneNode(true);
+
+        if (!(preview instanceof HTMLElement)) {
+          return;
+        }
 
         preview.classList.add("table-drag-preview");
         preview.style.width = `${row.getBoundingClientRect().width}px`;
@@ -73,13 +100,13 @@ const { dropPlacementAt, droppedOrder } = reorderIdsModule,
       },
       beginDrag = function beginDrag(
         recordId: number,
-        event: ReactDragEvent<HTMLButtonElement>,
-      ) {
+        event: LockedReactDragEvent<LockedHTMLButtonElement>,
+      ): void {
         const row = rowRefs.current.get(recordId);
 
         clearPreview();
         event.stopPropagation();
-        event.dataTransfer.effectAllowed = "move";
+        Reflect.set(event.dataTransfer, "effectAllowed", "move");
         event.dataTransfer.setData("text/plain", String(recordId));
 
         if (row) {
@@ -90,8 +117,8 @@ const { dropPlacementAt, droppedOrder } = reorderIdsModule,
         setDropTarget({ placement: "before", recordId });
       },
       applyReorder = async function applyReorder(
-        reorder: (ids: number[]) => void | Promise<void>,
-        nextOrder: number[],
+        reorder: (ids: readonly number[]) => void | Promise<void>,
+        nextOrder: readonly number[],
       ): Promise<void> {
         onError("");
         try {
@@ -102,8 +129,8 @@ const { dropPlacementAt, droppedOrder } = reorderIdsModule,
       },
       updateDropTarget = function updateDropTarget(
         recordId: number,
-        event: ReactDragEvent<HTMLTableRowElement>,
-      ) {
+        event: LockedReactDragEvent<LockedHTMLTableRowElement>,
+      ): void {
         const row = rowRefs.current.get(recordId);
 
         if (!row) {
@@ -129,22 +156,23 @@ const { dropPlacementAt, droppedOrder } = reorderIdsModule,
       // And loop.
       leaveRow = function leaveRow(
         recordId: number,
-        event: ReactDragEvent<HTMLTableRowElement>,
-      ) {
+        event: LockedReactDragEvent<LockedHTMLTableRowElement>,
+      ): void {
         const body = event.currentTarget.closest("tbody");
 
         if (
           event.relatedTarget instanceof Node &&
-          body?.contains(event.relatedTarget)
+          body?.contains(event.relatedTarget) === true
         ) {
           return;
         }
 
         setDropTarget((current) => {
+          let nextTarget = current;
           if (current?.recordId === recordId) {
-            return;
+            nextTarget = undefined;
           }
-          return current;
+          return nextTarget;
         });
       },
       // Commit a drop by handing the new id order to the caller. The row keeps
@@ -152,7 +180,7 @@ const { dropPlacementAt, droppedOrder } = reorderIdsModule,
       reorderAt = async function reorderAt(
         targetRecordId: number,
         placement: DropPlacement,
-      ) {
+      ): Promise<void> {
         if (!canReorder || !onReorder || draggedId == undefined) {
           clearDrag();
           return;
@@ -177,8 +205,8 @@ const { dropPlacementAt, droppedOrder } = reorderIdsModule,
       // A row's own drop already handled this, so only a drop on the placeholder
       // Reaches the tbody handler.
       handleBodyDrop = function handleBodyDrop(
-        event: ReactDragEvent<HTMLTableSectionElement>,
-      ) {
+        event: LockedReactDragEvent<LockedHTMLTableSectionElement>,
+      ): void {
         if (
           event.defaultPrevented ||
           !canReorder ||
@@ -192,8 +220,8 @@ const { dropPlacementAt, droppedOrder } = reorderIdsModule,
         void reorderAt(dropTarget.recordId, dropTarget.placement);
       },
       handleBodyDragOver = function handleBodyDragOver(
-        event: ReactDragEvent<HTMLTableSectionElement>,
-      ) {
+        event: LockedReactDragEvent<LockedHTMLTableSectionElement>,
+      ): void {
         if (!canReorder || draggedId == undefined) {
           return;
         }
@@ -202,8 +230,8 @@ const { dropPlacementAt, droppedOrder } = reorderIdsModule,
       },
       handleRowDragOver = function handleRowDragOver(
         recordId: number,
-        event: ReactDragEvent<HTMLTableRowElement>,
-      ) {
+        event: LockedReactDragEvent<LockedHTMLTableRowElement>,
+      ): void {
         if (!canReorder || draggedId == undefined) {
           return;
         }
@@ -213,15 +241,13 @@ const { dropPlacementAt, droppedOrder } = reorderIdsModule,
       },
       handleRowDrop = function handleRowDrop(
         recordId: number,
-        event: ReactDragEvent<HTMLTableRowElement>,
-      ) {
+        event: LockedReactDragEvent<LockedHTMLTableRowElement>,
+      ): void {
         event.preventDefault();
 
-        let value;
+        let value = dropPlacementAt(event, event.currentTarget);
         if (dropTarget?.recordId === recordId) {
           value = dropTarget.placement;
-        } else {
-          value = dropPlacementAt(event, event.currentTarget);
         }
         void reorderAt(recordId, value);
       };

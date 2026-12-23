@@ -26,7 +26,7 @@ describe("usePacedMove", () => {
     test("the first press moves immediately and later presses wait", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         const { result } = renderHook(() => usePacedMove()),
           moves: number[] = [];
 
@@ -62,7 +62,7 @@ describe("usePacedMove", () => {
     test("a press after the interval moves without waiting", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         const { result } = renderHook(() => usePacedMove()),
           moves: number[] = [];
 
@@ -88,7 +88,7 @@ describe("usePacedMove", () => {
     test("a single tap settles quickly", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         const { result } = renderHook(() => usePacedMove());
 
         act(() => {
@@ -114,7 +114,7 @@ describe("usePacedMove", () => {
     test("taps inside the continuous window keep the longer settle", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         const { result } = renderHook(() => usePacedMove());
 
         act(() => {
@@ -142,7 +142,7 @@ describe("usePacedMove", () => {
     test("a tap just inside the interval still settles like a single tap", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         const { result } = renderHook(() => {
           const returnValue = usePacedMove({
             continuousWindowMs: CUSTOM_CONTINUOUS_WINDOW_MS,
@@ -177,7 +177,7 @@ describe("usePacedMove", () => {
     test("a burst keeps walking true for the longer settle window", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         const { result } = renderHook(() => {
           const returnValue = usePacedMove({
             discreteSettleMs: CUSTOM_DISCRETE_SETTLE_MS,
@@ -217,7 +217,7 @@ describe("usePacedMove", () => {
     test("walking stays true until the settle window ends", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         const { result } = renderHook(() => {
           const returnValue = usePacedMove({
             discreteSettleMs: DEFAULT_SETTLE_MS,
@@ -250,7 +250,7 @@ describe("usePacedMove", () => {
     test("another move restarts the settle window", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         const { result } = renderHook(() => {
           const returnValue = usePacedMove({
             discreteSettleMs: DEFAULT_SETTLE_MS,
@@ -288,7 +288,7 @@ describe("usePacedMove", () => {
     test("cancelling drops the pending move without disturbing the next press", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         const { result } = renderHook(() => usePacedMove()),
           moves: number[] = [];
 
@@ -321,7 +321,7 @@ describe("usePacedMove", () => {
     test("unmounting drops a pending move", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         const { result, unmount } = renderHook(() => usePacedMove()),
           moves: number[] = [];
 

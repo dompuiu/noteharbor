@@ -18,41 +18,7 @@ var { makeCollection, makeNote, makeTag } = fixturesModule,
   { ToastProvider } = toastModule,
   { chooseSelectOption } = selectFieldModule,
   { virtualizerStats } = windowedVirtualizerModule,
-  { getNote, getNotes, getTags, moveNote, updateNote } = apiModule,
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    dismissTimers.length = 0;
-    localStorage.clear();
-    virtualizerStats.renders = 0;
-    resetNoteRowRenders();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      bottom: 600,
-      height: 600,
-      left: 0,
-      right: 1000,
-      toJSON: () => ({}),
-      top: 0,
-      width: 1000,
-      x: 0,
-      y: 0,
-    });
-
-    notesState.database = [
-      note(1, "NOTE-1"),
-      note(2, "NOTE-2"),
-      note(THIRD_NOTE_ID, "NOTE-3"),
-    ];
-    mockNotesApi();
-    vi.spyOn(globalThis, "setTimeout").mockImplementation((callback, delay) => {
-      if (delay === MOVE_TOAST_DURATION_MS) {
-        dismissTimers.push(callback);
-        return realSetTimeout(() => {}, 0);
-      }
-
-      return realSetTimeout(callback, delay);
-    });
-  };
+  { getNote, getNotes, getTags, moveNote, updateNote } = apiModule;
 
 // The move toast used to be table state, so showing or dismissing it re-rendered
 // The whole Table screen. It now owns its message and its timer, and this suite
@@ -98,24 +64,42 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../../src/lib/collections", () => {
-  const returnValue = {
+vi.mock(
+  "../../src/lib/collections",
+  (): {
     default: {
       useCollections: () => {
-        const returnValue = {
-          collections: [
-            { id: 1, is_default: 1, name: "Test" },
-            { id: 2, is_default: 0, name: "Other" },
-          ],
-        };
-        return returnValue;
+        collections: { id: number; is_default: number; name: string }[];
+      };
+    };
+  } => {
+    const returnValue = {
+      default: {
+        useCollections: (): {
+          collections: { id: number; is_default: number; name: string }[];
+        } => {
+          const returnValue = {
+            collections: [
+              { id: 1, is_default: 1, name: "Test" },
+              { id: 2, is_default: 0, name: "Other" },
+            ],
+          };
+          return returnValue;
+        },
       },
-    },
-  };
-  return returnValue;
-});
+    };
+    return returnValue;
+  },
+);
+
+class FakeResizeObserver {
+  public observe(): void {}
+  public unobserve(): void {}
+  public disconnect(): void {}
+}
 
 const DEFAULT_SCROLLER_HEIGHT = 600,
+  notesState: { database: DomainTypes.Note[] } = { database: [] },
   MOVE_TOAST_DURATION_MS = 4000,
   THIRD_NOTE_ID = 3,
   collections = [
@@ -126,7 +110,7 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
   // The test captures that one timeout and fires it: the assertion is about the
   // Dismissal path, not about wall-clock time. Every other timer passes through.
   realSetTimeout = setTimeout,
-  dismissTimers: ((...arguments_: unknown[]) => void)[] = [],
+  dismissTimers: ((...arguments_: readonly unknown[]) => void)[] = [],
   note = function note(id: number, denomination: string): DomainTypes.Note {
     return makeNote({
       denomination,
@@ -152,7 +136,9 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
 
     return element;
   },
-  renderTable = function renderTable({ shellHost = false } = {}) {
+  renderTable = function renderTable({
+    shellHost = false,
+  }: { readonly shellHost?: boolean } = {}): ReturnType<typeof render> {
     const table = (
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
         <NotesTable
@@ -165,24 +151,22 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
       </MemoryRouter>
     );
 
-    let value;
+    let value = table;
     if (shellHost) {
       value = <ToastProvider>{table}</ToastProvider>;
-    } else {
-      value = table;
     }
     return render(value);
   },
-  scrollerFor = function scrollerFor(container: HTMLElement): Element {
+  scrollerFor = function scrollerFor(container: LockedHTMLElement): Element {
     return requireElement(
       container.querySelector(".table-scroll-x"),
       "table scroller",
     );
   },
   setScrollMetrics = function setScrollMetrics(
-    scroller: Element,
-    { height = DEFAULT_SCROLLER_HEIGHT }: { height?: number } = {},
-  ) {
+    scroller: LockedElement,
+    { height = DEFAULT_SCROLLER_HEIGHT }: { readonly height?: number } = {},
+  ): void {
     Object.defineProperties(scroller, {
       clientHeight: {
         configurable: true,
@@ -195,7 +179,7 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
     });
     dispatchEvent(new Event("resize"));
   },
-  flushFrame = async function flushFrame() {
+  flushFrame = async function flushFrame(): Promise<void> {
     await act(async () => {
       await new Promise((resolve) => {
         requestAnimationFrame(resolve);
@@ -205,7 +189,7 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
   // The move's own renders include a deferred list commit that trails the one
   // That drops the note. Wait until the table has stopped committing before
   // Measuring what the toast's dismissal does.
-  settleTable = async function settleTable() {
+  settleTable = async function settleTable(): Promise<void> {
     let previous = -1;
 
     while (previous !== virtualizerStats.renders) {
@@ -215,12 +199,14 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
   },
   mockNotesApi = function mockNotesApi(): void {
     vi.mocked(getNotes).mockImplementation(async () => {
+      await Promise.resolve();
       const returnValue = {
         notes: notesState.database,
       };
       return returnValue;
     });
     vi.mocked(getNote).mockImplementation(async (id) => {
+      await Promise.resolve();
       const returnValue = {
         note: noteById(id),
       };
@@ -228,6 +214,7 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
     });
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
     vi.mocked(updateNote).mockImplementation(async (id, payload) => {
+      await Promise.resolve();
       const returnValue = {
         note: {
           ...noteById(id),
@@ -239,6 +226,7 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
     });
     vi.mocked(moveNote).mockImplementation(
       async ({ id, targetCollectionId }) => {
+        await Promise.resolve();
         const returnValue = {
           note: { ...noteById(id), collection_id: targetCollectionId },
         };
@@ -248,7 +236,7 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
   },
   openNoteMoveEditor = async function openNoteMoveEditor(
     user: ReturnType<typeof userEvent.setup>,
-    container: HTMLElement,
+    container: LockedHTMLElement,
   ): Promise<void> {
     await screen.findByText("NOTE-1");
     setScrollMetrics(scrollerFor(container));
@@ -295,13 +283,40 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
       expect(noteRowRenderCount()).toBe(0);
       expect(virtualizerStats.renders).toBe(0);
     },
-  notesState: { database: DomainTypes.Note[] } = { database: [] };
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    dismissTimers.length = 0;
+    localStorage.clear();
+    virtualizerStats.renders = 0;
+    resetNoteRowRenders();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
+    });
 
-class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
+    notesState.database = [
+      note(1, "NOTE-1"),
+      note(2, "NOTE-2"),
+      note(THIRD_NOTE_ID, "NOTE-3"),
+    ];
+    mockNotesApi();
+    vi.spyOn(globalThis, "setTimeout").mockImplementation((callback, delay) => {
+      if (delay === MOVE_TOAST_DURATION_MS) {
+        dismissTimers.push(callback);
+        return realSetTimeout(() => {}, 0);
+      }
+
+      return realSetTimeout(callback, delay);
+    });
+  };
 
 describe("moving a note to another collection", () => {
   test("the toast shows the destination and dismisses without touching the table", async () => {

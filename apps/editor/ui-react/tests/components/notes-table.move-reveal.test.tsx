@@ -2,6 +2,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import type DomainTypes from "../../src/types/domain";
+import type { JSX } from "react";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -33,7 +34,7 @@ const {
 
     return element;
   },
-  flushFrame = async function flushFrame() {
+  flushFrame = async function flushFrame(): Promise<void> {
     await act(async () => {
       await new Promise((resolve) => {
         requestAnimationFrame(resolve);
@@ -43,7 +44,7 @@ const {
   moveSelectedNotesToOtherCollection =
     async function moveSelectedNotesToOtherCollection(
       user: ReturnType<typeof userEvent.setup>,
-    ) {
+    ): Promise<void> {
       await user.click(screen.getByRole("checkbox", { name: "Select NOTE-3" }));
       await user.click(screen.getByRole("checkbox", { name: "Select NOTE-4" }));
       await user.click(screen.getByRole("button", { name: "Move to…" }));
@@ -56,7 +57,7 @@ const {
   moveNoteViaRowMenuToOtherCollection =
     async function moveNoteViaRowMenuToOtherCollection(
       user: ReturnType<typeof userEvent.setup>,
-    ) {
+    ): Promise<void> {
       await user.click(
         screen.getByRole("button", { name: "Actions for NOTE-3" }),
       );
@@ -67,7 +68,7 @@ const {
       });
       await user.click(within(dialog).getByRole("button", { name: "Move" }));
     },
-  waitForMovedRowFocus = async function waitForMovedRowFocus() {
+  waitForMovedRowFocus = async function waitForMovedRowFocus(): Promise<void> {
     const movedText = await screen.findByText("NOTE-3"),
       movedRow = movedText.closest("tr");
 
@@ -107,12 +108,32 @@ vi.mock("../../src/lib/api", () => {
 });
 
 {
+  class FakeResizeObserver {
+    public observe(): void {}
+    public unobserve(): void {}
+    public disconnect(): void {}
+  }
+
+  let notesByCollection: Record<number, DomainTypes.Note[]> = {};
+
   const { makeCollection, makeNote } = fixturesModule,
     { getNotes, moveNotes } = apiModule,
     collections = [
       makeCollection({ id: 1, name: "Test" }),
       makeCollection({ id: 2, name: "Other" }),
     ],
+    note = function note(
+      id: number,
+      collectionId: number,
+      displayOrder: number,
+    ): DomainTypes.Note {
+      return makeNote({
+        collection_id: collectionId,
+        denomination: `NOTE-${id}`,
+        display_order: displayOrder,
+        id,
+      });
+    },
     setupTest = function setupTest(): void {
       vi.clearAllMocks();
       localStorage.clear();
@@ -139,11 +160,10 @@ vi.mock("../../src/lib/api", () => {
       };
 
       vi.mocked(getNotes).mockImplementation(async (collectionId) => {
-        let id;
+        await Promise.resolve();
+        let id = 0;
         if (typeof collectionId === "number") {
           id = collectionId;
-        } else {
-          id = 0;
         }
 
         return {
@@ -155,6 +175,7 @@ vi.mock("../../src/lib/api", () => {
       // Redirected table really has to travel to the bottom to show it.
       vi.mocked(moveNotes).mockImplementation(
         async ({ ids, sourceCollectionId: from, targetCollectionId: to }) => {
+          await Promise.resolve();
           const moving = notesByCollection[from].filter((note) =>
             ids.includes(note.id),
           );
@@ -178,21 +199,9 @@ vi.mock("../../src/lib/api", () => {
         },
       );
     },
-    note = function note(
-      id: number,
-      collectionId: number,
-      displayOrder: number,
-    ): DomainTypes.Note {
-      return makeNote({
-        collection_id: collectionId,
-        denomination: `NOTE-${id}`,
-        display_order: displayOrder,
-        id,
-      });
-    },
     // The table reads its collection from the route, as CollectionScreen does, so
     // A redirect really swaps the notes load the way the app does.
-    RoutedTable = function RoutedTable() {
+    RoutedTable = function RoutedTable(): JSX.Element {
       const location = useLocation();
       {
         const collectionId = Number(
@@ -215,7 +224,7 @@ vi.mock("../../src/lib/api", () => {
         }
       }
     },
-    renderTable = function renderTable() {
+    renderTable = function renderTable(): ReturnType<typeof render> {
       const Table = RoutedTable;
       return render(
         <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
@@ -223,16 +232,16 @@ vi.mock("../../src/lib/api", () => {
         </MemoryRouter>,
       );
     },
-    scrollerFor = function scrollerFor(container: HTMLElement): Element {
+    scrollerFor = function scrollerFor(container: LockedHTMLElement): Element {
       return requireElement(
         container.querySelector(".table-scroll-x"),
         "table scroller",
       );
     },
     setScrollMetrics = function setScrollMetrics(
-      scroller: Element,
+      scroller: LockedElement,
       contentHeight: number,
-    ) {
+    ): void {
       Object.defineProperties(scroller, {
         clientHeight: {
           configurable: true,
@@ -246,7 +255,7 @@ vi.mock("../../src/lib/api", () => {
       dispatchEvent(new Event("resize"));
     },
     renderTableWithSourceMetrics =
-      async function renderTableWithSourceMetrics() {
+      async function renderTableWithSourceMetrics(): Promise<HTMLElement> {
         const { container } = renderTable();
         await screen.findByText("NOTE-1");
         {
@@ -259,26 +268,18 @@ vi.mock("../../src/lib/api", () => {
         }
       },
     waitForDestinationScroll = async function waitForDestinationScroll(
-      container: HTMLElement,
-    ) {
+      container: LockedHTMLElement,
+    ): Promise<void> {
       await screen.findByText("NOTE-101");
 
       const destinationScroller = scrollerFor(container);
       await waitFor(() => {
         expect(destinationScroller.scrollTop).toBeGreaterThan(0);
       });
-      await act(async () => {
+      act(() => {
         destinationScroller.dispatchEvent(new Event("scroll"));
       });
     };
-
-  class FakeResizeObserver {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-
-  let notesByCollection: Record<number, DomainTypes.Note[]>;
 
   describe("arriving in the destination collection after a move", () => {
     test("the moved notes are scrolled into view and the first one takes focus", async () => {

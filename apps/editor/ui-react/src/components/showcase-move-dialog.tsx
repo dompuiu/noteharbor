@@ -1,26 +1,27 @@
-import { type CSSProperties, type FormEvent, useState } from "react";
+import { type CSSProperties, type JSX, useState } from "react";
 import type DomainTypes from "../types/domain";
 import ShowcaseDialog from "./showcase-dialog";
+import domTypeGuards from "../lib/dom-guards";
 import showcaseTreeModule from "../lib/showcase-tree";
 
 interface MoveDestinationRow {
-  id: number | undefined;
-  name: string | undefined;
-  depth: number;
-  kind: string;
-  disabled?: boolean;
-  why?: string;
+  readonly id: number | undefined;
+  readonly name: string | undefined;
+  readonly depth: number;
+  readonly kind: string;
+  readonly disabled?: boolean;
+  readonly why?: string;
 }
 
 interface ShowcaseMoveDialogProperties {
-  nodes: DomainTypes.ShowcaseNode[];
-  onClose: () => void;
-  onMove: (
+  readonly nodes: readonly DomainTypes.ShowcaseNode[];
+  readonly onClose: () => void;
+  readonly onMove: (
     sourceId: number,
     parentId: number | undefined,
     position: number,
   ) => Promise<boolean> | boolean;
-  source: DomainTypes.ShowcaseNode;
+  readonly source: DomainTypes.ShowcaseNode;
 }
 
 const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
@@ -51,10 +52,10 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
     nodes,
     source,
   }: {
-    depth: number;
-    node: DomainTypes.ShowcaseNode;
-    nodes: DomainTypes.ShowcaseNode[];
-    source: DomainTypes.ShowcaseNode;
+    readonly depth: number;
+    readonly node: DomainTypes.ShowcaseNode;
+    readonly nodes: readonly DomainTypes.ShowcaseNode[];
+    readonly source: DomainTypes.ShowcaseNode;
   }): MoveDestinationRow {
     const isSelf = node.id === source.id,
       nodePath = findNodeIdPath(nodes, node.id),
@@ -79,10 +80,8 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
       return row;
     }
 
-    let whyValue;
-    if (source.node_type === "category") {
-      whyValue = "";
-    } else {
+    let whyValue = "";
+    if (source.node_type !== "category") {
       whyValue = "needs a category or grouping";
     }
 
@@ -93,9 +92,9 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
     };
   },
   destinationRows = function destinationRows(
-    nodes: DomainTypes.ShowcaseNode[],
+    nodes: readonly DomainTypes.ShowcaseNode[],
     source: DomainTypes.ShowcaseNode,
-  ): MoveDestinationRow[] {
+  ): readonly MoveDestinationRow[] {
     const rows: MoveDestinationRow[] = [
         {
           depth: 0,
@@ -104,7 +103,10 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
           name: "Showcase (top level)",
         },
       ],
-      walk = (level: DomainTypes.ShowcaseNode[] | undefined, depth: number) => {
+      walk = (
+        level: readonly DomainTypes.ShowcaseNode[] | undefined,
+        depth: number,
+      ): void => {
         if (!level) {
           return;
         }
@@ -149,7 +151,7 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
     return "Move";
   },
   moveDestinationId = function moveDestinationId(
-    data: FormData,
+    data: Readonly<Pick<FormData, "get">>,
   ): number | undefined {
     const raw = data.get("showcase-move-destination");
     if (raw === "" || raw == undefined) {
@@ -158,23 +160,21 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
     return Number(raw);
   },
   moveInsertPosition = function moveInsertPosition(
-    nodes: DomainTypes.ShowcaseNode[],
+    nodes: readonly DomainTypes.ShowcaseNode[],
     parentId: number | undefined,
     sourceId: number,
   ): number {
-    let parent;
     if (parentId == undefined) {
-      parent = undefined;
-    } else {
-      parent = findNodeById(nodes, parentId);
+      return 0;
     }
+    const parent = findNodeById(nodes, parentId);
     return (parent?.children ?? []).filter((child) => child.id !== sourceId)
       .length;
   },
   resolveMoveTarget = function resolveMoveTarget(
-    nodes: DomainTypes.ShowcaseNode[],
+    nodes: readonly DomainTypes.ShowcaseNode[],
     source: DomainTypes.ShowcaseNode,
-    data: FormData,
+    data: Readonly<Pick<FormData, "get">>,
   ): { parentId: number | undefined; position: number } {
     const parentId = moveDestinationId(data);
     return {
@@ -204,19 +204,21 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
     row,
     selectedId,
   }: {
-    row: MoveDestinationRow;
-    selectedId: number | undefined;
-  }) {
-    let resolvedClassName;
-    if (row.disabled) {
+    readonly row: MoveDestinationRow;
+    readonly selectedId: number | undefined;
+  }): JSX.Element {
+    let resolvedClassName = "";
+    if (row.disabled === true) {
       resolvedClassName = " showcase-move-option--disabled";
-    } else {
-      resolvedClassName = "";
     }
+    const optionStyle: CSSProperties &
+      Readonly<Record<string, string | number>> = {
+      "--showcase-move-depth": row.depth,
+    };
     return (
       <label
         className={`showcase-move-option${resolvedClassName}`}
-        style={{ "--showcase-move-depth": row.depth } as CSSProperties}
+        style={optionStyle}
       >
         <input
           autoFocus={row.id === selectedId}
@@ -238,9 +240,9 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
     rows,
     selectedId,
   }: {
-    rows: MoveDestinationRow[];
-    selectedId: number | undefined;
-  }) {
+    readonly rows: readonly MoveDestinationRow[];
+    readonly selectedId: number | undefined;
+  }): JSX.Element {
     return (
       <div
         aria-label="Destination"
@@ -265,10 +267,10 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
     saving,
     selected,
   }: {
-    onClose: () => void;
-    saving: boolean;
-    selected: MoveDestinationRow | undefined;
-  }) {
+    readonly onClose: () => void;
+    readonly saving: boolean;
+    readonly selected: MoveDestinationRow | undefined;
+  }): JSX.Element {
     const content = moveDialogSubmitLabel(saving);
     return (
       <div className="showcase-move-actions">
@@ -299,26 +301,28 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
     onClose,
     onMove,
     source,
-  }: ShowcaseMoveDialogProperties) {
+  }: ShowcaseMoveDialogProperties): JSX.Element {
     const [error, setError] = useState(""),
       [saving, setSaving] = useState(false),
       rows = destinationRows(nodes, source),
       currentParent = findParentId(nodes, source.id),
       selected =
-        rows.find((row) => row.id === currentParent && !row.disabled) ??
-        rows.find((row) => !row.disabled),
+        rows.find((row) => row.id === currentParent && row.disabled !== true) ??
+        rows.find((row) => row.disabled !== true),
       note = moveDialogNote(source),
       resolvedOnClose = moveDialogClose(saving, onClose),
       handleSubmit = async function handleSubmit(
-        event: FormEvent<HTMLFormElement>,
-      ) {
+        event: LockedReactFormEvent<LockedHTMLFormElement>,
+      ): Promise<void> {
         event.preventDefault();
 
         if (saving) {
           return;
         }
 
-        const data = new FormData(event.currentTarget),
+        const data = new FormData(
+            domTypeGuards.requireHTMLFormElement(event.currentTarget),
+          ),
           { parentId, position } = resolveMoveTarget(nodes, source, data);
 
         setSaving(true);
@@ -326,7 +330,9 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
 
         {
           const moved = await onMove(source.id, parentId, position);
-          reportMoveResult(moved, onClose, () => failMove(setSaving, setError));
+          reportMoveResult(moved, onClose, () => {
+            failMove(setSaving, setError);
+          });
         }
       };
 
@@ -336,7 +342,12 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
         subtitle={note}
         title={`Move “${showcaseNodeLabel(source)}” into…`}
       >
-        <form className="showcase-move-form" onSubmit={handleSubmit}>
+        <form
+          className="showcase-move-form"
+          onSubmit={(event: LockedReactFormEvent<LockedHTMLFormElement>) => {
+            void handleSubmit(event);
+          }}
+        >
           <MoveDestinationList rows={rows} selectedId={selected?.id} />
 
           {Boolean(error) && (

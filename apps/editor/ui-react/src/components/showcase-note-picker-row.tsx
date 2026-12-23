@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, JSX, ReactNode } from "react";
 import type DomainTypes from "../types/domain";
 import showcaseImagesModule from "../lib/showcase-images";
 
@@ -6,10 +6,7 @@ import showcaseImagesModule from "../lib/showcase-images";
 // Number, grading, collection and Owned/Seen state, plus the hover preview.
 const { firstAvailableNoteImage, pickNoteImage } = showcaseImagesModule,
   noteCaption = function noteCaption(note: DomainTypes.Note): string {
-    return [
-      String(note.denomination ?? "").trim(),
-      String(note.issue_date ?? "").trim(),
-    ]
+    return [(note.denomination ?? "").trim(), (note.issue_date ?? "").trim()]
       .filter(Boolean)
       .join(" · ");
   },
@@ -18,14 +15,28 @@ const { firstAvailableNoteImage, pickNoteImage } = showcaseImagesModule,
   noteGrading = function noteGrading(
     note: DomainTypes.Note | undefined,
   ): string {
-    const company = String(note?.grading_company ?? "").trim(),
-      grade = String(note?.grade ?? "").trim();
+    const company = (note?.grading_company ?? "").trim(),
+      grade = (note?.grade ?? "").trim();
 
     return [company, grade].filter(Boolean).join(" ");
   },
+  textOrDash = function textOrDash(value: string | undefined): string {
+    if (value === undefined || value.length === 0) {
+      return "—";
+    }
+    return value;
+  },
+  optionalText = function optionalText(
+    value: string | undefined,
+  ): string | undefined {
+    if (value === undefined || value.length === 0) {
+      return undefined;
+    }
+    return value;
+  },
   previewPathFor = function previewPathFor(
     note: DomainTypes.Note,
-    image: ReturnType<typeof firstAvailableNoteImage>,
+    image: LockNode<ReturnType<typeof firstAvailableNoteImage>>,
   ): string {
     if (image) {
       return pickNoteImage(note, image.type, "full") || image.path;
@@ -64,7 +75,7 @@ const { firstAvailableNoteImage, pickNoteImage } = showcaseImagesModule,
     return undefined;
   },
   thumbContentFor = function thumbContentFor(
-    image: ReturnType<typeof firstAvailableNoteImage>,
+    image: LockNode<ReturnType<typeof firstAvailableNoteImage>>,
   ): ReactNode {
     if (image) {
       return <img alt="" loading="lazy" src={image.path} />;
@@ -76,9 +87,9 @@ const { firstAvailableNoteImage, pickNoteImage } = showcaseImagesModule,
     previewPath,
     previewVisible,
   }: {
-    previewOffsetY: number;
-    previewPath: string;
-    previewVisible: boolean;
+    readonly previewOffsetY: number;
+    readonly previewPath: string;
+    readonly previewVisible: boolean;
   }): ReactNode {
     if (!previewPath) {
       return undefined;
@@ -87,16 +98,14 @@ const { firstAvailableNoteImage, pickNoteImage } = showcaseImagesModule,
     if (previewVisible) {
       elementClass += " is-visible";
     }
+    const previewStyle: CSSProperties & {
+      readonly "--showcase-thumb-preview-offset": string;
+    } = {
+      "--showcase-thumb-preview-offset": `${previewOffsetY}px`,
+    };
     return (
-      <span
-        className={elementClass}
-        style={
-          {
-            "--showcase-thumb-preview-offset": `${previewOffsetY}px`,
-          } as CSSProperties
-        }
-      >
-        {Boolean(previewVisible) && <img alt="" src={previewPath} />}
+      <span className={elementClass} style={previewStyle}>
+        {previewVisible && <img alt="" src={previewPath} />}
       </span>
     );
   },
@@ -113,7 +122,7 @@ const { firstAvailableNoteImage, pickNoteImage } = showcaseImagesModule,
     onShowPreview,
     onToggle,
     registerThumb,
-  }: ShowcaseNotePickerRowProperties) {
+  }: ShowcaseNotePickerRowProperties): JSX.Element {
     const image = firstAvailableNoteImage(note),
       previewPath = previewPathFor(note, image),
       { status, statusTone } = pickerStatus(added, note.owned),
@@ -161,7 +170,7 @@ const { firstAvailableNoteImage, pickNoteImage } = showcaseImagesModule,
         </span>
         <span className="showcase-note-row-main">{noteCaption(note)}</span>
         <span className="showcase-note-row-catalog">
-          {note.catalog_number || "—"}
+          {textOrDash(note.catalog_number)}
         </span>
         <span
           className="showcase-note-row-grading"
@@ -171,11 +180,11 @@ const { firstAvailableNoteImage, pickNoteImage } = showcaseImagesModule,
         </span>
         <span
           className="showcase-note-row-collection"
-          title={note.collection_name || undefined}
+          title={optionalText(note.collection_name)}
         >
-          {note.collection_name || "—"}
+          {textOrDash(note.collection_name)}
         </span>
-        {Boolean(catalogFinder) && (
+        {catalogFinder && (
           <span
             className={`showcase-note-row-status showcase-note-row-status--${statusTone}`}
           >
@@ -186,18 +195,18 @@ const { firstAvailableNoteImage, pickNoteImage } = showcaseImagesModule,
     );
   };
 interface ShowcaseNotePickerRowProperties {
-  added: boolean;
-  catalogFinder: boolean;
-  note: DomainTypes.Note;
-  previewOffsetY: number;
-  previewVisible: boolean;
-  selected: boolean;
-  onBlur: () => void;
-  onFocus: () => void;
-  onHidePreview: () => void;
-  onShowPreview: () => void;
-  onToggle: () => void;
-  registerThumb: (element: HTMLElement | null) => void;
+  readonly added: boolean;
+  readonly catalogFinder: boolean;
+  readonly note: DomainTypes.Note;
+  readonly previewOffsetY: number;
+  readonly previewVisible: boolean;
+  readonly selected: boolean;
+  readonly onBlur: () => void;
+  readonly onFocus: () => void;
+  readonly onHidePreview: () => void;
+  readonly onShowPreview: () => void;
+  readonly onToggle: () => void;
+  readonly registerThumb: (element: LockedHTMLElement | null) => void;
 }
 
 export default ShowcaseNotePickerRow;

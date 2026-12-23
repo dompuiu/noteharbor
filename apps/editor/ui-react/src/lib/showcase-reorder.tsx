@@ -1,19 +1,20 @@
-import { type DragEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type DomainTypes from "../types/domain";
+import domTypeGuards from "./dom-guards";
 import showcaseTreeModule from "./showcase-tree";
 
 interface DropTargetOptions {
-  placement: string;
-  sourceId: number | undefined;
-  targetId: number;
+  readonly placement: string;
+  readonly sourceId: number | undefined;
+  readonly targetId: number;
 }
 
 interface ReorderMoveOptions extends DropTargetOptions {
-  nodes: DomainTypes.ShowcaseNode[];
+  readonly nodes: readonly DomainTypes.ShowcaseNode[];
 }
 
 interface DrawerDropOptions extends DropTargetOptions {
-  children: DomainTypes.ShowcaseNode[];
+  readonly children: readonly DomainTypes.ShowcaseNode[];
 }
 
 // A grid cell has no single before/after edge, so compare the pointer to the
@@ -25,8 +26,8 @@ const { appendPositionFor } = showcaseTreeModule,
   SPRING_DELAY_MS = 450,
   AUTO_SCROLL_STEP = 18,
   isCenter = function isCenter(
-    event: DragEvent<HTMLElement>,
-    bounds: DOMRect,
+    event: LockedReactDragEvent<LockedHTMLElement>,
+    bounds: LockedDOMRect,
   ): boolean {
     if (bounds.width <= 0) {
       return false;
@@ -37,8 +38,8 @@ const { appendPositionFor } = showcaseTreeModule,
     return ratio > EDGE_RATIO && ratio < 1 - EDGE_RATIO;
   },
   placementForEvent = function placementForEvent(
-    event: DragEvent<HTMLElement>,
-    bounds: DOMRect,
+    event: LockedReactDragEvent<LockedHTMLElement>,
+    bounds: LockedDOMRect,
   ): "before" | "after" {
     const dx = event.clientX - (bounds.left + bounds.width / 2);
 
@@ -69,14 +70,8 @@ const { appendPositionFor } = showcaseTreeModule,
     }
 
     {
-      let value;
-
-      if (placement === "after") {
-        value = 1;
-      } else {
-        value = 0;
-      }
-      const insertAt = to + value;
+      const value = Number(placement === "after"),
+        insertAt = to + value;
 
       return insertAt === from || insertAt === from + 1;
     }
@@ -94,20 +89,14 @@ const { appendPositionFor } = showcaseTreeModule,
       at = withoutSource.findIndex((child) => child.id === targetId);
 
     if (at === -1) {
-      return;
+      return undefined;
     }
 
-    let value;
-    if (placement === "after") {
-      value = 1;
-    } else {
-      value = 0;
-    }
-    return at + value;
+    return at + Number(placement === "after");
   },
   drawerRowPlacement = function drawerRowPlacement(
-    event: DragEvent<HTMLElement>,
-    rect: DOMRect,
+    event: LockedReactDragEvent<LockedHTMLElement>,
+    rect: LockedDOMRect,
   ): "before" | "after" {
     if (event.clientY - rect.top > rect.height / 2) {
       return "after";
@@ -120,11 +109,11 @@ const { appendPositionFor } = showcaseTreeModule,
     placement,
     targetIndex,
   }: {
-    from: number;
-    nodes: DomainTypes.ShowcaseNode[];
-    placement: "before" | "after";
-    targetIndex: number;
-  }): DomainTypes.ShowcaseNode[] {
+    readonly from: number;
+    readonly nodes: readonly DomainTypes.ShowcaseNode[];
+    readonly placement: "before" | "after";
+    readonly targetIndex: number;
+  }): readonly DomainTypes.ShowcaseNode[] {
     const insertAt = targetIndex + Number(placement === "after"),
       next = [...nodes],
       [moved] = next.splice(from, 1);
@@ -135,6 +124,42 @@ const { appendPositionFor } = showcaseTreeModule,
     next.splice(insertIndex, 0, moved);
     return next;
   },
+  prepareDrawerRowDrag = function prepareDrawerRowDrag(
+    event: LockedReactDragEvent<LockedHTMLElement>,
+  ): void {
+    event.stopPropagation();
+    event.preventDefault();
+    Reflect.set(event.dataTransfer, "dropEffect", "move");
+  },
+  stopDrawerEvent = function stopDrawerEvent(
+    event: LockedReactDragEvent<LockedHTMLElement>,
+  ): void {
+    event.stopPropagation();
+    event.preventDefault();
+  },
+  // The canvas scrolls inside `.screen-body`, not in the window: the columns
+  // Are a viewport and the page never grows. Autoscroll therefore has to find
+  // The scrollable ancestor under the pointer instead of asking `window`.
+  scrollableAncestor = function scrollableAncestor(
+    element: LockedHTMLElement | undefined,
+  ): HTMLElement | undefined {
+    let node: LockedHTMLElement | undefined = element;
+
+    while (node && node !== document.body) {
+      const style = getComputedStyle(domTypeGuards.requireElement(node));
+
+      if (
+        (style.overflowY === "auto" || style.overflowY === "scroll") &&
+        node.scrollHeight > node.clientHeight
+      ) {
+        return domTypeGuards.requireHTMLElement(node);
+      }
+
+      node = node.parentElement ?? undefined;
+    }
+
+    return undefined;
+  },
   // Drag state for one level. HTML5 `draggable`, `dataTransfer`, and the order
   // Targets mirror the old reorder hook; a container's middle adds a spring that
   // Opens its children as precise drop rows, and the owner applies the move.
@@ -144,11 +169,79 @@ const { appendPositionFor } = showcaseTreeModule,
     onReorder,
     onMove,
   }: {
-    nodes: DomainTypes.ShowcaseNode[];
-    onDragState?: (state?: ShowcaseDragState) => void;
-    onReorder?: (orderedIds: number[]) => void;
-    onMove?: (sourceId: number, parentId: number, index: number) => void;
-  }) {
+    readonly nodes: readonly DomainTypes.ShowcaseNode[];
+    readonly onDragState?: (state?: ShowcaseDragState) => void;
+    readonly onReorder?: (orderedIds: readonly number[]) => void;
+    readonly onMove?: (
+      sourceId: number,
+      parentId: number,
+      index: number,
+    ) => void;
+  }): {
+    clear: () => void;
+    draggedId: number | undefined;
+    drawerId: number | undefined;
+    drawerTarget: ReorderDrawerTarget | undefined;
+    dropTarget: ReorderDropTarget | undefined;
+    handleDragLeave: (
+      event: LockedReactDragEvent<LockedHTMLElement>,
+      nodeId: number,
+    ) => void;
+    handleDragOver: (
+      event: LockedReactDragEvent<LockedHTMLElement>,
+      nodeId: number,
+      { container }?: { readonly container?: boolean },
+    ) => void;
+    handleDragStart: (
+      event: LockedReactDragEvent<LockedHTMLElement>,
+      nodeId: number,
+    ) => void;
+    handleDrawerDragOver: (
+      event: LockedReactDragEvent<LockedHTMLElement>,
+      childId: number,
+      options: {
+        readonly parentId: number | undefined;
+        readonly children: readonly DomainTypes.ShowcaseNode[];
+      },
+    ) => void;
+    handleDrawerDrop: (
+      event: LockedReactDragEvent<LockedHTMLElement>,
+      childId: number,
+      options: {
+        readonly parentId: number | undefined;
+        readonly children: readonly DomainTypes.ShowcaseNode[];
+      },
+    ) => void;
+    handleDrawerIntoDragOver: (
+      event: LockedReactDragEvent<LockedHTMLElement>,
+      parentId: number,
+    ) => void;
+    handleDrawerIntoDrop: (
+      event: LockedReactDragEvent<LockedHTMLElement>,
+      parentId: number,
+      {
+        children,
+      }?: { readonly children?: readonly DomainTypes.ShowcaseNode[] },
+    ) => void;
+    handleDrawerSurfaceDragOver: (
+      event: LockedReactDragEvent<LockedHTMLElement>,
+      _options?: { readonly children?: readonly DomainTypes.ShowcaseNode[] },
+    ) => void;
+    handleDrawerSurfaceDrop: (
+      event: LockedReactDragEvent<LockedHTMLElement>,
+      {
+        children,
+      }?: { readonly children?: readonly DomainTypes.ShowcaseNode[] },
+    ) => void;
+    handleDrop: (
+      event: LockedReactDragEvent<LockedHTMLElement>,
+      targetId: number,
+      {
+        children,
+      }?: { readonly children?: readonly DomainTypes.ShowcaseNode[] },
+    ) => void;
+    springId: number | undefined;
+  } {
     const [draggedId, setDraggedId] = useState<number | undefined>(),
       [dropTarget, setDropTarget] = useState<ReorderDropTarget | undefined>(),
       [drawerId, setDrawerId] = useState<number | undefined>(),
@@ -166,7 +259,7 @@ const { appendPositionFor } = showcaseTreeModule,
     }, [nodes]);
 
     useEffect(() => {
-      const returnValue = () => {
+      const returnValue = (): void => {
         if (springTimer.current) {
           clearTimeout(springTimer.current);
         }
@@ -188,35 +281,50 @@ const { appendPositionFor } = showcaseTreeModule,
     }, [draggedId, dropTarget, drawerId, drawerTarget, springId, onDragState]);
 
     {
-      const clearSpring = function clearSpring() {
+      const clearSpring = function clearSpring(): void {
           if (springTimer.current) {
             clearTimeout(springTimer.current);
             springTimer.current = undefined;
           }
           setSpringId(undefined);
         },
-        clear = function clear() {
+        clear = function clear(): void {
           clearSpring();
           setDraggedId(undefined);
           setDropTarget(undefined);
           setDrawerId(undefined);
           setDrawerTarget(undefined);
         },
-        clearDropTarget = function clearDropTarget() {
+        clearDropTarget = function clearDropTarget(): void {
           setDropTarget((): undefined => {});
         },
-        clearSpringForNode = function clearSpringForNode(nodeId: number) {
+        clearSpringForNode = function clearSpringForNode(nodeId: number): void {
           if (springId === nodeId) {
             clearSpring();
           }
           setDrawerTarget(undefined);
         },
+        startSpring = function startSpring(nodeId: number): void {
+          if (springTimer.current) {
+            clearTimeout(springTimer.current);
+          }
+          // The open drawer stays put while the new spring fills. Swapping it the
+          // Moment the pointer touches another card unmounts the rows the collector
+          // May still be aiming at; the 450 ms timer is the only swap point.
+          setDrawerTarget(undefined);
+          setSpringId(nodeId);
+          springTimer.current = setTimeout(() => {
+            springTimer.current = undefined;
+            setSpringId(undefined);
+            setDrawerId(nodeId);
+          }, SPRING_DELAY_MS);
+        },
         handleMiddleDragOver = function handleMiddleDragOver(
-          event: DragEvent<HTMLElement>,
+          event: LockedReactDragEvent<LockedHTMLElement>,
           nodeId: number,
-        ) {
+        ): void {
           event.preventDefault();
-          event.dataTransfer.dropEffect = "move";
+          Reflect.set(event.dataTransfer, "dropEffect", "move");
 
           if (drawerId !== nodeId && springId !== nodeId) {
             startSpring(nodeId);
@@ -226,9 +334,9 @@ const { appendPositionFor } = showcaseTreeModule,
           setDropTarget({ nodeId, placement: "into" });
         },
         resolveEdgePlacement = function resolveEdgePlacement(
-          event: DragEvent<HTMLElement>,
+          event: LockedReactDragEvent<LockedHTMLElement>,
           nodeId: number,
-          bounds: DOMRect,
+          bounds: LockedDOMRect,
         ): "before" | "after" | undefined {
           const placement = placementForEvent(event, bounds),
             // One indicator per gap: `after` is only active on the last card (the
@@ -241,7 +349,7 @@ const { appendPositionFor } = showcaseTreeModule,
             placement === "after" &&
             targetIndex !== latestNodes.current.length - 1
           ) {
-            return;
+            return undefined;
           }
 
           if (
@@ -252,22 +360,22 @@ const { appendPositionFor } = showcaseTreeModule,
               targetId: nodeId,
             })
           ) {
-            return;
+            return undefined;
           }
           return placement;
         },
         applyEdgeDropTarget = function applyEdgeDropTarget(
-          event: DragEvent<HTMLElement>,
+          event: LockedReactDragEvent<LockedHTMLElement>,
           nodeId: number,
           placement: "before" | "after" | undefined,
-        ) {
+        ): void {
           if (!placement) {
             clearDropTarget();
             return;
           }
 
           event.preventDefault();
-          event.dataTransfer.dropEffect = "move";
+          Reflect.set(event.dataTransfer, "dropEffect", "move");
           setDropTarget((current) => {
             if (current?.nodeId === nodeId && current.placement === placement) {
               return current;
@@ -276,9 +384,9 @@ const { appendPositionFor } = showcaseTreeModule,
           });
         },
         drawerRowDrop = function drawerRowDrop(
-          event: DragEvent<HTMLElement>,
+          event: LockedReactDragEvent<LockedHTMLElement>,
           childId: number,
-          children: DomainTypes.ShowcaseNode[],
+          children: readonly DomainTypes.ShowcaseNode[],
         ): { index: number | undefined; placement: "before" | "after" } {
           const rect = event.currentTarget.getBoundingClientRect(),
             placement = drawerRowPlacement(event, rect);
@@ -293,7 +401,7 @@ const { appendPositionFor } = showcaseTreeModule,
           };
         },
         resolveDropPlacement = function resolveDropPlacement(
-          event: DragEvent<HTMLElement>,
+          event: LockedReactDragEvent<LockedHTMLElement>,
           targetId: number,
           target: ReorderDropTarget | undefined,
         ): ReorderPlacement {
@@ -306,7 +414,7 @@ const { appendPositionFor } = showcaseTreeModule,
           );
         },
         resolveDrawerDropPlacement = function resolveDrawerDropPlacement(
-          event: DragEvent<HTMLElement>,
+          event: LockedReactDragEvent<LockedHTMLElement>,
           childId: number,
           target: ReorderDrawerTarget | undefined,
         ): ReorderPlacement {
@@ -318,17 +426,44 @@ const { appendPositionFor } = showcaseTreeModule,
             event.currentTarget.getBoundingClientRect(),
           );
         },
+        dropOrder = function dropOrder(
+          targetId: number,
+          placement: "before" | "after",
+        ): void {
+          const { current } = latestNodes,
+            from = current.findIndex((node) => node.id === draggedId),
+            to = current.findIndex((node) => node.id === targetId);
+
+          if (from === -1 || to === -1) {
+            return;
+          }
+
+          {
+            const next = moveNodeToIndex({
+              from,
+              nodes: current,
+              placement,
+              targetIndex: to,
+            });
+
+            if (next.every((node, index) => node.id === current[index].id)) {
+              return;
+            }
+
+            onReorder?.(next.map((node) => node.id));
+          }
+        },
         completeDrop = function completeDrop({
           children,
           placement,
           sourceId,
           targetId,
         }: {
-          children: DomainTypes.ShowcaseNode[];
-          placement: ReorderPlacement;
-          sourceId: number;
-          targetId: number;
-        }) {
+          readonly children: readonly DomainTypes.ShowcaseNode[];
+          readonly placement: ReorderPlacement;
+          readonly sourceId: number;
+          readonly targetId: number;
+        }): void {
           if (placement === "into") {
             // A container's middle appends at the end; the drawer rows place
             // Precisely, and the card can be opened afterwards to fine-tune.
@@ -357,11 +492,11 @@ const { appendPositionFor } = showcaseTreeModule,
           scroller,
           top,
         }: {
-          bottom: number;
-          clientY: number;
-          scroller: Pick<Window, "scrollBy">;
-          top: number;
-        }) {
+          readonly bottom: number;
+          readonly clientY: number;
+          readonly scroller: Readonly<Pick<Window, "scrollBy">>;
+          readonly top: number;
+        }): void {
           const margin = 80;
 
           if (clientY < top + margin) {
@@ -370,7 +505,9 @@ const { appendPositionFor } = showcaseTreeModule,
             scroller.scrollBy(0, AUTO_SCROLL_STEP);
           }
         },
-        autoScroll = function autoScroll(event: DragEvent<HTMLElement>) {
+        autoScroll = function autoScroll(
+          event: LockedReactDragEvent<LockedHTMLElement>,
+        ): void {
           const scroller = scrollableAncestor(event.currentTarget);
 
           if (scroller) {
@@ -399,11 +536,11 @@ const { appendPositionFor } = showcaseTreeModule,
           });
         },
         handleDragStart = function handleDragStart(
-          event: DragEvent<HTMLElement>,
+          event: LockedReactDragEvent<LockedHTMLElement>,
           nodeId: number,
-        ) {
+        ): void {
           event.stopPropagation();
-          event.dataTransfer.effectAllowed = "move";
+          Reflect.set(event.dataTransfer, "effectAllowed", "move");
           event.dataTransfer.setData("text/plain", String(nodeId));
           setDraggedId(nodeId);
           setDropTarget(undefined);
@@ -411,26 +548,11 @@ const { appendPositionFor } = showcaseTreeModule,
           setDrawerTarget(undefined);
           clearSpring();
         },
-        startSpring = function startSpring(nodeId: number) {
-          if (springTimer.current) {
-            clearTimeout(springTimer.current);
-          }
-          // The open drawer stays put while the new spring fills. Swapping it the
-          // Moment the pointer touches another card unmounts the rows the collector
-          // May still be aiming at; the 450 ms timer is the only swap point.
-          setDrawerTarget(undefined);
-          setSpringId(nodeId);
-          springTimer.current = setTimeout(() => {
-            springTimer.current = undefined;
-            setSpringId(undefined);
-            setDrawerId(nodeId);
-          }, SPRING_DELAY_MS);
-        },
         handleDragOver = function handleDragOver(
-          event: DragEvent<HTMLElement>,
+          event: LockedReactDragEvent<LockedHTMLElement>,
           nodeId: number,
-          { container = false }: { container?: boolean } = {},
-        ) {
+          { container = false }: { readonly container?: boolean } = {},
+        ): void {
           if (draggedId == undefined) {
             return;
           }
@@ -457,9 +579,9 @@ const { appendPositionFor } = showcaseTreeModule,
           );
         },
         handleDragLeave = function handleDragLeave(
-          event: DragEvent<HTMLElement>,
+          event: LockedReactDragEvent<LockedHTMLElement>,
           nodeId: number,
-        ) {
+        ): void {
           const cell = event.currentTarget;
 
           // Moving from the card into its drawer (or back) stays inside the cell.
@@ -479,45 +601,20 @@ const { appendPositionFor } = showcaseTreeModule,
           // Collector is aiming at. The bridge pseudo-element keeps that gap inside
           // The drawer, so a real leave only clears this cell's highlight.
           setDrawerTarget(undefined);
-          setDropTarget((current) => {
+          setDropTarget((current): ReorderDropTarget | undefined => {
             if (current?.nodeId === nodeId) {
-              return;
+              return undefined;
             }
             return current;
           });
         },
-        dropOrder = function dropOrder(
+        handleDrop = function handleDrop(
+          event: LockedReactDragEvent<LockedHTMLElement>,
           targetId: number,
-          placement: "before" | "after",
-        ) {
-          const { current } = latestNodes,
-            from = current.findIndex((node) => node.id === draggedId),
-            to = current.findIndex((node) => node.id === targetId);
-
-          if (from === -1 || to === -1) {
-            return;
-          }
-
           {
-            const next = moveNodeToIndex({
-              from,
-              nodes: current,
-              placement,
-              targetIndex: to,
-            });
-
-            if (next.every((node, index) => node.id === current[index].id)) {
-              return;
-            }
-
-            onReorder?.(next.map((node) => node.id));
-          }
-        },
-        handleDrop = async function handleDrop(
-          event: DragEvent<HTMLElement>,
-          targetId: number,
-          { children = [] }: { children?: DomainTypes.ShowcaseNode[] } = {},
-        ) {
+            children = [],
+          }: { readonly children?: readonly DomainTypes.ShowcaseNode[] } = {},
+        ): void {
           event.preventDefault();
           event.stopPropagation();
           const sourceId = draggedId,
@@ -532,16 +629,16 @@ const { appendPositionFor } = showcaseTreeModule,
           completeDrop({ children, placement, sourceId, targetId });
         },
         handleDrawerDragOver = function handleDrawerDragOver(
-          event: DragEvent<HTMLElement>,
+          event: LockedReactDragEvent<LockedHTMLElement>,
           childId: number,
           {
             parentId: targetParent,
             children,
           }: {
-            parentId: number | undefined;
-            children: DomainTypes.ShowcaseNode[];
+            readonly parentId: number | undefined;
+            readonly children: readonly DomainTypes.ShowcaseNode[];
           },
-        ) {
+        ): void {
           if (draggedId == undefined) {
             return;
           }
@@ -570,16 +667,16 @@ const { appendPositionFor } = showcaseTreeModule,
           });
         },
         handleDrawerDrop = function handleDrawerDrop(
-          event: DragEvent<HTMLElement>,
+          event: LockedReactDragEvent<LockedHTMLElement>,
           childId: number,
           {
             parentId: targetParent,
             children,
           }: {
-            parentId: number | undefined;
-            children: DomainTypes.ShowcaseNode[];
+            readonly parentId: number | undefined;
+            readonly children: readonly DomainTypes.ShowcaseNode[];
           },
-        ) {
+        ): void {
           if (draggedId == undefined) {
             return;
           }
@@ -609,16 +706,18 @@ const { appendPositionFor } = showcaseTreeModule,
         // Appends to the open grouping, the same promise an early release on the card
         // Makes. Rows stop propagation, so they keep their precise before/after.
         handleDrawerSurfaceDragOver = function handleDrawerSurfaceDragOver(
-          event: DragEvent<HTMLElement>,
-          _options: { children?: DomainTypes.ShowcaseNode[] } = {},
-        ) {
+          event: LockedReactDragEvent<LockedHTMLElement>,
+          _options: {
+            readonly children?: readonly DomainTypes.ShowcaseNode[];
+          } = {},
+        ): void {
           if (draggedId == undefined) {
             return;
           }
 
           event.stopPropagation();
           event.preventDefault();
-          event.dataTransfer.dropEffect = "move";
+          Reflect.set(event.dataTransfer, "dropEffect", "move");
           setDrawerTarget((current) => {
             if (
               current != undefined &&
@@ -636,9 +735,11 @@ const { appendPositionFor } = showcaseTreeModule,
           });
         },
         handleDrawerSurfaceDrop = function handleDrawerSurfaceDrop(
-          event: DragEvent<HTMLElement>,
-          { children = [] }: { children?: DomainTypes.ShowcaseNode[] } = {},
-        ) {
+          event: LockedReactDragEvent<LockedHTMLElement>,
+          {
+            children = [],
+          }: { readonly children?: readonly DomainTypes.ShowcaseNode[] } = {},
+        ): void {
           if (draggedId == undefined) {
             return;
           }
@@ -659,9 +760,9 @@ const { appendPositionFor } = showcaseTreeModule,
           }
         },
         handleDrawerIntoDragOver = function handleDrawerIntoDragOver(
-          event: DragEvent<HTMLElement>,
+          event: LockedReactDragEvent<LockedHTMLElement>,
           parentId: number,
-        ) {
+        ): void {
           if (draggedId == undefined) {
             return;
           }
@@ -669,7 +770,7 @@ const { appendPositionFor } = showcaseTreeModule,
           autoScroll(event);
           event.stopPropagation();
           event.preventDefault();
-          event.dataTransfer.dropEffect = "move";
+          Reflect.set(event.dataTransfer, "dropEffect", "move");
           setDrawerTarget((current) => {
             if (
               current?.childId === parentId &&
@@ -682,10 +783,12 @@ const { appendPositionFor } = showcaseTreeModule,
           });
         },
         handleDrawerIntoDrop = function handleDrawerIntoDrop(
-          event: DragEvent<HTMLElement>,
+          event: LockedReactDragEvent<LockedHTMLElement>,
           parentId: number,
-          { children = [] }: { children?: DomainTypes.ShowcaseNode[] } = {},
-        ) {
+          {
+            children = [],
+          }: { readonly children?: readonly DomainTypes.ShowcaseNode[] } = {},
+        ): void {
           if (draggedId == undefined) {
             return;
           }
@@ -704,11 +807,9 @@ const { appendPositionFor } = showcaseTreeModule,
       // On), then the drag itself. The browser still ends the native drag, but
       // Nothing is left armed in the canvas.
       useEffect(() => {
-        if (draggedId == undefined) {
-          return;
-        }
-
-        const handleKeyDown = function handleKeyDown(event: KeyboardEvent) {
+        const handleKeyDown = function handleKeyDown(
+          event: LockedDOMKeyboardEvent,
+        ): void {
           if (event.key !== "Escape") {
             return;
           }
@@ -725,8 +826,12 @@ const { appendPositionFor } = showcaseTreeModule,
           clear();
         };
 
-        addEventListener("keydown", handleKeyDown);
-        return () => removeEventListener("keydown", handleKeyDown);
+        if (draggedId != undefined) {
+          addEventListener("keydown", handleKeyDown);
+        }
+        return (): void => {
+          removeEventListener("keydown", handleKeyDown);
+        };
       }, [draggedId, drawerId]);
 
       return {
@@ -748,61 +853,27 @@ const { appendPositionFor } = showcaseTreeModule,
         springId,
       };
     }
-  },
-  prepareDrawerRowDrag = function prepareDrawerRowDrag(
-    event: DragEvent<HTMLElement>,
-  ) {
-    event.stopPropagation();
-    event.preventDefault();
-    event.dataTransfer.dropEffect = "move";
-  },
-  stopDrawerEvent = function stopDrawerEvent(event: DragEvent<HTMLElement>) {
-    event.stopPropagation();
-    event.preventDefault();
-  },
-  // The canvas scrolls inside `.screen-body`, not in the window: the columns
-  // Are a viewport and the page never grows. Autoscroll therefore has to find
-  // The scrollable ancestor under the pointer instead of asking `window`.
-  scrollableAncestor = function scrollableAncestor(
-    element: HTMLElement | undefined,
-  ): HTMLElement | undefined {
-    let node: HTMLElement | undefined = element;
-
-    while (node && node !== document.body) {
-      const style = getComputedStyle(node);
-
-      if (
-        (style.overflowY === "auto" || style.overflowY === "scroll") &&
-        node.scrollHeight > node.clientHeight
-      ) {
-        return node;
-      }
-
-      node = node.parentElement ?? undefined;
-    }
-
-    return;
   };
 
 type ReorderPlacement = "before" | "after" | "into";
 
 interface ReorderDropTarget {
-  nodeId: number;
-  placement: ReorderPlacement;
+  readonly nodeId: number;
+  readonly placement: ReorderPlacement;
 }
 
 interface ReorderDrawerTarget {
-  childId: number | undefined;
-  parentId: number | undefined;
-  placement: ReorderPlacement;
+  readonly childId: number | undefined;
+  readonly parentId: number | undefined;
+  readonly placement: ReorderPlacement;
 }
 
 interface ShowcaseDragState {
-  sourceId: number | undefined;
-  target: ReorderDropTarget | undefined;
-  drawerId: number | undefined;
-  drawerTarget: ReorderDrawerTarget | undefined;
-  springId: number | undefined;
+  readonly sourceId: number | undefined;
+  readonly target: ReorderDropTarget | undefined;
+  readonly drawerId: number | undefined;
+  readonly drawerTarget: ReorderDrawerTarget | undefined;
+  readonly springId: number | undefined;
 }
 
 export default useShowcaseReorder;

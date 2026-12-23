@@ -48,18 +48,20 @@ const { styles } = stylesSourceModule,
       return styles.slice(start, end + 1);
     }
   },
-  requireMatch = function requireMatch(pattern: RegExp): RegExpMatchArray {
+  requireMatch = function requireMatch(
+    pattern: Readonly<RegExp>,
+  ): RegExpMatchArray {
     const match = styles.match(pattern);
 
     if (!match) {
-      throw new Error(`Expected the stylesheet to match ${String(pattern)}`);
+      throw new Error(`Expected the stylesheet to match ${pattern.source}`);
     }
 
     return match;
   },
   expectMatchesAll = function expectMatchesAll(
     value: string | undefined,
-    patterns: RegExp[],
+    patterns: readonly Readonly<RegExp>[],
   ): void {
     expect(value).not.toBeNull();
 

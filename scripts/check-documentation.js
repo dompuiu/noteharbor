@@ -13,49 +13,48 @@ import { execFileSync } from "node:child_process";
 import nodePath from "node:path";
 import oxfmtConfig from "./oxfmt-config.js";
 
-const functions = {
-    /** @type {(code: number) => Error & { exitCode: number }} */
-    exit: function exit(code) {
-      const error = /** @type {Error & { exitCode: number }} */ (
-        new Error("exit")
-      );
-      error.exitCode = code;
-      return error;
-    },
-    /**
-    @param {string} file
-    @param {string} path
-    @param {{ blobs: Map<string, string>, isStaged: boolean }} options
-    @returns {string}
-    */
-    readSource: function readSource(file, path, { blobs, isStaged }) {
-      if (isStaged) {
-        return /** @type {string} */ (blobs.get(file));
-      }
-      return readFileSync(path, "utf8");
-    },
-    /**
-    @param {number} code
-    @returns {void}
-    */
-    setExitCode: function setExitCode(code) {
-      process.exitCode = code;
-    },
-  },
-  { exit, readSource, setExitCode } = functions,
-  { isOxfmtSupported, readOxfmtConfig } = oxfmtConfig,
+/** @typedef {{ readonly getOptions: () => import("oxfmt").FormatConfig, readonly isIgnored: (file: string) => boolean }} OxfmtOptions */
+/** @typedef {{ readonly markdownlintCli: string, readonly oxfmtBin: string }} Tools */
+/** @typedef {{ readonly blobs: Readonly<Record<string, string>>, readonly isStaged: boolean }} ReadSourceOptions */
+/** @typedef {{ readonly getOptions: () => import("oxfmt").FormatConfig, readonly isIgnored: (file: string) => boolean, readonly stagedBlobs: Readonly<Record<string, string>> }} FileNeedsFormattingContext */
+
+const { isOxfmtSupported, readOxfmtConfig } = oxfmtConfig,
   { join, resolve } = nodePath,
   repositoryRoot = resolve(import.meta.dirname, ".."),
   arguments_ = process.argv.slice(2),
   fix = arguments_.includes("--fix"),
   explicit = arguments_.filter((argument) => !argument.startsWith("--")),
   stagedMode = arguments_.includes("--staged") && explicit.length === 0,
-  helpers = {
+  {
+    assertFilesIncluded,
+    assertFormatted,
+    assertInstalledTools,
+    buildStagedBlobs,
+    errorStatus,
+    exit,
+    fail,
+    failFormatting,
+    fileNeedsFormatting,
+    git,
+    isMarkdownlintCli,
+    lintMarkdown,
+    lintStagedMarkdown,
+    lintTargets,
+    lintWorkingMarkdown,
+    main,
+    prepareOxfmt,
+    readSource,
+    runWithPreparedFiles,
+    setExitCode,
+    stagedContents,
+    stagedFixAllowed,
+    toolPaths,
+  } = {
     /**
-  @param {string[]} files
+  @param {readonly string[]} files
   @returns {void}
   */
-    assertFilesIncluded: function assertFilesIncluded(files) {
+    assertFilesIncluded: (files) => {
       if (files.length === 0) {
         throw exit(0);
       }
@@ -78,27 +77,22 @@ const functions = {
       throw exit(1);
     },
     /**
-  @param {string[]} files
-  @param {{ isIgnored: (file: string) => boolean, options: import("oxfmt").FormatConfig }} oxfmtOptions
-  @param {Map<string, string>} stagedBlobs
+  @param {readonly string[]} files
+  @param {OxfmtOptions} oxfmtOptions
+  @param {Readonly<Record<string, string>>} stagedBlobs
   @returns {Promise<void>}
   */
-    assertFormatted: async function assertFormatted(
-      files,
-      oxfmtOptions,
-      stagedBlobs,
-    ) {
+    assertFormatted: async (files, oxfmtOptions, stagedBlobs) => {
       if (fix) {
         return;
       }
 
-      const { format } = await import("oxfmt"),
-        misformatted = [];
+      /** @type {string[]} */
+      const misformatted = [];
 
       for (const file of files) {
         if (
           await fileNeedsFormatting(file, {
-            format,
             ...oxfmtOptions,
             stagedBlobs,
           })
@@ -112,13 +106,10 @@ const functions = {
       }
     },
     /**
-  @param {{ markdownlintCli: string, oxfmtBin: string }} tools
+  @param {Tools} tools
   @returns {void}
   */
-    assertInstalledTools: function assertInstalledTools({
-      markdownlintCli,
-      oxfmtBin,
-    }) {
+    assertInstalledTools: ({ markdownlintCli, oxfmtBin }) => {
       if (!existsSync(oxfmtBin)) {
         console.error(
           "check-documentation: oxfmt is not installed; run pnpm install.",
@@ -136,32 +127,47 @@ const functions = {
       throw exit(1);
     },
     /**
-  @param {string[]} files
-  @returns {Map<string, string>}
+  @param {readonly string[]} files
+  @returns {Record<string, string>}
   */
-    buildStagedBlobs: function buildStagedBlobs(files) {
-      const stagedBlobs = new Map();
+    buildStagedBlobs: (files) => {
+      /** @type {Record<string, string>} */
+      const stagedBlobs = {};
 
       if (stagedMode) {
         for (const file of files) {
-          stagedBlobs.set(
-            file,
-            execFileSync("git", ["show", `:${file}`], {
-              cwd: repositoryRoot,
-              encoding: "utf8",
-              stdio: ["ignore", "pipe", "ignore"],
-            }),
-          );
+          stagedBlobs[file] = execFileSync("git", ["show", `:${file}`], {
+            cwd: repositoryRoot,
+            encoding: "utf8",
+            stdio: ["ignore", "pipe", "ignore"],
+          });
         }
       }
 
       return stagedBlobs;
     },
     /**
+  @param {unknown} error
+  @returns {number | undefined}
+  */
+    errorStatus: (error) => {
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "status" in error &&
+        typeof error.status === "number"
+      ) {
+        return error.status;
+      }
+      return void 0;
+    },
+    /** @type {(code: number) => Error & { exitCode: number }} */
+    exit: (code) => Object.assign(new Error("exit"), { exitCode: code }),
+    /**
   @param {number} code
   @returns {never}
   */
-    fail: function fail(code) {
+    fail: (code) => {
       console.error(
         "\ncheck-documentation: markdownlint failed. Fix the files by hand, or run " +
           "`pnpm fix:docs` for the automatic fixes, then re-stage.",
@@ -169,10 +175,10 @@ const functions = {
       throw exit(code);
     },
     /**
-  @param {string[]} files
+  @param {readonly string[]} files
   @returns {never}
   */
-    failFormatting: function failFormatting(files) {
+    failFormatting: (files) => {
       console.error("check-documentation: Oxfmt formatting failed for:");
       for (const file of files) {
         console.error(`  ${file}`);
@@ -185,23 +191,20 @@ const functions = {
     },
     /**
   @param {string} file
-  @param {{
-    format: typeof import("oxfmt").format,
-    isIgnored: (file: string) => boolean,
-    options: import("oxfmt").FormatConfig,
-    stagedBlobs: Map<string, string>,
-  }} context
+  @param {FileNeedsFormattingContext} context
   @returns {Promise<boolean>}
   */
-    fileNeedsFormatting: async function fileNeedsFormatting(
+    fileNeedsFormatting: async (
       file,
-      { format, isIgnored, options, stagedBlobs },
-    ) {
+      { getOptions, isIgnored, stagedBlobs },
+    ) => {
       if (!isOxfmtSupported(file) || isIgnored(file)) {
         return false;
       }
 
-      const path = resolve(repositoryRoot, file),
+      const { format } = await import("oxfmt"),
+        options = getOptions(),
+        path = resolve(repositoryRoot, file),
         source = readSource(file, path, {
           blobs: stagedBlobs,
           isStaged: stagedMode,
@@ -210,29 +213,38 @@ const functions = {
       return result.errors.length > 0 || result.code !== source;
     },
     /**
-  @param {string[]} gitArguments
+  @param {readonly string[]} gitArguments
   @returns {string[]}
   */
-    git: function git(gitArguments) {
-      return execFileSync("git", gitArguments, {
+    git: (gitArguments) => {
+      const returnValue = execFileSync("git", [...gitArguments], {
         cwd: repositoryRoot,
         encoding: "utf8",
         stdio: ["ignore", "pipe", "ignore"],
       })
         .split("\0")
         .filter(Boolean);
+      return returnValue;
     },
     /**
-  @param {string[]} files
-  @param {Map<string, string>} stagedBlobs
+  @param {unknown} value
+  @returns {value is { readonly main: (options: Readonly<Record<string, unknown>>) => Promise<number> }}
+  */
+    isMarkdownlintCli: (value) => {
+      const isModule =
+        typeof value === "object" &&
+        value !== null &&
+        "main" in value &&
+        typeof value.main === "function";
+      return isModule;
+    },
+    /**
+  @param {readonly string[]} files
+  @param {Readonly<Record<string, string>>} stagedBlobs
   @param {string} markdownlintCli
   @returns {Promise<void>}
   */
-    lintMarkdown: async function lintMarkdown(
-      files,
-      stagedBlobs,
-      markdownlintCli,
-    ) {
+    lintMarkdown: async (files, stagedBlobs, markdownlintCli) => {
       if (stagedMode) {
         await lintStagedMarkdown(stagedBlobs);
         return;
@@ -241,29 +253,33 @@ const functions = {
       lintWorkingMarkdown(files, markdownlintCli);
     },
     /**
-  @param {Map<string, string>} stagedBlobs
+  @param {Readonly<Record<string, string>>} stagedBlobs
   @returns {Promise<void>}
   */
-    lintStagedMarkdown: async function lintStagedMarkdown(stagedBlobs) {
-      const contents = stagedContents(stagedBlobs),
-        markdownlint =
-          /** @type {{ main: (options: Record<string, unknown>) => Promise<number> }} */ (
-            await import("markdownlint-cli2")
-          ),
-        code = await markdownlint.main({
-          directory: repositoryRoot,
-          logError: console.error,
-          logMessage: console.log,
-          nonFileContents: contents,
-          optionsDefault: { noProgress: true },
-        });
-      if (code !== 0) {
-        fail(code);
+    lintStagedMarkdown: async (stagedBlobs) => {
+      const markdownlintModule = /** @type {unknown} */ (
+        await import("markdownlint-cli2")
+      );
+      if (!isMarkdownlintCli(markdownlintModule)) {
+        throw new Error("markdownlint-cli2 did not export main.");
       }
-      throw exit(0);
+      {
+        const contents = stagedContents(stagedBlobs),
+          code = await markdownlintModule.main({
+            directory: repositoryRoot,
+            logError: console.error,
+            logMessage: console.log,
+            nonFileContents: contents,
+            optionsDefault: { noProgress: true },
+          });
+        if (code !== 0) {
+          fail(code);
+        }
+        throw exit(0);
+      }
     },
     /** @returns {string[]} */
-    lintTargets: function lintTargets() {
+    lintTargets: () => {
       if (explicit.length > 0) {
         return explicit;
       }
@@ -281,11 +297,11 @@ const functions = {
       return git(["ls-files", "-z", "--", "*.md"]);
     },
     /**
-  @param {string[]} files
+  @param {readonly string[]} files
   @param {string} markdownlintCli
   @returns {void}
   */
-    lintWorkingMarkdown: function lintWorkingMarkdown(files, markdownlintCli) {
+    lintWorkingMarkdown: (files, markdownlintCli) => {
       let cliArguments = files;
       if (fix) {
         cliArguments = ["--fix", ...files];
@@ -296,14 +312,14 @@ const functions = {
           stdio: "inherit",
         });
       } catch (error) {
-        const status = /** @type {{ status?: number | null }} */ (error).status;
+        const status = errorStatus(error);
         if (fix) {
           throw exit(status ?? 1);
         }
         fail(status ?? 1);
       }
     },
-    main: async function main() {
+    main: async () => {
       stagedFixAllowed();
       const files = lintTargets(),
         tools = toolPaths();
@@ -312,11 +328,11 @@ const functions = {
       await runWithPreparedFiles(files, tools);
     },
     /**
-  @param {string[]} files
+  @param {readonly string[]} files
   @param {string} oxfmtBin
-  @returns {{ isIgnored: (file: string) => boolean, options: import("oxfmt").FormatConfig }}
+  @returns {OxfmtOptions}
   */
-    prepareOxfmt: function prepareOxfmt(files, oxfmtBin) {
+    prepareOxfmt: (files, oxfmtBin) => {
       const { isIgnored, options } = readOxfmtConfig(repositoryRoot);
 
       if (fix) {
@@ -331,27 +347,49 @@ const functions = {
         }
       }
 
-      return { isIgnored, options };
+      return { getOptions: () => options, isIgnored };
     },
     /**
-  @param {string[]} files
-  @param {{ markdownlintCli: string, oxfmtBin: string }} tools
+    @param {string} file
+    @param {string} path
+    @param {ReadSourceOptions} options
+    @returns {string}
+    */
+    readSource: (file, path, { blobs, isStaged }) => {
+      if (isStaged) {
+        if (!Object.hasOwn(blobs, file)) {
+          throw new Error(`check-documentation: missing staged blob ${file}`);
+        }
+        return blobs[file];
+      }
+      return readFileSync(path, "utf8");
+    },
+    /**
+  @param {readonly string[]} files
+  @param {Tools} tools
   @returns {Promise<void>}
   */
-    runWithPreparedFiles: async function runWithPreparedFiles(files, tools) {
+    runWithPreparedFiles: async (files, tools) => {
       const oxfmtOptions = prepareOxfmt(files, tools.oxfmtBin),
         stagedBlobs = buildStagedBlobs(files);
       await assertFormatted(files, oxfmtOptions, stagedBlobs);
       await lintMarkdown(files, stagedBlobs, tools.markdownlintCli);
     },
     /**
-  @param {Map<string, string>} stagedBlobs
+    @param {number} code
+    @returns {void}
+    */
+    setExitCode: (code) => {
+      process.exitCode = code;
+    },
+    /**
+  @param {Readonly<Record<string, string>>} stagedBlobs
   @returns {Record<string, string>}
   */
-    stagedContents: function stagedContents(stagedBlobs) {
+    stagedContents: (stagedBlobs) => {
       const contents = /** @type {Record<string, string>} */ ({});
 
-      for (const [file, source] of stagedBlobs) {
+      for (const [file, source] of Object.entries(stagedBlobs)) {
         // Keys are absolute and POSIX-style so markdownlint-cli2 prints the
         // Repo-relative path and resolves each file under the repo root.
         contents[resolve(repositoryRoot, file).replaceAll("\\", "/")] = source;
@@ -359,7 +397,7 @@ const functions = {
 
       return contents;
     },
-    stagedFixAllowed: function stagedFixAllowed() {
+    stagedFixAllowed: () => {
       if (!stagedMode || !fix) {
         return;
       }
@@ -369,9 +407,9 @@ const functions = {
       );
       throw exit(2);
     },
-    /** @returns {{ markdownlintCli: string, oxfmtBin: string }} */
-    toolPaths: function toolPaths() {
-      return {
+    /** @returns {Tools} */
+    toolPaths: () => {
+      const returnValue = {
         markdownlintCli: join(
           repositoryRoot,
           "node_modules",
@@ -380,35 +418,26 @@ const functions = {
         ),
         oxfmtBin: join(repositoryRoot, "node_modules", "oxfmt", "bin", "oxfmt"),
       };
+      return returnValue;
     },
-  },
-  {
-    assertFilesIncluded,
-    assertFormatted,
-    assertInstalledTools,
-    buildStagedBlobs,
-    fail,
-    failFormatting,
-    fileNeedsFormatting,
-    git,
-    lintMarkdown,
-    lintStagedMarkdown,
-    lintTargets,
-    lintWorkingMarkdown,
-    main,
-    prepareOxfmt,
-    runWithPreparedFiles,
-    stagedContents,
-    stagedFixAllowed,
-    toolPaths,
-  } = helpers;
+  };
 
 try {
   await main();
 } catch (error) {
-  const signal = /** @type {{ exitCode?: number }} */ (error);
-  if (typeof signal.exitCode !== "number") {
+  let exitCode = 1,
+    hasExitCode = false;
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "exitCode" in error &&
+    typeof error.exitCode === "number"
+  ) {
+    exitCode = error.exitCode;
+    hasExitCode = true;
+  }
+  if (!hasExitCode) {
     throw error;
   }
-  setExitCode(signal.exitCode);
+  setExitCode(exitCode);
 }

@@ -1,4 +1,5 @@
 import type DomainTypes from "../types/domain";
+import type { JSX } from "react";
 import textValue from "../lib/text";
 
 // The scraped labels that are worth a place on the slide itself. Each group
@@ -31,11 +32,11 @@ const scrapedDetailCuration = [
     return /^https?:\/\//i.test(textValue(value ?? "").trim());
   },
   consumeRepeatedScrapedValues = function consumeRepeatedScrapedValues(
-    keys: string[],
+    keys: readonly string[],
     value: DomainTypes.JsonValue,
     context: {
-      consumed: Set<string>;
-      values: Map<string, DomainTypes.JsonValue>;
+      readonly consumed: Readonly<Set<string>>;
+      readonly values: Readonly<Map<string, DomainTypes.JsonValue>>;
     },
   ): void {
     for (const candidate of keys) {
@@ -48,21 +49,24 @@ const scrapedDetailCuration = [
     }
   },
   curatedScrapedDetail = function curatedScrapedDetail(
-    { keys, label }: { keys: string[]; label: string },
-    values: Map<string, DomainTypes.JsonValue>,
-    consumed: Set<string>,
-  ): [string, DomainTypes.JsonValue] | undefined {
+    {
+      keys,
+      label,
+    }: { readonly keys: readonly string[]; readonly label: string },
+    values: Readonly<Map<string, DomainTypes.JsonValue>>,
+    consumed: Readonly<Set<string>>,
+  ): readonly [string, DomainTypes.JsonValue] | undefined {
     const key = keys.find((candidate) => values.has(candidate));
 
-    if (!key) {
-      return;
+    if (key == undefined || key === "") {
+      return undefined;
     }
 
     {
       const value = values.get(key);
 
       if (value === undefined) {
-        return;
+        return undefined;
       }
 
       consumeRepeatedScrapedValues(keys, value, { consumed, values });
@@ -72,20 +76,20 @@ const scrapedDetailCuration = [
   getScrapePanelTitle = function getScrapePanelTitle(
     note: DomainTypes.Note | undefined,
   ): string {
-    const company = String(note?.grading_company ?? "").trim();
+    const company = (note?.grading_company ?? "").trim();
     if (company) {
       return `${company} scrape`;
     }
     return "Scraped details";
   },
   getScrapedDetailSections = function getScrapedDetailSections(
-    entries: [string, DomainTypes.JsonValue][],
+    entries: readonly (readonly [string, DomainTypes.JsonValue])[],
   ): {
-    curated: [string, DomainTypes.JsonValue][];
-    more: [string, DomainTypes.JsonValue][];
+    curated: readonly (readonly [string, DomainTypes.JsonValue])[];
+    more: readonly (readonly [string, DomainTypes.JsonValue])[];
   } {
     const values = new Map(entries),
-      curated: [string, DomainTypes.JsonValue][] = [],
+      curated: (readonly [string, DomainTypes.JsonValue])[] = [],
       consumed = new Set<string>();
 
     for (const section of scrapedDetailCuration) {
@@ -104,43 +108,56 @@ const scrapedDetailCuration = [
   getSourceHost = function getSourceHost(
     value: DomainTypes.JsonValue | undefined,
   ): string {
-    let sourceUrl;
+    let host = "";
     try {
-      sourceUrl = new URL(textValue(value));
+      const sourceUrl = new URL(textValue(value));
+      host = sourceUrl.host;
     } catch {
       return "View source page";
     }
-    return sourceUrl.host || "View source page";
+    if (host) {
+      return host;
+    }
+    return "View source page";
+  },
+  isJsonRecord = function isJsonRecord(
+    value: DomainTypes.JsonValue | undefined,
+  ): value is Readonly<Record<string, DomainTypes.JsonValue>> {
+    return (
+      value != undefined && typeof value === "object" && !Array.isArray(value)
+    );
+  },
+  asScrapedRecord = function asScrapedRecord(
+    value: DomainTypes.JsonValue | undefined,
+  ): Readonly<Record<string, DomainTypes.JsonValue>> | undefined {
+    if (!isJsonRecord(value)) {
+      return undefined;
+    }
+    return value;
   },
   getScrapedDetailEntries = function getScrapedDetailEntries(
     note: DomainTypes.Note | undefined,
-  ): [string, DomainTypes.JsonValue][] {
-    const scrapedData = note?.scraped_data ?? undefined;
+  ): readonly [string, DomainTypes.JsonValue][] {
+    const scrapedData = note?.scraped_data,
+      record = asScrapedRecord(scrapedData);
 
-    if (!scrapedData || typeof scrapedData !== "object") {
+    if (record == undefined) {
       return [];
     }
 
     {
-      const record = scrapedData as unknown as Record<
-          string,
-          DomainTypes.JsonValue
-        >,
-        nested = record.details;
-      let details;
-      if (nested && typeof nested === "object") {
-        details = nested;
-      } else {
-        details = record;
-      }
+      const nested = asScrapedRecord(record.details),
+        details = nested ?? record;
 
-      return Object.entries(details).filter(([key, value]) => {
-        if (key === "images" || key === "details" || value == undefined) {
-          return false;
-        }
+      return Object.entries(details).filter(
+        ([key, value]: readonly [string, DomainTypes.JsonValue]) => {
+          if (key === "images" || key === "details" || value == undefined) {
+            return false;
+          }
 
-        return textValue(value).trim() !== "";
-      });
+          return textValue(value).trim() !== "";
+        },
+      );
     }
   },
   commentDetailClassName = function commentDetailClassName(
@@ -149,7 +166,7 @@ const scrapedDetailCuration = [
     if (isComment) {
       return "scraped-detail-comment";
     }
-    return;
+    return undefined;
   },
   commentDetailTitle = function commentDetailTitle(
     isComment: boolean,
@@ -158,15 +175,15 @@ const scrapedDetailCuration = [
     if (isComment) {
       return textValue(value);
     }
-    return;
+    return undefined;
   },
   ScrapedCuratedDetail = function ScrapedCuratedDetail({
     label,
     value,
   }: {
-    label: string;
-    value: DomainTypes.JsonValue;
-  }) {
+    readonly label: string;
+    readonly value: DomainTypes.JsonValue;
+  }): JSX.Element {
     const isComment = label === "Comment";
 
     return (
@@ -181,10 +198,10 @@ const scrapedDetailCuration = [
   ScrapedCuratedDetails = function ScrapedCuratedDetails({
     details,
   }: {
-    details: [string, DomainTypes.JsonValue][];
-  }) {
+    readonly details: readonly (readonly [string, DomainTypes.JsonValue])[];
+  }): JSX.Element | undefined {
     if (details.length === 0) {
-      return;
+      return undefined;
     }
     return (
       <div className="scraped-details-grid scraped-details-grid--curated">
@@ -203,7 +220,7 @@ const scrapedDetailCuration = [
     if (isSource) {
       return "scraped-detail-source";
     }
-    return;
+    return undefined;
   },
   moreDetailLabel = function moreDetailLabel(
     isSource: boolean,
@@ -218,9 +235,9 @@ const scrapedDetailCuration = [
     isSource,
     value,
   }: {
-    isSource: boolean;
-    value: DomainTypes.JsonValue;
-  }) {
+    readonly isSource: boolean;
+    readonly value: DomainTypes.JsonValue;
+  }): JSX.Element {
     if (isSource && isHttpUrl(value)) {
       return (
         <a
@@ -239,9 +256,9 @@ const scrapedDetailCuration = [
     detailKey,
     value,
   }: {
-    detailKey: string;
-    value: DomainTypes.JsonValue;
-  }) {
+    readonly detailKey: string;
+    readonly value: DomainTypes.JsonValue;
+  }): JSX.Element {
     const isSource = detailKey === "source_url";
 
     return (
@@ -254,10 +271,10 @@ const scrapedDetailCuration = [
   ScrapedMoreDetails = function ScrapedMoreDetails({
     details,
   }: {
-    details: [string, DomainTypes.JsonValue][];
-  }) {
+    readonly details: readonly (readonly [string, DomainTypes.JsonValue])[];
+  }): JSX.Element | undefined {
     if (details.length === 0) {
-      return;
+      return undefined;
     }
     return (
       <details className="scraped-details-more">
@@ -278,14 +295,14 @@ const scrapedDetailCuration = [
   ScrapedDetailsPanel = function ScrapedDetailsPanel({
     note,
   }: {
-    note: DomainTypes.Note;
-  }) {
+    readonly note: DomainTypes.Note;
+  }): JSX.Element | undefined {
     const scrapedDetailEntries = getScrapedDetailEntries(note),
       { curated: curatedScrapedDetails, more: moreScrapedDetails } =
         getScrapedDetailSections(scrapedDetailEntries);
 
     if (scrapedDetailEntries.length === 0) {
-      return;
+      return undefined;
     }
 
     return (

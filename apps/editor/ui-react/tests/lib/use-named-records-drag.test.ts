@@ -1,14 +1,27 @@
+import { type Mock, describe, expect, test, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
-import type { DragEvent } from "react";
+import type { NamedRecordDropTarget } from "../../src/lib/named-records";
+import domTypeGuards from "../../src/lib/dom-guards";
 import runWithSetupModule from "../support/run-with-setup";
 import useNamedRecordsDrag from "../../src/lib/use-named-records-drag";
 
 interface DragRecord {
-  id: number;
-  name: string;
-  isDefault: boolean;
+  readonly id: number;
+  readonly name: string;
+  readonly isDefault: boolean;
 }
+
+type NamedDragController = Readonly<ReturnType<typeof useNamedRecordsDrag>>;
+
+interface NamedDragResult {
+  readonly current: NamedDragController;
+}
+
+type TestDragEvent = LockedReactDragEvent<
+  LockedHTMLButtonElement &
+    LockedHTMLTableRowElement &
+    LockedHTMLTableSectionElement
+>;
 
 const DEFAULT_ROW_HEIGHT = 40,
   DEFAULT_CLIENT_Y = 10,
@@ -30,38 +43,85 @@ const DEFAULT_ROW_HEIGHT = 40,
       y: 0,
     };
   },
+  isDragEvent = function isDragEvent(value: unknown): value is TestDragEvent {
+    return (
+      value != undefined &&
+      typeof value === "object" &&
+      "currentTarget" in value &&
+      "dataTransfer" in value &&
+      "preventDefault" in value
+    );
+  },
   dragEvent = function dragEvent({
     clientY = DEFAULT_CLIENT_Y,
     currentTarget = document.createElement("tr"),
     relatedTarget,
   }: {
-    clientY?: number;
-    currentTarget?: HTMLElement;
-    relatedTarget?: EventTarget;
-  } = {}) {
-    currentTarget.getBoundingClientRect = () => rect();
-    return {
+    readonly clientY?: number;
+    readonly currentTarget?: LockedHTMLElement;
+    readonly relatedTarget?: LockedEventTarget;
+  } = {}): TestDragEvent {
+    const event = {
       clientY,
       currentTarget,
       dataTransfer: {
         effectAllowed: "",
-        setData: vi.fn(),
-        setDragImage: vi.fn(),
+        setData: vi.fn<() => void>(),
+        setDragImage: vi.fn<() => void>(),
       },
       defaultPrevented: false,
-      preventDefault: vi.fn(),
+      preventDefault: vi.fn<() => void>(),
       relatedTarget,
-      stopPropagation: vi.fn(),
-    } as unknown as DragEvent<HTMLElement>;
+      stopPropagation: vi.fn<() => void>(),
+    };
+    Reflect.set(currentTarget, "getBoundingClientRect", () => rect());
+    if (!isDragEvent(event)) {
+      throw new TypeError("Expected a drag event");
+    }
+    return event;
   },
-  setup = function setup(overrides: Record<string, unknown> = {}) {
+  setup = function setup(overrides: Readonly<Record<string, unknown>> = {}): {
+    onError: Mock;
+    onReorder: Mock<() => Promise<void>>;
+    releaseFocusLatch: Mock;
+    result: {
+      current: {
+        beginDrag: (
+          recordId: number,
+          event: LockedReactDragEvent<LockedHTMLButtonElement>,
+        ) => void;
+        clearDrag: () => void;
+        draggedId: number | undefined;
+        dropTarget: NamedRecordDropTarget | undefined;
+        handleBodyDragOver: (
+          event: LockedReactDragEvent<LockedHTMLTableSectionElement>,
+        ) => void;
+        handleBodyDrop: (
+          event: LockedReactDragEvent<LockedHTMLTableSectionElement>,
+        ) => void;
+        handleRowDragOver: (
+          recordId: number,
+          event: LockedReactDragEvent<LockedHTMLTableRowElement>,
+        ) => void;
+        handleRowDrop: (
+          recordId: number,
+          event: LockedReactDragEvent<LockedHTMLTableRowElement>,
+        ) => void;
+        leaveRow: (
+          recordId: number,
+          event: LockedReactDragEvent<LockedHTMLTableRowElement>,
+        ) => void;
+      };
+    };
+    row: HTMLTableRowElement;
+  } {
     const row = document.createElement("tr");
-    row.getBoundingClientRect = () => rect();
+    row.getBoundingClientRect = (): DOMRect => rect();
     {
       const rowReferences = { current: new Map([[1, row]]) },
-        onError = vi.fn(),
+        onError = vi.fn<() => void>(),
         onReorder = vi.fn(async () => {}),
-        releaseFocusLatch = vi.fn(),
+        releaseFocusLatch = vi.fn<() => void>(),
         { result } = renderHook(() => {
           const returnValue = useNamedRecordsDrag({
             canReorder: true,
@@ -77,10 +137,10 @@ const DEFAULT_ROW_HEIGHT = 40,
       return { onError, onReorder, releaseFocusLatch, result, row };
     }
   },
-  rowFor = function rowFor(id: number) {
+  rowFor = function rowFor(id: number): HTMLTableRowElement {
     const row = document.createElement("tr");
     row.dataset.id = String(id);
-    row.getBoundingClientRect = () => rect();
+    row.getBoundingClientRect = (): DOMRect => rect();
     {
       const table = document.createElement("tbody");
       table.append(row);
@@ -95,11 +155,11 @@ const DEFAULT_ROW_HEIGHT = 40,
     });
   },
   beginRowDragPreview = function beginRowDragPreview(
-    result: NamedDragSetup["result"],
+    result: NamedDragResult,
     event: ReturnType<typeof dragEvent>,
   ): void {
     act(() => {
-      result.current.beginDrag(1, event as never);
+      result.current.beginDrag(1, event);
     });
 
     expect(document.body.querySelectorAll(".table-drag-preview")).toHaveLength(
@@ -108,29 +168,29 @@ const DEFAULT_ROW_HEIGHT = 40,
     expect(result.current.draggedId).toBe(1);
   },
   leavePreviewRowIntoBody = function leavePreviewRowIntoBody(
-    result: NamedDragSetup["result"],
-    row: HTMLElement,
+    result: NamedDragResult,
+    row: LockedHTMLElement,
   ): void {
     const body = document.createElement("tbody"),
       child = document.createElement("td");
-    body.append(row);
+    body.append(domTypeGuards.requireNode(row));
     body.append(child);
     act(() => {
       result.current.leaveRow(
         1,
-        dragEvent({ currentTarget: body, relatedTarget: child }) as never,
+        dragEvent({ currentTarget: body, relatedTarget: child }),
       );
     });
 
     expect(result.current.dropTarget).not.toBeNull();
 
     act(() => {
-      result.current.leaveRow(1, dragEvent({ currentTarget: body }) as never);
+      result.current.leaveRow(1, dragEvent({ currentTarget: body }));
     });
   },
   clearDraggedRow = function clearDraggedRow(
-    result: NamedDragSetup["result"],
-    releaseFocusLatch: NamedDragSetup["releaseFocusLatch"],
+    result: NamedDragResult,
+    releaseFocusLatch: unknown,
   ): void {
     act(() => {
       result.current.clearDrag();
@@ -143,64 +203,57 @@ const DEFAULT_ROW_HEIGHT = 40,
     );
   },
   beginDragOverSecondRow = function beginDragOverSecondRow(
-    result: NamedDragSetup["result"],
+    result: NamedDragResult,
   ): void {
     act(() => {
-      result.current.beginDrag(1, dragEvent() as never);
-      result.current.handleRowDragOver(1, dragEvent() as never);
+      result.current.beginDrag(1, dragEvent());
+      result.current.handleRowDragOver(1, dragEvent());
     });
   },
   beginDragAndDropOnBody = async function beginDragAndDropOnBody(
-    result: NamedDragSetup["result"],
+    result: NamedDragResult,
   ): Promise<void> {
     act(() => {
-      result.current.beginDrag(1, dragEvent() as never);
+      result.current.beginDrag(1, dragEvent());
     });
     const bodyEvent = dragEvent();
     await act(async () => {
-      result.current.handleBodyDrop(bodyEvent as never);
+      result.current.handleBodyDrop(bodyEvent);
       await Promise.resolve();
     });
-    {
-      const { preventDefault } = bodyEvent as unknown as {
-        preventDefault: ReturnType<typeof vi.fn>;
-      };
 
-      expect(preventDefault).toHaveBeenCalled();
-    }
+    expect(bodyEvent.preventDefault).toHaveBeenCalled();
   },
   dropOnSecondRow = async function dropOnSecondRow(
-    result: NamedDragSetup["result"],
+    result: NamedDragResult,
   ): Promise<void> {
     await act(async () => {
       result.current.handleRowDrop(
         2,
-        dragEvent({ clientY: 30, currentTarget: rowFor(2) }) as never,
+        dragEvent({ clientY: 30, currentTarget: rowFor(2) }),
       );
       await Promise.resolve();
     });
   };
 
-type NamedDragSetup = ReturnType<typeof setup>;
-
 describe("useNamedRecordsDrag", () => {
   test("ignores drag-over handlers before a drag and for missing rows", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result } = setup();
 
       act(() => {
-        result.current.handleRowDrop(1, dragEvent() as never);
-        result.current.handleRowDragOver(1, dragEvent() as never);
-        result.current.handleBodyDragOver(dragEvent() as never);
-        result.current.handleBodyDrop(dragEvent() as never);
+        result.current.handleRowDrop(1, dragEvent());
+        result.current.handleRowDragOver(1, dragEvent());
+        result.current.handleBodyDragOver(dragEvent());
+        result.current.handleBodyDrop(dragEvent());
       });
 
       act(() => {
-        result.current.beginDrag(1, dragEvent() as never);
-        result.current.handleRowDragOver(MISSING_ROW_ID, dragEvent() as never);
-        result.current.leaveRow(1, dragEvent() as never);
+        result.current.beginDrag(1, dragEvent());
+        result.current.handleRowDragOver(MISSING_ROW_ID, dragEvent());
+        result.current.leaveRow(1, dragEvent());
       });
 
       expect(result.current.draggedId).toBe(1);
@@ -210,14 +263,14 @@ describe("useNamedRecordsDrag", () => {
   test("clones the row as a drag preview and clears it on drag end", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result, row, releaseFocusLatch } = setup(),
         event = dragEvent();
 
       beginRowDragPreview(result, event);
 
       act(() => {
-        result.current.handleRowDragOver(1, event as never);
+        result.current.handleRowDragOver(1, event);
       });
       leavePreviewRowIntoBody(result, row);
 
@@ -231,7 +284,7 @@ describe("useNamedRecordsDrag", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      const onReorder = vi.fn(async () => {
+      const onReorder = vi.fn(() => {
           throw new Error("reorder failed");
         }),
         { result, onError } = setup({ onReorder });
@@ -255,14 +308,14 @@ describe("useNamedRecordsDrag", () => {
   test("drops without a reorder callback without throwing", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const { result } = setup({ onReorder: undefined });
 
       act(() => {
-        result.current.beginDrag(1, dragEvent() as never);
+        result.current.beginDrag(1, dragEvent());
       });
-      await act(async () => {
-        result.current.handleRowDrop(2, dragEvent() as never);
+      act(() => {
+        result.current.handleRowDrop(2, dragEvent());
       });
 
       expect(result.current.draggedId).toBeUndefined();

@@ -1,6 +1,6 @@
 import {
   type Dispatch,
-  type ReactNode,
+  type JSX,
   type RefObject,
   type SetStateAction,
   createContext,
@@ -16,32 +16,37 @@ import apiModule from "./api";
 import connectionModule from "./connection";
 
 interface PendingCollection {
-  id: "new";
-  name: string;
+  readonly id: "new";
+  readonly name: string;
 }
 
 interface CollectionsContextValue {
-  collections: DomainTypes.Collection[];
-  collectionsError: string;
-  collectionsErrorReason: ApiTypes.ConnectionReason | undefined;
-  connectionLostReason: ApiTypes.ConnectionReason | undefined;
-  createCollection: (name?: string) => Promise<DomainTypes.Collection>;
-  deleteCollection: (
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly collectionsError: string;
+  readonly collectionsErrorReason: ApiTypes.ConnectionReason | undefined;
+  readonly connectionLostReason: ApiTypes.ConnectionReason | undefined;
+  readonly createCollection: (name?: string) => Promise<DomainTypes.Collection>;
+  readonly deleteCollection: (
     collectionId: number,
   ) => Promise<{ nextCollectionId: number | undefined }>;
-  loadingCollections: boolean;
-  markDisconnected: (reason: unknown) => void;
-  pendingCollection: PendingCollection | undefined;
-  beginPendingCollection: () => void;
-  updatePendingCollectionName: (name: string) => void;
-  discardPendingCollection: () => boolean;
-  refreshCollections: () => Promise<void>;
-  renameCollection: (
+  readonly loadingCollections: boolean;
+  readonly markDisconnected: (reason: unknown) => void;
+  readonly pendingCollection: PendingCollection | undefined;
+  readonly beginPendingCollection: () => void;
+  readonly updatePendingCollectionName: (name: string) => void;
+  readonly discardPendingCollection: () => boolean;
+  readonly refreshCollections: () => Promise<void>;
+  readonly renameCollection: (
     collectionId: number,
     name: string,
   ) => Promise<DomainTypes.Collection>;
-  reorderCollections: (ids: number[]) => Promise<DomainTypes.Collection[]>;
-  setCollectionNoteCount: (collectionId: number, count: number) => void;
+  readonly reorderCollections: (
+    ids: readonly number[],
+  ) => Promise<readonly DomainTypes.Collection[]>;
+  readonly setCollectionNoteCount: (
+    collectionId: number,
+    count: number,
+  ) => void;
 }
 
 const {
@@ -57,7 +62,7 @@ const {
   ),
   requestCollections =
     async function requestCollections(): Promise<CollectionsLoad> {
-      let payload: Partial<ApiTypes.CollectionsPayload>;
+      let payload: Partial<ApiTypes.CollectionsPayload> = {};
       try {
         payload = await getCollections();
       } catch (error) {
@@ -71,7 +76,7 @@ const {
   collectionErrorReason = function collectionErrorReason(
     error: unknown,
   ): ApiTypes.ConnectionReason {
-    if (error && typeof error === "object" && "reason" in error) {
+    if (error != undefined && typeof error === "object" && "reason" in error) {
       const { reason } = error;
 
       if (reason === "server" || reason === "database") {
@@ -89,10 +94,27 @@ const {
     }
     return String(error);
   },
-  useCollectionsConnectionState = function useCollectionsConnectionState() {
-    const [collections, setCollections] = useState<DomainTypes.Collection[]>(
-        [],
-      ),
+  useCollectionsConnectionState = function useCollectionsConnectionState(): {
+    collections: readonly DomainTypes.Collection[];
+    collectionsError: string;
+    collectionsErrorReason: ApiTypes.ConnectionReason | undefined;
+    connectionFailureVersionRef: RefObject<number>;
+    connectionLostReason: ApiTypes.ConnectionReason | undefined;
+    loadingCollections: boolean;
+    markDisconnected: (reason: unknown) => void;
+    setCollections: Dispatch<SetStateAction<readonly DomainTypes.Collection[]>>;
+    setCollectionsError: Dispatch<SetStateAction<string>>;
+    setCollectionsErrorReason: Dispatch<
+      SetStateAction<ApiTypes.ConnectionReason | undefined>
+    >;
+    setConnectionLostReason: Dispatch<
+      SetStateAction<ApiTypes.ConnectionReason | undefined>
+    >;
+    setLoadingCollections: Dispatch<SetStateAction<boolean>>;
+  } {
+    const [collections, setCollections] = useState<
+        readonly DomainTypes.Collection[]
+      >([]),
       [loadingCollections, setLoadingCollections] = useState(true),
       [collectionsError, setCollectionsError] = useState(""),
       // Why the last load failed, in the shell's connection vocabulary ('server',
@@ -148,13 +170,13 @@ const {
     connectionFailureVersionRef,
     setLoadingCollections,
   }: {
-    applyCollectionsLoad: (
+    readonly applyCollectionsLoad: (
       result: CollectionsLoad,
       failureVersion: number,
     ) => void;
-    connectionFailureVersionRef: RefObject<number>;
-    setLoadingCollections: Dispatch<SetStateAction<boolean>>;
-  }) {
+    readonly connectionFailureVersionRef: LockedReferenceObject<number>;
+    readonly setLoadingCollections: Dispatch<SetStateAction<boolean>>;
+  }): void {
     const applyInitialCollectionsLoad = useEffectEvent(
       (result: CollectionsLoad, failureVersion: number) => {
         applyCollectionsLoad(result, failureVersion);
@@ -174,12 +196,21 @@ const {
         setLoadingCollections(false);
       });
 
-      return () => {
+      return (): void => {
         isActive = false;
       };
     }, [connectionFailureVersionRef, setLoadingCollections]);
   },
-  useCollectionsLoader = function useCollectionsLoader() {
+  useCollectionsLoader = function useCollectionsLoader(): {
+    collections: readonly DomainTypes.Collection[];
+    collectionsError: string;
+    collectionsErrorReason: ApiTypes.ConnectionReason | undefined;
+    connectionLostReason: ApiTypes.ConnectionReason | undefined;
+    loadingCollections: boolean;
+    markDisconnected: (reason: unknown) => void;
+    refreshCollections: () => Promise<void>;
+    setCollections: Dispatch<SetStateAction<readonly DomainTypes.Collection[]>>;
+  } {
     const {
       collections,
       collectionsError,
@@ -258,8 +289,13 @@ const {
     }
   },
   collectionRows = function collectionRows(
-    setCollections: Dispatch<SetStateAction<DomainTypes.Collection[]>>,
-  ) {
+    setCollections: Dispatch<SetStateAction<readonly DomainTypes.Collection[]>>,
+  ): {
+    applyCollectionRow: (
+      updatedCollection: DomainTypes.Collection | undefined,
+    ) => void;
+    setCollectionNoteCount: (collectionId: number, count: number) => void;
+  } {
     // Reconcile the list from a single server row after a mutation, rather than
     // Refetching every collection. A full refresh flips `loadingCollections`
     // (blanking the table) and can drop the caller's just-landed focus — neither
@@ -327,7 +363,13 @@ const {
       return { applyCollectionRow, setCollectionNoteCount };
     }
   },
-  usePendingCollectionDraft = function usePendingCollectionDraft() {
+  usePendingCollectionDraft = function usePendingCollectionDraft(): {
+    beginPendingCollection: () => void;
+    discardPendingCollection: () => boolean;
+    pendingCollection: PendingCollection | undefined;
+    stagePendingCollection: (next?: PendingCollection) => void;
+    updatePendingCollectionName: (name: string) => void;
+  } {
     // A not-yet-saved collection started from `+ New collection`. It renders as
     // A draft row in the sidebar and an empty edit canvas; Save POSTs it, while
     // Cancel or leaving the `new` route discards it without a request.
@@ -399,7 +441,13 @@ const {
     applyCollectionRow: (
       updatedCollection: DomainTypes.Collection | undefined,
     ) => void,
-  ) {
+  ): {
+    beginPendingCollection: () => void;
+    discardPendingCollection: () => boolean;
+    handleCreateCollection: (name?: string) => Promise<DomainTypes.Collection>;
+    pendingCollection: PendingCollection | undefined;
+    updatePendingCollectionName: (name: string) => void;
+  } {
     const {
       beginPendingCollection,
       discardPendingCollection,
@@ -412,19 +460,15 @@ const {
         name?: string,
       ): Promise<DomainTypes.Collection> {
         const payload = await createCollection(name),
-          createdCollection = payload.collection as
-            | DomainTypes.Collection
-            | undefined;
+          createdCollection = payload.collection;
 
-        if (createdCollection) {
-          applyCollectionRow(createdCollection);
-          // A pending draft (if any) is now real; drop it so the sidebar shows
-          // Only the server row. Clearing both says the draft was saved, not
-          // Discarded.
-          stagePendingCollection();
-        }
+        applyCollectionRow(createdCollection);
+        // A pending draft (if any) is now real; drop it so the sidebar shows
+        // Only the server row. Clearing both says the draft was saved, not
+        // Discarded.
+        stagePendingCollection();
 
-        return createdCollection!;
+        return createdCollection;
       };
 
       return {
@@ -440,9 +484,20 @@ const {
     applyCollectionRow: (
       updatedCollection: DomainTypes.Collection | undefined,
     ) => void,
-    collections: DomainTypes.Collection[],
-    setCollections: Dispatch<SetStateAction<DomainTypes.Collection[]>>,
-  ) {
+    collections: readonly DomainTypes.Collection[],
+    setCollections: Dispatch<SetStateAction<readonly DomainTypes.Collection[]>>,
+  ): {
+    handleDeleteCollection: (
+      collectionId: number,
+    ) => Promise<{ nextCollectionId: number | undefined }>;
+    handleRenameCollection: (
+      collectionId: number,
+      name: string,
+    ) => Promise<DomainTypes.Collection>;
+    handleReorderCollections: (
+      ids: readonly number[],
+    ) => Promise<readonly DomainTypes.Collection[]>;
+  } {
     const handleRenameCollection = async function handleRenameCollection(
       collectionId: number,
       name: string,
@@ -453,11 +508,10 @@ const {
     };
     {
       const handleReorderCollections = async function handleReorderCollections(
-        ids: number[],
-      ): Promise<DomainTypes.Collection[]> {
+        ids: readonly number[],
+      ): Promise<readonly DomainTypes.Collection[]> {
         const payload = await reorderCollections(ids),
-          nextCollections =
-            (payload.collections as DomainTypes.Collection[] | undefined) ?? [];
+          nextCollections = payload.collections;
         // Apply the server's order directly instead of round-tripping through
         // `refreshCollections`: a reorder is not a load, and flipping the loading
         // Flag would blank the table mid-drag.
@@ -501,8 +555,8 @@ const {
   CollectionsProvider = function CollectionsProvider({
     children,
   }: {
-    children: ReactNode;
-  }) {
+    readonly children: LockedReactNode;
+  }): JSX.Element {
     const {
       collections,
       collectionsError,
@@ -581,8 +635,11 @@ const {
   };
 
 type CollectionsLoad =
-  | { ok: true; collections: DomainTypes.Collection[] }
-  | { ok: false; error: unknown };
+  | {
+      readonly ok: true;
+      readonly collections: readonly DomainTypes.Collection[];
+    }
+  | { readonly ok: false; readonly error: unknown };
 
 // eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type { CollectionsContextValue };

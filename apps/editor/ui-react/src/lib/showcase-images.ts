@@ -18,18 +18,17 @@ const IMAGE_SLOTS: [string, string][] = [
     path: string | undefined,
     version: unknown,
   ): string {
-    if (!path) {
+    if (path === undefined || path.length === 0) {
       return "";
     }
 
-    let separator;
+    const hasVersion = Boolean(version);
+    let separator = "?";
     if (path.includes("?")) {
       separator = "&";
-    } else {
-      separator = "?";
     }
 
-    if (version) {
+    if (hasVersion) {
       return `${path}${separator}v=${encodeURIComponent(textValue(version))}`;
     }
     return path;

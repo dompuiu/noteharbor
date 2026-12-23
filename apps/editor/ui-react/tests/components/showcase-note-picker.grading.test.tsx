@@ -4,6 +4,7 @@ import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
 import ShowcaseNotePicker from "../../src/components/showcase-note-picker";
 import apiModule from "../../src/lib/api";
+import domTypeGuards from "../../src/lib/dom-guards";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
@@ -19,13 +20,9 @@ vi.mock("../../src/lib/api", () => {
 
 const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
   { getAllNotes } = apiModule,
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    vi.mocked(getAllNotes).mockResolvedValue({ notes: gradedNotes });
-  },
   note = function note(
     id: number,
-    overrides: Partial<DomainTypes.Note> = {},
+    overrides: Readonly<Partial<DomainTypes.Note>> = {},
   ): DomainTypes.Note {
     return makeNote({
       catalog_number: "22",
@@ -39,7 +36,8 @@ const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
       ...overrides,
     });
   },
-  renderEmbedded = function renderEmbedded() {
+  collections = [makeCollection({ id: 1, name: "Kingdom" })],
+  renderEmbedded = function renderEmbedded(): ReturnType<typeof render> {
     return render(
       <MemoryRouter>
         <ShowcaseNotePicker
@@ -47,13 +45,13 @@ const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
           embedded
           node={makeShowcaseNode({ id: 10, name: "Pick 22a" })}
           onAdd={vi.fn()}
-          onClose={vi.fn()}
+          onClose={vi.fn<() => void>()}
         />
       </MemoryRouter>,
     );
   },
   requireHtmlElement = function requireHtmlElement(
-    element: Element | null | undefined,
+    element: LockedElement | null | undefined,
   ): HTMLElement {
     if (!(element instanceof HTMLElement)) {
       throw new TypeError("expected HTMLElement");
@@ -61,18 +59,23 @@ const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
 
     return element;
   },
-  rows = function rows(dialog: HTMLElement): HTMLElement[] {
-    return within(dialog)
+  rows = function rows(dialog: LockedHTMLElement): readonly HTMLElement[] {
+    return within(domTypeGuards.requireHTMLElement(dialog))
       .getAllByRole("checkbox")
-      .filter((box) => box.closest(".showcase-note-row"))
-      .map((box) => requireHtmlElement(box.closest(".showcase-note-row")));
+      .filter((box: LockedHTMLElement) => box.closest(".showcase-note-row"))
+      .map((box: LockedHTMLElement) =>
+        requireHtmlElement(box.closest(".showcase-note-row")),
+      );
   },
   gradingSortButton = function gradingSortButton(
-    dialog: HTMLElement,
+    dialog: LockedHTMLElement,
   ): HTMLElement {
-    return within(dialog).getByRole("button", {
-      name: /^Sort by Grading/,
-    });
+    return within(domTypeGuards.requireHTMLElement(dialog)).getByRole(
+      "button",
+      {
+        name: /^Sort by Grading/,
+      },
+    );
   },
   openPicker = async function openPicker(): Promise<HTMLElement> {
     renderEmbedded();
@@ -86,7 +89,10 @@ const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
     note(2),
     note(THIRD_GRADED_NOTE_ID, { grade: "58", grading_company: "PCGS" }),
   ],
-  collections = [makeCollection({ id: 1, name: "Kingdom" })];
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    vi.mocked(getAllNotes).mockResolvedValue({ notes: gradedNotes });
+  };
 
 describe("showcase note picker grading column", () => {
   test("shows each note's company and grade, and a dash for an ungraded note", async () => {
@@ -113,7 +119,8 @@ describe("showcase note picker grading column", () => {
 
       expect(
         rows(dialog).map(
-          (row) => row.querySelector(".showcase-note-row-grading")?.textContent,
+          (row: LockedHTMLElement) =>
+            row.querySelector(".showcase-note-row-grading")?.textContent,
         ),
       ).toStrictEqual(["PCGS 58", "PMG 66 EPQ", "—"]);
     });

@@ -74,11 +74,15 @@ const normalizePmgDescription = function normalizePmgDescription(
     // Match the trailing amount on the full source. Splitting on commas
     // Breaks thousands separators ("500,000 Lei" -> "000 Lei").
     const denominationMatch =
-      /(?<denomination>\d[\d,./]*\s+[A-Za-z][A-Za-z.'-]*(?:\s+[A-Za-z][A-Za-z.'-]*){0,2})\s*$/.exec(
-        denominationSource,
-      );
+        /(?<denomination>\d[\d,./]*\s+[A-Za-z][A-Za-z.'-]*(?:\s+[A-Za-z][A-Za-z.'-]*){0,2})\s*$/.exec(
+          denominationSource,
+        ),
+      denomination = denominationMatch?.[1]?.trim();
 
-    return denominationMatch?.[1]?.trim() || undefined;
+    if (denomination === undefined || denomination === "") {
+      return undefined;
+    }
+    return denomination;
   },
   extractPmgDescriptionFields = function extractPmgDescriptionFields(
     value?: unknown,

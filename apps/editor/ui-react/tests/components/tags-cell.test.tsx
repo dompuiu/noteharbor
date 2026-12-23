@@ -10,19 +10,19 @@ const HOVER_OPEN_DELAY_MS = 300,
     { id: 2, name: "proof" },
     { id: 3, name: "rare" },
   ],
-  renderTagsCell = function renderTagsCell() {
+  renderTagsCell = function renderTagsCell(): ReturnType<typeof render> {
     return render(
       <TagsCell
-        onApplyFilter={vi.fn()}
+        onApplyFilter={vi.fn<() => void>()}
         tagPlan={{ hiddenTags: tags.slice(1), visibleTags: tags.slice(0, 1) }}
         tags={tags}
       />,
     );
   },
-  popover = function popover() {
+  popover = function popover(): Element | null {
     return document.querySelector(".tag-popover");
   },
-  advance = function advance(ms: number) {
+  advance = function advance(ms: number): void {
     act(() => {
       vi.advanceTimersByTime(ms);
     });
@@ -44,7 +44,7 @@ describe("the +N tags chip", () => {
   test("hovering it opens the popover and leaving closes it", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const more = enterMoreTags();
 
       // The chip waits out the pointer before it commits to opening.
@@ -65,7 +65,7 @@ describe("the +N tags chip", () => {
   test("keyboard focus opens it at once and blur closes it", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       renderTagsCell();
 
       const more = screen.getByRole("button", { name: "2 more tags" });
@@ -84,8 +84,8 @@ describe("the +N tags chip", () => {
   test("a chip inside the popover applies a filter and closes it", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const onApplyFilter = vi.fn();
+    await runWithSetupModule(setupTest, () => {
+      const onApplyFilter = vi.fn<() => void>();
       render(
         <TagsCell
           onApplyFilter={onApplyFilter}

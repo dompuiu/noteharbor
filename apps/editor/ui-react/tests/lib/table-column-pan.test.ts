@@ -25,7 +25,7 @@ const {
   DRAG_RIGHT_X = 900,
   SHADOW_SCROLL_OFFSET = 40,
   hosts: HTMLElement[] = [],
-  parseHtml = function parseHtml(html: string): Node[] {
+  parseHtml = function parseHtml(html: string): readonly Node[] {
     const parser = new DOMParser(),
       parsed = parser.parseFromString(html, "text/html");
     return [...parsed.body.childNodes];
@@ -51,7 +51,7 @@ describe("isColumnPanTarget", () => {
   test("lets rows, sort buttons and links start a pan", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const host = mount(
         '<table><tbody><tr class="table-row-link"><td>note</td>' +
           '<td><button class="sort-button">sort</button></td>' +
@@ -67,7 +67,7 @@ describe("isColumnPanTarget", () => {
   test("keeps filter fields and the reorder handle out of the pan", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       const host = mount(
         '<div><input class="filter-input" />' +
           "<textarea></textarea>" +
@@ -89,7 +89,7 @@ describe("clampColumnScrollLeft", () => {
   test("pans within the scrollable range", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       expect(
         clampColumnScrollLeft(
           START_SCROLL_LEFT,
@@ -103,7 +103,7 @@ describe("clampColumnScrollLeft", () => {
   test("clamps at both ends", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       expect(
         clampColumnScrollLeft(
           START_SCROLL_LEFT,
@@ -124,7 +124,7 @@ describe("clampColumnScrollLeft", () => {
   test("treats a non-positive range as no movement", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       expect(clampColumnScrollLeft(0, COLUMN_SCROLL_STEP, 0)).toBe(0);
       expect(
         clampColumnScrollLeft(0, -COLUMN_SCROLL_STEP, NEGATIVE_SCROLL_RANGE),
@@ -137,7 +137,7 @@ describe("columnPanScrollLeft", () => {
   test("dragging left advances the scroll offset", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       expect(
         columnPanScrollLeft({
           clientX: DRAG_LEFT_X,
@@ -152,7 +152,7 @@ describe("columnPanScrollLeft", () => {
   test("dragging right pulls the offset back and clamps at zero", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       expect(
         columnPanScrollLeft({
           clientX: DRAG_RIGHT_X,
@@ -167,7 +167,7 @@ describe("columnPanScrollLeft", () => {
   test("never scrolls past the table's maximum", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       expect(
         columnPanScrollLeft({
           clientX: 0,
@@ -184,7 +184,7 @@ describe("table column pan constants", () => {
   test("match the Viewer's pan step and pointer slop", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       expect(COLUMN_SCROLL_STEP).toBe(EXPECTED_COLUMN_SCROLL_STEP);
       expect(COLUMN_PAN_THRESHOLD_PX).toBe(2);
     });
@@ -195,7 +195,7 @@ describe("isColumnPanShadowVisible", () => {
   test("draws nothing at the start of the table", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       expect(isColumnPanShadowVisible(0)).toBe(false);
       expect(isColumnPanShadowVisible(1)).toBe(false);
     });
@@ -204,7 +204,7 @@ describe("isColumnPanShadowVisible", () => {
   test("draws the pinned block's shadow once the columns have moved", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       expect(isColumnPanShadowVisible(SHADOW_SCROLL_OFFSET)).toBe(true);
     });
   });
@@ -212,7 +212,7 @@ describe("isColumnPanShadowVisible", () => {
   test("treats a missing offset as not scrolled", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
+    await runWithSetupModule(setupTest, () => {
       expect(isColumnPanShadowVisible()).toBe(false);
     });
   });

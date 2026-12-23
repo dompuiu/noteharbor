@@ -1,15 +1,53 @@
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { type Location, MemoryRouter, useLocation } from "react-router-dom";
+import { type Mock, describe, expect, test, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
 import type DomainTypes from "../../src/types/domain";
-import type { ReactNode } from "react";
+import type { JSX } from "react";
 import useAllNotesRoute from "../../src/lib/use-all-notes-route";
 
+interface AllNotesRouteResultView {
+  readonly current: {
+    readonly location: {
+      readonly hash: string;
+      readonly search: string;
+    };
+    readonly route: {
+      readonly clearSortParam: () => void;
+      readonly conditions: readonly DomainTypes.FilterCondition[];
+      readonly handleApplyTagFilter: (
+        tagName: string,
+        options?: { readonly replace?: boolean },
+      ) => void;
+      readonly handleClearFilters: () => void;
+      readonly handleCloseSlideshow: () => void;
+      readonly handleCollectionChange: (value: string) => void;
+      readonly handleConditionsChange: (
+        updater:
+          | readonly DomainTypes.FilterCondition[]
+          | ((
+              current: readonly DomainTypes.FilterCondition[],
+            ) => readonly DomainTypes.FilterCondition[]),
+      ) => void;
+      readonly handleOpenPreview: (noteId: number, kind: string) => void;
+      readonly handleResetView: () => void;
+      readonly handleSort: (key: string) => void;
+      readonly jumpPreview: (
+        edge: "start" | "end",
+        visibleNotes: readonly { readonly id: number }[],
+      ) => boolean;
+      readonly openSlideshow: (noteId: number) => void;
+      readonly previewKind: string | undefined;
+      readonly slideshowActive: boolean;
+      readonly slideshowNoteId: number | undefined;
+    };
+  };
+}
+
 interface JumpOutcome {
-  edge: "end" | "start";
-  expectedHash?: string;
-  expectedMoved: boolean;
-  notes: { id: number }[];
+  readonly edge: "end" | "start";
+  readonly expectedHash?: string;
+  readonly expectedMoved: boolean;
+  readonly notes: readonly { readonly id: number }[];
 }
 
 const FIRST_NOTE_ID = 10,
@@ -31,15 +69,77 @@ const FIRST_NOTE_ID = 10,
     previewKinds = ["front", "back"],
     savedSort = { sortDirection: "asc" as const, sortKey: undefined },
   }: {
-    initialEntry?: string;
-    previewKinds?: string[];
-    savedSort?: {
-      sortKey: string | undefined;
-      sortDirection: "asc" | "desc";
+    readonly initialEntry?: string;
+    readonly previewKinds?: readonly string[];
+    readonly savedSort?: {
+      readonly sortKey: string | undefined;
+      readonly sortDirection: "asc" | "desc";
     };
-  } = {}) {
-    const setSavedSort = vi.fn(),
-      wrapper = ({ children }: { children: ReactNode }) => {
+  } = {}): {
+    result: {
+      current: {
+        location: Location;
+        route: {
+          clearSortParam: () => void;
+          conditions: readonly DomainTypes.FilterCondition[];
+          handleApplyTagFilter: (
+            tagName: string,
+            options?: { readonly replace?: boolean },
+          ) => void;
+          handleChangeSlideshowIndex: (
+            updater: number | ((current: number) => number),
+            visibleNotes: readonly { readonly id: number }[],
+          ) => void;
+          handleClearFilters: () => void;
+          handleClosePreview: (noteId: number) => void;
+          handleCloseSlideshow: () => void;
+          handleCollectionChange: (value: string) => void;
+          handleConditionsChange: (
+            updater:
+              | readonly DomainTypes.FilterCondition[]
+              | ((
+                  current: readonly DomainTypes.FilterCondition[],
+                ) => readonly DomainTypes.FilterCondition[]),
+          ) => void;
+          handleOpenPreview: (noteId: number, kind: string) => void;
+          handleResetView: () => void;
+          handleSort: (key: string) => void;
+          jumpPreview: (
+            edge: "start" | "end",
+            visibleNotes: readonly { readonly id: number }[],
+          ) => boolean;
+          jumpToPreview: (
+            position: number,
+            visibleNotes: readonly { readonly id: number }[],
+          ) => void;
+          movePreview: (
+            offset: number,
+            visibleNotes: readonly { readonly id: number }[],
+          ) => void;
+          openSlideshow: (noteId: number) => void;
+          previewKind: string | undefined;
+          rawCollection: number;
+          slideshowActive: boolean;
+          slideshowNoteId: number | undefined;
+          sortDirection: DomainTypes.SortDirection;
+          sortKey: string | undefined;
+        };
+      };
+    };
+    setSavedSort: Mock;
+  } {
+    const setSavedSort =
+        vi.fn<
+          (value: {
+            readonly sortDirection: "asc" | "desc";
+            readonly sortKey: string | undefined;
+          }) => void
+        >(),
+      wrapper = ({
+        children,
+      }: {
+        readonly children: LockedReactNode;
+      }): JSX.Element => {
         const returnValue = (
           <MemoryRouter initialEntries={[initialEntry]}>
             {children}
@@ -61,41 +161,47 @@ const FIRST_NOTE_ID = 10,
   },
   changeCollectionAndExpectSearchIncludes =
     function changeCollectionAndExpectSearchIncludes(
-      result: ReturnType<typeof setup>["result"],
+      result: AllNotesRouteResultView,
       value: string,
-      expectedParts: string[],
-    ) {
-      act(() => result.current.route.handleCollectionChange(value));
+      expectedParts: readonly string[],
+    ): void {
+      act(() => {
+        result.current.route.handleCollectionChange(value);
+      });
 
       for (const part of expectedParts) {
         expect(result.current.location.search).toContain(part);
       }
     },
   sortRouteAndExpectSearchIncludes = function sortRouteAndExpectSearchIncludes(
-    result: ReturnType<typeof setup>["result"],
-    expectedParts: string[],
-  ) {
-    act(() => result.current.route.handleSort(SORT_KEY));
+    result: AllNotesRouteResultView,
+    expectedParts: readonly string[],
+  ): void {
+    act(() => {
+      result.current.route.handleSort(SORT_KEY);
+    });
 
     for (const part of expectedParts) {
       expect(result.current.location.search).toContain(part);
     }
   },
   sortRouteAndExpectSearchExcludes = function sortRouteAndExpectSearchExcludes(
-    result: ReturnType<typeof setup>["result"],
-    excludedParts: string[],
-  ) {
-    act(() => result.current.route.handleSort(SORT_KEY));
+    result: AllNotesRouteResultView,
+    excludedParts: readonly string[],
+  ): void {
+    act(() => {
+      result.current.route.handleSort(SORT_KEY);
+    });
 
     for (const part of excludedParts) {
       expect(result.current.location.search).not.toContain(part);
     }
   },
   replaceTagFilterAndExpectValues = function replaceTagFilterAndExpectValues(
-    result: ReturnType<typeof setup>["result"],
+    result: AllNotesRouteResultView,
     tagName: string,
-    expectedValues: string[],
-  ) {
+    expectedValues: readonly string[],
+  ): void {
     act(() => {
       result.current.route.handleApplyTagFilter(tagName, { replace: true });
     });
@@ -105,10 +211,10 @@ const FIRST_NOTE_ID = 10,
     ).toStrictEqual(expectedValues);
   },
   appendTagFilterAndExpectValues = function appendTagFilterAndExpectValues(
-    result: ReturnType<typeof setup>["result"],
+    result: AllNotesRouteResultView,
     tagName: string,
-    expectedValues: string[],
-  ) {
+    expectedValues: readonly string[],
+  ): void {
     act(() => {
       result.current.route.handleApplyTagFilter(tagName);
     });
@@ -119,9 +225,9 @@ const FIRST_NOTE_ID = 10,
   },
   changeConditionsAndExpectFirstValue =
     function changeConditionsAndExpectFirstValue(
-      result: ReturnType<typeof setup>["result"],
+      result: AllNotesRouteResultView,
       value: string,
-    ) {
+    ): void {
       const condition: DomainTypes.FilterCondition = {
         field: "denomination",
         id: "a",
@@ -129,41 +235,51 @@ const FIRST_NOTE_ID = 10,
         value,
       };
 
-      act(() => result.current.route.handleConditionsChange([condition]));
+      act(() => {
+        result.current.route.handleConditionsChange([condition]);
+      });
 
       expect(result.current.route.conditions[0].value).toBe(value);
     },
   clearConditionsAndExpectSearchExcluded =
     function clearConditionsAndExpectSearchExcluded(
-      result: ReturnType<typeof setup>["result"],
+      result: AllNotesRouteResultView,
       excludedPart: string,
-    ) {
-      act(() => result.current.route.handleConditionsChange([]));
+    ): void {
+      act(() => {
+        result.current.route.handleConditionsChange([]);
+      });
 
       expect(result.current.location.search).not.toContain(excludedPart);
     },
   clearSortAndExpectSearchExcluded = function clearSortAndExpectSearchExcluded(
-    result: ReturnType<typeof setup>["result"],
+    result: AllNotesRouteResultView,
     excludedPart: string,
-  ) {
-    act(() => result.current.route.clearSortParam());
+  ): void {
+    act(() => {
+      result.current.route.clearSortParam();
+    });
 
     expect(result.current.location.search).not.toContain(excludedPart);
   },
   clearFiltersAndExpectSearchExcluded =
     function clearFiltersAndExpectSearchExcluded(
-      result: ReturnType<typeof setup>["result"],
+      result: AllNotesRouteResultView,
       excludedPart: string,
-    ) {
-      act(() => result.current.route.handleClearFilters());
+    ): void {
+      act(() => {
+        result.current.route.handleClearFilters();
+      });
 
       expect(result.current.location.search).not.toContain(excludedPart);
     },
   resetViewAndExpectSavedSort = function resetViewAndExpectSavedSort(
-    result: ReturnType<typeof setup>["result"],
-    setSavedSort: ReturnType<typeof setup>["setSavedSort"],
-  ) {
-    act(() => result.current.route.handleResetView());
+    result: AllNotesRouteResultView,
+    setSavedSort: unknown,
+  ): void {
+    act(() => {
+      result.current.route.handleResetView();
+    });
 
     expect(setSavedSort).toHaveBeenCalledWith({
       sortDirection: "asc",
@@ -171,11 +287,13 @@ const FIRST_NOTE_ID = 10,
     });
   },
   openSlideshowAndExpectState = function openSlideshowAndExpectState(
-    result: ReturnType<typeof setup>["result"],
+    result: AllNotesRouteResultView,
     noteId: number,
     expectedHash: string,
-  ) {
-    act(() => result.current.route.openSlideshow(noteId));
+  ): void {
+    act(() => {
+      result.current.route.openSlideshow(noteId);
+    });
 
     expect(result.current.location.hash).toBe(expectedHash);
     expect(result.current.route.slideshowActive).toBe(true);
@@ -183,16 +301,18 @@ const FIRST_NOTE_ID = 10,
     expect(result.current.route.previewKind).toBeUndefined();
   },
   closeSlideshowAndExpectEmptyHash = function closeSlideshowAndExpectEmptyHash(
-    result: ReturnType<typeof setup>["result"],
-  ) {
-    act(() => result.current.route.handleCloseSlideshow());
+    result: AllNotesRouteResultView,
+  ): void {
+    act(() => {
+      result.current.route.handleCloseSlideshow();
+    });
 
     expect(result.current.location.hash).toBe("");
   },
   expectJumpPreviewOutcome = function expectJumpPreviewOutcome(
-    result: ReturnType<typeof setup>["result"],
+    result: AllNotesRouteResultView,
     outcome: JumpOutcome,
-  ) {
+  ): void {
     let isMoved = false;
 
     act(() => {
@@ -201,16 +321,18 @@ const FIRST_NOTE_ID = 10,
 
     expect(isMoved).toBe(outcome.expectedMoved);
 
-    if (outcome.expectedHash) {
+    if (outcome.expectedHash !== undefined && outcome.expectedHash !== "") {
       expect(result.current.location.hash).toBe(outcome.expectedHash);
     }
   },
   expectJumpPreviewAfterOpen = function expectJumpPreviewAfterOpen(
-    result: ReturnType<typeof setup>["result"],
-    open: { kind: "back" | "front"; noteId: number },
+    result: AllNotesRouteResultView,
+    open: { readonly kind: "back" | "front"; readonly noteId: number },
     outcome: JumpOutcome,
-  ) {
-    act(() => result.current.route.handleOpenPreview(open.noteId, open.kind));
+  ): void {
+    act(() => {
+      result.current.route.handleOpenPreview(open.noteId, open.kind);
+    });
 
     expectJumpPreviewOutcome(result, outcome);
   };
@@ -293,26 +415,26 @@ describe("useAllNotesRoute slideshow and previews", () => {
     openSlideshowAndExpectState(result, SECOND_NOTE_ID, "#slideshow/20");
 
     act(() => {
-      const returnValue = result.current.route.handleChangeSlideshowIndex(
+      result.current.route.handleChangeSlideshowIndex(
         (current) => current + 1,
         notes,
       );
-      return returnValue;
     });
 
     expect(result.current.location.hash).toBe("#slideshow/30");
 
     act(() => {
-      const returnValue = result.current.route.handleChangeSlideshowIndex(
+      result.current.route.handleChangeSlideshowIndex(
         (current) => current - WRAP_INDEX_STEP,
         notes,
       );
-      return returnValue;
     });
 
     expect(result.current.location.hash).toBe("#slideshow/20");
 
-    act(() => result.current.route.handleChangeSlideshowIndex(0, []));
+    act(() => {
+      result.current.route.handleChangeSlideshowIndex(0, []);
+    });
 
     expect(result.current.location.hash).toBe("#slideshow/20");
 
@@ -324,12 +446,16 @@ describe("useAllNotesRoute slideshow and previews", () => {
 
     const { result } = setup({ initialEntry: "/all-notes#slideshow/20" });
 
-    act(() => result.current.route.handleOpenPreview(SECOND_NOTE_ID, "back"));
+    act(() => {
+      result.current.route.handleOpenPreview(SECOND_NOTE_ID, "back");
+    });
 
     expect(result.current.location.hash).toBe("#slideshow/20/preview/back");
     expect(result.current.route.previewKind).toBe("back");
 
-    act(() => result.current.route.handleClosePreview(SECOND_NOTE_ID));
+    act(() => {
+      result.current.route.handleClosePreview(SECOND_NOTE_ID);
+    });
 
     expect(result.current.location.hash).toBe("#slideshow/20");
   });
@@ -342,19 +468,27 @@ describe("useAllNotesRoute slideshow and previews", () => {
       previewKinds: ["front", "back"],
     });
 
-    act(() => result.current.route.movePreview(1, notes));
+    act(() => {
+      result.current.route.movePreview(1, notes);
+    });
 
     expect(result.current.location.hash).toBe("#slideshow/20/preview/back");
 
-    act(() => result.current.route.movePreview(1, notes));
+    act(() => {
+      result.current.route.movePreview(1, notes);
+    });
 
     expect(result.current.location.hash).toBe("#slideshow/30/preview/front");
 
-    act(() => result.current.route.movePreview(PREVIEW_STEPS_BACK, notes));
+    act(() => {
+      result.current.route.movePreview(PREVIEW_STEPS_BACK, notes);
+    });
 
     expect(result.current.location.hash).toBe("#slideshow/20/preview/front");
 
-    act(() => result.current.route.movePreview(1, [{ id: 99 }]));
+    act(() => {
+      result.current.route.movePreview(1, [{ id: 99 }]);
+    });
 
     expect(result.current.location.hash).toBe("#slideshow/20/preview/front");
   });
@@ -367,11 +501,15 @@ describe("useAllNotesRoute slideshow and previews", () => {
       previewKinds: ["front"],
     });
 
-    act(() => result.current.route.movePreview(1, notes));
+    act(() => {
+      result.current.route.movePreview(1, notes);
+    });
 
     expect(result.current.location.hash).toBe("#slideshow/20/preview/front");
 
-    act(() => result.current.route.movePreview(-1, notes));
+    act(() => {
+      result.current.route.movePreview(-1, notes);
+    });
 
     expect(result.current.location.hash).toBe("#slideshow/10/preview/front");
   });
@@ -381,8 +519,12 @@ describe("useAllNotesRoute slideshow and previews", () => {
 
     const { result } = setup({});
 
-    act(() => result.current.route.movePreview(1, notes));
-    act(() => result.current.route.jumpToPreview(1, notes));
+    act(() => {
+      result.current.route.movePreview(1, notes);
+    });
+    act(() => {
+      result.current.route.jumpToPreview(1, notes);
+    });
     let isMoved = true;
     act(() => {
       isMoved = result.current.route.jumpPreview("start", notes);
@@ -400,13 +542,15 @@ describe("useAllNotesRoute slideshow and previews", () => {
       previewKinds: ["front", "back"],
     });
 
-    act(() => result.current.route.jumpToPreview(FAR_PREVIEW_INDEX, notes));
+    act(() => {
+      result.current.route.jumpToPreview(FAR_PREVIEW_INDEX, notes);
+    });
 
     expect(result.current.location.hash).toBe("#slideshow/30/preview/back");
 
-    act(() =>
-      result.current.route.jumpToPreview(NEGATIVE_PREVIEW_INDEX, notes),
-    );
+    act(() => {
+      result.current.route.jumpToPreview(NEGATIVE_PREVIEW_INDEX, notes);
+    });
 
     expect(result.current.location.hash).toBe("#slideshow/10/preview/front");
   });

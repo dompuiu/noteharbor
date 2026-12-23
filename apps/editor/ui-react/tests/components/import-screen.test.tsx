@@ -1,8 +1,9 @@
+import type { ComponentProps, JSX } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
-import type { ComponentProps } from "react";
+import type DomainTypes from "../../src/types/domain";
 import ImportScreen from "../../src/components/import-screen";
 import apiModule from "../../src/lib/api";
 import assignLocation from "../../src/lib/navigation";
@@ -44,18 +45,25 @@ const { exportArchive, getOperationStatus, importArchive } = apiModule,
     }),
   ],
   requireElement = function requireElement(
-    value: Element | null | undefined,
+    value: LockedElement | null | undefined,
   ): HTMLElement {
-    if (!value) {
-      throw new Error("Expected element to exist");
+    if (!(value instanceof HTMLElement)) {
+      throw new TypeError("Expected element to exist");
     }
-    return value as unknown as HTMLElement;
+    return value;
   },
-  LocationProbe = function LocationProbe() {
+  LocationProbe = function LocationProbe(): JSX.Element {
     const location = useLocation();
     return <span data-testid="location">{location.pathname}</span>;
   },
-  renderImportScreen = function renderImportScreen() {
+  renderImportScreen = function renderImportScreen(): {
+    readonly collections: readonly DomainTypes.Collection[];
+    readonly collectionsError: string;
+    readonly loadingCollections: boolean;
+    readonly showcases?: readonly DomainTypes.Showcase[];
+    readonly showcasesError?: string;
+    readonly loadingShowcases?: boolean;
+  } {
     const properties: ComponentProps<typeof ImportScreen> = {
       collections,
       collectionsError: "",
@@ -74,24 +82,29 @@ const { exportArchive, getOperationStatus, importArchive } = apiModule,
 
     return properties;
   },
-  renderReadyImportScreen = async function renderReadyImportScreen() {
-    renderImportScreen();
-    await screen.findByText("Archive Import and Export");
-  },
-  confirmImport = async function confirmImport(user: UserEvent) {
+  renderReadyImportScreen =
+    async function renderReadyImportScreen(): Promise<void> {
+      renderImportScreen();
+      await screen.findByText("Archive Import and Export");
+    },
+  confirmImport = async function confirmImport(user: UserEvent): Promise<void> {
     await user.click(screen.getByRole("button", { name: "Import archive" }));
     await user.click(screen.getByRole("button", { name: "Import" }));
   },
-  confirmMergeImport = async function confirmMergeImport(user: UserEvent) {
+  confirmMergeImport = async function confirmMergeImport(
+    user: UserEvent,
+  ): Promise<void> {
     await user.click(screen.getByRole("radio", { name: /merge/i }));
     await user.click(screen.getByRole("button", { name: "Import archive" }));
     await user.click(screen.getByRole("button", { name: "Import" }));
   },
-  openImportAndCancel = async function openImportAndCancel(user: UserEvent) {
+  openImportAndCancel = async function openImportAndCancel(
+    user: UserEvent,
+  ): Promise<void> {
     await user.click(screen.getByRole("button", { name: "Import archive" }));
     await user.click(screen.getByRole("button", { name: "Cancel" }));
   },
-  seedSavedTableState = function seedSavedTableState() {
+  seedSavedTableState = function seedSavedTableState(): void {
     localStorage.setItem(
       "noteharbor.notesTableState.1",
       JSON.stringify({
@@ -101,12 +114,12 @@ const { exportArchive, getOperationStatus, importArchive } = apiModule,
       }),
     );
   },
-  seedSavedUiState = function seedSavedUiState() {
+  seedSavedUiState = function seedSavedUiState(): void {
     seedSavedTableState();
     localStorage.setItem("noteharbor.lastVisitedRoute", "/elsewhere");
     localStorage.setItem("noteharbor.showcasePhotoSize", "large");
   },
-  expectImportUiCleared = function expectImportUiCleared() {
+  expectImportUiCleared = function expectImportUiCleared(): void {
     expect(localStorage.getItem("noteharbor.notesTableState.1")).toBeNull();
     expect(localStorage.getItem("noteharbor.lastVisitedRoute")).toBe(
       "/elsewhere",
@@ -115,7 +128,7 @@ const { exportArchive, getOperationStatus, importArchive } = apiModule,
   },
   assertBlockedByExtras = async function assertBlockedByExtras(
     user: UserEvent,
-  ) {
+  ): Promise<void> {
     await user.click(screen.getByRole("checkbox", { name: "Extras" }));
 
     await expect(
@@ -127,7 +140,7 @@ const { exportArchive, getOperationStatus, importArchive } = apiModule,
   },
   assertShowTwoClearsBlock = async function assertShowTwoClearsBlock(
     user: UserEvent,
-  ) {
+  ): Promise<void> {
     await user.click(screen.getByRole("checkbox", { name: "Show Two" }));
 
     expect(screen.queryByText(/needs "Extras"/)).toBeNull();
@@ -145,10 +158,12 @@ const { exportArchive, getOperationStatus, importArchive } = apiModule,
       startedAt: undefined,
     });
   },
-  stubNavigation = function stubNavigation() {
+  stubNavigation = function stubNavigation(): (url: string) => void {
     return assignLocation;
   },
-  chooseArchiveFile = async function chooseArchiveFile(user: UserEvent) {
+  chooseArchiveFile = async function chooseArchiveFile(
+    user: UserEvent,
+  ): Promise<File> {
     const file = new File(["archive"], "noteharbor-archive.zip", {
         type: "application/zip",
       }),
@@ -341,7 +356,7 @@ describe("import screen import mode", () => {
     assertImportCallsApi = async function assertImportCallsApi(
       user: UserEvent,
       mode: "replace" | "merge",
-    ) {
+    ): Promise<void> {
       const file = await chooseArchiveForAssert(user);
 
       if (mode === "merge") {

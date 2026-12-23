@@ -2,26 +2,26 @@ import showcaseTrayNoteCardModule, {
   type NoteImage,
 } from "./showcase-tray-note-card";
 import type DomainTypes from "../types/domain";
-import type { MouseEvent as ReactMouseEvent } from "react";
+import type { JSX } from "react";
 
 interface ShowcaseSiblingTrayBodyProperties {
-  collections: DomainTypes.Collection[];
-  error: string;
-  inShowcase: Set<number>;
-  loading: boolean;
-  note: DomainTypes.Note;
-  selectedId: number | undefined;
-  siblings: DomainTypes.Note[];
-  onOpenCurrentImage: () => void;
-  onOpenSiblingPhoto: (
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly error: string;
+  readonly inShowcase: Readonly<Set<number>>;
+  readonly loading: boolean;
+  readonly note: DomainTypes.Note;
+  readonly selectedId: number | undefined;
+  readonly siblings: readonly DomainTypes.Note[];
+  readonly onOpenCurrentImage: () => void;
+  readonly onOpenSiblingPhoto: (
     sibling: DomainTypes.Note,
-    trigger: HTMLElement | undefined,
+    trigger: LockedHTMLElement | undefined,
     image: NoteImage | undefined,
   ) => void;
-  onRetry: () => void;
-  onSelect: (
+  readonly onRetry: () => void;
+  readonly onSelect: (
     note: DomainTypes.Note,
-    event: ReactMouseEvent<HTMLButtonElement>,
+    event: LockedReactMouseEvent<LockedHTMLButtonElement>,
   ) => void;
 }
 
@@ -32,9 +32,9 @@ const { TrayNoteCard } = showcaseTrayNoteCardModule,
     error,
     onRetry,
   }: {
-    error: string;
-    onRetry: () => void;
-  }) {
+    readonly error: string;
+    readonly onRetry: () => void;
+  }): JSX.Element {
     return (
       <div className="showcase-tray-error" role="alert">
         <p>{error}</p>
@@ -56,7 +56,7 @@ const { TrayNoteCard } = showcaseTrayNoteCardModule,
     onOpenSiblingPhoto,
     onRetry,
     onSelect,
-  }: ShowcaseSiblingTrayBodyProperties) {
+  }: ShowcaseSiblingTrayBodyProperties): JSX.Element {
     return (
       <div className="showcase-tray-body">
         <TrayNoteCard
@@ -67,9 +67,7 @@ const { TrayNoteCard } = showcaseTrayNoteCardModule,
         />
 
         <div className="showcase-tray-list">
-          {Boolean(loading) && (
-            <p className="showcase-tray-state">Loading siblings…</p>
-          )}
+          {loading && <p className="showcase-tray-state">Loading siblings…</p>}
           {Boolean(!loading && error) && (
             <ShowcaseTrayError error={error} onRetry={onRetry} />
           )}
@@ -87,9 +85,9 @@ const { TrayNoteCard } = showcaseTrayNoteCardModule,
                   inShowcase={isHere}
                   key={sibling.id}
                   note={sibling}
-                  onOpenPhoto={(trigger, image) =>
-                    onOpenSiblingPhoto(sibling, trigger, image)
-                  }
+                  onOpenPhoto={(trigger, image) => {
+                    onOpenSiblingPhoto(sibling, trigger, image);
+                  }}
                   onSelect={onSelect}
                   selected={sibling.id === selectedId}
                 />

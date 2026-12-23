@@ -11,6 +11,9 @@ import runWithSetupModule from "../support/run-with-setup";
 
 var { getNote, getNotes, getTags, updateNote } = apiModule,
   { makeNote } = fixturesModule,
+  notePayload = function notePayload(): DomainTypes.Note {
+    return makeNote({ denomination: "TWOTEST", id: 2 });
+  },
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
     vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
@@ -35,21 +38,23 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../../src/lib/collections", () => {
-  const returnValue = {
-    default: {
-      useCollections: () => ({ collections: [] }),
-    },
-  };
-  return returnValue;
-});
+vi.mock(
+  "../../src/lib/collections",
+  (): { default: { useCollections: () => { collections: never[] } } } => {
+    const returnValue = {
+      default: {
+        useCollections: (): { collections: never[] } => ({ collections: [] }),
+      },
+    };
+    return returnValue;
+  },
+);
 
 const CARET_POSITION = 3,
   CARET_POSITION_AFTER_RIGHT = CARET_POSITION + 1,
-  notePayload = function notePayload(): DomainTypes.Note {
-    return makeNote({ denomination: "TWOTEST", id: 2 });
-  },
-  renderLoadedForm = async function renderLoadedForm(properties = {}) {
+  renderLoadedForm = async function renderLoadedForm(
+    properties = {},
+  ): Promise<HTMLInputElement> {
     render(
       <MemoryRouter>
         <NoteEditForm
@@ -64,7 +69,9 @@ const CARET_POSITION = 3,
 
     const denomination =
       await screen.findByLabelText<HTMLInputElement>("Denomination");
-    await waitFor(() => expect(denomination).toHaveFocus());
+    await waitFor(() => {
+      expect(denomination).toHaveFocus();
+    });
     return denomination;
   },
   pressPlainArrowKeys = async function pressPlainArrowKeys(
@@ -93,8 +100,8 @@ const CARET_POSITION = 3,
   },
   exerciseCtrlArrowRightCaret = async function exerciseCtrlArrowRightCaret(
     user: UserEvent,
-    input: HTMLInputElement,
-    onNavigateNext: ReturnType<typeof vi.fn>,
+    input: LockedHTMLInputElement,
+    onNavigateNext: unknown,
   ): Promise<void> {
     input.setSelectionRange(CARET_POSITION, CARET_POSITION);
     await user.keyboard("{Control>}{ArrowRight}{/Control}");
@@ -111,15 +118,15 @@ const CARET_POSITION = 3,
     await user.keyboard("{Meta>}l{/Meta}");
   },
   expectNoArrowNavigation = function expectNoArrowNavigation(
-    onNavigateNext: ReturnType<typeof vi.fn>,
-    onNavigatePrevious: ReturnType<typeof vi.fn>,
-    input: HTMLInputElement,
+    onNavigateNext: unknown,
+    onNavigatePrevious: unknown,
+    input: LockedHTMLInputElement,
   ): void {
     expect(onNavigateNext).not.toHaveBeenCalled();
     expect(onNavigatePrevious).not.toHaveBeenCalled();
     expect(input).toHaveFocus();
   },
-  registerArrowNavigationTests = function registerArrowNavigationTests() {
+  registerArrowNavigationTests = function registerArrowNavigationTests(): void {
     test("alt+ArrowRight and alt+ArrowLeft change notes outside a field", async () => {
       expect.hasAssertions();
 
@@ -330,7 +337,7 @@ const CARET_POSITION = 3,
       });
     });
   },
-  registerSaveShortcutTests = function registerSaveShortcutTests() {
+  registerSaveShortcutTests = function registerSaveShortcutTests(): void {
     test("ctrl+S saves and keeps editing", async () => {
       expect.hasAssertions();
 
@@ -342,7 +349,9 @@ const CARET_POSITION = 3,
         await user.type(input, "!");
         await user.keyboard("{Control>}s{/Control}");
 
-        await waitFor(() => expect(onSaveSuccess).toHaveBeenCalledTimes(1));
+        await waitFor(() => {
+          expect(onSaveSuccess).toHaveBeenCalledTimes(1);
+        });
 
         expect(updateNote).toHaveBeenCalled();
         expect(onSaveSuccess.mock.calls[0][0].intent).toBe("stay");
@@ -360,7 +369,9 @@ const CARET_POSITION = 3,
         await user.type(input, "!");
         await user.keyboard("{Control>}{Shift>}s{/Shift}{/Control}");
 
-        await waitFor(() => expect(onSaveSuccess).toHaveBeenCalledTimes(1));
+        await waitFor(() => {
+          expect(onSaveSuccess).toHaveBeenCalledTimes(1);
+        });
 
         expect(onSaveSuccess.mock.calls[0][0].intent).toBe("return");
       });
@@ -377,7 +388,9 @@ const CARET_POSITION = 3,
         await user.type(input, "!");
         await user.keyboard("{Meta>}s{/Meta}");
 
-        await waitFor(() => expect(onSaveSuccess).toHaveBeenCalledTimes(1));
+        await waitFor(() => {
+          expect(onSaveSuccess).toHaveBeenCalledTimes(1);
+        });
 
         expect(onSaveSuccess.mock.calls[0][0].intent).toBe("stay");
       });

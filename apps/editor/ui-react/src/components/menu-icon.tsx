@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { JSX, ReactElement } from "react";
 
 // The glyphs stay in one place so every menu item's icon shares the same
 // 24-unit box, stroke weight and cap style. Items name one through `name`.
@@ -390,11 +390,11 @@ const MENU_ICONS: Record<string, ReactElement> = {
   MenuIcon = function MenuIcon({
     elementClass = "row-actions-menu-icon",
     name,
-  }: MenuIconProperties) {
+  }: MenuIconProperties): JSX.Element | undefined {
     const glyph = MENU_ICONS[name] as ReactElement | undefined;
 
     if (!glyph) {
-      return;
+      return undefined;
     }
 
     return (
@@ -412,8 +412,8 @@ const MENU_ICONS: Record<string, ReactElement> = {
   };
 
 interface MenuIconProperties {
-  elementClass?: string;
-  name: string;
+  readonly elementClass?: string;
+  readonly name: string;
 }
 
 export default MenuIcon;

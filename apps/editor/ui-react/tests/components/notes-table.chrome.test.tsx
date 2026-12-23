@@ -1,39 +1,29 @@
+import { type Mock, describe, expect, test, vi } from "vitest";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type ApiTypes from "../../src/types/api";
 import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
+import domTypeGuards from "../../src/lib/dom-guards";
 import filterBarModule from "../support/filter-bar";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 
+class FakeResizeObserver {
+  public observe(): void {}
+  public unobserve(): void {}
+  public disconnect(): void {}
+}
+
 const { chooseFilterField, filterFieldButton } = filterBarModule,
   { makeCollection, makeNote } = fixturesModule,
   { getNotes, reorderNotes } = apiModule,
-  ENTER_KEY = "{Enter}",
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      bottom: 600,
-      height: 600,
-      left: 0,
-      right: 1000,
-      toJSON: () => ({}),
-      top: 0,
-      width: 1000,
-      x: 0,
-      y: 0,
-    });
-    vi.mocked(getNotes).mockResolvedValue({ notes: collectionNotes });
-  },
+  THIRD_NOTE_ID = 3,
   note = function note(
     id: number,
-    overrides: Partial<DomainTypes.Note> = {},
+    overrides: Readonly<Partial<DomainTypes.Note>> = {},
   ): DomainTypes.Note {
     return makeNote({
       denomination: `NOTE-${id}`,
@@ -42,88 +32,6 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
       ...overrides,
     });
   },
-  renderTable = function renderTable() {
-    return render(
-      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-        <NotesTable
-          collection={makeCollection({ id: 1, name: "Test" })}
-          collectionId={1}
-          collections={[makeCollection({ id: 1, name: "Test" })]}
-          collectionsError=""
-          loadingCollections={false}
-        />
-      </MemoryRouter>,
-    );
-  },
-  resetViewButton = function resetViewButton() {
-    return screen.queryByRole("button", { name: "Reset view" });
-  },
-  hideSerialColumn = async function hideSerialColumn(
-    user: UserEvent,
-  ): Promise<void> {
-    await user.click(await screen.findByRole("button", { name: "Columns" }));
-    const dialog = await screen.findByRole("dialog", {
-      name: "Visible columns",
-    });
-    await user.click(within(dialog).getByRole("checkbox", { name: "Serial" }));
-    await user.keyboard("{Escape}");
-  },
-  dragEvent = function dragEvent(
-    type: string,
-    properties: Record<string, unknown>,
-  ): Event {
-    const event = new Event(type, { bubbles: true, cancelable: true });
-    Object.assign(event, properties);
-    return event;
-  },
-  makeDataTransfer = function makeDataTransfer() {
-    return {
-      effectAllowed: "",
-      getData: vi.fn(() => ""),
-      setData: vi.fn(),
-      setDragImage: vi.fn(),
-    };
-  },
-  rowFor = function rowFor(
-    container: HTMLElement,
-    denomination: string,
-  ): HTMLElement {
-    const row = [
-      ...container.querySelectorAll<HTMLElement>(
-        ":scope tbody tr.table-row-link",
-      ),
-    ].find((candidate) => candidate.textContent.includes(denomination));
-
-    if (!row) {
-      throw new Error(`missing table row: ${denomination}`);
-    }
-
-    return row;
-  },
-  requireElement = function requireElement<T extends Element>(
-    element: T | null | undefined,
-    what: string,
-  ): T {
-    if (!element) {
-      throw new Error(`missing ${what}`);
-    }
-
-    return element;
-  },
-  expectDisabledDragHandles = function expectDisabledDragHandles(
-    container: HTMLElement,
-  ): void {
-    const handles = container.querySelectorAll(".drag-handle");
-
-    expect(handles).toHaveLength(collectionNotes.length);
-
-    for (const grip of handles) {
-      expect(grip).toHaveAttribute("draggable", "false");
-    }
-  },
-  ROW_HEIGHT = 43,
-  THIRD_NOTE_ID = 3,
-  SHORTCUT_COLUMN_COUNT = 3,
   collectionNotes = [
     note(1, {
       catalog_number: "Fr. 2300",
@@ -150,6 +58,112 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
       serial: "SER-3",
     }),
   ],
+  ENTER_KEY = "{Enter}",
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
+    });
+    vi.mocked(getNotes).mockResolvedValue({ notes: collectionNotes });
+  },
+  renderTable = function renderTable(): ReturnType<typeof render> {
+    return render(
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        <NotesTable
+          collection={makeCollection({ id: 1, name: "Test" })}
+          collectionId={1}
+          collections={[makeCollection({ id: 1, name: "Test" })]}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </MemoryRouter>,
+    );
+  },
+  resetViewButton = function resetViewButton(): HTMLElement | null {
+    return screen.queryByRole("button", { name: "Reset view" });
+  },
+  hideSerialColumn = async function hideSerialColumn(
+    user: UserEvent,
+  ): Promise<void> {
+    await user.click(await screen.findByRole("button", { name: "Columns" }));
+    const dialog = await screen.findByRole("dialog", {
+      name: "Visible columns",
+    });
+    await user.click(within(dialog).getByRole("checkbox", { name: "Serial" }));
+    await user.keyboard("{Escape}");
+  },
+  dragEvent = function dragEvent(
+    type: string,
+    properties: Readonly<Record<string, unknown>>,
+  ): Event {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    Object.assign(event, properties);
+    return event;
+  },
+  makeDataTransfer = function makeDataTransfer(): {
+    effectAllowed: string;
+    getData: Mock<() => string>;
+    setData: Mock;
+    setDragImage: Mock;
+  } {
+    return {
+      effectAllowed: "",
+      getData: vi.fn(() => ""),
+      setData: vi.fn(),
+      setDragImage: vi.fn(),
+    };
+  },
+  rowFor = function rowFor(
+    container: LockedHTMLElement,
+    denomination: string,
+  ): HTMLElement {
+    const row = [
+      ...container.querySelectorAll<HTMLElement>(
+        ":scope tbody tr.table-row-link",
+      ),
+    ].find((candidate: LockedHTMLElement) =>
+      candidate.textContent.includes(denomination),
+    );
+
+    if (!row) {
+      throw new Error(`missing table row: ${denomination}`);
+    }
+
+    return row;
+  },
+  requireElement = function requireElement<T extends Element>(
+    element: T | null | undefined,
+    what: string,
+  ): T {
+    if (!element) {
+      throw new Error(`missing ${what}`);
+    }
+
+    return element;
+  },
+  expectDisabledDragHandles = function expectDisabledDragHandles(
+    container: LockedHTMLElement,
+  ): void {
+    const handles = container.querySelectorAll(".drag-handle");
+
+    expect(handles).toHaveLength(collectionNotes.length);
+
+    for (const grip of handles) {
+      expect(grip).toHaveAttribute("draggable", "false");
+    }
+  },
+  ROW_HEIGHT = 43,
+  SHORTCUT_COLUMN_COUNT = 3,
   filterTableBy = async function filterTableBy(
     user: UserEvent,
     fieldName: string,
@@ -170,7 +184,7 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
     ).not.toBeInTheDocument();
   },
   assertFooterSummaryChrome = function assertFooterSummaryChrome(
-    container: HTMLElement,
+    container: LockedHTMLElement,
   ): void {
     const summary = screen.getByText(/^Showing /),
       shell = requireElement(
@@ -187,7 +201,7 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
     expect(container.querySelector(".table-rail-status")).toBeNull();
   },
   assertFooterSummaryOutsideRail = function assertFooterSummaryOutsideRail(
-    container: HTMLElement,
+    container: LockedHTMLElement,
   ): void {
     const summary = screen.getByText(/^Showing /),
       shell = requireElement(
@@ -207,11 +221,12 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
     expect(shell.contains(hint)).toBe(false);
   },
   assertResetViewPlacement = function assertResetViewPlacement(
-    reset: HTMLElement,
-    columns: HTMLElement,
+    reset: LockedHTMLElement,
+    columns: LockedHTMLElement,
   ): void {
     expect(
-      reset.compareDocumentPosition(columns) & Node.DOCUMENT_POSITION_FOLLOWING,
+      reset.compareDocumentPosition(domTypeGuards.requireNode(columns)) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
     ).not.toBe(0);
     // It pairs with Columns' icon rather than reading as plain text, and the
     // Tooltip states what it leaves alone.
@@ -222,26 +237,36 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
     );
   },
   assertShortcutDialogContent = function assertShortcutDialogContent(
-    dialog: HTMLElement,
+    dialog: LockedHTMLElement,
   ): void {
     expect(
-      within(dialog).getByText("Focus the filter field"),
+      within(domTypeGuards.requireHTMLElement(dialog)).getByText(
+        "Focus the filter field",
+      ),
     ).toBeInTheDocument();
     expect(
-      within(dialog).getAllByText(/Move focus between rows/).length,
+      within(domTypeGuards.requireHTMLElement(dialog)).getAllByText(
+        /Move focus between rows/,
+      ).length,
     ).toBeGreaterThan(0);
     expect(
-      within(dialog).getByText(/Pan the columns to reveal/),
+      within(domTypeGuards.requireHTMLElement(dialog)).getByText(
+        /Pan the columns to reveal/,
+      ),
     ).toBeInTheDocument();
     expect(
-      within(dialog).getByText(/Move the focused row \(or selected run\)/),
+      within(domTypeGuards.requireHTMLElement(dialog)).getByText(
+        /Move the focused row \(or selected run\)/,
+      ),
     ).toBeInTheDocument();
     expect(
-      within(dialog).getAllByText("Toggle this help").length,
+      within(domTypeGuards.requireHTMLElement(dialog)).getAllByText(
+        "Toggle this help",
+      ).length,
     ).toBeGreaterThan(0);
   },
   assertShortcutDialogColumns = function assertShortcutDialogColumns(
-    dialog: HTMLElement,
+    dialog: LockedHTMLElement,
   ): void {
     // The long Table and Showcase groups each hold a column of their own,
     // Instead of stacking every section on one side.
@@ -284,66 +309,66 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
     expect(screen.queryByText("SER-1")).not.toBeInTheDocument();
     expect(resetViewButton()).not.toBeInTheDocument();
   },
-  dragRowToRow = async function dragRowToRow(
-    handle: HTMLElement,
-    targetRow: HTMLElement,
-  ): Promise<void> {
+  dragRowToRow = function dragRowToRow(
+    handle: LockedHTMLElement,
+    targetRow: LockedHTMLElement,
+  ): void {
     const dataTransfer = makeDataTransfer();
 
-    await act(async () => {
+    act(() => {
       handle.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
     });
-    await act(async () => {
+    act(() => {
       targetRow.dispatchEvent(
         dragEvent("dragover", { clientY: 400, dataTransfer }),
       );
     });
-    await act(async () => {
+    act(() => {
       targetRow.dispatchEvent(
         dragEvent("drop", { clientY: 400, dataTransfer }),
       );
     });
   },
   deferReorderSave = function deferReorderSave() {
-    let resolveSave: ((payload: ApiTypes.NotesPayload) => void) | undefined;
-    vi.mocked(reorderNotes).mockImplementation(() => {
+    const pending: { resolve?: (payload: ApiTypes.NotesPayload) => void } = {};
+    vi.mocked(reorderNotes).mockImplementation(async () => {
       const returnValue = new Promise<ApiTypes.NotesPayload>((resolve) => {
-        resolveSave = resolve;
+        pending.resolve = resolve;
       });
       return returnValue;
     });
 
     return (payload: ApiTypes.NotesPayload): void => {
-      if (!resolveSave) {
+      if (!pending.resolve) {
         throw new Error("reorder save never started");
       }
 
-      resolveSave(payload);
+      pending.resolve(payload);
     };
   },
   deferNotesLoad = function deferNotesLoad() {
-    let resolveNotes: ((payload: ApiTypes.NotesPayload) => void) | undefined;
-    vi.mocked(getNotes).mockImplementation(() => {
+    const pending: { resolve?: (payload: ApiTypes.NotesPayload) => void } = {};
+    vi.mocked(getNotes).mockImplementation(async () => {
       const returnValue = new Promise<ApiTypes.NotesPayload>((resolve) => {
-        resolveNotes = resolve;
+        pending.resolve = resolve;
       });
       return returnValue;
     });
 
     return (payload: ApiTypes.NotesPayload): void => {
-      if (!resolveNotes) {
+      if (!pending.resolve) {
         throw new Error("notes load never started");
       }
 
-      resolveNotes(payload);
+      pending.resolve(payload);
     };
   },
   assertLoadingTableChrome = function assertLoadingTableChrome(
-    card: HTMLElement,
+    card: LockedHTMLElement,
   ): void {
-    expect(within(card).getByRole("status")).toHaveTextContent(
-      "Loading notes…",
-    );
+    expect(
+      within(domTypeGuards.requireHTMLElement(card)).getByRole("status"),
+    ).toHaveTextContent("Loading notes…");
     expect(card.querySelector(".table-rail")).toBeNull();
 
     const panelHeading = requireElement(
@@ -363,7 +388,7 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
     function assertLoadingTableFooterHidden(): void {
       expect(document.querySelector(".table-footer-hint")).toBeNull();
     },
-  registerRemainingChromeTests = function registerRemainingChromeTests() {
+  registerRemainingChromeTests = function registerRemainingChromeTests(): void {
     test("the shortcuts dialog still lists the full set", async () => {
       expect.hasAssertions();
 
@@ -400,7 +425,7 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
     test.each([
       [
         "a committed chip",
-        async (user: UserEvent) => {
+        async (user: UserEvent): Promise<void> => {
           await chooseFilterField(user, "Denomination");
           await user.type(
             screen.getByRole("searchbox", { name: "Filter Denomination" }),
@@ -410,7 +435,7 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
       ],
       [
         "two chips",
-        async (user: UserEvent) => {
+        async (user: UserEvent): Promise<void> => {
           await chooseFilterField(user, "Company");
           await user.type(
             screen.getByRole("searchbox", { name: "Filter Company" }),
@@ -425,7 +450,7 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
       ],
       [
         "a non-default sort",
-        async (user: UserEvent) => {
+        async (user: UserEvent): Promise<void> => {
           await user.click(
             screen.getByRole("button", { name: "Denomination" }),
           );
@@ -433,7 +458,7 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
       ],
       [
         "a selection",
-        async (user: UserEvent) => {
+        async (user: UserEvent): Promise<void> => {
           await user.click(
             screen.getByRole("checkbox", { name: "Select AAAA" }),
           );
@@ -489,7 +514,7 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
           handle = await screen.findByLabelText("Reorder AAAA"),
           targetRow = rowFor(container, "CCCC");
 
-        await dragRowToRow(handle, targetRow);
+        dragRowToRow(handle, targetRow);
 
         await expect(
           screen.findByText("Saving manual order..."),
@@ -500,7 +525,7 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
         // Would blank the reorder rail on every reorder.
         expectDisabledDragHandles(container);
 
-        await act(async () => {
+        act(() => {
           resolveSave({ notes: collectionNotes });
         });
 
@@ -535,7 +560,7 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
           assertLoadingTableChrome(card);
           assertLoadingTableFooterHidden();
 
-          await act(async () => {
+          act(() => {
             resolveNotes({ notes: collectionNotes });
           });
 
@@ -584,39 +609,72 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../../src/lib/use-virtualizer", () => {
-  const returnValue = {
-    default: ({ count }: { count: number }) => {
-      const returnValue = {
-        getTotalSize: () => count * ROW_HEIGHT,
+vi.mock(
+  "../../src/lib/use-virtualizer",
+  (): {
+    default: ({ count }: { readonly count: number }) => {
+      getTotalSize: () => number;
+      getVirtualItems: () => {
+        end: number;
+        index: number;
+        key: number;
+        size: number;
+        start: number;
+      }[];
+      measureElement: () => void;
+      scrollToIndex: () => void;
+      scrollToOffset: () => void;
+    };
+  } => {
+    const returnValue = {
+      default: ({
+        count,
+      }: {
+        readonly count: number;
+      }): {
+        getTotalSize: () => number;
         getVirtualItems: () => {
-          const returnValue = Array.from({ length: count }, (_, index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
+          end: number;
+          index: number;
+          key: number;
+          size: number;
+          start: number;
+        }[];
+        measureElement: () => void;
+        scrollToIndex: () => void;
+        scrollToOffset: () => void;
+      } => {
+        const returnValue = {
+          getTotalSize: (): number => count * ROW_HEIGHT,
+          getVirtualItems: (): {
+            end: number;
+            index: number;
+            key: number;
+            size: number;
+            start: number;
+          }[] => {
+            const returnValue = Array.from({ length: count }, (_, index) => {
+              const returnValue = {
+                end: (index + 1) * ROW_HEIGHT,
+                index,
+                key: index,
+                size: ROW_HEIGHT,
+                start: index * ROW_HEIGHT,
+              };
+              return returnValue;
+            });
             return returnValue;
-          });
-          return returnValue;
-        },
-        measureElement: () => {},
-        scrollToIndex: () => {},
-        scrollToOffset: () => {},
-      };
-      return returnValue;
-    },
-  };
-  return returnValue;
-});
-
-class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
+          },
+          measureElement: (): void => {},
+          scrollToIndex: (): void => {},
+          scrollToOffset: (): void => {},
+        };
+        return returnValue;
+      },
+    };
+    return returnValue;
+  },
+);
 
 describe("notes table chrome", () => {
   test("moves the reorder and shortcut instructions from the toolbar to the table foot", async () => {
@@ -801,10 +859,9 @@ describe("notes table chrome", () => {
       // The table stretches to centre the message only once both the urgent and
       // Deferred row lists are empty, so stale deferred rows are never stretched.
       await waitFor(() => {
-        const returnValue = expect(
-          document.querySelector(".table-scroll-content"),
-        ).toHaveClass("is-empty-view");
-        return returnValue;
+        expect(document.querySelector(".table-scroll-content")).toHaveClass(
+          "is-empty-view",
+        );
       });
     });
   });

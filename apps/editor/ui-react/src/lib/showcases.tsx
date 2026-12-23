@@ -1,6 +1,6 @@
 import {
   type Dispatch,
-  type ReactNode,
+  type JSX,
   type SetStateAction,
   createContext,
   useContext,
@@ -12,24 +12,28 @@ import type DomainTypes from "../types/domain";
 import apiModule from "./api";
 
 interface ShowcasesContextValue {
-  showcases: DomainTypes.Showcase[];
-  loadingShowcases: boolean;
-  showcasesError: string;
-  createShowcase: (name?: string) => Promise<DomainTypes.Showcase>;
-  deleteShowcase: (
+  readonly showcases: readonly DomainTypes.Showcase[];
+  readonly loadingShowcases: boolean;
+  readonly showcasesError: string;
+  readonly createShowcase: (name?: string) => Promise<DomainTypes.Showcase>;
+  readonly deleteShowcase: (
     showcaseId: number,
   ) => Promise<{ nextShowcaseId: number | undefined }>;
-  refreshShowcases: () => Promise<void>;
-  renameShowcase: (
+  readonly refreshShowcases: () => Promise<void>;
+  readonly renameShowcase: (
     showcaseId: number,
     name: string,
   ) => Promise<DomainTypes.Showcase>;
-  reorderShowcases: (ids: number[]) => Promise<DomainTypes.Showcase[]>;
+  readonly reorderShowcases: (
+    ids: readonly number[],
+  ) => Promise<readonly DomainTypes.Showcase[]>;
 }
 
 interface ShowcaseDeleteOptions {
-  setShowcases: Dispatch<SetStateAction<DomainTypes.Showcase[]>>;
-  showcases: DomainTypes.Showcase[];
+  readonly setShowcases: Dispatch<
+    SetStateAction<readonly DomainTypes.Showcase[]>
+  >;
+  readonly showcases: readonly DomainTypes.Showcase[];
 }
 
 const {
@@ -59,8 +63,16 @@ const {
     }
     return String(error);
   },
-  useShowcaseListState = function useShowcaseListState() {
-    const [showcases, setShowcases] = useState<DomainTypes.Showcase[]>([]),
+  useShowcaseListState = function useShowcaseListState(): {
+    loadingShowcases: boolean;
+    refreshShowcases: () => Promise<void>;
+    setShowcases: Dispatch<SetStateAction<readonly DomainTypes.Showcase[]>>;
+    showcases: readonly DomainTypes.Showcase[];
+    showcasesError: string;
+  } {
+    const [showcases, setShowcases] = useState<readonly DomainTypes.Showcase[]>(
+        [],
+      ),
       [loadingShowcases, setLoadingShowcases] = useState(true),
       [showcasesError, setShowcasesError] = useState("");
     {
@@ -104,7 +116,7 @@ const {
               setLoadingShowcases(false);
             });
 
-            return () => {
+            return (): void => {
               isActive = false;
             };
           }, []);
@@ -121,27 +133,25 @@ const {
     }
   },
   showcaseCreation = function showcaseCreation(
-    setShowcases: Dispatch<SetStateAction<DomainTypes.Showcase[]>>,
+    setShowcases: Dispatch<SetStateAction<readonly DomainTypes.Showcase[]>>,
   ) {
     return async function createShowcase(
       name?: string,
     ): Promise<DomainTypes.Showcase> {
       const payload = await createShowcaseRequest(name),
-        createdShowcase = payload.showcase as DomainTypes.Showcase | undefined;
+        createdShowcase = payload.showcase;
 
-      if (createdShowcase) {
-        // A new showcase has the highest `display_order`, so it appends.
-        setShowcases((current) => [...current, createdShowcase]);
-      }
+      // A new showcase has the highest `display_order`, so it appends.
+      setShowcases((current) => [...current, createdShowcase]);
 
-      return createdShowcase!;
+      return createdShowcase;
     };
   },
   // Reconcile the list from a single server row after a mutation, rather than
   // Refetching every showcase. A full refresh flips `loadingShowcases`, which
   // Would blank the sidebar and the screen mid-edit.
   showcaseRowApplier = function showcaseRowApplier(
-    setShowcases: Dispatch<SetStateAction<DomainTypes.Showcase[]>>,
+    setShowcases: Dispatch<SetStateAction<readonly DomainTypes.Showcase[]>>,
   ) {
     return function applyShowcaseRow(
       updatedShowcase: DomainTypes.Showcase | undefined,
@@ -176,14 +186,13 @@ const {
     };
   },
   showcaseReorder = function showcaseReorder(
-    setShowcases: Dispatch<SetStateAction<DomainTypes.Showcase[]>>,
+    setShowcases: Dispatch<SetStateAction<readonly DomainTypes.Showcase[]>>,
   ) {
     return async function reorderShowcases(
-      ids: number[],
-    ): Promise<DomainTypes.Showcase[]> {
+      ids: readonly number[],
+    ): Promise<readonly DomainTypes.Showcase[]> {
       const payload = await reorderShowcasesRequest(ids),
-        nextShowcases =
-          (payload.showcases as DomainTypes.Showcase[] | undefined) ?? [];
+        nextShowcases = payload.showcases;
       // Apply the server's order directly instead of refetching: a reorder is
       // Not a load, and flipping the loading flag would blank the list mid-drag.
       setShowcases(nextShowcases);
@@ -222,8 +231,8 @@ const {
   ShowcasesProvider = function ShowcasesProvider({
     children,
   }: {
-    children: ReactNode;
-  }) {
+    readonly children: LockedReactNode;
+  }): JSX.Element {
     const {
         loadingShowcases,
         refreshShowcases,
@@ -268,7 +277,7 @@ const {
   };
 
 type ShowcasesLoad =
-  | { ok: true; showcases: DomainTypes.Showcase[] }
-  | { ok: false; error: unknown };
+  | { readonly ok: true; readonly showcases: readonly DomainTypes.Showcase[] }
+  | { readonly ok: false; readonly error: unknown };
 
 export default showcasesModule;

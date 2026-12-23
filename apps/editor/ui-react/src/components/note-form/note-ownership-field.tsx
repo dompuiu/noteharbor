@@ -1,15 +1,16 @@
+import type { JSX } from "react";
 import noteFormModule from "../../lib/note-form";
 
 interface NoteOwnershipFieldProperties {
-  owned: boolean;
-  onChange: (isOwned: boolean) => void;
+  readonly owned: boolean;
+  readonly onChange: (isOwned: boolean) => void;
 }
 
 const { fieldInputId } = noteFormModule,
   NoteOwnershipField = function NoteOwnershipField({
     owned,
     onChange,
-  }: NoteOwnershipFieldProperties) {
+  }: NoteOwnershipFieldProperties): JSX.Element {
     const ownedInputId = fieldInputId("owned"),
       ownedHintId = `${ownedInputId}-hint`;
 
@@ -23,7 +24,11 @@ const { fieldInputId } = noteFormModule,
             checked={owned}
             id={ownedInputId}
             name="owned"
-            onChange={(event) => onChange(event.target.checked)}
+            onChange={(
+              event: LockedReactChangeEvent<LockedHTMLInputElement>,
+            ) => {
+              onChange(event.target.checked);
+            }}
             type="checkbox"
           />
           <span>I own this note</span>

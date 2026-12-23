@@ -8,15 +8,17 @@ import {
   within,
 } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type DomainTypes from "../src/types/domain";
+import type { JSX } from "react";
 import apiModule from "../src/lib/api";
 import appModule from "../src/app";
 import collectionsModule from "../src/lib/collections";
+import domTypeGuards from "../src/lib/dom-guards";
 import fixturesModule from "./support/fixtures";
 import routesModule from "../src/lib/routes";
 import runWithSetupModule from "./support/run-with-setup";
 import showcasesModule from "../src/lib/showcases";
-import userEvent from "@testing-library/user-event";
 
 // The sibling chip and Compare tray drive the real shell with the web API
 // Mocked, following the other Showcase app tests. The server owns the sibling
@@ -56,33 +58,42 @@ vi.mock("../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../src/components/notes-table", () => {
+vi.mock("../src/components/notes-table", (): { default: () => JSX.Element } => {
   const returnValue = {
-    default: () => <div>Banknotes screen</div>,
+    default: (): JSX.Element => <div>Banknotes screen</div>,
   };
   return returnValue;
 });
 
-vi.mock("../src/components/collection-screen", () => {
-  const returnValue = {
-    default: () => <div>Collection screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/collection-screen",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Collection screen</div>,
+    };
+    return returnValue;
+  },
+);
 
-vi.mock("../src/components/import-screen", () => {
-  const returnValue = {
-    default: () => <div>Import and export screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/import-screen",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Import and export screen</div>,
+    };
+    return returnValue;
+  },
+);
 
-vi.mock("../src/components/note-edit-form", () => {
-  const returnValue = {
-    default: () => <div>Note editor screen</div>,
-  };
-  return returnValue;
-});
+vi.mock(
+  "../src/components/note-edit-form",
+  (): { default: () => JSX.Element } => {
+    const returnValue = {
+      default: (): JSX.Element => <div>Note editor screen</div>,
+    };
+    return returnValue;
+  },
+);
 
 const {
     getAllNotes,
@@ -108,9 +119,33 @@ const {
     }
     return element;
   },
+  FRONT = (id: number): DomainTypes.ImageRecord => {
+    const returnValue = makeImage({
+      localPath: `/api/images/notes/${id}/front.jpg`,
+      type: "front",
+      variant: "thumbnail",
+    });
+    return returnValue;
+  },
+  BACK = (id: number): DomainTypes.ImageRecord => {
+    const returnValue = makeImage({
+      localPath: `/api/images/notes/${id}/back.jpg`,
+      type: "back",
+      variant: "thumbnail",
+    });
+    return returnValue;
+  },
+  CURRENT_NOTE_ID = 101,
+  OWNED_SIBLING_ID = 201,
+  IN_SHOWCASE_SIBLING_ID = 202,
+  SEEN_SIBLING_ID = 203,
+  CURRENT_NOTE_NODE_ID = 30,
+  IN_SHOWCASE_SIBLING_NODE_ID = 31,
+  OTHER_NOTE_ID = 150,
+  SIBLING_COUNT = 3,
   note = function note(
     id: number,
-    overrides: Partial<DomainTypes.Note> = {},
+    overrides: Readonly<Partial<DomainTypes.Note>> = {},
   ): DomainTypes.Note {
     return makeNote({
       catalog_number: "22a",
@@ -127,139 +162,6 @@ const {
       ...overrides,
     });
   },
-  noteNode = function noteNode(
-    id: number,
-    theNote: DomainTypes.Note,
-    {
-      position = 1,
-      siblingCount,
-    }: { position?: number; siblingCount?: number } = {},
-  ): DomainTypes.ShowcaseNode {
-    let value;
-    if (siblingCount == undefined) {
-      value = {};
-    } else {
-      value = { sibling_count: siblingCount };
-    }
-    return makeShowcaseNode({
-      id,
-      node_type: "note",
-      note: theNote,
-      note_id: theNote.id,
-      parent_node_id: 10,
-      position,
-      ...value,
-    });
-  },
-  categoryNode = function categoryNode(
-    children: DomainTypes.ShowcaseNode[] = [],
-  ): DomainTypes.ShowcaseNode {
-    return makeShowcaseNode({
-      category_id: 1,
-      children,
-      id: 10,
-      name: "Summer",
-      node_type: "category",
-    });
-  },
-  siblingTree = function siblingTree(
-    count = SIBLING_COUNT,
-  ): DomainTypes.ShowcaseNode[] {
-    return [
-      categoryNode([
-        noteNode(CURRENT_NOTE_NODE_ID, CURRENT, { siblingCount: count }),
-        noteNode(IN_SHOWCASE_SIBLING_NODE_ID, IN_SHOWCASE_SIBLING, {
-          position: 2,
-          siblingCount: 0,
-        }),
-      ]),
-    ];
-  },
-  LocationProbe = function LocationProbe() {
-    const location = useLocation();
-    return <span data-testid="hash">{location.hash}</span>;
-  },
-  ShowcaseTestApp = function ShowcaseTestApp() {
-    return (
-      <CollectionsProvider>
-        <ShowcasesProvider>
-          <LocationProbe />
-          <ShellContent />
-        </ShowcasesProvider>
-      </CollectionsProvider>
-    );
-  },
-  renderAt = function renderAt(path: string) {
-    return render(
-      <MemoryRouter initialEntries={[path]}>
-        <ShowcaseTestApp />
-      </MemoryRouter>,
-    );
-  },
-  openShowcase = async function openShowcase(
-    tree: DomainTypes.ShowcaseNode[] = siblingTree(),
-  ) {
-    vi.mocked(getShowcaseTree).mockResolvedValue({
-      nodes: tree,
-      showcase_id: 1,
-    });
-    const result = renderAt(SHOWCASE_ROUTES.showcase(1));
-    await screen.findByRole("heading", { name: "Summer" });
-    return result;
-  },
-  chip = function chip() {
-    return screen.getByRole("button", { name: /^Show 3 sibling notes/ });
-  },
-  cardButton = function cardButton() {
-    return screen.getByRole("button", {
-      name: "Pick 22a · 1917 · 1 leu",
-    });
-  },
-  openTray = async function openTray() {
-    await openShowcase();
-    const user = userEvent.setup();
-    await user.click(chip());
-    return {
-      tray: await screen.findByRole("dialog", {
-        name: "Pick 22a · 1917 · 1 leu",
-      }),
-      user,
-    };
-  },
-  firstAvailableSibling = function firstAvailableSibling(tray: HTMLElement) {
-    return within(tray).getByRole("button", {
-      name: "Select Pick 23b · 1919 · 2 lei",
-    });
-  },
-  waitForFirstSiblingFocus = async function waitForFirstSiblingFocus(
-    tray: HTMLElement,
-  ) {
-    await waitFor(() => expect(firstAvailableSibling(tray)).toHaveFocus());
-  },
-  FRONT = (id: number) => {
-    const returnValue = makeImage({
-      localPath: `/api/images/notes/${id}/front.jpg`,
-      type: "front",
-      variant: "thumbnail",
-    });
-    return returnValue;
-  },
-  BACK = (id: number) => {
-    const returnValue = makeImage({
-      localPath: `/api/images/notes/${id}/back.jpg`,
-      type: "back",
-      variant: "thumbnail",
-    });
-    return returnValue;
-  },
-  CURRENT_NOTE_ID = 101,
-  OWNED_SIBLING_ID = 201,
-  IN_SHOWCASE_SIBLING_ID = 202,
-  SEEN_SIBLING_ID = 203,
-  CURRENT_NOTE_NODE_ID = 30,
-  IN_SHOWCASE_SIBLING_NODE_ID = 31,
-  OTHER_NOTE_ID = 150,
-  SIBLING_COUNT = 3,
   CURRENT = note(CURRENT_NOTE_ID, {
     images: [FRONT(CURRENT_NOTE_ID), BACK(CURRENT_NOTE_ID)],
   }),
@@ -292,29 +194,146 @@ const {
     owned: false,
     serial: "D.4",
   }),
+  noteNode = function noteNode(
+    id: number,
+    theNote: DomainTypes.Note,
+    {
+      position = 1,
+      siblingCount,
+    }: { readonly position?: number; readonly siblingCount?: number } = {},
+  ): DomainTypes.ShowcaseNode {
+    let value: { sibling_count?: number } = {};
+    if (siblingCount != undefined) {
+      value = { sibling_count: siblingCount };
+    }
+    return makeShowcaseNode({
+      id,
+      node_type: "note",
+      note: theNote,
+      note_id: theNote.id,
+      parent_node_id: 10,
+      position,
+      ...value,
+    });
+  },
+  categoryNode = function categoryNode(
+    children: readonly DomainTypes.ShowcaseNode[] = [],
+  ): DomainTypes.ShowcaseNode {
+    return makeShowcaseNode({
+      category_id: 1,
+      children,
+      id: 10,
+      name: "Summer",
+      node_type: "category",
+    });
+  },
+  siblingTree = function siblingTree(
+    count = SIBLING_COUNT,
+  ): readonly DomainTypes.ShowcaseNode[] {
+    return [
+      categoryNode([
+        noteNode(CURRENT_NOTE_NODE_ID, CURRENT, { siblingCount: count }),
+        noteNode(IN_SHOWCASE_SIBLING_NODE_ID, IN_SHOWCASE_SIBLING, {
+          position: 2,
+          siblingCount: 0,
+        }),
+      ]),
+    ];
+  },
+  LocationProbe = function LocationProbe(): JSX.Element {
+    const location = useLocation();
+    return <span data-testid="hash">{location.hash}</span>;
+  },
+  ShowcaseTestApp = function ShowcaseTestApp(): JSX.Element {
+    return (
+      <CollectionsProvider>
+        <ShowcasesProvider>
+          <LocationProbe />
+          <ShellContent />
+        </ShowcasesProvider>
+      </CollectionsProvider>
+    );
+  },
+  renderAt = function renderAt(path: string): ReturnType<typeof render> {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <ShowcaseTestApp />
+      </MemoryRouter>,
+    );
+  },
+  openShowcase = async function openShowcase(
+    tree: readonly DomainTypes.ShowcaseNode[] = siblingTree(),
+  ): Promise<ReturnType<typeof render>> {
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      nodes: tree,
+      showcase_id: 1,
+    });
+    const result = renderAt(SHOWCASE_ROUTES.showcase(1));
+    await screen.findByRole("heading", { name: "Summer" });
+    return result;
+  },
+  chip = function chip(): HTMLElement {
+    return screen.getByRole("button", { name: /^Show 3 sibling notes/ });
+  },
+  cardButton = function cardButton(): HTMLElement {
+    return screen.getByRole("button", {
+      name: "Pick 22a · 1917 · 1 leu",
+    });
+  },
+  openTray = async function openTray(): Promise<{
+    tray: HTMLElement;
+    user: UserEvent;
+  }> {
+    await openShowcase();
+    const user = userEvent.setup();
+    await user.click(chip());
+    return {
+      tray: await screen.findByRole("dialog", {
+        name: "Pick 22a · 1917 · 1 leu",
+      }),
+      user,
+    };
+  },
+  firstAvailableSibling = function firstAvailableSibling(
+    tray: LockedHTMLElement,
+  ): HTMLElement {
+    return within(domTypeGuards.requireHTMLElement(tray)).getByRole("button", {
+      name: "Select Pick 23b · 1919 · 2 lei",
+    });
+  },
+  waitForFirstSiblingFocus = async function waitForFirstSiblingFocus(
+    tray: LockedHTMLElement,
+  ): Promise<void> {
+    await waitFor(() => {
+      expect(firstAvailableSibling(tray)).toHaveFocus();
+    });
+  },
   pressKeyAndExpectFocus = async function pressKeyAndExpectFocus(
     user: ReturnType<typeof userEvent.setup>,
     key: string,
-    element: HTMLElement,
+    element: LockedHTMLElement,
   ): Promise<void> {
     await user.keyboard(key);
 
     expect(element).toHaveFocus();
   },
   expectSelectedSiblingWalk = async function expectSelectedSiblingWalk(
-    tray: HTMLElement,
+    tray: LockedHTMLElement,
     user: ReturnType<typeof userEvent.setup>,
   ): Promise<void> {
-    const picked = within(tray).getByRole("button", {
-      name: "Pick 23b · 1919 · 2 lei selected",
-    });
+    const picked = within(domTypeGuards.requireHTMLElement(tray)).getByRole(
+      "button",
+      {
+        name: "Pick 23b · 1919 · 2 lei selected",
+      },
+    );
 
     expect(picked).toHaveFocus();
 
     await user.keyboard("{ArrowRight}");
 
     expect(
-      within(tray).getByRole("button", {
+      within(domTypeGuards.requireHTMLElement(tray)).getByRole("button", {
         name: "Select Pick 25d · 1921 · 10 lei",
       }),
     ).toHaveFocus();
@@ -325,12 +344,15 @@ const {
   },
   selectFirstSiblingAndFocusReplace =
     async function selectFirstSiblingAndFocusReplace(
-      tray: HTMLElement,
+      tray: LockedHTMLElement,
       user: ReturnType<typeof userEvent.setup>,
     ): Promise<HTMLElement> {
-      const replace = within(tray).getByRole("button", {
-        name: "Replace note",
-      });
+      const replace = within(domTypeGuards.requireHTMLElement(tray)).getByRole(
+        "button",
+        {
+          name: "Replace note",
+        },
+      );
 
       await waitForFirstSiblingFocus(tray);
 
@@ -340,7 +362,9 @@ const {
 
       expect(replace).toBeEnabled();
 
-      await waitFor(() => expect(replace).toHaveFocus());
+      await waitFor(() => {
+        expect(replace).toHaveFocus();
+      });
       return replace;
     },
   expectSiblingErrorRetryFlow = async function expectSiblingErrorRetryFlow(
@@ -409,7 +433,7 @@ const {
   },
   pressTabAndExpectFocus = async function pressTabAndExpectFocus(
     user: ReturnType<typeof userEvent.setup>,
-    element: HTMLElement,
+    element: LockedHTMLElement,
   ): Promise<void> {
     await user.tab();
 
@@ -419,7 +443,52 @@ const {
     user: ReturnType<typeof userEvent.setup>,
   ): Promise<void> {
     await user.keyboard("{Escape}");
-    await waitFor(() => expect(chip()).toHaveFocus());
+    await waitFor(() => {
+      expect(chip()).toHaveFocus();
+    });
+  },
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.mocked(getHealth).mockResolvedValue({ connected: true });
+    vi.mocked(getCollections).mockResolvedValue({
+      collections: [
+        makeCollection({ id: 1, name: "Alpha" }),
+        makeCollection({ id: 2, name: "Beta" }),
+      ],
+    });
+    vi.mocked(getShowcases).mockResolvedValue({
+      showcases: [
+        makeShowcase({
+          catalog_entry_count: 2,
+          entry_count: 2,
+          id: 1,
+          name: "My showcase",
+          note_count: 2,
+          owned_count: 2,
+        }),
+      ],
+    });
+    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
+    vi.mocked(getAllNotes).mockResolvedValue({ notes: [CURRENT] });
+    vi.mocked(getNoteSiblings).mockResolvedValue([
+      OWNED_SIBLING,
+      IN_SHOWCASE_SIBLING,
+      SEEN_SIBLING,
+    ]);
+    vi.mocked(updateNode).mockImplementation(async (id, payload) => {
+      await Promise.resolve();
+      const returnValue = {
+        node: noteNode(
+          id,
+          [CURRENT, OWNED_SIBLING, IN_SHOWCASE_SIBLING, SEEN_SIBLING].find(
+            (entry) => entry.id === payload.note_id,
+          ) ?? CURRENT,
+          { siblingCount: SIBLING_COUNT },
+        ),
+      };
+      return returnValue;
+    });
   },
   registerCompareTrayTailTests = function registerCompareTrayTailTests(): void {
     test("replaces in place with the selected sibling and undoes it", async () => {
@@ -438,13 +507,9 @@ const {
         );
 
         await waitFor(() => {
-          const returnValue = expect(updateNode).toHaveBeenCalledWith(
-            CURRENT_NOTE_NODE_ID,
-            {
-              note_id: 201,
-            },
-          );
-          return returnValue;
+          expect(updateNode).toHaveBeenCalledWith(CURRENT_NOTE_NODE_ID, {
+            note_id: 201,
+          });
         });
 
         await expect(
@@ -459,13 +524,9 @@ const {
         await user.click(screen.getByRole("button", { name: "Undo" }));
 
         await waitFor(() => {
-          const returnValue = expect(updateNode).toHaveBeenCalledWith(
-            CURRENT_NOTE_NODE_ID,
-            {
-              note_id: 101,
-            },
-          );
-          return returnValue;
+          expect(updateNode).toHaveBeenCalledWith(CURRENT_NOTE_NODE_ID, {
+            note_id: 101,
+          });
         });
       });
     });
@@ -551,12 +612,11 @@ const {
         const { tray } = await openTray();
 
         await waitFor(() => {
-          const returnValue = expect(
+          expect(
             within(tray).getByRole("button", {
               name: "Pick 24c · 1920 · 5 lei is in this showcase",
             }),
           ).toBeDisabled();
-          return returnValue;
         });
 
         expect(tray).toHaveFocus();
@@ -585,7 +645,9 @@ const {
 
         await user.click(screen.getByRole("button", { name: "Close preview" }));
 
-        await waitFor(() => expect(currentPhoto).toHaveFocus());
+        await waitFor(() => {
+          expect(currentPhoto).toHaveFocus();
+        });
       });
     });
 
@@ -612,7 +674,9 @@ const {
 
         await user.click(screen.getByRole("button", { name: "Close preview" }));
 
-        await waitFor(() => expect(photo).toHaveFocus());
+        await waitFor(() => {
+          expect(photo).toHaveFocus();
+        });
       });
     });
 
@@ -642,7 +706,9 @@ const {
         const user = userEvent.setup(),
           card = cardButton();
 
-        act(() => card.focus());
+        act(() => {
+          card.focus();
+        });
         await pressTabAndExpectFocus(
           user,
           screen.getByRole("button", {
@@ -676,58 +742,20 @@ const {
             name: "Cancel",
           }),
         );
-        await waitFor(() => expect(chip()).toHaveFocus());
+        await waitFor(() => {
+          expect(chip()).toHaveFocus();
+        });
 
         await user.click(chip());
         fireEvent.click(
           requireElement(document.querySelector(".showcase-tray-backdrop")),
         );
-        await waitFor(() => expect(chip()).toHaveFocus());
+        await waitFor(() => {
+          expect(chip()).toHaveFocus();
+        });
 
         expect(tray).not.toBeInTheDocument();
       });
-    });
-  },
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.mocked(getHealth).mockResolvedValue({ connected: true });
-    vi.mocked(getCollections).mockResolvedValue({
-      collections: [
-        makeCollection({ id: 1, name: "Alpha" }),
-        makeCollection({ id: 2, name: "Beta" }),
-      ],
-    });
-    vi.mocked(getShowcases).mockResolvedValue({
-      showcases: [
-        makeShowcase({
-          catalog_entry_count: 2,
-          entry_count: 2,
-          id: 1,
-          name: "My showcase",
-          note_count: 2,
-          owned_count: 2,
-        }),
-      ],
-    });
-    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
-    vi.mocked(getAllNotes).mockResolvedValue({ notes: [CURRENT] });
-    vi.mocked(getNoteSiblings).mockResolvedValue([
-      OWNED_SIBLING,
-      IN_SHOWCASE_SIBLING,
-      SEEN_SIBLING,
-    ]);
-    vi.mocked(updateNode).mockImplementation(async (id, payload) => {
-      const returnValue = {
-        node: noteNode(
-          id,
-          [CURRENT, OWNED_SIBLING, IN_SHOWCASE_SIBLING, SEEN_SIBLING].find(
-            (entry) => entry.id === payload.note_id,
-          ) ?? CURRENT,
-          { siblingCount: SIBLING_COUNT },
-        ),
-      };
-      return returnValue;
     });
   };
 
@@ -875,7 +903,9 @@ describe("the compare tray", () => {
             name: "View images of the current note",
           });
 
-        await waitFor(() => expect(owned).toHaveFocus());
+        await waitFor(() => {
+          expect(owned).toHaveFocus();
+        });
 
         // The in-showcase sibling sits between these two and is not a stop.
         await pressKeyAndExpectFocus(user, "{ArrowRight}", seen);
@@ -903,12 +933,16 @@ describe("the compare tray", () => {
 
         await waitForFirstSiblingFocus(tray);
 
-        act(() => cancel.focus());
+        act(() => {
+          cancel.focus();
+        });
         await user.keyboard("{ArrowLeft}");
 
         expect(last).toHaveFocus();
 
-        act(() => cancel.focus());
+        act(() => {
+          cancel.focus();
+        });
         await user.keyboard("{ArrowDown}");
 
         expect(currentPhoto).toHaveFocus();
@@ -930,17 +964,15 @@ describe("the compare tray", () => {
 
         expect(replace).toBeEnabled();
 
-        await waitFor(() => expect(replace).toHaveFocus());
+        await waitFor(() => {
+          expect(replace).toHaveFocus();
+        });
         await user.keyboard("{Enter}");
 
         await waitFor(() => {
-          const returnValue = expect(updateNode).toHaveBeenCalledWith(
-            CURRENT_NOTE_NODE_ID,
-            {
-              note_id: 201,
-            },
-          );
-          return returnValue;
+          expect(updateNode).toHaveBeenCalledWith(CURRENT_NOTE_NODE_ID, {
+            note_id: 201,
+          });
         });
       });
     });
@@ -958,7 +990,9 @@ describe("the compare tray", () => {
 
         expect(replace).toBeEnabled();
 
-        await waitFor(() => expect(replace).toHaveFocus());
+        await waitFor(() => {
+          expect(replace).toHaveFocus();
+        });
       });
     });
   });

@@ -6,6 +6,7 @@ import type {
 import { describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type DomainTypes from "../../src/types/domain";
+import type { JSX } from "react";
 import NoteEditForm from "../../src/components/note-edit-form";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -29,26 +30,36 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock("../../src/lib/collections", () => {
-  const returnValue = {
+vi.mock(
+  "../../src/lib/collections",
+  (): {
     default: {
-      useCollections: () => {
-        const returnValue = {
-          collections: [
-            { id: 1, name: "Test" },
-            { id: 2, name: "Second" },
-          ],
-        };
-        return returnValue;
+      useCollections: () => { collections: { id: number; name: string }[] };
+    };
+  } => {
+    const returnValue = {
+      default: {
+        useCollections: (): { collections: { id: number; name: string }[] } => {
+          const returnValue = {
+            collections: [
+              { id: 1, name: "Test" },
+              { id: 2, name: "Second" },
+            ],
+          };
+          return returnValue;
+        },
       },
-    },
-  };
-  return returnValue;
-});
+    };
+    return returnValue;
+  },
+);
 
 const { chooseSelectOption } = selectFieldModule,
   { createNote, getNote, getNotes, getTags, reorderNotes } = apiModule,
   { makeNote } = fixturesModule,
+  firstNotePayload = function firstNotePayload(): DomainTypes.Note {
+    return makeNote({ denomination: "FIRSTNOTE", id: 1 });
+  },
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
     vi.mocked(getNote).mockResolvedValue({ note: firstNotePayload() });
@@ -63,9 +74,6 @@ const { chooseSelectOption } = selectFieldModule,
     }
     return value;
   },
-  firstNotePayload = function firstNotePayload(): DomainTypes.Note {
-    return makeNote({ denomination: "FIRSTNOTE", id: 1 });
-  },
   NoteEditorRoute = function NoteEditorRoute({
     noteId,
     onSaveSuccess,
@@ -73,12 +81,12 @@ const { chooseSelectOption } = selectFieldModule,
     path,
     selectedCollectionId,
   }: {
-    noteId: number | string | undefined;
-    onSaveSuccess?: SaveSuccessHandler;
-    overlay?: boolean;
-    path: string;
-    selectedCollectionId: number | undefined;
-  }) {
+    readonly noteId: number | string | undefined;
+    readonly onSaveSuccess?: SaveSuccessHandler;
+    readonly overlay?: boolean;
+    readonly path: string;
+    readonly selectedCollectionId: number | undefined;
+  }): JSX.Element {
     return (
       <Routes>
         <Route
@@ -97,7 +105,7 @@ const { chooseSelectOption } = selectFieldModule,
   },
   renderNewNoteEditor = function renderNewNoteEditor(
     onSaveSuccess?: SaveSuccessHandler,
-  ) {
+  ): ReturnType<typeof render> {
     return render(
       <MemoryRouter initialEntries={["/catalog/notes/new/edit"]}>
         <NoteEditorRoute

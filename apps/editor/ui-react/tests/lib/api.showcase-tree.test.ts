@@ -1,6 +1,12 @@
-import { describe, expect, test, vi } from "vitest";
+import { type Mock, describe, expect, test, vi } from "vitest";
 import apiModule from "../../src/lib/api";
 import textValue from "../../src/lib/text";
+
+interface FetchInit {
+  readonly body?: unknown;
+  readonly headers?: unknown;
+  readonly method?: string;
+}
 
 const {
     createCategory,
@@ -20,14 +26,36 @@ const {
   PARENT_NODE_ID = 7,
   SECOND_NODE_ID = 9,
   THIRD_NODE_ID = 4,
-  stubFetch = function stubFetch(implementation: () => Promise<unknown>) {
+  stubFetch = function stubFetch(
+    implementation: (url: string, options?: FetchInit) => Promise<unknown>,
+  ): Mock<(url: string, options?: FetchInit) => Promise<unknown>> {
     const fetchMock = vi.fn(implementation);
     vi.stubGlobal("fetch", fetchMock);
     return fetchMock;
   },
-  jsonResponse = function jsonResponse(status: number, body: unknown) {
+  parseJsonBody = function parseJsonBody(body: unknown): unknown {
+    const parsed: unknown = JSON.parse(textValue(body));
+    return parsed;
+  },
+  expectNullProperty = function expectNullProperty(
+    value: unknown,
+    property: string,
+  ): void {
+    expect(value).toHaveProperty(property);
+
+    if (value != undefined && typeof value === "object") {
+      expect(Reflect.get(value, property)).toBeNull();
+    }
+  },
+  jsonResponse = function jsonResponse(
+    status: number,
+    body: unknown,
+  ): { json: () => Promise<unknown>; ok: boolean; status: number } {
     return {
-      json: async () => body,
+      json: async (): Promise<unknown> => {
+        await Promise.resolve();
+        return body;
+      },
       ok: status >= HTTP_OK_STATUS && status < HTTP_REDIRECT_STATUS,
       status,
     };
@@ -37,9 +65,10 @@ describe("category API calls", () => {
   test("getCategories reads the label pool", async () => {
     expect.hasAssertions();
 
-    const fetchMock = stubFetch(async () =>
-      jsonResponse(HTTP_OK_STATUS, { categories: [] }),
-    );
+    const fetchMock = stubFetch(async () => {
+      await Promise.resolve();
+      return jsonResponse(HTTP_OK_STATUS, { categories: [] });
+    });
 
     await expect(getCategories()).resolves.toStrictEqual({ categories: [] });
     expect(fetchMock).toHaveBeenCalledWith("/api/categories");
@@ -49,6 +78,7 @@ describe("category API calls", () => {
     expect.hasAssertions();
 
     const fetchMock = stubFetch(async () => {
+      await Promise.resolve();
       const returnValue = jsonResponse(HTTP_CREATED_STATUS, {
         category: { id: 1, name: "Themes" },
       });
@@ -67,9 +97,12 @@ describe("category API calls", () => {
   test("renameCategory puts the new name", async () => {
     expect.hasAssertions();
 
-    const fetchMock = stubFetch(async () =>
-      jsonResponse(HTTP_OK_STATUS, { category: { id: 2, name: "Renamed" } }),
-    );
+    const fetchMock = stubFetch(async () => {
+      await Promise.resolve();
+      return jsonResponse(HTTP_OK_STATUS, {
+        category: { id: 2, name: "Renamed" },
+      });
+    });
 
     await renameCategory(2, "Renamed");
 
@@ -85,9 +118,10 @@ describe("showcase tree API calls", () => {
   test("getShowcaseTree reads one showcase's tree", async () => {
     expect.hasAssertions();
 
-    const fetchMock = stubFetch(async () =>
-      jsonResponse(HTTP_OK_STATUS, { nodes: [], showcase_id: 3 }),
-    );
+    const fetchMock = stubFetch(async () => {
+      await Promise.resolve();
+      return jsonResponse(HTTP_OK_STATUS, { nodes: [], showcase_id: 3 });
+    });
 
     await expect(getShowcaseTree(SHOWCASE_ID)).resolves.toStrictEqual({
       nodes: [],
@@ -99,9 +133,10 @@ describe("showcase tree API calls", () => {
   test("createShowcaseNode posts the node descriptor", async () => {
     expect.hasAssertions();
 
-    const fetchMock = stubFetch(async () =>
-      jsonResponse(HTTP_CREATED_STATUS, { node: { id: 5 } }),
-    );
+    const fetchMock = stubFetch(async () => {
+      await Promise.resolve();
+      return jsonResponse(HTTP_CREATED_STATUS, { node: { id: 5 } });
+    });
 
     await createShowcaseNode(SHOWCASE_ID, {
       category_id: 1,
@@ -118,9 +153,10 @@ describe("showcase tree API calls", () => {
   test("updateNode puts the rename", async () => {
     expect.hasAssertions();
 
-    const fetchMock = stubFetch(async () =>
-      jsonResponse(HTTP_OK_STATUS, { node: { id: 5 } }),
-    );
+    const fetchMock = stubFetch(async () => {
+      await Promise.resolve();
+      return jsonResponse(HTTP_OK_STATUS, { node: { id: 5 } });
+    });
 
     await updateNode(NODE_ID, { name: "New" });
 
@@ -134,23 +170,21 @@ describe("showcase tree API calls", () => {
   test("updateNode clears a cover with an explicit null and leaves other updates alone", async () => {
     expect.hasAssertions();
 
-    const fetchMock = stubFetch(async () =>
-      jsonResponse(HTTP_OK_STATUS, { node: { id: NODE_ID } }),
-    );
+    const fetchMock = stubFetch(async () => {
+      await Promise.resolve();
+      return jsonResponse(HTTP_OK_STATUS, { node: { id: NODE_ID } });
+    });
 
     await updateNode(NODE_ID, { cover_note_id: undefined });
     await updateNode(NODE_ID, { name: "New" });
 
     {
-      const calls = fetchMock.mock.calls as unknown as [string, RequestInit][],
-        clearBody = JSON.parse(textValue(calls[0][1].body)) as Record<
-          string,
-          unknown
-        >;
+      const calls = fetchMock.mock.calls,
+        clearBody = parseJsonBody(calls[0]?.[1]?.body);
 
-      expect(clearBody).toHaveProperty("cover_note_id");
-      expect(clearBody.cover_note_id).toBeNull();
-      expect(JSON.parse(textValue(calls[1][1].body))).toStrictEqual({
+      expectNullProperty(clearBody, "cover_note_id");
+
+      expect(parseJsonBody(calls[1]?.[1]?.body)).toStrictEqual({
         name: "New",
       });
     }
@@ -159,9 +193,10 @@ describe("showcase tree API calls", () => {
   test("deleteNode deletes the placement", async () => {
     expect.hasAssertions();
 
-    const fetchMock = stubFetch(async () =>
-      jsonResponse(HTTP_OK_STATUS, { success: true }),
-    );
+    const fetchMock = stubFetch(async () => {
+      await Promise.resolve();
+      return jsonResponse(HTTP_OK_STATUS, { success: true });
+    });
 
     await expect(deleteNode(NODE_ID)).resolves.toStrictEqual({ success: true });
     expect(fetchMock).toHaveBeenCalledWith("/api/nodes/5", {
@@ -172,9 +207,10 @@ describe("showcase tree API calls", () => {
   test("reorderNodes PUTs the parent and the full child order", async () => {
     expect.hasAssertions();
 
-    const fetchMock = stubFetch(async () =>
-      jsonResponse(HTTP_OK_STATUS, { nodes: [] }),
-    );
+    const fetchMock = stubFetch(async () => {
+      await Promise.resolve();
+      return jsonResponse(HTTP_OK_STATUS, { nodes: [] });
+    });
 
     await reorderNodes(SHOWCASE_ID, PARENT_NODE_ID, [
       NODE_ID,
@@ -196,29 +232,28 @@ describe("showcase tree API calls", () => {
   test("reorderNodes sends a null parent for the top level", async () => {
     expect.hasAssertions();
 
-    const fetchMock = stubFetch(async () =>
-      jsonResponse(HTTP_OK_STATUS, { nodes: [] }),
-    );
+    const fetchMock = stubFetch(async () => {
+      await Promise.resolve();
+      return jsonResponse(HTTP_OK_STATUS, { nodes: [] });
+    });
 
     await reorderNodes(SHOWCASE_ID, undefined, [NODE_ID, THIRD_NODE_ID]);
 
     {
-      const [url, options] = fetchMock.mock.calls[0] as unknown as [
-          string,
-          RequestInit,
-        ],
-        body = JSON.parse(textValue(options.body)) as Record<string, unknown>;
+      const [url, options] = fetchMock.mock.calls[0],
+        body = parseJsonBody(options?.body);
 
       expect(url).toBe("/api/nodes/order");
-      expect(options.headers).toStrictEqual({
+      expect(options?.headers).toStrictEqual({
         "Content-Type": "application/json",
       });
-      expect(options.method).toBe("PUT");
+      expect(options?.method).toBe("PUT");
       expect(body).toMatchObject({
         node_ids: [NODE_ID, THIRD_NODE_ID],
         showcase_id: 3,
       });
-      expect(body.parent_node_id).toBeNull();
+
+      expectNullProperty(body, "parent_node_id");
     }
   });
 });

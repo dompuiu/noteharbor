@@ -1,23 +1,49 @@
-import { MemoryRouter, useLocation } from "react-router-dom";
+import type { JSX, RefObject } from "react";
+import { type Location, MemoryRouter, useLocation } from "react-router-dom";
+import { type Mock, describe, expect, test, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
 import type DomainTypes from "../../src/types/domain";
-import type { ReactNode } from "react";
+import type { EditingNote } from "../../src/lib/showcase-screen";
+import type { SaveSuccessResult } from "../../src/lib/note-form";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useShowcaseNoteEditor from "../../src/lib/use-showcase-note-editor";
 
 const { api, SHOWCASE_NODE_ID } = vi.hoisted(() => {
-  const returnValue = {
-    SHOWCASE_NODE_ID: 5,
-    api: {
-      getShowcaseTree: vi.fn(),
-    },
+    const returnValue = {
+      SHOWCASE_NODE_ID: 5,
+      api: {
+        getShowcaseTree: vi.fn(),
+      },
+    };
+    return returnValue;
+  }),
+  expectEscapeBlursField = function expectEscapeBlursField(
+    overlayReference: LockedReferenceObject<LockedHTMLElement | null>,
+  ): void {
+    const overlay = document.createElement("div"),
+      input = document.createElement("input");
+    overlay.append(input);
+    document.body.append(overlay);
+    Reflect.set(overlayReference, "current", overlay);
+    input.focus();
+
+    act(() => {
+      dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
+
+    expect(input).not.toHaveFocus();
   };
-  return returnValue;
-});
 
 vi.mock("../../src/lib/api", () => ({ default: api }));
+
+interface EditorSaveResultView {
+  readonly current: {
+    readonly editor: {
+      readonly handleNoteSaved: (result: SaveSuccessResult) => Promise<void>;
+    };
+  };
+}
 
 {
   const { makeNote, makeShowcaseNode } = fixturesModule,
@@ -33,16 +59,50 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
       ],
       overrides = {},
     }: {
-      hash?: string;
-      nodes?: DomainTypes.ShowcaseNode[];
-      overrides?: Record<string, unknown>;
-    } = {}) {
+      readonly hash?: string;
+      readonly nodes?: readonly DomainTypes.ShowcaseNode[];
+      readonly overrides?: Readonly<Record<string, unknown>>;
+    } = {}): {
+      options: {
+        confirm: Mock<() => Promise<boolean>>;
+        confirmOpen: boolean;
+        loadError: string;
+        loading: boolean;
+        nodes: readonly DomainTypes.ShowcaseNode[];
+        onTreeLoaded: Mock;
+        refreshShowcases: Mock<() => Promise<void>>;
+        reportActionError: Mock;
+        sectionRef: { current: HTMLElement };
+        showcaseId: number;
+        toastHost: { current: { show: Mock } };
+      };
+      result: {
+        current: {
+          editor: {
+            closeNoteEditor: () => void;
+            editingNote: EditingNote | undefined;
+            guardNoteEditorExit: (action: () => void) => void;
+            handleNoteEditorDirtyChange: (isDirty: boolean) => void;
+            handleNoteSaved: ({ intent }: SaveSuccessResult) => Promise<void>;
+            noteEditorOverlayRef: RefObject<HTMLElement | null>;
+            openNoteEditor: (note?: DomainTypes.Note, nodeId?: number) => void;
+          };
+          location: Location;
+        };
+      };
+      section: HTMLElement;
+      toastShow: Mock;
+      unmount: () => void;
+    } {
       const section = document.createElement("section");
       {
         const toastShow = vi.fn();
         {
           const options = {
-            confirm: vi.fn(async () => true),
+            confirm: vi.fn(async () => {
+              await Promise.resolve();
+              return true;
+            }),
             confirmOpen: false,
             loadError: "",
             loading: false,
@@ -56,7 +116,11 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
             ...overrides,
           };
           {
-            const wrapper = ({ children }: { children: ReactNode }) => {
+            const wrapper = ({
+              children,
+            }: {
+              readonly children: LockedReactNode;
+            }): JSX.Element => {
               const returnValue = (
                 <MemoryRouter initialEntries={[`/showcases/1${hash}`]}>
                   {children}
@@ -83,15 +147,20 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
     },
     expectDirtyGuardConfirms =
       async function expectDirtyGuardConfirms(): Promise<void> {
-        const confirm = vi.fn(async () => true),
+        const confirm = vi.fn(async () => {
+            await Promise.resolve();
+            return true;
+          }),
           { result } = setup({ overrides: { confirm } }),
-          action = vi.fn();
+          action = vi.fn<() => void>();
 
-        act(() => result.current.editor.guardNoteEditorExit(action));
+        act(() => {
+          result.current.editor.guardNoteEditorExit(action);
+        });
 
         expect(action).toHaveBeenCalledTimes(1);
 
-        await act(async () => {
+        act(() => {
           result.current.editor.handleNoteEditorDirtyChange(true);
         });
         action.mockClear();
@@ -107,17 +176,17 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
       const blocked = setup({
           overrides: { confirm: vi.fn(), confirmOpen: true },
         }),
-        blockedAction = vi.fn();
+        blockedAction = vi.fn<() => void>();
 
-      act(() =>
-        blocked.result.current.editor.guardNoteEditorExit(blockedAction),
-      );
+      act(() => {
+        blocked.result.current.editor.guardNoteEditorExit(blockedAction);
+      });
 
       expect(blockedAction).not.toHaveBeenCalled();
       expect(blocked.options.confirm).not.toHaveBeenCalled();
     },
     callHandleNoteSaved = async function callHandleNoteSaved(
-      result: ReturnType<typeof setup>["result"],
+      result: EditorSaveResultView,
       saved: DomainTypes.Note,
       intent: "return" | "stay",
     ): Promise<void> {
@@ -137,34 +206,19 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
         first.section.append(card);
         document.body.append(first.section);
         act(() => {
-          const returnValue = first.result.current.editor.openNoteEditor(
+          first.result.current.editor.openNoteEditor(
             makeNote({ id: 30 }),
             SHOWCASE_NODE_ID,
           );
-          return returnValue;
         });
-        act(() => first.result.current.editor.closeNoteEditor());
+        act(() => {
+          first.result.current.editor.closeNoteEditor();
+        });
 
         expect(card).toHaveFocus();
 
         first.section.remove();
       },
-    expectEscapeBlursField = function expectEscapeBlursField(
-      result: ReturnType<typeof setup>["result"],
-    ): void {
-      const overlay = document.createElement("div"),
-        input = document.createElement("input");
-      overlay.append(input);
-      document.body.append(overlay);
-      result.current.editor.noteEditorOverlayRef.current = overlay;
-      input.focus();
-
-      act(() => {
-        dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-      });
-
-      expect(input).not.toHaveFocus();
-    },
     setupTest = function setupTest(
       registerCleanup: (cleanup: () => void) => void,
     ): void {
@@ -179,25 +233,30 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
     test("opens only real notes and reports dirty state", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         const { result } = setup();
 
-        act(() => result.current.editor.openNoteEditor());
+        act(() => {
+          result.current.editor.openNoteEditor();
+        });
 
         expect(result.current.location.hash).toBe("");
 
         act(() => {
-          const returnValue = result.current.editor.openNoteEditor(
+          result.current.editor.openNoteEditor(
             makeNote({ id: 30 }),
             SHOWCASE_NODE_ID,
           );
-          return returnValue;
         });
 
         expect(result.current.location.hash).toBe("#edit/30");
 
-        act(() => result.current.editor.handleNoteEditorDirtyChange(true));
-        act(() => result.current.editor.closeNoteEditor());
+        act(() => {
+          result.current.editor.handleNoteEditorDirtyChange(true);
+        });
+        act(() => {
+          result.current.editor.closeNoteEditor();
+        });
 
         expect(result.current.location.hash).toBe("");
       });
@@ -239,7 +298,7 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
     test("returns focus to the card when the editor closes", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
+      await runWithSetupModule(setupTest, () => {
         const frame = vi
           .spyOn(globalThis, "requestAnimationFrame")
           .mockImplementation((callback) => {
@@ -257,13 +316,16 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        const confirm = vi.fn(async () => true),
+        const confirm = vi.fn(async () => {
+            await Promise.resolve();
+            return true;
+          }),
           { result } = setup({
             hash: "#edit/30",
             overrides: { confirm },
           });
 
-        expectEscapeBlursField(result);
+        expectEscapeBlursField(result.current.editor.noteEditorOverlayRef);
 
         act(() => {
           result.current.editor.handleNoteEditorDirtyChange(true);
@@ -281,8 +343,11 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
     test("ignores Escape while confirm is open", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        const confirm = vi.fn(async () => true);
+      await runWithSetupModule(setupTest, () => {
+        const confirm = vi.fn(async () => {
+          await Promise.resolve();
+          return true;
+        });
         setup({
           hash: "#edit/30",
           overrides: { confirm, confirmOpen: true },

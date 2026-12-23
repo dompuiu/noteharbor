@@ -1,5 +1,5 @@
-import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import keyboardModule, { type Direction } from "./keyboard";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type DomainTypes from "../types/domain";
 import type { PreviewItem } from "./slideshow-preview";
 import editableElementModule from "./editable-element";
@@ -7,10 +7,11 @@ import trapTabKey from "./dialog-focus";
 
 // The room's global shortcuts. A modified arrow is inert and left for the
 // Platform; the editable counter and a focused control keep their own keys.
-const { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
+const KEY_SCROLL_STEP = 80,
+  { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
   { isEditableElement } = editableElementModule,
   doesRunOptionalNoteAction = function doesRunOptionalNoteAction(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     action: ((noteId: number) => void) | undefined,
     noteId: number,
   ): boolean {
@@ -23,7 +24,7 @@ const { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
     return true;
   },
   jumpTargetIndex = function jumpTargetIndex(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     notesLength: number,
   ): number {
     if (event.key === "Home") {
@@ -45,42 +46,21 @@ const { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
     return options.previewItems.find((item) => {
       const isReturnValue =
         (item.kind === "front" || item.kind === "back") &&
-        (!item.thumb || !options.failedPlateSources.has(item.thumb));
+        (item.thumb === undefined ||
+          item.thumb === "" ||
+          !options.failedPlateSources.has(item.thumb));
       return isReturnValue;
     });
   },
   preparePreviewOpen = function preparePreviewOpen(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     options: SlideshowKeyOptions,
   ): void {
     options.cancelMove();
     event.preventDefault();
   },
-  runSlideshowKey = function runSlideshowKey(
-    event: KeyboardEvent,
-    options: SlideshowKeyOptions,
-  ): void {
-    const direction = directionOf(event);
-
-    // A modified arrow (or `h/j/k/l` alias) is inert and left for the
-    // Platform. Only the arrows are affected: a bare Shift must not swallow
-    // Shift+Enter/Space/Home/End, which keep their own meaning.
-    if (direction && (hasModifierPressed(event) || event.shiftKey)) {
-      return;
-    }
-
-    if (hasModifierPressed(event)) {
-      return;
-    }
-
-    for (const rule of slideshowRules) {
-      if (rule(event, direction, options)) {
-        return;
-      }
-    }
-  },
   shouldHandleEscapeRule = function shouldHandleEscapeRule(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     _direction: Direction | undefined,
     options: SlideshowKeyOptions,
   ): boolean {
@@ -93,7 +73,7 @@ const { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
     return true;
   },
   shouldHandleNoteActionRule = function shouldHandleNoteActionRule(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     _direction: Direction | undefined,
     options: SlideshowKeyOptions,
   ): boolean {
@@ -112,7 +92,7 @@ const { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
     return false;
   },
   shouldHandleHorizontalRule = function shouldHandleHorizontalRule(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     direction: Direction | undefined,
     options: SlideshowKeyOptions,
   ): boolean {
@@ -129,7 +109,7 @@ const { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
     return false;
   },
   shouldHandleJumpRule = function shouldHandleJumpRule(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     _direction: Direction | undefined,
     options: SlideshowKeyOptions,
   ): boolean {
@@ -149,7 +129,7 @@ const { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
     return true;
   },
   shouldHandleScrollRule = function shouldHandleScrollRule(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     direction: Direction | undefined,
     options: SlideshowKeyOptions,
   ): boolean {
@@ -169,7 +149,7 @@ const { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
     return true;
   },
   shouldHandleOpenPreviewRule = function shouldHandleOpenPreviewRule(
-    event: KeyboardEvent,
+    event: LockedDOMKeyboardEvent,
     _direction: Direction | undefined,
     options: SlideshowKeyOptions,
   ): boolean {
@@ -193,7 +173,6 @@ const { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
     options.onOpenPreview?.(options.note.id, openableItem.kind);
     return true;
   },
-  KEY_SCROLL_STEP = 80,
   slideshowRules: Rule[] = [
     shouldHandleEscapeRule,
     shouldHandleNoteActionRule,
@@ -202,6 +181,29 @@ const { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
     shouldHandleScrollRule,
     shouldHandleOpenPreviewRule,
   ],
+  runSlideshowKey = function runSlideshowKey(
+    event: LockedDOMKeyboardEvent,
+    options: SlideshowKeyOptions,
+  ): void {
+    const direction = directionOf(event);
+
+    // A modified arrow (or `h/j/k/l` alias) is inert and left for the
+    // Platform. Only the arrows are affected: a bare Shift must not swallow
+    // Shift+Enter/Space/Home/End, which keep their own meaning.
+    if (direction && (hasModifierPressed(event) || event.shiftKey)) {
+      return;
+    }
+
+    if (hasModifierPressed(event)) {
+      return;
+    }
+
+    for (const rule of slideshowRules) {
+      if (rule(event, direction, options)) {
+        return;
+      }
+    }
+  },
   useSlideshowKeys = function useSlideshowKeys(
     options: SlideshowKeyOptions,
   ): void {
@@ -214,7 +216,9 @@ const { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
     });
 
     useEffect(() => {
-      const onKeyDown = function onKeyDown(event: KeyboardEvent): void {
+      const onKeyDown = function onKeyDown(
+        event: LockedDOMKeyboardEvent,
+      ): void {
         const { current } = optionsReference;
 
         if (
@@ -232,31 +236,33 @@ const { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
 
       addEventListener("keydown", onKeyDown);
 
-      return () => removeEventListener("keydown", onKeyDown);
+      return (): void => {
+        removeEventListener("keydown", onKeyDown);
+      };
     }, []);
   };
 
 interface SlideshowKeyOptions {
-  cancelMove: () => void;
-  currentIndex: number;
-  enabled: boolean;
-  failedPlateSources: Set<string>;
-  move: (offset: number) => void;
-  note: DomainTypes.Note | undefined;
-  notesLength: number;
-  onAdd?: (noteId: number) => void;
-  onChangeIndex: (position: number) => void;
-  onClose: () => void;
-  onEdit?: (noteId: number) => void;
-  onOpenPreview?: (noteId: number, kind: string) => void;
-  previewItems: PreviewItem[];
-  previewOpen: boolean;
-  readOnly: boolean;
-  screenRef: RefObject<HTMLElement | null>;
+  readonly cancelMove: () => void;
+  readonly currentIndex: number;
+  readonly enabled: boolean;
+  readonly failedPlateSources: Readonly<Set<string>>;
+  readonly move: (offset: number) => void;
+  readonly note: DomainTypes.Note | undefined;
+  readonly notesLength: number;
+  readonly onAdd?: (noteId: number) => void;
+  readonly onChangeIndex: (position: number) => void;
+  readonly onClose: () => void;
+  readonly onEdit?: (noteId: number) => void;
+  readonly onOpenPreview?: (noteId: number, kind: string) => void;
+  readonly previewItems: readonly PreviewItem[];
+  readonly previewOpen: boolean;
+  readonly readOnly: boolean;
+  readonly screenRef: LockedReferenceObject<LockedHTMLElement | null>;
 }
 
 type Rule = (
-  event: KeyboardEvent,
+  event: LockedDOMKeyboardEvent,
   direction: Direction | undefined,
   options: SlideshowKeyOptions,
 ) => boolean;

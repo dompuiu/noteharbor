@@ -27,7 +27,10 @@ const { makeNote, makeShowcaseNode } = fixturesModule,
   },
   grouping = function grouping(
     id: number,
-    { children = [], ...extra }: Partial<DomainTypes.ShowcaseNode> = {},
+    {
+      children = [],
+      ...extra
+    }: Readonly<Partial<DomainTypes.ShowcaseNode>> = {},
   ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       children,

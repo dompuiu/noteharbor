@@ -1,29 +1,85 @@
-import type { CSSProperties, ReactNode, RefObject } from "react";
+import type { CSSProperties, JSX, ReactNode } from "react";
 import type DomainTypes from "../types/domain";
 import ShowcaseNotePickerRow from "./showcase-note-picker-row";
-import type { ShowcasePickerList } from "../lib/use-showcase-picker-list";
+import domTypeGuards from "../lib/dom-guards";
 
 // The scrolling listbox under the picker header. It paints the virtual window
 // When the browser has measured the scroll element, and the plain list in
 // `jsdom` or on the first paint.
+type VirtualizerMeasureElement<Item extends Element = Element> = (
+  node: Item | null,
+) => void;
+
+interface PickerList {
+  readonly handleListKeyDown: (
+    event: LockedReactKeyboardEvent<LockedHTMLDivElement>,
+  ) => void;
+  readonly registerRowElement: (
+    noteId: number,
+    element?: LockedHTMLDivElement | null,
+  ) => void;
+  readonly registerThumbElement: (
+    noteId: number,
+    element?: LockedHTMLElement | null,
+  ) => void;
+  readonly rowVirtualizer: {
+    readonly measureElement: VirtualizerMeasureElement;
+  };
+  readonly thumbPreview:
+    | { readonly noteId: number; readonly offsetY: number }
+    | undefined;
+  readonly totalSize: number;
+  readonly useVirtualList: boolean;
+  readonly virtualRows: readonly {
+    readonly index: number;
+    readonly start: number;
+  }[];
+}
+
 interface PickerRowsOptions {
-  list: ShowcasePickerList;
-  row: (note: DomainTypes.Note) => ReactNode;
-  visible: DomainTypes.Note[];
+  readonly list: PickerList;
+  readonly row: (note: DomainTypes.Note) => LockedReactNode;
+  readonly visible: readonly DomainTypes.Note[];
 }
 
 const PREVIEW_OVERLAY_Z_INDEX = 10,
+  previewZIndexFor = function previewZIndexFor(
+    isPreviewOpen: boolean,
+  ): number | undefined {
+    if (isPreviewOpen) {
+      return PREVIEW_OVERLAY_Z_INDEX;
+    }
+    return undefined;
+  },
+  previewRowStyleFor = function previewRowStyleFor(
+    isPreviewOpen: boolean,
+  ): CSSProperties | undefined {
+    if (isPreviewOpen) {
+      return { position: "relative", zIndex: 10 };
+    }
+    return undefined;
+  },
+  previewOffsetFor = function previewOffsetFor(
+    list: PickerList,
+    noteId: number,
+  ): number {
+    const preview = list.thumbPreview;
+    if (preview?.noteId === noteId) {
+      return preview.offsetY;
+    }
+    return 0;
+  },
   pickerEmptyContent = function pickerEmptyContent(options: {
-    availableCount: number;
-    loadError: string;
-    loading: boolean;
-    notesCount: number;
-    visibleCount: number;
+    readonly availableCount: number;
+    readonly loadError: string;
+    readonly loading: boolean;
+    readonly notesCount: number;
+    readonly visibleCount: number;
   }): ReactNode {
     const { availableCount, loadError, loading, notesCount, visibleCount } =
       options;
     if (loading || loadError || visibleCount > 0) {
-      return;
+      return undefined;
     }
     if (availableCount === 0 && notesCount > 0) {
       return (
@@ -43,11 +99,11 @@ const PREVIEW_OVERLAY_Z_INDEX = 10,
         className="showcase-picker-virtual"
         style={{ height: `${list.totalSize}px` }}
       >
-        {list.virtualRows.map((virtualRow) => {
+        {list.virtualRows.map((virtualRow): JSX.Element | undefined => {
           const note = visible.at(virtualRow.index);
 
           if (!note) {
-            return;
+            return undefined;
           }
 
           // Each virtual row is translated, which creates its own
@@ -57,27 +113,23 @@ const PREVIEW_OVERLAY_Z_INDEX = 10,
           {
             const isPreviewOpen = list.thumbPreview?.noteId === note.id;
 
-            let zIndexValue;
-            if (isPreviewOpen) {
-              zIndexValue = PREVIEW_OVERLAY_Z_INDEX;
-            } else {
-              zIndexValue = undefined;
-            }
             return (
               <div
                 className="showcase-picker-virtual-row"
                 data-index={virtualRow.index}
                 key={note.id}
-                ref={(element) => {
+                ref={(element: LockedHTMLDivElement | null) => {
                   if (element) {
-                    list.rowVirtualizer.measureElement(element);
+                    list.rowVirtualizer.measureElement(
+                      domTypeGuards.requireElement(element),
+                    );
                   }
 
                   list.registerRowElement(note.id, element);
                 }}
                 style={{
                   transform: `translateY(${virtualRow.start}px)`,
-                  zIndex: zIndexValue,
+                  zIndex: previewZIndexFor(isPreviewOpen),
                 }}
               >
                 {row(note)}
@@ -95,17 +147,13 @@ const PREVIEW_OVERLAY_Z_INDEX = 10,
     return visible.map((note) => {
       const isPreviewOpen = list.thumbPreview?.noteId === note.id;
 
-      let resolvedStyle: CSSProperties | undefined;
-      if (isPreviewOpen) {
-        resolvedStyle = { position: "relative", zIndex: 10 };
-      } else {
-        resolvedStyle = undefined;
-      }
       return (
         <div
           key={note.id}
-          ref={(element) => list.registerRowElement(note.id, element)}
-          style={resolvedStyle}
+          ref={(element: LockedHTMLDivElement | null) => {
+            list.registerRowElement(note.id, element);
+          }}
+          style={previewRowStyleFor(isPreviewOpen)}
         >
           {row(note)}
         </div>
@@ -113,15 +161,15 @@ const PREVIEW_OVERLAY_Z_INDEX = 10,
     });
   },
   pickerRowsContent = function pickerRowsContent(options: {
-    list: ShowcasePickerList;
-    loadError: string;
-    loading: boolean;
-    row: (note: DomainTypes.Note) => ReactNode;
-    visible: DomainTypes.Note[];
+    readonly list: PickerList;
+    readonly loadError: string;
+    readonly loading: boolean;
+    readonly row: (note: DomainTypes.Note) => LockedReactNode;
+    readonly visible: readonly DomainTypes.Note[];
   }): ReactNode {
     const { list, loadError, loading, row, visible } = options;
     if (loading || loadError || visible.length === 0) {
-      return;
+      return undefined;
     }
     if (list.useVirtualList) {
       return virtualPickerRows({ list, row, visible });
@@ -143,34 +191,38 @@ const PREVIEW_OVERLAY_Z_INDEX = 10,
     onSetActiveRow,
     onShowPreview,
     onToggle,
-  }: ShowcaseNotePickerListProperties) {
-    const row = function row(note: DomainTypes.Note) {
+  }: ShowcaseNotePickerListProperties): JSX.Element {
+    const row = function row(note: DomainTypes.Note): JSX.Element {
         const isAdded = addedIds.has(note.id),
           isPreviewOpen = list.thumbPreview?.noteId === note.id;
 
-        let resolvedPreviewOffsetY;
-        if (isPreviewOpen) {
-          resolvedPreviewOffsetY = list.thumbPreview?.offsetY ?? 0;
-        } else {
-          resolvedPreviewOffsetY = 0;
-        }
         return (
           <ShowcaseNotePickerRow
             added={isAdded}
             catalogFinder={catalogFinder}
             key={note.id}
             note={note}
-            previewOffsetY={resolvedPreviewOffsetY}
+            previewOffsetY={previewOffsetFor(list, note.id)}
             previewVisible={isPreviewOpen}
             selected={selectedIds.has(note.id)}
-            onBlur={() => onHidePreview(note.id)}
-            onFocus={() => onSetActiveRow(note.id)}
-            onHidePreview={() => onHidePreview(note.id)}
-            onShowPreview={() => onShowPreview(note.id)}
-            onToggle={() => onToggle(note.id)}
-            registerThumb={(element) =>
-              list.registerThumbElement(note.id, element)
-            }
+            onBlur={() => {
+              onHidePreview(note.id);
+            }}
+            onFocus={() => {
+              onSetActiveRow(note.id);
+            }}
+            onHidePreview={() => {
+              onHidePreview(note.id);
+            }}
+            onShowPreview={() => {
+              onShowPreview(note.id);
+            }}
+            onToggle={() => {
+              onToggle(note.id);
+            }}
+            registerThumb={(element) => {
+              list.registerThumbElement(note.id, element);
+            }}
           />
         );
       },
@@ -186,17 +238,22 @@ const PREVIEW_OVERLAY_Z_INDEX = 10,
     return (
       <div
         className="showcase-picker-list"
-        onBlur={(event) => {
+        onBlur={(event: LockedReactFocusEvent<LockedHTMLDivElement>) => {
           // Tab or a click outside the list drops the keyboard cursor
           // Memory; moving between rows keeps it.
-          if (!event.currentTarget.contains(event.relatedTarget)) {
+          if (
+            !(event.relatedTarget instanceof Node) ||
+            !event.currentTarget.contains(event.relatedTarget)
+          ) {
             onSetActiveRow();
           }
         }}
         onKeyDown={list.handleListKeyDown}
-        ref={listRef}
+        ref={(element: LockedHTMLDivElement | null): void => {
+          Reflect.set(listRef, "current", element);
+        }}
       >
-        {Boolean(loading) && (
+        {loading && (
           <p className="muted showcase-picker-empty">Loading notes…</p>
         )}
 
@@ -214,20 +271,20 @@ const PREVIEW_OVERLAY_Z_INDEX = 10,
   };
 
 interface ShowcaseNotePickerListProperties {
-  addedIds: Set<number>;
-  availableCount: number;
-  catalogFinder: boolean;
-  list: ShowcasePickerList;
-  listRef: RefObject<HTMLDivElement | null>;
-  loadError: string;
-  loading: boolean;
-  notesCount: number;
-  selectedIds: Set<number>;
-  visible: DomainTypes.Note[];
-  onHidePreview: (noteId: number) => void;
-  onSetActiveRow: (noteId?: number) => void;
-  onShowPreview: (noteId: number) => void;
-  onToggle: (noteId: number) => void;
+  readonly addedIds: Readonly<Set<number>>;
+  readonly availableCount: number;
+  readonly catalogFinder: boolean;
+  readonly list: PickerList;
+  readonly listRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly loadError: string;
+  readonly loading: boolean;
+  readonly notesCount: number;
+  readonly selectedIds: Readonly<Set<number>>;
+  readonly visible: readonly DomainTypes.Note[];
+  readonly onHidePreview: (noteId: number) => void;
+  readonly onSetActiveRow: (noteId?: number) => void;
+  readonly onShowPreview: (noteId: number) => void;
+  readonly onToggle: (noteId: number) => void;
 }
 
 export default ShowcaseNotePickerList;
