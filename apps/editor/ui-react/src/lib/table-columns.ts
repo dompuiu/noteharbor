@@ -637,13 +637,7 @@ const MONTH_FIRST_DATE = /^(?<month>\d{1,2})\/(?<day>\d{1,2})\/(?<year>\d{4})$/,
   shape through one string-keyed view instead of repeating the cast.
   */
   noteField = function noteField(note: DomainTypes.Note, key: string): unknown {
-    for (const [field, value] of Object.entries(note)) {
-      if (field === key) {
-        return value;
-      }
-    }
-
-    return undefined;
+    return Reflect.get(note, key);
   },
   columnSearchValue = function columnSearchValue(
     note: DomainTypes.Note,

@@ -11,20 +11,14 @@ import textValue from "./text";
 
 type ColumnLookup = (key: string) => DomainTypes.TableColumn | undefined;
 
-interface FilterOptions {
-  readonly multiple?: boolean;
-  readonly normalizeFilterValue?: (value: string) => string;
-}
-
-interface FilterValueOptions extends FilterOptions {
-  readonly matchMode?: DomainTypes.MatchMode;
-}
-
-interface ConditionMatchesOptions {
-  readonly condition: DomainTypes.FilterCondition;
+interface ConditionMatchContext {
   readonly getColumn: ColumnLookup;
-  readonly note: DomainTypes.Note;
   readonly searchColumns: readonly DomainTypes.TableColumn[];
+}
+
+interface MarkContext extends ConditionMatchContext {
+  readonly marks: Readonly<Record<string, readonly string[]>>;
+  readonly normalized: boolean;
 }
 
 interface FilterNotesOptions {
@@ -48,39 +42,10 @@ interface ParsedFilterValue {
   readonly value: string;
 }
 
-interface ParsedFilterBase {
-  readonly negated: boolean;
-  readonly rawValue: string;
-}
-
 interface SortEntry {
   readonly note: DomainTypes.Note;
   readonly text: string;
   readonly value: number | undefined;
-}
-
-interface MarkTermMatchesOptions {
-  readonly marks: Readonly<Record<string, readonly string[]>>;
-  readonly normalized: boolean;
-  readonly note: DomainTypes.Note;
-  readonly searchColumns: readonly DomainTypes.TableColumn[];
-  readonly term: string;
-}
-
-interface MarkConditionOptions {
-  readonly condition: DomainTypes.FilterCondition;
-  readonly marks: Readonly<Record<string, readonly string[]>>;
-  readonly normalized: boolean;
-  readonly note: DomainTypes.Note;
-  readonly searchColumns: readonly DomainTypes.TableColumn[];
-}
-
-interface MarkAllConditionOptions {
-  readonly condition: DomainTypes.FilterCondition;
-  readonly marks: Readonly<Record<string, readonly string[]>>;
-  readonly normalized: boolean;
-  readonly note: DomainTypes.Note;
-  readonly searchColumns: readonly DomainTypes.TableColumn[];
 }
 
 // One shared collator: same result as String.localeCompare with these
@@ -111,9 +76,10 @@ const {
 
     return textValue(noteField(note, key) ?? "");
   },
-  parseFilterBase = function parseFilterBase(
-    normalized: string,
-  ): ParsedFilterBase {
+  parseFilterBase = function parseFilterBase(normalized: string): {
+    readonly negated: boolean;
+    readonly rawValue: string;
+  } {
     if (normalized.startsWith("!")) {
       return { negated: true, rawValue: normalized.slice(1).trim() };
     }
@@ -216,74 +182,27 @@ const {
     // eslint-disable-next-line react/function-component-definition -- lookup helper, not a component
     return (key) => byKey.get(key) ?? undefined;
   },
-  parseFilterValues = function parseFilterValues(
-    rawFilterValue: unknown,
-    options: FilterOptions,
-  ): readonly ParsedFilterValue[] {
-    if (options.multiple === true) {
-      return parseScalarFilters(rawFilterValue, options.normalizeFilterValue);
-    }
-    return [
-      parseFilterValue(rawFilterValue, options.normalizeFilterValue),
-    ].filter(({ value }) => value);
-  },
-  doesMatchPositiveFilters = function doesMatchPositiveFilters(
-    positiveFilters: readonly ParsedFilterValue[],
-    normalizedNoteValue: string,
-    matchMode: DomainTypes.MatchMode,
-  ): boolean {
-    if (positiveFilters.length === 0) {
-      return true;
-    }
-    return positiveFilters.some(({ value }) =>
-      doesMatchSingleFilterValue(normalizedNoteValue, value, matchMode),
-    );
-  },
-  doesMatchNegativeFilters = function doesMatchNegativeFilters(
-    negativeFilters: readonly ParsedFilterValue[],
-    normalizedNoteValue: string,
-    matchMode: DomainTypes.MatchMode,
-  ): boolean {
-    return negativeFilters.every(
-      ({ value }) =>
-        !doesMatchSingleFilterValue(normalizedNoteValue, value, matchMode),
-    );
-  },
-  doesMatchFilterValue = function doesMatchFilterValue(
+  doesMatchColumnFilterValue = function doesMatchColumnFilterValue(
     noteValue: string,
     rawFilterValue: unknown,
-    options: FilterValueOptions = {},
+    column: DomainTypes.TableColumn,
   ): boolean {
-    const filters = parseFilterValues(rawFilterValue, options);
+    const parsed = parseFilterValue(rawFilterValue, column.normalize);
 
-    if (filters.length === 0) {
+    if (!parsed.value) {
       return true;
     }
 
     {
-      const normalizedNoteValue = noteValue.toLowerCase(),
-        matchMode = options.matchMode ?? "includes",
-        positiveFilters = filters.filter(({ negated }) => !negated);
-
-      if (
-        !doesMatchPositiveFilters(
-          positiveFilters,
-          normalizedNoteValue,
-          matchMode,
-        )
-      ) {
-        return false;
+      const hasMatch = doesMatchSingleFilterValue(
+        noteValue.toLowerCase(),
+        parsed.value,
+        column.matchMode,
+      );
+      if (parsed.negated) {
+        return !hasMatch;
       }
-
-      {
-        const negativeFilters = filters.filter(({ negated }) => negated);
-
-        return doesMatchNegativeFilters(
-          negativeFilters,
-          normalizedNoteValue,
-          matchMode,
-        );
-      }
+      return hasMatch;
     }
   },
   doesMatchTagFilter = function doesMatchTagFilter(
@@ -331,17 +250,16 @@ const {
 
     return groups;
   },
-  doesConditionMatch = function doesConditionMatch({
-    note,
-    condition,
-    searchColumns,
-    getColumn,
-  }: ConditionMatchesOptions): boolean {
+  doesConditionMatch = function doesConditionMatch(
+    note: DomainTypes.Note,
+    condition: DomainTypes.FilterCondition,
+    context: ConditionMatchContext,
+  ): boolean {
     if (condition.field === "all") {
-      return matchesSearchQuery(note, condition.value, searchColumns);
+      return matchesSearchQuery(note, condition.value, context.searchColumns);
     }
 
-    const column = getColumn(condition.field);
+    const column = context.getColumn(condition.field);
 
     if (!column) {
       return true;
@@ -351,14 +269,10 @@ const {
       return doesMatchTagFilter(note, condition.value);
     }
 
-    return doesMatchFilterValue(
-      valueToString(note, column.key, getColumn),
+    return doesMatchColumnFilterValue(
+      valueToString(note, column.key, context.getColumn),
       condition.value,
-      {
-        matchMode: column.matchMode,
-        multiple: false,
-        normalizeFilterValue: column.normalize,
-      },
+      column,
     );
   },
   collectionSortOrder = function collectionSortOrder(
@@ -489,78 +403,58 @@ const {
       Reflect.set(marks, key, [...list, term]);
     }
   },
-  markTermMatches = function markTermMatches({
-    marks,
-    normalized,
-    note,
-    searchColumns,
-    term,
-  }: MarkTermMatchesOptions): void {
-    for (const column of searchColumns) {
+  markTermMatches = function markTermMatches(
+    note: DomainTypes.Note,
+    term: string,
+    context: MarkContext,
+  ): void {
+    for (const column of context.searchColumns) {
       if (!columnSearchMatches(note, column, term)) {
         continue;
       }
 
-      addMark(marks, column.key, term);
+      addMark(context.marks, column.key, term);
 
       // Find asks for the normalised spelling too: `2300` finds
       // `2,300`, and a row tinted with no visible mark reads as a bug.
       // Filters keep their existing raw-term marks.
-      if (!normalized || !column.normalize) {
+      if (!context.normalized || !column.normalize) {
         continue;
       }
 
       const normalizedTerm = column.normalize(term).trim();
 
       if (normalizedTerm && normalizedTerm !== term) {
-        addMark(marks, column.key, normalizedTerm);
+        addMark(context.marks, column.key, normalizedTerm);
       }
     }
   },
-  markAllCondition = function markAllCondition({
-    condition,
-    marks,
-    normalized,
-    note,
-    searchColumns,
-  }: MarkAllConditionOptions): void {
+  markAllCondition = function markAllCondition(
+    note: DomainTypes.Note,
+    condition: DomainTypes.FilterCondition,
+    context: MarkContext,
+  ): void {
     const terms = condition.value.toLowerCase().split(/\s+/).filter(Boolean);
 
     for (const term of terms) {
-      markTermMatches({ marks, normalized, note, searchColumns, term });
+      markTermMatches(note, term, context);
     }
   },
-  markCondition = function markCondition({
-    condition,
-    marks,
-    normalized,
-    note,
-    searchColumns,
-  }: MarkConditionOptions): void {
-    if (
-      condition.negated ||
-      !doesConditionMatch({
-        condition,
-        getColumn: getTableColumn,
-        note,
-        searchColumns,
-      })
-    ) {
+  markCondition = function markCondition(
+    note: DomainTypes.Note,
+    condition: DomainTypes.FilterCondition,
+    context: MarkContext,
+  ): void {
+    if (condition.negated || !doesConditionMatch(note, condition, context)) {
       return;
     }
 
     if (condition.field !== "all") {
-      addMark(marks, condition.field, condition.value);
+      addMark(context.marks, condition.field, condition.value);
       return;
     }
 
-    markAllCondition({
-      condition,
-      marks,
-      normalized,
-      note,
-      searchColumns,
-    });
+    markAllCondition(note, condition, context);
   },
   isMissingSortValue = function isMissingSortValue(
     value: number | undefined,
@@ -719,24 +613,29 @@ const {
     }
 
     const groups = groupConditions(conditions),
-      getColumn = makeColumnLookup(columns);
+      context: ConditionMatchContext = {
+        getColumn: makeColumnLookup(columns),
+        searchColumns,
+      };
 
     return noteList.filter((note) => {
-      const isMatches = (condition: DomainTypes.FilterCondition): boolean =>
-        doesConditionMatch({ condition, getColumn, note, searchColumns });
-
       for (const list of groups.values()) {
         const positives = list.filter((condition) => !condition.negated);
 
         if (
           positives.length > 0 &&
-          positives.every((condition) => !isMatches(condition))
+          positives.every(
+            (condition) => !doesConditionMatch(note, condition, context),
+          )
         ) {
           return false;
         }
 
         for (const condition of list) {
-          if (condition.negated && isMatches(condition)) {
+          if (
+            condition.negated &&
+            doesConditionMatch(note, condition, context)
+          ) {
             return false;
           }
         }
@@ -753,10 +652,16 @@ const {
     { normalized = false, searchColumns }: MarksForNoteOptions,
   ): Record<string, readonly string[]> {
     const marks: Record<string, string[]> = {},
-      conditionList = conditions ?? [];
+      conditionList = conditions ?? [],
+      context: MarkContext = {
+        getColumn: getTableColumn,
+        marks,
+        normalized,
+        searchColumns,
+      };
 
     for (const condition of conditionList) {
-      markCondition({ condition, marks, normalized, note, searchColumns });
+      markCondition(note, condition, context);
     }
 
     return marks;
