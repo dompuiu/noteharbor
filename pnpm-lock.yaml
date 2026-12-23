@@ -42,7 +42,7 @@ importers:
         specifier: ^7.0.2009
         version: 7.0.2009
       playwright:
-        specifier: 1.65.2
+        specifier: ^1.65.2
         version: 1.65.2
       stylelint:
         specifier: ^18.2.0
