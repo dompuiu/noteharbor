@@ -103,6 +103,9 @@ vi.mock("../../src/lib/api", () => {
 // Here instead of being felt as a stutter: one cursor move paints at most two
 // Note rows, a filter draft keystroke paints none, and a scroll tick commits
 // The table body exactly once. Break any of these and this block goes red.
+// The real-browser counterpart lives in scripts/performance/.
+// See docs/performance.md for Playwright Chromium under CPU throttling on
+// Synthetic 5k and 20k libraries.
 describe("notes table budget guard cursor move", () => {
   test("a cursor move renders at most two note rows", async () => {
     expect.hasAssertions();

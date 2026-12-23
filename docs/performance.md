@@ -1,0 +1,161 @@
+# Performance benchmark
+
+The real-browser benchmark measures the Editor against deterministic synthetic
+libraries in Chromium. It lives in `scripts/performance/` and is not imported
+by the app, so fixtures and harness code stay out of production bundles.
+
+The jsdom suite in
+`apps/editor/ui-react/tests/components/notes-table.budget.test.tsx` mocks the
+virtualizer and counts row renders. This benchmark complements that fast guard
+with real layout, paint, network, memory and interaction timings.
+
+## Fixtures
+
+`scripts/performance/plan.js` defines two sizes. Every run seeds a fresh SQLite
+database and image directory under `target/performance/fixtures/<size>/`.
+
+- `5000`: 5000 notes across 12 collections. The first collection holds 4000
+  notes and the remaining 11 collections share the other 1000.
+- `20000`: 20000 notes across 24 collections. The first collection holds
+  16000 notes and the remaining 23 collections share the other 4000.
+- Both sizes include one showcase with 500 cards, 6 tags per collection, two
+  tag links per note, deterministic catalog metadata and ownership, and tiny
+  PNG files for the first 500 notes (front thumbnail and front full).
+- Fixture ids, denominations and labels are deterministic. The plan is seeded
+  in one transaction with `node:sqlite` after the Rust server creates the
+  schema, so schema migrations stay authoritative.
+
+## What it measures
+
+The runner starts the Rust API and Vite dev server itself, warms the measured
+`?perf` table route so Vite has transformed the overlay module, then drives
+Playwright Chromium headless at a 1440x900 viewport with CPU throttling at 4x
+through CDP (`Emulation.setCPUThrottlingRate`). The cold table load and the
+showcase load each use a fresh browser context. The interaction phase reloads
+the table route in the table context, keeping app modules warm.
+
+- **Page load**: LCP, long tasks, React commit measures from the existing
+  `?perf` overlay (`noteharbor:table-commit` written by
+  `table-performance-overlay.tsx`), rendered row count, DOM nodes, JS heap,
+  and table-ready time. TTI is the start of the 500 ms quiet window after the
+  table renders: the latest of table ready, first contentful paint and the
+  last long-task end, after the main thread stays free of long tasks for
+  500 ms.
+- **Filter keystrokes**: select the Denomination filter and type
+  `Denom 0001`; each keystroke records keydown-to-next-paint (double
+  `requestAnimationFrame`), React commits, and long tasks.
+- **Long-list interactions**: checkbox selection, cursor `ArrowDown`, hover
+  thumbnail preview, drag reorder through the HTTP request, table scroll FPS
+  over 1800 ms of `requestAnimationFrame` scrolling, and three slideshow
+  `ArrowRight` steps. Every step records interaction latency, commit measures
+  and image requests.
+- **Showcase**: load the 500-card showcase, count image requests, DOM nodes,
+  heap, long tasks, and scroll FPS over 1500 ms.
+- **Image requests**: count requests to `/api/images/` during the initial
+  table load, table scroll, slideshow steps, and showcase load.
+
+Artifacts go to `target/performance/latest.json`. The checked-in baseline is
+`docs/performance-baseline.json`; every run prints `value`, baseline and
+delta for each metric.
+
+## Commands
+
+Install dependencies and the pinned Chromium browser once per machine:
+
+```bash
+pnpm install
+pnpm exec playwright install chromium
+```
+
+Run both fixture sizes, build the Rust server, enforce budgets, and print
+deltas against the checked-in baseline:
+
+```bash
+pnpm benchmark
+```
+
+Run one size, skip the Rust build, or point at another baseline:
+
+```bash
+pnpm benchmark -- --sizes 5000
+pnpm benchmark -- --sizes 20000 --skip-build
+pnpm benchmark -- --baseline path/to/baseline.json
+```
+
+Refresh the checked-in baseline after an intentional change:
+
+```bash
+pnpm benchmark -- --update-baseline
+```
+
+The command exits `0` when every budget passes, `1` when a budget fails or a
+phase errors, and `2` for bad arguments. `--update-baseline` merges measured
+sizes into the existing baseline and updates it only after budgets pass. The
+unit suite for the pure harness pieces runs with the other script tests:
+
+```bash
+pnpm test:scripts
+```
+
+CI needs `cargo`, `pnpm install`, and `pnpm exec playwright install chromium`.
+`--skip-build` expects `target/debug/editor_server_rust` from
+`cargo build -p editor_server_rust`. `NOTE_HARBOR_BENCH_THROTTLE` overrides
+the 4x throttle for local experiments; budgets are calibrated for 4x.
+
+## Budgets
+
+`scripts/performance/budgets.js` holds shared limits plus larger limits for the
+20k fixture. Limits give a margin over the baseline for machine noise while
+still failing structural regressions.
+
+- Load: initial rendered rows stay between 10 and 30 (virtualization),
+  initial image requests between 10 and 30, table scroll image requests at
+  most 300, initial React commit rows at most 30, commit count at most 30,
+  table ready at most 6 s (5k) or 10 s (20k), TTI at most 7 s or 12 s, LCP at
+  most 6 s or 10 s.
+- Filter and interactions: filter keystroke p95 at most 150 ms and max
+  200 ms, filter long tasks at most 2, selection at most 300 ms, cursor at
+  most 200 ms, hover preview at most 500 ms, drag reorder at most 3 s (5k)
+  or 4 s (20k), slideshow step max at most 250 ms and at most 4 image requests
+  per step.
+- Scroll and memory: table scroll FPS at least 6 (5k) or 5 (20k), showcase
+  scroll FPS at least 12, table heap at most 150 MB (5k) or 200 MB (20k),
+  showcase heap at most 160 MB, showcase long task total at most 7 s.
+- Showcase: image requests stay between 490 and 550, DOM nodes between
+  15000 and 40000, ready at most 8 s (5k) or 10 s (20k), TTI at most 10 s or
+  12 s.
+
+## Baseline
+
+Captured on Linux x64, Node v26.13.1, Playwright 1.65.2 with Chromium
+159.0.8154.6 at 4x CPU throttle (`docs/performance-baseline.json` contains
+all 49 metrics per size). Values are machine dependent; compare deltas on the
+same machine.
+
+### 5000 notes (4000 in the primary collection)
+
+- Load: table ready 1321 ms, TTI 1485.6 ms, LCP 1340 ms, 21 rendered rows,
+  21 image requests, 6 long tasks totaling 598 ms, max React commit 175.5 ms,
+  21.61 MB JS heap, 1648 DOM nodes.
+- Filter and interactions: filter keystroke p95 31.2 ms, max 31.2 ms,
+  selection 49.3 ms, cursor 40.8 ms, hover preview 138 ms, drag reorder 986 ms,
+  slideshow step max 32.4 ms.
+- Scroll and images: table scroll 15.9 FPS with p95 frame 83.3 ms, 116 scroll
+  image requests, max 1 image request per slideshow step.
+- Showcase: ready 2319.3 ms, TTI 3037 ms, LCP 736 ms, 500 image requests,
+  21527 DOM nodes, 48.86 MB heap, scroll 42.6 FPS, 7 long tasks totaling
+  2136 ms.
+
+### 20000 notes (16000 in the primary collection)
+
+- Load: table ready 2307.8 ms, TTI 2490.4 ms, LCP 2324 ms, 21 rendered rows,
+  21 image requests, 11 long tasks totaling 980 ms, max React commit 175 ms,
+  25.34 MB JS heap, 1776 DOM nodes.
+- Filter and interactions: filter keystroke p95 30.7 ms, max 30.7 ms,
+  selection 54.2 ms, cursor 46 ms, hover preview 130 ms, drag reorder 1685 ms,
+  slideshow step max 36.2 ms.
+- Scroll and images: table scroll 15.9 FPS with p95 frame 83.3 ms, 116 scroll
+  image requests, max 1 image request per slideshow step.
+- Showcase: ready 1980.9 ms, TTI 3051.3 ms, LCP 748 ms, 500 image requests,
+  21755 DOM nodes, 49 MB heap, scroll 43.6 FPS, 8 long tasks totaling
+  2173 ms.

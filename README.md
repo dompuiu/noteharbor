@@ -175,6 +175,7 @@ Desktop process variables:
 - [HTTP API](docs/api.md)
 - [Editor screens](docs/editor-screens.md)
 - [Development workflow](docs/development.md)
+- [Performance benchmark](docs/performance.md)
 - [Domain vocabulary](CONTEXT.md)
 - [Architecture decisions](docs/adr/)
 
