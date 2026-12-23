@@ -266,13 +266,11 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
     for (const offset of [-1, 1] as const) {
       const entry = getNeighbourNote(notes, currentIndex, offset);
 
-      if (!entry) {
-        continue;
-      }
-
-      for (const item of getPreviewItems(entry)) {
-        if (item.thumb !== undefined && item.thumb !== "") {
-          urls.push(item.thumb);
+      if (entry) {
+        for (const item of getPreviewItems(entry)) {
+          if (item.thumb !== undefined && item.thumb !== "") {
+            urls.push(item.thumb);
+          }
         }
       }
     }

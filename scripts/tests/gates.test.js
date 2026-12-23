@@ -96,17 +96,15 @@ const { GATES, SCRIPT_EXEMPTIONS, TOOL_KINDS } = gates,
     /** @returns {Set<string>} */
     prePushScripts: () => {
       /** @type {Set<string>} */
-      const names = new Set();
-      for (const line of prePushHook.split("\n")) {
-        const trimmed = line.trimStart();
-        if (trimmed.startsWith("#")) {
-          continue;
-        }
-        {
-          const match = PRE_PUSH_COMMAND.exec(trimmed);
-          if (match) {
-            names.add(match[1]);
-          }
+      const names = new Set(),
+        commandLines = prePushHook
+          .split("\n")
+          .map((line) => line.trimStart())
+          .filter((line) => !line.startsWith("#"));
+      for (const trimmed of commandLines) {
+        const match = PRE_PUSH_COMMAND.exec(trimmed);
+        if (match) {
+          names.add(match[1]);
         }
       }
       return names;

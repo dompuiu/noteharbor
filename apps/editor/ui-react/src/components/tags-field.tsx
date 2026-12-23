@@ -332,17 +332,22 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
         selectedKeys: options.selectedKeys,
         setNotice: options.setNotice,
         valueLength: options.value.length,
+      },
+      shouldAcceptPart = function shouldAcceptPart(part: string): boolean {
+        const action = processTagPart(part, context);
+        if (action === "stop") {
+          return false;
+        }
+        if (action === "accept") {
+          batchKeys.add(part.toLowerCase());
+          fresh.push(part);
+        }
+        return true;
       };
     for (const part of parts) {
-      const action = processTagPart(part, context);
-      if (action === "continue") {
-        continue;
-      }
-      if (action === "stop") {
+      if (!shouldAcceptPart(part)) {
         break;
       }
-      batchKeys.add(part.toLowerCase());
-      fresh.push(part);
     }
     return fresh;
   },

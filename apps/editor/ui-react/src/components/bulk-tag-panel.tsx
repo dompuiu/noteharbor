@@ -257,11 +257,9 @@ const { normalizeTag, tagKey } = tagsModule,
         const normalized = normalizeTag(name),
           key = normalized.toLowerCase();
 
-        if (!key || everyNoteKeys.has(key) || byKey.has(key)) {
-          continue;
+        if (key && !everyNoteKeys.has(key) && !byKey.has(key)) {
+          byKey.set(key, normalized);
         }
-
-        byKey.set(key, normalized);
       }
 
       for (const tag of byKey.values()) {

@@ -403,30 +403,36 @@ const {
       Reflect.set(marks, key, [...list, term]);
     }
   },
+  addNormalizedMark = function addNormalizedMark(
+    column: DomainTypes.TableColumn,
+    term: string,
+    context: MarkContext,
+  ): void {
+    if (!context.normalized || !column.normalize) {
+      return;
+    }
+    const normalizedTerm = column.normalize(term).trim();
+
+    if (normalizedTerm && normalizedTerm !== term) {
+      addMark(context.marks, column.key, normalizedTerm);
+    }
+  },
   markTermMatches = function markTermMatches(
     note: DomainTypes.Note,
     term: string,
     context: MarkContext,
   ): void {
-    for (const column of context.searchColumns) {
-      if (!columnSearchMatches(note, column, term)) {
-        continue;
-      }
+    const matchingColumns = context.searchColumns.filter((column) =>
+      columnSearchMatches(note, column, term),
+    );
 
+    for (const column of matchingColumns) {
       addMark(context.marks, column.key, term);
 
       // Find asks for the normalised spelling too: `2300` finds
       // `2,300`, and a row tinted with no visible mark reads as a bug.
       // Filters keep their existing raw-term marks.
-      if (!context.normalized || !column.normalize) {
-        continue;
-      }
-
-      const normalizedTerm = column.normalize(term).trim();
-
-      if (normalizedTerm && normalizedTerm !== term) {
-        addMark(context.marks, column.key, normalizedTerm);
-      }
+      addNormalizedMark(column, term, context);
     }
   },
   markAllCondition = function markAllCondition(

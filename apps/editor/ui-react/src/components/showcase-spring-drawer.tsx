@@ -54,11 +54,9 @@ interface ShowcaseSpringDrawerProperties {
   readonly parentId: number;
 }
 
-interface SpringDrawerContentProperties {
+interface DrawerItemProperties {
   readonly draggedId: number | undefined;
   readonly drawerTarget: DrawerTarget | undefined;
-  readonly empty: boolean;
-  readonly emptyTarget: boolean;
   readonly items: readonly DomainTypes.ShowcaseNode[];
   readonly onDragOverInto?: (
     event: LockedReactDragEvent<LockedHTMLElement>,
@@ -82,31 +80,13 @@ interface SpringDrawerContentProperties {
   readonly parentId: number;
 }
 
-interface SpringDrawerRowProperties {
-  readonly draggedId: number | undefined;
-  readonly drawerTarget: DrawerTarget | undefined;
-  readonly items: readonly DomainTypes.ShowcaseNode[];
+interface SpringDrawerContentProperties extends DrawerItemProperties {
+  readonly empty: boolean;
+  readonly emptyTarget: boolean;
+}
+
+interface SpringDrawerRowProperties extends DrawerItemProperties {
   readonly node: DomainTypes.ShowcaseNode;
-  readonly onDragOverInto?: (
-    event: LockedReactDragEvent<LockedHTMLElement>,
-    nodeId: number,
-  ) => void;
-  readonly onDragOverRow?: (
-    event: LockedReactDragEvent<LockedHTMLElement>,
-    nodeId: number,
-    options: DrawerRowOptions,
-  ) => void;
-  readonly onDropInto?: (
-    event: LockedReactDragEvent<LockedHTMLElement>,
-    nodeId: number,
-    options: DrawerSurfaceOptions,
-  ) => void;
-  readonly onDropRow?: (
-    event: LockedReactDragEvent<LockedHTMLElement>,
-    nodeId: number,
-    options: DrawerRowOptions,
-  ) => void;
-  readonly parentId: number;
 }
 
 interface SpringIntoControlProperties {

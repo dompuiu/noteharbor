@@ -194,14 +194,11 @@ const {
     }
 
     const liveKeys = new Set(
-      collectionIds.map((id) => tableStateStorageKey(id)),
-    );
+        collectionIds.map((id) => tableStateStorageKey(id)),
+      ),
+      staleKeys = storedTableStateKeys().filter((key) => !liveKeys.has(key));
 
-    for (const key of storedTableStateKeys()) {
-      if (liveKeys.has(key)) {
-        continue;
-      }
-
+    for (const key of staleKeys) {
       localStorage.removeItem(key);
 
       const collectionId = Number(

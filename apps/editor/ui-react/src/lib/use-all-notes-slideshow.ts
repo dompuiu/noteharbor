@@ -211,19 +211,20 @@ const { getNote } = apiModule,
       const timer = setTimeout(() => {
         // Warm the open note and the neighbours the walk can actually reach.
         const targets = [
-          visibleNotes[slideshowIndex],
-          visibleNotes[slideshowIndex - 1],
-          visibleNotes[slideshowIndex + 1],
-        ].filter(Boolean);
+            visibleNotes[slideshowIndex],
+            visibleNotes[slideshowIndex - 1],
+            visibleNotes[slideshowIndex + 1],
+          ].filter(Boolean),
+          pendingTargets = targets.filter(
+            function isPendingTarget(target): boolean {
+              return (
+                !noteDetailsReference.current.has(target.id) &&
+                !detailRequestsReference.current.has(target.id)
+              );
+            },
+          );
 
-        for (const target of targets) {
-          if (
-            noteDetailsReference.current.has(target.id) ||
-            detailRequestsReference.current.has(target.id)
-          ) {
-            continue;
-          }
-
+        for (const target of pendingTargets) {
           detailRequestsReference.current.add(target.id);
           void prefetchNoteDetail({
             detailMountedReference,

@@ -675,18 +675,16 @@ const { dirname, join, relative } = nodePath,
     @returns {LineCounts}
     */
     sumLines: (files, path) => {
-      const lines = { count: 0, covered: 0 };
-      for (const file of files) {
-        if (isExempt(file)) {
-          continue;
-        }
-        if (
-          path !== undefined &&
-          path !== "" &&
-          !normalizePath(file.filename).includes(path)
-        ) {
-          continue;
-        }
+      const lines = { count: 0, covered: 0 },
+        matchingFiles = files.filter(function isMatchingFile(file) {
+          return (
+            !isExempt(file) &&
+            (path === undefined ||
+              path === "" ||
+              normalizePath(file.filename).includes(path))
+          );
+        });
+      for (const file of matchingFiles) {
         lines.count += file.summary.lines.count;
         lines.covered += file.summary.lines.covered;
       }

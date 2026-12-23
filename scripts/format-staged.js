@@ -368,12 +368,9 @@ const loadOxfmt = async () => {
           isIgnored,
           requireFiles,
         });
-        if (supported === undefined) {
-          continue;
-        }
-        if (supported) {
+        if (supported === true) {
           targets.push(file);
-        } else {
+        } else if (supported === false) {
           skipped.push(file);
         }
       }

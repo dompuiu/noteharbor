@@ -65,13 +65,13 @@ const {
     trail: readonly string[] = [],
   ): readonly { id: number; path: readonly string[] }[] {
     const found: { id: number; path: readonly string[] }[] = [],
-      list = nodes ?? [];
+      list = nodes ?? [],
+      containers = list.filter(
+        (entry) =>
+          entry.node_type === "category" || entry.node_type === "grouping",
+      );
 
-    for (const node of list) {
-      if (node.node_type !== "category" && node.node_type !== "grouping") {
-        continue;
-      }
-
+    for (const node of containers) {
       const path = [...trail, node.name ?? "Untitled"];
       found.push({ id: node.id, path }, ...containerNodes(node.children, path));
     }
@@ -503,11 +503,9 @@ const {
             if (state === "owned" && node.note) {
               out.push({ nodeId: node.id, note: node.note });
             }
-
-            continue;
+          } else {
+            walk(node.children);
           }
-
-          walk(node.children);
         }
       };
 

@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
+import type TableViewTypes from "../types/table-view";
 import tableColumnPanModule from "./table-column-pan";
 import useDependencyVersion from "./use-dependency-version";
 
@@ -73,49 +74,7 @@ const {
     measureDeps: measureDependencies = [],
     onPanEnd,
     scrollRef,
-  }: UseColumnPanOptions): {
-    columnPanAvailable: boolean;
-    handleColumnPanClickCapture: (
-      event: LockedReactMouseEvent<LockedHTMLDivElement>,
-    ) => void;
-    handleColumnPanMouseDown: (
-      event: LockedReactMouseEvent<LockedHTMLDivElement>,
-    ) => void;
-    handleColumnPanPointerDown: (
-      event: LockedReactPointerEvent<LockedHTMLDivElement>,
-    ) => void;
-    handleColumnPanPointerEnd: (
-      event?: LockedReactPointerEvent<LockedHTMLDivElement>,
-    ) => void;
-    handleColumnPanPointerMove: (
-      event: LockedReactPointerEvent<LockedHTMLDivElement>,
-    ) => void;
-    panColumnsBy: (delta: number) => boolean;
-    panColumnsToEdge: (isForward: boolean) => boolean;
-    resetColumnScroll: () => void;
-    scrollHandlers: {
-      onClickCapture: (
-        event: LockedReactMouseEvent<LockedHTMLDivElement>,
-      ) => void;
-      onLostPointerCapture: (
-        event?: LockedReactPointerEvent<LockedHTMLDivElement>,
-      ) => void;
-      onMouseDown: (event: LockedReactMouseEvent<LockedHTMLDivElement>) => void;
-      onPointerCancel: (
-        event?: LockedReactPointerEvent<LockedHTMLDivElement>,
-      ) => void;
-      onPointerDown: (
-        event: LockedReactPointerEvent<LockedHTMLDivElement>,
-      ) => void;
-      onPointerMove: (
-        event: LockedReactPointerEvent<LockedHTMLDivElement>,
-      ) => void;
-      onPointerUp: (
-        event?: LockedReactPointerEvent<LockedHTMLDivElement>,
-      ) => void;
-    };
-    syncColumnScroll: (scroller: LockedHTMLDivElement | undefined) => boolean;
-  } {
+  }: UseColumnPanOptions): TableViewTypes.ColumnPan {
     const columnPanReference = useRef<ColumnPanState | undefined>(undefined),
       suppressColumnPanClickReference = useRef<boolean>(false),
       measureVersion = useDependencyVersion(measureDependencies),

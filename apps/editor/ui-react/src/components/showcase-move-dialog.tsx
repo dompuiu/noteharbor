@@ -111,11 +111,12 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
           return;
         }
 
-        for (const node of level) {
-          if (node.node_type !== "category" && node.node_type !== "grouping") {
-            continue;
-          }
+        const containers = level.filter(
+          (entry) =>
+            entry.node_type === "category" || entry.node_type === "grouping",
+        );
 
+        for (const node of containers) {
           rows.push(destinationRow({ depth, node, nodes, source }));
           walk(node.children, depth + 1);
         }

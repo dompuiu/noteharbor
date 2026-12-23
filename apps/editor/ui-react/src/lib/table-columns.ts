@@ -540,14 +540,11 @@ const MONTH_FIRST_DATE = /^(?<month>\d{1,2})\/(?<day>\d{1,2})\/(?<year>\d{4})$/,
     >[] = tableColumns,
     widths?: Readonly<Record<string, number>>,
   ): Record<string, number> {
-    const offsets: Record<string, number> = {};
+    const offsets: Record<string, number> = {},
+      stickyColumns = visibleColumns.filter((entry) => entry.sticky);
     let left = 0;
 
-    for (const column of visibleColumns) {
-      if (!column.sticky) {
-        continue;
-      }
-
+    for (const column of stickyColumns) {
       offsets[column.key] = left;
       left += widths?.[column.key] ?? column.width ?? 0;
     }
@@ -579,16 +576,12 @@ const MONTH_FIRST_DATE = /^(?<month>\d{1,2})\/(?<day>\d{1,2})\/(?<year>\d{4})$/,
     > & { readonly pin?: DomainTypes.TableColumn["pin"] })[] = tableColumns,
     widths?: Readonly<Record<string, number>>,
   ): Record<string, number> {
-    const offsets: Record<string, number> = {};
+    const offsets: Record<string, number> = {},
+      endColumns = visibleColumns.filter((column) => column.pin === "end");
     let right = 0;
 
-    for (let index = visibleColumns.length - 1; index >= 0; index -= 1) {
-      const column = visibleColumns[index];
-
-      if (column.pin !== "end") {
-        continue;
-      }
-
+    for (let index = endColumns.length - 1; index >= 0; index -= 1) {
+      const column = endColumns[index];
       offsets[column.key] = right;
       right += widths?.[column.key] ?? column.width ?? 0;
     }

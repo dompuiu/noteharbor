@@ -46,7 +46,7 @@
     // Loops and early returns declare values when needed.
     "init-declarations": "error",
     // Early continue keeps guard flow flat.
-    "no-continue": "off",
+    "no-continue": "error",
     // Standalone function expressions are used with this and spies.
     "prefer-arrow-callback": "off",
     // Indexed access keeps the index and slice visible.

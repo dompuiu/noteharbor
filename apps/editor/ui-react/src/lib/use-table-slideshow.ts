@@ -352,11 +352,9 @@ const {
 
       if (candidateIndex >= 0 && candidateIndex < cursor.nextItems.length) {
         Reflect.set(cursor, "nextItemIndex", candidateIndex);
-        Reflect.set(cursor, "remainingSteps", cursor.remainingSteps - 1);
-        continue;
+      } else {
+        wrapPreviewCursor(cursor, noteCount);
       }
-
-      wrapPreviewCursor(cursor, noteCount);
       Reflect.set(cursor, "remainingSteps", cursor.remainingSteps - 1);
     }
   },

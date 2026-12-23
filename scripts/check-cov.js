@@ -515,11 +515,9 @@ const { cargoEnvironment, cleanWorkspaceMembers, resolveTargetDirectory } =
     */
     perFileFailures: (files) => {
       /** @type {Map<string, ModuleFile>} */
-      const modules = new Map();
-      for (const file of files) {
-        if (isExempt(file)) {
-          continue;
-        }
+      const modules = new Map(),
+        includedFiles = files.filter((entry) => !isExempt(entry));
+      for (const file of includedFiles) {
         const filename = modulePath(file.filename),
           entry = modules.get(filename) ?? {
             count: 0,
@@ -769,18 +767,16 @@ const { cargoEnvironment, cleanWorkspaceMembers, resolveTargetDirectory } =
     @returns {LineCounts}
     */
     sumLines: (files, path) => {
-      const lines = { count: 0, covered: 0 };
-      for (const file of files) {
-        if (isExempt(file)) {
-          continue;
-        }
-        if (
-          path !== undefined &&
-          path !== "" &&
-          !normalizePath(file.filename).includes(path)
-        ) {
-          continue;
-        }
+      const lines = { count: 0, covered: 0 },
+        matchingFiles = files.filter(function isMatchingFile(file) {
+          return (
+            !isExempt(file) &&
+            (path === undefined ||
+              path === "" ||
+              normalizePath(file.filename).includes(path))
+          );
+        });
+      for (const file of matchingFiles) {
         lines.count += file.summary.lines.count;
         lines.covered += file.summary.lines.covered;
       }

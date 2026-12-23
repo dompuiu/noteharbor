@@ -72,14 +72,16 @@ const menuOffset = 6,
     before: readonly (readonly [number, number])[],
     targets: Readonly<Set<LockedEventTarget>>,
   ): void {
-    for (const [index, node] of ancestors.entries()) {
-      if (
-        node.scrollLeft === before[index][0] &&
-        node.scrollTop === before[index][1]
-      ) {
-        continue;
-      }
+    const movedAncestors = ancestors.filter(
+      function hasMoved(node, index): boolean {
+        return (
+          node.scrollLeft !== before[index][0] ||
+          node.scrollTop !== before[index][1]
+        );
+      },
+    );
 
+    for (const node of movedAncestors) {
       targets.add(node);
 
       // A document scroll dispatches its event with the document as target,

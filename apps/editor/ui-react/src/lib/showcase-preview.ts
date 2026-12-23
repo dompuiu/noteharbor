@@ -41,19 +41,12 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
             if (node.note) {
               out.push({ nodeId: node.id, note: node.note });
             }
-            continue;
+          } else if (
+            (node.node_type === "grouping" || node.node_type === "category") &&
+            countNoteNodes([node]) > 0
+          ) {
+            walk(node.children);
           }
-
-          if (!(
-            node.node_type === "grouping" || node.node_type === "category"
-          )) {
-            continue;
-          }
-
-          if (countNoteNodes([node]) === 0) {
-            continue;
-          }
-          walk(node.children);
         }
       };
 

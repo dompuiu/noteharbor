@@ -366,11 +366,9 @@ const { NOTE_FIELD_LABELS, isTextFieldName } = noteFormModule,
     for (const [fieldName, scrapedValue] of Object.entries(scrapedUpdates)) {
       const nextValue = textValue(scrapedValue ?? "").trim();
 
-      if (!nextValue) {
-        continue;
+      if (nextValue) {
+        resolveScrapeFieldUpdate({ currentForm, fieldName, nextValue, result });
       }
-
-      resolveScrapeFieldUpdate({ currentForm, fieldName, nextValue, result });
     }
 
     return result;

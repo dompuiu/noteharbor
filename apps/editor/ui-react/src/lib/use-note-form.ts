@@ -14,14 +14,12 @@ import {
   useState,
 } from "react";
 import noteFormModule, {
-  type ImageSlot,
   type NoteDraftImages,
   type NoteFormState,
   type PositionMode,
   type SaveIntent,
   type SaveSuccessHandler,
   type TextFieldName,
-  type ThumbSide,
 } from "./note-form";
 import type ApiTypes from "../types/api";
 import type DomainTypes from "../types/domain";
@@ -483,82 +481,10 @@ const {
       event: LockedReactFormEvent<LockedHTMLFormElement>,
     ) => Promise<void>;
     handleTagsChange: (tags: readonly string[]) => void;
-    images: {
-      activePasteSlot: string | undefined;
-      canPageImagePreview: boolean;
-      clearScrapedImage: (slotKey: string) => void;
-      clearSlotFile: (slot: ImageSlot) => void;
-      closeImagePreview: () => void;
-      currentImages: readonly DomainTypes.ImageRecord[];
-      deletedSlots: Record<string, boolean | undefined>;
-      generatedThumbnails: Record<ThumbSide, boolean>;
-      imagePreviewIndex: number;
-      imagePreviewItem:
-        | {
-            readonly alt: string;
-            readonly key: string;
-            readonly src: string;
-            readonly thumb: string;
-            readonly type: "front" | "back";
-          }
-        | undefined;
-      imagePreviewItems: readonly {
-        readonly alt: string;
-        readonly key: string;
-        readonly src: string;
-        readonly thumb: string;
-        readonly type: "front" | "back";
-      }[];
-      imagePreviewKey: string | undefined;
-      imagePreviews: Record<string, string>;
-      loadNote: (note: DomainTypes.Note) => void;
-      markSlotDeleted: (slot: ImageSlot) => void;
-      moveImagePreview: (offset: number) => void;
-      openImagePreview: (
-        slot: ImageSlot,
-        trigger: LockedHTMLButtonElement,
-      ) => void;
-      pendingImages: Record<string, File | undefined>;
-      pendingScrapedImages: Record<string, string | undefined>;
-      previewNoteLabel: string;
-      reset: () => void;
-      selectImagePreviewSide: (type: string) => void;
-      setActivePasteSlot: Dispatch<SetStateAction<string | undefined>>;
-      setGeneratedThumbnail: (type: ThumbSide, isChecked: boolean) => void;
-      setPendingScrapedImages: Dispatch<
-        SetStateAction<Record<string, string | undefined>>
-      >;
-      setSlotFile: (slot: ImageSlot, file: LockedFile | undefined) => void;
-      showImagePreview: (itemPosition: number) => boolean;
-      slotPreviewSrc: (slot: ImageSlot | undefined) => string;
-      undoSlotDelete: (slot: ImageSlot) => void;
-    };
+    images: ReturnType<typeof useNoteImages>;
     isCreateMode: boolean;
     loading: boolean;
-    placement: {
-      captionCollection: DomainTypes.Collection | undefined;
-      destinationCollectionId: number | undefined;
-      destinationDiffers: boolean;
-      destinationNotesError: string;
-      destinationNotesLoading: boolean;
-      handleDestinationCollectionChange: (
-        rawCollectionId: string | number,
-      ) => void;
-      handlePositionModeChange: (mode: PositionMode) => void;
-      hasTargetCollection: boolean;
-      movingToDifferentCollection: boolean;
-      otherNotes: DomainTypes.Note[];
-      positionInvalid: boolean;
-      positionMode: PositionMode;
-      positionReferenceId: number | undefined;
-      reset: () => void;
-      setAllNotes: Dispatch<SetStateAction<readonly DomainTypes.Note[]>>;
-      setPositionReferenceId: Dispatch<SetStateAction<number | undefined>>;
-      setShowCollectionAfterSave: Dispatch<SetStateAction<boolean>>;
-      showCollectionAfterSave: boolean;
-      targetCollection: DomainTypes.Collection | undefined;
-      targetCollectionId: number | undefined;
-    };
+    placement: ReturnType<typeof useNotePlacement>;
     saveAnnouncement: string;
     saving: boolean;
     scrape: {

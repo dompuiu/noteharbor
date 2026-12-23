@@ -32,24 +32,16 @@ const rowRunAt = function rowRunAt(
     notes: readonly DomainTypes.Note[],
     selectedIdSet: Readonly<Set<number>>,
   ): { count: number; first: number; last: number } {
-    let first = -1,
-      last = -1,
-      count = 0;
+    const selectedIndexes = notes
+      .keys()
+      .filter((index) => selectedIdSet.has(notes[index].id))
+      .toArray();
 
-    for (const [index, note] of notes.entries()) {
-      if (!selectedIdSet.has(note.id)) {
-        continue;
-      }
-
-      if (first < 0) {
-        first = index;
-      }
-
-      last = index;
-      count += 1;
-    }
-
-    return { count, first, last };
+    return {
+      count: selectedIndexes.length,
+      first: selectedIndexes[0] ?? -1,
+      last: selectedIndexes.at(-1) ?? -1,
+    };
   },
   selectedRunFor = function selectedRunFor(
     notes: readonly DomainTypes.Note[],

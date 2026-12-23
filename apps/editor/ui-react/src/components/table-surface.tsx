@@ -4,30 +4,6 @@ import TableRows from "./table-rows";
 import TableScrollbar from "./table-scrollbar";
 import type TableViewTypes from "../types/table-view";
 
-interface TableScrollHandlers {
-  readonly onClickCapture: (
-    event: LockedReactMouseEvent<LockedHTMLDivElement>,
-  ) => void;
-  readonly onLostPointerCapture: (
-    event?: LockedReactPointerEvent<LockedHTMLDivElement>,
-  ) => void;
-  readonly onMouseDown: (
-    event: LockedReactMouseEvent<LockedHTMLDivElement>,
-  ) => void;
-  readonly onPointerCancel: (
-    event?: LockedReactPointerEvent<LockedHTMLDivElement>,
-  ) => void;
-  readonly onPointerDown: (
-    event: LockedReactPointerEvent<LockedHTMLDivElement>,
-  ) => void;
-  readonly onPointerMove: (
-    event: LockedReactPointerEvent<LockedHTMLDivElement>,
-  ) => void;
-  readonly onPointerUp: (
-    event?: LockedReactPointerEvent<LockedHTMLDivElement>,
-  ) => void;
-}
-
 interface TableSurfaceProperties {
   readonly activeNoteId: number | undefined;
   readonly allVisibleSelected: boolean;
@@ -72,7 +48,7 @@ interface TableSurfaceProperties {
   readonly rowModelsByNoteId: {
     readonly get: (noteId: number) => TableViewTypes.NoteRowModel | undefined;
   };
-  readonly scrollHandlers: TableScrollHandlers;
+  readonly scrollHandlers: TableViewTypes.ColumnPanScrollHandlers;
   readonly scrollRef: LockedReferenceObject<LockedHTMLDivElement | null>;
   readonly selectAllRef?: LockedReference<LockedHTMLInputElement>;
   readonly selectedIdSet: { readonly has: (noteId: number) => boolean };
