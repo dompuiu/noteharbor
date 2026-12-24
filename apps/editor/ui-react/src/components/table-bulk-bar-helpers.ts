@@ -1,3 +1,17 @@
+interface TabEdgeOptions {
+  readonly atFirst: boolean;
+  readonly atLast: boolean;
+  readonly event: LockedReactKeyboardEvent<LockedHTMLDivElement>;
+  readonly onLeaveBackward: () => void;
+  readonly onLeaveForward: () => void;
+}
+
+interface BulkBarKeyDownOptions {
+  readonly barRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly onLeaveBackward: () => void;
+  readonly onLeaveForward: () => void;
+}
+
 const selectedNotesNoun = function selectedNotesNoun(
     selectedCount: number,
   ): string {
@@ -21,66 +35,50 @@ const selectedNotesNoun = function selectedNotesNoun(
     }
     return undefined;
   },
-  handleBarTabEdge = function handleBarTabEdge({
-    atFirst,
-    atLast,
-    event,
-    onLeaveBackward,
-    onLeaveForward,
-  }: {
-    readonly atFirst: boolean;
-    readonly atLast: boolean;
-    readonly event: LockedReactKeyboardEvent<LockedHTMLDivElement>;
-    readonly onLeaveBackward: () => void;
-    readonly onLeaveForward: () => void;
-  }): void {
-    if (event.shiftKey && atFirst) {
-      event.preventDefault();
-      event.stopPropagation();
-      onLeaveBackward();
-      return;
-    }
-
-    if (event.shiftKey || !atLast) {
-      return;
-    }
-
+  leaveBackward = function leaveBackward(
+    event: TabEdgeOptions["event"],
+    onLeave: () => void,
+  ): void {
     event.preventDefault();
     event.stopPropagation();
-    onLeaveForward();
+    onLeave();
+  },
+  handleBarTabEdge = function handleBarTabEdge(options: TabEdgeOptions): void {
+    if (options.event.shiftKey && options.atFirst) {
+      leaveBackward(options.event, options.onLeaveBackward);
+      return;
+    }
+    if (options.event.shiftKey || !options.atLast) {
+      return;
+    }
+    leaveBackward(options.event, options.onLeaveForward);
+  },
+  barTabButtons = function barTabButtons(
+    barReference: BulkBarKeyDownOptions["barRef"],
+  ): readonly HTMLButtonElement[] {
+    return [
+      ...(barReference.current?.querySelectorAll<HTMLButtonElement>(
+        "button:not([disabled]):not([tabindex='-1'])",
+      ) ?? []),
+    ];
   },
   handleBulkBarKeyDown = function handleBulkBarKeyDown(
     event: LockedReactKeyboardEvent<LockedHTMLDivElement>,
-    {
-      barRef,
-      onLeaveBackward,
-      onLeaveForward,
-    }: {
-      readonly barRef: LockedReferenceObject<LockedHTMLDivElement | null>;
-      readonly onLeaveBackward: () => void;
-      readonly onLeaveForward: () => void;
-    },
+    options: BulkBarKeyDownOptions,
   ): void {
     if (event.key !== "Tab") {
       return;
     }
-
-    const items = [
-      ...(barRef.current?.querySelectorAll<HTMLButtonElement>(
-        "button:not([disabled]):not([tabindex='-1'])",
-      ) ?? []),
-    ];
-
+    const items = barTabButtons(options.barRef);
     if (items.length === 0) {
       return;
     }
-
     handleBarTabEdge({
       atFirst: document.activeElement === items[0],
       atLast: document.activeElement === items.at(-1),
       event,
-      onLeaveBackward,
-      onLeaveForward,
+      onLeaveBackward: options.onLeaveBackward,
+      onLeaveForward: options.onLeaveForward,
     });
   },
   tableBulkBarHelpersModule = {

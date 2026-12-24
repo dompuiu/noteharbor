@@ -17,9 +17,11 @@ const { hasStagedTargets, main, run } = formatStaged,
     git,
     index,
     logger,
+    makeOxfmtOptionsRepository,
     makeRepository,
     read,
     repositoryWithFile,
+    stagedFormatCases,
     write,
   } = formatStagedSupport,
   { join } = nodePath;
@@ -27,28 +29,7 @@ const { hasStagedTargets, main, run } = formatStaged,
 clearGitEnvironment();
 
 describe("format staged cases", () => {
-  test.each(
-    /** @type {readonly { readonly file: string, readonly formatted: string, readonly name: string, readonly source: string }[]} */ ([
-      {
-        file: "a.ts",
-        formatted: "const value = { a: 1 };\n",
-        name: "formats a staged TypeScript file and re-stages the formatted bytes",
-        source: "const value = {a:1};\n",
-      },
-      {
-        file: "a.css",
-        formatted: "a {\n  color: red;\n}\n",
-        name: "formats a staged stylesheet and re-stages the formatted bytes",
-        source: "a{color:red}\n",
-      },
-      {
-        file: "Cargo.toml",
-        formatted: 'licenses = ["MIT"]\n',
-        name: "formats a staged TOML file and re-stages the formatted bytes",
-        source: 'licenses = [\n    "MIT",\n]\n',
-      },
-    ]),
-  )("$name", async ({ file, formatted, source }) => {
+  test.each(stagedFormatCases)("$name", async ({ file, formatted, source }) => {
     expect.hasAssertions();
 
     const directory = makeRepository();
@@ -63,23 +44,11 @@ describe("format staged cases", () => {
   });
 });
 
-describe("format staged", () => {
+describe("format staged options", () => {
   test("applies Oxfmt options from .oxfmtrc.json", async () => {
     expect.hasAssertions();
 
-    const directory = makeRepository();
-    write(
-      directory,
-      ".oxfmtrc.json",
-      '{"printWidth": 20, "sortPackageJson": false}\n',
-    );
-    write(directory, "a.ts", "const value = { alpha: 1, beta: 2 };\n");
-    write(
-      directory,
-      "package.json",
-      '{\n  "version": "1.0.0",\n  "name": "x",\n  "private": true\n}\n',
-    );
-    git(directory, ["add", "a.ts", "package.json"]);
+    const directory = makeOxfmtOptionsRepository();
 
     await expect(main({ log: logger(), root: directory })).resolves.toBe(0);
 
@@ -90,7 +59,9 @@ describe("format staged", () => {
       '{\n  "version": "1.0.0",\n  "name": "x",\n  "private": true\n}\n',
     );
   });
+});
 
+describe("format staged languages", () => {
   test("finds a staged target in every language Oxfmt parses", async () => {
     expect.hasAssertions();
 
@@ -109,7 +80,9 @@ describe("format staged", () => {
       await expect(hasStagedTargets({ root: directory })).resolves.toBe(true);
     }
   });
+});
 
+describe("format staged no target", () => {
   test("finds no target when no staged file is an Oxfmt target", async () => {
     expect.hasAssertions();
 
@@ -119,7 +92,9 @@ describe("format staged", () => {
 
     await expect(hasStagedTargets({ root: directory })).resolves.toBe(false);
   });
+});
 
+describe("format staged check", () => {
   test("answers 0, 1, and 2 for --check-staged", async () => {
     expect.hasAssertions();
 
@@ -134,7 +109,9 @@ describe("format staged", () => {
     await expect(checkStaged(withoutTarget)).resolves.toBe(1);
     await expect(checkStaged(notARepository)).resolves.toBe(2);
   });
+});
 
+describe("format staged check errors", () => {
   test("rejects a path or an unknown option with --check-staged", async () => {
     expect.hasAssertions();
 
@@ -149,7 +126,9 @@ describe("format staged", () => {
     ).resolves.toBe(2);
     expect(log.lines.join("\n")).toMatch(/unknown option --unknown/);
   });
+});
 
+describe("format staged ignored target", () => {
   test("finds no target in a staged path ignorePatterns lists", async () => {
     expect.hasAssertions();
 
@@ -160,7 +139,9 @@ describe("format staged", () => {
 
     await expect(hasStagedTargets({ root: directory })).resolves.toBe(false);
   });
+});
 
+describe("format staged unstaged changes", () => {
   test("refuses a staged file that also has unstaged changes", async () => {
     expect.hasAssertions();
 

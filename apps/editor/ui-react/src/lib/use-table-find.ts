@@ -1,12 +1,12 @@
 import {
   type Dispatch,
-  type RefObject,
   type SetStateAction,
+  useMemo,
   useRef,
   useState,
 } from "react";
 import type DomainTypes from "../types/domain";
-import chooseLazy from "./choose-lazy";
+import findHelpersModule from "./use-table-find-helpers";
 import tableFindEffectsModule from "./table-find-effects";
 import tableFindMatchesModule from "./table-find-matches";
 import tableFindShortcutsModule from "./table-find-shortcuts";
@@ -22,12 +22,81 @@ interface UseTableFindOptions {
   readonly searchColumns: readonly DomainTypes.TableColumn[];
 }
 
+interface FindBarProperties {
+  readonly canSearchAll: boolean;
+  readonly currentIndex: number;
+  readonly filtersActive: boolean;
+  readonly inputRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+  readonly matchCount: number;
+  readonly onClose: () => void;
+  readonly onQueryChange: Dispatch<SetStateAction<string>>;
+  readonly onSearchAll: () => void;
+  readonly onStep: (direction: number) => void;
+  readonly pending: boolean;
+  readonly query: string;
+}
+
+interface UseTableFindResult {
+  readonly barProps: FindBarProperties;
+  readonly canSearchAll: boolean;
+  readonly close: () => void;
+  readonly currentIndex: number;
+  readonly currentMatchId: number | undefined;
+  readonly handleShortcut: (event: LockedDOMKeyboardEvent) => boolean;
+  readonly inputRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+  readonly isOpen: boolean;
+  readonly marksByNoteId: Readonly<
+    Map<number, Readonly<Record<string, readonly string[]>>>
+  >;
+  readonly matches: readonly DomainTypes.Note[];
+  readonly open: () => void;
+  readonly pending: boolean;
+  readonly query: string;
+  readonly queryActive: boolean;
+  readonly searchAll: () => void;
+  readonly setQuery: Dispatch<SetStateAction<string>>;
+  readonly status: string;
+  readonly step: (direction: number) => void;
+}
+
+interface FindBaseState {
+  readonly currentId: number | undefined;
+  readonly inputReference: LockedReferenceObject<LockedHTMLInputElement | null>;
+  readonly isOpen: boolean;
+  readonly query: string;
+  readonly setCurrentId: Dispatch<SetStateAction<number | undefined>>;
+  readonly setIsOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setQuery: Dispatch<SetStateAction<string>>;
+}
+
+interface FindIndices {
+  readonly currentIndex: number;
+  readonly currentMatchId: number | undefined;
+}
+
+interface FindMatchesState {
+  readonly canSearchAll: boolean;
+  readonly marksByNoteId: Readonly<
+    Map<number, Readonly<Record<string, readonly string[]>>>
+  >;
+  readonly matches: readonly DomainTypes.Note[];
+  readonly pending: boolean;
+  readonly queryActive: boolean;
+}
+
+interface FindControlsScope {
+  readonly base: FindBaseState;
+  readonly indices: FindIndices;
+  readonly matches: readonly DomainTypes.Note[];
+  readonly matchesState: FindMatchesState;
+  readonly options: UseTableFindOptions;
+}
+
 // Find is a cursor over the painted view, not a filter: it owns an open flag,
 // A deferred query, the matching notes and the current match. Both the Table
 // Screen and the All notes screen use this one implementation; only the rows
 // It walks and the wider scope for "Search all" differ.
-const { resolveCurrentIndex, resolveCurrentMatchId, useFindMatches } =
-    tableFindMatchesModule,
+const { useFindMatches } = tableFindMatchesModule,
   { useFindShortcutImpl } = tableFindShortcutsModule,
   {
     useFindInputFocus,
@@ -35,174 +104,97 @@ const { resolveCurrentIndex, resolveCurrentMatchId, useFindMatches } =
     useFindRevealMatch,
     useReconcileFindCurrentId,
   } = tableFindEffectsModule,
-  useTableFind = function useTableFind({
-    allRows,
-    hasActiveFilters = false,
-    onCloseFocus,
-    onRevealMatch,
-    onSearchAll,
-    resetKey,
-    rows,
-    searchColumns,
-  }: UseTableFindOptions): {
-    barProps: {
-      canSearchAll: boolean;
-      currentIndex: number;
-      filtersActive: boolean;
-      inputRef: RefObject<HTMLInputElement | null>;
-      matchCount: number;
-      onClose: () => void;
-      onQueryChange: Dispatch<SetStateAction<string>>;
-      onSearchAll: () => void;
-      onStep: (direction: number) => void;
-      pending: boolean;
-      query: string;
-    };
-    canSearchAll: boolean;
-    close: () => void;
-    currentIndex: number;
-    currentMatchId: number | undefined;
-    handleShortcut: (event: LockedDOMKeyboardEvent) => boolean;
-    inputRef: RefObject<HTMLInputElement | null>;
-    isOpen: boolean;
-    marksByNoteId: Map<number, Record<string, readonly string[]>>;
-    matches: readonly DomainTypes.Note[];
-    open: () => void;
-    pending: boolean;
-    query: string;
-    queryActive: boolean;
-    searchAll: () => void;
-    setQuery: Dispatch<SetStateAction<string>>;
-    status: string;
-    step: (direction: number) => void;
-  } {
+  {
+    createFindControls,
+    createFindScope,
+    createTableFindResult,
+    getFindIndices,
+  } = findHelpersModule,
+  createFindScopeForOptions = function createFindScopeForOptions(
+    options: UseTableFindOptions,
+    base: FindBaseState,
+    matchesState: FindMatchesState,
+  ): FindControlsScope {
+    const indices = getFindIndices(matchesState.matches, base.currentId);
+    return createFindScope({ base, indices, matchesState, options });
+  },
+  useFindBaseState = function useFindBaseState(): FindBaseState {
     const inputReference = useRef<HTMLInputElement | null>(null),
       [isOpen, setIsOpen] = useState<boolean>(false),
       [query, setQuery] = useState<string>(""),
       [currentId, setCurrentId] = useState<number | undefined>();
-    {
-      // Defer the query like the painted view: typing must not rebuild every row
-      // Model or the virtualizer in the urgent render.
-      const { canSearchAll, marksByNoteId, matches, pending, queryActive } =
-          useFindMatches({
-            allRows,
-            hasActiveFilters,
-            isOpen,
-            query,
-            rows,
-            searchColumns,
-          }),
-        currentPosition = matches.findIndex((note) => note.id === currentId),
-        currentIndex = resolveCurrentIndex(matches, currentPosition),
-        currentMatchId = resolveCurrentMatchId(matches, currentIndex),
-        reset = function reset(): void {
-          setQuery("");
-          setCurrentId(undefined);
-        },
-        focusInput = function focusInput(): void {
-          inputReference.current?.focus();
-          inputReference.current?.select();
-        },
-        open = function open(): void {
-          if (isOpen) {
-            // A second Ctrl/Cmd+F is "find again": keep the query and let the
-            // Collector replace or step it from the input.
-            focusInput();
-            return;
-          }
 
-          setIsOpen(true);
-          reset();
-        },
-        close = function close(): void {
-          const noteId = currentMatchId;
-
-          setIsOpen(false);
-          reset();
-
-          // Hand focus to the row find was last on, or to the table anchor when
-          // There is no row to land on. The screen owns that focus target because
-          // It owns the table's anchor and cursor.
-          onCloseFocus?.(noteId);
-        },
-        step = function step(direction: number): void {
-          if (matches.length < 2) {
-            return;
-          }
-
-          const from = Math.max(currentIndex, 0),
-            next = (from + direction + matches.length) % matches.length;
-
-          setCurrentId(matches[next].id);
-        },
-        searchAll = function searchAll(): void {
-          // The fallback deliberately changes the view: the screen clears whatever
-          // Hid the match, keeps the query, and lets the reconcile effect land on
-          // The first match. Focus returns to the bar at once.
-          onSearchAll?.();
-          setCurrentId(undefined);
-          focusInput();
-        },
-        // The window key handler re-subscribes on many unrelated state changes, so
-        // Keep this stable and read the latest render through the ref.
-        handleShortcut = useFindShortcutImpl({ close, isOpen, open, step });
-
-      useReconcileFindCurrentId({ currentId, isOpen, matches, setCurrentId });
-      useFindRevealMatch({
-        currentIndex,
-        currentMatchId,
-        isOpen,
-        onRevealMatch,
+    return {
+      currentId,
+      inputReference,
+      isOpen,
+      query,
+      setCurrentId,
+      setIsOpen,
+      setQuery,
+    };
+  },
+  useFindMatchesForTable = function useFindMatchesForTable(
+    options: UseTableFindOptions,
+    base: FindBaseState,
+  ): FindMatchesState {
+    const { allRows, hasActiveFilters, rows, searchColumns } = options,
+      matchOptions = useMemo((): Parameters<typeof useFindMatches>[0] => {
+        const result = {
+          allRows,
+          hasActiveFilters: hasActiveFilters ?? false,
+          rows,
+          searchColumns,
+        };
+        return result;
+      }, [allRows, hasActiveFilters, rows, searchColumns]);
+    return useFindMatches(matchOptions, base.isOpen, base.query);
+  },
+  useFindReconcileAndReveal = function useFindReconcileAndReveal(
+    scope: FindControlsScope,
+  ): void {
+    useReconcileFindCurrentId({
+      currentId: scope.base.currentId,
+      isOpen: scope.base.isOpen,
+      matches: scope.matches,
+      setCurrentId: scope.base.setCurrentId,
+    });
+    useFindRevealMatch({
+      currentIndex: scope.indices.currentIndex,
+      currentMatchId: scope.indices.currentMatchId,
+      isOpen: scope.base.isOpen,
+      onRevealMatch: scope.options.onRevealMatch,
+    });
+  },
+  useFindFocusAndReset = function useFindFocusAndReset(
+    scope: FindControlsScope,
+  ): void {
+    useFindInputFocus(scope.base.isOpen, scope.base.inputReference);
+    // Find belongs to one view; All notes passes no key and keeps it across
+    // Scope changes.
+    useFindResetOnKeyChange({
+      resetKey: scope.options.resetKey,
+      setCurrentId: scope.base.setCurrentId,
+      setIsOpen: scope.base.setIsOpen,
+      setQuery: scope.base.setQuery,
+    });
+  },
+  useTableFind = function useTableFind(
+    options: UseTableFindOptions,
+  ): UseTableFindResult {
+    const base = useFindBaseState(),
+      matchesState = useFindMatchesForTable(options, base),
+      scope = createFindScopeForOptions(options, base, matchesState),
+      controls = createFindControls(scope),
+      handleShortcut = useFindShortcutImpl({
+        close: controls.close,
+        isOpen: base.isOpen,
+        open: controls.open,
+        step: controls.step,
       });
-      useFindInputFocus(isOpen, inputReference);
-      // Find belongs to one view. The Table screen resets it on a collection
-      // Switch; All notes passes no key and keeps it across scope changes.
-      useFindResetOnKeyChange({ resetKey, setCurrentId, setIsOpen, setQuery });
-
-      return {
-        barProps: {
-          canSearchAll,
-          currentIndex,
-          filtersActive: hasActiveFilters,
-          inputRef: inputReference,
-          matchCount: matches.length,
-          onClose: close,
-          onQueryChange: setQuery,
-          onSearchAll: searchAll,
-          onStep: step,
-          pending,
-          query,
-        },
-        canSearchAll,
-        close,
-        currentIndex,
-        currentMatchId,
-        handleShortcut,
-        inputRef: inputReference,
-        isOpen,
-        marksByNoteId,
-        matches,
-        open,
-        pending,
-        query,
-        queryActive,
-        searchAll,
-        setQuery,
-        status: chooseLazy(
-          !queryActive,
-          () => "",
-          () => {
-            const returnValue = chooseLazy(
-              matches.length > 0,
-              () => ` · Find ${currentIndex + 1} of ${matches.length}`,
-              () => " · Find no matches",
-            );
-            return returnValue;
-          },
-        ),
-        step,
-      };
-    }
+    useFindReconcileAndReveal(scope);
+    useFindFocusAndReset(scope);
+    return createTableFindResult(scope, controls, handleShortcut);
   };
 
 export default useTableFind;

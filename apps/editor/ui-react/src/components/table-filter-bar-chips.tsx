@@ -1,6 +1,6 @@
+import type { ComponentProps, JSX } from "react";
 import ChipRemoveButton from "./chip-remove-button";
 import type DomainTypes from "../types/domain";
-import type { JSX } from "react";
 import type TableFilterBarTypes from "./table-filter-bar.types";
 import tableFilterBarHelpersModule from "./table-filter-bar-helpers";
 import tableFiltersModule from "../lib/table-filters";
@@ -28,6 +28,17 @@ interface FilterChipDisplayProperties {
   readonly onStartEdit: (condition: DomainTypes.FilterCondition) => void;
 }
 
+interface FilterChipBodyProperties {
+  readonly field: DomainTypes.FilterField;
+  readonly properties: FilterChipUnitViewProperties;
+}
+
+interface FilterChipEditButtonProperties {
+  readonly condition: DomainTypes.FilterCondition;
+  readonly field: DomainTypes.FilterField;
+  readonly onStartEdit: (condition: DomainTypes.FilterCondition) => void;
+}
+
 interface FilterChipUnitViewProperties {
   readonly chip: FilterChipUnit;
   readonly conditionDraft: string;
@@ -39,6 +50,8 @@ interface FilterChipUnitViewProperties {
   readonly onRemove: (id: string) => void;
   readonly onStartEdit: (condition: DomainTypes.FilterCondition) => void;
 }
+
+type InputAttributes = Omit<ComponentProps<"input">, "children" | "className">;
 
 const { filterFieldLabel } = tableFiltersModule,
   { negatedChipClassName, negatedChipLabel } = tableFilterBarHelpersModule,
@@ -55,119 +68,141 @@ const { filterFieldLabel } = tableFiltersModule,
       </span>
     );
   },
-  FilterChipEditInput = function FilterChipEditInput({
-    conditionDraft,
-    field,
-    filterInputId,
-    onCancelEdit,
-    onChangeDraft,
-    onCommitEdit,
-  }: FilterChipEditInputProperties): JSX.Element {
-    return (
-      <input
-        aria-label={`Edit ${filterFieldLabel(field)} filter`}
-        autoFocus
-        className="table-filter-chip-input"
-        id={`${filterInputId}-value`}
-        name="filter value"
-        onBlur={onCommitEdit}
-        onChange={(event: LockedReactChangeEvent<LockedHTMLInputElement>) => {
-          onChangeDraft(event.target.value);
-        }}
-        onFocus={(event: LockedReactFocusEvent<LockedHTMLInputElement>) => {
-          event.currentTarget.select();
-        }}
-        onKeyDown={(
-          event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
-        ) => {
-          if (event.key === "Enter") {
-            event.preventDefault();
-            onCommitEdit();
-          } else if (event.key === "Escape") {
-            event.preventDefault();
-            event.stopPropagation();
-            onCancelEdit();
-          }
-        }}
-        value={conditionDraft}
-      />
-    );
+  createDraftChangeHandler = function createDraftChangeHandler(
+    onChangeDraft: (value: string) => void,
+  ): (event: LockedReactChangeEvent<LockedHTMLInputElement>) => void {
+    return (event): void => {
+      onChangeDraft(event.target.value);
+    };
   },
-  FilterChipDisplay = function FilterChipDisplay({
+  createFocusSelectHandler = function createFocusSelectHandler(): (
+    event: LockedReactFocusEvent<LockedHTMLInputElement>,
+  ) => void {
+    return (event): void => {
+      event.currentTarget.select();
+    };
+  },
+  createEditKeyDownHandler = function createEditKeyDownHandler(
+    onCommitEdit: () => void,
+    onCancelEdit: () => void,
+  ): (event: LockedReactKeyboardEvent<LockedHTMLInputElement>) => void {
+    return (event): void => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        onCommitEdit();
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        onCancelEdit();
+      }
+    };
+  },
+  editInputAttributes = function editInputAttributes(
+    properties: FilterChipEditInputProperties,
+  ): InputAttributes {
+    return {
+      "aria-label": `Edit ${filterFieldLabel(properties.field)} filter`,
+      autoFocus: true,
+      id: `${properties.filterInputId}-value`,
+      name: "filter value",
+      onBlur: properties.onCommitEdit,
+      onChange: createDraftChangeHandler(properties.onChangeDraft),
+      onFocus: createFocusSelectHandler(),
+      onKeyDown: createEditKeyDownHandler(
+        properties.onCommitEdit,
+        properties.onCancelEdit,
+      ),
+      value: properties.conditionDraft,
+    };
+  },
+  FilterChipEditInput = function FilterChipEditInput(
+    properties: FilterChipEditInputProperties,
+  ): JSX.Element {
+    const attributes = editInputAttributes(properties);
+    return <input {...attributes} className="table-filter-chip-input" />;
+  },
+  FilterChipEditButton = function FilterChipEditButton({
     condition,
     field,
-    onRemove,
     onStartEdit,
-  }: FilterChipDisplayProperties): JSX.Element {
-    const resolvedLabel = negatedChipLabel(condition.negated);
-
+  }: FilterChipEditButtonProperties): JSX.Element {
+    return (
+      <button
+        aria-label={`Edit ${filterFieldLabel(field)} filter ${condition.value}`}
+        className="table-filter-chip-value"
+        onClick={() => {
+          onStartEdit(condition);
+        }}
+        title={`Edit ${filterFieldLabel(field)} filter: ${condition.value}`}
+        type="button"
+      >
+        {condition.negated && "!"}
+        {condition.value}
+      </button>
+    );
+  },
+  FilterChipDisplay = function FilterChipDisplay(
+    properties: FilterChipDisplayProperties,
+  ): JSX.Element {
+    const resolvedLabel = negatedChipLabel(properties.condition.negated);
     return (
       <>
-        {/* The chip clips a long value, so its tooltip carries the whole
-            of it — and still says the chip is a control, which a bare
-            value does not. */}
-        <button
-          aria-label={`Edit ${filterFieldLabel(field)} filter ${condition.value}`}
-          className="table-filter-chip-value"
-          onClick={() => {
-            onStartEdit(condition);
-          }}
-          title={`Edit ${filterFieldLabel(field)} filter: ${condition.value}`}
-          type="button"
-        >
-          {condition.negated && "!"}
-          {condition.value}
-        </button>
+        <FilterChipEditButton
+          condition={properties.condition}
+          field={properties.field}
+          onStartEdit={properties.onStartEdit}
+        />
         <ChipRemoveButton
-          label={`Remove ${filterFieldLabel(field)} ${resolvedLabel}${condition.value}`}
+          label={`Remove ${filterFieldLabel(properties.field)} ${resolvedLabel}${properties.condition.value}`}
           onClick={() => {
-            onRemove(condition.id);
+            properties.onRemove(properties.condition.id);
           }}
         />
       </>
     );
   },
-  FilterChipUnitView = function FilterChipUnitView({
-    chip,
-    conditionDraft,
-    editingConditionId,
-    filterInputId,
-    onCancelEdit,
-    onChangeDraft,
-    onCommitEdit,
-    onRemove,
-    onStartEdit,
-  }: FilterChipUnitViewProperties): JSX.Element {
-    const { condition, field, groupIndex, index } = chip;
-
+  filterChipDisplayProperties = function filterChipDisplayProperties(
+    properties: FilterChipUnitViewProperties,
+    field: DomainTypes.FilterField,
+  ): FilterChipDisplayProperties {
+    return {
+      condition: properties.chip.condition,
+      field,
+      onRemove: properties.onRemove,
+      onStartEdit: properties.onStartEdit,
+    };
+  },
+  FilterChipBody = function FilterChipBody({
+    field,
+    properties,
+  }: FilterChipBodyProperties): JSX.Element {
+    const { condition } = properties.chip;
+    return (
+      <span
+        className={`table-filter-chip${negatedChipClassName(condition.negated)}`}
+      >
+        {properties.editingConditionId === condition.id && (
+          <FilterChipEditInput {...properties} field={field} />
+        )}
+        {properties.editingConditionId !== condition.id && (
+          <FilterChipDisplay
+            {...filterChipDisplayProperties(properties, field)}
+          />
+        )}
+      </span>
+    );
+  },
+  FilterChipUnitView = function FilterChipUnitView(
+    properties: FilterChipUnitViewProperties,
+  ): JSX.Element {
+    const { field, groupIndex, index } = properties.chip;
     return (
       <span className="table-filter-unit">
         {groupIndex > 0 && index === 0 && (
           <span className="table-filter-and">and</span>
         )}
         <FilterChipLead field={field} index={index} />
-        <span
-          className={`table-filter-chip${negatedChipClassName(condition.negated)}`}
-        >
-          {editingConditionId === condition.id && (
-            <FilterChipEditInput
-              conditionDraft={conditionDraft}
-              field={field}
-              filterInputId={filterInputId}
-              onCancelEdit={onCancelEdit}
-              onChangeDraft={onChangeDraft}
-              onCommitEdit={onCommitEdit}
-            />
-          )}
-          {editingConditionId !== condition.id && (
-            <FilterChipDisplay
-              condition={condition}
-              field={field}
-              onRemove={onRemove}
-              onStartEdit={onStartEdit}
-            />
-          )}
-        </span>
+        <FilterChipBody field={field} properties={properties} />
       </span>
     );
   };

@@ -1,3 +1,4 @@
+import type DomainTypes from "../types/domain";
 import type { JSX } from "react";
 import type ShowcaseSpringDrawerTypes from "./showcase-spring-drawer-types";
 import showcaseSpringDrawerHelpersModule from "./showcase-spring-drawer-helpers";
@@ -10,6 +11,14 @@ type SpringDrawerRowProperties =
 type SpringIntoControlProperties =
   ShowcaseSpringDrawerTypes["springIntoControlProperties"];
 
+interface SpringRowCaptionProperties {
+  readonly node: DomainTypes.ShowcaseNode;
+}
+
+interface SpringDrawerEmptyProperties {
+  readonly emptyTarget: boolean;
+}
+
 const { showcaseNodeLabel, showcaseNodeTypeLabel } = showcaseTreeModule,
   {
     emptyClassName,
@@ -19,6 +28,26 @@ const { showcaseNodeLabel, showcaseNodeTypeLabel } = showcaseTreeModule,
     rowPlacement,
     rowSourceClassName,
   } = showcaseSpringDrawerHelpersModule,
+  createIntoDragOver = function createIntoDragOver(
+    node: DomainTypes.ShowcaseNode,
+    onDragOverInto: SpringIntoControlProperties["onDragOverInto"],
+  ): (event: unknown) => void {
+    return (event): void => {
+      if (isDrawerDragEvent(event)) {
+        onDragOverInto?.(event, node.id);
+      }
+    };
+  },
+  createIntoDrop = function createIntoDrop(
+    node: DomainTypes.ShowcaseNode,
+    onDropInto: SpringIntoControlProperties["onDropInto"],
+  ): (event: unknown) => void {
+    return (event): void => {
+      if (isDrawerDragEvent(event)) {
+        onDropInto?.(event, node.id, { children: node.children });
+      }
+    };
+  },
   SpringIntoControl = function SpringIntoControl({
     drawerTarget,
     node,
@@ -28,102 +57,127 @@ const { showcaseNodeLabel, showcaseNodeTypeLabel } = showcaseTreeModule,
     return (
       <span
         className={`showcase-spring-into${groupingIntoClassName(drawerTarget, node.id)}`}
-        onDragOver={(event: unknown): void => {
-          if (isDrawerDragEvent(event)) {
-            onDragOverInto?.(event, node.id);
-          }
-        }}
-        onDrop={(event: unknown): void => {
-          if (isDrawerDragEvent(event)) {
-            onDropInto?.(event, node.id, { children: node.children });
-          }
-        }}
+        onDragOver={createIntoDragOver(node, onDragOverInto)}
+        onDrop={createIntoDrop(node, onDropInto)}
       >
         Into
       </span>
     );
   },
-  SpringDrawerRow = function SpringDrawerRow({
-    draggedId,
-    drawerTarget,
-    items,
+  createRowDragOver = function createRowDragOver(
+    properties: SpringDrawerRowProperties,
+  ): (event: unknown) => void {
+    const { items, node, onDragOverRow, parentId } = properties;
+    return (event): void => {
+      if (isDrawerDragEvent(event)) {
+        onDragOverRow?.(event, node.id, { children: items, parentId });
+      }
+    };
+  },
+  createRowDrop = function createRowDrop(
+    properties: SpringDrawerRowProperties,
+  ): (event: unknown) => void {
+    const { items, node, onDropRow, parentId } = properties;
+    return (event): void => {
+      if (isDrawerDragEvent(event)) {
+        onDropRow?.(event, node.id, { children: items, parentId });
+      }
+    };
+  },
+  SpringRowCaption = function SpringRowCaption({
     node,
-    onDragOverInto,
-    onDragOverRow,
-    onDropInto,
-    onDropRow,
-    parentId,
-  }: SpringDrawerRowProperties): JSX.Element {
-    const placement = rowPlacement(drawerTarget, node, parentId);
-
+  }: SpringRowCaptionProperties): JSX.Element {
     return (
-      <li
-        className={`showcase-spring-row${rowDropClassName(placement)}${rowSourceClassName(draggedId, node.id)}`}
-        key={node.id}
-        onDragOver={(event: unknown): void => {
-          if (isDrawerDragEvent(event)) {
-            onDragOverRow?.(event, node.id, { children: items, parentId });
-          }
-        }}
-        onDrop={(event: unknown): void => {
-          if (isDrawerDragEvent(event)) {
-            onDropRow?.(event, node.id, { children: items, parentId });
-          }
-        }}
-      >
+      <>
         <span className="showcase-spring-row-label">
           {showcaseNodeLabel(node)}
         </span>
-        {node.node_type === "grouping" && (
-          <SpringIntoControl
-            drawerTarget={drawerTarget}
-            node={node}
-            onDragOverInto={onDragOverInto}
-            onDropInto={onDropInto}
-          />
-        )}
         <span className="showcase-spring-row-type">
           {showcaseNodeTypeLabel(node)}
         </span>
+      </>
+    );
+  },
+  SpringRowInto = function SpringRowInto(
+    properties: SpringDrawerRowProperties,
+  ): JSX.Element | undefined {
+    if (properties.node.node_type !== "grouping") {
+      return undefined;
+    }
+    return (
+      <SpringIntoControl
+        drawerTarget={properties.drawerTarget}
+        node={properties.node}
+        onDragOverInto={properties.onDragOverInto}
+        onDropInto={properties.onDropInto}
+      />
+    );
+  },
+  SpringDrawerRow = function SpringDrawerRow(
+    properties: SpringDrawerRowProperties,
+  ): JSX.Element {
+    const placement = rowPlacement(
+      properties.drawerTarget,
+      properties.node,
+      properties.parentId,
+    );
+    return (
+      <li
+        className={`showcase-spring-row${rowDropClassName(placement)}${rowSourceClassName(properties.draggedId, properties.node.id)}`}
+        key={properties.node.id}
+        onDragOver={createRowDragOver(properties)}
+        onDrop={createRowDrop(properties)}
+      >
+        <SpringRowCaption node={properties.node} />
+        <SpringRowInto {...properties} />
       </li>
     );
   },
-  SpringDrawerContent = function SpringDrawerContent({
-    draggedId,
-    drawerTarget,
-    empty,
+  springRowProperties = function springRowProperties(
+    properties: SpringDrawerContentProperties,
+  ): Omit<SpringDrawerRowProperties, "node"> {
+    return {
+      draggedId: properties.draggedId,
+      drawerTarget: properties.drawerTarget,
+      items: properties.items,
+      onDragOverInto: properties.onDragOverInto,
+      onDragOverRow: properties.onDragOverRow,
+      onDropInto: properties.onDropInto,
+      onDropRow: properties.onDropRow,
+      parentId: properties.parentId,
+    };
+  },
+  renderSpringRow = function renderSpringRow(
+    properties: SpringDrawerContentProperties,
+    node: DomainTypes.ShowcaseNode,
+  ): JSX.Element {
+    return (
+      <SpringDrawerRow
+        {...springRowProperties(properties)}
+        key={node.id}
+        node={node}
+      />
+    );
+  },
+  SpringDrawerEmpty = function SpringDrawerEmpty({
     emptyTarget,
-    items,
-    onDragOverInto,
-    onDragOverRow,
-    onDropInto,
-    onDropRow,
-    parentId,
-  }: SpringDrawerContentProperties): JSX.Element {
-    if (empty) {
-      return (
-        <p className={`showcase-spring-empty${emptyClassName(emptyTarget)}`}>
-          Empty — release to move the card inside
-        </p>
-      );
+  }: SpringDrawerEmptyProperties): JSX.Element {
+    return (
+      <p className={`showcase-spring-empty${emptyClassName(emptyTarget)}`}>
+        Empty — release to move the card inside
+      </p>
+    );
+  },
+  SpringDrawerContent = function SpringDrawerContent(
+    properties: SpringDrawerContentProperties,
+  ): JSX.Element {
+    if (properties.empty) {
+      return <SpringDrawerEmpty emptyTarget={properties.emptyTarget} />;
     }
     return (
       <ul className="showcase-spring-list">
-        {items.map((node) => {
-          const returnValue = (
-            <SpringDrawerRow
-              draggedId={draggedId}
-              drawerTarget={drawerTarget}
-              items={items}
-              key={node.id}
-              node={node}
-              onDragOverInto={onDragOverInto}
-              onDragOverRow={onDragOverRow}
-              onDropInto={onDropInto}
-              onDropRow={onDropRow}
-              parentId={parentId}
-            />
-          );
+        {properties.items.map((node) => {
+          const returnValue = renderSpringRow(properties, node);
           return returnValue;
         })}
       </ul>

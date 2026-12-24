@@ -3,6 +3,20 @@ import type AllNotesTableTypes from "./all-notes-table.types";
 type FilterBarHandle = AllNotesTableTypes["FilterBarHandle"];
 type TableFind = AllNotesTableTypes["TableFind"];
 
+interface ShouldIgnoreAllNotesKeyOptions {
+  readonly event: LockedDOMKeyboardEvent;
+  readonly find: TableFind;
+  readonly showShortcutsHelp: boolean;
+  readonly slideshowActive: boolean;
+}
+
+interface DoesHandleAllNotesShortcutsOptions {
+  readonly editable: boolean;
+  readonly event: LockedDOMKeyboardEvent;
+  readonly filterBarRef: LockedReferenceObject<FilterBarHandle | null>;
+  readonly setShowShortcutsHelp: (isOpen: boolean) => void;
+}
+
 const isSidebarTarget = function isSidebarTarget(
     target: LockedEventTarget | undefined,
   ): boolean {
@@ -26,12 +40,7 @@ const isSidebarTarget = function isSidebarTarget(
     find,
     showShortcutsHelp,
     slideshowActive,
-  }: {
-    readonly event: LockedDOMKeyboardEvent;
-    readonly find: TableFind;
-    readonly showShortcutsHelp: boolean;
-    readonly slideshowActive: boolean;
-  }): boolean {
+  }: ShouldIgnoreAllNotesKeyOptions): boolean {
     if (
       slideshowActive ||
       showShortcutsHelp ||
@@ -72,12 +81,7 @@ const isSidebarTarget = function isSidebarTarget(
     event,
     filterBarRef,
     setShowShortcutsHelp,
-  }: {
-    readonly editable: boolean;
-    readonly event: LockedDOMKeyboardEvent;
-    readonly filterBarRef: LockedReferenceObject<FilterBarHandle | null>;
-    readonly setShowShortcutsHelp: (isOpen: boolean) => void;
-  }): boolean {
+  }: DoesHandleAllNotesShortcutsOptions): boolean {
     if (
       event.metaKey ||
       event.ctrlKey ||

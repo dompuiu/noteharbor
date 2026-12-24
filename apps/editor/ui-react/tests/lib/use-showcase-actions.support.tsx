@@ -57,34 +57,39 @@ const {
     id: 31,
     owned: false,
   }),
+  makeCategoryNode = function makeCategoryNode(): DomainTypes.ShowcaseNode {
+    return makeShowcaseNode({
+      category_id: 1,
+      id: CATEGORY_NODE_ID,
+      name: "Romania",
+      node_type: "category",
+    });
+  },
+  makeGroupNode = function makeGroupNode(): DomainTypes.ShowcaseNode {
+    return makeShowcaseNode({
+      children: [
+        makeShowcaseNode({
+          id: CHILD_NOTE_NODE_ID,
+          node_type: "note",
+          note: note30,
+          note_id: 30,
+        }),
+      ],
+      id: 2,
+      name: "Group",
+      node_type: "grouping",
+    });
+  },
+  makeRootNoteNode = function makeRootNoteNode(): DomainTypes.ShowcaseNode {
+    return makeShowcaseNode({
+      id: ROOT_NOTE_NODE_ID,
+      node_type: "note",
+      note: note31,
+      note_id: 31,
+    });
+  },
   buildNodes = function buildNodes(): readonly DomainTypes.ShowcaseNode[] {
-    return [
-      makeShowcaseNode({
-        category_id: 1,
-        id: CATEGORY_NODE_ID,
-        name: "Romania",
-        node_type: "category",
-      }),
-      makeShowcaseNode({
-        children: [
-          makeShowcaseNode({
-            id: CHILD_NOTE_NODE_ID,
-            node_type: "note",
-            note: note30,
-            note_id: 30,
-          }),
-        ],
-        id: 2,
-        name: "Group",
-        node_type: "grouping",
-      }),
-      makeShowcaseNode({
-        id: ROOT_NOTE_NODE_ID,
-        node_type: "note",
-        note: note31,
-        note_id: 31,
-      }),
-    ];
+    return [makeCategoryNode(), makeGroupNode(), makeRootNoteNode()];
   },
   resolveDisplayNode = function resolveDisplayNode(
     overrides: ShowcaseActionTypes["ShowcaseSetupOverrides"],
@@ -95,106 +100,150 @@ const {
     }
     return nodes[1];
   },
+  buildShowcaseTree = function buildShowcaseTree(
+    nodes: readonly DomainTypes.ShowcaseNode[],
+  ): ShowcaseActionTypes["ShowcaseTreeState"] {
+    return {
+      categories: [makeCategory({ id: 1, name: "Romania" })],
+      nodes,
+      nodesRef: { current: nodes },
+      placeCreated: vi.fn(async () => {}),
+      refreshCategoryPool: vi.fn(async () => {}),
+      replaceServerNode: vi.fn(),
+      reportActionError: vi.fn(),
+      setActionError: vi.fn(),
+      setAnnouncement: vi.fn(),
+      setNodes: vi.fn(),
+    };
+  },
+  buildShowcaseDialogs = function buildShowcaseDialogs(
+    nodes: readonly DomainTypes.ShowcaseNode[],
+    overrides: ShowcaseActionTypes["ShowcaseSetupOverrides"],
+  ): ShowcaseActionTypes["ShowcaseActionsDialogs"] {
+    return {
+      addTarget: {
+        afterId: undefined,
+        mode: "notes",
+        parent: nodes[1],
+      },
+      duplicateSourceId: undefined,
+      editShellId: undefined,
+      nameDialog: undefined,
+      replaceNodeId: undefined,
+      setReplaceNodeId: vi.fn((): void => {}),
+      setSiblingTrayNodeId: vi.fn((): void => {}),
+      siblingTrayNodeId: undefined,
+      ...overrides.dialogs,
+    };
+  },
+  buildConfirm = function buildConfirm(
+    overrides: ShowcaseActionTypes["ShowcaseSetupOverrides"],
+  ): ShowcaseActionTypes["ShowcaseHarnessResult"]["confirm"] {
+    return vi.fn(
+      overrides.confirm ??
+        (async (): Promise<boolean> => {
+          await Promise.resolve();
+          return true;
+        }),
+    );
+  },
+  buildShowcases = function buildShowcases(): ReturnType<
+    typeof makeShowcase
+  >[] {
+    return [
+      makeShowcase({ id: 1, name: "First" }),
+      makeShowcase({ id: 2, name: "Second" }),
+    ];
+  },
+  makeToastHost = function makeToastHost(
+    readHarness: () => ShowcaseActionTypes["ShowcaseHarnessResult"],
+  ): NonNullable<Parameters<typeof useShowcaseActions>[0]["toastHost"]> {
+    const { toastShow } = readHarness();
+    return {
+      current: {
+        show: (message, tone, action): void => {
+          if (action === undefined) {
+            if (tone === undefined) {
+              toastShow(message);
+            } else {
+              toastShow(message, tone);
+            }
+          } else {
+            toastShow(message, tone, action);
+          }
+        },
+      },
+    };
+  },
+  buildShowcaseOptions = function buildShowcaseOptions(
+    readHarness: () => ShowcaseActionTypes["ShowcaseHarnessResult"],
+    overrides: ShowcaseActionTypes["ShowcaseSetupOverrides"],
+  ): Parameters<typeof useShowcaseActions>[0] {
+    const harness = readHarness();
+    return {
+      cardFilter: "all",
+      confirm: harness.confirm,
+      dialogs: harness.dialogs,
+      displayNode: harness.displayNodeValue,
+      loading: false,
+      refreshShowcases: harness.refreshShowcases,
+      sectionRef: { current: harness.section },
+      showcaseId: 1,
+      showcases: buildShowcases(),
+      toastHost: makeToastHost(readHarness),
+      tree: harness.tree,
+      urlDrillIds: overrides.urlDrillIds ?? [],
+    };
+  },
   buildShowcaseHarness = function buildShowcaseHarness(
     nodes: readonly DomainTypes.ShowcaseNode[],
     overrides: ShowcaseActionTypes["ShowcaseSetupOverrides"],
   ): ShowcaseActionTypes["ShowcaseHarnessResult"] {
-    const toastShow = vi.fn(),
-      tree: ShowcaseActionTypes["ShowcaseTreeState"] = {
-        categories: [makeCategory({ id: 1, name: "Romania" })],
-        nodes,
-        nodesRef: { current: nodes },
-        placeCreated: vi.fn(async () => {}),
-        refreshCategoryPool: vi.fn(async () => {}),
-        replaceServerNode: vi.fn(),
-        reportActionError: vi.fn(),
-        setActionError: vi.fn(),
-        setAnnouncement: vi.fn(),
-        setNodes: vi.fn(),
-      },
-      dialogs: ShowcaseActionTypes["ShowcaseActionsDialogs"] = {
-        addTarget: {
-          afterId: undefined,
-          mode: "notes",
-          parent: nodes[1],
-        },
-        duplicateSourceId: undefined,
-        editShellId: undefined,
-        nameDialog: undefined,
-        replaceNodeId: undefined,
-        setReplaceNodeId: vi.fn((): void => {}),
-        setSiblingTrayNodeId: vi.fn((): void => {}),
-        siblingTrayNodeId: undefined,
-        ...overrides.dialogs,
-      },
+    const toastShow = vi.fn((): void => {}),
       refreshShowcases = vi.fn(async () => {}),
-      confirm = vi.fn(
-        overrides.confirm ??
-          (async (): Promise<boolean> => {
-            await Promise.resolve();
-            return true;
-          }),
-      ),
-      section = document.createElement("section"),
-      displayNodeValue = resolveDisplayNode(overrides, nodes);
+      section = document.createElement("section");
     return {
-      confirm,
-      dialogs,
-      displayNodeValue,
+      confirm: buildConfirm(overrides),
+      dialogs: buildShowcaseDialogs(nodes, overrides),
+      displayNodeValue: resolveDisplayNode(overrides, nodes),
       refreshShowcases,
       section,
       toastShow,
-      tree,
+      tree: buildShowcaseTree(nodes),
     };
+  },
+  renderShowcaseActions = function renderShowcaseActions(
+    options: Parameters<typeof useShowcaseActions>[0],
+  ): {
+    readonly result: ShowcaseActionTypes["ShowcaseTestHarness"]["result"];
+    readonly unmount: () => void;
+  } {
+    return renderHook(
+      () => {
+        const returnValue = {
+          actions: useShowcaseActions(options),
+          location: useLocation(),
+        };
+        return returnValue;
+      },
+      { wrapper },
+    );
   },
   setup = function setup(
     overrides: ShowcaseActionTypes["ShowcaseSetupOverrides"] = {},
   ): ShowcaseActionTypes["ShowcaseTestHarness"] {
     const nodes = overrides.nodes ?? buildNodes(),
-      {
-        confirm,
-        dialogs,
-        displayNodeValue,
-        refreshShowcases,
-        section,
-        toastShow,
-        tree,
-      } = buildShowcaseHarness(nodes, overrides),
-      options = {
-        cardFilter: "all" as const,
-        confirm,
-        dialogs,
-        displayNode: displayNodeValue,
-        loading: false,
-        refreshShowcases,
-        sectionRef: { current: section },
-        showcaseId: 1,
-        showcases: [
-          makeShowcase({ id: 1, name: "First" }),
-          makeShowcase({ id: 2, name: "Second" }),
-        ],
-        toastHost: { current: { show: toastShow } },
-        tree,
-        urlDrillIds: overrides.urlDrillIds ?? [],
-      },
-      { result, unmount } = renderHook(
-        () => {
-          const returnValue = {
-            actions: useShowcaseActions(options),
-            location: useLocation(),
-          };
-          return returnValue;
-        },
-        { wrapper },
-      );
+      harness = buildShowcaseHarness(nodes, overrides),
+      options = buildShowcaseOptions(() => harness, overrides),
+      { result, unmount } = renderShowcaseActions(options);
     return {
-      confirm,
-      dialogs,
+      confirm: harness.confirm,
+      dialogs: harness.dialogs,
       nodes,
-      refreshShowcases,
+      refreshShowcases: harness.refreshShowcases,
       result,
-      toastShow,
-      tree,
+      toastShow: harness.toastShow,
+      tree: harness.tree,
       unmount,
     };
   },

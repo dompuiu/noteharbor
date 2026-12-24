@@ -11,6 +11,18 @@ type ShowcaseReorderController = Readonly<
 interface ReorderResult {
   readonly current: ShowcaseReorderController;
 }
+
+interface DragEventOptions {
+  readonly clientX?: number;
+  readonly clientY?: number;
+  readonly currentTarget?: LockedHTMLElement;
+  readonly relatedTarget?: LockedEventTarget;
+}
+
+interface ScrollerProperties extends PropertyDescriptorMap {
+  readonly clientHeight: PropertyDescriptor;
+  readonly scrollHeight: PropertyDescriptor;
+}
 const { makeShowcaseNode } = fixturesModule,
   THIRD_NODE_ID = 3,
   FOURTH_NODE_ID = 4,
@@ -56,31 +68,29 @@ const { makeShowcaseNode } = fixturesModule,
       "preventDefault" in value
     );
   },
-  dragEvent = function dragEvent({
-    clientX = 0,
-    clientY = 0,
-    currentTarget = document.createElement("div"),
-    relatedTarget,
-  }: {
-    readonly clientX?: number;
-    readonly clientY?: number;
-    readonly currentTarget?: LockedHTMLElement;
-    readonly relatedTarget?: LockedEventTarget;
-  } = {}): LockedReactDragEvent<LockedHTMLElement> {
-    const element = currentTarget,
-      event = {
-        clientX,
-        clientY,
-        currentTarget: element,
-        dataTransfer: {
-          dropEffect: "",
-          effectAllowed: "",
-          setData: vi.fn<() => void>(),
-        },
-        preventDefault: vi.fn<() => void>(),
-        relatedTarget,
-        stopPropagation: vi.fn<() => void>(),
-      };
+  buildDragEvent = function buildDragEvent(
+    element: LockedHTMLElement,
+    options: DragEventOptions,
+  ): unknown {
+    return {
+      clientX: options.clientX ?? 0,
+      clientY: options.clientY ?? 0,
+      currentTarget: element,
+      dataTransfer: {
+        dropEffect: "",
+        effectAllowed: "",
+        setData: vi.fn<() => void>(),
+      },
+      preventDefault: vi.fn<() => void>(),
+      relatedTarget: options.relatedTarget,
+      stopPropagation: vi.fn<() => void>(),
+    };
+  },
+  dragEvent = function dragEvent(
+    options: DragEventOptions = {},
+  ): LockedReactDragEvent<LockedHTMLElement> {
+    const element = options.currentTarget ?? document.createElement("div"),
+      event = buildDragEvent(element, options);
     Reflect.set(element, "getBoundingClientRect", () => rect());
     if (!isDragEvent(event)) {
       throw new TypeError("Expected a drag event");
@@ -117,22 +127,19 @@ const { makeShowcaseNode } = fixturesModule,
       dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     });
   },
+  scrollableProperties = function scrollableProperties(): ScrollerProperties {
+    return {
+      clientHeight: { configurable: true, value: 100 },
+      scrollHeight: { configurable: true, value: 500 },
+    };
+  },
   scrollableScroller = function scrollableScroller(): {
     scrollBy: Mock;
     scroller: HTMLDivElement;
   } {
     const scrollBy = vi.fn(),
       scroller = document.createElement("div");
-    Object.defineProperties(scroller, {
-      clientHeight: {
-        configurable: true,
-        value: 100,
-      },
-      scrollHeight: {
-        configurable: true,
-        value: 500,
-      },
-    });
+    Object.defineProperties(scroller, scrollableProperties());
     scroller.style.overflowY = "auto";
     Reflect.set(scroller, "scrollBy", scrollBy);
     scroller.getBoundingClientRect = (): DOMRect => rect();
@@ -164,32 +171,34 @@ const { makeShowcaseNode } = fixturesModule,
       return { card, scrollBy, windowScroll };
     }
   },
+  dragStartWithCard = function dragStartWithCard(result: ReorderResult): void {
+    act(() => {
+      result.current.handleDragStart(dragEvent(), 1);
+    });
+  },
+  dragOverElementAt = function dragOverElementAt(
+    result: ReorderResult,
+    element: LockedHTMLElement,
+    clientY: number,
+  ): void {
+    act(() => {
+      result.current.handleDragOver(
+        dragEvent({ clientY, currentTarget: element }),
+        FOURTH_NODE_ID,
+      );
+    });
+  },
   expectCardAutoScroll = function expectCardAutoScroll(
     result: ReorderResult,
     card: LockedHTMLElement,
     scrollBy: unknown,
   ): void {
-    act(() => {
-      result.current.handleDragStart(dragEvent(), 1);
-    });
-    act(() => {
-      result.current.handleDragOver(
-        dragEvent({ clientY: AUTO_SCROLL_TOP_CLIENT_Y, currentTarget: card }),
-        FOURTH_NODE_ID,
-      );
-    });
+    dragStartWithCard(result);
+    dragOverElementAt(result, card, AUTO_SCROLL_TOP_CLIENT_Y);
 
     expect(scrollBy).toHaveBeenCalledWith(0, -AUTO_SCROLL_STEP);
 
-    act(() => {
-      result.current.handleDragOver(
-        dragEvent({
-          clientY: AUTO_SCROLL_BOTTOM_CLIENT_Y,
-          currentTarget: card,
-        }),
-        FOURTH_NODE_ID,
-      );
-    });
+    dragOverElementAt(result, card, AUTO_SCROLL_BOTTOM_CLIENT_Y);
 
     expect(scrollBy).toHaveBeenLastCalledWith(0, AUTO_SCROLL_STEP);
   },
@@ -199,19 +208,8 @@ const { makeShowcaseNode } = fixturesModule,
   ): void {
     const plain = document.createElement("div");
     document.body.append(plain);
-    act(() => {
-      result.current.handleDragOver(
-        dragEvent({ clientY: AUTO_SCROLL_TOP_CLIENT_Y, currentTarget: plain }),
-        FOURTH_NODE_ID,
-      );
-      result.current.handleDragOver(
-        dragEvent({
-          clientY: AUTO_SCROLL_WINDOW_BOTTOM_CLIENT_Y,
-          currentTarget: plain,
-        }),
-        FOURTH_NODE_ID,
-      );
-    });
+    dragOverElementAt(result, plain, AUTO_SCROLL_TOP_CLIENT_Y);
+    dragOverElementAt(result, plain, AUTO_SCROLL_WINDOW_BOTTOM_CLIENT_Y);
 
     expect(windowScroll).toHaveBeenCalledWith(0, -AUTO_SCROLL_STEP);
     expect(windowScroll).toHaveBeenLastCalledWith(0, AUTO_SCROLL_STEP);
@@ -227,25 +225,28 @@ const { makeShowcaseNode } = fixturesModule,
     expectCardAutoScroll(result, card, scrollBy);
     expectWindowFallbackScroll(result, windowScroll);
   },
+  restoreGlobals = function restoreGlobals(): void {
+    if (originalScrollHeight) {
+      Object.defineProperty(
+        document.documentElement,
+        "scrollHeight",
+        originalScrollHeight,
+      );
+    } else {
+      Reflect.deleteProperty(document.documentElement, "scrollHeight");
+    }
+    if (originalInnerHeight) {
+      Object.defineProperty(globalThis, "innerHeight", originalInnerHeight);
+    } else {
+      Reflect.deleteProperty(globalThis, "innerHeight");
+    }
+  },
   setupTest = function setupTest(
     registerCleanup: (cleanup: () => void) => void,
   ): void {
     registerCleanup(() => {
       document.body.replaceChildren();
-      if (originalScrollHeight) {
-        Object.defineProperty(
-          document.documentElement,
-          "scrollHeight",
-          originalScrollHeight,
-        );
-      } else {
-        Reflect.deleteProperty(document.documentElement, "scrollHeight");
-      }
-      if (originalInnerHeight) {
-        Object.defineProperty(globalThis, "innerHeight", originalInnerHeight);
-      } else {
-        Reflect.deleteProperty(globalThis, "innerHeight");
-      }
+      restoreGlobals();
     });
   },
   showcaseReorderSupport = {

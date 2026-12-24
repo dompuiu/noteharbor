@@ -16,6 +16,14 @@ interface ShowcasePickerFrameProperties {
   readonly title: string;
 }
 
+interface PickerHeadProperties {
+  readonly properties: ShowcasePickerFrameProperties;
+}
+
+interface EmbeddedPickerFrameProperties {
+  readonly children: LockedReactNode;
+}
+
 const ShowcasePickerCloseButton = function ShowcasePickerCloseButton({
     onClose,
   }: ShowcasePickerCloseButtonProperties): JSX.Element {
@@ -31,41 +39,52 @@ const ShowcasePickerCloseButton = function ShowcasePickerCloseButton({
       </button>
     );
   },
-  ShowcasePickerFrame = function ShowcasePickerFrame({
-    ariaLabel,
+  PickerHead = function PickerHead({
+    properties,
+  }: PickerHeadProperties): JSX.Element {
+    return (
+      <div className="showcase-manager-head">
+        <h2 className="showcase-manager-title">{properties.title}</h2>
+        <p className="showcase-manager-subtitle">{properties.subtitle}</p>
+        <ShowcasePickerCloseButton onClose={properties.onClose} />
+      </div>
+    );
+  },
+  EmbeddedPickerFrame = function EmbeddedPickerFrame({
     children,
-    embedded,
-    onClose,
-    panelRef,
-    subtitle,
-    title,
-  }: ShowcasePickerFrameProperties): JSX.Element {
-    if (embedded) {
-      return (
-        <section
-          aria-label="Add notes"
-          className="showcase-picker showcase-picker--embedded"
-        >
-          {children}
-        </section>
-      );
-    }
+  }: EmbeddedPickerFrameProperties): JSX.Element {
+    return (
+      <section
+        aria-label="Add notes"
+        className="showcase-picker showcase-picker--embedded"
+      >
+        {children}
+      </section>
+    );
+  },
+  PickerModal = function PickerModal(
+    properties: ShowcasePickerFrameProperties,
+  ): JSX.Element {
     return (
       <ModalBackdrop
-        ariaLabel={ariaLabel}
+        ariaLabel={properties.ariaLabel}
         backdropClassName="showcase-manager-backdrop"
-        onClose={onClose}
+        onClose={properties.onClose}
         panelClassName="showcase-manager showcase-add-dialog showcase-picker-dialog"
-        panelRef={panelRef}
+        panelRef={properties.panelRef}
       >
-        <div className="showcase-manager-head">
-          <h2 className="showcase-manager-title">{title}</h2>
-          <p className="showcase-manager-subtitle">{subtitle}</p>
-          <ShowcasePickerCloseButton onClose={onClose} />
-        </div>
-        <div className="showcase-picker-body">{children}</div>
+        <PickerHead properties={properties} />
+        <div className="showcase-picker-body">{properties.children}</div>
       </ModalBackdrop>
     );
+  },
+  ShowcasePickerFrame = function ShowcasePickerFrame(
+    properties: ShowcasePickerFrameProperties,
+  ): JSX.Element {
+    if (properties.embedded) {
+      return <EmbeddedPickerFrame>{properties.children}</EmbeddedPickerFrame>;
+    }
+    return <PickerModal {...properties} />;
   };
 
 export default ShowcasePickerFrame;

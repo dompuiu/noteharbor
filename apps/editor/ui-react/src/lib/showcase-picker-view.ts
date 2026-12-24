@@ -113,40 +113,56 @@ const { filterNotesByConditions, noteOrderValue, sortNotesBySort } =
   // Choosing a field replaces the default order, so an explicit Date sort reads
   // As a date sort rather than "owned, then date". Owned-first belongs to the
   // Default order only; a chosen field takes over completely.
-  applyPickerView = function applyPickerView(
-    noteList: readonly DomainTypes.Note[],
-    {
-      conditions = [],
-      ownedFirst = false,
-      sortDirection = "asc",
-      sortKey = defaultPickerSortKey,
-    }: {
-      readonly conditions?: readonly DomainTypes.FilterCondition[];
-      readonly ownedFirst?: boolean;
-      readonly sortDirection?: DomainTypes.SortDirection;
-      readonly sortKey?: string;
-    } = {},
+  sortPickerNotes = function sortPickerNotes(
+    notes: readonly DomainTypes.Note[],
+    options: PickerSortOptions,
   ): readonly DomainTypes.Note[] {
-    const filtered = filterNotesByConditions(noteList, conditions, {
-      columns: pickerColumns,
-      searchColumns: pickerColumns,
-    });
+    const sortDirection = options.sortDirection ?? "asc",
+      sortKey = options.sortKey ?? defaultPickerSortKey;
 
     if (sortKey !== defaultPickerSortKey) {
-      return sortNotesBySort(filtered, {
+      return sortNotesBySort(notes, {
         columns: pickerColumns,
         direction: sortDirection,
         key: sortKey,
       });
     }
+    return orderDefaultPickerNotes(
+      notes,
+      sortDirection,
+      options.ownedFirst ?? false,
+    );
+  },
+  applyPickerView = function applyPickerView(
+    noteList: readonly DomainTypes.Note[],
+    options: ApplyPickerViewOptions = {},
+  ): readonly DomainTypes.Note[] {
+    const filtered = filterNotesByConditions(
+      noteList,
+      options.conditions ?? [],
+      {
+        columns: pickerColumns,
+        searchColumns: pickerColumns,
+      },
+    );
 
-    return orderDefaultPickerNotes(filtered, sortDirection, ownedFirst);
+    return sortPickerNotes(filtered, options);
   },
   showcasePickerViewModule = {
     applyPickerView,
     defaultPickerSortKey,
     pickerColumns,
   };
+
+interface PickerSortOptions {
+  readonly ownedFirst?: boolean;
+  readonly sortDirection?: DomainTypes.SortDirection;
+  readonly sortKey?: string;
+}
+
+interface ApplyPickerViewOptions extends PickerSortOptions {
+  readonly conditions?: readonly DomainTypes.FilterCondition[];
+}
 
 interface PickerColumnOverrides {
   readonly matchMode?: DomainTypes.TableColumn["matchMode"];

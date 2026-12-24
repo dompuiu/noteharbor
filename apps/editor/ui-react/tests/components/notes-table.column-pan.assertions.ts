@@ -43,23 +43,30 @@ const {
 
       expect(footerKeysElement(container).textContent).not.toContain("to pan");
     },
+  pointerDragInput = function pointerDragInput(
+    target: LockedHTMLElement,
+  ): Parameters<UserEvent["pointer"]>[0] {
+    const element = domTypeGuards.requireElement(target),
+      returnValue = [
+        {
+          coords: { clientX: 900, clientY: 300 },
+          keys: "[MouseLeft>]",
+          target: element,
+        },
+        {
+          coords: { clientX: 800, clientY: 300 },
+          target: element,
+        },
+        { keys: "[/MouseLeft]" },
+      ];
+    return returnValue;
+  },
   pointerDragToPan = async function pointerDragToPan(
     user: UserEvent,
     target: LockedHTMLElement,
     scroller: LockedHTMLElement,
   ): Promise<void> {
-    await user.pointer([
-      {
-        coords: { clientX: 900, clientY: 300 },
-        keys: "[MouseLeft>]",
-        target: domTypeGuards.requireElement(target),
-      },
-      {
-        coords: { clientX: 800, clientY: 300 },
-        target: domTypeGuards.requireElement(target),
-      },
-      { keys: "[/MouseLeft]" },
-    ]);
+    await user.pointer(pointerDragInput(target));
 
     await waitFor(() => {
       expect(scroller.scrollLeft).toBe(DRAG_PAN_SCROLL_LEFT);
@@ -131,6 +138,16 @@ const {
 
     expect(scroller.classList.contains("is-scrolled-end")).toBe(true);
   },
+  assertNarrowMenuColumns = function assertNarrowMenuColumns(
+    menu: LockedHTMLElement,
+  ): void {
+    const content = within(domTypeGuards.requireHTMLElement(menu));
+
+    expect(content.getByRole("checkbox", { name: "Tags" })).toBeInTheDocument();
+    expect(
+      content.getByRole("checkbox", { name: "Serial" }),
+    ).toBeInTheDocument();
+  },
   verifyNarrowViewMenu = async function verifyNarrowViewMenu(
     container: LockedHTMLElement,
     user: UserEvent,
@@ -145,17 +162,10 @@ const {
 
     await user.click(overflow);
 
-    {
-      const menu = screen.getByRole("dialog", { name: "View options" });
-
-      // The same column choices the wide rail shows, inside the one menu.
-      expect(
-        within(menu).getByRole("checkbox", { name: "Tags" }),
-      ).toBeInTheDocument();
-      expect(
-        within(menu).getByRole("checkbox", { name: "Serial" }),
-      ).toBeInTheDocument();
-    }
+    // The same column choices the wide rail shows, inside the one menu.
+    assertNarrowMenuColumns(
+      screen.getByRole("dialog", { name: "View options" }),
+    );
   },
   columnPanAssertions = {
     assertFirstRowKeepsPanFocus,

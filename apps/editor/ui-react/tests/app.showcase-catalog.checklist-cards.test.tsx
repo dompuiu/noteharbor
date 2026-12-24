@@ -24,7 +24,132 @@ var {
     expectNoOwnedActionRow,
     expectOwnedAndSeenCardStates,
   } = catalogAssertionsModule,
-  { openShowcase, requireElement, setupTest } = catalogSupportModule;
+  { openShowcase, requireElement, setupTest } = catalogSupportModule,
+  paintsThreeCardStates =
+    async function paintsThreeCardStates(): Promise<void> {
+      const { container } = await openShowcase();
+
+      expectCatalogChips();
+      expectCatalogMeterAndSummary(container);
+      expectOwnedAndSeenCardStates(container);
+      expectNoOwnedActionRow(container);
+      expectCompactCatalogIdentity(container);
+    },
+  makeFlipNote = function makeFlipNote(
+    id: number,
+    overrides: Readonly<{
+      readonly catalog_number: string;
+      readonly denomination: string;
+      readonly issue_date: string;
+    }>,
+  ): ReturnType<typeof note> {
+    return note(id, {
+      ...overrides,
+      images: [FRONT(id), BACK(id)],
+    });
+  },
+  openFlipShowcase = async function openFlipShowcase(): Promise<void> {
+    const first = makeFlipNote(CATALOG_26_NOTE_ID, {
+        catalog_number: "26a",
+        denomination: "2 lei",
+        issue_date: "1922",
+      }),
+      second = makeFlipNote(CATALOG_27_NOTE_ID, {
+        catalog_number: "27a",
+        denomination: "3 lei",
+        issue_date: "1923",
+      });
+    await openShowcase([
+      categoryNode([
+        noteNode(PRESENTATION_NOTE_NODE_ID, first),
+        noteNode(SECOND_PRESENTATION_NODE_ID, second, 2),
+      ]),
+    ]);
+  },
+  expectFirstFlipCardFocused =
+    async function expectFirstFlipCardFocused(): Promise<void> {
+      const card = await screen.findByRole("button", {
+        name: /^Pick 26a · 1922 · 2 lei$/,
+      });
+      act(() => {
+        card.focus();
+      });
+      fireEvent.keyDown(card, { key: "ArrowRight", shiftKey: true });
+
+      expect(card).toHaveAttribute("aria-pressed", "true");
+      expect(card).toHaveFocus();
+    },
+  flipChordFlipsWithout =
+    async function flipChordFlipsWithout(): Promise<void> {
+      await openFlipShowcase();
+      await expectFirstFlipCardFocused();
+
+      expect(
+        screen.getByRole("button", { name: /^Pick 27a · 1923 · 3 lei$/ }),
+      ).not.toHaveFocus();
+    },
+  firstCatalogCode = function firstCatalogCode(
+    container: LockedHTMLElement,
+  ): Element | null {
+    return container.querySelector(".showcase-catalog-code");
+  },
+  catalogGrid = function catalogGrid(
+    container: LockedHTMLElement,
+  ): HTMLElement {
+    return requireElement(
+      container.querySelector<HTMLElement>("[data-testid='showcase-grid']"),
+    );
+  },
+  expectCompactCatalogCodeAtSize = function expectCompactCatalogCodeAtSize(
+    container: LockedHTMLElement,
+    minWidth: string,
+  ): void {
+    expect(firstCatalogCode(container)).toHaveTextContent("P22a");
+    expect(
+      catalogGrid(container).style.getPropertyValue("--showcase-card-min"),
+    ).toBe(minWidth);
+  },
+  compactCatalogCodeDefault =
+    async function compactCatalogCodeDefault(): Promise<void> {
+      const { container } = await openShowcase();
+      expectCompactCatalogCodeAtSize(container, "200px");
+    },
+  compactCatalogCodeAcross =
+    async function compactCatalogCodeAcross(): Promise<void> {
+      const user = userEvent.setup(),
+        { container } = await openShowcase();
+
+      await user.click(screen.getByRole("radio", { name: "Large" }));
+      expectCompactCatalogCodeAtSize(container, "480px");
+      await user.click(screen.getByRole("radio", { name: "Medium" }));
+      expectCompactCatalogCodeAtSize(container, "320px");
+    },
+  registerCatalogChecklistA = function registerCatalogChecklistA(): void {
+    test("paints the three card states and the header counts", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, paintsThreeCardStates);
+    });
+
+    test("the flip chord flips without moving card focus", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, flipChordFlipsWithout);
+    });
+
+    test("keeps the compact catalog code at the default photo size", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, compactCatalogCodeDefault);
+    });
+  },
+  registerCatalogChecklistB = function registerCatalogChecklistB(): void {
+    test("keeps the compact catalog code across Large and Medium photo sizes", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, compactCatalogCodeAcross);
+    });
+  };
 
 // The catalog checklist tests drive the real shell (sidebar + routes) with the
 // Web API mocked. The other screens are stubbed so the assertions land on the
@@ -59,116 +184,6 @@ vi.mock("../src/components/note-edit-form", async () => {
 });
 
 describe("the catalog checklist", () => {
-  test("paints the three card states and the header counts", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const { container } = await openShowcase();
-
-      expectCatalogChips();
-      expectCatalogMeterAndSummary(container);
-      expectOwnedAndSeenCardStates(container);
-      expectNoOwnedActionRow(container);
-      expectCompactCatalogIdentity(container);
-    });
-  });
-
-  test("the flip chord flips without moving card focus", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const first = note(CATALOG_26_NOTE_ID, {
-          catalog_number: "26a",
-          denomination: "2 lei",
-          images: [FRONT(CATALOG_26_NOTE_ID), BACK(CATALOG_26_NOTE_ID)],
-          issue_date: "1922",
-        }),
-        second = note(CATALOG_27_NOTE_ID, {
-          catalog_number: "27a",
-          denomination: "3 lei",
-          images: [FRONT(CATALOG_27_NOTE_ID), BACK(CATALOG_27_NOTE_ID)],
-          issue_date: "1923",
-        });
-      await openShowcase([
-        categoryNode([
-          noteNode(PRESENTATION_NOTE_NODE_ID, first),
-          noteNode(SECOND_PRESENTATION_NODE_ID, second, 2),
-        ]),
-      ]);
-
-      {
-        const card = await screen.findByRole("button", {
-          name: /^Pick 26a · 1922 · 2 lei$/,
-        });
-        act(() => {
-          card.focus();
-        });
-
-        fireEvent.keyDown(card, { key: "ArrowRight", shiftKey: true });
-
-        expect(card).toHaveAttribute("aria-pressed", "true");
-        expect(card).toHaveFocus();
-      }
-
-      expect(
-        screen.getByRole("button", { name: /^Pick 27a · 1923 · 3 lei$/ }),
-      ).not.toHaveFocus();
-    });
-  });
-
-  test("keeps the compact catalog code at the default photo size", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const { container } = await openShowcase(),
-        firstCode = (): Element | null =>
-          container.querySelector(".showcase-catalog-code"),
-        grid = (): HTMLElement => {
-          const returnValue = requireElement(
-            container.querySelector<HTMLElement>(
-              "[data-testid='showcase-grid']",
-            ),
-          );
-          return returnValue;
-        };
-
-      expect(firstCode()).toHaveTextContent("P22a");
-      expect(grid().style.getPropertyValue("--showcase-card-min")).toBe(
-        "200px",
-      );
-    });
-  });
-
-  test("keeps the compact catalog code across Large and Medium photo sizes", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup(),
-        { container } = await openShowcase(),
-        firstCode = (): Element | null =>
-          container.querySelector(".showcase-catalog-code"),
-        grid = (): HTMLElement => {
-          const returnValue = requireElement(
-            container.querySelector<HTMLElement>(
-              "[data-testid='showcase-grid']",
-            ),
-          );
-          return returnValue;
-        };
-
-      await user.click(screen.getByRole("radio", { name: "Large" }));
-
-      expect(firstCode()).toHaveTextContent("P22a");
-      expect(grid().style.getPropertyValue("--showcase-card-min")).toBe(
-        "480px",
-      );
-
-      await user.click(screen.getByRole("radio", { name: "Medium" }));
-
-      expect(firstCode()).toHaveTextContent("P22a");
-      expect(grid().style.getPropertyValue("--showcase-card-min")).toBe(
-        "320px",
-      );
-    });
-  });
+  registerCatalogChecklistA();
+  registerCatalogChecklistB();
 });

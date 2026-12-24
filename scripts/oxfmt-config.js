@@ -40,6 +40,7 @@ const { extname, join, relative, resolve, sep } = nodePath,
   {
     isConfigObject,
     isOxfmtSupported,
+    parseConfigObject,
     parseIgnorePatterns,
     readConfigText,
     readOxfmtConfig,
@@ -55,6 +56,23 @@ const { extname, join, relative, resolve, sep } = nodePath,
     */
     isOxfmtSupported: (file) =>
       OXFMT_EXTENSIONS.has(extname(file).toLowerCase()),
+    /**
+    @param {string} root
+    @returns {{ readonly matcher: { readonly ignores: (path: string) => boolean }, readonly options: import("oxfmt").FormatConfig }}
+    */
+    parseConfigObject: (root) => {
+      const raw = /** @type {unknown} */ (JSON.parse(readConfigText(root)));
+      if (!isConfigObject(raw)) {
+        throw new TypeError(".oxfmtrc.json must contain an object.");
+      }
+      {
+        const { ignorePatterns = [], ...options } = raw;
+        return {
+          matcher: ignore().add(parseIgnorePatterns(ignorePatterns)),
+          options,
+        };
+      }
+    },
     /**
     @param {unknown} value
     @returns {string[]}
@@ -105,31 +123,19 @@ const { extname, join, relative, resolve, sep } = nodePath,
     @returns {{ options: import("oxfmt").FormatConfig, isIgnored: (file: string) => boolean }}
     */
     readOxfmtConfig: (root) => {
-      const raw = /** @type {unknown} */ (JSON.parse(readConfigText(root)));
-      if (!isConfigObject(raw)) {
-        throw new TypeError(".oxfmtrc.json must contain an object.");
-      }
-      {
-        const { ignorePatterns = [], ...options } = raw,
-          patterns = parseIgnorePatterns(ignorePatterns),
-          matcher = ignore().add(patterns);
-        return {
-          isIgnored(file) {
-            const related = relative(root, resolve(root, file))
-              .split(sep)
-              .join("/");
-            if (
-              related === "" ||
-              related === ".." ||
-              related.startsWith("../")
-            ) {
-              return false;
-            }
-            return matcher.ignores(related);
-          },
-          options,
-        };
-      }
+      const { matcher, options } = parseConfigObject(root);
+      return {
+        isIgnored(file) {
+          const related = relative(root, resolve(root, file))
+            .split(sep)
+            .join("/");
+          if (related === "" || related === ".." || related.startsWith("../")) {
+            return false;
+          }
+          return matcher.ignores(related);
+        },
+        options,
+      };
     },
   },
   moduleExports = {

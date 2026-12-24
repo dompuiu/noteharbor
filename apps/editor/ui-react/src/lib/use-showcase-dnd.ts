@@ -1,8 +1,8 @@
+import { type Dispatch, type SetStateAction, useState } from "react";
 import showcaseScreenModule, { type DragState } from "./showcase-screen";
 import type DomainTypes from "../types/domain";
 import chooseLazy from "./choose-lazy";
 import showcaseTreeModule from "./showcase-tree";
-import { useState } from "react";
 
 interface UseShowcaseDndOptions {
   readonly nodesRef: LockedReferenceObject<readonly DomainTypes.ShowcaseNode[]>;
@@ -11,6 +11,12 @@ interface UseShowcaseDndOptions {
     parentId: number | undefined,
     position: number,
   ) => Promise<boolean> | undefined;
+}
+
+interface ShowcaseDndResult {
+  readonly dragState: DragState | undefined;
+  readonly handleDragState: (next: unknown) => void;
+  readonly handleDropAtLevel: (levelId: number | undefined) => void;
 }
 
 // Drag state for the canvas. The grids own the move itself; this hook keeps
@@ -26,47 +32,58 @@ const { findNodeById, isDragState } = showcaseScreenModule,
     }
     return undefined;
   },
-  useShowcaseDnd = function useShowcaseDnd({
-    nodesRef,
-    onMoveNode,
-  }: UseShowcaseDndOptions): {
-    dragState: DragState | undefined;
-    handleDragState: (next: unknown) => void;
-    handleDropAtLevel: (levelId: number | undefined) => void;
-  } {
+  appendDropPosition = function appendDropPosition(
+    nodes: readonly DomainTypes.ShowcaseNode[],
+    levelId: number | undefined,
+    sourceId: number,
+  ): number {
+    const level = chooseLazy(
+        levelId === undefined,
+        (): undefined => {},
+        () => findNodeById(nodes, levelId),
+      ),
+      siblings = chooseLazy(
+        levelId === undefined,
+        () => nodes,
+        () => level?.children ?? [],
+      );
+    return appendPositionFor(siblings, sourceId);
+  },
+  // The ancestor rail's drop: append to the chosen level, which is the only
+  // Outdent gesture when the target level's cards are not on screen.
+  createDropAtLevelHandler = function createDropAtLevelHandler(
+    dragState: DragState | undefined,
+    options: UseShowcaseDndOptions,
+    setDragState: Dispatch<SetStateAction<DragState | undefined>>,
+  ): (levelId: number | undefined) => void {
+    return function handleDropAtLevel(levelId: number | undefined): void {
+      if (dragState?.sourceId === undefined) {
+        return;
+      }
+      const position = appendDropPosition(
+        options.nodesRef.current,
+        levelId,
+        dragState.sourceId,
+      );
+      setDragState(undefined);
+      void options.onMoveNode(dragState.sourceId, levelId, position);
+    };
+  },
+  useShowcaseDnd = function useShowcaseDnd(
+    options: UseShowcaseDndOptions,
+  ): ShowcaseDndResult {
     const [dragState, setDragState] = useState<DragState | undefined>();
-    {
-      const handleDragState = function handleDragState(next: unknown): void {
-          setDragState(resolveDragState(next));
-        },
-        // The ancestor rail's drop: append to the chosen level, which is the only
-        // Outdent gesture when the target level's cards are not on screen.
-        handleDropAtLevel = function handleDropAtLevel(
-          levelId: number | undefined,
-        ): void {
-          if (dragState?.sourceId === undefined) {
-            return;
-          }
-
-          const level = chooseLazy(
-              levelId === undefined,
-              (): undefined => {},
-              () => findNodeById(nodesRef.current, levelId),
-            ),
-            siblings = chooseLazy(
-              levelId === undefined,
-              () => nodesRef.current,
-              () => level?.children ?? [],
-            ),
-            position = appendPositionFor(siblings, dragState.sourceId),
-            { sourceId } = dragState;
-
-          setDragState(undefined);
-          void onMoveNode(sourceId, levelId, position);
-        };
-
-      return { dragState, handleDragState, handleDropAtLevel };
-    }
+    return {
+      dragState,
+      handleDragState: (next: unknown): void => {
+        setDragState(resolveDragState(next));
+      },
+      handleDropAtLevel: createDropAtLevelHandler(
+        dragState,
+        options,
+        setDragState,
+      ),
+    };
   };
 
 export default useShowcaseDnd;

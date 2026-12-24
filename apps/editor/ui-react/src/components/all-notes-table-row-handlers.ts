@@ -53,6 +53,24 @@ interface UseAllNotesRowHandlersOptions {
   readonly onOpenNote: (note: DomainTypes.Note) => void;
 }
 
+type NoopRowHandlers = Pick<
+  RowHandlers,
+  | "onActionsRef"
+  | "onCopyNote"
+  | "onDeleteNote"
+  | "onEditNote"
+  | "onInsertNoteAfter"
+  | "onMoveNote"
+  | "onReorderNote"
+  | "onRowBlur"
+  | "onRowMouseDown"
+  | "onRowMouseUp"
+  | "onThumbElement"
+  | "onThumbEnter"
+  | "onThumbLeave"
+  | "onToggleSelection"
+>;
+
 const noop = function noop(): void {},
   isInteractiveTarget = function isInteractiveTarget(
     target: LockedEventTarget | undefined,
@@ -62,94 +80,119 @@ const noop = function noop(): void {},
       target.closest("a, button, select, input, label, textarea"),
     );
   },
-  useAllNotesRowHandlers = function useAllNotesRowHandlers({
-    cursor,
-    notes,
-    onApplyTagFilter,
-    onOpenNote,
-  }: UseAllNotesRowHandlersOptions): RowHandlers {
-    const rowHandlerImplReference = useRef<RowHandlersImpl | undefined>(
-        undefined,
-      ),
+  createOpenNoteByIdHandler = function createOpenNoteByIdHandler(
+    options: UseAllNotesRowHandlersOptions,
+    openNote: (note: DomainTypes.Note) => void,
+  ): RowHandlersImpl["onOpenNote"] {
+    return function handleOpenNoteById(noteId: number): void {
+      const note = options.notes.find((entry) => entry.id === noteId);
+      if (note) {
+        openNote(note);
+      }
+    };
+  },
+  createRowClickHandler = function createRowClickHandler(
+    openNote: (note: DomainTypes.Note) => void,
+  ): RowHandlersImpl["onRowClick"] {
+    return function handleRowClick(
+      note: DomainTypes.Note,
+      event: LockedReactMouseEvent<LockedHTMLElement>,
+    ): void {
+      if (isInteractiveTarget(event.target)) {
+        return;
+      }
+
+      openNote(note);
+    };
+  },
+  createRowKeyDownHandler = function createRowKeyDownHandler(
+    openNote: (note: DomainTypes.Note) => void,
+  ): RowHandlersImpl["onRowKeyDown"] {
+    return function handleRowKeyDown(
+      note: DomainTypes.Note,
+      event: LockedReactKeyboardEvent<LockedHTMLElement>,
+    ): void {
+      if (event.target !== event.currentTarget || event.key !== "Enter") {
+        return;
+      }
+
+      event.preventDefault();
+      openNote(note);
+    };
+  },
+  createRowHandlersImpl = function createRowHandlersImpl(
+    options: UseAllNotesRowHandlersOptions,
+  ): RowHandlersImpl {
+    const { cursor } = options,
       openNote = function openNote(note: DomainTypes.Note): void {
         cursor.markActiveNote(note.id);
-        onOpenNote(note);
+        options.onOpenNote(note);
+      };
+    return {
+      onApplyTagFilter: options.onApplyTagFilter,
+      onOpenNote: createOpenNoteByIdHandler(options, openNote),
+      onRowClick: createRowClickHandler(openNote),
+      onRowElement: cursor.registerRowElement,
+      onRowFocus: (note: DomainTypes.Note): void => {
+        cursor.markActiveNote(note.id);
       },
-      openNoteById = function openNoteById(noteId: number): void {
-        const note = notes.find((entry) => entry.id === noteId);
-        if (note) {
-          openNote(note);
-        }
-      };
-
-    // Callback refs attach during layout, before any parent layout effect runs,
-    // So mirror the handlers during mutation to be ready for the first rows.
+      onRowKeyDown: createRowKeyDownHandler(openNote),
+    };
+  },
+  buildNoopHandlers = function buildNoopHandlers(): NoopRowHandlers {
+    return {
+      onActionsRef: noop,
+      onCopyNote: noop,
+      onDeleteNote: noop,
+      onEditNote: noop,
+      onInsertNoteAfter: noop,
+      onMoveNote: noop,
+      onReorderNote: noop,
+      onRowBlur: noop,
+      onRowMouseDown: noop,
+      onRowMouseUp: noop,
+      onThumbElement: noop,
+      onThumbEnter: noop,
+      onThumbLeave: noop,
+      onToggleSelection: noop,
+    };
+  },
+  // Callback refs attach during layout, before any parent layout effect runs,
+  // So mirror the handlers during mutation to be ready for the first rows.
+  useRowHandlersImplReference = function useRowHandlersImplReference(
+    options: UseAllNotesRowHandlersOptions,
+  ): LockedReferenceObject<RowHandlersImpl | undefined> {
+    const handlerReference = useRef<RowHandlersImpl | undefined>(undefined);
     useInsertionEffect((): void => {
-      rowHandlerImplReference.current = {
-        onApplyTagFilter,
-        onOpenNote: openNoteById,
-        onRowClick: (
-          note: DomainTypes.Note,
-          event: LockedReactMouseEvent<LockedHTMLElement>,
-        ): void => {
-          if (isInteractiveTarget(event.target)) {
-            return;
-          }
-
-          openNote(note);
-        },
-        onRowElement: cursor.registerRowElement,
-        onRowFocus: (note: DomainTypes.Note): void => {
-          cursor.markActiveNote(note.id);
-        },
-        onRowKeyDown: (
-          note: DomainTypes.Note,
-          event: LockedReactKeyboardEvent<LockedHTMLElement>,
-        ): void => {
-          if (event.target !== event.currentTarget || event.key !== "Enter") {
-            return;
-          }
-
-          event.preventDefault();
-          openNote(note);
-        },
-      };
+      handlerReference.current = createRowHandlersImpl({
+        cursor: options.cursor,
+        notes: options.notes,
+        onApplyTagFilter: options.onApplyTagFilter,
+        onOpenNote: options.onOpenNote,
+      });
     });
-
-    // One stable handlers object keeps the memoized rows from re-rendering when
-    // Only find or the cursor changed; every member reads the latest render
-    // Through the ref above.
-    {
-      const rowHandlers: RowHandlers = {
-        onActionsRef: noop,
-        onApplyTagFilter: (tagName, options) =>
-          rowHandlerImplReference.current?.onApplyTagFilter(tagName, options),
-        onCopyNote: noop,
-        onDeleteNote: noop,
-        onEditNote: noop,
-        onInsertNoteAfter: noop,
-        onMoveNote: noop,
-        onOpenNote: (noteId) =>
-          rowHandlerImplReference.current?.onOpenNote(noteId),
-        onReorderNote: noop,
-        onRowBlur: noop,
-        onRowClick: (note, event) =>
-          rowHandlerImplReference.current?.onRowClick(note, event),
-        onRowElement: (noteId, element) =>
-          rowHandlerImplReference.current?.onRowElement(noteId, element),
-        onRowFocus: (note) => rowHandlerImplReference.current?.onRowFocus(note),
-        onRowKeyDown: (note, event) =>
-          rowHandlerImplReference.current?.onRowKeyDown(note, event),
-        onRowMouseDown: noop,
-        onRowMouseUp: noop,
-        onThumbElement: noop,
-        onThumbEnter: noop,
-        onThumbLeave: noop,
-        onToggleSelection: noop,
-      };
-
-      return rowHandlers;
-    }
+    return handlerReference;
+  },
+  // One stable handlers object keeps the memoized rows from re-rendering when
+  // Only find or the cursor changed; every member reads the latest render
+  // Through the ref above.
+  useAllNotesRowHandlers = function useAllNotesRowHandlers(
+    options: UseAllNotesRowHandlersOptions,
+  ): RowHandlers {
+    const implReference = useRowHandlersImplReference(options);
+    return {
+      ...buildNoopHandlers(),
+      onApplyTagFilter: (tagName, options) =>
+        implReference.current?.onApplyTagFilter(tagName, options),
+      onOpenNote: (noteId) => implReference.current?.onOpenNote(noteId),
+      onRowClick: (note, event) =>
+        implReference.current?.onRowClick(note, event),
+      onRowElement: (noteId, element) =>
+        implReference.current?.onRowElement(noteId, element),
+      onRowFocus: (note) => implReference.current?.onRowFocus(note),
+      onRowKeyDown: (note, event) =>
+        implReference.current?.onRowKeyDown(note, event),
+    };
   };
 
 export default useAllNotesRowHandlers;

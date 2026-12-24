@@ -1,3 +1,4 @@
+import type ApiTypes from "../types/api";
 import type DomainTypes from "../types/domain";
 import type { JSX } from "react";
 import Sidebar from "./sidebar";
@@ -14,10 +15,55 @@ interface AppMainProperties {
   readonly pageFocusRef: LockedReferenceObject<LockedHTMLSpanElement | null>;
 }
 
+interface ShellConnectionSnapshot {
+  readonly checkingConnection: boolean;
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly collectionsError: string;
+  readonly disconnectedReason: ApiTypes.ConnectionReason | undefined;
+  readonly handleRetry: () => Promise<void>;
+  readonly loadingCollections: boolean;
+  readonly loadingShowcases: boolean;
+  readonly showcases: readonly DomainTypes.Showcase[];
+  readonly showcasesError: string;
+}
+
+type ShellOptions = Parameters<typeof resolveShellContent>[0];
+
 const { CollectionsProvider } = collectionsModule,
   { ShowcasesProvider } = showcasesModule,
   { LastVisitedRouteSync } = lastVisitedRouteModule,
   { ToastProvider } = toastModule,
+  firstShellCollection = function firstShellCollection(
+    collections: readonly DomainTypes.Collection[],
+  ): DomainTypes.Collection | undefined {
+    return collections.at(0);
+  },
+  isShellLibraryEmpty = function isShellLibraryEmpty(
+    shell: ShellConnectionSnapshot,
+  ): boolean {
+    return isEmptyLibrary({
+      collections: shell.collections,
+      collectionsError: shell.collectionsError,
+      loadingCollections: shell.loadingCollections,
+    });
+  },
+  buildShellContentOptions = function buildShellContentOptions(
+    shell: ShellConnectionSnapshot,
+  ): ShellOptions {
+    return {
+      checkingConnection: shell.checkingConnection,
+      collections: shell.collections,
+      collectionsError: shell.collectionsError,
+      disconnectedReason: shell.disconnectedReason,
+      handleRetry: shell.handleRetry,
+      loadingCollections: shell.loadingCollections,
+      loadingShowcases: shell.loadingShowcases,
+      noteEditorCollection: firstShellCollection(shell.collections),
+      showEmptyLibrary: isShellLibraryEmpty(shell),
+      showcases: shell.showcases,
+      showcasesError: shell.showcasesError,
+    };
+  },
   AppMain = function AppMain({
     children,
     pageFocusRef,
@@ -39,48 +85,16 @@ const { CollectionsProvider } = collectionsModule,
     );
   },
   ShellContent = function ShellContent(): JSX.Element {
-    const {
-        checkingConnection,
-        collections,
-        collectionsError,
-        disconnectedReason,
-        handleRetry,
-        loadingCollections,
-        loadingShowcases,
-        pageFocusRef,
-        showcases,
-        showcasesError,
-      } = useShellConnection(),
-      showEmptyLibrary = isEmptyLibrary({
-        collections,
-        collectionsError,
-        loadingCollections,
-      }),
-      // The standalone note editor URL names no collection, so scope it to the
-      // First collection in sidebar order — the same destination the home
-      // Resolves to.
-      noteEditorCollection =
-        (collections[0] as DomainTypes.Collection | undefined) ?? undefined,
-      content = resolveShellContent({
-        checkingConnection,
-        collections,
-        collectionsError,
-        disconnectedReason,
-        handleRetry,
-        loadingCollections,
-        loadingShowcases,
-        noteEditorCollection,
-        showEmptyLibrary,
-        showcases,
-        showcasesError,
-      });
+    const shell = useShellConnection(),
+      options = buildShellContentOptions(shell),
+      content = resolveShellContent(options);
 
     return (
       <ToastProvider>
         <div className="app-shell">
           <LastVisitedRouteSync />
-          <Sidebar pageFocusRef={pageFocusRef} />
-          <AppMain pageFocusRef={pageFocusRef}>{content}</AppMain>
+          <Sidebar pageFocusRef={shell.pageFocusRef} />
+          <AppMain pageFocusRef={shell.pageFocusRef}>{content}</AppMain>
         </div>
       </ToastProvider>
     );

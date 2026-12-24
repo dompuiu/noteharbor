@@ -12,8 +12,6 @@ var {
   switchCollectionsWithFindOpen,
 } = collectionSwitchSupport;
 
-const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
-
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
     default: {
@@ -25,106 +23,41 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock(
-  "../../src/lib/use-virtualizer",
-  (): {
-    default: ({ count }: { readonly count: number }) => {
-      getTotalSize: () => number;
-      getVirtualItems: () => {
-        end: number;
-        index: number;
-        key: number;
-        size: number;
-        start: number;
-      }[];
-      measureElement: () => void;
-      scrollToIndex: () => void;
-      scrollToOffset: (arguments__0: number) => void;
-    };
-  } => {
-    const returnValue = {
-      default: ({
-        count,
-      }: {
-        readonly count: number;
-      }): {
-        getTotalSize: () => number;
-        getVirtualItems: () => {
-          end: number;
-          index: number;
-          key: number;
-          size: number;
-          start: number;
-        }[];
-        measureElement: () => void;
-        scrollToIndex: () => void;
-        scrollToOffset: (arguments__0: number) => void;
-      } => {
-        const returnValue = {
-          getTotalSize: (): number => count * ROW_HEIGHT,
-          getVirtualItems: (): {
-            end: number;
-            index: number;
-            key: number;
-            size: number;
-            start: number;
-          }[] => {
-            const returnValue = Array.from({ length: count }, (_, index) => {
-              const returnValue = {
-                end: (index + 1) * ROW_HEIGHT,
-                index,
-                key: index,
-                size: ROW_HEIGHT,
-                start: index * ROW_HEIGHT,
-              };
-              return returnValue;
-            });
-            return returnValue;
-          },
-          measureElement: (): void => {},
-          scrollToIndex: (): void => {},
-          scrollToOffset: (...arguments_: readonly [number]): void => {
-            scrollToOffsetMock(...arguments_);
-          },
-        };
-        return returnValue;
-      },
-    };
-    return returnValue;
-  },
-);
+vi.mock("../../src/lib/use-virtualizer", async () => {
+  const { default: virtualizerModule } =
+    await import("./notes-table.collection-switch.virtualizer");
+  return virtualizerModule;
+});
 
-describe("notes table collection switch scroll reset", () => {
-  test("switching collections resets horizontal and vertical scroll to the start", async () => {
-    expect.hasAssertions();
+const expectCollectionsSwitched = async function expectCollectionsSwitched(
+    container: LockedHTMLElement,
+    rerender: ReturnType<typeof render>["rerender"],
+    expectedText: string,
+  ): Promise<void> {
+    rerender(collectionTable(2));
 
-    await runWithSetupModule(setupTest, async () => {
-      const { container, rerender } = render(collectionTable(1));
+    await screen.findByText(expectedText);
 
-      await screen.findByText("C1-N101");
-      panTableScroller(container);
-
-      scrollToOffsetMock.mockClear();
-
-      rerender(collectionTable(2));
-
-      await screen.findByText("C2-N201");
-
-      await waitFor(() => {
-        expectScrollReset(container);
-      });
-
-      // The virtualized rows render through the table scroller, so its offset
-      // Has to reset too — otherwise the new collection opens part-way down its
-      // Rows.
-      expect(scrollToOffsetMock).toHaveBeenCalledWith(0);
+    await waitFor(() => {
+      expectScrollReset(container);
     });
-  });
 
-  test("switching collections closes and clears the find bar", async () => {
-    expect.hasAssertions();
+    // The virtualized rows render through the table scroller, so its offset
+    // Has to reset too — otherwise the new collection opens part-way down its
+    // Rows.
+    expect(scrollToOffsetMock).toHaveBeenCalledWith(0);
+  },
+  runScrollResetTest = async function runScrollResetTest(): Promise<void> {
+    const { container, rerender } = render(collectionTable(1));
 
-    await runWithSetupModule(setupTest, async () => {
+    await screen.findByText("C1-N101");
+    panTableScroller(container);
+
+    scrollToOffsetMock.mockClear();
+    await expectCollectionsSwitched(container, rerender, "C2-N201");
+  },
+  runFindClearsOnSwitchTest =
+    async function runFindClearsOnSwitchTest(): Promise<void> {
       const { container, rerender } = render(collectionTable(1));
 
       await screen.findByText("C1-N101");
@@ -133,6 +66,18 @@ describe("notes table collection switch scroll reset", () => {
       await expect(
         screen.findByRole("searchbox", { name: "Find notes in this view" }),
       ).resolves.toHaveValue("");
-    });
+    };
+
+describe("notes table collection switch scroll reset", () => {
+  test("switching collections resets horizontal and vertical scroll to the start", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, runScrollResetTest);
+  });
+
+  test("switching collections closes and clears the find bar", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, runFindClearsOnSwitchTest);
   });
 });

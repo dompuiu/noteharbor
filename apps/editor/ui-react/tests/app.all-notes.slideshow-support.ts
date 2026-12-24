@@ -95,6 +95,17 @@ const {
     expect(getNote).not.toHaveBeenCalledWith(2, 1);
     expect(getNote).not.toHaveBeenCalledWith(THIRD_NOTE_ID, 1);
   },
+  pressEscapeAndExpectNotesPath = async function pressEscapeAndExpectNotesPath(
+    user: UserEvent,
+  ): Promise<void> {
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => {
+      expect(screen.getByTestId("pathname")).toHaveTextContent(
+        "/catalog/all-notes",
+      );
+    });
+  },
   assertSlideshowDialogModal = async function assertSlideshowDialogModal(
     user: UserEvent,
   ): Promise<void> {
@@ -108,13 +119,7 @@ const {
       expect(dialog).toHaveFocus();
     });
 
-    await user.keyboard("{Escape}");
-
-    await waitFor(() => {
-      expect(screen.getByTestId("pathname")).toHaveTextContent(
-        "/catalog/all-notes",
-      );
-    });
+    await pressEscapeAndExpectNotesPath(user);
 
     expect(screenBody).not.toHaveAttribute("inert");
   },

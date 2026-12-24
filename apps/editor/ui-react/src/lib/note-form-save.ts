@@ -8,6 +8,25 @@ import type DomainTypes from "../types/domain";
 import apiModule from "./api";
 import noteFormPayloadModule from "./note-form-payload";
 
+interface PositionOrderInput {
+  readonly positionMode: PositionMode;
+  readonly positionReferenceId: number | undefined;
+  readonly savedNoteId: number;
+  readonly withoutSaved: readonly number[];
+}
+
+interface OrderNotesInput {
+  readonly collectionId: number;
+  readonly positionMode: PositionMode;
+  readonly positionReferenceId: number | undefined;
+  readonly savedNoteId: number;
+}
+
+interface MoveCollections {
+  readonly destinationCollectionId: number;
+  readonly selectedCollectionId: number;
+}
+
 const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
   { buildNotePayload } = noteFormPayloadModule,
   insertSavedAt = function insertSavedAt(
@@ -35,12 +54,7 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
     positionReferenceId,
     savedNoteId,
     withoutSaved,
-  }: {
-    readonly positionMode: PositionMode;
-    readonly positionReferenceId: number | undefined;
-    readonly savedNoteId: number;
-    readonly withoutSaved: readonly number[];
-  }): readonly number[] {
+  }: PositionOrderInput): readonly number[] {
     const referenceIndex = resolveReferenceIndex(
       positionReferenceId,
       withoutSaved,
@@ -60,16 +74,10 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
     positionReferenceId,
     savedNoteId,
     withoutSaved,
-  }: {
-    readonly positionMode: PositionMode;
-    readonly positionReferenceId: number | undefined;
-    readonly savedNoteId: number;
-    readonly withoutSaved: readonly number[];
-  }): readonly number[] {
+  }: PositionOrderInput): readonly number[] {
     if (positionMode === "start") {
       return [savedNoteId, ...withoutSaved];
     }
-
     if (positionMode === "end") {
       return [...withoutSaved, savedNoteId];
     }
@@ -81,26 +89,26 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
       withoutSaved,
     });
   },
+  filterOtherNoteIds = function filterOtherNoteIds(
+    notes: readonly DomainTypes.Note[],
+    savedNoteId: number,
+  ): number[] {
+    return notes
+      .filter((note) => note.id !== savedNoteId)
+      .map((note) => note.id);
+  },
+  // Re-fetch to avoid using a stale snapshot from form-open time.
   orderNotesAfterSave = async function orderNotesAfterSave({
     collectionId,
     positionMode,
     positionReferenceId,
     savedNoteId,
-  }: {
-    readonly collectionId: number;
-    readonly positionMode: PositionMode;
-    readonly positionReferenceId: number | undefined;
-    readonly savedNoteId: number;
-  }): Promise<readonly DomainTypes.Note[] | undefined> {
+  }: OrderNotesInput): Promise<readonly DomainTypes.Note[] | undefined> {
     if (positionMode === "keep") {
       return undefined;
     }
-
-    // Re-fetch to avoid using a stale snapshot from form-open time.
     const { notes: freshNotes } = await getNotes(collectionId),
-      withoutSaved = freshNotes
-        .filter((note) => note.id !== savedNoteId)
-        .map((note) => note.id),
+      withoutSaved = filterOtherNoteIds(freshNotes, savedNoteId),
       nextOrder = orderedNoteIds({
         positionMode,
         positionReferenceId,
@@ -129,43 +137,52 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
     }
     return updateNote(Number(noteId), payload, selectedCollectionId);
   },
-  finishSavedNote = async function finishSavedNote(
-    {
-      destinationCollectionId,
-      isCreateMode,
-      movingToDifferentCollection,
-      positionMode,
-      positionReferenceId,
-      selectedCollectionId,
-      targetCollectionId,
-    }: SaveNoteDraftInput,
-    saved: Awaited<ReturnType<typeof writeSavedNote>>,
+  requireMoveCollections = function requireMoveCollections(
+    selectedCollectionId: number | undefined,
+    destinationCollectionId: number | undefined,
+  ): MoveCollections {
+    if (
+      selectedCollectionId === undefined ||
+      destinationCollectionId === undefined
+    ) {
+      throw new Error("Select a collection before saving the note.");
+    }
+    return { destinationCollectionId, selectedCollectionId };
+  },
+  moveSavedNote = async function moveSavedNote(
+    input: SaveNoteDraftInput,
+    savedNoteId: number,
   ): Promise<SaveNoteDraftResult> {
-    if (!isCreateMode && movingToDifferentCollection) {
-      if (
-        selectedCollectionId === undefined ||
-        destinationCollectionId === undefined
-      ) {
-        throw new Error("Select a collection before saving the note.");
-      }
-
-      const moved = await moveNote({
+    const { destinationCollectionId, selectedCollectionId } =
+        requireMoveCollections(
+          input.selectedCollectionId,
+          input.destinationCollectionId,
+        ),
+      moved = await moveNote({
         collectionId: selectedCollectionId,
-        id: saved.note.id,
-        position: { mode: positionMode, referenceId: positionReferenceId },
+        id: savedNoteId,
+        position: {
+          mode: input.positionMode,
+          referenceId: input.positionReferenceId,
+        },
         targetCollectionId: destinationCollectionId,
       });
-
-      return { moved: true, note: moved.note, reorderedNotes: undefined };
+    return { moved: true, note: moved.note, reorderedNotes: undefined };
+  },
+  finishSavedNote = async function finishSavedNote(
+    input: SaveNoteDraftInput,
+    saved: Awaited<ReturnType<typeof writeSavedNote>>,
+  ): Promise<SaveNoteDraftResult> {
+    if (!input.isCreateMode && input.movingToDifferentCollection) {
+      return moveSavedNote(input, saved.note.id);
     }
 
     const reorderedNotes = await orderNotesAfterSave({
-      collectionId: targetCollectionId,
-      positionMode,
-      positionReferenceId,
+      collectionId: input.targetCollectionId,
+      positionMode: input.positionMode,
+      positionReferenceId: input.positionReferenceId,
       savedNoteId: saved.note.id,
     });
-
     return { moved: false, note: saved.note, reorderedNotes };
   },
   // The submit path behind the editor's form. It owns every write a save makes

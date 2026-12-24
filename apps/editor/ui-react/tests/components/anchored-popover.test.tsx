@@ -13,7 +13,7 @@ const {
   trigger,
 } = anchoredPopoverSupport;
 
-describe("anchored popover", () => {
+describe("anchored popover trigger aria", () => {
   test("wires the trigger's aria to the panel while it is open", async () => {
     expect.hasAssertions();
 
@@ -32,7 +32,9 @@ describe("anchored popover", () => {
     expect(trigger()).not.toHaveAttribute("aria-controls");
     expect(panel()).toBeNull();
   });
+});
 
+describe("anchored popover popup role", () => {
   test("names the trigger's popup after the panel's role", async () => {
     expect.hasAssertions();
 
@@ -47,7 +49,9 @@ describe("anchored popover", () => {
       "test-panel",
     );
   });
+});
 
+describe("anchored popover portal mount", () => {
   test("portals the panel out of the trigger's ancestors", async () => {
     expect.hasAssertions();
 
@@ -58,7 +62,9 @@ describe("anchored popover", () => {
 
     expect(requirePanel().parentElement).toBe(document.body);
   });
+});
 
+describe("anchored popover default focus", () => {
   test("focuses the panel itself when the caller names no target", async () => {
     expect.hasAssertions();
 
@@ -69,7 +75,9 @@ describe("anchored popover", () => {
 
     expect(panel()).toHaveFocus();
   });
+});
 
+describe("anchored popover caller focus", () => {
   test("focuses the caller's target inside the panel", async () => {
     expect.hasAssertions();
 
@@ -80,7 +88,9 @@ describe("anchored popover", () => {
 
     expect(within(requirePanel()).getByRole("checkbox")).toHaveFocus();
   });
+});
 
+describe("anchored popover missing focus target", () => {
   test("falls back to the panel when the target is missing", async () => {
     expect.hasAssertions();
 
@@ -91,7 +101,9 @@ describe("anchored popover", () => {
 
     expect(panel()).toHaveFocus();
   });
+});
 
+describe("anchored popover escape focus return", () => {
   test("closes on Escape and returns focus to the trigger", async () => {
     expect.hasAssertions();
 

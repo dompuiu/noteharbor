@@ -11,54 +11,83 @@ interface ShowcaseDialogProperties {
   readonly title: string;
 }
 
+interface DialogPanelState {
+  readonly panelReference: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly titleId: string;
+}
+
+interface ShowcaseDialogHeadingProperties {
+  readonly panel: DialogPanelState;
+  readonly properties: ShowcaseDialogProperties;
+}
+
 // A small modal shell for the showcase's one-off forms (rename, catalog shell
 // Details). The Add dialog has its own richer shell; this one is the plain
 // Headed dialog both share the backdrop and Escape behaviour with.
-const ShowcaseDialog = function ShowcaseDialog({
-  children,
-  panelClass = "",
-  onClose,
-  subtitle = "",
-  title,
-}: ShowcaseDialogProperties): JSX.Element {
-  const titleId = useId(),
-    panelReference = useRef<HTMLDivElement | null>(null),
-    focusTrap = useFocusTrap(panelReference, { onDismiss: onClose });
-  useWindowShortcuts([focusTrap]);
-
-  // A dialog with no autofocused control would otherwise leave focus on the
-  // Trigger behind the backdrop, outside the Tab trap.
-  useEffect(() => {
-    const panel = panelReference.current;
-
-    if (panel && !panel.contains(document.activeElement)) {
-      panel.focus();
+const resolveDialogPanelClass = function resolveDialogPanelClass(
+    panelClass: string,
+  ): string {
+    if (panelClass.length > 0) {
+      return `showcase-manager showcase-dialog ${panelClass}`;
     }
-  }, []);
-
-  let resolvedPanelClassName = "";
-  if (panelClass.length > 0) {
-    resolvedPanelClassName = ` ${panelClass}`;
-  }
-  return (
-    <ModalBackdrop
-      ariaLabelledBy={titleId}
-      backdropClassName="showcase-manager-backdrop"
-      onClose={onClose}
-      panelClassName={`showcase-manager showcase-dialog${resolvedPanelClassName}`}
-      panelRef={panelReference}
-    >
+    return "showcase-manager showcase-dialog";
+  },
+  useDialogInitialFocus = function useDialogInitialFocus(
+    panelReference: LockedReferenceObject<LockedHTMLDivElement | null>,
+  ): void {
+    // A dialog with no autofocused control would otherwise leave focus on the
+    // Trigger behind the backdrop, outside the Tab trap.
+    useEffect(() => {
+      const panel = panelReference.current;
+      if (panel && !panel.contains(document.activeElement)) {
+        panel.focus();
+      }
+    }, [panelReference]);
+  },
+  useShowcaseDialogPanel = function useShowcaseDialogPanel(
+    properties: ShowcaseDialogProperties,
+  ): DialogPanelState {
+    const titleId = useId(),
+      panelReference = useRef<HTMLDivElement | null>(null),
+      focusTrap = useFocusTrap(panelReference, {
+        onDismiss: properties.onClose,
+      });
+    useWindowShortcuts([focusTrap]);
+    useDialogInitialFocus(panelReference);
+    return { panelReference, titleId };
+  },
+  ShowcaseDialogHeading = function ShowcaseDialogHeading(
+    properties: ShowcaseDialogHeadingProperties,
+  ): JSX.Element {
+    return (
       <div className="showcase-manager-head">
-        <h2 className="showcase-manager-title" id={titleId}>
-          {title}
+        <h2 className="showcase-manager-title" id={properties.panel.titleId}>
+          {properties.properties.title}
         </h2>
-        {Boolean(subtitle) && (
-          <p className="showcase-manager-subtitle">{subtitle}</p>
+        {Boolean(properties.properties.subtitle) && (
+          <p className="showcase-manager-subtitle">
+            {properties.properties.subtitle}
+          </p>
         )}
       </div>
-      {children}
-    </ModalBackdrop>
-  );
-};
+    );
+  },
+  ShowcaseDialog = function ShowcaseDialog(
+    properties: ShowcaseDialogProperties,
+  ): JSX.Element {
+    const panel = useShowcaseDialogPanel(properties);
+    return (
+      <ModalBackdrop
+        ariaLabelledBy={panel.titleId}
+        backdropClassName="showcase-manager-backdrop"
+        onClose={properties.onClose}
+        panelClassName={resolveDialogPanelClass(properties.panelClass ?? "")}
+        panelRef={panel.panelReference}
+      >
+        <ShowcaseDialogHeading panel={panel} properties={properties} />
+        {properties.children}
+      </ModalBackdrop>
+    );
+  };
 
 export default ShowcaseDialog;

@@ -160,6 +160,19 @@ const { makeCollection, makeNote } = fixturesModule,
     const bar = screen.getByRole("region", { name: "Selection actions" });
     within(bar).getByRole("button", { name: "Delete" }).focus();
   },
+  expectSelectAllState = function expectSelectAllState(
+    selectAll: Readonly<Pick<HTMLInputElement, "checked" | "indeterminate">>,
+    isChecked: boolean,
+    isIndeterminate: boolean,
+  ): void {
+    if (isChecked) {
+      expect(selectAll).toBeChecked();
+    } else {
+      expect(selectAll).not.toBeChecked();
+    }
+
+    expect(selectAll.indeterminate).toBe(isIndeterminate);
+  },
   exerciseSelectAll = async function exerciseSelectAll(
     user: ReturnType<typeof userEvent.setup>,
   ): Promise<void> {
@@ -167,21 +180,14 @@ const { makeCollection, makeNote } = fixturesModule,
       name: "Select all visible rows",
     });
 
-    expect(selectAll).not.toBeChecked();
-    expect(selectAll.indeterminate).toBe(false);
-
+    expectSelectAllState(selectAll, false, false);
     await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
-
-    expect(selectAll).not.toBeChecked();
-    expect(selectAll.indeterminate).toBe(true);
-
+    expectSelectAllState(selectAll, false, true);
     await user.click(selectAll);
-
     await waitFor(() => {
       expect(selectAll).toBeChecked();
     });
-
-    expect(selectAll.indeterminate).toBe(false);
+    expectSelectAllState(selectAll, true, false);
   },
   selectionSupport = {
     THIRD_NOTE_ID,

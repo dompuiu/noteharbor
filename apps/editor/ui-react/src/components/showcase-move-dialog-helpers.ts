@@ -4,6 +4,20 @@ import showcaseTreeModule from "../lib/showcase-tree";
 
 type MoveDestinationRow = ShowcaseMoveDialogTypes["MoveDestinationRow"];
 
+interface DestinationRowOptions {
+  readonly depth: number;
+  readonly node: DomainTypes.ShowcaseNode;
+  readonly nodes: readonly DomainTypes.ShowcaseNode[];
+  readonly source: DomainTypes.ShowcaseNode;
+}
+
+interface DestinationWalkOptions {
+  readonly depth: number;
+  readonly level: readonly DomainTypes.ShowcaseNode[] | undefined;
+  readonly nodes: readonly DomainTypes.ShowcaseNode[];
+  readonly source: DomainTypes.ShowcaseNode;
+}
+
 const { findNodeById, findNodeIdPath } = showcaseTreeModule,
   destinationRowKind = function destinationRowKind(
     node: DomainTypes.ShowcaseNode,
@@ -25,26 +39,27 @@ const { findNodeById, findNodeIdPath } = showcaseTreeModule,
     }
     return "";
   },
+  isDestinationDisabled = function isDestinationDisabled(
+    isSelf: boolean,
+    isInside: boolean,
+    source: DomainTypes.ShowcaseNode,
+  ): boolean {
+    return isSelf || isInside || source.node_type === "category";
+  },
   destinationRow = function destinationRow({
     depth,
     node,
     nodes,
     source,
-  }: {
-    readonly depth: number;
-    readonly node: DomainTypes.ShowcaseNode;
-    readonly nodes: readonly DomainTypes.ShowcaseNode[];
-    readonly source: DomainTypes.ShowcaseNode;
-  }): MoveDestinationRow {
+  }: DestinationRowOptions): MoveDestinationRow {
     const isSelf = node.id === source.id,
       nodePath = findNodeIdPath(nodes, node.id),
       isInside = nodePath.includes(source.id) && node.id !== source.id,
-      isWrongLevel = source.node_type === "category",
-      disabled = isSelf || isInside || isWrongLevel;
+      isDisabled = isDestinationDisabled(isSelf, isInside, source);
 
     return {
       depth,
-      disabled,
+      disabled: isDisabled,
       id: node.id,
       kind: destinationRowKind(node),
       name: node.name,
@@ -70,40 +85,48 @@ const { findNodeById, findNodeIdPath } = showcaseTreeModule,
       why: whyValue,
     };
   },
+  containerNodes = function containerNodes(
+    level: readonly DomainTypes.ShowcaseNode[],
+  ): readonly DomainTypes.ShowcaseNode[] {
+    return level.filter(
+      (entry) =>
+        entry.node_type === "category" || entry.node_type === "grouping",
+    );
+  },
+  walkDestinationRows = function walkDestinationRows(
+    options: DestinationWalkOptions,
+  ): readonly MoveDestinationRow[] {
+    const { depth, level, nodes, source } = options;
+    if (!level) {
+      return [];
+    }
+    return containerNodes(level).flatMap((node) => {
+      const returnValue = [
+        destinationRow({ depth, node, nodes, source }),
+        ...walkDestinationRows({
+          depth: depth + 1,
+          level: node.children,
+          nodes,
+          source,
+        }),
+      ];
+      return returnValue;
+    });
+  },
   destinationRows = function destinationRows(
     nodes: readonly DomainTypes.ShowcaseNode[],
     source: DomainTypes.ShowcaseNode,
   ): readonly MoveDestinationRow[] {
-    const rows: MoveDestinationRow[] = [
-        {
-          depth: 0,
-          id: undefined,
-          kind: "Level",
-          name: "Showcase (top level)",
-        },
-      ],
-      walk = (
-        level: readonly DomainTypes.ShowcaseNode[] | undefined,
-        depth: number,
-      ): void => {
-        if (!level) {
-          return;
-        }
-
-        const containers = level.filter(
-          (entry) =>
-            entry.node_type === "category" || entry.node_type === "grouping",
-        );
-
-        for (const node of containers) {
-          rows.push(destinationRow({ depth, node, nodes, source }));
-          walk(node.children, depth + 1);
-        }
-      };
-
-    walk(nodes, 0);
-
-    return rows.map((row) => rootDestinationRow(row, source));
+    const rootRow: MoveDestinationRow = {
+      depth: 0,
+      id: undefined,
+      kind: "Level",
+      name: "Showcase (top level)",
+    };
+    return [
+      rootRow,
+      ...walkDestinationRows({ depth: 0, level: nodes, nodes, source }),
+    ].map((row) => rootDestinationRow(row, source));
   },
   moveDialogNote = function moveDialogNote(
     source: DomainTypes.ShowcaseNode,

@@ -11,6 +11,17 @@ import routesModule from "../src/lib/routes";
 import showcasesModule from "../src/lib/showcases";
 import userEvent from "@testing-library/user-event";
 
+interface GroupingNodeOptions {
+  readonly id: number;
+  readonly name: string;
+  readonly children?: readonly DomainTypes.ShowcaseNode[];
+  readonly coverNote?: DomainTypes.Note;
+}
+
+interface SummerTreeOptions {
+  readonly coverNote?: DomainTypes.Note;
+}
+
 const {
     createShowcaseNode,
     deleteNode,
@@ -79,12 +90,7 @@ const {
     name,
     children = [],
     coverNote,
-  }: {
-    readonly id: number;
-    readonly name: string;
-    readonly children?: readonly DomainTypes.ShowcaseNode[];
-    readonly coverNote?: DomainTypes.Note;
-  }): DomainTypes.ShowcaseNode {
+  }: GroupingNodeOptions): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       children,
       cover_note: coverNote,
@@ -95,22 +101,22 @@ const {
       parent_node_id: 10,
     });
   },
+  deepGrouping = function deepGrouping(): DomainTypes.ShowcaseNode {
+    return groupingNode({
+      children: [noteNode(DEEP_NOTE_NODE_ID)],
+      id: 30,
+      name: "Deep",
+    });
+  },
   // A category placement "Summer" holding a "Sub" grouping. The grouping has a
   // Note member (which fixes its derived cover) and a deeper "Deep" grouping
   // That also holds a note so drill navigation can reach it in view mode (empty
   // Groupings stay hidden there).
   summerTree = function summerTree({
     coverNote,
-  }: { readonly coverNote?: DomainTypes.Note } = {}): DomainTypes.ShowcaseNode {
+  }: SummerTreeOptions = {}): DomainTypes.ShowcaseNode {
     const sub = groupingNode({
-      children: [
-        noteNode(TOP_NOTE_NODE_ID),
-        groupingNode({
-          children: [noteNode(DEEP_NOTE_NODE_ID)],
-          id: 30,
-          name: "Deep",
-        }),
-      ],
+      children: [noteNode(TOP_NOTE_NODE_ID), deepGrouping()],
       coverNote,
       id: 20,
       name: "Sub",

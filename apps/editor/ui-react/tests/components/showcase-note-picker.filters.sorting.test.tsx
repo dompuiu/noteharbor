@@ -129,77 +129,86 @@ const note = function note(
   openPicker = async function openPicker(): Promise<HTMLElement> {
     renderPicker();
     return screen.findByRole("dialog", { name: "Add notes" });
-  };
+  },
+  clickSortButton = async function clickSortButton(
+    user: UserEvent,
+    name: string,
+  ): Promise<void> {
+    await user.click(screen.getByRole("button", { name }));
+  },
+  checkRowLabels = function checkRowLabels(
+    dialog: LockedHTMLElement,
+    labels: readonly string[],
+  ): void {
+    expect(rowLabels(dialog)).toStrictEqual(labels);
+  },
+  COLLECTION_FILTERED = ["1 leu · 1917 22 Kingdom", "2 lei · 1950 22a Kingdom"],
+  TAGS_FILTERED = ["2 lei · 1950 22a Kingdom"],
+  COLLECTION_ASC_ORDER = [
+    "1 leu · 1917 22 Kingdom",
+    "2 lei · 1950 22a Kingdom",
+    "1 leu · 1920 220 Inflation",
+    "5 lei · 1943 M1 Inflation",
+  ],
+  COLLECTION_DESC_ORDER = [
+    "1 leu · 1920 220 Inflation",
+    "5 lei · 1943 M1 Inflation",
+    "1 leu · 1917 22 Kingdom",
+    "2 lei · 1950 22a Kingdom",
+  ],
+  DEFAULT_ORDER = [
+    "1 leu · 1917 22 Kingdom",
+    "2 lei · 1950 22a Kingdom",
+    "1 leu · 1920 220 Inflation",
+    "5 lei · 1943 M1 Inflation",
+  ],
+  filterChipsScenario = async function filterChipsScenario(): Promise<void> {
+    const user = userEvent.setup();
+
+    renderPicker();
+    {
+      const dialog = await screen.findByRole("dialog", { name: "Add notes" });
+
+      await commitChip(user, "Collection", "Kingdom");
+      checkRowLabels(dialog, COLLECTION_FILTERED);
+
+      // Replace clears the rail, so the tag narrows the collection only after
+      // The Add latch.
+      await user.click(filterModeButton());
+      await commitChip(user, "Tags", "Rare");
+
+      checkRowLabels(dialog, TAGS_FILTERED);
+    }
+  },
+  sortCollectionScenario =
+    async function sortCollectionScenario(): Promise<void> {
+      const user = userEvent.setup(),
+        dialog = await openPicker();
+
+      await chooseSortHeader(user, "Collection");
+      checkRowLabels(dialog, COLLECTION_ASC_ORDER);
+
+      await clickSortButton(user, "Sort by Collection, ascending");
+      checkRowLabels(dialog, COLLECTION_DESC_ORDER);
+
+      await clickSortButton(user, "Sort by Collection, descending");
+      checkRowLabels(dialog, DEFAULT_ORDER);
+
+      expect(
+        screen.getByRole("button", { name: "Sort by Collection" }),
+      ).toBeInTheDocument();
+    };
 
 describe("showcase note picker filter bar", () => {
   test("filters by collection and tags", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-
-      renderPicker();
-      {
-        const dialog = await screen.findByRole("dialog", { name: "Add notes" });
-
-        await commitChip(user, "Collection", "Kingdom");
-
-        expect(rowLabels(dialog)).toStrictEqual([
-          "1 leu · 1917 22 Kingdom",
-          "2 lei · 1950 22a Kingdom",
-        ]);
-
-        // Replace clears the rail, so the tag narrows the collection only after
-        // The Add latch.
-        await user.click(filterModeButton());
-        await commitChip(user, "Tags", "Rare");
-
-        expect(rowLabels(dialog)).toStrictEqual(["2 lei · 1950 22a Kingdom"]);
-      }
-    });
+    await runWithSetupModule(setupTest, filterChipsScenario);
   });
 
   test("sorts by collection order and a third click restores the default order", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup(),
-        dialog = await openPicker();
-
-      await chooseSortHeader(user, "Collection");
-
-      expect(rowLabels(dialog)).toStrictEqual([
-        "1 leu · 1917 22 Kingdom",
-        "2 lei · 1950 22a Kingdom",
-        "1 leu · 1920 220 Inflation",
-        "5 lei · 1943 M1 Inflation",
-      ]);
-
-      await user.click(
-        screen.getByRole("button", { name: "Sort by Collection, ascending" }),
-      );
-
-      expect(rowLabels(dialog)).toStrictEqual([
-        "1 leu · 1920 220 Inflation",
-        "5 lei · 1943 M1 Inflation",
-        "1 leu · 1917 22 Kingdom",
-        "2 lei · 1950 22a Kingdom",
-      ]);
-
-      await user.click(
-        screen.getByRole("button", { name: "Sort by Collection, descending" }),
-      );
-
-      expect(rowLabels(dialog)).toStrictEqual([
-        "1 leu · 1917 22 Kingdom",
-        "2 lei · 1950 22a Kingdom",
-        "1 leu · 1920 220 Inflation",
-        "5 lei · 1943 M1 Inflation",
-      ]);
-
-      expect(
-        screen.getByRole("button", { name: "Sort by Collection" }),
-      ).toBeInTheDocument();
-    });
+    await runWithSetupModule(setupTest, sortCollectionScenario);
   });
 });

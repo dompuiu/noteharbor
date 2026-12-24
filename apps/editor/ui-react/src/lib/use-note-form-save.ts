@@ -69,6 +69,15 @@ interface CompleteElsewhereCreateOptions {
   readonly targetCollectionId: number;
 }
 
+type SaveRequest = Parameters<typeof saveNoteDraft>[0];
+type SaveDraft = SaveRequest["draft"];
+type SaveResult = Awaited<ReturnType<typeof saveNoteDraft>>;
+
+interface SaveContext {
+  readonly landing: ReturnType<typeof createNoteFormLanding>;
+  readonly options: NoteFormSaveOptions;
+}
+
 interface NoteFormSaveHandlers {
   readonly handleSubmit: (
     event: LockedReactFormEvent<LockedHTMLFormElement>,
@@ -79,186 +88,205 @@ interface NoteFormSaveHandlers {
 const { saveNoteDraft, validateNoteDraft } = noteFormModule,
   { errorMessage } = errorsModule,
   { createNoteFormLanding } = noteFormLandingModule,
-  createNoteFormSave = function createNoteFormSave({
-    collections,
-    editorSnapshot,
-    form,
-    images,
-    isCreateMode,
-    navigate,
-    noteId,
-    onSaveSuccess,
-    placement,
-    scrape,
-    selectedCollectionId,
-    setBaselineSignature,
-    setCollectionNoteCount,
-    setError,
-    setSaveAnnouncement,
-    setSaving,
-  }: NoteFormSaveOptions): NoteFormSaveHandlers {
-    const { landInCollection, navigateAfterSave } = createNoteFormLanding({
+  resolveDestinationName = function resolveDestinationName(
+    options: NoteFormSaveOptions,
+  ): string {
+    return options.placement.targetCollection?.name ?? "the collection";
+  },
+  createSaveDraft = function createSaveDraft(
+    options: NoteFormSaveOptions,
+  ): SaveDraft {
+    const { images, scrape } = options;
+    return {
+      deletedSlots: images.deletedSlots,
+      form: options.form,
+      generatedThumbnails: images.generatedThumbnails,
+      pendingImages: images.pendingImages,
+      pendingScrapedImages: images.pendingScrapedImages,
+      scrapeDetails: scrape.scrapeDetails,
+    };
+  },
+  createSaveRequest = function createSaveRequest(
+    options: NoteFormSaveOptions,
+    targetCollectionId: number,
+  ): SaveRequest {
+    const { placement } = options;
+    return {
+      destinationCollectionId: placement.destinationCollectionId,
+      draft: createSaveDraft(options),
+      isCreateMode: options.isCreateMode,
+      movingToDifferentCollection: placement.movingToDifferentCollection,
+      noteId: options.noteId,
+      positionMode: placement.positionMode,
+      positionReferenceId: placement.positionReferenceId,
+      selectedCollectionId: options.selectedCollectionId,
+      targetCollectionId,
+    };
+  },
+  createSaveContext = function createSaveContext(
+    options: NoteFormSaveOptions,
+  ): SaveContext {
+    const { collections, navigate, onSaveSuccess, placement } = options;
+    return {
+      landing: createNoteFormLanding({
         collections,
         navigate,
         onSaveSuccess,
         placement,
-        selectedCollectionId,
-        setCollectionNoteCount,
+        selectedCollectionId: options.selectedCollectionId,
+        setCollectionNoteCount: options.setCollectionNoteCount,
       }),
-      completeMovedSave = function completeMovedSave(
-        destinationName: string,
-        intent: SaveIntent,
-        result: Awaited<ReturnType<typeof saveNoteDraft>>,
-      ): void {
-        if (placement.destinationCollectionId === undefined) {
-          setError("Select a collection before saving the note.");
-          return;
-        }
+      options,
+    };
+  },
+  completeMovedSave = function completeMovedSave(
+    context: SaveContext,
+    completed: CompleteSavedNoteOptions,
+  ): void {
+    const { placement } = context.options;
+    if (placement.destinationCollectionId === undefined) {
+      context.options.setError("Select a collection before saving the note.");
+      return;
+    }
 
-        landInCollection({
-          collection: placement.targetCollection,
-          collectionId: placement.destinationCollectionId,
-          intent,
-          message: `Moved to ${destinationName}.`,
-          note: result.note,
-          removing: true,
-        });
-      },
-      completeElsewhereCreate = function completeElsewhereCreate({
-        destinationName,
-        intent,
-        result,
-        targetCollectionId,
-      }: CompleteElsewhereCreateOptions): void {
-        landInCollection({
-          collection: placement.targetCollection,
-          collectionId: targetCollectionId,
-          intent,
-          message: `Note added to ${destinationName}.`,
-          note: result.note,
-        });
-      },
-      completeSaveSuccess = function completeSaveSuccess(
-        intent: SaveIntent,
-        result: Awaited<ReturnType<typeof saveNoteDraft>>,
-      ): void {
-        if (!onSaveSuccess) {
-          navigateAfterSave();
-          return;
-        }
+    context.landing.landInCollection({
+      collection: placement.targetCollection,
+      collectionId: placement.destinationCollectionId,
+      intent: completed.intent,
+      message: `Moved to ${completed.destinationName}.`,
+      note: completed.result.note,
+      removing: true,
+    });
+  },
+  completeElsewhereCreate = function completeElsewhereCreate(
+    context: SaveContext,
+    completed: CompleteElsewhereCreateOptions,
+  ): void {
+    context.landing.landInCollection({
+      collection: context.options.placement.targetCollection,
+      collectionId: completed.targetCollectionId,
+      intent: completed.intent,
+      message: `Note added to ${completed.destinationName}.`,
+      note: completed.result.note,
+    });
+  },
+  completeSaveSuccess = function completeSaveSuccess(
+    context: SaveContext,
+    intent: SaveIntent,
+    result: SaveResult,
+  ): void {
+    const { options } = context;
+    if (!options.onSaveSuccess) {
+      context.landing.navigateAfterSave();
+      return;
+    }
+    options.onSaveSuccess({
+      intent,
+      note: result.note,
+      reorderedNotes: result.reorderedNotes,
+    });
+    // Staying on an edited Note needs its own live-region announcement.
+    if (intent === "stay" && !options.isCreateMode) {
+      options.setSaveAnnouncement("Note saved.");
+    }
+  },
+  markBaselineAfterEdit = function markBaselineAfterEdit(
+    context: SaveContext,
+  ): void {
+    if (!context.options.isCreateMode) {
+      context.options.setBaselineSignature(context.options.editorSnapshot());
+    }
+  },
+  completeSavedNote = function completeSavedNote(
+    context: SaveContext,
+    completed: CompleteSavedNoteOptions,
+  ): void {
+    if (completed.result.moved) {
+      completeMovedSave(context, completed);
+      return;
+    }
+    markBaselineAfterEdit(context);
+    if (
+      context.options.isCreateMode &&
+      context.options.placement.destinationDiffers
+    ) {
+      completeElsewhereCreate(context, completed);
+      return;
+    }
 
-        onSaveSuccess({
-          intent,
-          note: result.note,
-          reorderedNotes: result.reorderedNotes,
-        });
-        // Staying on an edited Note leaves no other signal that the save
-        // Finished — the button only says it started and the route stays put.
-        // A create switches into edit mode (a new route and title), so it
-        // Already reports itself; this keeps the live region honest.
-        if (intent === "stay" && !isCreateMode) {
-          setSaveAnnouncement("Note saved.");
-        }
-      },
-      completeSavedNote = function completeSavedNote({
-        destinationName,
-        intent,
-        result,
-        targetCollectionId,
-      }: CompleteSavedNoteOptions): void {
-        if (result.moved) {
-          completeMovedSave(destinationName, intent, result);
-          return;
-        }
-
-        // Saving an edit keeps the same note loaded, so the snapshot has to be
-        // Re-taken here; a create reloads the new note (and re-snapshots on
-        // Load) because the overlay switches into edit mode.
-        if (!isCreateMode) {
-          setBaselineSignature(editorSnapshot());
-        }
-
-        // A create can pick another collection: the note was written straight
-        // Into it, so the destination is either shown (default) or reported
-        // With a toast while the table stays put.
-        if (isCreateMode && placement.destinationDiffers) {
-          completeElsewhereCreate({
-            destinationName,
-            intent,
-            result,
-            targetCollectionId,
-          });
-          return;
-        }
-
-        completeSaveSuccess(intent, result);
-      },
-      submitValidatedNote = async function submitValidatedNote(
-        targetCollectionId: number,
-        getSaveIntent: () => SaveIntent,
-      ): Promise<void> {
-        setSaving(true);
-        setError("");
-        setSaveAnnouncement("");
-
-        const destinationName =
-          placement.targetCollection?.name ?? "the collection";
-
-        try {
-          const result = await saveNoteDraft({
-              destinationCollectionId: placement.destinationCollectionId,
-              draft: {
-                deletedSlots: images.deletedSlots,
-                form,
-                generatedThumbnails: images.generatedThumbnails,
-                pendingImages: images.pendingImages,
-                pendingScrapedImages: images.pendingScrapedImages,
-                scrapeDetails: scrape.scrapeDetails,
-              },
-              isCreateMode,
-              movingToDifferentCollection:
-                placement.movingToDifferentCollection,
-              noteId,
-              positionMode: placement.positionMode,
-              positionReferenceId: placement.positionReferenceId,
-              selectedCollectionId,
-              targetCollectionId,
-            }),
-            intent = getSaveIntent();
-          completeSavedNote({
-            destinationName,
-            intent,
-            result,
-            targetCollectionId,
-          });
-        } catch (saveError) {
-          setError(errorMessage(saveError));
-        }
-        setSaving(false);
-      },
-      handleSubmit = async function handleSubmit(
+    completeSaveSuccess(context, completed.intent, completed.result);
+  },
+  performNoteSave = async function performNoteSave(
+    context: SaveContext,
+    targetCollectionId: number,
+    getSaveIntent: () => SaveIntent,
+  ): Promise<void> {
+    const { options } = context,
+      result = await saveNoteDraft(
+        createSaveRequest(options, targetCollectionId),
+      ),
+      intent = getSaveIntent();
+    completeSavedNote(context, {
+      destinationName: resolveDestinationName(options),
+      intent,
+      result,
+      targetCollectionId,
+    });
+  },
+  beginSaving = function beginSaving(options: NoteFormSaveOptions): void {
+    options.setSaving(true);
+    options.setError("");
+    options.setSaveAnnouncement("");
+  },
+  submitValidatedNote = async function submitValidatedNote(
+    context: SaveContext,
+    targetCollectionId: number,
+    getSaveIntent: () => SaveIntent,
+  ): Promise<void> {
+    const { options } = context;
+    beginSaving(options);
+    try {
+      await performNoteSave(context, targetCollectionId, getSaveIntent);
+    } catch (saveError) {
+      options.setError(errorMessage(saveError));
+    }
+    options.setSaving(false);
+  },
+  validateSubmitTarget = function validateSubmitTarget(
+    options: NoteFormSaveOptions,
+  ): number | undefined {
+    const { targetCollectionId } = options.placement,
+      validationError = validateNoteDraft({ targetCollectionId });
+    if (validationError !== undefined && validationError.length > 0) {
+      options.setError(validationError);
+      return undefined;
+    }
+    return targetCollectionId;
+  },
+  handleNoteFormSubmit = async function handleNoteFormSubmit(
+    context: SaveContext,
+    event: LockedReactFormEvent<LockedHTMLFormElement>,
+    getSaveIntent: () => SaveIntent,
+  ): Promise<void> {
+    event.preventDefault();
+    const targetCollectionId = validateSubmitTarget(context.options);
+    if (targetCollectionId === undefined) {
+      return;
+    }
+    await submitValidatedNote(context, targetCollectionId, getSaveIntent);
+  },
+  createNoteFormSave = function createNoteFormSave(
+    options: NoteFormSaveOptions,
+  ): NoteFormSaveHandlers {
+    const context = createSaveContext(options);
+    return {
+      handleSubmit: async (
         event: LockedReactFormEvent<LockedHTMLFormElement>,
         getSaveIntent: () => SaveIntent,
-      ): Promise<void> {
-        event.preventDefault();
-
-        const validationError = validateNoteDraft({
-          targetCollectionId: placement.targetCollectionId,
-        });
-
-        if (validationError !== undefined && validationError.length > 0) {
-          setError(validationError);
-          return;
-        }
-
-        if (placement.targetCollectionId === undefined) {
-          return;
-        }
-
-        await submitValidatedNote(placement.targetCollectionId, getSaveIntent);
-      };
-
-    return { handleSubmit };
+      ): Promise<void> => {
+        await handleNoteFormSubmit(context, event, getSaveIntent);
+      },
+    };
   },
   noteFormSaveModule = {
     createNoteFormSave,

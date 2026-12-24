@@ -42,21 +42,13 @@ const {
     container: LockedHTMLElement,
   ): Promise<void> {
     const input = await typeFind(user);
-
     await expectFindCount("1 of 3");
-
     await user.type(input, "{Enter}");
-
     expectFindPosition("2 of 3", "Fr. 2,300 Gamma", container);
-
     await user.type(input, "{Enter}");
-
     expectFindPosition("3 of 3", "Fr. 2,300 Omega", container);
-
     await user.type(input, "{Enter}");
-
     expectFindPosition("1 of 3", "Fr. 2,300 Alpha", container);
-
     await user.type(input, "{Shift>}{Enter}{/Shift}");
   },
   exerciseF3Stepping = async function exerciseF3Stepping(
@@ -115,6 +107,22 @@ const {
     await openFindAndType(user, "Omega");
     await expectNoMatchesInView();
   },
+  expectKeepViewState = function expectKeepViewState(
+    container: LockedHTMLElement,
+    sortedHeader: LockedElement | null,
+    hashBefore: string | null,
+  ): void {
+    expect(
+      screen.getByRole("button", { name: "Edit Company filter PMG" }),
+    ).toBeInTheDocument();
+    expect(container.querySelector('th[aria-sort="ascending"]')).toBe(
+      sortedHeader,
+    );
+    expect(
+      within(rowFor(container, "Fr. 2,300 Alpha")).getByRole("checkbox"),
+    ).toBeChecked();
+    expect(screen.getByTestId("hash").textContent).toBe(hashBefore);
+  },
   exerciseFindKeepsFiltersAndSort =
     async function exerciseFindKeepsFiltersAndSort(
       user: UserEvent,
@@ -123,23 +131,15 @@ const {
       await commitChip(user, "Company", "PMG");
       await user.click(screen.getByRole("button", { name: "Denomination" }));
       const hashBefore = screen.getByTestId("hash").textContent,
-        sortedHeader = container.querySelector('th[aria-sort="ascending"]');
+        sortedHeader = container.querySelector<HTMLElement>(
+          'th[aria-sort="ascending"]',
+        );
       await user.click(
         within(rowFor(container, "Fr. 2,300 Alpha")).getByRole("checkbox"),
       );
       await openFindAndType(user, "2300");
       await expectFindCount("1 of 2");
-
-      expect(
-        screen.getByRole("button", { name: "Edit Company filter PMG" }),
-      ).toBeInTheDocument();
-      expect(container.querySelector('th[aria-sort="ascending"]')).toBe(
-        sortedHeader,
-      );
-      expect(
-        within(rowFor(container, "Fr. 2,300 Alpha")).getByRole("checkbox"),
-      ).toBeChecked();
-      expect(screen.getByTestId("hash").textContent).toBe(hashBefore);
+      expectKeepViewState(container, sortedHeader, hashBefore);
     },
   exerciseFallbackClearsView = async function exerciseFallbackClearsView(
     user: UserEvent,

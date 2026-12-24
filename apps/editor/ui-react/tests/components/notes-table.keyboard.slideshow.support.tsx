@@ -102,27 +102,44 @@ const { closestRow, requireElement } = coreSupportModule,
     await pressAndExpectHash(user, "l", "slideshow/2");
     await pressAndExpectHash(user, "h", "slideshow/1");
   },
+  thumbnailImagesFor = function thumbnailImagesFor(
+    noteId: number,
+  ): readonly DomainTypes.ImageRecord[] {
+    return [
+      makeImage({
+        localPath: `/notes/${noteId}/front-thumb.jpg`,
+        type: "front",
+        variant: "thumbnail",
+      }),
+      makeImage({
+        localPath: `/notes/${noteId}/back-thumb.jpg`,
+        type: "back",
+        variant: "thumbnail",
+      }),
+    ];
+  },
   slideshowNotesWithImages = function slideshowNotesWithImages(
     notes: readonly DomainTypes.Note[],
   ): readonly DomainTypes.Note[] {
     return notes.map((entry) => {
       const returnValue = {
         ...entry,
-        images: [
-          makeImage({
-            localPath: `/notes/${entry.id}/front-thumb.jpg`,
-            type: "front",
-            variant: "thumbnail",
-          }),
-          makeImage({
-            localPath: `/notes/${entry.id}/back-thumb.jpg`,
-            type: "back",
-            variant: "thumbnail",
-          }),
-        ],
+        images: thumbnailImagesFor(entry.id),
       };
       return returnValue;
     });
+  },
+  openFirstRowSlideshow = async function openFirstRowSlideshow(
+    user: UserEvent,
+  ): Promise<HTMLTableRowElement> {
+    const first = await screen.findByText("AAAA"),
+      firstRow = closestRow(first);
+    await user.click(firstRow);
+
+    await waitFor(() => {
+      expect(currentHash()).toContain("slideshow/1");
+    });
+    return firstRow;
   },
   openSlideshowOnFirstRow = async function openSlideshowOnFirstRow(
     user: UserEvent,
@@ -133,20 +150,9 @@ const { closestRow, requireElement } = coreSupportModule,
     vi.mocked(getNotes).mockResolvedValue({
       notes: [notePayload(1, "AAAA"), notePayload(2, "BBBB")],
     });
-    const { rerender } = renderTable();
-
-    {
-      const first = await screen.findByText("AAAA");
-      {
-        const firstRow = closestRow(first);
-        await user.click(firstRow);
-
-        await waitFor(() => {
-          expect(currentHash()).toContain("slideshow/1");
-        });
-        return { firstRow, rerender };
-      }
-    }
+    const { rerender } = renderTable(),
+      firstRow = await openFirstRowSlideshow(user);
+    return { firstRow, rerender };
   },
   openSlideshowOnFirstNote = async function openSlideshowOnFirstNote(
     user: UserEvent,

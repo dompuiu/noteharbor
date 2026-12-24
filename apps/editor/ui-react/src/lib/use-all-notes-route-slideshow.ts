@@ -10,8 +10,7 @@ interface AllNotesRouteSlideshowOptions {
   readonly hash: string;
   readonly previewKinds: readonly string[];
 }
-
-interface AllNotesRouteSlideshow {
+interface SlideshowNavigationActions {
   readonly handleChangeSlideshowIndex: (
     updater: number | ((current: number) => number),
     visibleNotes: readonly { readonly id: number }[],
@@ -32,11 +31,29 @@ interface AllNotesRouteSlideshow {
     visibleNotes: readonly { readonly id: number }[],
   ) => void;
   readonly openSlideshow: (noteId: number) => void;
+}
+interface AllNotesRouteSlideshow extends SlideshowNavigationActions {
   readonly previewKind: string | undefined;
   readonly slideshowActive: boolean;
   readonly slideshowNoteId: number | undefined;
 }
-
+interface SlideshowNavigationContext {
+  readonly allNotesUrl: (hash?: string) => {
+    readonly hash: string;
+    readonly pathname: string;
+    readonly search: string;
+  };
+  readonly isSlideshowActive: boolean;
+  readonly navigate: ReturnType<typeof useNavigate>;
+  readonly previewKind: string | undefined;
+  readonly previewKinds: readonly string[];
+  readonly slideshowNoteId: number | undefined;
+}
+interface PreviewJumpResult {
+  readonly kind: string | undefined;
+  readonly note: { readonly id: number };
+}
+type PreviewMoveTarget = NonNullable<ReturnType<typeof previewMoveTarget>>;
 const {
     boundedSlideshowIndex,
     edgeNoteIndex,
@@ -45,198 +62,238 @@ const {
     parseSlideshowHash,
     previewMoveTarget,
   } = allNotesRouteModel,
-  useAllNotesRouteSlideshow = function useAllNotesRouteSlideshow({
-    allNotesUrl,
-    hash,
-    previewKinds,
-  }: AllNotesRouteSlideshowOptions): AllNotesRouteSlideshow {
-    const navigate = useNavigate();
-
-    // The slideshow hash names one note and, optionally, one page of its image
-    // Popover. Walking the room replaces the entry so Back returns to the list.
-    {
-      const slideshowRoute = parseSlideshowHash(hash),
-        slideshowNoteId = slideshowRoute?.noteId ?? undefined,
-        previewKind = slideshowRoute?.previewKind ?? undefined,
-        isSlideshowActive = slideshowNoteId !== undefined,
-        openSlideshow = function openSlideshow(noteId: number): void {
-          void navigate(allNotesUrl(`#slideshow/${noteId}`));
-        },
-        handleCloseSlideshow = function handleCloseSlideshow(): void {
-          void navigate(allNotesUrl(), { replace: true });
-        },
-        applySlideshowIndex = function applySlideshowIndex(
-          updater: number | ((current: number) => number),
-          visibleNotes: readonly { readonly id: number }[],
-          slideshowIndex: number,
-        ): void {
-          const boundedIndex = boundedSlideshowIndex(
-              updater,
-              slideshowIndex,
-              visibleNotes.length,
-            ),
-            nextNote = visibleNotes.at(boundedIndex);
-
-          if (nextNote) {
-            void navigate(allNotesUrl(`#slideshow/${nextNote.id}`), {
-              replace: true,
-            });
-          }
-        },
-        handleChangeSlideshowIndex = function handleChangeSlideshowIndex(
-          updater: number | ((current: number) => number),
-          visibleNotes: readonly { readonly id: number }[],
-        ): void {
-          const slideshowIndex = findSlideshowIndex(
-            visibleNotes,
-            slideshowNoteId,
-          );
-
-          if (visibleNotes.length === 0 || slideshowIndex < 0) {
-            return;
-          }
-
-          applySlideshowIndex(updater, visibleNotes, slideshowIndex);
-        },
-        handleOpenPreview = function handleOpenPreview(
-          noteId: number,
-          kind: string,
-        ): void {
-          void navigate(allNotesUrl(`#slideshow/${noteId}/preview/${kind}`));
-        },
-        handleClosePreview = function handleClosePreview(noteId: number): void {
-          void navigate(allNotesUrl(`#slideshow/${noteId}`), { replace: true });
-        },
-        navigateToPreviewTarget = function navigateToPreviewTarget({
-          offset,
-          previewKind: currentPreviewKind,
-          slideshowIndex,
-          visibleNotes,
-        }: {
-          readonly offset: number;
-          readonly previewKind: string;
-          readonly slideshowIndex: number;
-          readonly visibleNotes: readonly { readonly id: number }[];
-        }): void {
-          const target = previewMoveTarget({
-            offset,
-            previewKind: currentPreviewKind,
-            previewKinds,
-            slideshowIndex,
-            visibleNotes,
-          });
-
-          if (target) {
-            void navigate(
-              allNotesUrl(
-                `#slideshow/${visibleNotes[target.noteIndex].id}/preview/${previewKinds[target.itemIndex]}`,
-              ),
-              { replace: true },
-            );
-          }
-        },
-        movePreview = function movePreview(
-          offset: number,
-          visibleNotes: readonly { readonly id: number }[],
-        ): void {
-          const slideshowIndex = findSlideshowIndex(
-            visibleNotes,
-            slideshowNoteId,
-          );
-
-          if (
-            !isSlideshowActive ||
-            visibleNotes.length === 0 ||
-            previewKind === undefined ||
-            previewKind === ""
-          ) {
-            return;
-          }
-
-          navigateToPreviewTarget({
-            offset,
-            previewKind,
-            slideshowIndex,
-            visibleNotes,
-          });
-        },
-        jumpToPreview = function jumpToPreview(
-          position: number,
-          visibleNotes: readonly { readonly id: number }[],
-        ): void {
-          if (
-            !isSlideshowActive ||
-            visibleNotes.length === 0 ||
-            previewKind === undefined ||
-            previewKind === ""
-          ) {
-            return;
-          }
-
-          const perNote = previewKinds.length,
-            target = Math.min(
-              Math.max(position, 1),
-              visibleNotes.length * perNote,
-            ),
-            nextNoteIndex = Math.floor((target - 1) / perNote),
-            nextItemIndex = (target - 1) % perNote,
-            nextNote = visibleNotes.at(nextNoteIndex);
-
-          if (nextNote) {
-            void navigate(
-              allNotesUrl(
-                `#slideshow/${nextNote.id}/preview/${previewKinds[nextItemIndex]}`,
-              ),
-              { replace: true },
-            );
-          }
-        },
-        doesJumpPreview = function doesJumpPreview(
-          edge: "start" | "end",
-          visibleNotes: readonly { readonly id: number }[],
-        ): boolean {
-          if (
-            !isSlideshowActive ||
-            visibleNotes.length === 0 ||
-            previewKind === undefined ||
-            previewKind === ""
-          ) {
-            return false;
-          }
-
-          const nextNoteIndex = edgeNoteIndex(edge, visibleNotes),
-            nextNote = visibleNotes.at(nextNoteIndex),
-            nextKind = edgePreviewKind(edge, previewKinds);
-
-          if (
-            !nextNote ||
-            (nextNote.id === slideshowNoteId && nextKind === previewKind)
-          ) {
-            return false;
-          }
-
-          void navigate(
-            allNotesUrl(`#slideshow/${nextNote.id}/preview/${nextKind}`),
-            { replace: true },
-          );
-
-          return true;
-        };
-
-      return {
-        handleChangeSlideshowIndex,
-        handleClosePreview,
-        handleCloseSlideshow,
-        handleOpenPreview,
-        jumpPreview: doesJumpPreview,
-        jumpToPreview,
-        movePreview,
-        openSlideshow,
-        previewKind,
-        slideshowActive: isSlideshowActive,
-        slideshowNoteId,
-      };
+  nextSlideshowNote = function nextSlideshowNote(
+    updater: number | ((current: number) => number),
+    visibleNotes: readonly { readonly id: number }[],
+    slideshowIndex: number,
+  ): { readonly id: number } | undefined {
+    const boundedIndex = boundedSlideshowIndex(
+      updater,
+      slideshowIndex,
+      visibleNotes.length,
+    );
+    return visibleNotes.at(boundedIndex);
+  },
+  canMovePreview = function canMovePreview(
+    context: SlideshowNavigationContext,
+    visibleNotes: readonly { readonly id: number }[],
+  ): boolean {
+    return (
+      context.isSlideshowActive &&
+      visibleNotes.length > 0 &&
+      context.previewKind !== undefined &&
+      context.previewKind !== ""
+    );
+  },
+  previewUrlFor = function previewUrlFor(
+    context: SlideshowNavigationContext,
+    visibleNotes: readonly { readonly id: number }[],
+    target: PreviewMoveTarget,
+  ): ReturnType<AllNotesRouteSlideshowOptions["allNotesUrl"]> {
+    return context.allNotesUrl(
+      `#slideshow/${visibleNotes[target.noteIndex].id}/preview/${context.previewKinds[target.itemIndex]}`,
+    );
+  },
+  navigatePreviewTarget = function navigatePreviewTarget(
+    context: SlideshowNavigationContext,
+    visibleNotes: readonly { readonly id: number }[],
+    target: PreviewMoveTarget | undefined,
+  ): void {
+    if (!target) {
+      return;
     }
+    void context.navigate(previewUrlFor(context, visibleNotes, target), {
+      replace: true,
+    });
+  },
+  showSlideshow = function showSlideshow(
+    context: SlideshowNavigationContext,
+    noteId: number,
+  ): void {
+    void context.navigate(context.allNotesUrl(`#slideshow/${noteId}`));
+  },
+  hideSlideshow = function hideSlideshow(
+    context: SlideshowNavigationContext,
+  ): void {
+    void context.navigate(context.allNotesUrl(), { replace: true });
+  },
+  showPreview = function showPreview(
+    context: SlideshowNavigationContext,
+    noteId: number,
+    kind: string,
+  ): void {
+    void context.navigate(
+      context.allNotesUrl(`#slideshow/${noteId}/preview/${kind}`),
+    );
+  },
+  hidePreview = function hidePreview(
+    context: SlideshowNavigationContext,
+    noteId: number,
+  ): void {
+    void context.navigate(context.allNotesUrl(`#slideshow/${noteId}`), {
+      replace: true,
+    });
+  },
+  navigateSlideshowNote = function navigateSlideshowNote(
+    context: SlideshowNavigationContext,
+    noteId: number,
+  ): void {
+    void context.navigate(context.allNotesUrl(`#slideshow/${noteId}`), {
+      replace: true,
+    });
+  },
+  changeIndex = function changeIndex(
+    context: SlideshowNavigationContext,
+    updater: number | ((current: number) => number),
+    visibleNotes: readonly { readonly id: number }[],
+  ): void {
+    const slideshowIndex = findSlideshowIndex(
+      visibleNotes,
+      context.slideshowNoteId,
+    );
+    if (visibleNotes.length === 0 || slideshowIndex < 0) {
+      return;
+    }
+    {
+      const nextNote = nextSlideshowNote(updater, visibleNotes, slideshowIndex);
+      if (nextNote) {
+        navigateSlideshowNote(context, nextNote.id);
+      }
+    }
+  },
+  movePreviewTarget = function movePreviewTarget(
+    context: SlideshowNavigationContext,
+    offset: number,
+    visibleNotes: readonly { readonly id: number }[],
+  ): PreviewMoveTarget | undefined {
+    if (!canMovePreview(context, visibleNotes)) {
+      return undefined;
+    }
+    return previewMoveTarget({
+      offset,
+      previewKind: context.previewKind ?? "",
+      previewKinds: context.previewKinds,
+      slideshowIndex: findSlideshowIndex(visibleNotes, context.slideshowNoteId),
+      visibleNotes,
+    });
+  },
+  movePreviewTo = function movePreviewTo(
+    context: SlideshowNavigationContext,
+    offset: number,
+    visibleNotes: readonly { readonly id: number }[],
+  ): void {
+    const target = movePreviewTarget(context, offset, visibleNotes);
+    navigatePreviewTarget(context, visibleNotes, target);
+  },
+  previewJumpNote = function previewJumpNote(
+    visibleNotes: readonly { readonly id: number }[],
+    position: number,
+    previewKinds: readonly string[],
+  ): PreviewJumpResult | undefined {
+    const perNote = previewKinds.length,
+      target = Math.min(Math.max(position, 1), visibleNotes.length * perNote),
+      nextNote = visibleNotes.at(Math.floor((target - 1) / perNote));
+    if (!nextNote) {
+      return undefined;
+    }
+    return { kind: previewKinds[(target - 1) % perNote], note: nextNote };
+  },
+  jumpPreviewTo = function jumpPreviewTo(
+    context: SlideshowNavigationContext,
+    position: number,
+    visibleNotes: readonly { readonly id: number }[],
+  ): void {
+    if (!canMovePreview(context, visibleNotes)) {
+      return;
+    }
+    const next = previewJumpNote(visibleNotes, position, context.previewKinds);
+    if (next) {
+      void context.navigate(
+        context.allNotesUrl(`#slideshow/${next.note.id}/preview/${next.kind}`),
+        { replace: true },
+      );
+    }
+  },
+  previewEdgeTarget = function previewEdgeTarget(
+    context: SlideshowNavigationContext,
+    edge: "start" | "end",
+    visibleNotes: readonly { readonly id: number }[],
+  ): PreviewJumpResult | undefined {
+    const nextNote = visibleNotes.at(edgeNoteIndex(edge, visibleNotes)),
+      nextKind = edgePreviewKind(edge, context.previewKinds);
+    if (
+      !nextNote ||
+      (nextNote.id === context.slideshowNoteId &&
+        nextKind === context.previewKind)
+    ) {
+      return undefined;
+    }
+    return { kind: nextKind, note: nextNote };
+  },
+  doesJumpEdge = function doesJumpEdge(
+    context: SlideshowNavigationContext,
+    edge: "start" | "end",
+    visibleNotes: readonly { readonly id: number }[],
+  ): boolean {
+    if (!canMovePreview(context, visibleNotes)) {
+      return false;
+    }
+    const next = previewEdgeTarget(context, edge, visibleNotes);
+    if (!next) {
+      return false;
+    }
+    void context.navigate(
+      context.allNotesUrl(`#slideshow/${next.note.id}/preview/${next.kind}`),
+      { replace: true },
+    );
+    return true;
+  },
+  createSlideshowNavigationActions = function createSlideshowNavigationActions(
+    context: SlideshowNavigationContext,
+  ): SlideshowNavigationActions {
+    return {
+      handleChangeSlideshowIndex: changeIndex.bind(undefined, context),
+      handleClosePreview: hidePreview.bind(undefined, context),
+      handleCloseSlideshow: hideSlideshow.bind(undefined, context),
+      handleOpenPreview: showPreview.bind(undefined, context),
+      jumpPreview: doesJumpEdge.bind(undefined, context),
+      jumpToPreview: jumpPreviewTo.bind(undefined, context),
+      movePreview: movePreviewTo.bind(undefined, context),
+      openSlideshow: showSlideshow.bind(undefined, context),
+    };
+  },
+  makeSlideshowNavigationContext = function makeSlideshowNavigationContext(
+    options: AllNotesRouteSlideshowOptions,
+    slideshowRoute:
+      | Readonly<NonNullable<ReturnType<typeof parseSlideshowHash>>>
+      | undefined,
+    navigate: ReturnType<typeof useNavigate>,
+  ): SlideshowNavigationContext {
+    return {
+      allNotesUrl: options.allNotesUrl,
+      isSlideshowActive: slideshowRoute?.noteId !== undefined,
+      navigate,
+      previewKind: slideshowRoute?.previewKind ?? undefined,
+      previewKinds: options.previewKinds,
+      slideshowNoteId: slideshowRoute?.noteId ?? undefined,
+    };
+  },
+  useAllNotesRouteSlideshow = function useAllNotesRouteSlideshow(
+    options: AllNotesRouteSlideshowOptions,
+  ): AllNotesRouteSlideshow {
+    const navigate = useNavigate(),
+      slideshowRoute = parseSlideshowHash(options.hash),
+      context = makeSlideshowNavigationContext(
+        options,
+        slideshowRoute,
+        navigate,
+      ),
+      actions = createSlideshowNavigationActions(context);
+    return {
+      ...actions,
+      previewKind: context.previewKind,
+      slideshowActive: context.isSlideshowActive,
+      slideshowNoteId: context.slideshowNoteId,
+    };
   };
-
 export default useAllNotesRouteSlideshow;

@@ -21,6 +21,21 @@ interface SidebarGroupProperties {
   readonly stopIndexByKey: SidebarController["stopIndexByKey"];
 }
 
+interface SidebarGroupLabelProperties {
+  readonly group: SidebarController["groups"][number];
+}
+
+interface SidebarHeadProperties {
+  readonly controller: SidebarController;
+}
+
+interface SidebarGroupsProperties {
+  readonly controller: SidebarController;
+  readonly groups: SidebarController["groups"];
+  readonly pathname: string;
+  readonly stopIndexByKey: SidebarController["stopIndexByKey"];
+}
+
 const { ItemIcon } = sidebarIconModule,
   sidebarPinClassName = function sidebarPinClassName(
     isPinned: boolean,
@@ -51,118 +66,121 @@ const { ItemIcon } = sidebarIconModule,
       </div>
     );
   },
-  SidebarPinButton = function SidebarPinButton({
-    active,
-    onClick,
-    pinIndex,
-    pinned,
-    registerRef,
-  }: SidebarPinButtonProperties): JSX.Element {
+  SidebarPinButton = function SidebarPinButton(
+    properties: SidebarPinButtonProperties,
+  ): JSX.Element {
     return (
       <button
         aria-label="Pin sidebar"
-        aria-pressed={pinned}
-        className={sidebarPinClassName(pinned, active)}
-        data-sidebar-index={pinIndex}
-        onClick={onClick}
-        ref={registerRef}
-        title={sidebarPinTitle(pinned)}
+        aria-pressed={properties.pinned}
+        className={sidebarPinClassName(properties.pinned, properties.active)}
+        data-sidebar-index={properties.pinIndex}
+        onClick={properties.onClick}
+        ref={properties.registerRef}
+        title={sidebarPinTitle(properties.pinned)}
         type="button"
       >
         <ItemIcon elementClass="sidebar-pin-ic" icon="pin" />
       </button>
     );
   },
-  SidebarGroup = function SidebarGroup({
-    controller,
+  SidebarGroupLabel = function SidebarGroupLabel({
     group,
-    pathname,
-    stopIndexByKey,
-  }: SidebarGroupProperties): JSX.Element {
+  }: SidebarGroupLabelProperties): JSX.Element {
+    return (
+      <p className="sidebar-group-label" id={`sidebar-group-${group.id}`}>
+        <ItemIcon elementClass="sidebar-group-ic" icon={group.icon} />
+        <span className="sidebar-group-name">{group.label}</span>
+      </p>
+    );
+  },
+  renderSidebarGroupItem = function renderSidebarGroupItem(
+    properties: SidebarGroupProperties,
+    item: SidebarController["groups"][number]["items"][number],
+  ): JSX.Element {
+    return (
+      <SidebarRow
+        controller={properties.controller}
+        item={item}
+        key={item.key}
+        pathname={properties.pathname}
+        stopIndex={properties.stopIndexByKey.get(item.key) ?? 0}
+      />
+    );
+  },
+  SidebarGroup = function SidebarGroup(
+    properties: SidebarGroupProperties,
+  ): JSX.Element {
     return (
       <div
-        aria-labelledby={`sidebar-group-${group.id}`}
+        aria-labelledby={`sidebar-group-${properties.group.id}`}
         className="sidebar-group"
         role="group"
       >
-        <p className="sidebar-group-label" id={`sidebar-group-${group.id}`}>
-          <ItemIcon elementClass="sidebar-group-ic" icon={group.icon} />
-          <span className="sidebar-group-name">{group.label}</span>
-        </p>
+        <SidebarGroupLabel group={properties.group} />
         <div className="sidebar-group-links">
-          {group.items.map((item) => {
-            const returnValue = (
-              <SidebarRow
-                controller={controller}
-                item={item}
-                key={item.key}
-                pathname={pathname}
-                stopIndex={stopIndexByKey.get(item.key) ?? 0}
-              />
-            );
+          {properties.group.items.map((item) => {
+            const returnValue = renderSidebarGroupItem(properties, item);
             return returnValue;
           })}
         </div>
       </div>
     );
   },
+  createPinClickHandler = function createPinClickHandler(
+    controller: SidebarController,
+  ): () => void {
+    return (): void => {
+      if (controller.cursorIndex !== undefined) {
+        controller.setCursorIndex(controller.pinIndex);
+      }
+      controller.togglePinned();
+    };
+  },
+  createPinReferenceRegistrar = function createPinReferenceRegistrar(
+    controller: SidebarController,
+  ): (node: LockedHTMLButtonElement | null) => void {
+    return (node): void => {
+      Reflect.set(controller.linksRef.current, controller.pinIndex, node);
+    };
+  },
   SidebarHead = function SidebarHead({
     controller,
-  }: {
-    readonly controller: SidebarController;
-  }): JSX.Element {
-    const {
-      cursorIndex,
-      linksRef,
-      pinIndex,
-      pinned,
-      setCursorIndex,
-      togglePinned,
-    } = controller;
+  }: SidebarHeadProperties): JSX.Element {
     return (
       <div className="sidebar-head">
         <SidebarBrand />
         <SidebarPinButton
-          active={cursorIndex === pinIndex}
-          onClick={() => {
-            if (cursorIndex !== undefined) {
-              setCursorIndex(pinIndex);
-            }
-
-            togglePinned();
-          }}
-          pinIndex={pinIndex}
-          pinned={pinned}
-          registerRef={(node) => {
-            Reflect.set(linksRef.current, pinIndex, node);
-          }}
+          active={controller.cursorIndex === controller.pinIndex}
+          onClick={createPinClickHandler(controller)}
+          pinIndex={controller.pinIndex}
+          pinned={controller.pinned}
+          registerRef={createPinReferenceRegistrar(controller)}
         />
       </div>
     );
   },
-  SidebarGroups = function SidebarGroups({
-    controller,
-    groups,
-    pathname,
-    stopIndexByKey,
-  }: {
-    readonly controller: SidebarController;
-    readonly groups: SidebarController["groups"];
-    readonly pathname: string;
-    readonly stopIndexByKey: SidebarController["stopIndexByKey"];
-  }): JSX.Element {
+  renderSidebarGroup = function renderSidebarGroup(
+    properties: SidebarGroupsProperties,
+    group: SidebarController["groups"][number],
+  ): JSX.Element {
+    return (
+      <SidebarGroup
+        controller={properties.controller}
+        group={group}
+        key={group.id}
+        pathname={properties.pathname}
+        stopIndexByKey={properties.stopIndexByKey}
+      />
+    );
+  },
+  SidebarGroups = function SidebarGroups(
+    properties: SidebarGroupsProperties,
+  ): JSX.Element {
     return (
       <div className="sidebar-nav">
-        {groups.map((group) => {
-          const returnValue = (
-            <SidebarGroup
-              controller={controller}
-              group={group}
-              key={group.id}
-              pathname={pathname}
-              stopIndexByKey={stopIndexByKey}
-            />
-          );
+        {properties.groups.map((group) => {
+          const returnValue = renderSidebarGroup(properties, group);
           return returnValue;
         })}
       </div>

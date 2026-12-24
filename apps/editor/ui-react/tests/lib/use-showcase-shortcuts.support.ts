@@ -36,51 +36,48 @@ const { makeShowcaseNode } = fixturesModule,
     target.dispatchEvent(event);
     return event;
   },
+  cardRect = function cardRect(top: number): DOMRect {
+    const returnValue = {
+      bottom: top + CARD_HEIGHT,
+      height: CARD_HEIGHT,
+      left: 0,
+      right: CARD_WIDTH,
+      toJSON: (): Record<string, never> => ({}),
+      top,
+      width: CARD_WIDTH,
+      x: 0,
+      y: top,
+    };
+    return returnValue;
+  },
   makeCard = function makeCard(nodeId: number, top = 0): HTMLDivElement {
     const card = document.createElement("div");
     card.setAttribute("class", "showcase-card");
     card.tabIndex = 0;
     card.dataset.showcaseNodeId = String(nodeId);
-    card.getBoundingClientRect = (): {
-      bottom: number;
-      height: number;
-      left: number;
-      right: number;
-      toJSON: () => Record<string, never>;
-      top: number;
-      width: number;
-      x: number;
-      y: number;
-    } => {
-      const returnValue = {
-        bottom: top + CARD_HEIGHT,
-        height: CARD_HEIGHT,
-        left: 0,
-        right: CARD_WIDTH,
-        toJSON: (): Record<string, never> => ({}),
-        top,
-        width: CARD_WIDTH,
-        x: 0,
-        y: top,
-      };
-      return returnValue;
-    };
+    card.getBoundingClientRect = (): DOMRect => cardRect(top);
     return card;
+  },
+  shortcutOptions = function shortcutOptions(
+    overrides: Readonly<Partial<ShortcutOptions>> = {},
+  ): ShortcutOptions {
+    const returnValue = {
+      drillDepth: 0,
+      enabled: true,
+      nodesRef: { current: [] },
+      onAddAfter: vi.fn((): void => {}),
+      onNavigateUp: vi.fn((): void => {}),
+      onShowHelp: vi.fn((): void => {}),
+      sectionRef: { current: undefined },
+      ...overrides,
+    };
+    return returnValue;
   },
   renderShortcuts = function renderShortcuts(
     overrides: Readonly<Partial<ShortcutOptions>> = {},
   ): RenderHookResult<{ focusCardAt: (index: number) => void }, unknown> {
     return renderHook(() => {
-      const returnValue = useShowcaseShortcuts({
-        drillDepth: 0,
-        enabled: true,
-        nodesRef: { current: [] },
-        onAddAfter: vi.fn((): void => {}),
-        onNavigateUp: vi.fn((): void => {}),
-        onShowHelp: vi.fn((): void => {}),
-        sectionRef: { current: undefined },
-        ...overrides,
-      });
+      const returnValue = useShowcaseShortcuts(shortcutOptions(overrides));
       return returnValue;
     });
   },
@@ -98,31 +95,45 @@ const { makeShowcaseNode } = fixturesModule,
     key("PageDown");
     key("Home");
   },
+  mountSection = function mountSection(
+    ...children: readonly LockedHTMLElement[]
+  ): HTMLElement {
+    const section = document.createElement("section");
+    for (const child of children) {
+      if (child instanceof Node) {
+        section.append(child);
+      }
+    }
+    document.body.append(section);
+    return section;
+  },
+  makeGroupNode = function makeGroupNode(
+    children: readonly DomainTypes.ShowcaseNode[],
+  ): DomainTypes.ShowcaseNode {
+    const returnValue = makeShowcaseNode({
+      children,
+      id: 2,
+      name: "Group",
+      node_type: "grouping",
+    });
+    return returnValue;
+  },
   setupTwoCardShortcuts = function setupTwoCardShortcuts(): {
     first: HTMLDivElement;
     result: { current: { focusCardAt: (index: number) => void } };
     second: HTMLDivElement;
   } {
-    const section = document.createElement("section"),
-      first = makeCard(NOTE_NODE_ID),
-      second = makeCard(SECOND_NODE_ID, SECOND_CARD_TOP);
-    section.append(first, second);
-    document.body.append(section);
-    {
-      const group = makeShowcaseNode({
-          children: [
-            makeShowcaseNode({ id: 3, node_type: "note", note_id: 3 }),
-          ],
-          id: 2,
-          name: "Group",
-          node_type: "grouping",
-        }),
-        { result } = renderShortcuts({
-          nodesRef: { current: [group] },
-          sectionRef: { current: section },
-        });
-      return { first, result, second };
-    }
+    const first = makeCard(NOTE_NODE_ID),
+      second = makeCard(SECOND_NODE_ID, SECOND_CARD_TOP),
+      section = mountSection(first, second),
+      group = makeGroupNode([
+        makeShowcaseNode({ id: 3, node_type: "note", note_id: 3 }),
+      ]),
+      { result } = renderShortcuts({
+        nodesRef: { current: [group] },
+        sectionRef: { current: section },
+      });
+    return { first, result, second };
   },
   setupParentedCard = function setupParentedCard(): {
     card: HTMLDivElement;
@@ -130,30 +141,17 @@ const { makeShowcaseNode } = fixturesModule,
     onAddAfter: Mock;
     parent: DomainTypes.ShowcaseNode;
   } {
-    const section = document.createElement("section"),
-      card = makeCard(NOTE_NODE_ID);
-    section.append(card);
-    document.body.append(section);
-    {
-      const noteNode = makeShowcaseNode({
-          id: 3,
-          node_type: "note",
-          note_id: 3,
-        }),
-        parent = makeShowcaseNode({
-          children: [noteNode],
-          id: 2,
-          name: "Group",
-          node_type: "grouping",
-        }),
-        onAddAfter = vi.fn((): void => {});
-      renderShortcuts({
-        nodesRef: { current: [parent] },
-        onAddAfter,
-        sectionRef: { current: section },
-      });
-      return { card, noteNode, onAddAfter, parent };
-    }
+    const card = makeCard(NOTE_NODE_ID),
+      section = mountSection(card),
+      noteNode = makeShowcaseNode({ id: 3, node_type: "note", note_id: 3 }),
+      parent = makeGroupNode([noteNode]),
+      onAddAfter = vi.fn((): void => {});
+    renderShortcuts({
+      nodesRef: { current: [parent] },
+      onAddAfter,
+      sectionRef: { current: section },
+    });
+    return { card, noteNode, onAddAfter, parent };
   },
   appendSidebarButton = function appendSidebarButton(): HTMLButtonElement {
     const sidebar = document.createElement("div"),
@@ -169,25 +167,19 @@ const { makeShowcaseNode } = fixturesModule,
     onShowHelp: Mock;
     sidebarButton: HTMLButtonElement;
   } {
-    const section = document.createElement("section"),
-      card = makeCard(NOTE_NODE_ID);
-    section.append(card);
-    document.body.append(section);
-    {
-      const sidebarButton = appendSidebarButton();
-      {
-        const onShowHelp = vi.fn((): void => {}),
-          onNavigateUp = vi.fn((): void => {});
-        renderShortcuts({
-          drillDepth: 2,
-          nodesRef: { current: [] },
-          onNavigateUp,
-          onShowHelp,
-          sectionRef: { current: section },
-        });
-        return { card, onNavigateUp, onShowHelp, sidebarButton };
-      }
-    }
+    const card = makeCard(NOTE_NODE_ID),
+      section = mountSection(card),
+      sidebarButton = appendSidebarButton(),
+      onShowHelp = vi.fn((): void => {}),
+      onNavigateUp = vi.fn((): void => {});
+    renderShortcuts({
+      drillDepth: 2,
+      nodesRef: { current: [] },
+      onNavigateUp,
+      onShowHelp,
+      sectionRef: { current: section },
+    });
+    return { card, onNavigateUp, onShowHelp, sidebarButton };
   },
   expectEscapeBlursCardThenStepsUp = function expectEscapeBlursCardThenStepsUp(
     card: LockedHTMLElement,
@@ -202,32 +194,38 @@ const { makeShowcaseNode } = fixturesModule,
 
     expect(onNavigateUp).toHaveBeenCalledWith(0);
   },
+  disabledShortcutOptions = function disabledShortcutOptions(
+    isEnabled: boolean,
+    section: LockedHTMLElement,
+    onShowHelp: () => void,
+  ): ShortcutOptions {
+    const returnValue = {
+      drillDepth: 0,
+      enabled: isEnabled,
+      nodesRef: { current: [] },
+      onAddAfter: vi.fn((): void => {}),
+      onNavigateUp: vi.fn((): void => {}),
+      onShowHelp,
+      sectionRef: { current: section },
+    };
+    return returnValue;
+  },
   renderDisabledShortcuts = function renderDisabledShortcuts(): {
     onShowHelp: Mock;
     rerender: (properties?: { readonly enabled: boolean }) => void;
   } {
-    const section = document.createElement("section"),
-      onShowHelp = vi.fn((): void => {});
-    section.append(makeCard(NOTE_NODE_ID));
-    document.body.append(section);
-    {
-      const { rerender } = renderHook(
+    const onShowHelp = vi.fn((): void => {}),
+      section = mountSection(makeCard(NOTE_NODE_ID)),
+      { rerender } = renderHook(
         ({ enabled }: { readonly enabled: boolean }) => {
-          const returnValue = useShowcaseShortcuts({
-            drillDepth: 0,
-            enabled,
-            nodesRef: { current: [] },
-            onAddAfter: vi.fn((): void => {}),
-            onNavigateUp: vi.fn((): void => {}),
-            onShowHelp,
-            sectionRef: { current: section },
-          });
+          const returnValue = useShowcaseShortcuts(
+            disabledShortcutOptions(enabled, section, onShowHelp),
+          );
           return returnValue;
         },
         { initialProps: { enabled: false } },
       );
-      return { onShowHelp, rerender };
-    }
+    return { onShowHelp, rerender };
   },
   showcaseShortcutsSupport = {
     OUT_OF_RANGE_CARD_INDEX,

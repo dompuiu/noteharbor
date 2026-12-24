@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
+import domTypeGuards from "../src/lib/dom-guards";
 import { expect } from "vitest";
 import fixturesModule from "./app.all-notes.fixtures";
 import renderSupportModule from "./app.all-notes.render";
@@ -51,31 +52,56 @@ const { HORIZONTAL_PAN_OFFSET, required } = fixturesModule,
 
     expect(catalogLinks()).toStrictEqual(["P-22a"]);
   },
+  expectCatalogLinks = function expectCatalogLinks(
+    links: readonly string[],
+  ): void {
+    expect(catalogLinks()).toStrictEqual(links);
+  },
+  expectCollectionListbox = function expectCollectionListbox(
+    listbox: LockedHTMLElement,
+  ): void {
+    const content = within(domTypeGuards.requireHTMLElement(listbox));
+
+    expect(
+      content.getByRole("option", { name: "All collections (3)" }),
+    ).toBeInTheDocument();
+    expect(
+      content.getByRole("option", { name: "Vault (1)" }),
+    ).toBeInTheDocument();
+  },
+  chooseVaultOptionAndExpect = async function chooseVaultOptionAndExpect(
+    user: UserEvent,
+    listbox: LockedHTMLElement,
+  ): Promise<void> {
+    await user.click(
+      within(domTypeGuards.requireHTMLElement(listbox)).getByRole("option", {
+        name: "Vault (1)",
+      }),
+    );
+
+    expectCatalogLinks(["P-22a"]);
+
+    expect(
+      screen.getByText("1 of 3 notes across 2 collections"),
+    ).toBeInTheDocument();
+  },
   openCollectionPickerAndChooseVault =
     async function openCollectionPickerAndChooseVault(
       user: UserEvent,
     ): Promise<HTMLElement> {
       const picker = screen.getByRole("combobox", { name: "Collection" }),
         listbox = await openSelect(user, "Collection");
-
-      expect(
-        within(listbox).getByRole("option", { name: "All collections (3)" }),
-      ).toBeInTheDocument();
-      expect(
-        within(listbox).getByRole("option", { name: "Vault (1)" }),
-      ).toBeInTheDocument();
-
-      await user.click(
-        within(listbox).getByRole("option", { name: "Vault (1)" }),
-      );
-
-      expect(catalogLinks()).toStrictEqual(["P-22a"]);
-      expect(
-        screen.getByText("1 of 3 notes across 2 collections"),
-      ).toBeInTheDocument();
+      expectCollectionListbox(listbox);
+      await chooseVaultOptionAndExpect(user, listbox);
 
       return picker;
     },
+  expectCombinedFilterResult = function expectCombinedFilterResult(
+    picker: LockedHTMLElement,
+  ): void {
+    expect(catalogLinks()).toStrictEqual(["Fr. 2300", "Fr. 500", "P-22a"]);
+    expect(picker).toHaveValue("All collections (3)");
+  },
   combineCollectionFiltersAndClear =
     async function combineCollectionFiltersAndClear(
       user: UserEvent,
@@ -83,7 +109,7 @@ const { HORIZONTAL_PAN_OFFSET, required } = fixturesModule,
     ): Promise<void> {
       await commitFilter(user, "P-22a");
 
-      expect(catalogLinks()).toStrictEqual(["P-22a"]);
+      expectCatalogLinks(["P-22a"]);
 
       await chooseSelectOption(user, "Collection", "Serban's Notes (2)");
 
@@ -94,9 +120,7 @@ const { HORIZONTAL_PAN_OFFSET, required } = fixturesModule,
       await user.click(
         screen.getAllByRole("button", { name: "Clear filters" })[0],
       );
-
-      expect(catalogLinks()).toStrictEqual(["Fr. 2300", "Fr. 500", "P-22a"]);
-      expect(picker).toHaveValue("All collections (3)");
+      expectCombinedFilterResult(picker);
     },
   clickHeaderAndExpectLinks = async function clickHeaderAndExpectLinks(
     user: UserEvent,
@@ -154,31 +178,30 @@ const { HORIZONTAL_PAN_OFFSET, required } = fixturesModule,
     });
     await user.type(input, "{Escape}");
   },
+  expectSerialColumnHidden = function expectSerialColumnHidden(): void {
+    expect(
+      screen.queryByRole("columnheader", { name: "Serial" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("SER-1")).not.toBeInTheDocument();
+    expect(readSavedAllNotesTableState().visibleColumnKeys).not.toContain(
+      "serial",
+    );
+  },
   runColumnVisibilityToggle = async function runColumnVisibilityToggle(
     user: UserEvent,
   ): Promise<void> {
     await user.click(screen.getByRole("button", { name: "Columns" }));
-    {
-      const dialog = await screen.findByRole("dialog", {
+    const dialog = await screen.findByRole("dialog", {
         name: "Visible columns",
+      }),
+      serialCheckbox = within(dialog).getByRole("checkbox", {
+        name: "Serial",
       });
-      await user.click(
-        within(dialog).getByRole("checkbox", { name: "Serial" }),
-      );
 
-      expect(
-        screen.queryByRole("columnheader", { name: "Serial" }),
-      ).not.toBeInTheDocument();
-      expect(screen.queryByText("SER-1")).not.toBeInTheDocument();
+    await user.click(serialCheckbox);
+    expectSerialColumnHidden();
 
-      expect(readSavedAllNotesTableState().visibleColumnKeys).not.toContain(
-        "serial",
-      );
-
-      await user.click(
-        within(dialog).getByRole("checkbox", { name: "Serial" }),
-      );
-    }
+    await user.click(serialCheckbox);
   },
   pressKeyAndExpectRowFocus = async function pressKeyAndExpectRowFocus(
     user: UserEvent,
@@ -189,13 +212,13 @@ const { HORIZONTAL_PAN_OFFSET, required } = fixturesModule,
 
     expect(screen.getByText(rowText).closest("tr")).toHaveFocus();
   },
-  runHorizontalPanKeys = async function runHorizontalPanKeys(
-    user: UserEvent,
+  horizontalScrollerFor = function horizontalScrollerFor(
     container: LockedHTMLElement,
-  ): Promise<void> {
+  ): HTMLElement {
     const scroller = required(
       container.querySelector<HTMLElement>(".table-scroll-x"),
     );
+
     Object.defineProperties(scroller, {
       clientWidth: {
         configurable: true,
@@ -206,6 +229,14 @@ const { HORIZONTAL_PAN_OFFSET, required } = fixturesModule,
         value: 1500,
       },
     });
+    return scroller;
+  },
+  runHorizontalPanKeys = async function runHorizontalPanKeys(
+    user: UserEvent,
+    container: LockedHTMLElement,
+  ): Promise<void> {
+    const scroller = horizontalScrollerFor(container);
+
     await user.keyboard("{ArrowRight}");
 
     expect(scroller.scrollLeft).toBe(HORIZONTAL_PAN_OFFSET);

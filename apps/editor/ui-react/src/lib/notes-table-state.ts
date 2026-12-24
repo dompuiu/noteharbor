@@ -51,27 +51,34 @@ const {
   ): string {
     return `${tableStateStorageKeyPrefix}.${collectionId}`;
   },
+  isRestorableTableState = function isRestorableTableState(
+    collectionId: number,
+    storageKey: string,
+    tableState: unknown,
+  ): boolean {
+    return (
+      isPersistableCollectionId(collectionId) &&
+      tableState !== null &&
+      tableState !== undefined &&
+      typeof tableState === "object" &&
+      !Array.isArray(tableState) &&
+      localStorage.getItem(storageKey) === null
+    );
+  },
   hydrateStoredTableState = function hydrateStoredTableState(
     rawCollectionId: string,
     storedTableState: unknown,
   ): void {
     const collectionId = Number(rawCollectionId),
-      tableState: unknown = storedTableState,
       storageKey = tableStateStorageKey(collectionId);
 
     if (
       String(collectionId) !== rawCollectionId ||
-      !isPersistableCollectionId(collectionId) ||
-      tableState === null ||
-      tableState === undefined ||
-      typeof tableState !== "object" ||
-      Array.isArray(tableState) ||
-      localStorage.getItem(storageKey) !== null
+      !isRestorableTableState(collectionId, storageKey, storedTableState)
     ) {
       return;
     }
-
-    localStorage.setItem(storageKey, JSON.stringify(tableState));
+    localStorage.setItem(storageKey, JSON.stringify(storedTableState));
   },
   parseStoredSortKey = function parseStoredSortKey(value: unknown): string {
     if (typeof value === "string" && validSortKeys.has(value)) {
@@ -187,39 +194,37 @@ const {
   // A deleted collection cannot be visited again, so its saved structure would
   // Only leak. Pruning against the live collection list keeps one key per
   // Collection and no more.
+  pruneStaleTableState = function pruneStaleTableState(key: string): void {
+    localStorage.removeItem(key);
+
+    const collectionId = Number(
+      key.slice(`${tableStateStorageKeyPrefix}.`.length),
+    );
+
+    if (isPersistableCollectionId(collectionId)) {
+      removeDesktopTableState(String(collectionId));
+    }
+  },
   pruneTableStates = function pruneTableStates(
     collectionIds: readonly number[],
   ): void {
     if (typeof window === "undefined") {
       return;
     }
-
     const liveKeys = new Set(
         collectionIds.map((id) => tableStateStorageKey(id)),
       ),
       staleKeys = storedTableStateKeys().filter((key) => !liveKeys.has(key));
 
     for (const key of staleKeys) {
-      localStorage.removeItem(key);
-
-      const collectionId = Number(
-        key.slice(`${tableStateStorageKeyPrefix}.`.length),
-      );
-
-      if (isPersistableCollectionId(collectionId)) {
-        removeDesktopTableState(String(collectionId));
-      }
+      pruneStaleTableState(key);
     }
   },
   // The state this module replaces was written under a global key (with filters
   // And selection in it) and a per-collection column key. Nothing reads them any
   // More, so a single sweep keeps `localStorage` free of dead settings.
-  clearLegacyTableState = function clearLegacyTableState(): void {
-    if (typeof window === "undefined") {
-      return;
-    }
-
-    const legacyKeys: string[] = [];
+  legacyTableStateKeys = function legacyTableStateKeys(): string[] {
+    const keys: string[] = [];
 
     for (let index = 0; index < localStorage.length; index += 1) {
       const key = localStorage.key(index);
@@ -228,11 +233,16 @@ const {
         key === tableStateStorageKeyPrefix ||
         key?.startsWith(`${legacyColumnsStorageKeyPrefix}.`) === true
       ) {
-        legacyKeys.push(key);
+        keys.push(key);
       }
     }
-
-    for (const key of legacyKeys) {
+    return keys;
+  },
+  clearLegacyTableState = function clearLegacyTableState(): void {
+    if (typeof window === "undefined") {
+      return;
+    }
+    for (const key of legacyTableStateKeys()) {
       localStorage.removeItem(key);
     }
   },

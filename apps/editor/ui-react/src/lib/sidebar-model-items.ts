@@ -7,6 +7,12 @@ type IconName = SidebarModelTypes["IconName"];
 type SidebarGroup = SidebarModelTypes["SidebarGroup"];
 type SidebarItem = SidebarModelTypes["SidebarItem"];
 
+interface SidebarGroupsOptions {
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly pendingCollection: { readonly name: string } | undefined;
+  readonly showcases: readonly DomainTypes.Showcase[];
+}
+
 // Per-destination icons, lifted from the settled layout-D prototype.
 const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
   { showcaseCountLabel } = showcaseTreeModule,
@@ -67,6 +73,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     label: "New showcase",
     type: "action",
   },
+  segmenter = new Intl.Segmenter(),
   iconSvg = function iconSvg(icon: IconName): string {
     return ICONS[icon];
   },
@@ -84,6 +91,20 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
 
     return pathname === item.to || pathname.startsWith(`${item.to}/`);
   },
+  wordInitialChars = function wordInitialChars(word: string): string[] {
+    return Array.from(
+      segmenter.segment(word),
+      (entry: Readonly<Intl.SegmentData>): string => entry.segment,
+    );
+  },
+  wordInitials = function wordInitials(words: readonly string[]): string {
+    const first = wordInitialChars(words[0]);
+
+    if (words.length === 1) {
+      return first.slice(0, 2).join("").toUpperCase();
+    }
+    return `${first[0]}${wordInitialChars(words.at(-1) ?? "")[0]}`.toUpperCase();
+  },
   // The collapsed rail's second line of identity. A collection or showcase row
   // Shows its loaded note count, in tabular figures so the marks line up; a row
   // With no count (a draft, or a list payload without the field) falls back to
@@ -95,24 +116,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     if (words.length === 0) {
       return "?";
     }
-
-    {
-      const [firstWord] = words,
-        // eslint-disable-next-line unicorn/prefer-spread -- Array.from avoids the string spread warning
-        first = Array.from(firstWord);
-
-      if (words.length === 1) {
-        return first.slice(0, 2).join("").toUpperCase();
-      }
-
-      {
-        const lastWord = words.at(-1) ?? "",
-          // eslint-disable-next-line unicorn/prefer-spread -- Array.from avoids the string spread warning
-          last = Array.from(lastWord);
-
-        return `${first[0]}${last[0]}`.toUpperCase();
-      }
-    }
+    return wordInitials(words);
   },
   railIdentity = function railIdentity(item: SidebarItem): string {
     if (Number.isFinite(item.count)) {
@@ -146,34 +150,35 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
   // A collection row stays highlighted in both of its modes: view and edit are
   // Siblings under the collection. A pending (not-yet-saved) collection renders
   // As a draft row that vanishes on Cancel or on leaving its route.
-  collectionSidebarItems = function collectionSidebarItems(
-    collections: readonly DomainTypes.Collection[],
-    pendingCollection: { readonly name: string } | undefined,
-  ): readonly SidebarItem[] {
-    const items: SidebarItem[] = collections.map(
-      (collection: DomainTypes.Collection) => {
-        const returnValue: SidebarItem = {
-          collectionId: collection.id,
-          count: collection.note_count,
-          icon: "banknote",
-          key: `collection-${collection.id}`,
-          label: collection.name,
-          matches: (pathname) => {
-            const isReturnValue =
-              pathname === CATALOG_ROUTES.collection(collection.id) ||
-              pathname === CATALOG_ROUTES.collectionEdit(collection.id);
-            return isReturnValue;
-          },
-          to: CATALOG_ROUTES.collection(collection.id),
-        };
-        return returnValue;
-      },
+  isCollectionPathMatch = function isCollectionPathMatch(
+    collectionId: number,
+    pathname: string,
+  ): boolean {
+    return (
+      pathname === CATALOG_ROUTES.collection(collectionId) ||
+      pathname === CATALOG_ROUTES.collectionEdit(collectionId)
     );
-
-    if (pendingCollection) {
+  },
+  collectionSidebarItem = function collectionSidebarItem(
+    collection: DomainTypes.Collection,
+  ): SidebarItem {
+    return {
+      collectionId: collection.id,
+      count: collection.note_count,
+      icon: "banknote",
+      key: `collection-${collection.id}`,
+      label: collection.name,
+      matches: (pathname) => isCollectionPathMatch(collection.id, pathname),
+      to: CATALOG_ROUTES.collection(collection.id),
+    };
+  },
+  draftCollectionSidebarItem =
+    function draftCollectionSidebarItem(pendingCollection: {
+      readonly name: string;
+    }): SidebarItem {
       const draftLabel = pendingCollection.name.trim() || "Collection";
 
-      items.push({
+      return {
         ariaLabel: `Unsaved collection: ${draftLabel}`,
         collectionId: NEW_COLLECTION_ID,
         icon: "banknote",
@@ -183,9 +188,19 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
           pathname === CATALOG_ROUTES.collectionEdit(NEW_COLLECTION_ID),
         pending: true,
         to: CATALOG_ROUTES.collectionEdit(NEW_COLLECTION_ID),
-      });
-    }
+      };
+    },
+  collectionSidebarItems = function collectionSidebarItems(
+    collections: readonly DomainTypes.Collection[],
+    pendingCollection: { readonly name: string } | undefined,
+  ): readonly SidebarItem[] {
+    const items: SidebarItem[] = collections.map((collection) =>
+      collectionSidebarItem(collection),
+    );
 
+    if (pendingCollection) {
+      items.push(draftCollectionSidebarItem(pendingCollection));
+    }
     return items;
   },
   // The showcase rows, then the create action, hang off the Showcases group.
@@ -209,33 +224,40 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
       return returnValue;
     });
   },
+  catalogSidebarGroup = function catalogSidebarGroup(
+    collections: readonly DomainTypes.Collection[],
+    pendingCollection: { readonly name: string } | undefined,
+  ): SidebarGroup {
+    return {
+      icon: "catalog",
+      id: "catalog",
+      items: [
+        ALL_NOTES_ITEM,
+        ...collectionSidebarItems(collections, pendingCollection),
+        NEW_COLLECTION_ITEM,
+        IMPORT_EXPORT_ITEM,
+      ],
+      label: "Catalog",
+    };
+  },
+  showcaseSidebarGroup = function showcaseSidebarGroup(
+    showcases: readonly DomainTypes.Showcase[],
+  ): SidebarGroup {
+    return {
+      icon: "grid",
+      id: "showcases",
+      items: [...showcaseSidebarItems(showcases), NEW_SHOWCASE_ITEM],
+      label: "Showcases",
+    };
+  },
   sidebarGroups = function sidebarGroups({
     collections,
     pendingCollection,
     showcases,
-  }: {
-    readonly collections: readonly DomainTypes.Collection[];
-    readonly pendingCollection: { readonly name: string } | undefined;
-    readonly showcases: readonly DomainTypes.Showcase[];
-  }): readonly SidebarGroup[] {
+  }: SidebarGroupsOptions): readonly SidebarGroup[] {
     return [
-      {
-        icon: "catalog",
-        id: "catalog",
-        items: [
-          ALL_NOTES_ITEM,
-          ...collectionSidebarItems(collections, pendingCollection),
-          NEW_COLLECTION_ITEM,
-          IMPORT_EXPORT_ITEM,
-        ],
-        label: "Catalog",
-      },
-      {
-        icon: "grid",
-        id: "showcases",
-        items: [...showcaseSidebarItems(showcases), NEW_SHOWCASE_ITEM],
-        label: "Showcases",
-      },
+      catalogSidebarGroup(collections, pendingCollection),
+      showcaseSidebarGroup(showcases),
     ];
   },
   sidebarModelItemsModule = {

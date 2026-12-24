@@ -17,6 +17,48 @@ const { shiftArrowDirection, shouldIgnoreSidebarKey, sidebarKeyCommand } =
       shiftKey: false,
       ...modifiers,
     });
+  },
+  inside = { cursorOpen: true, inSidebar: true },
+  outside = { cursorOpen: false, inSidebar: false },
+  registerBAndCursorTests = function registerBAndCursorTests(): void {
+    test("opens the rail on b from the page", () => {
+      expect.hasAssertions();
+      expect(sidebarKeyCommand(key("b"), outside)).toBe("open");
+      expect(sidebarKeyCommand(key("x"), outside)).toBe("none");
+    });
+
+    test("moves the cursor through its stops", () => {
+      expect.hasAssertions();
+      expect(sidebarKeyCommand(key("ArrowDown"), inside)).toBe("next");
+      expect(sidebarKeyCommand(key("j"), inside)).toBe("next");
+      expect(sidebarKeyCommand(key("ArrowUp"), inside)).toBe("previous");
+      expect(sidebarKeyCommand(key("k"), inside)).toBe("previous");
+    });
+  },
+  registerJumpAndTabTests = function registerJumpAndTabTests(): void {
+    test("jumps to the first and last cursor stops", () => {
+      expect.hasAssertions();
+      expect(sidebarKeyCommand(key("Home"), inside)).toBe("first");
+      expect(sidebarKeyCommand(key("End"), inside)).toBe("last");
+    });
+
+    test("takes Tab over only once the cursor is open", () => {
+      expect.hasAssertions();
+      expect(sidebarKeyCommand(key("Tab"), inside)).toBe("next");
+      expect(sidebarKeyCommand(key("Tab", { shiftKey: true }), inside)).toBe(
+        "previous",
+      );
+      expect(
+        sidebarKeyCommand(key("Tab"), { cursorOpen: false, inSidebar: true }),
+      ).toBe("none");
+    });
+  },
+  registerActivateTest = function registerActivateTest(): void {
+    test("activates the cursor stop on Enter or Space", () => {
+      expect.hasAssertions();
+      expect(sidebarKeyCommand(key("Enter"), inside)).toBe("activate");
+      expect(sidebarKeyCommand(key(" "), inside)).toBe("activate");
+    });
   };
 
 describe("shouldIgnoreSidebarKey", () => {
@@ -51,43 +93,7 @@ describe("shiftArrowDirection", () => {
 });
 
 describe("sidebarKeyCommand", () => {
-  const inside = { cursorOpen: true, inSidebar: true },
-    outside = { cursorOpen: false, inSidebar: false };
-
-  test("opens the rail on b from the page", () => {
-    expect.hasAssertions();
-    expect(sidebarKeyCommand(key("b"), outside)).toBe("open");
-    expect(sidebarKeyCommand(key("x"), outside)).toBe("none");
-  });
-
-  test("moves the cursor through its stops", () => {
-    expect.hasAssertions();
-    expect(sidebarKeyCommand(key("ArrowDown"), inside)).toBe("next");
-    expect(sidebarKeyCommand(key("j"), inside)).toBe("next");
-    expect(sidebarKeyCommand(key("ArrowUp"), inside)).toBe("previous");
-    expect(sidebarKeyCommand(key("k"), inside)).toBe("previous");
-  });
-
-  test("jumps to the first and last cursor stops", () => {
-    expect.hasAssertions();
-    expect(sidebarKeyCommand(key("Home"), inside)).toBe("first");
-    expect(sidebarKeyCommand(key("End"), inside)).toBe("last");
-  });
-
-  test("takes Tab over only once the cursor is open", () => {
-    expect.hasAssertions();
-    expect(sidebarKeyCommand(key("Tab"), inside)).toBe("next");
-    expect(sidebarKeyCommand(key("Tab", { shiftKey: true }), inside)).toBe(
-      "previous",
-    );
-    expect(
-      sidebarKeyCommand(key("Tab"), { cursorOpen: false, inSidebar: true }),
-    ).toBe("none");
-  });
-
-  test("activates the cursor stop on Enter or Space", () => {
-    expect.hasAssertions();
-    expect(sidebarKeyCommand(key("Enter"), inside)).toBe("activate");
-    expect(sidebarKeyCommand(key(" "), inside)).toBe("activate");
-  });
+  registerBAndCursorTests();
+  registerJumpAndTabTests();
+  registerActivateTest();
 });

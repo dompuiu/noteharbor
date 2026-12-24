@@ -14,12 +14,14 @@ describe("sidebar styles", () => {
     expect(styles).toMatch(/\.sidebar-dock:hover \.sidebar-pin/);
     expect(styles).toMatch(/\.sidebar-dock\.sidebar-dock--open \.sidebar-pin/);
   });
+});
 
-  // The app follows the window with no breakpoint-specific shell layout: a
-  // Narrow window shrinks the main area and the rail, and there is no
-  // Narrow-screen drawer to conflict with the "b" rail shortcut. The Note
-  // Editor's form grids do stack at a narrow width (see the note editor
-  // Suite); no width-based query may reach the shell.
+// The app follows the window with no breakpoint-specific shell layout: a
+// Narrow window shrinks the main area and the rail, and there is no
+// Narrow-screen drawer to conflict with the "b" rail shortcut. The Note
+// Editor's form grids do stack at a narrow width (see the note editor
+// Suite); no width-based query may reach the shell.
+describe("sidebar responsive shell", () => {
   test("width-based queries never reshape the shell", () => {
     expect.hasAssertions();
 
@@ -35,7 +37,9 @@ describe("sidebar styles", () => {
       expect(block).not.toMatch(/\.sidebar|drawer|app-shell|\.app-main|#root/);
     }
   });
+});
 
+describe("sidebar drawer selectors", () => {
   test("has no drawer, hamburger, or backdrop selectors", () => {
     expect.hasAssertions();
     expect(styles).not.toMatch(/drawer-open/);

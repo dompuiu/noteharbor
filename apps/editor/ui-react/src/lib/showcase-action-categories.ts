@@ -21,179 +21,177 @@ interface ShowcaseCategoryContext {
   readonly showcaseId: number;
 }
 
-const createShowcaseCategoryActions = function createShowcaseCategoryActions(
-  context: ShowcaseCategoryContext,
-): {
-  handleAddCategory: (name: string) => Promise<void>;
-  handleMoveCategory: (
+interface ShowcaseCategoryActions {
+  readonly handleAddCategory: (name: string) => Promise<void>;
+  readonly handleMoveCategory: (
     node: DomainTypes.ShowcaseNode,
     direction: number,
   ) => Promise<void>;
-  handleReorder: (
+  readonly handleReorder: (
     parentId: number | undefined,
     orderedIds: readonly number[],
   ) => Promise<void>;
-  submitNameDialog: (trimmed: string) => Promise<void>;
-} {
-  const {
-      categories,
-      nameDialog,
-      nodes,
-      nodesRef,
-      refreshCategoryPool,
-      refreshShowcasesQuietly,
-      replaceServerNode,
-      reportActionError,
-      setActionError,
-      setNodes,
-      showcaseId,
-    } = context,
-    { categoryNodeValue, isShowcaseNodePayload } = showcaseActionHelpersModule,
-    { createShowcaseNode, reorderNodes, updateNode } = apiModule,
-    { findNodeById } = showcaseScreenModule,
-    { reorderNodeTree } = showcaseTreeModule,
-    handleReorder = async function handleReorder(
-      parentId: number | undefined,
-      orderedIds: readonly number[],
-    ): Promise<void> {
-      const previous = nodesRef.current;
+  readonly submitNameDialog: (trimmed: string) => Promise<void>;
+}
 
-      setNodes((current) => reorderNodeTree(current, parentId, orderedIds));
+const { categoryNodeValue, isShowcaseNodePayload } =
+    showcaseActionHelpersModule,
+  { createShowcaseNode, reorderNodes, updateNode } = apiModule,
+  { findNodeById } = showcaseScreenModule,
+  { reorderNodeTree } = showcaseTreeModule,
+  handleReorder = async function handleReorder(
+    context: ShowcaseCategoryContext,
+    parentId: number | undefined,
+    orderedIds: readonly number[],
+  ): Promise<void> {
+    const previous = context.nodesRef.current;
 
-      try {
-        await reorderNodes(showcaseId, parentId, orderedIds);
-        setActionError("");
-      } catch (error) {
-        setNodes(previous);
-        reportActionError(error, "Could not reorder the items.");
-      }
-    },
-    findMatchingCategory = function findMatchingCategory(
-      trimmed: string,
-    ): DomainTypes.Category | undefined {
-      return categories.find(
-        (entry) => entry.name.toLowerCase() === trimmed.toLowerCase(),
-      );
-    },
-    isCategoryAlreadyPlaced = function isCategoryAlreadyPlaced(
-      match: DomainTypes.Category | undefined,
-      trimmed: string,
-    ): boolean {
-      if (match) {
-        return nodes.some((entry) => entry.category_id === match.id);
-      }
+    context.setNodes((current) =>
+      reorderNodeTree(current, parentId, orderedIds),
+    );
+    try {
+      await reorderNodes(context.showcaseId, parentId, orderedIds);
+      context.setActionError("");
+    } catch (error) {
+      context.setNodes(previous);
+      context.reportActionError(error, "Could not reorder the items.");
+    }
+  },
+  findMatchingCategory = function findMatchingCategory(
+    context: ShowcaseCategoryContext,
+    trimmed: string,
+  ): DomainTypes.Category | undefined {
+    return context.categories.find(
+      (entry) => entry.name.toLowerCase() === trimmed.toLowerCase(),
+    );
+  },
+  isCategoryAlreadyPlaced = function isCategoryAlreadyPlaced(
+    context: ShowcaseCategoryContext,
+    match: DomainTypes.Category | undefined,
+    trimmed: string,
+  ): boolean {
+    if (match) {
+      return context.nodes.some((entry) => entry.category_id === match.id);
+    }
+    return context.nodes.some((entry) => {
+      const isReturnValue =
+        entry.node_type === "category" &&
+        (entry.name ?? "").toLowerCase() === trimmed.toLowerCase();
+      return isReturnValue;
+    });
+  },
+  appendNewCategory = async function appendNewCategory(
+    context: ShowcaseCategoryContext,
+    trimmed: string,
+    match: DomainTypes.Category | undefined,
+  ): Promise<void> {
+    const value = categoryNodeValue(trimmed, match),
+      result = await createShowcaseNode(context.showcaseId, value);
 
-      return nodes.some((entry) => {
-        const isReturnValue =
-          entry.node_type === "category" &&
-          (entry.name ?? "").toLowerCase() === trimmed.toLowerCase();
-        return isReturnValue;
-      });
-    },
-    appendNewCategory = async function appendNewCategory(
-      trimmed: string,
-      match: DomainTypes.Category | undefined,
-    ): Promise<void> {
-      const value = categoryNodeValue(trimmed, match),
-        result = await createShowcaseNode(showcaseId, value);
+    if (!isShowcaseNodePayload(result)) {
+      throw new Error("The category response was not a node.");
+    }
+    context.setNodes((current) => [...current, result.node]);
+  },
+  matchForNewCategory = function matchForNewCategory(
+    context: ShowcaseCategoryContext,
+    trimmed: string,
+  ): DomainTypes.Category | undefined {
+    const match = findMatchingCategory(context, trimmed);
 
-      if (!isShowcaseNodePayload(result)) {
-        throw new Error("The category response was not a node.");
-      }
+    if (isCategoryAlreadyPlaced(context, match, trimmed)) {
+      throw new Error("This category is already in the showcase.");
+    }
+    return match;
+  },
+  handleAddCategory = async function handleAddCategory(
+    context: ShowcaseCategoryContext,
+    name: string,
+  ): Promise<void> {
+    const trimmed = name.trim();
 
-      setNodes((current) => [...current, result.node]);
-    },
-    matchForNewCategory = function matchForNewCategory(
-      trimmed: string,
-    ): DomainTypes.Category | undefined {
-      const match = findMatchingCategory(trimmed);
+    if (!trimmed) {
+      throw new Error("Category name is required.");
+    }
+    await appendNewCategory(
+      context,
+      trimmed,
+      matchForNewCategory(context, trimmed),
+    );
+    context.setActionError("");
+    await context.refreshCategoryPool();
+    void context.refreshShowcasesQuietly();
+  },
+  handleMoveCategory = async function handleMoveCategory(
+    context: ShowcaseCategoryContext,
+    node: DomainTypes.ShowcaseNode,
+    direction: number,
+  ): Promise<void> {
+    const ids = context.nodesRef.current.map((entry) => entry.id),
+      index = ids.indexOf(node.id),
+      nextIndex = index + direction;
 
-      if (isCategoryAlreadyPlaced(match, trimmed)) {
-        throw new Error("This category is already in the showcase.");
-      }
+    if (index === -1 || nextIndex < 0 || nextIndex >= ids.length) {
+      return;
+    }
+    {
+      const currentId = ids[index];
+      ids[index] = ids[nextIndex];
+      ids[nextIndex] = currentId;
+    }
+    await handleReorder(context, undefined, ids);
+  },
+  renameShowcaseNode = async function renameShowcaseNode(
+    context: ShowcaseCategoryContext,
+    target: DomainTypes.ShowcaseNode,
+    trimmed: string,
+  ): Promise<void> {
+    const { node } = await updateNode(target.id, { name: trimmed });
 
-      return match;
-    },
-    handleAddCategory = async function handleAddCategory(
-      name: string,
-    ): Promise<void> {
-      const trimmed = name.trim();
-
-      if (!trimmed) {
-        throw new Error("Category name is required.");
-      }
-
-      await appendNewCategory(trimmed, matchForNewCategory(trimmed));
-      setActionError("");
-
-      await refreshCategoryPool();
-      void refreshShowcasesQuietly();
-    },
-    handleMoveCategory = async function handleMoveCategory(
-      node: DomainTypes.ShowcaseNode,
-      direction: number,
-    ): Promise<void> {
-      const ids = nodesRef.current.map((entry) => entry.id),
-        index = ids.indexOf(node.id),
-        nextIndex = index + direction;
-
-      if (index === -1 || nextIndex < 0 || nextIndex >= ids.length) {
-        return;
-      }
-
-      {
-        const currentId = ids[index];
-        ids[index] = ids[nextIndex];
-        ids[nextIndex] = currentId;
-      }
-      await handleReorder(undefined, ids);
-    },
-    renameShowcaseNode = async function renameShowcaseNode(
-      target: DomainTypes.ShowcaseNode,
-      trimmed: string,
-    ): Promise<void> {
-      const { node } = await updateNode(target.id, { name: trimmed });
-
-      replaceServerNode(node);
-      setActionError("");
-
-      if (target.node_type !== "category") {
-        return;
-      }
-
-      // The rename is already committed; a lagging pool must not read as one.
-      await refreshCategoryPool();
-      void refreshShowcasesQuietly();
-    },
-    submitNameDialog = async function submitNameDialog(
-      trimmed: string,
-    ): Promise<void> {
-      if (!nameDialog) {
-        return;
-      }
-
-      if (nameDialog.kind === "add-category") {
-        await handleAddCategory(trimmed);
-        return;
-      }
-
-      const target = findNodeById(nodesRef.current, nameDialog.node.id);
-
-      if (!target || trimmed === target.name) {
-        return;
-      }
-
-      // The dialog owns the error line for a failed rename; adding a banner or
-      // Toast here would show the same message twice.
-      await renameShowcaseNode(target, trimmed);
+    context.replaceServerNode(node);
+    context.setActionError("");
+    if (target.node_type !== "category") {
+      return;
+    }
+    // The rename is already committed; a lagging pool must not read as one.
+    await context.refreshCategoryPool();
+    void context.refreshShowcasesQuietly();
+  },
+  // The dialog owns the error line for a failed rename; adding a banner or
+  // Toast here would show the same message twice.
+  submitNameDialog = async function submitNameDialog(
+    context: ShowcaseCategoryContext,
+    trimmed: string,
+  ): Promise<void> {
+    if (!context.nameDialog) {
+      return;
+    }
+    if (context.nameDialog.kind === "add-category") {
+      await handleAddCategory(context, trimmed);
+      return;
+    }
+    const target = findNodeById(
+      context.nodesRef.current,
+      context.nameDialog.node.id,
+    );
+    if (!target || trimmed === target.name) {
+      return;
+    }
+    await renameShowcaseNode(context, target, trimmed);
+  },
+  createShowcaseCategoryActions = function createShowcaseCategoryActions(
+    context: ShowcaseCategoryContext,
+  ): ShowcaseCategoryActions {
+    return {
+      handleAddCategory: async (name): Promise<void> =>
+        handleAddCategory(context, name),
+      handleMoveCategory: async (node, direction): Promise<void> =>
+        handleMoveCategory(context, node, direction),
+      handleReorder: async (parentId, orderedIds): Promise<void> =>
+        handleReorder(context, parentId, orderedIds),
+      submitNameDialog: async (trimmed): Promise<void> =>
+        submitNameDialog(context, trimmed),
     };
-
-  return {
-    handleAddCategory,
-    handleMoveCategory,
-    handleReorder,
-    submitNameDialog,
   };
-};
 
 export default createShowcaseCategoryActions;

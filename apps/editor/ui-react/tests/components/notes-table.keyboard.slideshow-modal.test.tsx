@@ -24,13 +24,9 @@ vi.mock("../../src/lib/use-virtualizer", async () => {
 
 const { currentHash, setupTest, threeNotes } = tableSupportModule,
   { openNestedImagePopover, openSlideshow, slideshowNotesWithImages } =
-    slideshowSupportModule;
-
-describe("the slideshow as a modal room", () => {
-  test("is a named modal dialog, takes focus, and makes the table inert", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    slideshowSupportModule,
+  namedModalDialogTakes =
+    async function namedModalDialogTakes(): Promise<void> {
       const user = userEvent.setup();
       {
         const dialog = await openSlideshow(user);
@@ -42,35 +38,26 @@ describe("the slideshow as a modal room", () => {
           expect(dialog).toHaveFocus();
         });
       }
-    });
-  });
+    },
+  tabStaysInsideRoom = async function tabStaysInsideRoom(): Promise<void> {
+    const user = userEvent.setup(),
+      dialog = await openSlideshow(user);
 
-  test("tab stays inside the room and wraps at both ends", async () => {
-    expect.hasAssertions();
+    await user.tab({ shift: true });
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup(),
-        dialog = await openSlideshow(user);
+    {
+      const next = screen.getByRole("button", { name: /^Next note/ });
 
-      await user.tab({ shift: true });
+      expect(next).toHaveFocus();
 
-      {
-        const next = screen.getByRole("button", { name: /^Next note/ });
+      await user.tab();
 
-        expect(next).toHaveFocus();
-
-        await user.tab();
-
-        expect(dialog.contains(document.activeElement)).toBe(true);
-        expect(document.activeElement).not.toBe(next);
-      }
-    });
-  });
-
-  test("space on a focused control activates it instead of scrolling on", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+      expect(dialog.contains(document.activeElement)).toBe(true);
+      expect(document.activeElement).not.toBe(next);
+    }
+  },
+  spaceFocusedControlActivates =
+    async function spaceFocusedControlActivates(): Promise<void> {
       const user = userEvent.setup();
       await openSlideshow(user);
 
@@ -85,13 +72,9 @@ describe("the slideshow as a modal room", () => {
       });
 
       expect(currentHash()).not.toContain("preview");
-    });
-  });
-
-  test("enter on a focused control activates it instead of opening the preview", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  enterFocusedControlActivates =
+    async function enterFocusedControlActivates(): Promise<void> {
       const user = userEvent.setup();
       await openSlideshow(user);
 
@@ -106,13 +89,9 @@ describe("the slideshow as a modal room", () => {
       });
 
       expect(currentHash()).not.toContain("preview");
-    });
-  });
-
-  test("arrow navigation still works while a control has focus", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  arrowNavigationWorksControl =
+    async function arrowNavigationWorksControl(): Promise<void> {
       const user = userEvent.setup();
       await openSlideshow(user);
 
@@ -122,13 +101,9 @@ describe("the slideshow as a modal room", () => {
       await waitFor(() => {
         expect(currentHash()).toContain("slideshow/2");
       });
-    });
-  });
-
-  test("the image popover is a nested dialog that returns focus to its thumbnail", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  imagePopoverNestedDialog =
+    async function imagePopoverNestedDialog(): Promise<void> {
       const user = userEvent.setup(),
         room = await openSlideshow(user, slideshowNotesWithImages(threeNotes)),
         thumbnail = screen.getByRole("button", {
@@ -144,13 +119,9 @@ describe("the slideshow as a modal room", () => {
       await waitFor(() => {
         expect(thumbnail).toHaveFocus();
       });
-    });
-  });
-
-  test("announces the note number and denomination on each index change", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  announcesNoteNumberDenomination =
+    async function announcesNoteNumberDenomination(): Promise<void> {
       const user = userEvent.setup();
       {
         const dialog = await openSlideshow(user);
@@ -169,6 +140,55 @@ describe("the slideshow as a modal room", () => {
           ).toBeInTheDocument();
         });
       }
+    },
+  registerSlideshowModalRoomA = function registerSlideshowModalRoomA(): void {
+    test("is a named modal dialog, takes focus, and makes the table inert", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, namedModalDialogTakes);
     });
-  });
+
+    test("tab stays inside the room and wraps at both ends", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, tabStaysInsideRoom);
+    });
+
+    test("space on a focused control activates it instead of scrolling on", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, spaceFocusedControlActivates);
+    });
+  },
+  registerSlideshowModalRoomB = function registerSlideshowModalRoomB(): void {
+    test("enter on a focused control activates it instead of opening the preview", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, enterFocusedControlActivates);
+    });
+
+    test("arrow navigation still works while a control has focus", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, arrowNavigationWorksControl);
+    });
+
+    test("the image popover is a nested dialog that returns focus to its thumbnail", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, imagePopoverNestedDialog);
+    });
+  },
+  registerSlideshowModalRoomC = function registerSlideshowModalRoomC(): void {
+    test("announces the note number and denomination on each index change", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, announcesNoteNumberDenomination);
+    });
+  };
+
+describe("the slideshow as a modal room", () => {
+  registerSlideshowModalRoomA();
+  registerSlideshowModalRoomB();
+  registerSlideshowModalRoomC();
 });

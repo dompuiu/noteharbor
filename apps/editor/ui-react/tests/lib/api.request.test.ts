@@ -62,7 +62,9 @@ describe("request connection reason", () => {
       });
     });
   });
+});
 
+describe("request connection reason part 2", () => {
   test("a database outage flags the database", async () => {
     expect.hasAssertions();
 
@@ -80,7 +82,9 @@ describe("request connection reason", () => {
       });
     });
   });
+});
 
+describe("request connection reason part 3", () => {
   test("any other server answer stays a screen-local generic failure", async () => {
     expect.hasAssertions();
 
@@ -96,7 +100,9 @@ describe("request connection reason", () => {
       });
     });
   });
+});
 
+describe("request connection reason part 4", () => {
   test("the caller's own abort stays an abort", async () => {
     expect.hasAssertions();
 
@@ -133,7 +139,9 @@ describe("connection failure promotion", () => {
       expect(testState.reported).toStrictEqual([]);
     });
   });
+});
 
+describe("connection failure promotion part 2", () => {
   test("a failed mutation never replaces the screen that made it", async () => {
     expect.hasAssertions();
 

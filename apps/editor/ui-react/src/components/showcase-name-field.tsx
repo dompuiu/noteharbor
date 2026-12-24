@@ -1,6 +1,6 @@
+import type { ComponentProps, JSX } from "react";
 import SelectField, { type SelectOption } from "./select-field";
 import type DomainTypes from "../types/domain";
-import type { JSX } from "react";
 import MenuIcon from "./menu-icon";
 
 // The name field shared by the showcase's create and rename dialogs. It is the
@@ -25,16 +25,32 @@ interface ShowcaseNameFieldProperties {
   readonly value: string;
 }
 
-const chooseWhen = function chooseWhen<Value>(
-    isEnabled: boolean,
-    value: Value,
-  ): Value | undefined {
-    if (isEnabled) {
-      return value;
-    }
-    return undefined;
-  },
-  showcaseUsage = function showcaseUsage(
+interface NameFieldContext {
+  readonly deletingSuggestionId: number | undefined;
+  readonly onDelete: ((suggestion: DomainTypes.Category) => void) | undefined;
+  readonly options: readonly ShowcaseNameOption[];
+}
+
+interface ShowcaseNameOptionActionProperties {
+  readonly context: NameFieldContext;
+  readonly option: SelectOption;
+}
+
+interface NameDeleteButtonProperties {
+  readonly context: NameFieldContext;
+  readonly suggestion: DomainTypes.Category;
+}
+
+interface ShowcaseNameUsageCountProperties {
+  readonly suggestion: DomainTypes.Category;
+}
+
+interface NameSelectFieldProperties {
+  readonly context: NameFieldContext;
+  readonly properties: ShowcaseNameFieldProperties;
+}
+
+const showcaseUsage = function showcaseUsage(
     suggestion: DomainTypes.Category,
   ): string {
     let text = "showcases";
@@ -51,122 +67,184 @@ const chooseWhen = function chooseWhen<Value>(
     }
     return suggestion.name;
   },
-  ShowcaseNameField = function ShowcaseNameField({
-    deletingSuggestionId,
-    label,
-    onChange,
-    onDelete,
-    suggestions = [],
-    suggestionsLabel = "Name suggestions",
-    value,
-  }: ShowcaseNameFieldProperties): JSX.Element {
-    const options: ShowcaseNameOption[] = suggestions.map((suggestion) => {
-        const returnValue = {
-          ariaLabel: suggestionLabel(suggestion),
-          label: suggestion.name,
-          suggestion,
-          value: suggestion.name,
-        };
-        return returnValue;
-      }),
-      canDelete = function canDelete(
-        suggestion: DomainTypes.Category,
-      ): boolean {
-        // Older payloads may omit the count; treat an unknown count as unused so
-        // The action stays reachable, and let the server reject a used label.
-        return Boolean(onDelete) && suggestion.showcase_count === 0;
-      },
-      suggestionFor = function suggestionFor(
-        option: SelectOption,
-      ): DomainTypes.Category | undefined {
-        // SelectField hands back the option object it was given, so the category
-        // It was built from is still attached.
-        const match = options.find((candidate) => candidate === option);
-        return match?.suggestion;
-      },
-      deleteSuggestion = function deleteSuggestion(option: SelectOption): void {
-        const suggestion = suggestionFor(option);
-
-        if (
-          !suggestion ||
-          !canDelete(suggestion) ||
-          (deletingSuggestionId !== undefined &&
-            deletingSuggestionId === suggestion.id)
-        ) {
-          return;
-        }
-
-        onDelete?.(suggestion);
-      },
-      renderOptionAction = function renderOptionAction(
-        option: SelectOption,
-      ): JSX.Element | undefined {
-        const suggestion = suggestionFor(option);
-
-        if (!suggestion) {
-          return undefined;
-        }
-
-        if (canDelete(suggestion)) {
-          return (
-            <button
-              aria-keyshortcuts="Delete"
-              aria-label={`Delete ${suggestion.name} from the category pool`}
-              className="showcase-name-suggestion-delete"
-              disabled={deletingSuggestionId !== undefined}
-              onClick={(
-                event: LockedReactMouseEvent<LockedHTMLButtonElement>,
-              ) => {
-                event.stopPropagation();
-                deleteSuggestion(option);
-              }}
-              onMouseDown={(
-                event: LockedReactMouseEvent<LockedHTMLButtonElement>,
-              ) => {
-                event.preventDefault();
-              }}
-              title="Delete from the category pool"
-              type="button"
-            >
-              <MenuIcon
-                elementClass="showcase-name-suggestion-delete-icon"
-                name="delete"
-              />
-            </button>
-          );
-        }
-
-        if (suggestion.showcase_count > 0) {
-          return (
-            <span className="tags-filter-option-count">
-              {showcaseUsage(suggestion)}
-            </span>
-          );
-        }
-
-        return undefined;
-      },
-      resolvedOnDeleteOption = chooseWhen(Boolean(onDelete), deleteSuggestion),
-      resolvedRenderOptionAction = chooseWhen(
-        Boolean(onDelete),
-        renderOptionAction,
+  buildNameOptions = function buildNameOptions(
+    suggestions: readonly DomainTypes.Category[],
+  ): ShowcaseNameOption[] {
+    return suggestions.map((suggestion) => {
+      const returnValue = {
+        ariaLabel: suggestionLabel(suggestion),
+        label: suggestion.name,
+        suggestion,
+        value: suggestion.name,
+      };
+      return returnValue;
+    });
+  },
+  suggestionForOption = function suggestionForOption(
+    options: readonly ShowcaseNameOption[],
+    option: SelectOption,
+  ): DomainTypes.Category | undefined {
+    const match = options.find((candidate) => candidate === option);
+    return match?.suggestion;
+  },
+  isDeleteEnabled = function isDeleteEnabled(
+    suggestion: DomainTypes.Category,
+    onDelete: ((suggestion: DomainTypes.Category) => void) | undefined,
+  ): boolean {
+    return Boolean(onDelete) && suggestion.showcase_count === 0;
+  },
+  deleteSuggestion = function deleteSuggestion(
+    suggestion: DomainTypes.Category,
+    context: NameFieldContext,
+  ): void {
+    if (
+      !context.onDelete ||
+      !isDeleteEnabled(suggestion, context.onDelete) ||
+      (context.deletingSuggestionId !== undefined &&
+        context.deletingSuggestionId === suggestion.id)
+    ) {
+      return;
+    }
+    context.onDelete(suggestion);
+  },
+  deleteOption = function deleteOption(
+    option: SelectOption,
+    context: NameFieldContext,
+  ): void {
+    const suggestion = suggestionForOption(context.options, option);
+    if (!suggestion) {
+      return;
+    }
+    deleteSuggestion(suggestion, context);
+  },
+  createDeleteOptionHandler = function createDeleteOptionHandler(
+    context: NameFieldContext,
+  ): ((option: SelectOption) => void) | undefined {
+    if (context.onDelete === undefined) {
+      return undefined;
+    }
+    return function deleteOptionHandler(option: SelectOption): void {
+      deleteOption(option, context);
+    };
+  },
+  createDeleteClick = function createDeleteClick(
+    suggestion: DomainTypes.Category,
+    context: NameFieldContext,
+  ): (event: LockedReactMouseEvent<LockedHTMLButtonElement>) => void {
+    return (event): void => {
+      event.stopPropagation();
+      deleteSuggestion(suggestion, context);
+    };
+  },
+  preventMouseDown = function preventMouseDown(
+    event: LockedReactMouseEvent<LockedHTMLButtonElement>,
+  ): void {
+    event.preventDefault();
+  },
+  DeleteMenuIcon = function DeleteMenuIcon(): JSX.Element {
+    return (
+      <MenuIcon
+        elementClass="showcase-name-suggestion-delete-icon"
+        name="delete"
+      />
+    );
+  },
+  NameDeleteButton = function NameDeleteButton({
+    context,
+    suggestion,
+  }: NameDeleteButtonProperties): JSX.Element {
+    return (
+      <button
+        aria-keyshortcuts="Delete"
+        aria-label={`Delete ${suggestion.name} from the category pool`}
+        className="showcase-name-suggestion-delete"
+        disabled={context.deletingSuggestionId !== undefined}
+        onClick={createDeleteClick(suggestion, context)}
+        onMouseDown={preventMouseDown}
+        title="Delete from the category pool"
+        type="button"
+      >
+        <DeleteMenuIcon />
+      </button>
+    );
+  },
+  ShowcaseNameUsageCount = function ShowcaseNameUsageCount({
+    suggestion,
+  }: ShowcaseNameUsageCountProperties): JSX.Element {
+    return (
+      <span className="tags-filter-option-count">
+        {showcaseUsage(suggestion)}
+      </span>
+    );
+  },
+  ShowcaseNameOptionAction = function ShowcaseNameOptionAction({
+    context,
+    option,
+  }: ShowcaseNameOptionActionProperties): JSX.Element | undefined {
+    const suggestion = suggestionForOption(context.options, option);
+    if (!suggestion) {
+      return undefined;
+    }
+    if (isDeleteEnabled(suggestion, context.onDelete)) {
+      return <NameDeleteButton context={context} suggestion={suggestion} />;
+    }
+    if (suggestion.showcase_count > 0) {
+      return <ShowcaseNameUsageCount suggestion={suggestion} />;
+    }
+    return undefined;
+  },
+  createOptionActionRenderer = function createOptionActionRenderer(
+    context: NameFieldContext,
+  ): ((option: SelectOption) => JSX.Element | undefined) | undefined {
+    if (context.onDelete === undefined) {
+      return undefined;
+    }
+    return function renderOptionAction(
+      option: SelectOption,
+    ): JSX.Element | undefined {
+      const returnValue = (
+        <ShowcaseNameOptionAction context={context} option={option} />
       );
+      return returnValue;
+    };
+  },
+  nameSelectProperties = function nameSelectProperties(
+    context: NameFieldContext,
+    properties: ShowcaseNameFieldProperties,
+  ): ComponentProps<typeof SelectField> {
+    return {
+      ariaLabel: properties.label,
+      autoFocus: true,
+      freeText: true,
+      listboxLabel: properties.suggestionsLabel ?? "Name suggestions",
+      onChange: (value): void => {
+        properties.onChange(String(value));
+      },
+      onDeleteOption: createDeleteOptionHandler(context),
+      options: context.options,
+      renderOptionAction: createOptionActionRenderer(context),
+      value: properties.value,
+    };
+  },
+  NameSelectField = function NameSelectField({
+    context,
+    properties,
+  }: NameSelectFieldProperties): JSX.Element {
+    return <SelectField {...nameSelectProperties(context, properties)} />;
+  },
+  ShowcaseNameField = function ShowcaseNameField(
+    properties: ShowcaseNameFieldProperties,
+  ): JSX.Element {
+    const options = buildNameOptions(properties.suggestions ?? []),
+      context: NameFieldContext = {
+        deletingSuggestionId: properties.deletingSuggestionId,
+        onDelete: properties.onDelete,
+        options,
+      };
     return (
       <div className="field-block">
-        <span>{label}</span>
-        <SelectField
-          ariaLabel={label}
-          autoFocus
-          freeText
-          listboxLabel={suggestionsLabel}
-          onChange={(value) => {
-            onChange(String(value));
-          }}
-          onDeleteOption={resolvedOnDeleteOption}
-          options={options}
-          renderOptionAction={resolvedRenderOptionAction}
-          value={value}
-        />
+        <span>{properties.label}</span>
+        <NameSelectField context={context} properties={properties} />
       </div>
     );
   };

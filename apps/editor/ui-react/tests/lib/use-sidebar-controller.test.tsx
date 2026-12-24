@@ -27,13 +27,9 @@ const { OUT_OF_RANGE_CURSOR_INDEX, key, requireStopIndex, setup, setupTest } =
       return { nav, pageButton, result };
     }
   },
-  expectCursorOpenAndRestored = function expectCursorOpenAndRestored({
-    nav,
-    pageButton,
+  expectCursorStaysOpen = function expectCursorStaysOpen({
     result,
   }: {
-    readonly nav: LockedHTMLElement;
-    readonly pageButton: LockedHTMLButtonElement;
     readonly result: SidebarHookResult;
   }): void {
     act(() => {
@@ -47,7 +43,16 @@ const { OUT_OF_RANGE_CURSOR_INDEX, key, requireStopIndex, setup, setupTest } =
     });
 
     expect(result.current.cursorIndex).not.toBeNull();
-
+  },
+  expectEscapeRestoresCursor = function expectEscapeRestoresCursor({
+    nav,
+    pageButton,
+    result,
+  }: {
+    readonly nav: LockedHTMLElement;
+    readonly pageButton: LockedHTMLButtonElement;
+    readonly result: SidebarHookResult;
+  }): void {
     act(() => {
       key("Escape", { target: nav });
     });
@@ -58,23 +63,27 @@ const { OUT_OF_RANGE_CURSOR_INDEX, key, requireStopIndex, setup, setupTest } =
     act(() => {
       result.current.handleLinkClick("/catalog/collections/1/view");
     });
-  };
-
-describe("useSidebarController cursor", () => {
-  test("opens once, navigates stops, and leaves with focus restoration", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
+  },
+  expectCursorOpenAndRestored = function expectCursorOpenAndRestored({
+    nav,
+    pageButton,
+    result,
+  }: {
+    readonly nav: LockedHTMLElement;
+    readonly pageButton: LockedHTMLButtonElement;
+    readonly result: SidebarHookResult;
+  }): void {
+    expectCursorStaysOpen({ result });
+    expectEscapeRestoresCursor({ nav, pageButton, result });
+  },
+  verifyOpensOnceNavigatesStopsAndLeaves =
+    function verifyOpensOnceNavigatesStopsAndLeaves(): void {
       const { nav, pageButton, result } = setupWithFocusedPageButton();
 
       expectCursorOpenAndRestored({ nav, pageButton, result });
-    });
-  });
-
-  test("clamps a cursor left past the last stop", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
+    },
+  verifyClampsACursorLeftPastThe =
+    function verifyClampsACursorLeftPastThe(): void {
       const { result, options, rerender } = setup();
 
       act(() => {
@@ -88,13 +97,9 @@ describe("useSidebarController cursor", () => {
       expect(result.current.cursorIndex).toBe(
         result.current.stopIndexByKey.size - 1,
       );
-    });
-  });
-
-  test("activates an action stop and runs a new collection action", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
+    },
+  verifyActivatesAnActionStopAndRuns =
+    function verifyActivatesAnActionStopAndRuns(): void {
       const { result, nav, options } = setup(),
         actionIndex = requireStopIndex(
           result.current.stopIndexByKey.get("new-collection"),
@@ -108,13 +113,9 @@ describe("useSidebarController cursor", () => {
       });
 
       expect(options.beginPendingCollection).toHaveBeenCalled();
-    });
-  });
-
-  test("enter without an open cursor is ignored", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
+    },
+  verifyEnterWithoutAnOpenCursorIs =
+    function verifyEnterWithoutAnOpenCursorIs(): void {
       const { result, nav } = setup();
 
       act(() => {
@@ -122,13 +123,9 @@ describe("useSidebarController cursor", () => {
       });
 
       expect(result.current.cursorIndex).toBeUndefined();
-    });
-  });
-
-  test("leaves and blurs when no page focus target exists", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
+    },
+  verifyLeavesAndBlursWhenNoPage =
+    function verifyLeavesAndBlursWhenNoPage(): void {
       const { result } = setup(),
         blur = vi.spyOn(document.body, "blur").mockImplementation(() => {});
 
@@ -137,6 +134,38 @@ describe("useSidebarController cursor", () => {
       });
 
       expect(blur).toHaveBeenCalled();
-    });
+    };
+
+describe("useSidebarController cursor 1", () => {
+  test("opens once, navigates stops, and leaves with focus restoration", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, verifyOpensOnceNavigatesStopsAndLeaves);
+  });
+
+  test("clamps a cursor left past the last stop", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, verifyClampsACursorLeftPastThe);
+  });
+
+  test("activates an action stop and runs a new collection action", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, verifyActivatesAnActionStopAndRuns);
+  });
+});
+
+describe("useSidebarController cursor 2", () => {
+  test("enter without an open cursor is ignored", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, verifyEnterWithoutAnOpenCursorIs);
+  });
+
+  test("leaves and blurs when no page focus target exists", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, verifyLeavesAndBlursWhenNoPage);
   });
 });

@@ -20,6 +20,10 @@ interface UseNoteEditorShortcutsOptions {
   readonly shortcutsDisabled: boolean;
 }
 
+interface SaveRequestReference {
+  readonly current: (intent: SaveIntent) => void;
+}
+
 interface NoteNavigationShortcutContext {
   readonly canNavigateNext: boolean;
   readonly canNavigatePrevious: boolean;
@@ -71,6 +75,29 @@ const { isEditableElement } = editableElementModule,
     event.preventDefault();
     onNavigate?.();
   },
+  isAltArrowNavigation = function isAltArrowNavigation(
+    event: LockedDOMKeyboardEvent,
+  ): boolean {
+    return event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
+  },
+  handleArrowNavigation = function handleArrowNavigation(
+    event: LockedDOMKeyboardEvent,
+    context: NoteNavigationShortcutContext,
+  ): void {
+    if (event.key === "ArrowRight") {
+      runNavigationShortcut(
+        event,
+        context.canNavigateNext,
+        context.onNavigateNext,
+      );
+    } else if (event.key === "ArrowLeft") {
+      runNavigationShortcut(
+        event,
+        context.canNavigatePrevious,
+        context.onNavigatePrevious,
+      );
+    }
+  },
   handleNoteNavigationShortcut = function handleNoteNavigationShortcut(
     event: LockedDOMKeyboardEvent,
     context: NoteNavigationShortcutContext,
@@ -80,31 +107,13 @@ const { isEditableElement } = editableElementModule,
       return;
     }
 
-    // Note navigation is Alt+Arrow only. Everything else (typing, including
-    // Shift+h/l capitals, caret movement, text selection) belongs to the
-    // Field, so Alt+arrows work with focus anywhere — inside a field too.
-    // `preventDefault` also blocks the desktop WebView's Alt+Left/Right
+    // Note navigation is Alt+Arrow only; preventDefault also blocks WebView
     // History navigation while the editor is open.
-    if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+    if (!isAltArrowNavigation(event)) {
       return;
     }
 
-    if (event.key === "ArrowRight") {
-      runNavigationShortcut(
-        event,
-        context.canNavigateNext,
-        context.onNavigateNext,
-      );
-      return;
-    }
-
-    if (event.key === "ArrowLeft") {
-      runNavigationShortcut(
-        event,
-        context.canNavigatePrevious,
-        context.onNavigatePrevious,
-      );
-    }
+    handleArrowNavigation(event, context);
   },
   resolveNonAddShortcutKey = function resolveNonAddShortcutKey(
     key: string,
@@ -117,24 +126,35 @@ const { isEditableElement } = editableElementModule,
     }
     return undefined;
   },
+  hasShortcutModifier = function hasShortcutModifier(
+    event: LockedDOMKeyboardEvent,
+  ): boolean {
+    return !event.altKey && (event.ctrlKey || event.metaKey);
+  },
+  resolveAddShortcutKey = function resolveAddShortcutKey(
+    event: LockedDOMKeyboardEvent,
+  ): "a" | undefined {
+    if (isEditableElement(event.target)) {
+      return undefined;
+    }
+    return "a";
+  },
   resolveEditorShortcutKey = function resolveEditorShortcutKey(
     event: LockedDOMKeyboardEvent,
     context: EditorShortcutContext,
   ): "a" | "d" | "s" | undefined {
-    if (event.altKey || !(event.ctrlKey || event.metaKey)) {
-      return undefined;
-    }
-    if (context.scrapeConflictOpen || context.imagePreviewOpen) {
+    if (
+      context.scrapeConflictOpen ||
+      context.imagePreviewOpen ||
+      !hasShortcutModifier(event)
+    ) {
       return undefined;
     }
 
     const key = event.key.toLowerCase();
 
     if (key === "a") {
-      if (isEditableElement(event.target)) {
-        return undefined;
-      }
-      return "a";
+      return resolveAddShortcutKey(event);
     }
     return resolveNonAddShortcutKey(key);
   },
@@ -178,6 +198,18 @@ const { isEditableElement } = editableElementModule,
 
     context.onAddBefore?.();
   },
+  applyResolvedShortcut = function applyResolvedShortcut(
+    event: LockedDOMKeyboardEvent,
+    key: "a" | "d" | "s",
+    context: EditorShortcutContext,
+  ): void {
+    if (key === "s") {
+      applySaveShortcut(event, context);
+      return;
+    }
+
+    handleNonSaveShortcut(key, context);
+  },
   handleEditorShortcut = function handleEditorShortcut(
     event: LockedDOMKeyboardEvent,
     context: EditorShortcutContext,
@@ -194,70 +226,68 @@ const { isEditableElement } = editableElementModule,
       return;
     }
 
-    if (key === "s") {
-      applySaveShortcut(event, context);
-      return;
-    }
-
-    handleNonSaveShortcut(key, context);
+    applyResolvedShortcut(event, key, context);
   },
-  useNoteEditorShortcuts = function useNoteEditorShortcuts({
-    canNavigateNext,
-    canNavigatePrevious,
-    imagePreviewOpen,
-    isCreateMode,
-    loading,
-    onAddBefore,
-    onDelete,
-    onNavigateNext,
-    onNavigatePrevious,
-    onSaveRequest,
-    positionInvalid,
-    saving,
-    scrapeConflictOpen,
-    shortcutsDisabled,
-  }: UseNoteEditorShortcutsOptions): void {
-    const saveRequestReference = useRef(onSaveRequest);
+  navigationShortcutContext = function navigationShortcutContext(
+    options: UseNoteEditorShortcutsOptions,
+  ): NoteNavigationShortcutContext {
+    return {
+      canNavigateNext: options.canNavigateNext,
+      canNavigatePrevious: options.canNavigatePrevious,
+      imagePreviewOpen: options.imagePreviewOpen,
+      onNavigateNext: options.onNavigateNext,
+      onNavigatePrevious: options.onNavigatePrevious,
+    };
+  },
+  createNavigationShortcutHandler = function createNavigationShortcutHandler(
+    options: UseNoteEditorShortcutsOptions,
+  ): (event: LockedDOMKeyboardEvent) => void {
+    return (event): void => {
+      handleNoteNavigationShortcut(event, navigationShortcutContext(options));
+    };
+  },
+  useEditorShortcutContext = function useEditorShortcutContext(
+    options: UseNoteEditorShortcutsOptions,
+    saveRequestReference: SaveRequestReference,
+  ): EditorShortcutContext {
+    return {
+      imagePreviewOpen: options.imagePreviewOpen,
+      isCreateMode: options.isCreateMode,
+      loading: options.loading,
+      onAddBefore: options.onAddBefore,
+      onDelete: options.onDelete,
+      positionInvalid: options.positionInvalid,
+      requestSave: (intent): void => {
+        saveRequestReference.current(intent);
+      },
+      saving: options.saving,
+      scrapeConflictOpen: options.scrapeConflictOpen,
+      shortcutsDisabled: options.shortcutsDisabled,
+    };
+  },
+  useEditorShortcutHandler = function useEditorShortcutHandler(
+    options: UseNoteEditorShortcutsOptions,
+    saveRequestReference: SaveRequestReference,
+  ): (event: LockedDOMKeyboardEvent) => void {
+    return (event): void => {
+      handleEditorShortcut(
+        event,
+        useEditorShortcutContext(options, saveRequestReference),
+      );
+    };
+  },
+  useNoteEditorShortcuts = function useNoteEditorShortcuts(
+    options: UseNoteEditorShortcutsOptions,
+  ): void {
+    const saveRequestReference = useRef(options.onSaveRequest);
 
     useEffect(() => {
-      saveRequestReference.current = onSaveRequest;
-    }, [onSaveRequest]);
+      saveRequestReference.current = options.onSaveRequest;
+    }, [options.onSaveRequest]);
 
     useWindowShortcuts([
-      // Note navigation runs first, exactly as its effect ran before the save
-      // Keys: Alt+Left/Right while an image is open only blocks the WebView's
-      // History move.
-      (event): void => {
-        handleNoteNavigationShortcut(event, {
-          canNavigateNext,
-          canNavigatePrevious,
-          imagePreviewOpen,
-          onNavigateNext,
-          onNavigatePrevious,
-        });
-      },
-      // The editor owns Ctrl/Cmd+S (save and stay), Ctrl/Cmd+Shift+S (save and
-      // Close), Ctrl/Cmd+D (delete), and Ctrl/Cmd+A (add before). The save keys
-      // Are the browser's "save page"; delete and add-before are pressed with no
-      // Field focused (inside a field Ctrl+A belongs to the text, as select-all).
-      // The confirmation dialog, the scrape-conflict overlay, and the Image
-      // Popover take priority: while any is open the shortcuts are ignored.
-      (event): void => {
-        handleEditorShortcut(event, {
-          imagePreviewOpen,
-          isCreateMode,
-          loading,
-          onAddBefore,
-          onDelete,
-          positionInvalid,
-          requestSave: (intent) => {
-            saveRequestReference.current(intent);
-          },
-          saving,
-          scrapeConflictOpen,
-          shortcutsDisabled,
-        });
-      },
+      createNavigationShortcutHandler(options),
+      useEditorShortcutHandler(options, saveRequestReference),
     ]);
   };
 

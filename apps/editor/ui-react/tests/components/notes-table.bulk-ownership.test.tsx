@@ -10,6 +10,7 @@ const ROW_HEIGHT = 43,
   {
     THIRD_NOTE_ID,
     applyUnownedToSelectedRows,
+    buildVirtualItems,
     expectNoLegacyOwnershipButtons,
     expectOwnedWriteResults,
     expectOwnershipActionOpensPanel,
@@ -19,94 +20,9 @@ const ROW_HEIGHT = 43,
     selectRows,
     setupOwnershipUser,
     setupTest,
-  } = bulkOwnershipHarnessModule;
-
-vi.mock("../../src/lib/api", () => {
-  const returnValue = {
-    default: {
-      deleteNote: vi.fn(),
-      getNotes: vi.fn(),
-      getTags: vi.fn(),
-      reorderNotes: vi.fn(),
-      updateNotesOwned: vi.fn(),
-      updateNotesTags: vi.fn(),
-    },
-  };
-  return returnValue;
-});
-
-vi.mock(
-  "../../src/lib/use-virtualizer",
-  (): {
-    default: ({ count }: { readonly count: number }) => {
-      getTotalSize: () => number;
-      getVirtualItems: () => {
-        end: number;
-        index: number;
-        key: number;
-        size: number;
-        start: number;
-      }[];
-      measureElement: () => void;
-      scrollToIndex: () => void;
-      scrollToOffset: () => void;
-    };
-  } => {
-    const returnValue = {
-      default: ({
-        count,
-      }: {
-        readonly count: number;
-      }): {
-        getTotalSize: () => number;
-        getVirtualItems: () => {
-          end: number;
-          index: number;
-          key: number;
-          size: number;
-          start: number;
-        }[];
-        measureElement: () => void;
-        scrollToIndex: () => void;
-        scrollToOffset: () => void;
-      } => {
-        const returnValue = {
-          getTotalSize: (): number => count * ROW_HEIGHT,
-          getVirtualItems: (): {
-            end: number;
-            index: number;
-            key: number;
-            size: number;
-            start: number;
-          }[] => {
-            const returnValue = Array.from({ length: count }, (_, index) => {
-              const returnValue = {
-                end: (index + 1) * ROW_HEIGHT,
-                index,
-                key: index,
-                size: ROW_HEIGHT,
-                start: index * ROW_HEIGHT,
-              };
-              return returnValue;
-            });
-            return returnValue;
-          },
-          measureElement: (): void => {},
-          scrollToIndex: (): void => {},
-          scrollToOffset: (): void => {},
-        };
-        return returnValue;
-      },
-    };
-    return returnValue;
-  },
-);
-
-describe("bulk ownership from the selection bar", () => {
-  test("one Ownership… action opens a panel and writes only after Apply", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+  } = bulkOwnershipHarnessModule,
+  runOwnershipActionWrites =
+    async function runOwnershipActionWrites(): Promise<void> {
       const user = setupOwnershipUser(),
         bar = await selectAllRows(user);
 
@@ -125,18 +41,24 @@ describe("bulk ownership from the selection bar", () => {
       });
 
       await expectOwnedWriteResults();
-    });
-  });
-
-  test("unowned writes only the selected rows, in table order", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      notesDatabase.notes = [
-        note(1, "AAAA", true),
-        note(2, "BBBB", true),
-        note(THIRD_NOTE_ID, "CCCC", true),
-      ];
+    },
+  expectOwnershipFlags = function expectOwnershipFlags(): void {
+    expect(notesDatabase.notes.map((entry) => entry.owned)).toStrictEqual([
+      false,
+      true,
+      false,
+    ]);
+  },
+  setAllNotesOwned = function setAllNotesOwned(): void {
+    notesDatabase.notes = [
+      note(1, "AAAA", true),
+      note(2, "BBBB", true),
+      note(THIRD_NOTE_ID, "CCCC", true),
+    ];
+  },
+  runUnownedSelectedRows =
+    async function runUnownedSelectedRows(): Promise<void> {
+      setAllNotesOwned();
       const user = setupOwnershipUser();
 
       await selectRows(user, ["AAAA", "CCCC"]);
@@ -150,11 +72,74 @@ describe("bulk ownership from the selection bar", () => {
         );
       });
 
-      expect(notesDatabase.notes.map((entry) => entry.owned)).toStrictEqual([
-        false,
-        true,
-        false,
-      ]);
-    });
+      expectOwnershipFlags();
+    };
+
+interface VirtualItemMock {
+  readonly end: number;
+  readonly index: number;
+  readonly key: number;
+  readonly size: number;
+  readonly start: number;
+}
+
+interface VirtualizerMock {
+  readonly getTotalSize: () => number;
+  readonly getVirtualItems: () => VirtualItemMock[];
+  readonly measureElement: () => void;
+  readonly scrollToIndex: () => void;
+  readonly scrollToOffset: () => void;
+}
+
+interface VirtualizerModule {
+  readonly default: (input: { readonly count: number }) => VirtualizerMock;
+}
+
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      deleteNote: vi.fn(),
+      getNotes: vi.fn(),
+      getTags: vi.fn(),
+      reorderNotes: vi.fn(),
+      updateNotesOwned: vi.fn(),
+      updateNotesTags: vi.fn(),
+    },
+  };
+  return returnValue;
+});
+
+vi.mock("../../src/lib/use-virtualizer", (): VirtualizerModule => {
+  const returnValue = {
+    default: ({ count }: { readonly count: number }): VirtualizerMock => {
+      const value = {
+        getTotalSize: (): number => count * ROW_HEIGHT,
+        getVirtualItems: (): VirtualItemMock[] => {
+          const items = buildVirtualItems(count, ROW_HEIGHT);
+          return items;
+        },
+        measureElement: (): void => {},
+        scrollToIndex: (): void => {},
+        scrollToOffset: (): void => {},
+      };
+      return value;
+    },
+  };
+  return returnValue;
+});
+
+describe("bulk ownership selection action", () => {
+  test("one Ownership… action opens a panel and writes only after Apply", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, runOwnershipActionWrites);
+  });
+});
+
+describe("bulk ownership unowned rows", () => {
+  test("unowned writes only the selected rows, in table order", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, runUnownedSelectedRows);
   });
 });

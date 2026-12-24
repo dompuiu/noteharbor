@@ -10,7 +10,9 @@ describe("extractPmgDescriptionFields", () => {
       ),
     ).toStrictEqual({ denomination: "500,000 Lei", issueDate: "2000-04" });
   });
+});
 
+describe("extractPmgDescriptionFields part 2", () => {
   test("parses plain denominations and years", () => {
     expect.hasAssertions();
     expect(extractPmgDescriptionFields("China, 1 Yuan 1936")).toStrictEqual({
@@ -21,7 +23,9 @@ describe("extractPmgDescriptionFields", () => {
       extractPmgDescriptionFields("Romania, Banca Nationala, 500 Lei 2000"),
     ).toStrictEqual({ denomination: "500 Lei", issueDate: "2000" });
   });
+});
 
+describe("extractPmgDescriptionFields part 3", () => {
   test("parses ND dates and strips SPECIMEN", () => {
     expect.hasAssertions();
     expect(
@@ -40,7 +44,9 @@ describe("extractPmgDescriptionFields", () => {
       ),
     ).toStrictEqual({ denomination: "10,000 Lei", issueDate: "2000" });
   });
+});
 
+describe("extractPmgDescriptionFields part 4", () => {
   test("parses denominations with a trailing catalog reference", () => {
     expect.hasAssertions();
     expect(
@@ -54,7 +60,9 @@ describe("extractPmgDescriptionFields", () => {
       ),
     ).toStrictEqual({ denomination: "1000 Lei", issueDate: "1998" });
   });
+});
 
+describe("extractPmgDescriptionFields part 5", () => {
   test("parses a denomination with an unlisted Pick number and a trailing qualifier", () => {
     expect.hasAssertions();
     expect(
@@ -72,7 +80,9 @@ describe("extractPmgDescriptionFields", () => {
       ),
     ).toStrictEqual({ denomination: "10 Centi", issueDate: "ca. 1970s" });
   });
+});
 
+describe("extractPmgDescriptionFields part 6", () => {
   test("keeps a spaced date range instead of treating it as a qualifier", () => {
     expect.hasAssertions();
     expect(
@@ -90,7 +100,9 @@ describe("extractPmgDescriptionFields", () => {
       ),
     ).toStrictEqual({ denomination: "5000 Lei", issueDate: "1940" });
   });
+});
 
+describe("extractPmgDescriptionFields part 7", () => {
   test("returns empty fields for blank input", () => {
     expect.hasAssertions();
     expect(extractPmgDescriptionFields("")).toStrictEqual({});

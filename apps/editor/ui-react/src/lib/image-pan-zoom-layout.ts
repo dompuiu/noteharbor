@@ -22,6 +22,30 @@ interface ActualSizeState {
   readonly title: string;
 }
 
+interface ActualSizeStateOptions {
+  readonly fitScale: number;
+  readonly fullLoaded: boolean;
+  readonly hasImage: boolean;
+  readonly scale: number;
+  readonly zoomed: boolean;
+}
+
+interface CanZoomInOptions {
+  readonly fitScale: number;
+  readonly fullLoaded: boolean;
+  readonly hasImage: boolean;
+  readonly maxZoomScale: number;
+  readonly zoomScale: number;
+  readonly zoomed: boolean;
+}
+
+interface ImageWrapClassNameOptions {
+  readonly isDragging: boolean;
+  readonly pannable: boolean;
+  readonly showThumb: boolean;
+  readonly zoomed: boolean;
+}
+
 const ZOOM_ONE_AND_QUARTER = 1.25,
   ZOOM_ONE_AND_HALF = 1.5,
   ZOOM_TRIPLE = 3,
@@ -86,30 +110,16 @@ const ZOOM_ONE_AND_QUARTER = 1.25,
   getMaxZoomScale = function getMaxZoomScale(fitScale: number): number {
     return fitScale * (POPOVER_ZOOM_LEVELS.at(-1) ?? 0);
   },
-  canZoomInFrom = function canZoomInFrom({
-    fitScale,
-    fullLoaded,
-    hasImage,
-    maxZoomScale,
-    zoomScale,
-    zoomed,
-  }: {
-    readonly fitScale: number;
-    readonly fullLoaded: boolean;
-    readonly hasImage: boolean;
-    readonly maxZoomScale: number;
-    readonly zoomScale: number;
-    readonly zoomed: boolean;
-  }): boolean {
-    if (!hasImage || !fullLoaded || fitScale <= 0) {
+  canZoomInFrom = function canZoomInFrom(options: CanZoomInOptions): boolean {
+    if (!options.hasImage || !options.fullLoaded || options.fitScale <= 0) {
       return false;
     }
 
-    if (!zoomed) {
+    if (!options.zoomed) {
       return true;
     }
 
-    return zoomScale < maxZoomScale;
+    return options.zoomScale < options.maxZoomScale;
   },
   // Until the target full scan is ready, show its thumbnail over the plate
   // Already on screen. Paging then answers the key immediately instead of
@@ -144,32 +154,21 @@ const ZOOM_ONE_AND_QUARTER = 1.25,
 
     return Math.round(shownScale * PERCENT_SCALE);
   },
-  getImageWrapClassName = function getImageWrapClassName({
-    isDragging,
-    pannable,
-    showThumb,
-    zoomed,
-  }: {
-    readonly isDragging: boolean;
-    readonly pannable: boolean;
-    readonly showThumb: boolean;
-    readonly zoomed: boolean;
-  }): string {
+  getImageWrapClassName = function getImageWrapClassName(
+    options: ImageWrapClassNameOptions,
+  ): string {
     const names = ["image-popover-image-wrap"];
 
-    if (showThumb) {
+    if (options.showThumb) {
       names.push("image-popover-image-wrap--warming");
     }
-
-    if (zoomed) {
+    if (options.zoomed) {
       names.push("image-popover-image-wrap--zoomed");
     }
-
-    if (pannable) {
+    if (options.pannable) {
       names.push("image-popover-image-wrap--pannable");
     }
-
-    if (isDragging) {
+    if (options.isDragging) {
       names.push("image-popover-image-wrap--dragging");
     }
 
@@ -240,38 +239,25 @@ const ZOOM_ONE_AND_QUARTER = 1.25,
       title: actualSizeTitleAtFit(isInert, isPressed),
     };
   },
-  getActualSizeState = function getActualSizeState({
-    fitScale,
-    fullLoaded,
-    hasImage,
-    scale,
-    zoomed,
-  }: {
-    readonly fitScale: number;
-    readonly fullLoaded: boolean;
-    readonly hasImage: boolean;
-    readonly scale: number;
-    readonly zoomed: boolean;
-  }): ActualSizeState {
-    const pressed = zoomed && Math.abs(scale - 1) < ZOOM_EPSILON;
-
-    if (!hasImage) {
-      return { inert: true, pressed, title: "Image unavailable" };
+  getActualSizeState = function getActualSizeState(
+    options: ActualSizeStateOptions,
+  ): ActualSizeState {
+    const pressed =
+        options.zoomed && Math.abs(options.scale - 1) < ZOOM_EPSILON,
+      unavailable = { inert: true, pressed };
+    if (!options.hasImage) {
+      return { ...unavailable, title: "Image unavailable" };
     }
-
-    if (!fullLoaded) {
-      return { inert: true, pressed, title: "The image is still loading" };
+    if (!options.fullLoaded) {
+      return { ...unavailable, title: "The image is still loading" };
     }
-
-    if (fitScale <= 0) {
+    if (options.fitScale <= 0) {
       return {
-        inert: true,
-        pressed,
+        ...unavailable,
         title: "The image's size is not known yet",
       };
     }
-
-    return getActualSizeStateAtFit(pressed, fitScale, zoomed);
+    return getActualSizeStateAtFit(pressed, options.fitScale, options.zoomed);
   },
   imagePanZoomLayoutModule = {
     POPOVER_ZOOM_LEVELS,

@@ -27,144 +27,108 @@ const {
     requireElement,
     setupTest,
   } = sidebarSupport,
-  { dragEvent, makeDataTransfer } = sidebarDomSupport;
+  { dragEvent, makeDataTransfer } = sidebarDomSupport,
+  startDefaultDrag = async function startDefaultDrag(): Promise<{
+    readonly container: HTMLElement;
+    readonly defaultRow: Element;
+  }> {
+    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      defaultRow = requireElement(
+        screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
+      );
 
-describe("sidebar collection reordering", () => {
-  describe("collection drag lifecycle", () => {
+    act(() => {
+      defaultRow.dispatchEvent(
+        dragEvent("dragstart", { dataTransfer: makeDataTransfer() }),
+      );
+    });
+
+    return { container, defaultRow };
+  },
+  railLeaveScenario = async function railLeaveScenario(): Promise<void> {
+    const { container, defaultRow } = await startDefaultDrag();
+
+    expect(defaultRow.classList.contains("sidebar-row--dragging")).toBe(true);
+    // The dock holds the open layout for the whole gesture, so the drop
+    // Targets and grips never vanish under the pointer.
+    expect(container.querySelector(".sidebar-dock--open")).not.toBeNull();
+
+    // Dispatched natively — it does not bubble, so only a real dock exit
+    // Delivers it, with the true outside target attached.
+    act(() => {
+      requireElement(container.querySelector(".sidebar-dock")).dispatchEvent(
+        new MouseEvent("mouseleave", { relatedTarget: document.body }),
+      );
+    });
+
+    expect(defaultRow.classList.contains("sidebar-row--dragging")).toBe(true);
+    expect(container.querySelector(".sidebar-dock--open")).not.toBeNull();
+  },
+  blurScenario = async function blurScenario(): Promise<void> {
+    const { container, defaultRow } = await startDefaultDrag();
+
+    // Focus moves out to the page, as a click on the table would do.
+    act(() => {
+      screen.getByTestId("page-anchor").focus();
+    });
+
+    expect(defaultRow.classList.contains("sidebar-row--dragging")).toBe(true);
+    expect(container.querySelector(".sidebar-dock--open")).not.toBeNull();
+  },
+  escapeScenario = async function escapeScenario(): Promise<void> {
+    const user = userEvent.setup(),
+      { container, defaultRow } = await startDefaultDrag();
+
+    expect(defaultRow.classList.contains("sidebar-row--dragging")).toBe(true);
+
+    await user.keyboard("{Escape}");
+
+    expect(defaultRow.classList.contains("sidebar-row--dragging")).toBe(false);
+    expect(container.querySelector(".sidebar-dock--open")).toBeNull();
+    // A drag with no keyboard cursor must not eject focus onto the page.
+    expect(document.activeElement).not.toBe(screen.getByTestId("page-anchor"));
+    expect(reorderCollections).not.toHaveBeenCalled();
+  },
+  outsideClickScenario = async function outsideClickScenario(): Promise<void> {
+    const { container, defaultRow } = await startDefaultDrag();
+
+    act(() => {
+      document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    });
+
+    expect(defaultRow.classList.contains("sidebar-row--dragging")).toBe(false);
+    expect(container.querySelector(".sidebar-dock--open")).toBeNull();
+  },
+  registerPointerTests = function registerPointerTests(): void {
     test("the pointer leaving the rail does not end a drag", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
-          defaultRow = requireElement(
-            screen
-              .getByRole("link", { name: "Default" })
-              .closest(".sidebar-row"),
-          );
-
-        act(() => {
-          defaultRow.dispatchEvent(
-            dragEvent("dragstart", { dataTransfer: makeDataTransfer() }),
-          );
-        });
-
-        expect(defaultRow.classList.contains("sidebar-row--dragging")).toBe(
-          true,
-        );
-        // The dock holds the open layout for the whole gesture, so the drop
-        // Targets and grips never vanish under the pointer.
-        expect(container.querySelector(".sidebar-dock--open")).not.toBeNull();
-
-        // Dispatched natively — it does not bubble, so only a real dock exit
-        // Delivers it, with the true outside target attached.
-        act(() => {
-          requireElement(
-            container.querySelector(".sidebar-dock"),
-          ).dispatchEvent(
-            new MouseEvent("mouseleave", { relatedTarget: document.body }),
-          );
-        });
-
-        expect(defaultRow.classList.contains("sidebar-row--dragging")).toBe(
-          true,
-        );
-        expect(container.querySelector(".sidebar-dock--open")).not.toBeNull();
-      });
+      await runWithSetupModule(setupTest, railLeaveScenario);
     });
 
     test("blur does not end a drag", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
-          defaultRow = requireElement(
-            screen
-              .getByRole("link", { name: "Default" })
-              .closest(".sidebar-row"),
-          );
-
-        act(() => {
-          defaultRow.dispatchEvent(
-            dragEvent("dragstart", { dataTransfer: makeDataTransfer() }),
-          );
-        });
-
-        // Focus moves out to the page, as a click on the table would do.
-        act(() => {
-          screen.getByTestId("page-anchor").focus();
-        });
-
-        expect(defaultRow.classList.contains("sidebar-row--dragging")).toBe(
-          true,
-        );
-        expect(container.querySelector(".sidebar-dock--open")).not.toBeNull();
-      });
+      await runWithSetupModule(setupTest, blurScenario);
     });
-
+  },
+  registerDismissTests = function registerDismissTests(): void {
     test("escape ends an active drag but keeps the rail usable", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        const user = userEvent.setup(),
-          { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
-          defaultRow = requireElement(
-            screen
-              .getByRole("link", { name: "Default" })
-              .closest(".sidebar-row"),
-          );
-
-        act(() => {
-          defaultRow.dispatchEvent(
-            dragEvent("dragstart", { dataTransfer: makeDataTransfer() }),
-          );
-        });
-
-        expect(defaultRow.classList.contains("sidebar-row--dragging")).toBe(
-          true,
-        );
-
-        await user.keyboard("{Escape}");
-
-        expect(defaultRow.classList.contains("sidebar-row--dragging")).toBe(
-          false,
-        );
-        expect(container.querySelector(".sidebar-dock--open")).toBeNull();
-        // A drag with no keyboard cursor must not eject focus onto the page.
-        expect(document.activeElement).not.toBe(
-          screen.getByTestId("page-anchor"),
-        );
-        expect(reorderCollections).not.toHaveBeenCalled();
-      });
+      await runWithSetupModule(setupTest, escapeScenario);
     });
 
     test("a click outside the rail ends an active drag", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
-          defaultRow = requireElement(
-            screen
-              .getByRole("link", { name: "Default" })
-              .closest(".sidebar-row"),
-          );
-
-        act(() => {
-          defaultRow.dispatchEvent(
-            dragEvent("dragstart", { dataTransfer: makeDataTransfer() }),
-          );
-        });
-
-        act(() => {
-          document.body.dispatchEvent(
-            new Event("pointerdown", { bubbles: true }),
-          );
-        });
-
-        expect(defaultRow.classList.contains("sidebar-row--dragging")).toBe(
-          false,
-        );
-        expect(container.querySelector(".sidebar-dock--open")).toBeNull();
-      });
+      await runWithSetupModule(setupTest, outsideClickScenario);
     });
+  };
+
+describe("sidebar collection reordering", () => {
+  describe("collection drag lifecycle", () => {
+    registerPointerTests();
+    registerDismissTests();
   });
 });

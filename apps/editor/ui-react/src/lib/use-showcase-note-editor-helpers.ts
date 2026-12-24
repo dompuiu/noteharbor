@@ -16,24 +16,16 @@ const {
     if (editingNoteId === undefined) {
       return undefined;
     }
-
     const nodeId = findNodeIdForNote(nodes, editingNoteId);
-
     if (nodeId === undefined) {
       return undefined;
     }
-
     {
       const note = findNodeById(nodes, nodeId)?.note;
-
-      if (note) {
-        return {
-          collectionId: note.collection_id,
-          id: editingNoteId,
-          nodeId,
-        };
+      if (!note) {
+        return undefined;
       }
-      return undefined;
+      return { collectionId: note.collection_id, id: editingNoteId, nodeId };
     }
   },
   restoreShowcaseCardFocus = function restoreShowcaseCardFocus(

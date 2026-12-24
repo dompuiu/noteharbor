@@ -1,36 +1,25 @@
 import type DomainTypes from "../types/domain";
 import type ShowcaseReorderContext from "./showcase-reorder-context";
+import type ShowcaseReorderDropTypes from "./showcase-reorder-drop-types";
 import showcaseReorderGeometryModule from "./showcase-reorder-geometry";
 import showcaseTreeModule from "./showcase-tree";
 
-type ReorderPlacement = "before" | "after" | "into";
+type ReorderPlacement = ShowcaseReorderDropTypes["ReorderPlacement"];
 type ReorderDropTarget = NonNullable<ShowcaseReorderContext["dropTarget"]>;
 type ReorderDrawerTarget = NonNullable<ShowcaseReorderContext["drawerTarget"]>;
-
-interface DropHandlers {
-  readonly handleDrawerDrop: (
-    event: LockedReactDragEvent<LockedHTMLElement>,
-    childId: number,
-    options: {
-      readonly parentId: number | undefined;
-      readonly children: readonly DomainTypes.ShowcaseNode[];
-    },
-  ) => void;
-  readonly handleDrawerIntoDrop: (
-    event: LockedReactDragEvent<LockedHTMLElement>,
-    parentId: number,
-    { children }?: { readonly children?: readonly DomainTypes.ShowcaseNode[] },
-  ) => void;
-  readonly handleDrawerSurfaceDrop: (
-    event: LockedReactDragEvent<LockedHTMLElement>,
-    { children }?: { readonly children?: readonly DomainTypes.ShowcaseNode[] },
-  ) => void;
-  readonly handleDrop: (
-    event: LockedReactDragEvent<LockedHTMLElement>,
-    targetId: number,
-    { children }?: { readonly children?: readonly DomainTypes.ShowcaseNode[] },
-  ) => void;
-}
+type DragEvent = ShowcaseReorderDropTypes["DragEvent"];
+type DropHandlers = ShowcaseReorderDropTypes["DropHandlers"];
+type DropOrderRequest = ShowcaseReorderDropTypes["DropOrderRequest"];
+type DropHandlerInput = ShowcaseReorderDropTypes["DropHandlerInput"];
+type DrawerDropHandlerInput =
+  ShowcaseReorderDropTypes["DrawerDropHandlerInput"];
+type DrawerDropHandler =
+  ShowcaseReorderDropTypes["DropHandlers"]["handleDrawerDrop"];
+type DrawerIntoDropHandler =
+  ShowcaseReorderDropTypes["DropHandlers"]["handleDrawerIntoDrop"];
+type DrawerSurfaceDropHandler =
+  ShowcaseReorderDropTypes["DropHandlers"]["handleDrawerSurfaceDrop"];
+type DropHandler = ShowcaseReorderDropTypes["DropHandlers"]["handleDrop"];
 
 const { appendPositionFor } = showcaseTreeModule,
   {
@@ -42,7 +31,7 @@ const { appendPositionFor } = showcaseTreeModule,
     stopDrawerEvent,
   } = showcaseReorderGeometryModule,
   resolveDropPlacement = function resolveDropPlacement(
-    event: LockedReactDragEvent<LockedHTMLElement>,
+    event: DragEvent,
     targetId: number,
     target: ReorderDropTarget | undefined,
   ): ReorderPlacement {
@@ -55,7 +44,7 @@ const { appendPositionFor } = showcaseTreeModule,
     );
   },
   resolveDrawerDropPlacement = function resolveDrawerDropPlacement(
-    event: LockedReactDragEvent<LockedHTMLElement>,
+    event: DragEvent,
     childId: number,
     target: ReorderDrawerTarget | undefined,
   ): ReorderPlacement {
@@ -67,184 +56,237 @@ const { appendPositionFor } = showcaseTreeModule,
       event.currentTarget.getBoundingClientRect(),
     );
   },
+  isSameNodeOrder = function isSameNodeOrder(
+    current: readonly DomainTypes.ShowcaseNode[],
+    next: readonly DomainTypes.ShowcaseNode[],
+  ): boolean {
+    return next.every((node, index) => node.id === current[index].id);
+  },
+  applyDropOrder = function applyDropOrder(
+    context: ShowcaseReorderContext,
+    current: readonly DomainTypes.ShowcaseNode[],
+    request: {
+      readonly from: number;
+      readonly placement: "before" | "after";
+      readonly targetIndex: number;
+    },
+  ): void {
+    const next = moveNodeToIndex({
+      from: request.from,
+      nodes: current,
+      placement: request.placement,
+      targetIndex: request.targetIndex,
+    });
+    if (isSameNodeOrder(current, next)) {
+      return;
+    }
+    context.onReorder?.(next.map((node) => node.id));
+  },
+  dropOrder = function dropOrder(
+    context: ShowcaseReorderContext,
+    targetId: number,
+    placement: "before" | "after",
+  ): void {
+    const current = context.getLatestNodes(),
+      from = current.findIndex((node) => node.id === context.draggedId),
+      to = current.findIndex((node) => node.id === targetId);
+    if (from === -1 || to === -1) {
+      return;
+    }
+    applyDropOrder(context, current, { from, placement, targetIndex: to });
+  },
+  completeIntoDrop = function completeIntoDrop(
+    context: ShowcaseReorderContext,
+    request: DropOrderRequest,
+  ): void {
+    context.onMove?.(
+      request.sourceId,
+      request.targetId,
+      appendPositionFor(request.children, request.sourceId),
+    );
+  },
+  completeDrop = function completeDrop(
+    context: ShowcaseReorderContext,
+    request: DropOrderRequest,
+  ): void {
+    if (request.placement === "into") {
+      completeIntoDrop(context, request);
+      return;
+    }
+    if (
+      isNoopMove({
+        nodes: context.getLatestNodes(),
+        placement: request.placement,
+        sourceId: request.sourceId,
+        targetId: request.targetId,
+      })
+    ) {
+      return;
+    }
+    dropOrder(context, request.targetId, request.placement);
+  },
+  prepareDropEvent = function prepareDropEvent(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+  },
+  dropRequestFor = function dropRequestFor(
+    context: ShowcaseReorderContext,
+    event: DragEvent,
+    request: DropHandlerInput,
+  ): DropOrderRequest | undefined {
+    const sourceId = context.draggedId;
+    if (sourceId === undefined) {
+      return undefined;
+    }
+    return {
+      children: request.children ?? [],
+      placement: resolveDropPlacement(
+        event,
+        request.targetId,
+        context.dropTarget,
+      ),
+      sourceId,
+      targetId: request.targetId,
+    };
+  },
+  handleDropAction = function handleDropAction(
+    context: ShowcaseReorderContext,
+    event: DragEvent,
+    request: DropHandlerInput,
+  ): void {
+    prepareDropEvent(event);
+
+    const drop = dropRequestFor(context, event, request);
+
+    context.clear();
+    if (drop) {
+      completeDrop(context, drop);
+    }
+  },
+  drawerDropIndex = function drawerDropIndex(
+    context: ShowcaseReorderContext,
+    event: DragEvent,
+    request: DrawerDropHandlerInput,
+  ): number | undefined {
+    const placement = resolveDrawerDropPlacement(
+      event,
+      request.childId,
+      context.drawerTarget,
+    );
+    return indexForDrop({
+      children: request.children,
+      placement,
+      sourceId: context.draggedId,
+      targetId: request.childId,
+    });
+  },
+  handleDrawerDropAction = function handleDrawerDropAction(
+    context: ShowcaseReorderContext,
+    event: DragEvent,
+    request: DrawerDropHandlerInput,
+  ): void {
+    if (context.draggedId === undefined) {
+      return;
+    }
+    stopDrawerEvent(event);
+    const index = drawerDropIndex(context, event, request);
+
+    context.clear();
+    if (index === undefined || request.parentId === undefined) {
+      return;
+    }
+    context.onMove?.(context.draggedId, request.parentId, index);
+  },
+  moveToContainerEnd = function moveToContainerEnd(
+    context: ShowcaseReorderContext,
+    parentId: number | undefined,
+    request: {
+      readonly children: readonly DomainTypes.ShowcaseNode[];
+      readonly sourceId: number;
+    },
+  ): void {
+    if (parentId !== undefined) {
+      context.onMove?.(
+        request.sourceId,
+        parentId,
+        appendPositionFor(request.children, request.sourceId),
+      );
+    }
+  },
+  handleDrawerSurfaceDropAction = function handleDrawerSurfaceDropAction(
+    context: ShowcaseReorderContext,
+    event: DragEvent,
+    children: readonly DomainTypes.ShowcaseNode[],
+  ): void {
+    if (context.draggedId === undefined) {
+      return;
+    }
+    event.stopPropagation();
+    event.preventDefault();
+    const sourceId = context.draggedId,
+      targetParent = context.drawerId;
+
+    context.clear();
+    moveToContainerEnd(context, targetParent, { children, sourceId });
+  },
+  // "Into" always appends, both on the card and on a nested grouping's row, so
+  // The gesture means one thing at every depth.
+  handleDrawerIntoDropAction = function handleDrawerIntoDropAction(
+    context: ShowcaseReorderContext,
+    event: DragEvent,
+    request: {
+      readonly children: readonly DomainTypes.ShowcaseNode[];
+      readonly parentId: number;
+    },
+  ): void {
+    if (context.draggedId === undefined) {
+      return;
+    }
+    event.stopPropagation();
+    event.preventDefault();
+    const sourceId = context.draggedId;
+    context.clear();
+    moveToContainerEnd(context, request.parentId, {
+      children: request.children,
+      sourceId,
+    });
+  },
+  createDrawerDropHandler = function createDrawerDropHandler(
+    context: ShowcaseReorderContext,
+  ): DrawerDropHandler {
+    return (event, childId, { children, parentId }): void => {
+      handleDrawerDropAction(context, event, { childId, children, parentId });
+    };
+  },
+  createDrawerIntoDropHandler = function createDrawerIntoDropHandler(
+    context: ShowcaseReorderContext,
+  ): DrawerIntoDropHandler {
+    return (event, parentId, { children = [] } = {}): void => {
+      handleDrawerIntoDropAction(context, event, { children, parentId });
+    };
+  },
+  createDrawerSurfaceDropHandler = function createDrawerSurfaceDropHandler(
+    context: ShowcaseReorderContext,
+  ): DrawerSurfaceDropHandler {
+    return (event, { children = [] } = {}): void => {
+      handleDrawerSurfaceDropAction(context, event, children);
+    };
+  },
+  createDropHandler = function createDropHandler(
+    context: ShowcaseReorderContext,
+  ): DropHandler {
+    return (event, targetId, { children = [] } = {}): void => {
+      handleDropAction(context, event, { children, targetId });
+    };
+  },
   createDropHandlers = function createDropHandlers(
     context: ShowcaseReorderContext,
   ): DropHandlers {
-    const {
-        clear,
-        draggedId,
-        drawerId,
-        drawerTarget,
-        dropTarget,
-        getLatestNodes,
-        onMove,
-        onReorder,
-      } = context,
-      dropOrder = function dropOrder(
-        targetId: number,
-        placement: "before" | "after",
-      ): void {
-        const current = getLatestNodes(),
-          from = current.findIndex((node) => node.id === draggedId),
-          to = current.findIndex((node) => node.id === targetId);
-
-        if (from === -1 || to === -1) {
-          return;
-        }
-
-        {
-          const next = moveNodeToIndex({
-            from,
-            nodes: current,
-            placement,
-            targetIndex: to,
-          });
-
-          if (next.every((node, index) => node.id === current[index].id)) {
-            return;
-          }
-
-          onReorder?.(next.map((node) => node.id));
-        }
-      },
-      completeDrop = function completeDrop({
-        children,
-        placement,
-        sourceId,
-        targetId,
-      }: {
-        readonly children: readonly DomainTypes.ShowcaseNode[];
-        readonly placement: ReorderPlacement;
-        readonly sourceId: number;
-        readonly targetId: number;
-      }): void {
-        if (placement === "into") {
-          // A container's middle appends at the end; the drawer rows place
-          // Precisely, and the card can be opened afterwards to fine-tune.
-          onMove?.(sourceId, targetId, appendPositionFor(children, sourceId));
-          return;
-        }
-
-        if (
-          isNoopMove({
-            nodes: getLatestNodes(),
-            placement,
-            sourceId,
-            targetId,
-          })
-        ) {
-          return;
-        }
-
-        dropOrder(targetId, placement);
-      },
-      handleDrop = function handleDrop(
-        event: LockedReactDragEvent<LockedHTMLElement>,
-        targetId: number,
-        {
-          children = [],
-        }: { readonly children?: readonly DomainTypes.ShowcaseNode[] } = {},
-      ): void {
-        event.preventDefault();
-        event.stopPropagation();
-        const sourceId = draggedId,
-          placement = resolveDropPlacement(event, targetId, dropTarget);
-
-        clear();
-
-        if (sourceId === undefined) {
-          return;
-        }
-
-        completeDrop({ children, placement, sourceId, targetId });
-      },
-      handleDrawerDrop = function handleDrawerDrop(
-        event: LockedReactDragEvent<LockedHTMLElement>,
-        childId: number,
-        {
-          parentId: targetParent,
-          children,
-        }: {
-          readonly parentId: number | undefined;
-          readonly children: readonly DomainTypes.ShowcaseNode[];
-        },
-      ): void {
-        if (draggedId === undefined) {
-          return;
-        }
-
-        stopDrawerEvent(event);
-        const placement = resolveDrawerDropPlacement(
-            event,
-            childId,
-            drawerTarget,
-          ),
-          index = indexForDrop({
-            children,
-            placement,
-            sourceId: draggedId,
-            targetId: childId,
-          });
-
-        clear();
-
-        if (index === undefined || targetParent === undefined) {
-          return;
-        }
-
-        onMove?.(draggedId, targetParent, index);
-      },
-      handleDrawerSurfaceDrop = function handleDrawerSurfaceDrop(
-        event: LockedReactDragEvent<LockedHTMLElement>,
-        {
-          children = [],
-        }: { readonly children?: readonly DomainTypes.ShowcaseNode[] } = {},
-      ): void {
-        if (draggedId === undefined) {
-          return;
-        }
-
-        event.stopPropagation();
-        event.preventDefault();
-        const sourceId = draggedId,
-          targetParent = drawerId;
-
-        clear();
-
-        if (targetParent !== undefined) {
-          onMove?.(
-            sourceId,
-            targetParent,
-            appendPositionFor(children, sourceId),
-          );
-        }
-      },
-      handleDrawerIntoDrop = function handleDrawerIntoDrop(
-        event: LockedReactDragEvent<LockedHTMLElement>,
-        parentId: number,
-        {
-          children = [],
-        }: { readonly children?: readonly DomainTypes.ShowcaseNode[] } = {},
-      ): void {
-        if (draggedId === undefined) {
-          return;
-        }
-
-        event.stopPropagation();
-        event.preventDefault();
-        const sourceId = draggedId;
-
-        clear();
-        // "Into" always appends, both on the card and on a nested grouping's row,
-        // So the gesture means one thing at every depth.
-        onMove?.(sourceId, parentId, appendPositionFor(children, sourceId));
-      };
-
     return {
-      handleDrawerDrop,
-      handleDrawerIntoDrop,
-      handleDrawerSurfaceDrop,
-      handleDrop,
+      handleDrawerDrop: createDrawerDropHandler(context),
+      handleDrawerIntoDrop: createDrawerIntoDropHandler(context),
+      handleDrawerSurfaceDrop: createDrawerSurfaceDropHandler(context),
+      handleDrop: createDropHandler(context),
     };
   };
 

@@ -2,6 +2,11 @@ import { type Dispatch, type SetStateAction, useEffect, useState } from "react";
 import type { NoteFormState } from "./note-form";
 import noteFormHelpersModule from "./use-note-form-helpers";
 
+interface DirtyBaselineResult {
+  readonly dirty: boolean;
+  readonly setBaselineSignature: Dispatch<SetStateAction<string | undefined>>;
+}
+
 interface DirtyEffectsOptions {
   readonly dirty: boolean;
   readonly form: NoteFormState;
@@ -19,13 +24,21 @@ interface ReadyEffectsOptions {
 }
 
 const { baselineFor } = noteFormHelpersModule,
+  isFormDirty = function isFormDirty(
+    baselineSignature: string | undefined,
+    currentSignature: string,
+    isLoading: boolean,
+  ): boolean {
+    return (
+      !isLoading &&
+      baselineSignature !== undefined &&
+      currentSignature !== baselineSignature
+    );
+  },
   useDirtyBaseline = function useDirtyBaseline(
     editorSnapshot: () => string,
     isLoading: boolean,
-  ): {
-    dirty: boolean;
-    setBaselineSignature: Dispatch<SetStateAction<string | undefined>>;
-  } {
+  ): DirtyBaselineResult {
     const currentSignature = editorSnapshot(),
       [baselineSignature, setBaselineSignature] = useState<
         string | undefined
@@ -36,13 +49,44 @@ const { baselineFor } = noteFormHelpersModule,
       setBaselineSignature(baselineFor(isLoading, currentSignature));
     }
     return {
-      dirty:
-        !isLoading &&
-        baselineSignature !== undefined &&
-        currentSignature !== baselineSignature,
+      dirty: isFormDirty(baselineSignature, currentSignature, isLoading),
       setBaselineSignature,
     };
   },
+  useFormReferenceSync = function useFormReferenceSync(
+    formReference: DirtyEffectsOptions["formRef"],
+    form: NoteFormState,
+  ): void {
+    useEffect(() => {
+      Reflect.set(formReference, "current", form);
+    }, [form, formReference]);
+  },
+  useDirtyChangeEffect = function useDirtyChangeEffect(
+    isDirty: boolean,
+    onDirtyChange: ((isDirty: boolean) => void) | undefined,
+  ): void {
+    useEffect(() => {
+      onDirtyChange?.(isDirty);
+    }, [isDirty, onDirtyChange]);
+    useEffect(() => (): void => onDirtyChange?.(false), [onDirtyChange]);
+  },
+  // The editor overlay keys its Escape handling off this: the Image popover
+  // Layers above the editor, so the press that closes it must not also close
+  // The screen (and its draft) underneath.
+  useImagePreviewEffect = function useImagePreviewEffect(
+    imagePreviewKey: string | undefined,
+    onImagePreviewChange: ((isOpen: boolean) => void) | undefined,
+  ): void {
+    useEffect(() => {
+      onImagePreviewChange?.(imagePreviewKey !== undefined);
+    }, [imagePreviewKey, onImagePreviewChange]);
+    useEffect(
+      () => (): void => onImagePreviewChange?.(false),
+      [onImagePreviewChange],
+    );
+  },
+  // The scrape resolves asynchronously, so it reads the latest form from a
+  // Mirror rather than from the state captured when it started.
   useDirtyEffects = function useDirtyEffects({
     dirty,
     form,
@@ -51,29 +95,9 @@ const { baselineFor } = noteFormHelpersModule,
     onDirtyChange,
     onImagePreviewChange,
   }: DirtyEffectsOptions): void {
-    // The scrape resolves asynchronously, so it reads the latest form from a
-    // Mirror rather than from the state captured when it started.
-    useEffect(() => {
-      Reflect.set(formRef, "current", form);
-    }, [form, formRef]);
-
-    useEffect(() => {
-      onDirtyChange?.(dirty);
-    }, [dirty, onDirtyChange]);
-
-    useEffect(() => (): void => onDirtyChange?.(false), [onDirtyChange]);
-
-    // The editor overlay keys its Escape handling off this: the Image popover
-    // Layers above the editor, so the press that closes it must not also close
-    // The screen (and its draft) underneath.
-    useEffect(() => {
-      onImagePreviewChange?.(imagePreviewKey !== undefined);
-    }, [imagePreviewKey, onImagePreviewChange]);
-
-    useEffect(
-      () => (): void => onImagePreviewChange?.(false),
-      [onImagePreviewChange],
-    );
+    useFormReferenceSync(formRef, form);
+    useDirtyChangeEffect(dirty, onDirtyChange);
+    useImagePreviewEffect(imagePreviewKey, onImagePreviewChange);
   },
   useReadyEffects = function useReadyEffects({
     firstFieldRef,

@@ -76,30 +76,42 @@ const { emptyTableRoute, validPreviewKinds } = tableRouteModule,
 
     return slideshowRoute(pendingLanding.landingId);
   },
-  resolveMissingSlideshowTarget = function resolveMissingSlideshowTarget({
-    currentRoute,
-    navigateToTableRoute,
-    pendingSlideshowLandingRef,
-    slideshowRoute,
-  }: SlideshowActiveSyncContext): void {
-    const pendingLanding = pendingSlideshowLandingRef.current;
+  // A delete that removed this route's note recorded where to land. The
+  // Route itself is intentionally still on the removed note for the render
+  // This effect runs for, so consume the intent instead of treating the
+  // Hand-off as a vanished slide.
+  resolveMissingSlideshowTarget = function resolveMissingSlideshowTarget(
+    options: SlideshowActiveSyncContext,
+  ): void {
+    const pendingLanding = options.pendingSlideshowLandingRef.current;
 
-    // A delete that removed this route's note recorded where to land. The
-    // Route itself is intentionally still on the removed note for the render
-    // This effect runs for, so consume the intent instead of treating the
-    // Hand-off as a vanished slide.
-    if (pendingLanding && pendingLanding.removedId === currentRoute.noteId) {
-      Reflect.set(pendingSlideshowLandingRef, "current", undefined);
-      navigateToTableRoute(
-        pendingLandingRoute(pendingLanding, slideshowRoute),
-        {
-          replace: true,
-        },
+    if (
+      pendingLanding &&
+      pendingLanding.removedId === options.currentRoute.noteId
+    ) {
+      Reflect.set(options.pendingSlideshowLandingRef, "current", undefined);
+      options.navigateToTableRoute(
+        pendingLandingRoute(pendingLanding, options.slideshowRoute),
+        { replace: true },
       );
       return;
     }
-
-    navigateToTableRoute(emptyTableRoute(), { replace: true });
+    options.navigateToTableRoute(emptyTableRoute(), { replace: true });
+  },
+  slideshowRouteWithoutPreview = function slideshowRouteWithoutPreview(
+    currentRoute: SlideshowRoute,
+  ): TableRouteInput {
+    return {
+      kind: "slideshow",
+      noteId: currentRoute.noteId,
+      overlayCreate: currentRoute.overlayCreate,
+      overlayEdit: currentRoute.overlayEdit,
+      previewKind: undefined,
+      slideshowCollectionId: currentRoute.slideshowCollectionId,
+      slideshowConditions: currentRoute.slideshowConditions,
+      slideshowSortDirection: currentRoute.slideshowSortDirection,
+      slideshowSortKey: currentRoute.slideshowSortKey,
+    };
   },
   fixInvalidSlideshowPreview = function fixInvalidSlideshowPreview(
     currentRoute: SlideshowRoute,
@@ -110,76 +122,42 @@ const { emptyTableRoute, validPreviewKinds } = tableRouteModule,
       currentRoute.previewKind.length > 0 &&
       !validPreviewKinds.has(currentRoute.previewKind)
     ) {
-      navigateToTableRoute(
-        {
-          kind: "slideshow",
-          noteId: currentRoute.noteId,
-          overlayCreate: currentRoute.overlayCreate,
-          overlayEdit: currentRoute.overlayEdit,
-          previewKind: undefined,
-          slideshowCollectionId: currentRoute.slideshowCollectionId,
-          slideshowConditions: currentRoute.slideshowConditions,
-          slideshowSortDirection: currentRoute.slideshowSortDirection,
-          slideshowSortKey: currentRoute.slideshowSortKey,
-        },
-        { replace: true },
-      );
+      navigateToTableRoute(slideshowRouteWithoutPreview(currentRoute), {
+        replace: true,
+      });
     }
   },
-  syncActiveSlideshowRoute = function syncActiveSlideshowRoute({
-    currentRoute,
-    navigateToTableRoute,
-    pendingSlideshowLandingRef,
-    slideshowBaseNotes,
-    slideshowRoute,
-  }: SlideshowActiveSyncContext): void {
-    const targetIndex = slideshowBaseNotes?.findIndex(
-      (note) => note.id === currentRoute.noteId,
-    );
+  syncActiveSlideshowRoute = function syncActiveSlideshowRoute(
+    options: SlideshowActiveSyncContext,
+  ): void {
+    const { currentRoute, slideshowBaseNotes } = options,
+      targetIndex = slideshowBaseNotes?.findIndex(
+        (note) => note.id === currentRoute.noteId,
+      );
 
     if (targetIndex === undefined || targetIndex < 0) {
-      resolveMissingSlideshowTarget({
-        currentRoute,
-        navigateToTableRoute,
-        pendingSlideshowLandingRef,
-        slideshowBaseNotes,
-        slideshowRoute,
-      });
+      resolveMissingSlideshowTarget(options);
       return;
     }
-
-    fixInvalidSlideshowPreview(currentRoute, navigateToTableRoute);
+    fixInvalidSlideshowPreview(currentRoute, options.navigateToTableRoute);
   },
-  syncSlideshowRoute = function syncSlideshowRoute({
-    currentRoute,
-    loading,
-    navigateToTableRoute,
-    notes,
-    pendingSlideshowLandingRef,
-    slideshowBaseNotes,
-    slideshowRoute,
-  }: SlideshowSyncContext): void {
-    if (loading || currentRoute.kind === "table") {
+  syncSlideshowRoute = function syncSlideshowRoute(
+    options: SlideshowSyncContext,
+  ): void {
+    const { currentRoute, notes, navigateToTableRoute } = options;
+
+    if (options.loading || currentRoute.kind === "table") {
       return;
     }
-
     if (currentRoute.kind === "create") {
       syncCreateSlideshowRoute(currentRoute, notes, navigateToTableRoute);
       return;
     }
-
     if (currentRoute.kind === "edit") {
       syncEditSlideshowRoute(currentRoute, notes, navigateToTableRoute);
       return;
     }
-
-    syncActiveSlideshowRoute({
-      currentRoute,
-      navigateToTableRoute,
-      pendingSlideshowLandingRef,
-      slideshowBaseNotes,
-      slideshowRoute,
-    });
+    syncActiveSlideshowRoute(options);
   },
   tableSlideshowSyncModule = {
     syncSlideshowRoute,

@@ -54,49 +54,40 @@ const { setupTest } = fixturesModule,
     combineCollectionFiltersAndClear,
     openCollectionPickerAndChooseVault,
     runCatalogAndAllFieldsFilters,
-  } = filtersSupportModule;
+  } = filtersSupportModule,
+  DEFAULT_LINKS = ["Fr. 2300", "Fr. 500", "P-22a"],
+  COLLECTION_DESC_LINKS = ["P-22a", "Fr. 2300", "Fr. 500"],
+  DATE_ASC_LINKS = ["Fr. 2300", "P-22a", "Fr. 500"],
+  DATE_DESC_LINKS = ["Fr. 500", "P-22a", "Fr. 2300"],
+  runInitialRowsTest = async function runInitialRowsTest(): Promise<void> {
+    renderAllNotes();
 
-describe("all notes screen", () => {
-  test("renders every collection's notes with the collection named on each row", async () => {
-    expect.hasAssertions();
+    await expect(screen.findByText("Fr. 2300")).resolves.toBeInTheDocument();
+    expect(screen.getByText("P-22a")).toBeInTheDocument();
 
-    await runWithSetupModule(setupTest, async () => {
-      renderAllNotes();
+    assertAllNotesRows();
+    assertAllNotesTotals();
+  },
+  runAddNoteTest = async function runAddNoteTest(): Promise<void> {
+    const user = userEvent.setup();
+    renderAllNotes();
+    await screen.findByText("Fr. 2300");
 
-      await expect(screen.findByText("Fr. 2300")).resolves.toBeInTheDocument();
-      expect(screen.getByText("P-22a")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Add note" }));
 
-      assertAllNotesRows();
-      assertAllNotesTotals();
-    });
-  });
+    await expect(
+      screen.findByText("Note editor screen"),
+    ).resolves.toBeInTheDocument();
 
-  test("add note opens a blank Note editor over All notes", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      renderAllNotes();
-      await screen.findByText("Fr. 2300");
-
-      await user.click(screen.getByRole("button", { name: "Add note" }));
-
-      await expect(
-        screen.findByText("Note editor screen"),
-      ).resolves.toBeInTheDocument();
-      expect(
-        screen.getByText("Note editor screen").closest(".edit-note-overlay"),
-      ).not.toBeNull();
-      expect(screen.getByTestId("pathname")).toHaveTextContent(
-        "/catalog/all-notes",
-      );
-    });
-  });
-
-  test("the All notes slideshow opens the Note editor for the note on screen", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    expect(
+      screen.getByText("Note editor screen").closest(".edit-note-overlay"),
+    ).not.toBeNull();
+    expect(screen.getByTestId("pathname")).toHaveTextContent(
+      "/catalog/all-notes",
+    );
+  },
+  runSlideshowEditorTest =
+    async function runSlideshowEditorTest(): Promise<void> {
       const user = await renderReadyWithUser("Fr. 2300");
 
       await user.click(screen.getByText("P-22a"));
@@ -114,59 +105,40 @@ describe("all notes screen", () => {
       expect(document.querySelector(".slideshow-screen")).toHaveAttribute(
         "inert",
       );
-    });
-  });
+    },
+  runEditShortcutTest = async function runEditShortcutTest(): Promise<void> {
+    const user = await renderReadyWithUser("Fr. 2300");
 
-  test("pressing e edits the note on screen in the All notes slideshow", async () => {
-    expect.hasAssertions();
+    await user.click(screen.getByText("1 Leu"));
+    await user.keyboard("e");
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = await renderReadyWithUser("Fr. 2300");
+    await assertNoteEditorOpened("1", "1");
+  },
+  runCatalogFilterTest = async function runCatalogFilterTest(): Promise<void> {
+    const user = await renderReadyWithUser("Fr. 2300");
 
-      await user.click(screen.getByText("1 Leu"));
-      await user.keyboard("e");
+    assertCatalogDefaultControls();
 
-      await assertNoteEditorOpened("1", "1");
-    });
-  });
+    await runCatalogAndAllFieldsFilters(user);
+  },
+  runFieldChipTest = async function runFieldChipTest(): Promise<void> {
+    const user = userEvent.setup();
+    renderAllNotes();
+    await screen.findByText("Fr. 2300");
 
-  test("catalog is the default filter field and finds a note by catalog number", async () => {
-    expect.hasAssertions();
+    await chooseFilterField(user, "Serial");
+    await user.type(
+      screen.getByRole("searchbox", { name: "Filter Serial" }),
+      "SER-3{Enter}",
+    );
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = await renderReadyWithUser("Fr. 2300");
-
-      assertCatalogDefaultControls();
-
-      await runCatalogAndAllFieldsFilters(user);
-    });
-  });
-
-  test("a field chip narrows to one column", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      renderAllNotes();
-      await screen.findByText("Fr. 2300");
-
-      await chooseFilterField(user, "Serial");
-      await user.type(
-        screen.getByRole("searchbox", { name: "Filter Serial" }),
-        "SER-3{Enter}",
-      );
-
-      expect(catalogLinks()).toStrictEqual(["P-22a"]);
-      expect(
-        screen.getByText("1 of 3 notes across 2 collections"),
-      ).toBeInTheDocument();
-    });
-  });
-
-  test("the collection picker narrows and combines with chips, and Clear filters restores everything", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    expect(catalogLinks()).toStrictEqual(["P-22a"]);
+    expect(
+      screen.getByText("1 of 3 notes across 2 collections"),
+    ).toBeInTheDocument();
+  },
+  runCollectionPickerTest =
+    async function runCollectionPickerTest(): Promise<void> {
       const user = await renderReadyWithUser("Fr. 2300"),
         picker = await openCollectionPickerAndChooseVault(user);
 
@@ -175,81 +147,98 @@ describe("all notes screen", () => {
       expect(
         screen.getByRole("searchbox", { name: "Filter Catalog" }),
       ).toHaveValue("");
+    },
+  runHeaderSortingTest = async function runHeaderSortingTest(): Promise<void> {
+    const user = await renderReadyWithUser("Fr. 2300");
+
+    expect(catalogLinks()).toStrictEqual(DEFAULT_LINKS);
+
+    await clickHeaderAndExpectLinks(user, "Collection", DEFAULT_LINKS);
+    await clickHeaderAndExpectLinks(user, "Collection", COLLECTION_DESC_LINKS);
+    await clickHeaderAndExpectLinks(user, "Collection", DEFAULT_LINKS);
+    await clickHeaderAndExpectLinks(user, "Serial", DEFAULT_LINKS);
+    await clickHeaderAndExpectLinks(user, "Date", DATE_ASC_LINKS);
+    await clickHeaderAndExpectLinks(user, "Date", DATE_DESC_LINKS);
+    await clickHeaderAndExpectLinks(user, "Date", DEFAULT_LINKS);
+  },
+  runRememberSortTest = async function runRememberSortTest(): Promise<void> {
+    const user = userEvent.setup(),
+      { unmount } = renderAllNotes();
+    await screen.findByText("Fr. 2300");
+
+    await user.click(screen.getByRole("button", { name: "Date" }));
+
+    expect(catalogLinks()).toStrictEqual(DATE_ASC_LINKS);
+
+    unmount();
+    renderAllNotes();
+    await screen.findByText("Fr. 2300");
+
+    expect(
+      screen.getByRole("button", { name: "Date" }).closest("th"),
+    ).toHaveAttribute("aria-sort", "ascending");
+    expect(catalogLinks()).toStrictEqual(DATE_ASC_LINKS);
+  },
+  registerAllNotesTestsOne = function registerAllNotesTestsOne(): void {
+    test("renders every collection's notes with the collection named on each row", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runInitialRowsTest);
     });
-  });
 
-  test("collection and note headers sort and a third click restores the untouched order", async () => {
-    expect.hasAssertions();
+    test("add note opens a blank Note editor over All notes", async () => {
+      expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = await renderReadyWithUser("Fr. 2300");
-
-      expect(catalogLinks()).toStrictEqual(["Fr. 2300", "Fr. 500", "P-22a"]);
-
-      await clickHeaderAndExpectLinks(user, "Collection", [
-        "Fr. 2300",
-        "Fr. 500",
-        "P-22a",
-      ]);
-
-      await clickHeaderAndExpectLinks(user, "Collection", [
-        "P-22a",
-        "Fr. 2300",
-        "Fr. 500",
-      ]);
-
-      await clickHeaderAndExpectLinks(user, "Collection", [
-        "Fr. 2300",
-        "Fr. 500",
-        "P-22a",
-      ]);
-
-      await clickHeaderAndExpectLinks(user, "Serial", [
-        "Fr. 2300",
-        "Fr. 500",
-        "P-22a",
-      ]);
-
-      await clickHeaderAndExpectLinks(user, "Date", [
-        "Fr. 2300",
-        "P-22a",
-        "Fr. 500",
-      ]);
-
-      await clickHeaderAndExpectLinks(user, "Date", [
-        "Fr. 500",
-        "P-22a",
-        "Fr. 2300",
-      ]);
-
-      await clickHeaderAndExpectLinks(user, "Date", [
-        "Fr. 2300",
-        "Fr. 500",
-        "P-22a",
-      ]);
+      await runWithSetupModule(setupTest, runAddNoteTest);
     });
-  });
 
-  test("remembers the last sorted column across remounts", async () => {
-    expect.hasAssertions();
+    test("the All notes slideshow opens the Note editor for the note on screen", async () => {
+      expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup(),
-        { unmount } = renderAllNotes();
-      await screen.findByText("Fr. 2300");
-
-      await user.click(screen.getByRole("button", { name: "Date" }));
-
-      expect(catalogLinks()).toStrictEqual(["Fr. 2300", "P-22a", "Fr. 500"]);
-
-      unmount();
-      renderAllNotes();
-      await screen.findByText("Fr. 2300");
-
-      expect(
-        screen.getByRole("button", { name: "Date" }).closest("th"),
-      ).toHaveAttribute("aria-sort", "ascending");
-      expect(catalogLinks()).toStrictEqual(["Fr. 2300", "P-22a", "Fr. 500"]);
+      await runWithSetupModule(setupTest, runSlideshowEditorTest);
     });
-  });
+  },
+  registerAllNotesTestsTwo = function registerAllNotesTestsTwo(): void {
+    test("pressing e edits the note on screen in the All notes slideshow", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runEditShortcutTest);
+    });
+
+    test("catalog is the default filter field and finds a note by catalog number", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runCatalogFilterTest);
+    });
+
+    test("a field chip narrows to one column", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runFieldChipTest);
+    });
+  },
+  registerAllNotesTestsThree = function registerAllNotesTestsThree(): void {
+    test("the collection picker narrows and combines with chips, and Clear filters restores everything", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runCollectionPickerTest);
+    });
+
+    test("collection and note headers sort and a third click restores the untouched order", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runHeaderSortingTest);
+    });
+
+    test("remembers the last sorted column across remounts", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runRememberSortTest);
+    });
+  };
+
+describe("all notes screen", () => {
+  registerAllNotesTestsOne();
+  registerAllNotesTestsTwo();
+  registerAllNotesTestsThree();
 });

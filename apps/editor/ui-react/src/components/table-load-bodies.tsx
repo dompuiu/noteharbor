@@ -4,6 +4,12 @@ import type { JSX } from "react";
 // The All notes screen wrap them in their own card, but the loading and failed
 // States read and behave the same in both places.
 
+interface TableLoadErrorBodyProperties {
+  readonly error: string;
+  readonly errorTitle: string;
+  readonly onRetry: () => void;
+}
+
 const TableLoadingBody = function TableLoadingBody({
     detail,
   }: {
@@ -16,24 +22,36 @@ const TableLoadingBody = function TableLoadingBody({
       </div>
     );
   },
+  TableLoadErrorCopy = function TableLoadErrorCopy({
+    error,
+    errorTitle,
+  }: {
+    readonly error: string;
+    readonly errorTitle: string;
+  }): JSX.Element {
+    return (
+      <div className="table-load-error-copy" role="alert">
+        <h2 className="table-load-error-title">{errorTitle}</h2>
+        <p className="table-load-error-detail">{error}</p>
+      </div>
+    );
+  },
+  TableLoadErrorNote = function TableLoadErrorNote(): JSX.Element {
+    return (
+      <p className="table-load-error-note">
+        Your notes stay on this device and aren’t affected.
+      </p>
+    );
+  },
   TableLoadErrorBody = function TableLoadErrorBody({
     error,
     errorTitle,
     onRetry,
-  }: {
-    readonly error: string;
-    readonly errorTitle: string;
-    readonly onRetry: () => void;
-  }): JSX.Element {
+  }: TableLoadErrorBodyProperties): JSX.Element {
     return (
       <div className="table-load-error-body">
-        <div className="table-load-error-copy" role="alert">
-          <h2 className="table-load-error-title">{errorTitle}</h2>
-          <p className="table-load-error-detail">{error}</p>
-        </div>
-        <p className="table-load-error-note">
-          Your notes stay on this device and aren’t affected.
-        </p>
+        <TableLoadErrorCopy error={error} errorTitle={errorTitle} />
+        <TableLoadErrorNote />
         <button
           className="button button-primary"
           onClick={onRetry}

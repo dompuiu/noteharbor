@@ -30,13 +30,10 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
     }
     return document.createElement("canvas");
   },
-  canvasToJpegBlob = async function canvasToJpegBlob(
+  legacyCanvasToJpegBlob = async function legacyCanvasToJpegBlob(
     canvas: LockedHTMLCanvasElement,
     quality: number,
   ): Promise<Blob | undefined> {
-    if (typeof canvas.convertToBlob === "function") {
-      return canvas.convertToBlob({ quality, type: "image/jpeg" });
-    }
     return new Promise((resolve, reject) => {
       try {
         canvas.toBlob(
@@ -50,6 +47,15 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
         reject(new Error("Canvas JPEG encoding failed.", { cause: error }));
       }
     });
+  },
+  canvasToJpegBlob = async function canvasToJpegBlob(
+    canvas: LockedHTMLCanvasElement,
+    quality: number,
+  ): Promise<Blob | undefined> {
+    if (typeof canvas.convertToBlob === "function") {
+      return canvas.convertToBlob({ quality, type: "image/jpeg" });
+    }
+    return legacyCanvasToJpegBlob(canvas, quality);
   },
   resolveCreateImageBitmap = function resolveCreateImageBitmap(
     dependencies: PastedImageDependencies,
@@ -89,17 +95,15 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
       return file;
     }
 
-    {
-      const blob = await canvasToJpegBlob(canvas, PASTED_IMAGE_JPEG_QUALITY);
+    const blob = await canvasToJpegBlob(canvas, PASTED_IMAGE_JPEG_QUALITY);
 
-      if (!blob || blob.size >= file.size) {
-        return file;
-      }
-
-      return new File([blob], pastedFileNameToJpeg(file.name), {
-        type: "image/jpeg",
-      });
+    if (!blob || blob.size >= file.size) {
+      return file;
     }
+
+    return new File([blob], pastedFileNameToJpeg(file.name), {
+      type: "image/jpeg",
+    });
   },
   convertBitmapToFile = async function convertBitmapToFile(
     bitmap: Readonly<ImageBitmap>,
@@ -137,7 +141,6 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
     if (bitmap === undefined) {
       return file;
     }
-
     try {
       const converted = await convertBitmapToFile(bitmap, file, createCanvas);
 

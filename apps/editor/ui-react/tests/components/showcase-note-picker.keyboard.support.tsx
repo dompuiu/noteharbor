@@ -78,6 +78,26 @@ const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
       .getAllByRole("checkbox")
       .filter((box: LockedHTMLElement) => box.closest(".showcase-note-row"));
   },
+  embeddedNode = makeShowcaseNode({
+    children: [makeShowcaseNode({ id: 20, node_type: "note", note_id: 2 })],
+    id: 10,
+    name: "Group",
+  }),
+  renderEmbeddedPicker = function renderEmbeddedPicker(): ReturnType<
+    typeof render
+  > {
+    return render(
+      <MemoryRouter>
+        <ShowcaseNotePicker
+          collections={collections}
+          embedded
+          node={embeddedNode}
+          onAdd={vi.fn()}
+          onClose={vi.fn<() => void>()}
+        />
+      </MemoryRouter>,
+    );
+  },
   openEmbeddedPicker = async function openEmbeddedPicker(): Promise<{
     boxes: readonly HTMLElement[];
     region: HTMLElement;
@@ -88,23 +108,7 @@ const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
     });
     const user = userEvent.setup();
 
-    render(
-      <MemoryRouter>
-        <ShowcaseNotePicker
-          collections={collections}
-          embedded
-          node={makeShowcaseNode({
-            children: [
-              makeShowcaseNode({ id: 20, node_type: "note", note_id: 2 }),
-            ],
-            id: 10,
-            name: "Group",
-          })}
-          onAdd={vi.fn()}
-          onClose={vi.fn<() => void>()}
-        />
-      </MemoryRouter>,
-    );
+    renderEmbeddedPicker();
     {
       const region = await screen.findByRole("region", { name: "Add notes" }),
         boxes = findPickerBoxes(region);

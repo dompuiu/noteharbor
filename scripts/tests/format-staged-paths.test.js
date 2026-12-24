@@ -15,7 +15,7 @@ const { main } = formatStaged,
 
 clearGitEnvironment();
 
-describe("format staged 2", () => {
+describe("format staged ignored file", () => {
   test("skips a staged file that ignorePatterns lists", async () => {
     expect.hasAssertions();
 
@@ -29,7 +29,9 @@ describe("format staged 2", () => {
     expect(read(directory, "ignored.ts")).toBe("const value = {a:1};\n");
     expect(index(directory, "ignored.ts")).toBe("const value = {a:1};\n");
   });
+});
 
+describe("format staged unsupported file", () => {
   test("skips a staged file Oxfmt does not support", async () => {
     expect.hasAssertions();
 
@@ -42,7 +44,9 @@ describe("format staged 2", () => {
     expect(read(directory, "notes.txt")).toBe("plain text\n");
     expect(index(directory, "notes.txt")).toBe("plain text\n");
   });
+});
 
+describe("format staged unstaged file", () => {
   test("leaves an unstaged file alone when formatting the index", async () => {
     expect.hasAssertions();
 
@@ -59,7 +63,9 @@ describe("format staged 2", () => {
       "staged.ts\n",
     );
   });
+});
 
+describe("format staged already formatted", () => {
   test("reports a staged file that is already formatted", async () => {
     expect.hasAssertions();
 
@@ -76,7 +82,9 @@ describe("format staged 2", () => {
 
     expect(git(directory, ["diff", "--name-only"])).toBe("");
   });
+});
 
+describe("format staged deletion", () => {
   test("skips a staged deletion", async () => {
     expect.hasAssertions();
 
@@ -93,7 +101,9 @@ describe("format staged 2", () => {
     );
     expect(git(directory, ["diff", "--name-only"])).toBe("");
   });
+});
 
+describe("format staged explicit path", () => {
   test("formats explicit paths without touching the index", async () => {
     expect.hasAssertions();
 
@@ -112,31 +122,29 @@ describe("format staged 2", () => {
     expect(read(directory, "a.ts")).toBe("const value = { a: 1 };\n");
     expect(index(directory, "a.ts")).toBe("const value = {a:1};\n");
   });
+});
 
+describe("format staged explicit unsupported", () => {
   test("reports an explicit path Oxfmt does not support", async () => {
     expect.hasAssertions();
 
-    const directory = makeRepository();
+    const directory = makeRepository(),
+      log = logger();
     write(directory, "notes.txt", "plain text\n");
-    {
-      const log = logger();
 
-      await expect(
-        main({
-          explicit: [join(directory, "notes.txt")],
-          log,
-          root: directory,
-        }),
-      ).resolves.toBe(0);
-
-      expect(log.lines.join("\n")).toMatch(/skipping .*notes\.txt/);
-    }
-
+    await expect(
+      main({
+        explicit: [join(directory, "notes.txt")],
+        log,
+        root: directory,
+      }),
+    ).resolves.toBe(0);
+    expect(log.lines.join("\n")).toMatch(/skipping .*notes\.txt/);
     expect(read(directory, "notes.txt")).toBe("plain text\n");
   });
 });
 
-describe("format staged 3", () => {
+describe("format staged explicit missing", () => {
   test("fails on an explicit path that is not a file", async () => {
     expect.hasAssertions();
 
@@ -147,7 +155,9 @@ describe("format staged 3", () => {
       main({ explicit: [missing], log: logger(), root: directory }),
     ).rejects.toThrow(/missing\.ts is not a file/);
   });
+});
 
+describe("format staged explicit outside", () => {
   test("refuses an explicit path outside the repository", async () => {
     expect.hasAssertions();
 
@@ -158,7 +168,9 @@ describe("format staged 3", () => {
       main({ explicit: [outside], log: logger(), root: directory }),
     ).rejects.toThrow(/is outside/);
   });
+});
 
+describe("format staged parse failure", () => {
   test("writes nothing when Oxfmt cannot parse one staged file", async () => {
     expect.hasAssertions();
 

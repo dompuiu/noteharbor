@@ -32,13 +32,23 @@ const { actionsButtonFor, focusRowCheckbox, rowCheckbox } = coreSupportModule,
     setupTest,
     setupThreeNotes,
   } = tableSupportModule,
-  { openRowActionsMenu } = selectionSupportModule;
+  { openRowActionsMenu } = selectionSupportModule,
+  expectEscapeReturnsFocusToAnchor =
+    async function expectEscapeReturnsFocusToAnchor(
+      user: ReturnType<typeof setupTableView>["user"],
+      container: LockedHTMLElement,
+      row: LockedHTMLElement,
+    ): Promise<void> {
+      await user.keyboard("{Escape}");
 
-describe("notes table keyboard focus inside a row", () => {
-  test("escape on the row checkbox drops the row cursor to the table anchor", async () => {
-    expect.hasAssertions();
+      expect(container.querySelector(".table-focus-anchor")).toHaveFocus();
 
-    await runWithSetupModule(setupTest, async () => {
+      await waitFor(() => {
+        expect(row).not.toHaveClass("table-row-link--active");
+      });
+    },
+  escapeRowCheckboxDrops =
+    async function escapeRowCheckboxDrops(): Promise<void> {
       const { user, view } = setupTableView(),
         row = await findRow(),
         checkbox = rowCheckbox();
@@ -51,20 +61,10 @@ describe("notes table keyboard focus inside a row", () => {
         expect(row).toHaveClass("table-row-link--active");
       });
 
-      await user.keyboard("{Escape}");
-
-      expect(view.container.querySelector(".table-focus-anchor")).toHaveFocus();
-
-      await waitFor(() => {
-        expect(row).not.toHaveClass("table-row-link--active");
-      });
-    });
-  });
-
-  test("escape on the denomination link drops the row cursor to the table anchor", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+      await expectEscapeReturnsFocusToAnchor(user, view.container, row);
+    },
+  escapeDenominationLinkDrops =
+    async function escapeDenominationLinkDrops(): Promise<void> {
       const { user, view } = setupTableView(),
         row = await findRow(),
         link = screen.getByRole("link", { name: "ZZTEST" });
@@ -77,20 +77,10 @@ describe("notes table keyboard focus inside a row", () => {
         expect(row).toHaveClass("table-row-link--active");
       });
 
-      await user.keyboard("{Escape}");
-
-      expect(view.container.querySelector(".table-focus-anchor")).toHaveFocus();
-
-      await waitFor(() => {
-        expect(row).not.toHaveClass("table-row-link--active");
-      });
-    });
-  });
-
-  test("escape on the actions button drops the row cursor to the table anchor", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+      await expectEscapeReturnsFocusToAnchor(user, view.container, row);
+    },
+  escapeActionsButtonDrops =
+    async function escapeActionsButtonDrops(): Promise<void> {
       const { user, view } = setupTableView(),
         row = await findRow(),
         actionsButton = actionsButtonFor("ZZTEST");
@@ -103,24 +93,12 @@ describe("notes table keyboard focus inside a row", () => {
         expect(row).toHaveClass("table-row-link--active");
       });
 
-      await user.keyboard("{Escape}");
-
-      expect(view.container.querySelector(".table-focus-anchor")).toHaveFocus();
-
-      await waitFor(() => {
-        expect(row).not.toHaveClass("table-row-link--active");
-      });
+      await expectEscapeReturnsFocusToAnchor(user, view.container, row);
 
       expect(screen.queryByRole("menu")).not.toBeInTheDocument();
-    });
-  });
-});
-
-describe("notes table keyboard actions menu escape", () => {
-  test("escape closes an open actions menu before dropping the row cursor", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  escapeClosesOpenActions =
+    async function escapeClosesOpenActions(): Promise<void> {
       const { user, view } = setupTableView(),
         row = await findRow(),
         actionsButton = actionsButtonFor("ZZTEST");
@@ -135,22 +113,10 @@ describe("notes table keyboard actions menu escape", () => {
         expect(row).toHaveClass("table-row-link--active");
       });
 
-      await user.keyboard("{Escape}");
-
-      expect(view.container.querySelector(".table-focus-anchor")).toHaveFocus();
-
-      await waitFor(() => {
-        expect(row).not.toHaveClass("table-row-link--active");
-      });
-    });
-  });
-});
-
-describe("table shortcuts while a row checkbox has focus", () => {
-  test("/ focuses the search field", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupThreeNotes, async () => {
+      await expectEscapeReturnsFocusToAnchor(user, view.container, row);
+    },
+  focusesSearchFieldBody =
+    async function focusesSearchFieldBody(): Promise<void> {
       const user = userEvent.setup();
       renderTable();
       await focusRowCheckbox();
@@ -160,29 +126,26 @@ describe("table shortcuts while a row checkbox has focus", () => {
       expect(
         screen.getByRole("searchbox", { name: "Filter Catalog" }),
       ).toHaveFocus();
-    });
-  });
+    },
+  focusesSearchField = async function focusesSearchField(): Promise<void> {
+    await runWithSetupModule(setupThreeNotes, focusesSearchFieldBody);
+  },
+  oOpensFocusedRowBody = async function oOpensFocusedRowBody(): Promise<void> {
+    const user = userEvent.setup();
+    renderTable();
+    await focusRowCheckbox();
 
-  test("o opens the focused row's actions menu", async () => {
-    expect.hasAssertions();
+    await user.keyboard("o");
 
-    await runWithSetupModule(setupThreeNotes, async () => {
-      const user = userEvent.setup();
-      renderTable();
-      await focusRowCheckbox();
-
-      await user.keyboard("o");
-
-      await expect(
-        screen.findByRole("menu", { name: "Actions for BBBB" }),
-      ).resolves.toBeInTheDocument();
-    });
-  });
-
-  test("? opens the keyboard shortcut help", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupThreeNotes, async () => {
+    await expect(
+      screen.findByRole("menu", { name: "Actions for BBBB" }),
+    ).resolves.toBeInTheDocument();
+  },
+  oOpensFocusedRow = async function oOpensFocusedRow(): Promise<void> {
+    await runWithSetupModule(setupThreeNotes, oOpensFocusedRowBody);
+  },
+  opensKeyboardShortcutHelpBody =
+    async function opensKeyboardShortcutHelpBody(): Promise<void> {
       const user = userEvent.setup();
       renderTable();
       await focusRowCheckbox();
@@ -192,13 +155,13 @@ describe("table shortcuts while a row checkbox has focus", () => {
       await expect(
         screen.findByRole("dialog", { name: "Keyboard shortcuts" }),
       ).resolves.toBeInTheDocument();
-    });
-  });
-
-  test("enter opens the focused note", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupThreeNotes, async () => {
+    },
+  opensKeyboardShortcutHelp =
+    async function opensKeyboardShortcutHelp(): Promise<void> {
+      await runWithSetupModule(setupThreeNotes, opensKeyboardShortcutHelpBody);
+    },
+  enterOpensFocusedNoteBody =
+    async function enterOpensFocusedNoteBody(): Promise<void> {
       const user = userEvent.setup();
       renderTable();
       await focusRowCheckbox();
@@ -208,6 +171,67 @@ describe("table shortcuts while a row checkbox has focus", () => {
       await waitFor(() => {
         expect(currentHash()).toContain("slideshow/2");
       });
+    },
+  enterOpensFocusedNote =
+    async function enterOpensFocusedNote(): Promise<void> {
+      await runWithSetupModule(setupThreeNotes, enterOpensFocusedNoteBody);
+    },
+  registerTableShortcutsWhileA = function registerTableShortcutsWhileA(): void {
+    test("/ focuses the search field", async () => {
+      expect.hasAssertions();
+
+      await focusesSearchField();
     });
+
+    test("o opens the focused row's actions menu", async () => {
+      expect.hasAssertions();
+
+      await oOpensFocusedRow();
+    });
+
+    test("? opens the keyboard shortcut help", async () => {
+      expect.hasAssertions();
+
+      await opensKeyboardShortcutHelp();
+    });
+  },
+  registerTableShortcutsWhileB = function registerTableShortcutsWhileB(): void {
+    test("enter opens the focused note", async () => {
+      expect.hasAssertions();
+
+      await enterOpensFocusedNote();
+    });
+  };
+
+describe("notes table keyboard focus inside a row", () => {
+  test("escape on the row checkbox drops the row cursor to the table anchor", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, escapeRowCheckboxDrops);
   });
+
+  test("escape on the denomination link drops the row cursor to the table anchor", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, escapeDenominationLinkDrops);
+  });
+
+  test("escape on the actions button drops the row cursor to the table anchor", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, escapeActionsButtonDrops);
+  });
+});
+
+describe("notes table keyboard actions menu escape", () => {
+  test("escape closes an open actions menu before dropping the row cursor", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, escapeClosesOpenActions);
+  });
+});
+
+describe("table shortcuts while a row checkbox has focus", () => {
+  registerTableShortcutsWhileA();
+  registerTableShortcutsWhileB();
 });

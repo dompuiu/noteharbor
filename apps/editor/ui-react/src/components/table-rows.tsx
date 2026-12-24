@@ -1,5 +1,5 @@
+import { type JSX, useMemo } from "react";
 import type DomainTypes from "../types/domain";
-import type { JSX } from "react";
 import NoteRow from "./note-row";
 import type TableViewTypes from "../types/table-view";
 import tableRowsDragModule from "./table-rows-drag";
@@ -40,6 +40,49 @@ interface TableRowsProperties {
   readonly virtualRows: readonly { readonly index: number }[];
 }
 
+interface TableRowBaseProperties {
+  readonly canMove: boolean;
+  readonly canReorder: boolean;
+  readonly columns: readonly DomainTypes.TableColumn[];
+  readonly handlers: TableViewTypes.RowHandlers &
+    TableViewTypes.DragRowHandlers;
+  readonly reorderRail: boolean;
+  readonly showGutter: boolean;
+  readonly totalColumnCount: number;
+}
+
+interface TableRowMoveProperties {
+  readonly canMoveDown: boolean;
+  readonly canMoveUp: boolean;
+  readonly dropPlacement: TableViewTypes.DropPlacement | undefined;
+  readonly findMarks: Readonly<Record<string, readonly string[]>> | undefined;
+}
+
+interface TableRowViewProperties {
+  readonly index: number;
+  readonly isActive: boolean;
+  readonly isDragging: boolean;
+  readonly isFindCurrent: boolean;
+  readonly isSelected: boolean;
+  readonly model: TableViewTypes.NoteRowModel;
+  readonly note: DomainTypes.Note;
+}
+
+interface TableRowEntry {
+  readonly index: number;
+  readonly model: TableViewTypes.NoteRowModel;
+  readonly note: DomainTypes.Note;
+}
+
+interface TableRowRenderContext {
+  readonly drag: TableViewTypes.DragState;
+  readonly properties: TableRowsProperties;
+  readonly rowHandlers: TableViewTypes.RowHandlers &
+    TableViewTypes.DragRowHandlers;
+}
+
+type TableRowsDragResult = ReturnType<typeof useTableRowsDrag>;
+
 // The note rows, together with the drag-and-drop feedback that only ever
 // Concerns a row or two.
 //
@@ -53,102 +96,119 @@ interface TableRowsProperties {
 // That sees a drag over the sticky header, which is exactly where a drag pauses
 // To scroll up.
 const { dropPlacementFor } = tableRowsDragModule,
-  TableRows = function TableRows({
-    activeNoteId,
-    canMove,
-    canReorder,
-    columns,
-    dragStateRef,
-    emptyContent,
-    findCurrentNoteId,
-    findMarksByNoteId,
-    handlers,
-    notes,
-    onReorder,
-    reorderRail,
-    rowElementFor,
-    rowModelsByNoteId,
-    selectedIdSet,
-    showGutter,
-    topSpacerHeight,
-    bottomSpacerHeight,
-    totalColumnCount,
-    virtualRows,
-  }: TableRowsProperties): JSX.Element {
-    const { drag, dragHandlers } = useTableRowsDrag({
-      canReorder,
-      dragStateRef,
-      onReorder,
-      rowElementFor,
-    });
-
-    // Spreading the stable screen handlers keeps the object the rows receive
-    // Identical between commits that change nothing about the rows.
-    {
-      const rowHandlers: TableViewTypes.RowHandlers &
-        TableViewTypes.DragRowHandlers = {
-        ...handlers,
-        ...dragHandlers.row,
-      };
-
-      return (
-        <tbody {...dragHandlers.body}>
-          {Boolean(topSpacerHeight) && (
-            <tr aria-hidden="true" className="table-spacer-row">
-              <td
-                colSpan={totalColumnCount}
-                style={{ height: topSpacerHeight }}
-              />
-            </tr>
-          )}
-          {emptyContent}
-          {virtualRows.map((virtualRow) => {
-            const note = notes[virtualRow.index],
-              model = rowModelsByNoteId.get(note.id);
-
-            if (!model) {
-              throw new Error(`Missing row model for note ${note.id}`);
-            }
-
-            {
-              const dropPlacement = dropPlacementFor(drag.dropTarget, note.id);
-
-              return (
-                <NoteRow
-                  canMove={canMove}
-                  canMoveDown={virtualRow.index < notes.length - 1}
-                  canMoveUp={virtualRow.index > 0}
-                  canReorder={canReorder}
-                  columns={columns}
-                  dropPlacement={dropPlacement}
-                  findMarks={findMarksByNoteId.get(note.id) ?? undefined}
-                  handlers={rowHandlers}
-                  index={virtualRow.index}
-                  isActive={activeNoteId === note.id}
-                  isDragging={drag.draggedNoteId === note.id}
-                  isFindCurrent={findCurrentNoteId === note.id}
-                  isSelected={selectedIdSet.has(note.id)}
-                  key={note.id}
-                  model={model}
-                  note={note}
-                  reorderRail={reorderRail}
-                  showGutter={showGutter}
-                  totalColumnCount={totalColumnCount}
-                />
-              );
-            }
-          })}
-          {Boolean(bottomSpacerHeight) && (
-            <tr aria-hidden="true" className="table-spacer-row">
-              <td
-                colSpan={totalColumnCount}
-                style={{ height: bottomSpacerHeight }}
-              />
-            </tr>
-          )}
-        </tbody>
-      );
+  useCombinedRowHandlers = function useCombinedRowHandlers(
+    handlers: TableViewTypes.RowHandlers,
+    dragRowHandlers: TableViewTypes.DragRowHandlers,
+  ): TableViewTypes.RowHandlers & TableViewTypes.DragRowHandlers {
+    return useMemo(() => {
+      const returnValue: TableViewTypes.RowHandlers &
+        TableViewTypes.DragRowHandlers = { ...handlers, ...dragRowHandlers };
+      return returnValue;
+    }, [handlers, dragRowHandlers]);
+  },
+  renderSpacerRow = function renderSpacerRow(
+    properties: TableRowsProperties,
+    height: number,
+  ): JSX.Element | undefined {
+    if (!height) {
+      return undefined;
     }
+    return (
+      <tr aria-hidden="true" className="table-spacer-row">
+        <td colSpan={properties.totalColumnCount} style={{ height }} />
+      </tr>
+    );
+  },
+  buildRowBaseProperties = function buildRowBaseProperties(
+    properties: TableRowsProperties,
+    rowHandlers: TableViewTypes.RowHandlers & TableViewTypes.DragRowHandlers,
+  ): TableRowBaseProperties {
+    return {
+      canMove: properties.canMove,
+      canReorder: properties.canReorder,
+      columns: properties.columns,
+      handlers: rowHandlers,
+      reorderRail: properties.reorderRail,
+      showGutter: properties.showGutter,
+      totalColumnCount: properties.totalColumnCount,
+    };
+  },
+  buildRowMoveProperties = function buildRowMoveProperties(
+    properties: TableRowsProperties,
+    drag: TableViewTypes.DragState,
+    row: TableRowEntry,
+  ): TableRowMoveProperties {
+    return {
+      canMoveDown: row.index < properties.notes.length - 1,
+      canMoveUp: row.index > 0,
+      dropPlacement: dropPlacementFor(drag.dropTarget, row.note.id),
+      findMarks: properties.findMarksByNoteId.get(row.note.id) ?? undefined,
+    };
+  },
+  buildRowViewProperties = function buildRowViewProperties(
+    properties: TableRowsProperties,
+    drag: TableViewTypes.DragState,
+    row: TableRowEntry,
+  ): TableRowViewProperties {
+    return {
+      index: row.index,
+      isActive: properties.activeNoteId === row.note.id,
+      isDragging: drag.draggedNoteId === row.note.id,
+      isFindCurrent: properties.findCurrentNoteId === row.note.id,
+      isSelected: properties.selectedIdSet.has(row.note.id),
+      model: row.model,
+      note: row.note,
+    };
+  },
+  resolveTableRow = function resolveTableRow(
+    properties: TableRowsProperties,
+    index: number,
+  ): TableRowEntry {
+    const note = properties.notes[index],
+      model = properties.rowModelsByNoteId.get(note.id);
+    if (!model) {
+      throw new Error(`Missing row model for note ${note.id}`);
+    }
+    return { index, model, note };
+  },
+  buildTableRowRenderContext = function buildTableRowRenderContext(
+    properties: TableRowsProperties,
+    dragResult: TableRowsDragResult,
+    rowHandlers: TableViewTypes.RowHandlers & TableViewTypes.DragRowHandlers,
+  ): TableRowRenderContext {
+    return { drag: dragResult.drag, properties, rowHandlers };
+  },
+  renderTableRow = function renderTableRow(
+    context: TableRowRenderContext,
+    virtualRow: { readonly index: number },
+  ): JSX.Element {
+    const row = resolveTableRow(context.properties, virtualRow.index);
+    return (
+      <NoteRow
+        {...buildRowBaseProperties(context.properties, context.rowHandlers)}
+        {...buildRowMoveProperties(context.properties, context.drag, row)}
+        {...buildRowViewProperties(context.properties, context.drag, row)}
+        key={row.note.id}
+      />
+    );
+  },
+  TableRows = function TableRows(properties: TableRowsProperties): JSX.Element {
+    const dragResult = useTableRowsDrag(properties),
+      rowHandlers = useCombinedRowHandlers(
+        properties.handlers,
+        dragResult.dragHandlers.row,
+      ),
+      context = buildTableRowRenderContext(properties, dragResult, rowHandlers);
+    return (
+      <tbody {...dragResult.dragHandlers.body}>
+        {renderSpacerRow(properties, properties.topSpacerHeight)}
+        {properties.emptyContent}
+        {properties.virtualRows.map((virtualRow) =>
+          renderTableRow(context, virtualRow),
+        )}
+        {renderSpacerRow(properties, properties.bottomSpacerHeight)}
+      </tbody>
+    );
   };
 
 export default TableRows;

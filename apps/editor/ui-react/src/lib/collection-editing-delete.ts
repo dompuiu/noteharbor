@@ -17,6 +17,21 @@ interface ConfirmCollectionDeleteOptions {
 
 const { collectionLandingRoute } = collectionEditingActionsModule,
   { errorMessage } = errorsModule,
+  doesConfirmCollectionDeletion = async function doesConfirmCollectionDeletion(
+    collection: Readonly<DomainTypes.Collection>,
+    doesConfirm: (options: UiTypes.ConfirmationOptions) => Promise<boolean>,
+  ): Promise<boolean> {
+    return doesConfirm(collectionDeleteConfirmation(collection.name));
+  },
+  deleteConfirmedCollection = async function deleteConfirmedCollection(
+    collection: Readonly<DomainTypes.Collection>,
+    deleteCollection: CollectionsContextValue["deleteCollection"],
+    navigate: ReturnType<typeof useNavigate>,
+  ): Promise<void> {
+    const { nextCollectionId } = await deleteCollection(collection.id);
+
+    void navigate(collectionLandingRoute(nextCollectionId));
+  },
   confirmAndDeleteCollection = async function confirmAndDeleteCollection({
     collection,
     confirm,
@@ -25,20 +40,13 @@ const { collectionLandingRoute } = collectionEditingActionsModule,
     setDeleting,
     setNameError,
   }: ConfirmCollectionDeleteOptions): Promise<void> {
-    const confirmed = await confirm(
-      collectionDeleteConfirmation(collection.name),
-    );
-
-    if (!confirmed) {
+    if (!(await doesConfirmCollectionDeletion(collection, confirm))) {
       return;
     }
 
     setDeleting(true);
-
     try {
-      const { nextCollectionId } = await deleteCollection(collection.id);
-
-      void navigate(collectionLandingRoute(nextCollectionId));
+      await deleteConfirmedCollection(collection, deleteCollection, navigate);
     } catch (error: unknown) {
       setNameError(errorMessage(error));
       setDeleting(false);

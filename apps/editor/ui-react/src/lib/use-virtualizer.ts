@@ -7,7 +7,7 @@ import {
   observeElementOffset,
   observeElementRect,
 } from "@tanstack/react-virtual";
-import { useEffect, useLayoutEffect, useReducer, useState } from "react";
+import { useEffect, useLayoutEffect, useReducer } from "react";
 import { flushSync } from "react-dom";
 
 let useIsomorphicLayoutEffect = useEffect;
@@ -22,7 +22,80 @@ if (typeof document !== "undefined") {
 // TanStack Virtual's hooks and class both default to their own observers and
 // Scroll functions. The wrapper supplies the same built-ins for the initial
 // Options and every update so both paths stay identical.
-const virtualizerOptions = function virtualizerOptions<
+type VirtualizerChangeHandler = (
+  current: CompatibleVirtualizerView,
+  isSync: boolean,
+) => void;
+
+interface VirtualizerHandle<
+  TScrollElement extends Element,
+  TItemElement extends Element,
+> {
+  readonly getTotalSize: () => number;
+  readonly getVirtualItems: () => VirtualItem[];
+  readonly measureElement: (node: TItemElement | null) => void;
+  readonly options: VirtualizerHandleOptions<TScrollElement, TItemElement>;
+  readonly renderVersion: number;
+  readonly scrollToIndex: (
+    index: number,
+    options?: Readonly<ScrollToOptions>,
+  ) => void;
+  readonly scrollToOffset: (
+    toOffset: number,
+    { align, behavior }?: Readonly<ScrollToOptions>,
+  ) => void;
+}
+
+interface VirtualizerInstance<
+  TScrollElement extends Element,
+  TItemElement extends Element,
+> {
+  readonly _didMount: () => () => void;
+  readonly _willUpdate: () => void;
+  readonly getTotalSize: () => number;
+  readonly getVirtualItems: () => VirtualItem[];
+  readonly measureElement: (node: TItemElement | null) => void;
+  readonly scrollToIndex: VirtualizerHandle<
+    TScrollElement,
+    TItemElement
+  >["scrollToIndex"];
+  readonly scrollToOffset: VirtualizerHandle<
+    TScrollElement,
+    TItemElement
+  >["scrollToOffset"];
+}
+
+interface VirtualizerState<TInstance> {
+  readonly instance: TInstance;
+}
+
+interface VirtualizerInit<
+  TScrollElement extends Element,
+  TItemElement extends Element,
+> {
+  readonly options: CompatibleVirtualizerOptions<TScrollElement, TItemElement>;
+  readonly rerender: () => void;
+}
+
+const virtualizerChangeHandler = function virtualizerChangeHandler<
+    TScrollElement extends Element,
+    TItemElement extends Element,
+  >(
+    options: CompatibleVirtualizerOptions<TScrollElement, TItemElement>,
+    rerender: () => void,
+  ): VirtualizerChangeHandler {
+    return (current, isSync): void => {
+      if (options.useFlushSync !== false && isSync) {
+        flushSync(() => {
+          rerender();
+        });
+      } else {
+        rerender();
+      }
+      options.onChange?.(current, isSync);
+    };
+  },
+  virtualizerOptions = function virtualizerOptions<
     TScrollElement extends Element,
     TItemElement extends Element,
   >(
@@ -36,16 +109,7 @@ const virtualizerOptions = function virtualizerOptions<
       ),
       observeElementOffset,
       observeElementRect,
-      onChange: (current: CompatibleVirtualizerView, isSync: boolean): void => {
-        if (options.useFlushSync !== false && isSync) {
-          flushSync(() => {
-            rerender();
-          });
-        } else {
-          rerender();
-        }
-        options.onChange?.(current, isSync);
-      },
+      onChange: virtualizerChangeHandler(options, rerender),
       scrollToFn: elementScroll,
     };
   },
@@ -62,52 +126,73 @@ const virtualizerOptions = function virtualizerOptions<
       ),
     };
   },
-  useVirtualizer = function useVirtualizer<
+  virtualizerStateReducer = function virtualizerStateReducer<TInstance>(
+    state: VirtualizerState<TInstance>,
+  ): VirtualizerState<TInstance> {
+    return state;
+  },
+  virtualizerStateInitializer = function virtualizerStateInitializer<
+    TScrollElement extends Element,
+    TItemElement extends Element,
+  >(
+    initial: VirtualizerInit<TScrollElement, TItemElement>,
+  ): VirtualizerState<Virtualizer<TScrollElement, TItemElement>> {
+    const instance = new Virtualizer<TScrollElement, TItemElement>(
+      virtualizerOptions(initial.options, initial.rerender),
+    );
+    return { instance };
+  },
+  useVirtualizerRenderVersion =
+    function useVirtualizerRenderVersion(): readonly [number, () => void] {
+      const [renderVersion, rerender] = useReducer(
+        (version: number) => version + 1,
+        0,
+      );
+
+      return [renderVersion, rerender];
+    },
+  // One Virtualizer Instance lives for the hook's lifetime; setOptions below
+  // Applies each render's options without resetting its scroll state. Lazy
+  // State runs only on mount, so no setter is needed.
+  useVirtualizerInstance = function useVirtualizerInstance<
     TScrollElement extends Element,
     TItemElement extends Element,
   >(
     options: CompatibleVirtualizerOptions<TScrollElement, TItemElement>,
-  ): {
-    getTotalSize: () => number;
-    getVirtualItems: () => VirtualItem[];
-    measureElement: (node: TItemElement | null) => void;
-    options: VirtualizerHandleOptions<TScrollElement, TItemElement>;
-    renderVersion: number;
-    scrollToIndex: (index: number, options?: Readonly<ScrollToOptions>) => void;
-    scrollToOffset: (
-      toOffset: number,
-      { align, behavior }?: Readonly<ScrollToOptions>,
-    ) => void;
-  } {
-    const [renderVersion, rerender] = useReducer(
-        (version: number) => version + 1,
-        0,
-      ),
-      // One Virtualizer Instance lives for the hook's lifetime; setOptions below
-      // Applies each render's options without resetting its scroll state. Lazy
-      // State runs only on mount, so no setter is needed.
-      // eslint-disable-next-line react/hook-use-state -- lazy init only
-      [instance] = useState(() => {
-        const returnValue = new Virtualizer<TScrollElement, TItemElement>(
-          virtualizerOptions(options, rerender),
-        );
-        return returnValue;
-      });
+    rerender: () => void,
+  ): Virtualizer<TScrollElement, TItemElement> {
+    const [state] = useReducer<
+      VirtualizerState<Virtualizer<TScrollElement, TItemElement>>,
+      VirtualizerInit<TScrollElement, TItemElement>,
+      []
+    >(
+      virtualizerStateReducer,
+      { options, rerender },
+      virtualizerStateInitializer,
+    );
 
-    instance.setOptions(virtualizerOptions(options, rerender));
-
+    return state.instance;
+  },
+  useVirtualizerSynchronization = function useVirtualizerSynchronization<
+    TScrollElement extends Element,
+    TItemElement extends Element,
+  >(instance: VirtualizerInstance<TScrollElement, TItemElement>): void {
     useIsomorphicLayoutEffect(() => instance._didMount(), [instance]);
     useIsomorphicLayoutEffect(() => {
       instance._willUpdate();
     });
-
-    // Return a fresh handle whenever the options or the virtualizer's own
-    // Render version change. The React Compiler memoizes method calls on a
-    // Stable object identity, which would freeze getVirtualItems() at its first
-    // Result; a new handle per snapshot keeps callers reading live rows.
+  },
+  createVirtualizerHandle = function createVirtualizerHandle<
+    TScrollElement extends Element,
+    TItemElement extends Element,
+  >(
+    instance: VirtualizerInstance<TScrollElement, TItemElement>,
+    options: CompatibleVirtualizerOptions<TScrollElement, TItemElement>,
+    renderVersion: number,
+  ): VirtualizerHandle<TScrollElement, TItemElement> {
     return {
-      getTotalSize: () => instance.getTotalSize(),
-      getVirtualItems: () => instance.getVirtualItems(),
+      getTotalSize: (): number => instance.getTotalSize(),
+      getVirtualItems: (): VirtualItem[] => instance.getVirtualItems(),
       measureElement: (node: TItemElement | null): void => {
         instance.measureElement(node);
       },
@@ -116,6 +201,19 @@ const virtualizerOptions = function virtualizerOptions<
       scrollToIndex: instance.scrollToIndex,
       scrollToOffset: instance.scrollToOffset,
     };
+  },
+  useVirtualizer = function useVirtualizer<
+    TScrollElement extends Element,
+    TItemElement extends Element,
+  >(
+    options: CompatibleVirtualizerOptions<TScrollElement, TItemElement>,
+  ): VirtualizerHandle<TScrollElement, TItemElement> {
+    const [renderVersion, rerender] = useVirtualizerRenderVersion(),
+      instance = useVirtualizerInstance(options, rerender);
+
+    instance.setOptions(virtualizerOptions(options, rerender));
+    useVirtualizerSynchronization(instance);
+    return createVirtualizerHandle(instance, options, renderVersion);
   };
 
 type CompatibleVirtualizerView = Readonly<{

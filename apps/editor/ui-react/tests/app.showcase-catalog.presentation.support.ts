@@ -54,16 +54,21 @@ const { updateNode } = apiModule,
       noteCard("Pick 22a · 1917 · 1 leu is owned. Mark as not owned"),
     ).toBeInTheDocument();
   },
-  expectReplaceNoteDialogOpened = async function expectReplaceNoteDialogOpened(
+  openReplaceNoteMenu = async function openReplaceNoteMenu(
     user: UserEvent,
-  ): Promise<void> {
+  ): Promise<HTMLElement> {
     await user.click(
       screen.getByRole("button", { name: "Actions for 1 leu Pick 22a 1917" }),
     );
 
-    const menu = screen.getByRole("menu", {
+    return screen.getByRole("menu", {
       name: "Actions for 1 leu Pick 22a 1917",
     });
+  },
+  expectReplaceNoteDialogOpened = async function expectReplaceNoteDialogOpened(
+    user: UserEvent,
+  ): Promise<void> {
+    const menu = await openReplaceNoteMenu(user);
 
     await user.click(
       within(menu).getByRole("menuitem", { name: "Replace with a note…" }),

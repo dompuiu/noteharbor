@@ -1,12 +1,12 @@
 import { describe, expect, test, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import apiModule from "../../src/lib/api";
+import domTypeGuards from "../../src/lib/dom-guards";
 import notesTableSearchSupport from "./notes-table.search.support";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
 const { getNotes } = apiModule,
-  ROW_HEIGHT = 43,
   {
     chooseFilterField,
     finishCollectionSwitch,
@@ -18,91 +18,9 @@ const { getNotes } = apiModule,
     requireElement,
     searchAllFields,
     setupTest,
-  } = notesTableSearchSupport;
-
-vi.mock("../../src/lib/api", () => {
-  const returnValue = {
-    default: {
-      deleteNote: vi.fn(),
-      getNotes: vi.fn(),
-      reorderNotes: vi.fn(),
-    },
-  };
-  return returnValue;
-});
-
-vi.mock(
-  "../../src/lib/use-virtualizer",
-  (): {
-    default: ({ count }: { readonly count: number }) => {
-      getTotalSize: () => number;
-      getVirtualItems: () => {
-        end: number;
-        index: number;
-        key: number;
-        size: number;
-        start: number;
-      }[];
-      measureElement: () => void;
-      scrollToIndex: () => void;
-      scrollToOffset: () => void;
-    };
-  } => {
-    const returnValue = {
-      default: ({
-        count,
-      }: {
-        readonly count: number;
-      }): {
-        getTotalSize: () => number;
-        getVirtualItems: () => {
-          end: number;
-          index: number;
-          key: number;
-          size: number;
-          start: number;
-        }[];
-        measureElement: () => void;
-        scrollToIndex: () => void;
-        scrollToOffset: () => void;
-      } => {
-        const returnValue = {
-          getTotalSize: (): number => count * ROW_HEIGHT,
-          getVirtualItems: (): {
-            end: number;
-            index: number;
-            key: number;
-            size: number;
-            start: number;
-          }[] => {
-            const returnValue = Array.from({ length: count }, (_, index) => {
-              const returnValue = {
-                end: (index + 1) * ROW_HEIGHT,
-                index,
-                key: index,
-                size: ROW_HEIGHT,
-                start: index * ROW_HEIGHT,
-              };
-              return returnValue;
-            });
-            return returnValue;
-          },
-          measureElement: (): void => {},
-          scrollToIndex: (): void => {},
-          scrollToOffset: (): void => {},
-        };
-        return returnValue;
-      },
-    };
-    return returnValue;
-  },
-);
-
-describe("notes table search interactions", () => {
-  test("the count sentence follows the chips", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+  } = notesTableSearchSupport,
+  countSentenceFollowsChips =
+    async function countSentenceFollowsChips(): Promise<void> {
       const user = userEvent.setup();
       renderTable();
 
@@ -113,102 +31,103 @@ describe("notes table search interactions", () => {
       await expect(
         screen.findByText("Showing 2 of 3 notes · sorted by # ascending"),
       ).resolves.toBeInTheDocument();
-    });
-  });
-
-  test("two fields AND together", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = await renderTableAndFind();
-
-      await searchAllFields(user, "2300");
-
-      await chooseFilterField(user, "Denomination");
-      await user.type(
-        await screen.findByRole("searchbox", {
-          name: "Filter Denomination",
-        }),
-        "AAAA{Enter}",
-      );
-
-      {
-        const table = screen.getByRole("table");
-        await waitFor(() => {
-          expect(within(table).queryByText("CCCC")).not.toBeInTheDocument();
-        });
-
-        expect(within(table).getByText("AAAA")).toBeInTheDocument();
-        expect(within(table).queryByText("BBBB")).not.toBeInTheDocument();
-      }
-    });
-  });
-
-  test("clear all restores the full collection", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = await renderTableAndFind();
-
-      await searchAllFields(user, "2300");
-
+    },
+  expectFilteredTableOnlyAaaa =
+    async function expectFilteredTableOnlyAaaa(): Promise<void> {
+      const table = screen.getByRole("table");
       await waitFor(() => {
-        expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
+        expect(within(table).queryByText("CCCC")).not.toBeInTheDocument();
       });
 
-      await user.click(screen.getByRole("button", { name: "Clear all" }));
+      expect(within(table).getByText("AAAA")).toBeInTheDocument();
+      expect(within(table).queryByText("BBBB")).not.toBeInTheDocument();
+    },
+  twoFieldsTogether = async function twoFieldsTogether(): Promise<void> {
+    const user = await renderTableAndFind();
 
-      await screen.findByText("BBBB");
+    await searchAllFields(user, "2300");
 
-      expect(screen.getByText("AAAA")).toBeInTheDocument();
-      expect(screen.getByText("CCCC")).toBeInTheDocument();
-      expect(
-        screen.getByText("Showing 3 of 3 notes · sorted by # ascending"),
-      ).toBeInTheDocument();
+    await chooseFilterField(user, "Denomination");
+    await user.type(
+      await screen.findByRole("searchbox", {
+        name: "Filter Denomination",
+      }),
+      "AAAA{Enter}",
+    );
+    await expectFilteredTableOnlyAaaa();
+  },
+  clearAllRestoresFull = async function clearAllRestoresFull(): Promise<void> {
+    const user = await renderTableAndFind();
+
+    await searchAllFields(user, "2300");
+
+    await waitFor(() => {
+      expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
     });
-  });
 
-  test("no matches says the view is empty and offers the recovery", async () => {
-    expect.hasAssertions();
+    await user.click(screen.getByRole("button", { name: "Clear all" }));
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = await renderTableAndFind();
+    await screen.findByText("BBBB");
 
-      await searchAllFields(user, "no-such-note");
+    expect(screen.getByText("AAAA")).toBeInTheDocument();
+    expect(screen.getByText("CCCC")).toBeInTheDocument();
+    expect(
+      screen.getByText("Showing 3 of 3 notes · sorted by # ascending"),
+    ).toBeInTheDocument();
+  },
+  clearFiltersFromNoMatchesCell = async function clearFiltersFromNoMatchesCell(
+    user: ReturnType<typeof userEvent.setup>,
+  ): Promise<void> {
+    const emptyCell = requireElement<HTMLElement>(
+      screen
+        .getByText("No notes match the active filters.")
+        .closest(".table-empty-cell"),
+    );
 
-      await expect(
-        screen.findByText("No notes match the active filters."),
-      ).resolves.toBeInTheDocument();
-      expect(
-        screen.queryByText("No notes in this collection yet."),
-      ).not.toBeInTheDocument();
+    // The message lives in the frame that pins to the visible scrollport, not
+    // Directly in the cell that spans the table's off-screen width.
+    expect(
+      emptyCell.querySelector(":scope > .table-empty-frame"),
+    ).not.toBeNull();
 
-      {
-        const emptyCell = requireElement<HTMLElement>(
-          screen
-            .getByText("No notes match the active filters.")
-            .closest(".table-empty-cell"),
-        );
+    await user.click(
+      within(emptyCell).getByRole("button", { name: "Clear filters" }),
+    );
+  },
+  noMatchesSaysView = async function noMatchesSaysView(): Promise<void> {
+    const user = await renderTableAndFind();
 
-        // The message lives in the frame that pins to the visible scrollport, not
-        // Directly in the cell that spans the table's off-screen width.
-        expect(
-          emptyCell.querySelector(":scope > .table-empty-frame"),
-        ).not.toBeNull();
+    await searchAllFields(user, "no-such-note");
 
-        await user.click(
-          within(emptyCell).getByRole("button", { name: "Clear filters" }),
-        );
-      }
+    await expect(
+      screen.findByText("No notes match the active filters."),
+    ).resolves.toBeInTheDocument();
+    expect(
+      screen.queryByText("No notes in this collection yet."),
+    ).not.toBeInTheDocument();
 
-      await expect(screen.findByText("AAAA")).resolves.toBeInTheDocument();
-    });
-  });
+    await clearFiltersFromNoMatchesCell(user);
 
-  test("an empty collection still says the collection is empty", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    await expect(screen.findByText("AAAA")).resolves.toBeInTheDocument();
+  },
+  expectEmptyCollectionActions = function expectEmptyCollectionActions(
+    emptyCell: LockedHTMLElement,
+  ): void {
+    // Both ways a note can arrive are next to the sentence that says there are
+    // None: adding one here, or bringing a list in through Import / Export.
+    expect(
+      within(domTypeGuards.requireHTMLElement(emptyCell)).getByRole("button", {
+        name: "Add the first note",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(domTypeGuards.requireHTMLElement(emptyCell)).getByRole("link", {
+        name: "Import / Export",
+      }),
+    ).toHaveAttribute("href", "/catalog/import-export");
+  },
+  emptyCollectionSaysCollection =
+    async function emptyCollectionSaysCollection(): Promise<void> {
       vi.mocked(getNotes).mockResolvedValue({ notes: [] });
       renderTable();
 
@@ -222,23 +141,11 @@ describe("notes table search interactions", () => {
       expect(
         screen.queryByText("No notes match the active filters."),
       ).not.toBeInTheDocument();
-      // Both ways a note can arrive are next to the sentence that says there are
-      // None: adding one here, or bringing a list in through Import / Export.
-      expect(
-        within(emptyCell).getByRole("button", {
-          name: "Add the first note",
-        }),
-      ).toBeInTheDocument();
-      expect(
-        within(emptyCell).getByRole("link", { name: "Import / Export" }),
-      ).toHaveAttribute("href", "/catalog/import-export");
-    });
-  });
 
-  test("switching collections clears the chips and a reload does not restore them", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+      expectEmptyCollectionActions(emptyCell);
+    },
+  switchingCollectionsClearsChips =
+    async function switchingCollectionsClearsChips(): Promise<void> {
       vi.mocked(getNotes).mockImplementation(async (collectionId) => {
         await Promise.resolve();
         return { notes: notesForCollection(collectionId) };
@@ -248,13 +155,9 @@ describe("notes table search interactions", () => {
         view = await renderFilteredFirstCollection(user);
 
       await finishCollectionSwitch(view);
-    });
-  });
-
-  test("opening a note from a filtered view snapshots the chips and keeps next/previous in the matches", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  openingNoteFilteredView =
+    async function openingNoteFilteredView(): Promise<void> {
       const user = await renderTableAndFind();
 
       await searchAllFields(user, "2300");
@@ -270,6 +173,72 @@ describe("notes table search interactions", () => {
           name: "Edit All fields filter 2300",
         }),
       ).resolves.toBeInTheDocument();
+    },
+  registerNotesTableSearchA = function registerNotesTableSearchA(): void {
+    test("the count sentence follows the chips", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, countSentenceFollowsChips);
     });
-  });
+
+    test("two fields AND together", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, twoFieldsTogether);
+    });
+
+    test("clear all restores the full collection", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, clearAllRestoresFull);
+    });
+  },
+  registerNotesTableSearchB = function registerNotesTableSearchB(): void {
+    test("no matches says the view is empty and offers the recovery", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, noMatchesSaysView);
+    });
+
+    test("an empty collection still says the collection is empty", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, emptyCollectionSaysCollection);
+    });
+
+    test("switching collections clears the chips and a reload does not restore them", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, switchingCollectionsClearsChips);
+    });
+  },
+  registerNotesTableSearchC = function registerNotesTableSearchC(): void {
+    test("opening a note from a filtered view snapshots the chips and keeps next/previous in the matches", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, openingNoteFilteredView);
+    });
+  };
+
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      deleteNote: vi.fn(),
+      getNotes: vi.fn(),
+      reorderNotes: vi.fn(),
+    },
+  };
+  return returnValue;
+});
+
+vi.mock("../../src/lib/use-virtualizer", async () => {
+  const { default: virtualizerModule } =
+    await import("./notes-table.chrome.virtualizer");
+  return virtualizerModule;
+});
+
+describe("notes table search interactions", () => {
+  registerNotesTableSearchA();
+  registerNotesTableSearchB();
+  registerNotesTableSearchC();
 });

@@ -5,6 +5,58 @@ import bulkTagsSupport from "./notes-table.bulk-tags.support";
 import domTypeGuards from "../../src/lib/dom-guards";
 
 const { openTagsPanel, tagRow, updateNotesTags } = bulkTagsSupport,
+  getPanelButton = function getPanelButton(
+    panel: LockedHTMLElement,
+    name: string,
+  ): HTMLElement {
+    return within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
+      name,
+    });
+  },
+  openTagSuggestions = async function openTagSuggestions(
+    user: UserEvent,
+    panel: LockedHTMLElement,
+  ): Promise<void> {
+    await user.click(getPanelButton(panel, "Show tag suggestions"));
+
+    await expect(
+      screen.findByRole("listbox", { name: "Tag suggestions" }),
+    ).resolves.toBeInTheDocument();
+  },
+  stageSuggestedGold = async function stageSuggestedGold(
+    user: UserEvent,
+    input: LockedHTMLElement,
+  ): Promise<void> {
+    await user.type(domTypeGuards.requireElement(input), "Go");
+    await user.keyboard("{ArrowDown}{Enter}");
+  },
+  stageTypedGold = async function stageTypedGold(
+    user: UserEvent,
+    input: LockedHTMLElement,
+  ): Promise<void> {
+    await user.type(domTypeGuards.requireElement(input), "Gold");
+    await user.keyboard("{Enter}");
+  },
+  expectStagedTagPresent = function expectStagedTagPresent(
+    panel: LockedHTMLElement,
+    name: string,
+  ): void {
+    expect(
+      within(domTypeGuards.requireHTMLElement(panel)).getByText(name, {
+        selector: ".table-filter-chip-value",
+      }),
+    ).toBeInTheDocument();
+  },
+  expectStagedTagAbsent = function expectStagedTagAbsent(
+    panel: LockedHTMLElement,
+    name: string,
+  ): void {
+    expect(
+      within(domTypeGuards.requireHTMLElement(panel)).queryByText(name, {
+        selector: ".table-filter-chip-value",
+      }),
+    ).not.toBeInTheDocument();
+  },
   openClearAllTagConfirmation = async function openClearAllTagConfirmation(
     user: UserEvent,
     panel: LockedHTMLElement,
@@ -51,15 +103,7 @@ const { openTagsPanel, tagRow, updateNotesTags } = bulkTagsSupport,
       user: UserEvent,
       panel: LockedHTMLElement,
     ): Promise<void> {
-      await user.click(
-        within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
-          name: "Show tag suggestions",
-        }),
-      );
-
-      await expect(
-        screen.findByRole("listbox", { name: "Tag suggestions" }),
-      ).resolves.toBeInTheDocument();
+      await openTagSuggestions(user, panel);
 
       await user.keyboard("{Escape}");
       // The first Escape belongs to the open list: the panel and its focus stay.
@@ -84,43 +128,25 @@ const { openTagsPanel, tagRow, updateNotesTags } = bulkTagsSupport,
       // Type, move through the suggestions, stage with Enter, un-stage with
       // Backspace on the empty input.
 
-      await user.type(domTypeGuards.requireElement(input), "Go");
-      await user.keyboard("{ArrowDown}{Enter}");
+      await stageSuggestedGold(user, input);
 
-      expect(
-        within(domTypeGuards.requireHTMLElement(panel)).getByText("Gold", {
-          selector: ".table-filter-chip-value",
-        }),
-      ).toBeInTheDocument();
+      expectStagedTagPresent(panel, "Gold");
 
       await user.type(domTypeGuards.requireElement(input), "{Backspace}");
 
-      expect(
-        within(domTypeGuards.requireHTMLElement(panel)).queryByText("Gold", {
-          selector: ".table-filter-chip-value",
-        }),
-      ).not.toBeInTheDocument();
+      expectStagedTagAbsent(panel, "Gold");
       // Stage again so Apply is focusable, then prove focus wraps.
 
-      await user.type(domTypeGuards.requireElement(input), "Gold");
-      await user.keyboard("{Enter}");
+      await stageTypedGold(user, input);
     },
   expectFocusTrapsInsidePanel = function expectFocusTrapsInsidePanel(
     panel: LockedHTMLElement,
   ): void {
-    const apply = within(domTypeGuards.requireHTMLElement(panel)).getByRole(
-      "button",
-      {
-        name: "Apply to 1 note",
-      },
-    );
+    const apply = getPanelButton(panel, "Apply to 1 note");
     apply.focus();
     fireEvent.keyDown(apply, { key: "Tab" });
     {
-      const close = within(domTypeGuards.requireHTMLElement(panel)).getByRole(
-        "button",
-        { name: "Close" },
-      );
+      const close = getPanelButton(panel, "Close");
 
       expect(close).toHaveFocus();
 

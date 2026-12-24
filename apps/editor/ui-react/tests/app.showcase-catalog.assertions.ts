@@ -3,23 +3,36 @@ import type { UserEvent } from "@testing-library/user-event";
 import catalogSupportModule from "./app.showcase-catalog.support";
 import { expect } from "vitest";
 
+interface CatalogCardControls {
+  readonly card: HTMLElement;
+  readonly ownership: HTMLElement;
+  readonly trigger: HTMLElement;
+}
+
 const { requireElement, summary } = catalogSupportModule,
+  findCatalogCardControls = function findCatalogCardControls(
+    container: LockedHTMLElement,
+  ): CatalogCardControls {
+    const cell = requireElement(
+      container.querySelector<HTMLElement>(
+        '.showcase-reorder-cell:has(.showcase-catalog-cell[data-showcase-node-id="30"])',
+      ),
+    );
+    return {
+      card: within(cell).getByRole("button", {
+        name: /^Pick 22a · 1917 · 1 leu$/,
+      }),
+      ownership: within(cell).getByRole("button", {
+        name: /is owned\. Mark as not owned/,
+      }),
+      trigger: within(cell).getByRole("button", { name: /^Actions for / }),
+    };
+  },
   expectCatalogCardTabPath = async function expectCatalogCardTabPath(
     user: UserEvent,
     container: LockedHTMLElement,
   ): Promise<void> {
-    const cell = requireElement(
-        container.querySelector<HTMLElement>(
-          '.showcase-reorder-cell:has(.showcase-catalog-cell[data-showcase-node-id="30"])',
-        ),
-      ),
-      card = within(cell).getByRole("button", {
-        name: /^Pick 22a · 1917 · 1 leu$/,
-      }),
-      trigger = within(cell).getByRole("button", { name: /^Actions for / }),
-      ownership = within(cell).getByRole("button", {
-        name: /is owned\. Mark as not owned/,
-      });
+    const { card, ownership, trigger } = findCatalogCardControls(container);
 
     card.focus();
 
@@ -109,18 +122,18 @@ const { requireElement, summary } = catalogSupportModule,
     expect(screen.queryByText("Mark owned")).not.toBeInTheDocument();
     expect(screen.queryByText(/Add notes/)).not.toBeInTheDocument();
   },
-  expectCompactCatalogIdentity = function expectCompactCatalogIdentity(
+  expectCompactCatalogCodes = function expectCompactCatalogCodes(
     container: LockedHTMLElement,
   ): void {
-    // The identity lives on the card's rail, not in the cell's old window bar:
-    // The compact catalog code leads the photo and the metadata row carries
-    // Denomination · date. The default grid is Small, which always uses the
-    // Compact `P22a` catalog prefix.
     expect(
       [...container.querySelectorAll(".showcase-catalog-code")].map(
         (code: LockedElement) => code.textContent,
       ),
     ).toStrictEqual(["P22a", "P23b", "P24c", "P25d"]);
+  },
+  expectCompactCatalogLines = function expectCompactCatalogLines(
+    container: LockedHTMLElement,
+  ): void {
     expect(
       [...container.querySelectorAll(".showcase-catalog-line")].map(
         (line: LockedElement) => line.textContent,
@@ -131,12 +144,19 @@ const { requireElement, summary } = catalogSupportModule,
       "5 lei · 1920",
       "10 lei · 1921",
     ]);
+  },
+  expectCompactCatalogIdentity = function expectCompactCatalogIdentity(
+    container: LockedHTMLElement,
+  ): void {
+    expectCompactCatalogCodes(container);
+    expectCompactCatalogLines(container);
+
     expect(
       container.querySelector(
         ":scope .showcase-catalog-cell .showcase-card-caption",
       ),
     ).toBeNull();
-    // Unseen: the neutral well and the whole card opening the finder.
+
     expect(
       screen.getByRole("button", {
         name: "Pick 25d · 1921 · 10 lei is unseen. Replace with note",

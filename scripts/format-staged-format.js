@@ -15,7 +15,26 @@ const loadOxfmt = async () => {
   },
   oxfmt = await loadOxfmt(),
   isOxfmtMissing = oxfmt === undefined,
-  { formatErrorMessage, formatSource, logFormatFailure, prepareFile } = {
+  {
+    attemptFormat,
+    formatErrorMessage,
+    formatFailureMessages,
+    formatSource,
+    logFormatFailure,
+    prepareFile,
+  } = {
+    /**
+    @param {Readonly<typeof import("oxfmt")>} formatter
+    @param {{ readonly getOptions: () => import("oxfmt").FormatConfig, readonly path: string, readonly source: string }} request
+    @returns {Promise<{ readonly error: unknown } | { readonly result: { readonly code: string, readonly errors: readonly { readonly codeframe?: string | null, readonly message: string }[] } }>}
+    */
+    attemptFormat: async (formatter, { getOptions, path, source }) => {
+      try {
+        return { result: await formatter.format(path, source, getOptions()) };
+      } catch (error) {
+        return { error };
+      }
+    },
     /**
     @param {unknown} error
     @returns {string}
@@ -37,6 +56,19 @@ const loadOxfmt = async () => {
       return String(error);
     },
     /**
+    @param {readonly { readonly codeframe?: string | null, readonly message: string }[]} errors
+    @returns {string[]}
+    */
+    formatFailureMessages: (errors) => {
+      const messages = Array.from(
+        errors,
+        /** @param {{ readonly codeframe?: string | null, readonly message: string }} error */ (
+          error,
+        ) => error.codeframe ?? error.message,
+      );
+      return messages;
+    },
+    /**
     @param {string} path
     @param {string} source
     @param {() => import("oxfmt").FormatConfig} getOptions
@@ -46,28 +78,15 @@ const loadOxfmt = async () => {
       if (oxfmt === undefined) {
         return { messages: ["oxfmt is not installed."], ok: false };
       }
-      const formatter = oxfmt,
-        attempt = async () => {
-          try {
-            return {
-              result: await formatter.format(path, source, getOptions()),
-            };
-          } catch (error) {
-            return { error };
-          }
-        },
-        outcome = await attempt();
+      const outcome = await attemptFormat(oxfmt, { getOptions, path, source });
       if ("error" in outcome) {
         return { messages: [formatErrorMessage(outcome.error)], ok: false };
       }
       if (outcome.result.errors.length > 0) {
-        const messages = Array.from(
-          outcome.result.errors,
-          /** @param {{ readonly codeframe?: string | null, readonly message: string }} error */ (
-            error,
-          ) => error.codeframe ?? error.message,
-        );
-        return { messages, ok: false };
+        return {
+          messages: formatFailureMessages(outcome.result.errors),
+          ok: false,
+        };
       }
       return { code: outcome.result.code, ok: true };
     },

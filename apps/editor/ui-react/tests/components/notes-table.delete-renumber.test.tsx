@@ -9,8 +9,7 @@ import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 
-const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
-  openRowMenu = async function openRowMenu(user: UserEvent): Promise<void> {
+const openRowMenu = async function openRowMenu(user: UserEvent): Promise<void> {
     await user.click(screen.getByRole("button", { name: "Actions for BBBB" }));
   },
   requireElement = function requireElement<T extends Element>(
@@ -22,6 +21,11 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
     }
 
     return element;
+  },
+  expectRowRemoved = async function expectRowRemoved(): Promise<void> {
+    await waitFor(() => {
+      expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
+    });
   };
 
 vi.mock("../../src/lib/api", () => {
@@ -41,97 +45,27 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock(
-  "../../src/lib/collections",
-  (): {
+vi.mock("../../src/lib/collections", () => {
+  const returnValue = {
     default: {
-      useCollections: () => {
+      useCollections: (): {
         collections: { id: number; is_default: number; name: string }[];
-      };
-    };
-  } => {
-    const returnValue = {
-      default: {
-        useCollections: (): {
-          collections: { id: number; is_default: number; name: string }[];
-        } => {
-          const returnValue = {
-            collections: [{ id: 1, is_default: 1, name: "Test" }],
-          };
-          return returnValue;
-        },
-      },
-    };
-    return returnValue;
-  },
-);
-
-vi.mock(
-  "../../src/lib/use-virtualizer",
-  (): {
-    default: ({ count }: { readonly count: number }) => {
-      getTotalSize: () => number;
-      getVirtualItems: () => {
-        end: number;
-        index: number;
-        key: number;
-        size: number;
-        start: number;
-      }[];
-      measureElement: () => void;
-      scrollToIndex: () => void;
-      scrollToOffset: () => void;
-    };
-  } => {
-    const returnValue = {
-      default: ({
-        count,
-      }: {
-        readonly count: number;
-      }): {
-        getTotalSize: () => number;
-        getVirtualItems: () => {
-          end: number;
-          index: number;
-          key: number;
-          size: number;
-          start: number;
-        }[];
-        measureElement: () => void;
-        scrollToIndex: () => void;
-        scrollToOffset: () => void;
       } => {
         const returnValue = {
-          getTotalSize: (): number => count * ROW_HEIGHT,
-          getVirtualItems: (): {
-            end: number;
-            index: number;
-            key: number;
-            size: number;
-            start: number;
-          }[] => {
-            const returnValue = Array.from({ length: count }, (_, index) => {
-              const returnValue = {
-                end: (index + 1) * ROW_HEIGHT,
-                index,
-                key: index,
-                size: ROW_HEIGHT,
-                start: index * ROW_HEIGHT,
-              };
-              return returnValue;
-            });
-            return returnValue;
-          },
-          measureElement: (): void => {},
-          scrollToIndex: (): void => {},
-          scrollToOffset: (): void => {},
+          collections: [{ id: 1, is_default: 1, name: "Test" }],
         };
         return returnValue;
       },
-    };
-    return returnValue;
-  },
-);
+    },
+  };
+  return returnValue;
+});
+
+vi.mock("../../src/lib/use-virtualizer", async () => {
+  const { default: virtualizerModule } =
+    await import("./notes-table.chrome.virtualizer");
+  return virtualizerModule;
+});
 
 {
   const { makeCollection, makeNote } = fixturesModule,
@@ -208,48 +142,53 @@ vi.mock(
           cells = row.querySelectorAll("td");
         return cells[2].textContent;
       });
+    },
+    confirmRowDelete = async function confirmRowDelete(
+      user: UserEvent,
+    ): Promise<void> {
+      await openRowMenu(user);
+      await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+      await user.click(
+        within(await screen.findByRole("dialog")).getByRole("button", {
+          name: "Delete",
+        }),
+      );
+    },
+    runRowDeleteTest = async function runRowDeleteTest(): Promise<void> {
+      const user = userEvent.setup();
+      renderTable();
+      await screen.findByText("BBBB");
+
+      expect(idCells()).toStrictEqual(["1", "2", "3"]);
+
+      await confirmRowDelete(user);
+      await expectRowRemoved();
+
+      expect(idCells()).toStrictEqual(["1", "2"]);
+    },
+    runEditorDeleteTest = async function runEditorDeleteTest(): Promise<void> {
+      const user = userEvent.setup();
+
+      await deleteFromEditor(user);
+      await expectRowRemoved();
+
+      expect(idCells()).toStrictEqual(["1", "2"]);
+    },
+    registerDeleteRenumberTests = function registerDeleteRenumberTests(): void {
+      test("row delete closes the gap", async () => {
+        expect.hasAssertions();
+
+        await runWithSetupModule(setupTest, runRowDeleteTest);
+      });
+
+      test("editor delete closes the gap", async () => {
+        expect.hasAssertions();
+
+        await runWithSetupModule(setupTest, runEditorDeleteTest);
+      });
     };
 
   describe("deleting a note renumbers the ID column", () => {
-    test("row delete closes the gap", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        const user = userEvent.setup();
-        renderTable();
-        await screen.findByText("BBBB");
-
-        expect(idCells()).toStrictEqual(["1", "2", "3"]);
-
-        await openRowMenu(user);
-        await user.click(screen.getByRole("menuitem", { name: "Delete" }));
-        await user.click(
-          within(await screen.findByRole("dialog")).getByRole("button", {
-            name: "Delete",
-          }),
-        );
-
-        await waitFor(() => {
-          expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
-        });
-
-        expect(idCells()).toStrictEqual(["1", "2"]);
-      });
-    });
-
-    test("editor delete closes the gap", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        const user = userEvent.setup();
-        await deleteFromEditor(user);
-
-        await waitFor(() => {
-          expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
-        });
-
-        expect(idCells()).toStrictEqual(["1", "2"]);
-      });
-    });
+    registerDeleteRenumberTests();
   });
 }

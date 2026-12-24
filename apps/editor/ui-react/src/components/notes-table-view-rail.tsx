@@ -1,4 +1,4 @@
-import type { JSX } from "react";
+import type { ComponentProps, JSX } from "react";
 import KeyboardShortcutsHelp from "./keyboard-shortcuts-help";
 import type NotesTableViewTypes from "./notes-table-view-types";
 import TableFilterBar from "./table-filter-bar";
@@ -49,6 +49,66 @@ const { ColumnPicker } = columnPickerModule,
       </svg>
     );
   },
+  FindToggleButton = function FindToggleButton(
+    properties: LockNode<NotesTableViewProperties>,
+  ): JSX.Element {
+    return (
+      <button
+        aria-label="Find in this view"
+        className="button table-find-toggle"
+        data-shortcut="Ctrl+F"
+        onClick={properties.table.find.open}
+        title="Find in this view (Ctrl/Cmd+F)"
+        type="button"
+      >
+        <FindTableIcon />
+        <span className="table-find-toggle-label">Find</span>
+      </button>
+    );
+  },
+  ResetViewButton = function ResetViewButton(
+    properties: LockNode<NotesTableViewProperties>,
+  ): JSX.Element {
+    return (
+      <button
+        aria-label="Reset view"
+        className="button table-reset-toggle"
+        onClick={properties.onResetView}
+        title={properties.resetTitle ?? defaultResetTitle}
+        type="button"
+      >
+        <ResetTableIcon />
+        <span className="table-rail-button-label">Reset view</span>
+      </button>
+    );
+  },
+  RailColumnPicker = function RailColumnPicker(
+    properties: LockNode<NotesTableViewProperties>,
+  ): JSX.Element {
+    return (
+      <ColumnPicker
+        columns={properties.hideableColumns}
+        disabledColumnKey={properties.lastVisibleDataColumnKey}
+        onToggle={properties.onToggleColumn}
+        visibleColumnKeys={properties.visibleColumnKeys}
+      />
+    );
+  },
+  RailOverflowMenu = function RailOverflowMenu(
+    properties: LockNode<NotesTableViewProperties>,
+  ): JSX.Element {
+    return (
+      <TableOverflowMenu
+        canResetView={properties.canResetView ?? false}
+        columns={properties.hideableColumns}
+        disabledColumnKey={properties.lastVisibleDataColumnKey}
+        onResetView={properties.onResetView}
+        onToggleColumn={properties.onToggleColumn}
+        resetTitle={properties.resetTitle ?? defaultResetTitle}
+        visibleColumnKeys={properties.visibleColumnKeys}
+      />
+    );
+  },
   railActionsFor = function railActionsFor(
     properties: LockNode<NotesTableViewProperties>,
     extras: LockNode<TableViewExtras>,
@@ -59,48 +119,33 @@ const { ColumnPicker } = columnPickerModule,
     return (
       <>
         {properties.railStart}
-        <button
-          aria-label="Find in this view"
-          className="button table-find-toggle"
-          data-shortcut="Ctrl+F"
-          onClick={properties.table.find.open}
-          title="Find in this view (Ctrl/Cmd+F)"
-          type="button"
-        >
-          <FindTableIcon />
-          <span className="table-find-toggle-label">Find</span>
-        </button>
-        {Boolean(properties.canResetView) && (
-          <button
-            aria-label="Reset view"
-            className="button table-reset-toggle"
-            onClick={properties.onResetView}
-            title={properties.resetTitle ?? defaultResetTitle}
-            type="button"
-          >
-            <ResetTableIcon />
-            <span className="table-rail-button-label">Reset view</span>
-          </button>
+        <FindToggleButton {...properties} />
+        {properties.canResetView === true && (
+          <ResetViewButton {...properties} />
         )}
-        <ColumnPicker
-          columns={properties.hideableColumns}
-          disabledColumnKey={properties.lastVisibleDataColumnKey}
-          onToggle={properties.onToggleColumn}
-          visibleColumnKeys={properties.visibleColumnKeys}
-        />
-        {extras.compactRail && (
-          <TableOverflowMenu
-            canResetView={properties.canResetView ?? false}
-            columns={properties.hideableColumns}
-            disabledColumnKey={properties.lastVisibleDataColumnKey}
-            onResetView={properties.onResetView}
-            onToggleColumn={properties.onToggleColumn}
-            resetTitle={properties.resetTitle ?? defaultResetTitle}
-            visibleColumnKeys={properties.visibleColumnKeys}
-          />
-        )}
+        <RailColumnPicker {...properties} />
+        {extras.compactRail && <RailOverflowMenu {...properties} />}
       </>
     );
+  },
+  buildFilterBarProperties = function buildFilterBarProperties(
+    properties: LockNode<NotesTableViewProperties>,
+    extras: LockNode<TableViewExtras>,
+  ): ComponentProps<typeof TableFilterBar> {
+    const { filterBar, rows } = properties,
+      { cursor } = properties.table;
+    return {
+      availableWidth: extras.chipLayout.availableWidth,
+      chipUnits: extras.chipUnits,
+      conditions: filterBar.conditions,
+      defaultField: filterBar.defaultField,
+      hasRows: filterBar.hasRows ?? rows.length > 0,
+      onConditionsChange: filterBar.onConditionsChange,
+      onFirstRow: filterBar.onFirstRow ?? cursor.focusFirstRow,
+      ref: properties.filterBarRef,
+      searchColumns: filterBar.searchColumns,
+      tagNames: filterBar.tagNames,
+    };
   },
   railControlsFor = function railControlsFor(
     properties: LockNode<NotesTableViewProperties>,
@@ -109,22 +154,7 @@ const { ColumnPicker } = columnPickerModule,
     if (!extras.railChrome) {
       return undefined;
     }
-    const { filterBar, rows } = properties,
-      { cursor } = properties.table;
-    return (
-      <TableFilterBar
-        availableWidth={extras.chipLayout.availableWidth}
-        chipUnits={extras.chipUnits}
-        conditions={filterBar.conditions}
-        defaultField={filterBar.defaultField}
-        hasRows={filterBar.hasRows ?? rows.length > 0}
-        onConditionsChange={filterBar.onConditionsChange}
-        onFirstRow={filterBar.onFirstRow ?? cursor.focusFirstRow}
-        ref={properties.filterBarRef}
-        searchColumns={filterBar.searchColumns}
-        tagNames={filterBar.tagNames}
-      />
-    );
+    return <TableFilterBar {...buildFilterBarProperties(properties, extras)} />;
   },
   shortcutsFor = function shortcutsFor(
     properties: LockNode<NotesTableViewProperties>,

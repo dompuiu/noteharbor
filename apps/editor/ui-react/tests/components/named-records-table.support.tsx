@@ -1,103 +1,12 @@
-import { type JSX, useRef, useState } from "react";
 import { type Mock, expect, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import NamedRecordsTable from "../../src/components/named-records-table";
 import type { UserEvent } from "@testing-library/user-event";
+import namedRecordsHarnessModule from "./named-records-table.harness";
 
-interface NamedRecord {
-  readonly id: number;
-  readonly name: string;
-  readonly isDefault: boolean;
-}
-
-interface HarnessProperties {
-  readonly initialRecords?: readonly NamedRecord[];
-  readonly onCreate?: (name: string) => void | Promise<void>;
-  readonly onDelete?: (id: number) => void | Promise<void>;
-  readonly onReorder?: (ids: readonly number[]) => void | Promise<void>;
-  readonly onSetDefault?: (id: number) => void | Promise<void>;
-  readonly onUpdate?: (id: number, name: string) => void | Promise<void>;
-}
-
-const INITIAL_CREATED_RECORD_ID = 100,
+const { Harness, baseRecords } = namedRecordsHarnessModule,
   COUNT_PER_RECORD = 10,
   DRAG_HANDLE_DOT_COUNT = 6,
   THIRD_RECORD_ID = 3,
-  baseRecords: NamedRecord[] = [
-    { id: 1, isDefault: true, name: "Alpha" },
-    { id: 2, isDefault: false, name: "Beta" },
-    { id: 3, isDefault: false, name: "Gamma" },
-  ],
-  // A controlled parent: the table is stateless, so CRUD tests need a host that
-  // Applies each callback to the record list and feeds it back in.
-  Harness = function Harness({
-    initialRecords = baseRecords,
-    onCreate = vi.fn(),
-    onDelete = vi.fn(),
-    onReorder,
-    onSetDefault = vi.fn(),
-    onUpdate = vi.fn(),
-  }: HarnessProperties): JSX.Element {
-    const [records, setRecords] = useState(initialRecords),
-      nextId = useRef(INITIAL_CREATED_RECORD_ID);
-
-    let resolvedOnReorder = onReorder;
-    if (onReorder) {
-      resolvedOnReorder = async (ids: readonly number[]): Promise<void> => {
-        await onReorder(ids);
-        setRecords((current) => {
-          const returnValue = ids
-            .map((id) => current.find((record) => record.id === id))
-            .filter((record): record is NamedRecord => record !== undefined);
-          return returnValue;
-        });
-      };
-    }
-    return (
-      <NamedRecordsTable
-        ariaLabel="Collections"
-        emptyText="No collections yet."
-        itemLabel="collection"
-        records={records}
-        onCreate={async (name) => {
-          const created = { id: (nextId.current += 1), isDefault: false, name };
-          await onCreate(name);
-          setRecords((current) => [...current, created]);
-          return created;
-        }}
-        onDelete={async (id) => {
-          await onDelete(id);
-          setRecords((current) => current.filter((record) => record.id !== id));
-        }}
-        onReorder={resolvedOnReorder}
-        onSetDefault={async (id) => {
-          await onSetDefault(id);
-          setRecords((current) => {
-            const returnValue = current.map((record) => {
-              const returnValue = {
-                ...record,
-                isDefault: record.id === id,
-              };
-              return returnValue;
-            });
-            return returnValue;
-          });
-        }}
-        onUpdate={async (id, name) => {
-          await onUpdate(id, name);
-          setRecords((current) => {
-            const returnValue = current.map((record) => {
-              if (record.id === id) {
-                return { ...record, name };
-              }
-              return record;
-            });
-            return returnValue;
-          });
-        }}
-      />
-    );
-  },
   requireElement = function requireElement(value: unknown): HTMLElement {
     if (!(value instanceof HTMLElement)) {
       throw new TypeError("Expected element to exist");
@@ -180,15 +89,24 @@ const INITIAL_CREATED_RECORD_ID = 100,
       await user.type(input, "Discarded{Escape}");
     }
   },
+  confirmDeleteDialog = async function confirmDeleteDialog(
+    user: UserEvent,
+    name: string,
+  ): Promise<void> {
+    const dialog = await screen.findByRole("dialog");
+
+    expect(
+      within(dialog).getByRole("heading", { name: `Delete "${name}"?` }),
+    ).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+  },
   confirmDeleteRow = async function confirmDeleteRow(
     user: UserEvent,
     name: string,
   ): Promise<void> {
     await user.click(screen.getByRole("button", { name: `Delete ${name}` }));
-    {
-      const dialog = await screen.findByRole("dialog");
-      await user.click(within(dialog).getByRole("button", { name: "Delete" }));
-    }
+    await confirmDeleteDialog(user, name);
   },
   pressRowWithMouse = function pressRowWithMouse(name: string): HTMLElement {
     const row = rowFor(name);
@@ -210,6 +128,7 @@ const INITIAL_CREATED_RECORD_ID = 100,
     abandonRenameWithEscape,
     addNamedRecord,
     baseRecords,
+    confirmDeleteDialog,
     confirmDeleteRow,
     dragEvent,
     isFilledStar,

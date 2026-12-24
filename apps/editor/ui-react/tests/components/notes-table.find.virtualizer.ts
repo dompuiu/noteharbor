@@ -31,6 +31,26 @@ const ROW_HEIGHT = 43,
       vi.fn<(index: number, options?: { readonly align?: string }) => void>(),
     windowed: undefined,
   },
+  virtualItemsFor = function virtualItemsFor(
+    count: number,
+  ): readonly VirtualItem[] {
+    const indices =
+        virtualizerCalls.windowed ??
+        Array.from({ length: count }, (_, index) => index),
+      returnValue = indices
+        .filter((index) => index < count)
+        .map((index): VirtualItem => {
+          const item = {
+            end: (index + 1) * ROW_HEIGHT,
+            index,
+            key: index,
+            size: ROW_HEIGHT,
+            start: index * ROW_HEIGHT,
+          };
+          return item;
+        });
+    return returnValue;
+  },
   useVirtualizer = function useVirtualizer({
     count,
   }: {
@@ -38,24 +58,7 @@ const ROW_HEIGHT = 43,
   }): Virtualizer {
     const returnValue = {
       getTotalSize: (): number => count * ROW_HEIGHT,
-      getVirtualItems: (): readonly VirtualItem[] => {
-        const indices =
-          virtualizerCalls.windowed ??
-          Array.from({ length: count }, (_, index) => index);
-
-        return indices
-          .filter((index) => index < count)
-          .map((index) => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
-            return returnValue;
-          });
-      },
+      getVirtualItems: (): readonly VirtualItem[] => virtualItemsFor(count),
       measureElement: (): void => {},
       scrollToIndex: (
         index: number,

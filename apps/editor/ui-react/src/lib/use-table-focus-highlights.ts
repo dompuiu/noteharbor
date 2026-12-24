@@ -24,51 +24,50 @@ const presentHighlightIds = function presentHighlightIds(
       cancelAnimationFrame(frameId);
     };
   },
-  revealPendingHighlightNotes = function revealPendingHighlightNotes({
-    collectionId,
-    focusRowByNoteId,
-    loading,
-    notesCollectionIdRef,
-    orderedNotes,
-    pendingHighlightNoteIdsRef,
-    rowsPending,
-  }: UseTableFocusGlueOptions): (() => void) | undefined {
-    const pendingIds = pendingHighlightNoteIdsRef.current;
-
+  getPendingHighlightIds = function getPendingHighlightIds(
+    options: UseTableFocusGlueOptions,
+  ): readonly number[] | undefined {
     if (
-      !pendingIds ||
-      loading ||
-      rowsPending ||
-      notesCollectionIdRef.current !== collectionId
+      options.loading ||
+      options.rowsPending ||
+      options.notesCollectionIdRef.current !== options.collectionId
     ) {
       return undefined;
     }
+    return options.pendingHighlightNoteIdsRef.current;
+  },
+  // Pinning the first moved note to the top shows the whole moved block;
+  // Scrolling just far enough would stop with the first row at the bottom.
+  revealPresentHighlights = function revealPresentHighlights(
+    options: UseTableFocusGlueOptions,
+    pendingIds: readonly number[],
+  ): (() => void) | undefined {
+    const presentIds = presentHighlightIds(pendingIds, options.orderedNotes);
 
-    {
-      const presentIds = presentHighlightIds(pendingIds, orderedNotes);
-      Reflect.set(pendingHighlightNoteIdsRef, "current", undefined);
-
-      if (presentIds.length === 0) {
-        // The destination settled without these notes (deleted by someone else,
-        // Or moved on again). Drop the hand-off rather than let a later reload
-        // In this collection scroll to rows the collector did not just move.
-        return undefined;
-      }
-
-      // Pinning the first moved note to the top shows the whole moved block;
-      // Scrolling just far enough would stop with the first row at the bottom
-      // Edge and the rest below it. Near the end of the list the scroller
-      // Clamps, which still leaves the block in view.
-      return focusHighlightedRow(presentIds[0], focusRowByNoteId);
+    Reflect.set(options.pendingHighlightNoteIdsRef, "current", undefined);
+    if (presentIds.length === 0) {
+      // The destination settled without these notes (deleted by someone else,
+      // Or moved on again). Drop the hand-off rather than let a later reload
+      // In this collection scroll to rows the collector did not just move.
+      return undefined;
     }
+    return focusHighlightedRow(presentIds[0], options.focusRowByNoteId);
+  },
+  revealPendingHighlightNotes = function revealPendingHighlightNotes(
+    options: UseTableFocusGlueOptions,
+  ): (() => void) | undefined {
+    const pendingIds = getPendingHighlightIds(options);
+
+    if (!pendingIds) {
+      return undefined;
+    }
+    return revealPresentHighlights(options, pendingIds);
   },
   useTablePendingHighlightReveal = function useTablePendingHighlightReveal(
     options: UseTableFocusGlueOptions,
   ): void {
     // Reveal the notes handed over by a move or a create in another collection
-    // Once this table's own rows have landed. It deliberately runs after the
-    // Collection-switch reset above: that reset is how the new collection opens
-    // At the top, and a reveal issued earlier is undone before its row mounts.
+    // Once this table's own rows have landed, after the collection-switch reset.
     const revealHandedOverNotes = useEffectEvent(() =>
       revealPendingHighlightNotes(options),
     );
@@ -102,28 +101,29 @@ const presentHighlightIds = function presentHighlightIds(
       restoreSlideshowFocus();
     }, [slideshowRouteActive]);
   },
-  useTableEditorCloseFocus = function useTableEditorCloseFocus({
-    editorCloseFocusRef,
-    editorOverlayOpen,
-    focusRowByNoteId,
-    focusTableAnchor,
-    slideshowRouteActive,
-  }: UseTableFocusGlueOptions): void {
-    const applyEditorCloseFocus = useEffectEvent(() => {
-      const request = editorCloseFocusRef.current;
+  applyEditorCloseFocusNow = function applyEditorCloseFocusNow(
+    options: UseTableFocusGlueOptions,
+  ): void {
+    const request = options.editorCloseFocusRef.current;
 
-      if (!request) {
-        return;
-      }
+    if (!request) {
+      return;
+    }
+    Reflect.set(options.editorCloseFocusRef, "current", undefined);
 
-      Reflect.set(editorCloseFocusRef, "current", undefined);
-
-      if (request.noteId === undefined) {
-        focusTableAnchor();
-      } else {
-        focusRowByNoteId(request.noteId);
-      }
-    });
+    if (request.noteId === undefined) {
+      options.focusTableAnchor();
+    } else {
+      options.focusRowByNoteId(request.noteId);
+    }
+  },
+  useTableEditorCloseFocus = function useTableEditorCloseFocus(
+    options: UseTableFocusGlueOptions,
+  ): void {
+    const { editorOverlayOpen, slideshowRouteActive } = options,
+      applyEditorCloseFocus = useEffectEvent(() => {
+        applyEditorCloseFocusNow(options);
+      });
 
     useLayoutEffect(() => {
       // The close hand-off waits for the commit that unmounts the overlay

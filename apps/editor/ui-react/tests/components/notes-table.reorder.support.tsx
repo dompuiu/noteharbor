@@ -46,10 +46,7 @@ const testState: {
       note(FIFTH_NOTE_ID, "EEEE"),
     ];
   },
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  stubTableGeometry = function stubTableGeometry(): void {
     testState.getBoundingClientRectSpy = vi
       .spyOn(HTMLElement.prototype, "getBoundingClientRect")
       .mockReturnValue({
@@ -63,6 +60,12 @@ const testState: {
         x: 0,
         y: 0,
       });
+  },
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    stubTableGeometry();
     vi.mocked(getNotes).mockResolvedValue({
       notes: sampleNotes(),
     });

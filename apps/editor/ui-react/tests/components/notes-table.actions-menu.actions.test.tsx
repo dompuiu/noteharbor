@@ -5,13 +5,110 @@ import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
 const {
-  ROW_HEIGHT,
-  currentHash,
-  expectCreateAfter,
-  openMenu,
-  renderTable,
-  setupTest,
-} = actionsMenuSupport;
+    ROW_HEIGHT,
+    buildVirtualItems,
+    currentHash,
+    expectCreateAfter,
+    openMenu,
+    renderTable,
+    setupTest,
+  } = actionsMenuSupport,
+  COPIED_FIELDS = [
+    "AAAA",
+    "",
+    "Fr. 1",
+    "",
+    "",
+    "",
+    "",
+    "https://example.test/aaaa",
+    "",
+    "",
+  ],
+  runCopyDetails = async function runCopyDetails(): Promise<void> {
+    const user = userEvent.setup(),
+      writeText = vi.spyOn(navigator.clipboard, "writeText");
+    renderTable();
+    {
+      const menu = await openMenu(user, "AAAA");
+
+      await user.click(
+        within(menu).getByRole("menuitem", { name: "Copy details" }),
+      );
+    }
+
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledTimes(1);
+    });
+
+    expect(writeText.mock.calls[0][0].split("\t")).toStrictEqual(COPIED_FIELDS);
+  },
+  runInsertBelow = async function runInsertBelow(): Promise<void> {
+    const user = userEvent.setup();
+    renderTable();
+    {
+      const menu = await openMenu(user, "AAAA");
+
+      await user.click(
+        within(menu).getByRole("menuitem", { name: "Insert note below" }),
+      );
+    }
+
+    await waitFor(() => {
+      expect(currentHash()).toContain("after=1");
+    });
+    expectCreateAfter("AAAA");
+  },
+  runInsertAfterLast = async function runInsertAfterLast(): Promise<void> {
+    const user = userEvent.setup();
+    renderTable();
+    {
+      const menu = await openMenu(user, "CCCC");
+
+      await user.click(
+        within(menu).getByRole("menuitem", { name: "Insert note below" }),
+      );
+    }
+
+    await waitFor(() => {
+      expect(currentHash()).toContain("after=3");
+    });
+    expectCreateAfter("CCCC");
+  };
+
+interface CollectionMock {
+  readonly collections: readonly {
+    readonly id: number;
+    readonly is_default: number;
+    readonly name: string;
+  }[];
+}
+
+interface CollectionModule {
+  readonly default: {
+    readonly useCollections: () => CollectionMock;
+  };
+}
+
+interface VirtualItemMock {
+  readonly end: number;
+  readonly index: number;
+  readonly key: number;
+  readonly size: number;
+  readonly start: number;
+}
+
+interface VirtualizerMock {
+  readonly getTotalSize: () => number;
+  readonly getVirtualItems: () => VirtualItemMock[];
+  readonly measureElement: () => void;
+  readonly scrollToIndex: () => void;
+  readonly scrollToOffset: () => void;
+}
+
+interface VirtualizerModule {
+  readonly default: (input: { readonly count: number }) => VirtualizerMock;
+}
 
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
@@ -30,99 +127,40 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock(
-  "../../src/lib/collections",
-  (): {
+vi.mock("../../src/lib/collections", (): CollectionModule => {
+  const returnValue = {
     default: {
-      useCollections: () => {
-        collections: { id: number; is_default: number; name: string }[];
-      };
-    };
-  } => {
-    const returnValue = {
-      default: {
-        useCollections: (): {
-          collections: { id: number; is_default: number; name: string }[];
-        } => {
-          const returnValue = {
-            collections: [{ id: 1, is_default: 1, name: "Test" }],
-          };
-          return returnValue;
-        },
-      },
-    };
-    return returnValue;
-  },
-);
-
-vi.mock(
-  "../../src/lib/use-virtualizer",
-  (): {
-    default: ({ count }: { readonly count: number }) => {
-      getTotalSize: () => number;
-      getVirtualItems: () => {
-        end: number;
-        index: number;
-        key: number;
-        size: number;
-        start: number;
-      }[];
-      measureElement: () => void;
-      scrollToIndex: () => void;
-      scrollToOffset: () => void;
-    };
-  } => {
-    const returnValue = {
-      default: ({
-        count,
-      }: {
-        readonly count: number;
-      }): {
-        getTotalSize: () => number;
-        getVirtualItems: () => {
-          end: number;
-          index: number;
-          key: number;
-          size: number;
-          start: number;
-        }[];
-        measureElement: () => void;
-        scrollToIndex: () => void;
-        scrollToOffset: () => void;
-      } => {
-        const returnValue = {
-          getTotalSize: (): number => count * ROW_HEIGHT,
-          getVirtualItems: (): {
-            end: number;
-            index: number;
-            key: number;
-            size: number;
-            start: number;
-          }[] => {
-            const returnValue = Array.from({ length: count }, (_, index) => {
-              const returnValue = {
-                end: (index + 1) * ROW_HEIGHT,
-                index,
-                key: index,
-                size: ROW_HEIGHT,
-                start: index * ROW_HEIGHT,
-              };
-              return returnValue;
-            });
-            return returnValue;
-          },
-          measureElement: (): void => {},
-          scrollToIndex: (): void => {},
-          scrollToOffset: (): void => {},
+      useCollections: (): CollectionMock => {
+        const value = {
+          collections: [{ id: 1, is_default: 1, name: "Test" }],
         };
-        return returnValue;
+        return value;
       },
-    };
-    return returnValue;
-  },
-);
+    },
+  };
+  return returnValue;
+});
 
-describe("row actions menu", () => {
+vi.mock("../../src/lib/use-virtualizer", (): VirtualizerModule => {
+  const returnValue = {
+    default: ({ count }: { readonly count: number }): VirtualizerMock => {
+      const value = {
+        getTotalSize: (): number => count * ROW_HEIGHT,
+        getVirtualItems: (): VirtualItemMock[] => {
+          const items = buildVirtualItems(count, ROW_HEIGHT);
+          return items;
+        },
+        measureElement: (): void => {},
+        scrollToIndex: (): void => {},
+        scrollToOffset: (): void => {},
+      };
+      return value;
+    },
+  };
+  return returnValue;
+});
+
+describe("row actions menu open action", () => {
   test("the Open action opens the note slideshow", async () => {
     expect.hasAssertions();
 
@@ -140,7 +178,9 @@ describe("row actions menu", () => {
       });
     });
   });
+});
 
+describe("row actions menu edit action", () => {
   test("the Edit action opens the note editor", async () => {
     expect.hasAssertions();
 
@@ -159,80 +199,28 @@ describe("row actions menu", () => {
       expect(currentHash()).toContain("edit/2");
     });
   });
+});
 
+describe("row actions menu copy details", () => {
   test("the Copy details action copies the note's fields", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup(),
-        writeText = vi.spyOn(navigator.clipboard, "writeText");
-      renderTable();
-      {
-        const menu = await openMenu(user, "AAAA");
-
-        await user.click(
-          within(menu).getByRole("menuitem", { name: "Copy details" }),
-        );
-      }
-
-      await waitFor(() => {
-        expect(writeText).toHaveBeenCalledTimes(1);
-      });
-
-      expect(writeText.mock.calls[0][0].split("\t")).toStrictEqual([
-        "AAAA",
-        "",
-        "Fr. 1",
-        "",
-        "",
-        "",
-        "",
-        "https://example.test/aaaa",
-        "",
-        "",
-      ]);
-    });
+    await runWithSetupModule(setupTest, runCopyDetails);
   });
+});
 
+describe("row actions menu insert below", () => {
   test("insert note below positions the new note after this one", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      renderTable();
-      {
-        const menu = await openMenu(user, "AAAA");
-
-        await user.click(
-          within(menu).getByRole("menuitem", { name: "Insert note below" }),
-        );
-      }
-
-      await waitFor(() => {
-        expect(currentHash()).toContain("after=1");
-      });
-      expectCreateAfter("AAAA");
-    });
+    await runWithSetupModule(setupTest, runInsertBelow);
   });
+});
 
+describe("row actions menu insert after last", () => {
   test("insert note below on the last row inserts after it", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      renderTable();
-      {
-        const menu = await openMenu(user, "CCCC");
-
-        await user.click(
-          within(menu).getByRole("menuitem", { name: "Insert note below" }),
-        );
-      }
-
-      await waitFor(() => {
-        expect(currentHash()).toContain("after=3");
-      });
-      expectCreateAfter("CCCC");
-    });
+    await runWithSetupModule(setupTest, runInsertAfterLast);
   });
 });

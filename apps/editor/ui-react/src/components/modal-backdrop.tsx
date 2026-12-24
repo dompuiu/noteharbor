@@ -31,60 +31,66 @@ const resolveAriaModal = function resolveAriaModal(
     }
     return undefined;
   },
-  ModalBackdrop = function ModalBackdrop({
-    ariaDescribedBy,
-    ariaLabel,
-    ariaLabelledBy,
-    ariaModal = true,
-    backdropClassName,
-    children,
-    onBackdropClick,
-    onClose,
-    panelAs: Panel = "div",
-    panelClassName,
-    panelRef,
-    panelTabIndex = -1,
-  }: ModalBackdropProperties): JSX.Element {
-    const handleBackdropClick = function handleBackdropClick(
-      event: LockedReactMouseEvent<LockedHTMLDivElement>,
-    ): void {
-      if (event.target !== event.currentTarget) {
-        return;
+  createModalPanelReferenceSetter = function createModalPanelReferenceSetter(
+    reference: LockedReference<LockedHTMLElement> | undefined,
+  ): (element: LockedHTMLElement | null) => void {
+    return function setModalPanel(element: LockedHTMLElement | null): void {
+      if (typeof reference === "function") {
+        reference(element);
+      } else if (reference !== undefined && reference !== null) {
+        Reflect.set(reference, "current", element);
       }
-
-      if (onBackdropClick) {
-        onBackdropClick(event);
-        return;
-      }
-
-      onClose?.();
     };
-
+  },
+  handleModalBackdropClick = function handleModalBackdropClick(
+    event: LockedReactMouseEvent<LockedHTMLDivElement>,
+    onBackdropClick: ModalBackdropProperties["onBackdropClick"],
+    onClose: ModalBackdropProperties["onClose"],
+  ): void {
+    if (event.target !== event.currentTarget) {
+      return;
+    }
+    if (onBackdropClick) {
+      onBackdropClick(event);
+      return;
+    }
+    onClose?.();
+  },
+  ModalPanel = function ModalPanel(
+    properties: ModalBackdropProperties,
+  ): JSX.Element {
+    const Panel = properties.panelAs ?? "div";
+    return (
+      <Panel
+        aria-describedby={properties.ariaDescribedBy}
+        aria-label={properties.ariaLabel}
+        aria-labelledby={properties.ariaLabelledBy}
+        aria-modal={resolveAriaModal(properties.ariaModal ?? true)}
+        className={properties.panelClassName}
+        ref={createModalPanelReferenceSetter(properties.panelRef)}
+        role="dialog"
+        tabIndex={properties.panelTabIndex ?? -1}
+      >
+        {properties.children}
+      </Panel>
+    );
+  },
+  ModalBackdrop = function ModalBackdrop(
+    properties: ModalBackdropProperties,
+  ): JSX.Element {
     return (
       <div
-        className={backdropClassName}
-        onClick={handleBackdropClick}
+        className={properties.backdropClassName}
+        onClick={(event: LockedReactMouseEvent<LockedHTMLDivElement>): void => {
+          handleModalBackdropClick(
+            event,
+            properties.onBackdropClick,
+            properties.onClose,
+          );
+        }}
         role="presentation"
       >
-        <Panel
-          aria-describedby={ariaDescribedBy}
-          aria-label={ariaLabel}
-          aria-labelledby={ariaLabelledBy}
-          aria-modal={resolveAriaModal(ariaModal)}
-          className={panelClassName}
-          ref={(element: LockedHTMLElement | null): void => {
-            const reference = panelRef;
-            if (typeof reference === "function") {
-              reference(element);
-            } else if (reference !== undefined && reference !== null) {
-              Reflect.set(reference, "current", element);
-            }
-          }}
-          role="dialog"
-          tabIndex={panelTabIndex}
-        >
-          {children}
-        </Panel>
+        <ModalPanel {...properties} />
       </div>
     );
   };

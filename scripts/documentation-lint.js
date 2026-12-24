@@ -4,6 +4,7 @@ import nodePath from "node:path";
 
 const { resolve } = nodePath,
   {
+    assertLintSuccess,
     errorStatus,
     exit,
     fail,
@@ -14,6 +15,16 @@ const { resolve } = nodePath,
     lintWorkingMarkdown,
     stagedContents,
   } = {
+    /**
+    @param {number} code
+    @returns {never}
+    */
+    assertLintSuccess: (code) => {
+      if (code !== 0) {
+        fail(code);
+      }
+      throw exit(0);
+    },
     /**
     @param {unknown} error
     @returns {number | undefined}
@@ -108,10 +119,7 @@ const { resolve } = nodePath,
             nonFileContents: contents,
             optionsDefault: { noProgress: true },
           });
-        if (code !== 0) {
-          fail(code);
-        }
-        throw exit(0);
+        assertLintSuccess(code);
       }
     },
     /**

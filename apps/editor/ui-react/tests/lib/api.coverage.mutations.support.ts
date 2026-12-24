@@ -75,27 +75,30 @@ const {
     requireFormData,
     stubJson,
   } = apiCoverageSupport,
+  buildMultipartPayload = function buildMultipartPayload(): Parameters<
+    typeof createNote
+  >[0] {
+    const file = new File(["front"], "front.png", { type: "image/png" }),
+      back = new Blob(["back"], { type: "image/png" });
+    return {
+      ...makeNoteInput({
+        scraped_data: { catalog: "Fr. 1" },
+        tags: ["silver", "rare"],
+      }),
+      delete_image_back_full: false,
+      delete_image_front_full: true,
+      generate_image_back_thumbnail_from_full: false,
+      generate_image_front_thumbnail_from_full: true,
+      image_back_full: back,
+      image_extra_url: "https://example.invalid/extra.jpg",
+      image_front_full: file,
+      image_front_thumbnail: undefined,
+    };
+  },
   submitMultipartNote =
     async function submitMultipartNote(): Promise<FetchMockView> {
-      const fetchMock = stubJson({ note: { id: 1 } }),
-        file = new File(["front"], "front.png", { type: "image/png" }),
-        back = new Blob(["back"], { type: "image/png" }),
-        payload = {
-          ...makeNoteInput({
-            scraped_data: { catalog: "Fr. 1" },
-            tags: ["silver", "rare"],
-          }),
-          delete_image_back_full: false,
-          delete_image_front_full: true,
-          generate_image_back_thumbnail_from_full: false,
-          generate_image_front_thumbnail_from_full: true,
-          image_back_full: back,
-          image_extra_url: "https://example.invalid/extra.jpg",
-          image_front_full: file,
-          image_front_thumbnail: undefined,
-        };
-
-      await createNote(payload, COLLECTION_ID);
+      const fetchMock = stubJson({ note: { id: 1 } });
+      await createNote(buildMultipartPayload(), COLLECTION_ID);
       return fetchMock;
     },
   expectIgnoredNonFileImageFields = function expectIgnoredNonFileImageFields(
@@ -137,20 +140,23 @@ const {
       await reorderCollections(REORDERED_COLLECTION_IDS);
       return fetchMock;
     },
+  moveNoteBefore = async function moveNoteBefore(): Promise<void> {
+    await moveNote({
+      collectionId: COLLECTION_ID,
+      id: MOVED_NOTE_ID,
+      position: {
+        mode: "before",
+        referenceId: 6,
+      },
+      targetCollectionId: TARGET_COLLECTION_ID,
+    });
+  },
   exerciseNoteMutations =
     async function exerciseNoteMutations(): Promise<FetchMockView> {
       const fetchMock = stubJson({ note: { id: 1 }, notes: [] });
       await reorderNotes(REORDERED_NOTE_IDS, COLLECTION_ID);
       await deleteNote(DELETED_NOTE_ID, COLLECTION_ID);
-      await moveNote({
-        collectionId: COLLECTION_ID,
-        id: MOVED_NOTE_ID,
-        position: {
-          mode: "before",
-          referenceId: 6,
-        },
-        targetCollectionId: TARGET_COLLECTION_ID,
-      });
+      await moveNoteBefore();
       await updateNotesTags({
         add: ["a"],
         collectionId: COLLECTION_ID,
@@ -189,6 +195,19 @@ const {
       await reorderNodes(2, NESTED_PARENT_NODE_ID, NESTED_NODE_IDS);
       return fetchMock;
     },
+  expectNodeRouteBodies = function expectNodeRouteBodies(
+    fetchMock: FetchMockView,
+  ): void {
+    expect(fetchMock.mock.calls[2][1]).toMatchObject({
+      body: JSON.stringify({ entry: { catalog_number: "Fr. 1" } }),
+    });
+    expect(fetchMock.mock.calls[REPLACE_ENTRY_CALL_INDEX][1]).toMatchObject({
+      body: JSON.stringify({
+        node_type: "note",
+        note_id: REPLACEMENT_NOTE_ID,
+      }),
+    });
+  },
   expectShowcaseNodeRoutes = function expectShowcaseNodeRoutes(
     fetchMock: FetchMockView,
   ): void {
@@ -201,36 +220,33 @@ const {
       "/api/nodes/order",
       "/api/nodes/order",
     ]);
-    expect(fetchMock.mock.calls[2][1]).toMatchObject({
-      body: JSON.stringify({ entry: { catalog_number: "Fr. 1" } }),
-    });
-    expect(fetchMock.mock.calls[REPLACE_ENTRY_CALL_INDEX][1]).toMatchObject({
-      body: JSON.stringify({
-        node_type: "note",
-        note_id: REPLACEMENT_NOTE_ID,
-      }),
-    });
+
+    expectNodeRouteBodies(fetchMock);
+
     expect(fetchMock.mock.calls[DELETE_NODE_CALL_INDEX][1]).toStrictEqual({
       method: "DELETE",
     });
   },
+  expectTopLevelReorder = function expectTopLevelReorder(
+    fetchMock: FetchMockView,
+  ): void {
+    const options = requireFetchOptions(
+        fetchMock,
+        TOP_LEVEL_REORDER_CALL_INDEX,
+      ),
+      body: unknown = JSON.parse(textValue(options.body));
+
+    expect(options.method).toBe("PUT");
+    expect(body).toMatchObject({
+      node_ids: TOP_LEVEL_NODE_IDS,
+      showcase_id: 2,
+    });
+    expect(JSON.stringify(body)).toContain('"parent_node_id":null');
+  },
   expectShowcaseNodeBodies = function expectShowcaseNodeBodies(
     fetchMock: FetchMockView,
   ): void {
-    {
-      const options = requireFetchOptions(
-          fetchMock,
-          TOP_LEVEL_REORDER_CALL_INDEX,
-        ),
-        body: unknown = JSON.parse(textValue(options.body));
-
-      expect(options.method).toBe("PUT");
-      expect(body).toMatchObject({
-        node_ids: TOP_LEVEL_NODE_IDS,
-        showcase_id: 2,
-      });
-      expect(JSON.stringify(body)).toContain('"parent_node_id":null');
-    }
+    expectTopLevelReorder(fetchMock);
 
     expect(fetchMock.mock.calls[NESTED_REORDER_CALL_INDEX][1]).toMatchObject({
       body: JSON.stringify({

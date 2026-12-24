@@ -12,6 +12,14 @@ import fixturesModule from "../support/fixtures";
 var { makeCollection, makeNote } = fixturesModule,
   { deleteNote, getNote, getNotes, getTags } = apiModule;
 
+interface VirtualItemSnapshot {
+  readonly end: number;
+  readonly index: number;
+  readonly key: number;
+  readonly size: number;
+  readonly start: number;
+}
+
 const ROW_HEIGHT = 43,
   THIRD_NOTE_ID = 3,
   NOTE_COUNT = 3,
@@ -40,7 +48,23 @@ const ROW_HEIGHT = 43,
     return element;
   },
   notesState: { database: DomainTypes.Note[] } = { database: [] },
-  setupTest = function setupTest(): void {
+  buildVirtualItems = function buildVirtualItems(
+    count: number,
+    rowHeight: number,
+  ): VirtualItemSnapshot[] {
+    const items = Array.from({ length: count }, (_, index) => {
+      const item = {
+        end: (index + 1) * rowHeight,
+        index,
+        key: index,
+        size: rowHeight,
+        start: index * rowHeight,
+      };
+      return item;
+    });
+    return items;
+  },
+  setupViewportMocks = function setupViewportMocks(): void {
     localStorage.clear();
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
@@ -54,6 +78,8 @@ const ROW_HEIGHT = 43,
       x: 0,
       y: 0,
     });
+  },
+  seedNotesDatabase = function seedNotesDatabase(): void {
     notesState.database = [
       note(1, "AAAA", {
         catalog_number: "Fr. 1",
@@ -62,6 +88,8 @@ const ROW_HEIGHT = 43,
       note(2, "BBBB"),
       note(THIRD_NOTE_ID, "CCCC"),
     ];
+  },
+  setupGetNotesMock = function setupGetNotesMock(): void {
     vi.mocked(getNotes).mockImplementation(async () => {
       await Promise.resolve();
       const returnValue = {
@@ -69,6 +97,8 @@ const ROW_HEIGHT = 43,
       };
       return returnValue;
     });
+  },
+  setupGetNoteMock = function setupGetNoteMock(): void {
     vi.mocked(getNote).mockImplementation(async (id: number) => {
       await Promise.resolve();
       const returnValue = {
@@ -79,6 +109,8 @@ const ROW_HEIGHT = 43,
       };
       return returnValue;
     });
+  },
+  setupDeleteNoteMock = function setupDeleteNoteMock(): void {
     vi.mocked(deleteNote).mockImplementation(async (id: number) => {
       await Promise.resolve();
       const removed = requireElement(
@@ -91,6 +123,13 @@ const ROW_HEIGHT = 43,
       );
       return { note: removed };
     });
+  },
+  setupTest = function setupTest(): void {
+    setupViewportMocks();
+    seedNotesDatabase();
+    setupGetNotesMock();
+    setupGetNoteMock();
+    setupDeleteNoteMock();
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
   },
   LocationProbe = function LocationProbe(): JSX.Element {
@@ -237,6 +276,7 @@ const ROW_HEIGHT = 43,
     SCROLLBAR_CLEARANCE,
     THIRD_NOTE_ID,
     actionsButton,
+    buildVirtualItems,
     clickMenuItem,
     currentHash,
     expectArrowMovesFocusToRow,

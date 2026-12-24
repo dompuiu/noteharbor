@@ -2,6 +2,17 @@ import { describe, expect, test } from "vitest";
 import stylesSourceModule from "./support/styles-source";
 
 const { styles } = stylesSourceModule,
+  braceDelta = function braceDelta(character: string): number {
+    if (character === "{") {
+      return 1;
+    }
+
+    if (character === "}") {
+      return -1;
+    }
+
+    return 0;
+  },
   // `jsdom` cannot place a fixed element over a scrolling canvas, so the drag
   // Dock's contract is pinned over the stylesheet source: it floats, it never
   // Joins the flow, and only its chips take the pointer.
@@ -13,14 +24,10 @@ const { styles } = stylesSourceModule,
       index < styles.length;
       index += 1
     ) {
-      if (styles[index] === "{") {
-        depth += 1;
-      } else if (styles[index] === "}") {
-        depth -= 1;
+      depth += braceDelta(styles[index]);
 
-        if (depth === 0) {
-          return styles.slice(start, index + 1);
-        }
+      if (depth === 0) {
+        return styles.slice(start, index + 1);
       }
     }
 
@@ -52,7 +59,9 @@ describe("showcase drag dock", () => {
     expect(rule(".showcase-drag-dock")).toMatch(/pointer-events:\s*none/);
     expect(rule(".showcase-drag-levels")).toMatch(/pointer-events:\s*auto/);
   });
+});
 
+describe("showcase drag drawer", () => {
   test("the drawer bridges the gap under its card", () => {
     expect.hasAssertions();
 

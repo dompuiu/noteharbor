@@ -76,15 +76,20 @@ const panelGap = 6,
       width: clampedWidth,
     };
   },
+  getPanelFocusableItems = function getPanelFocusableItems(
+    panelReference: LockedReferenceObject<LockedHTMLDivElement | null>,
+  ): readonly HTMLElement[] {
+    return [
+      ...(panelReference.current?.querySelectorAll<HTMLElement>(
+        "button:not([disabled]), input:not([disabled])",
+      ) ?? []),
+    ];
+  },
   trapPanelTab = function trapPanelTab(
     event: LockedReactKeyboardEvent<LockedHTMLDivElement>,
     panelReference: LockedReferenceObject<LockedHTMLDivElement | null>,
   ): void {
-    const items = [
-        ...(panelReference.current?.querySelectorAll<HTMLElement>(
-          "button:not([disabled]), input:not([disabled])",
-        ) ?? []),
-      ],
+    const items = getPanelFocusableItems(panelReference),
       first = items.at(0),
       last = items.at(-1);
 

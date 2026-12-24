@@ -4,14 +4,20 @@ import sidebarModelModule, {
 } from "../lib/sidebar-model";
 import type { JSX } from "react";
 
+interface ItemIconProperties {
+  readonly elementClass?: string;
+  readonly icon: IconName;
+}
+
+interface RailMarkProperties {
+  readonly item: SidebarItem;
+}
+
 const { iconSvg, railIdentity } = sidebarModelModule,
   ItemIcon = function ItemIcon({
     elementClass = "sidebar-ic",
     icon,
-  }: {
-    readonly elementClass?: string;
-    readonly icon: IconName;
-  }): JSX.Element {
+  }: ItemIconProperties): JSX.Element {
     return (
       <span aria-hidden="true" className={elementClass}>
         <svg
@@ -30,9 +36,7 @@ const { iconSvg, railIdentity } = sidebarModelModule,
   // Notes, Import / Export and the create actions stay plain icons.
   RailMark = function RailMark({
     item,
-  }: {
-    readonly item: SidebarItem;
-  }): JSX.Element | undefined {
+  }: RailMarkProperties): JSX.Element | undefined {
     if (item.collectionId === undefined && item.showcaseId === undefined) {
       return undefined;
     }

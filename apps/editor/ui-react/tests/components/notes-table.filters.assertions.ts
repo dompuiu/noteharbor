@@ -22,14 +22,16 @@ const {
 
     return units;
   },
+  expectTagSuggestionsClosed = function expectTagSuggestionsClosed(): void {
+    expect(
+      screen.queryByRole("listbox", { name: "Tag suggestions" }),
+    ).toBeNull();
+  },
   chooseTagsFieldWithClosedSuggestions =
     async function chooseTagsFieldWithClosedSuggestions(
       user: UserEvent,
     ): Promise<HTMLElement> {
-      expect(
-        screen.queryByRole("listbox", { name: "Tag suggestions" }),
-      ).toBeNull();
-
+      expectTagSuggestionsClosed();
       await chooseField(user, "Tags");
 
       expect(filterInput("Tags")).toHaveFocus();
@@ -41,7 +43,6 @@ const {
       ).toBeInTheDocument();
 
       const list = await openTagSuggestions(user);
-
       return list;
     },
   selectTagSuggestion = async function selectTagSuggestion(
@@ -176,6 +177,19 @@ const {
   // The chips start on the filter field's own line and take a line of their
   // Own only when that line cannot hold them. The rail's trailing cluster
   // Decides how much room is left, so both tests state its measured width.
+  rectForWidth = function rectForWidth(width: number): DOMRect {
+    return {
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: width,
+      toJSON: (): Readonly<Record<string, never>> => ({}),
+      top: 0,
+      width,
+      x: 0,
+      y: 0,
+    };
+  },
   mockRailWidths = function mockRailWidths(
     railWidth: number,
     actionsWidth: number,
@@ -188,17 +202,7 @@ const {
         width = actionsWidth;
       }
 
-      return {
-        bottom: 600,
-        height: 600,
-        left: 0,
-        right: width,
-        toJSON: (): Readonly<Record<string, never>> => ({}),
-        top: 0,
-        width,
-        x: 0,
-        y: 0,
-      };
+      return rectForWidth(width);
     });
   },
   rail = function rail(): HTMLElement {

@@ -7,6 +7,31 @@ interface PopoverPosition {
   readonly top: number;
 }
 
+interface PopoverHeightReference {
+  readonly current: number | undefined;
+}
+
+interface RepositionPopoverOptions {
+  readonly isOpen: boolean;
+  readonly popoverHeightRef: PopoverHeightReference;
+  readonly popoverPosition: PopoverPosition | undefined;
+  readonly popoverRef: { readonly current: LockedHTMLDivElement | null };
+  readonly setPopoverPosition: Dispatch<
+    SetStateAction<PopoverPosition | undefined>
+  >;
+  readonly triggerRef: { readonly current: LockedHTMLButtonElement | null };
+}
+
+interface ObservePopoverOptions {
+  readonly popoverHeightRef: PopoverHeightReference;
+  readonly setIsOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setPopoverPosition: Dispatch<
+    SetStateAction<PopoverPosition | undefined>
+  >;
+  readonly trigger: LockedHTMLButtonElement;
+  readonly triggerRef: { readonly current: LockedHTMLButtonElement | null };
+}
+
 // The popover's size and its hover delays. They size the box the position
 // Maths works against and pace opening so a pointer passing over the chip
 // Does not flash a tag list.
@@ -89,36 +114,57 @@ const { tableTagClass } = tagChipPlanModule,
     }
     applyPopoverTop({ measuredHeight, setPopoverPosition, trigger });
   },
-  repositionPopover = function repositionPopover({
-    isOpen,
-    popoverHeightRef,
-    popoverPosition,
-    popoverRef,
-    setPopoverPosition,
-    triggerRef,
-  }: {
-    readonly isOpen: boolean;
-    readonly popoverHeightRef: { readonly current: number | undefined };
-    readonly popoverPosition: PopoverPosition | undefined;
-    readonly popoverRef: { readonly current: LockedHTMLDivElement | null };
-    readonly setPopoverPosition: Dispatch<
-      SetStateAction<PopoverPosition | undefined>
-    >;
-    readonly triggerRef: { readonly current: LockedHTMLButtonElement | null };
-  }): void {
-    if (!isOpen) {
+  estimatedPopoverHeight = function estimatedPopoverHeight(
+    popoverHeightReference: PopoverHeightReference,
+  ): number {
+    // Before the popover has mounted (and given us a real height to
+    // Measure), fall back to its max possible height so the first paint
+    // Still avoids running off-screen; the layout effect below corrects
+    // `top` using the real height as soon as it's known.
+    const height =
+      popoverHeightReference.current ??
+      Math.min(tagsPopoverMaxHeight, window.innerHeight - tagsPopoverEdge * 2);
+    return height;
+  },
+  computeAnchoredPosition = function computeAnchoredPosition(
+    trigger: LockedHTMLButtonElement,
+    popoverHeightReference: PopoverHeightReference,
+  ): PopoverPosition {
+    const bounds = trigger.getBoundingClientRect(),
+      maxLeft = window.innerWidth - tagsPopoverWidth - tagsPopoverEdge,
+      left = Math.max(tagsPopoverEdge, Math.min(bounds.left, maxLeft)),
+      top = computePopoverTop(
+        bounds,
+        estimatedPopoverHeight(popoverHeightReference),
+      );
+    return { left, top };
+  },
+  applyMeasuredPopoverHeight = function applyMeasuredPopoverHeight(
+    options: RepositionPopoverOptions,
+    measuredHeight: number,
+  ): void {
+    Reflect.set(options.popoverHeightRef, "current", measuredHeight);
+    applyPopoverAtTrigger({
+      measuredHeight,
+      setPopoverPosition: options.setPopoverPosition,
+      triggerRef: options.triggerRef,
+    });
+  },
+  repositionPopover = function repositionPopover(
+    options: RepositionPopoverOptions,
+  ): void {
+    if (!options.isOpen) {
       return;
     }
     const measuredHeight = measuredPopoverHeight({
-      popoverHeightRef,
-      popoverPosition,
-      popoverRef,
+      popoverHeightRef: options.popoverHeightRef,
+      popoverPosition: options.popoverPosition,
+      popoverRef: options.popoverRef,
     });
     if (measuredHeight === undefined) {
       return;
     }
-    Reflect.set(popoverHeightRef, "current", measuredHeight);
-    applyPopoverAtTrigger({ measuredHeight, setPopoverPosition, triggerRef });
+    applyMeasuredPopoverHeight(options, measuredHeight);
   },
   observeResizeTarget = function observeResizeTarget(
     trigger: LockedHTMLButtonElement,
@@ -155,51 +201,33 @@ const { tableTagClass } = tagChipPlanModule,
       intersectionObserver?.disconnect();
     };
   },
-  observePopoverPosition = function observePopoverPosition({
-    popoverHeightRef,
-    setIsOpen,
-    setPopoverPosition,
-    trigger,
-    triggerRef,
-  }: {
-    readonly popoverHeightRef: { readonly current: number | undefined };
-    readonly setIsOpen: Dispatch<SetStateAction<boolean>>;
-    readonly setPopoverPosition: Dispatch<
-      SetStateAction<PopoverPosition | undefined>
-    >;
-    readonly trigger: LockedHTMLButtonElement;
-    readonly triggerRef: { readonly current: LockedHTMLButtonElement | null };
-  }): () => void {
-    const updatePosition = function updatePosition(): void {
-      const currentTrigger = triggerRef.current;
+  updateObservedPopoverPosition = function updateObservedPopoverPosition(
+    options: ObservePopoverOptions,
+  ): void {
+    const currentTrigger = options.triggerRef.current;
 
-      if (!currentTrigger) {
-        setIsOpen(false);
-        return;
-      }
+    if (!currentTrigger) {
+      options.setIsOpen(false);
+      return;
+    }
 
-      {
-        const bounds = currentTrigger.getBoundingClientRect(),
-          maxLeft = window.innerWidth - tagsPopoverWidth - tagsPopoverEdge,
-          left = Math.max(tagsPopoverEdge, Math.min(bounds.left, maxLeft)),
-          // Before the popover has mounted (and given us a real height to
-          // Measure), fall back to its max possible height so the first paint
-          // Still avoids running off-screen; the layout effect below corrects
-          // `top` using the real height as soon as it's known.
-          height =
-            popoverHeightRef.current ??
-            Math.min(
-              tagsPopoverMaxHeight,
-              window.innerHeight - tagsPopoverEdge * 2,
-            ),
-          top = computePopoverTop(bounds, height);
-
-        setPopoverPosition({ left, top });
-      }
+    options.setPopoverPosition(
+      computeAnchoredPosition(currentTrigger, options.popoverHeightRef),
+    );
+  },
+  createPopoverPositionUpdater = function createPopoverPositionUpdater(
+    options: ObservePopoverOptions,
+  ): () => void {
+    return function updatePosition(): void {
+      updateObservedPopoverPosition(options);
     };
-
+  },
+  observePopoverPosition = function observePopoverPosition(
+    options: ObservePopoverOptions,
+  ): () => void {
+    const updatePosition = createPopoverPositionUpdater(options);
     updatePosition();
-    return observePopoverTarget(trigger, updatePosition);
+    return observePopoverTarget(options.trigger, updatePosition);
   },
   tagsCellPositionModule = {
     observePopoverPosition,

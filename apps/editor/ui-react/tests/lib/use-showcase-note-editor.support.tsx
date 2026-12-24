@@ -1,9 +1,9 @@
-import type { JSX, RefObject } from "react";
 import { type Location, MemoryRouter, useLocation } from "react-router-dom";
 import { type Mock, expect, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import type DomainTypes from "../../src/types/domain";
 import type { EditingNote } from "../../src/lib/showcase-screen";
+import type { JSX } from "react";
 import type { SaveSuccessResult } from "../../src/lib/note-form";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -13,6 +13,70 @@ interface EditorSaveResultView {
   readonly current: {
     readonly editor: {
       readonly handleNoteSaved: (result: SaveSuccessResult) => Promise<void>;
+    };
+  };
+}
+
+interface SetupArguments {
+  readonly hash?: string;
+  readonly nodes?: readonly DomainTypes.ShowcaseNode[];
+  readonly overrides?: Readonly<Record<string, unknown>>;
+}
+
+interface ShowcaseEditorResult {
+  current: {
+    editor: {
+      closeNoteEditor: () => void;
+      editingNote: EditingNote | undefined;
+      guardNoteEditorExit: (action: () => void) => void;
+      handleNoteEditorDirtyChange: (isDirty: boolean) => void;
+      handleNoteSaved: ({ intent }: SaveSuccessResult) => Promise<void>;
+      noteEditorOverlayRef: LockedReferenceObject<LockedHTMLElement | null>;
+      openNoteEditor: (note?: DomainTypes.Note, nodeId?: number) => void;
+    };
+    location: Location;
+  };
+}
+
+interface EditorOptions {
+  confirm: Mock<() => Promise<boolean>>;
+  confirmOpen: boolean;
+  loadError: string;
+  loading: boolean;
+  nodes: readonly DomainTypes.ShowcaseNode[];
+  onTreeLoaded: Mock;
+  refreshShowcases: Mock<() => Promise<void>>;
+  reportActionError: Mock;
+  sectionRef: { current: HTMLElement };
+  showcaseId: number;
+  toastHost: { current: { show: Mock } };
+}
+
+interface RenderedEditorHook {
+  readonly result: ShowcaseEditorResult;
+  readonly unmount: () => void;
+}
+
+interface ShowcaseEditorSetupResult {
+  options: EditorOptions;
+  result: ShowcaseEditorResult;
+  section: HTMLElement;
+  toastShow: Mock;
+  unmount: () => void;
+}
+
+interface EditorOptionsContext {
+  readonly nodes: readonly DomainTypes.ShowcaseNode[];
+  readonly overrides: Readonly<Record<string, unknown>>;
+  readonly section: HTMLElement;
+  readonly toastShow: Mock;
+}
+
+interface GuardView {
+  readonly current: {
+    readonly editor: {
+      readonly guardNoteEditorExit: (action: () => void) => void;
+      readonly handleNoteEditorDirtyChange: (isDirty: boolean) => void;
     };
   };
 }
@@ -36,110 +100,100 @@ const { getShowcaseTree } = apiModule,
 
     expect(input).not.toHaveFocus();
   },
-  setup = function setup({
-    hash = "",
-    nodes = [
+  makeConfirmMock = function makeConfirmMock(): Mock<() => Promise<boolean>> {
+    return vi.fn(async () => {
+      await Promise.resolve();
+      return true;
+    });
+  },
+  defaultNodes = function defaultNodes(): readonly DomainTypes.ShowcaseNode[] {
+    return [
       makeShowcaseNode({
         id: 5,
         node_type: "note",
         note: makeNote({ collection_id: 1, id: 30 }),
         note_id: 30,
       }),
-    ],
-    overrides = {},
-  }: {
-    readonly hash?: string;
-    readonly nodes?: readonly DomainTypes.ShowcaseNode[];
-    readonly overrides?: Readonly<Record<string, unknown>>;
-  } = {}): {
-    options: {
-      confirm: Mock<() => Promise<boolean>>;
-      confirmOpen: boolean;
-      loadError: string;
-      loading: boolean;
-      nodes: readonly DomainTypes.ShowcaseNode[];
-      onTreeLoaded: Mock;
-      refreshShowcases: Mock<() => Promise<void>>;
-      reportActionError: Mock;
-      sectionRef: { current: HTMLElement };
-      showcaseId: number;
-      toastHost: { current: { show: Mock } };
+    ];
+  },
+  makeEditorOptions = function makeEditorOptions(
+    readContext: () => EditorOptionsContext,
+  ): EditorOptions {
+    const { nodes, overrides, section, toastShow } = readContext();
+    return {
+      confirm: makeConfirmMock(),
+      confirmOpen: false,
+      loadError: "",
+      loading: false,
+      nodes,
+      onTreeLoaded: vi.fn(),
+      refreshShowcases: vi.fn(async () => {}),
+      reportActionError: vi.fn(),
+      sectionRef: { current: section },
+      showcaseId: 1,
+      toastHost: { current: { show: toastShow } },
+      ...overrides,
     };
-    result: {
-      current: {
-        editor: {
-          closeNoteEditor: () => void;
-          editingNote: EditingNote | undefined;
-          guardNoteEditorExit: (action: () => void) => void;
-          handleNoteEditorDirtyChange: (isDirty: boolean) => void;
-          handleNoteSaved: ({ intent }: SaveSuccessResult) => Promise<void>;
-          noteEditorOverlayRef: RefObject<HTMLElement | null>;
-          openNoteEditor: (note?: DomainTypes.Note, nodeId?: number) => void;
-        };
-        location: Location;
-      };
+  },
+  makeEditorWrapper = function makeEditorWrapper(
+    hash: string,
+  ): ({ children }: { readonly children: LockedReactNode }) => JSX.Element {
+    return function wrapper({
+      children,
+    }: {
+      readonly children: LockedReactNode;
+    }): JSX.Element {
+      return (
+        <MemoryRouter initialEntries={[`/showcases/1${hash}`]}>
+          {children}
+        </MemoryRouter>
+      );
     };
-    section: HTMLElement;
-    toastShow: Mock;
-    unmount: () => void;
-  } {
-    const section = document.createElement("section");
-    {
-      const toastShow = vi.fn();
-      {
-        const options = {
-          confirm: vi.fn(async () => {
-            await Promise.resolve();
-            return true;
-          }),
-          confirmOpen: false,
-          loadError: "",
-          loading: false,
-          nodes,
-          onTreeLoaded: vi.fn(),
-          refreshShowcases: vi.fn(async () => {}),
-          reportActionError: vi.fn(),
-          sectionRef: { current: section },
-          showcaseId: 1,
-          toastHost: { current: { show: toastShow } },
-          ...overrides,
-        };
-        {
-          const wrapper = ({
-            children,
-          }: {
-            readonly children: LockedReactNode;
-          }): JSX.Element => {
-            const returnValue = (
-              <MemoryRouter initialEntries={[`/showcases/1${hash}`]}>
-                {children}
-              </MemoryRouter>
-            );
-            return returnValue;
+  },
+  renderEditorHook = function renderEditorHook(
+    readOptions: () => EditorOptions,
+    hash: string,
+  ): RenderedEditorHook {
+    const options = readOptions(),
+      wrapper = makeEditorWrapper(hash),
+      { result, unmount } = renderHook(
+        () => {
+          const returnValue = {
+            editor: useShowcaseNoteEditor(options),
+            location: useLocation(),
           };
-          {
-            const { result, unmount } = renderHook(
-              () => {
-                const returnValue = {
-                  editor: useShowcaseNoteEditor(options),
-                  location: useLocation(),
-                };
-                return returnValue;
-              },
-              { wrapper },
-            );
-            return { options, result, section, toastShow, unmount };
-          }
-        }
-      }
-    }
+          return returnValue;
+        },
+        { wrapper },
+      );
+    return { result, unmount };
+  },
+  setup = function setup({
+    hash = "",
+    nodes = defaultNodes(),
+    overrides = {},
+  }: SetupArguments = {}): ShowcaseEditorSetupResult {
+    const section = document.createElement("section"),
+      toastShow = vi.fn(),
+      options = makeEditorOptions(() => {
+        const returnValue = { nodes, overrides, section, toastShow };
+        return returnValue;
+      }),
+      { result, unmount } = renderEditorHook(() => options, hash);
+    return { options, result, section, toastShow, unmount };
+  },
+  guardEditorExit = async function guardEditorExit(
+    view: GuardView,
+    action: () => void,
+  ): Promise<void> {
+    await act(async () => {
+      view.current.editor.guardNoteEditorExit(action);
+      await Promise.resolve();
+    });
   },
   expectDirtyGuardConfirms =
     async function expectDirtyGuardConfirms(): Promise<void> {
-      const confirm = vi.fn(async () => {
-          await Promise.resolve();
-          return true;
-        }),
+      const confirm = makeConfirmMock(),
         { result } = setup({ overrides: { confirm } }),
         action = vi.fn<() => void>();
 
@@ -153,10 +207,7 @@ const { getShowcaseTree } = apiModule,
         result.current.editor.handleNoteEditorDirtyChange(true);
       });
       action.mockClear();
-      await act(async () => {
-        result.current.editor.guardNoteEditorExit(action);
-        await Promise.resolve();
-      });
+      await guardEditorExit(result, action);
 
       expect(confirm).toHaveBeenCalled();
       expect(action).toHaveBeenCalledTimes(1);
@@ -186,12 +237,16 @@ const { getShowcaseTree } = apiModule,
       });
     });
   },
+  createShowcaseCard = function createShowcaseCard(): HTMLDivElement {
+    const card = document.createElement("div");
+    card.setAttribute("class", "showcase-card");
+    card.tabIndex = 0;
+    return card;
+  },
   expectCardFocusedAfterEditorClose =
     function expectCardFocusedAfterEditorClose(): void {
-      const card = document.createElement("div"),
+      const card = createShowcaseCard(),
         first = setup();
-      card.setAttribute("class", "showcase-card");
-      card.tabIndex = 0;
       first.section.append(card);
       document.body.append(first.section);
       act(() => {

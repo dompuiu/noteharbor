@@ -34,11 +34,23 @@ const { CATALOG_ROUTES } = routesModule,
   },
   UPDATED_NOTE_COUNT = 4,
   UNKNOWN_COLLECTION_ID = 99,
-  collectionsContext = function collectionsContext(
-    overrides: Readonly<Partial<CollectionsContextValue>> = {},
-  ): CollectionsContextValue {
+  collectionHandlers = function collectionHandlers(): CollectionHandlers {
     return {
       beginPendingCollection: vi.fn<() => void>(),
+      createCollection: vi.fn(),
+      deleteCollection: vi.fn(),
+      discardPendingCollection: vi.fn(),
+      markDisconnected: vi.fn<(reason: unknown) => void>(),
+      refreshCollections: vi.fn(async () => {}),
+      renameCollection: vi.fn(),
+      reorderCollections: vi.fn().mockResolvedValue([]),
+      setCollectionNoteCount:
+        vi.fn<(collectionId: number, count: number) => void>(),
+      updatePendingCollectionName: vi.fn<(name: string) => void>(),
+    };
+  },
+  collectionState = function collectionState(): CollectionState {
+    return {
       collections: [
         makeCollection({ id: 1, name: "Default", note_count: 3 }),
         makeCollection({ id: 2, name: "Archive", note_count: 0 }),
@@ -46,18 +58,16 @@ const { CATALOG_ROUTES } = routesModule,
       collectionsError: "",
       collectionsErrorReason: undefined,
       connectionLostReason: undefined,
-      createCollection: vi.fn(),
-      deleteCollection: vi.fn(),
-      discardPendingCollection: vi.fn(),
       loadingCollections: false,
-      markDisconnected: vi.fn<(reason: unknown) => void>(),
       pendingCollection: undefined,
-      refreshCollections: vi.fn(async () => {}),
-      renameCollection: vi.fn(),
-      reorderCollections: vi.fn().mockResolvedValue([]),
-      setCollectionNoteCount:
-        vi.fn<(collectionId: number, count: number) => void>(),
-      updatePendingCollectionName: vi.fn<(name: string) => void>(),
+    };
+  },
+  collectionsContext = function collectionsContext(
+    overrides: Readonly<Partial<CollectionsContextValue>> = {},
+  ): CollectionsContextValue {
+    return {
+      ...collectionHandlers(),
+      ...collectionState(),
       ...overrides,
     };
   },
@@ -122,5 +132,27 @@ const { CATALOG_ROUTES } = routesModule,
 
 type CollectionsContextValue = ReturnType<typeof useCollections>;
 type ConfirmationApi = ReturnType<typeof useConfirmation>;
+type CollectionHandlers = Pick<
+  CollectionsContextValue,
+  | "beginPendingCollection"
+  | "createCollection"
+  | "deleteCollection"
+  | "discardPendingCollection"
+  | "markDisconnected"
+  | "refreshCollections"
+  | "renameCollection"
+  | "reorderCollections"
+  | "setCollectionNoteCount"
+  | "updatePendingCollectionName"
+>;
+type CollectionState = Pick<
+  CollectionsContextValue,
+  | "collections"
+  | "collectionsError"
+  | "collectionsErrorReason"
+  | "connectionLostReason"
+  | "loadingCollections"
+  | "pendingCollection"
+>;
 
 export default collectionScreenSupport;

@@ -6,7 +6,30 @@ import menuBarModule from "./lib/menu-bar";
 
 const { Shell, ShellContent } = appShellModule,
   { attachMenuBarToggle } = menuBarModule,
-  App = function App(): JSX.Element {
+  blockHistoryKeys = function blockHistoryKeys(
+    event: LockedDOMKeyboardEvent,
+  ): void {
+    if (
+      event.altKey &&
+      (event.key === "ArrowLeft" || event.key === "ArrowRight")
+    ) {
+      event.preventDefault();
+    }
+  },
+  attachHistoryKeyBlocker = function attachHistoryKeyBlocker():
+    | undefined
+    | (() => void) {
+    if (!isDesktopRuntime) {
+      return undefined;
+    }
+
+    addEventListener("keydown", blockHistoryKeys);
+
+    return (): void => {
+      removeEventListener("keydown", blockHistoryKeys);
+    };
+  },
+  useDesktopMenuBar = function useDesktopMenuBar(): void {
     // Desktop auto-hide menu bar parity: the shell starts the native menu
     // Hidden on Windows/Linux, and solitary Alt presses toggle it back.
     useEffect((): undefined | (() => void) => {
@@ -15,32 +38,17 @@ const { Shell, ShellContent } = appShellModule,
       }
       return attachMenuBarToggle(globalThis);
     }, []);
+  },
+  useDesktopHistoryKeys = function useDesktopHistoryKeys(): void {
+    useEffect(attachHistoryKeyBlocker, []);
+  },
+  App = function App(): JSX.Element {
+    useDesktopMenuBar();
 
     // In the desktop WebView Alt+Left/Right would move through the page
     // History (previous/next screen). Claim it so Alt+arrows never leave the
     // Current screen; the Note editor reuses it for previous/next note.
-    useEffect((): undefined | (() => void) => {
-      if (!isDesktopRuntime) {
-        return undefined;
-      }
-
-      const blockHistoryKeys = function blockHistoryKeys(
-        event: LockedDOMKeyboardEvent,
-      ): void {
-        if (
-          event.altKey &&
-          (event.key === "ArrowLeft" || event.key === "ArrowRight")
-        ) {
-          event.preventDefault();
-        }
-      };
-
-      addEventListener("keydown", blockHistoryKeys);
-
-      return (): void => {
-        removeEventListener("keydown", blockHistoryKeys);
-      };
-    }, []);
+    useDesktopHistoryKeys();
 
     return (
       <BrowserRouter>

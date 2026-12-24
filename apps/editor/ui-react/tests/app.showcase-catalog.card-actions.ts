@@ -7,6 +7,15 @@ import { expect } from "vitest";
 
 const { updateNote } = apiModule,
   { OWNED_NOTE, SEEN_NOTE } = catalogFixturesModule,
+  waitForOwnedUpdate = async function waitForOwnedUpdate(): Promise<void> {
+    await waitFor(() => {
+      expect(updateNote).toHaveBeenCalledWith(
+        OWNED_NOTE.id,
+        expect.objectContaining({ owned: false }),
+        1,
+      );
+    });
+  },
   clickOwnedLabel = async function clickOwnedLabel(
     user: UserEvent,
   ): Promise<void> {
@@ -25,12 +34,8 @@ const { updateNote } = apiModule,
       await waitFor(() => {
         expect(updateNote).toHaveBeenCalledTimes(1);
       });
+      await waitForOwnedUpdate();
 
-      expect(updateNote).toHaveBeenCalledWith(
-        OWNED_NOTE.id,
-        expect.objectContaining({ owned: false }),
-        1,
-      );
       // The note leaf's own flag is now seen.
       await expect(
         screen.findByRole("button", {
@@ -129,13 +134,8 @@ const { updateNote } = apiModule,
       });
 
       await user.click(ownership);
-      await waitFor(() => {
-        expect(updateNote).toHaveBeenCalledWith(
-          OWNED_NOTE.id,
-          expect.objectContaining({ owned: false }),
-          1,
-        );
-      });
+
+      await waitForOwnedUpdate();
 
       await expect(
         screen.findByRole("button", {

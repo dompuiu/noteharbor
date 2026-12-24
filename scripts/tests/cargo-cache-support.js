@@ -24,13 +24,18 @@ const { join, resolve } = nodePath,
   CARGO_FAILURE_STATUS = 101,
   {
     assertSccacheCargoCall,
+    cacheOptions,
     cargoSpawnAfterClean,
     commandSpawn,
+    directoryCase,
+    envSummary,
     errorStatus,
     fakeMissingSccache,
     fakeSpawn,
+    linuxDirectoryCases,
     noInstall,
     testDirectoryCases,
+    windowsDirectoryCases,
   } = {
     /**
     @param {SpawnCall} call
@@ -40,26 +45,33 @@ const { join, resolve } = nodePath,
       expect({
         args: call.args,
         command: call.command,
-        env: {
-          CARGO_INCREMENTAL: call.options.env.CARGO_INCREMENTAL,
-          CARGO_TARGET_DIR: call.options.env.CARGO_TARGET_DIR,
-          RUSTC_WRAPPER: call.options.env.RUSTC_WRAPPER,
-          SCCACHE_BASEDIRS: call.options.env.SCCACHE_BASEDIRS,
-          SCCACHE_DIR: call.options.env.SCCACHE_DIR,
-        },
+        env: envSummary(call.options.env),
         stdio: call.options.stdio,
       }).toStrictEqual({
         args: ["clippy", "--workspace"],
         command: "cargo",
-        env: {
+        env: envSummary({
           CARGO_INCREMENTAL: undefined,
           CARGO_TARGET_DIR: undefined,
           RUSTC_WRAPPER: "sccache",
           SCCACHE_BASEDIRS: ROOT,
           SCCACHE_DIR: resolve("/tmp/sccache"),
-        },
+        }),
         stdio: "inherit",
       });
+    },
+    /**
+    @param {Readonly<NodeJS.ProcessEnv>} environment
+    @param {NodeJS.Platform} platform
+    @returns {CacheOptions}
+    */
+    cacheOptions: (environment, platform) => {
+      const returnValue = {
+        env: environment,
+        home: HOME,
+        platform,
+      };
+      return returnValue;
     },
     /**
     @param {SpawnResult} result
@@ -87,6 +99,27 @@ const { join, resolve } = nodePath,
         return responses[command] ?? { status: 0 };
       };
       return spawn;
+    },
+    /**
+    @param {string} name
+    @param {CacheOptions} options
+    @param {string} expected
+    @returns {[string, CacheOptions, string]}
+    */
+    directoryCase: (name, options, expected) => [name, options, expected],
+    /**
+    @param {Readonly<NodeJS.ProcessEnv>} environment
+    @returns {{ readonly CARGO_INCREMENTAL: string | undefined, readonly CARGO_TARGET_DIR: string | undefined, readonly RUSTC_WRAPPER: string | undefined, readonly SCCACHE_BASEDIRS: string | undefined, readonly SCCACHE_DIR: string | undefined }}
+    */
+    envSummary: (environment) => {
+      const returnValue = {
+        CARGO_INCREMENTAL: environment.CARGO_INCREMENTAL,
+        CARGO_TARGET_DIR: environment.CARGO_TARGET_DIR,
+        RUSTC_WRAPPER: environment.RUSTC_WRAPPER,
+        SCCACHE_BASEDIRS: environment.SCCACHE_BASEDIRS,
+        SCCACHE_DIR: environment.SCCACHE_DIR,
+      };
+      return returnValue;
     },
     /**
     @param {unknown} error
@@ -134,41 +167,49 @@ const { join, resolve } = nodePath,
         );
       return { calls, spawn };
     },
+    /**
+    @param {string} leaf
+    @returns {Array<[string, CacheOptions, string]>}
+    */
+    linuxDirectoryCases: (leaf) => {
+      const returnValue = [
+        directoryCase(
+          "falls back to XDG_CACHE_HOME on Linux and macOS",
+          cacheOptions({ XDG_CACHE_HOME: "/tmp/cache-home" }, "linux"),
+          join("/tmp/cache-home", "noteharbor", leaf),
+        ),
+        directoryCase(
+          "falls back to ~/.cache when XDG_CACHE_HOME is unset",
+          cacheOptions({}, "darwin"),
+          join(HOME, ".cache", "noteharbor", leaf),
+        ),
+      ];
+      return returnValue;
+    },
     /** @returns {undefined} */
     noInstall: () => {},
     /** @param {string} leaf */
     testDirectoryCases: (leaf) => {
-      const returnValue =
-        /** @type {Array<[string, CacheOptions, string]>} */ ([
-          [
-            "falls back to XDG_CACHE_HOME on Linux and macOS",
-            {
-              env: { XDG_CACHE_HOME: "/tmp/cache-home" },
-              home: HOME,
-              platform: "linux",
-            },
-            join("/tmp/cache-home", "noteharbor", leaf),
-          ],
-          [
-            "falls back to ~/.cache when XDG_CACHE_HOME is unset",
-            { env: {}, home: HOME, platform: "darwin" },
-            join(HOME, ".cache", "noteharbor", leaf),
-          ],
-          [
-            "uses LOCALAPPDATA on Windows",
-            {
-              env: { LOCALAPPDATA: "/tmp/local-app-data" },
-              home: HOME,
-              platform: "win32",
-            },
-            join("/tmp/local-app-data", "noteharbor", leaf),
-          ],
-          [
-            "falls back to AppData/Local on Windows",
-            { env: {}, home: HOME, platform: "win32" },
-            join(HOME, "AppData", "Local", "noteharbor", leaf),
-          ],
-        ]);
+      const returnValue = [
+        ...linuxDirectoryCases(leaf),
+        ...windowsDirectoryCases(leaf),
+      ];
+      return returnValue;
+    },
+    /** @param {string} leaf @returns {Array<[string, CacheOptions, string]>} */
+    windowsDirectoryCases: (leaf) => {
+      const returnValue = [
+        directoryCase(
+          "uses LOCALAPPDATA on Windows",
+          cacheOptions({ LOCALAPPDATA: "/tmp/local-app-data" }, "win32"),
+          join("/tmp/local-app-data", "noteharbor", leaf),
+        ),
+        directoryCase(
+          "falls back to AppData/Local on Windows",
+          cacheOptions({}, "win32"),
+          join(HOME, "AppData", "Local", "noteharbor", leaf),
+        ),
+      ];
       return returnValue;
     },
   },
@@ -178,8 +219,10 @@ const { join, resolve } = nodePath,
     CLI,
     HOME,
     assertSccacheCargoCall,
+    cacheOptions,
     cargoSpawnAfterClean,
     commandSpawn,
+    directoryCase,
     errorStatus,
     fakeMissingSccache,
     fakeSpawn,

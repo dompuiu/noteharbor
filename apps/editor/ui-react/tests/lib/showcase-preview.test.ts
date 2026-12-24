@@ -77,12 +77,24 @@ const {
       name: `C${id}`,
       node_type: "category",
     });
-  };
-
-describe("collectShowcasePreviewNotes", () => {
-  test("walks depth-first in display order", () => {
-    expect.hasAssertions();
-
+  },
+  expectPreviewKeys = function expectPreviewKeys(
+    items: ReturnType<typeof getShowcasePreviewItems>,
+  ): void {
+    expect(items.map((item) => `${item.nodeId}:${item.kind}`)).toStrictEqual([
+      "400:front",
+      "400:back",
+      "401:front",
+    ]);
+  },
+  expectLevel = function expectLevel(
+    nodes: readonly DomainTypes.ShowcaseNode[],
+    nodeId: number,
+    expected?: number,
+  ): void {
+    expect(getShowcasePreviewContainingLevelId(nodes, nodeId)).toBe(expected);
+  },
+  runDepthFirst = function runDepthFirst(): void {
     const nestedNoteNode = noteNode(NESTED_NOTE_NODE_ID, note(THIRD_NOTE_ID)),
       nodes = [
         category(ROOT_CATEGORY_ID, [
@@ -101,8 +113,97 @@ describe("collectShowcasePreviewNotes", () => {
       NESTED_NOTE_NODE_ID,
       LAST_NOTE_NODE_ID,
     ]);
-  });
+  },
+  runExpandsItems = function runExpandsItems(): void {
+    const both = note(1, ["front", "back"]),
+      frontOnly = note(2, ["front"]),
+      imageless = makeNote({ denomination: "x", id: 3, images: [] }),
+      nodes = [
+        category(ROOT_CATEGORY_ID, [
+          noteNode(FIRST_NOTE_NODE_ID, both),
+          noteNode(SECOND_NOTE_NODE_ID, frontOnly),
+          noteNode(IMAGELESS_NOTE_NODE_ID, imageless),
+        ]),
+      ],
+      items = getShowcasePreviewItems(nodes);
 
+    expectPreviewKeys(items);
+
+    // Every item carries its note for the popover heading, including backs.
+    expect(items.map((item) => item.note.id)).toStrictEqual([1, 1, 2]);
+    expect(showcasePreviewLabel(items[1].note)).toBe("1");
+  },
+  runPrefersFull = function runPrefersFull(): void {
+    const noteValue = makeNote({
+        denomination: "1",
+        id: 1,
+        images: [
+          makeImage({
+            localPath: "/t.jpg",
+            type: "front",
+            variant: "thumbnail",
+          }),
+          makeImage({ localPath: "/f.jpg", type: "front", variant: "full" }),
+        ],
+        updated_at: "r",
+      }),
+      items = getShowcasePreviewItems([
+        noteNode(FIRST_NOTE_NODE_ID, noteValue),
+      ]);
+
+    expect(items[0].src).toContain("/f.jpg");
+  },
+  expectParsedParameters = function expectParsedParameters(): void {
+    expect(parseShowcasePreviewParam("410:back")).toStrictEqual({
+      kind: "back",
+      nodeId: 410,
+    });
+    expect(parseShowcasePreviewParam("410:side")).toBeUndefined();
+    expect(parseShowcasePreviewParam()).toBeUndefined();
+  },
+  runPreviewParameter = function runPreviewParameter(): void {
+    expectParsedParameters();
+
+    expect(
+      buildShowcasePreviewSearch({
+        node: "20",
+        previewKind: "front",
+        previewNodeId: 410,
+      }),
+    ).toBe("?node=20&preview=410%3Afront");
+    expect(
+      buildShowcasePreviewSearch({
+        node: undefined,
+        previewKind: "front",
+        previewNodeId: 410,
+      }),
+    ).toBe("?preview=410%3Afront");
+  },
+  runContainingLevel = function runContainingLevel(): void {
+    const nestedGroup = grouping(NESTED_GROUPING_NODE_ID, [
+        noteNode(NESTED_NOTE_NODE_ID, note(2)),
+      ]),
+      nodes = [
+        category(ROOT_CATEGORY_ID, [
+          noteNode(FIRST_NOTE_NODE_ID, note(1)),
+          grouping(GROUPING_NODE_ID, [nestedGroup]),
+        ]),
+      ];
+
+    expectLevel(nodes, NESTED_NOTE_NODE_ID, NESTED_GROUPING_NODE_ID);
+    expectLevel(nodes, FIRST_NOTE_NODE_ID);
+    expectLevel(nodes, MISSING_NODE_ID);
+  };
+
+describe("collectShowcasePreviewNotes", () => {
+  test("walks depth-first in display order", () => {
+    expect.hasAssertions();
+
+    runDepthFirst();
+  });
+});
+
+describe("collectShowcasePreviewNotes part 2", () => {
   test("skips empty groupings and categories", () => {
     expect.hasAssertions();
 
@@ -124,49 +225,15 @@ describe("getShowcasePreviewItems", () => {
   test("expands front then back and drops imageless notes", () => {
     expect.hasAssertions();
 
-    const both = note(1, ["front", "back"]),
-      frontOnly = note(2, ["front"]),
-      imageless = makeNote({ denomination: "x", id: 3, images: [] }),
-      nodes = [
-        category(ROOT_CATEGORY_ID, [
-          noteNode(FIRST_NOTE_NODE_ID, both),
-          noteNode(SECOND_NOTE_NODE_ID, frontOnly),
-          noteNode(IMAGELESS_NOTE_NODE_ID, imageless),
-        ]),
-      ],
-      items = getShowcasePreviewItems(nodes);
-
-    expect(items.map((item) => `${item.nodeId}:${item.kind}`)).toStrictEqual([
-      "400:front",
-      "400:back",
-      "401:front",
-    ]);
-    // Every item carries its note for the popover heading, including backs.
-    expect(items.map((item) => item.note.id)).toStrictEqual([1, 1, 2]);
-    expect(showcasePreviewLabel(items[1].note)).toBe("1");
+    runExpandsItems();
   });
+});
 
+describe("getShowcasePreviewItems part 2", () => {
   test("prefers the full image over the thumbnail", () => {
     expect.hasAssertions();
 
-    const noteValue = makeNote({
-        denomination: "1",
-        id: 1,
-        images: [
-          makeImage({
-            localPath: "/t.jpg",
-            type: "front",
-            variant: "thumbnail",
-          }),
-          makeImage({ localPath: "/f.jpg", type: "front", variant: "full" }),
-        ],
-        updated_at: "r",
-      }),
-      items = getShowcasePreviewItems([
-        noteNode(FIRST_NOTE_NODE_ID, noteValue),
-      ]);
-
-    expect(items[0].src).toContain("/f.jpg");
+    runPrefersFull();
   });
 });
 
@@ -189,26 +256,8 @@ describe("findShowcasePreviewIndex", () => {
 describe("preview param", () => {
   test("parses and builds the search string", () => {
     expect.hasAssertions();
-    expect(parseShowcasePreviewParam("410:back")).toStrictEqual({
-      kind: "back",
-      nodeId: 410,
-    });
-    expect(parseShowcasePreviewParam("410:side")).toBeUndefined();
-    expect(parseShowcasePreviewParam()).toBeUndefined();
-    expect(
-      buildShowcasePreviewSearch({
-        node: "20",
-        previewKind: "front",
-        previewNodeId: 410,
-      }),
-    ).toBe("?node=20&preview=410%3Afront");
-    expect(
-      buildShowcasePreviewSearch({
-        node: undefined,
-        previewKind: "front",
-        previewNodeId: 410,
-      }),
-    ).toBe("?preview=410%3Afront");
+
+    runPreviewParameter();
   });
 });
 
@@ -216,25 +265,7 @@ describe("containing level", () => {
   test("returns the deepest grouping ancestor or undefined at root", () => {
     expect.hasAssertions();
 
-    const nestedGroup = grouping(NESTED_GROUPING_NODE_ID, [
-        noteNode(NESTED_NOTE_NODE_ID, note(2)),
-      ]),
-      nodes = [
-        category(ROOT_CATEGORY_ID, [
-          noteNode(FIRST_NOTE_NODE_ID, note(1)),
-          grouping(GROUPING_NODE_ID, [nestedGroup]),
-        ]),
-      ];
-
-    expect(
-      getShowcasePreviewContainingLevelId(nodes, NESTED_NOTE_NODE_ID),
-    ).toBe(NESTED_GROUPING_NODE_ID);
-    expect(
-      getShowcasePreviewContainingLevelId(nodes, FIRST_NOTE_NODE_ID),
-    ).toBeUndefined();
-    expect(
-      getShowcasePreviewContainingLevelId(nodes, MISSING_NODE_ID),
-    ).toBeUndefined();
+    runContainingLevel();
   });
 });
 

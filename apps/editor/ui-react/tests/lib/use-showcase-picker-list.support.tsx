@@ -26,6 +26,17 @@ interface PickerListController {
   readonly useVirtualList: boolean;
 }
 
+interface PickerListOverrides {
+  readonly visible?: readonly DomainTypes.Note[];
+  readonly addedIds?: Readonly<Set<number>>;
+  readonly list?: LockedHTMLDivElement;
+}
+
+interface KeyEventOverrides {
+  readonly target?: LockedHTMLElement;
+  readonly metaKey?: boolean;
+}
+
 interface PickerListSetupResult {
   readonly filterBarRef: { readonly current: { readonly focus: Mock } };
   readonly listRef: LockedReferenceObject<LockedHTMLDivElement | null>;
@@ -52,22 +63,29 @@ const DEFAULT_RECT_BOTTOM = 300,
       "preventDefault" in value
     );
   },
+  makeRawKeyEvent = function makeRawKeyEvent(
+    key: string,
+    target: LockedHTMLElement,
+    isMetaKey: boolean,
+  ): unknown {
+    return {
+      altKey: false,
+      ctrlKey: false,
+      key,
+      metaKey: isMetaKey,
+      preventDefault: vi.fn(),
+      shiftKey: false,
+      target,
+    };
+  },
   keyEvent = function keyEvent(
     key: string,
     {
       target = document.createElement("input"),
       metaKey = false,
-    }: { readonly target?: LockedHTMLElement; readonly metaKey?: boolean } = {},
+    }: KeyEventOverrides = {},
   ): LockedReactKeyboardEvent<LockedHTMLDivElement> {
-    const event = {
-      altKey: false,
-      ctrlKey: false,
-      key,
-      metaKey,
-      preventDefault: vi.fn(),
-      shiftKey: false,
-      target,
-    };
+    const event = makeRawKeyEvent(key, target, metaKey);
     if (!isLockedKeyboardEvent(event)) {
       throw new TypeError("Expected a keyboard event");
     }
@@ -110,10 +128,7 @@ const DEFAULT_RECT_BOTTOM = 300,
       y: top,
     };
   },
-  makeShell = function makeShell({
-    bounds = rect(),
-  }: { readonly bounds?: LockedDOMRect } = {}): HTMLDivElement {
-    const shell = document.createElement("div");
+  defineShellMetrics = function defineShellMetrics(shell: object): void {
     Object.defineProperties(shell, {
       clientHeight: {
         configurable: true,
@@ -128,6 +143,12 @@ const DEFAULT_RECT_BOTTOM = 300,
         value: DEFAULT_SHELL_OFFSET_WIDTH,
       },
     });
+  },
+  makeShell = function makeShell({
+    bounds = rect(),
+  }: { readonly bounds?: LockedDOMRect } = {}): HTMLDivElement {
+    const shell = document.createElement("div");
+    defineShellMetrics(shell);
     shell.scrollTop = 0;
     shell.getBoundingClientRect = (): Readonly<DOMRect> => bounds;
     return shell;
@@ -136,53 +157,56 @@ const DEFAULT_RECT_BOTTOM = 300,
     checkbox: HTMLInputElement;
     row: HTMLDivElement;
   } {
-    const row = document.createElement("div");
+    const row = document.createElement("div"),
+      checkbox = document.createElement("input");
     row.setAttribute("class", "showcase-note-row");
     row.getBoundingClientRect = (): DOMRect => bounds;
-    {
-      const checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      row.append(checkbox);
-      document.body.append(row);
-      return { checkbox, row };
-    }
+    checkbox.type = "checkbox";
+    row.append(checkbox);
+    document.body.append(row);
+    return { checkbox, row };
   },
-  setup = function setup(
-    overrides: {
-      readonly visible?: readonly DomainTypes.Note[];
-      readonly addedIds?: Readonly<Set<number>>;
-      readonly list?: LockedHTMLDivElement;
-    } = {},
-  ): PickerListSetupResult {
-    const visible = overrides.visible ?? [
-        makeNote({ id: 1 }),
-        makeNote({ id: 2 }),
-      ],
-      addedIds = overrides.addedIds ?? new Set<number>(),
-      filterBarReference = { current: { focus: vi.fn() } },
-      listReference: LockedReferenceObject<LockedHTMLDivElement | null> = {
-        current: makeShell(),
-      };
+  defaultVisibleNotes = function defaultVisibleNotes(): DomainTypes.Note[] {
+    return [makeNote({ id: 1 }), makeNote({ id: 2 })];
+  },
+  makeListReference = function makeListReference(
+    overrides: PickerListOverrides,
+  ): LockedReferenceObject<LockedHTMLDivElement | null> {
+    const listReference: LockedReferenceObject<LockedHTMLDivElement | null> = {
+      current: makeShell(),
+    };
     if (Object.hasOwn(overrides, "list")) {
       Reflect.set(listReference, "current", overrides.list);
     }
-    {
-      const { result } = renderHook(() => {
-        const returnValue = useShowcasePickerList({
+    return listReference;
+  },
+  renderPickerList = function renderPickerList(
+    readOptions: () => Parameters<typeof useShowcasePickerList>[0],
+  ): { readonly current: PickerListController } {
+    const { result } = renderHook(() => {
+      const returnValue = useShowcasePickerList(readOptions());
+      return returnValue;
+    });
+    return result;
+  },
+  setup = function setup(
+    overrides: PickerListOverrides = {},
+  ): PickerListSetupResult {
+    const visible = overrides.visible ?? defaultVisibleNotes(),
+      addedIds = overrides.addedIds ?? new Set<number>(),
+      filterBarReference = { current: { focus: vi.fn() } },
+      listReference = makeListReference(overrides),
+      result = renderPickerList(() => {
+        const returnValue = {
           addedIds,
           filterBarRef: filterBarReference,
           listRef: listReference,
           resetKey: "one",
           visible,
-        });
+        };
         return returnValue;
       });
-      return {
-        filterBarRef: filterBarReference,
-        listRef: listReference,
-        result,
-      };
-    }
+    return { filterBarRef: filterBarReference, listRef: listReference, result };
   },
   registerRowWithoutCheckbox = function registerRowWithoutCheckbox(
     result: ReturnType<typeof setup>["result"],

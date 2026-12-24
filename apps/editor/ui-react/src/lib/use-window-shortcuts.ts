@@ -10,30 +10,31 @@ type WindowKeyHandler = (event: LockedDOMKeyboardEvent) => void;
 //
 // The listener is attached once and reads the latest handlers through a ref,
 // So a re-render with new closures does not detach and re-attach it.
-const useWindowShortcuts = function useWindowShortcuts(
-  handlers: readonly WindowKeyHandler[],
-): void {
-  const handlersReference = useRef(handlers);
-
-  useEffect(() => {
-    handlersReference.current = handlers;
-  });
-
-  useEffect(() => {
-    const handleKeyDown = function handleKeyDown(
-      event: LockedDOMKeyboardEvent,
-    ): void {
-      for (const handler of handlersReference.current) {
-        handler(event);
-      }
-    };
-
-    addEventListener("keydown", handleKeyDown);
-    return (): void => {
-      removeEventListener("keydown", handleKeyDown);
-    };
-  }, []);
-};
+const runWindowKeyHandlers = function runWindowKeyHandlers(
+    handlers: readonly WindowKeyHandler[],
+    event: LockedDOMKeyboardEvent,
+  ): void {
+    for (const handler of handlers) {
+      handler(event);
+    }
+  },
+  useWindowShortcuts = function useWindowShortcuts(
+    handlers: readonly WindowKeyHandler[],
+  ): void {
+    const handlersReference = useRef(handlers);
+    useEffect(() => {
+      handlersReference.current = handlers;
+    });
+    useEffect(() => {
+      const handleKeyDown = (event: LockedDOMKeyboardEvent): void => {
+        runWindowKeyHandlers(handlersReference.current, event);
+      };
+      addEventListener("keydown", handleKeyDown);
+      return (): void => {
+        removeEventListener("keydown", handleKeyDown);
+      };
+    }, []);
+  };
 
 // eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type { WindowKeyHandler };

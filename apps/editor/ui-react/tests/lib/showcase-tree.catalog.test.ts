@@ -31,7 +31,25 @@ const {
     entryNode,
     grouping,
     noteLeaf,
-  } = showcaseTreeSupport;
+  } = showcaseTreeSupport,
+  runPresentationNotes = function runPresentationNotes(): void {
+    const tree = [
+      category(1, [
+        grouping(2, [
+          entryNode(FIRST_SHELL_ID),
+          noteLeaf(ADDITIONAL_OWNED_NOTE_ID, true),
+        ]),
+        noteLeaf(NOTE_ID, true),
+        noteLeaf(SEEN_NOTE_ID, false),
+      ]),
+    ];
+
+    expect(
+      catalogPresentationNotes(tree).map(
+        (slide: { readonly nodeId: number }) => slide.nodeId,
+      ),
+    ).toStrictEqual([ADDITIONAL_OWNED_NOTE_ID, NOTE_ID]);
+  };
 
 // ── Catalog fixtures ──────────────────────────────────────────────────────
 
@@ -80,7 +98,9 @@ describe("normalizeCatalogEntry and sameCatalogEntry", () => {
       source: "",
     });
   });
+});
 
+describe("normalizeCatalogEntry and sameCatalogEntry part 2", () => {
   test("compares metadata ignoring surrounding whitespace", () => {
     expect.hasAssertions();
     expect(
@@ -99,24 +119,11 @@ describe("catalogPresentationNotes", () => {
   test("keeps one slide per owned note leaf and skips seen notes and shells", () => {
     expect.hasAssertions();
 
-    const tree = [
-      category(1, [
-        grouping(2, [
-          entryNode(FIRST_SHELL_ID),
-          noteLeaf(ADDITIONAL_OWNED_NOTE_ID, true),
-        ]),
-        noteLeaf(NOTE_ID, true),
-        noteLeaf(SEEN_NOTE_ID, false),
-      ]),
-    ];
-
-    expect(
-      catalogPresentationNotes(tree).map(
-        (slide: { readonly nodeId: number }) => slide.nodeId,
-      ),
-    ).toStrictEqual([ADDITIONAL_OWNED_NOTE_ID, NOTE_ID]);
+    runPresentationNotes();
   });
+});
 
+describe("catalogPresentationNotes part 2", () => {
   test("a slide carries the leaf's own note", () => {
     expect.hasAssertions();
 
@@ -139,7 +146,9 @@ describe("catalogCounts", () => {
       unseen: 4,
     });
   });
+});
 
+describe("catalogCounts part 2", () => {
   test("is complete only when nothing is seen or unseen", () => {
     expect.hasAssertions();
 
@@ -157,7 +166,9 @@ describe("catalogCounts", () => {
       unseen: 0,
     });
   });
+});
 
+describe("catalogCounts part 3", () => {
   test("an empty tree is not complete", () => {
     expect.hasAssertions();
     expect(catalogCounts([])).toMatchObject({
@@ -186,7 +197,9 @@ describe("filterCatalogTree", () => {
     expect(findNodeById(filtered, FIRST_SHELL_ID)).toBeUndefined();
     expect(findNodeById(filtered, TOP_CATEGORY_ID)).toBeUndefined();
   });
+});
 
+describe("filterCatalogTree part 2", () => {
   test("keeps every shell and drops the note leaves", () => {
     expect.hasAssertions();
 
@@ -199,7 +212,9 @@ describe("filterCatalogTree", () => {
     expect(findNodeById(filtered, NOTE_ID)).toBeUndefined();
     expect(findNodeById(filtered, SEEN_NOTE_ID)).toBeUndefined();
   });
+});
 
+describe("filterCatalogTree part 3", () => {
   test("keeps seen note leaves", () => {
     expect.hasAssertions();
 
@@ -217,7 +232,9 @@ describe("filterCatalogTree", () => {
 
     expect(filterCatalogTree(tree, "unseen")).toStrictEqual([]);
   });
+});
 
+describe("filterCatalogTree part 4", () => {
   test("drops an empty sibling grouping but keeps the matching branch", () => {
     expect.hasAssertions();
 

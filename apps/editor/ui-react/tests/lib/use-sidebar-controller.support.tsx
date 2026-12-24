@@ -71,8 +71,14 @@ type SidebarReorderCollectionFunction = (
 interface SidebarTestOptions {
   readonly beginPendingCollection: () => void;
   collections: DomainTypes.Collection[];
+  readonly createShowcase: (name?: string) => Promise<DomainTypes.Showcase>;
+  readonly discardPendingCollection: () => boolean;
+  readonly pageFocusRef?: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly pendingCollection: undefined;
   readonly reorderCollections: SidebarReorderCollectionFunction &
     SidebarReorderMock;
+  readonly reorderShowcases: SidebarReorderCollectionFunction;
+  readonly showcases: DomainTypes.Showcase[];
   readonly toastHost: { readonly current: { readonly show: () => void } };
 }
 
@@ -167,50 +173,64 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
     );
     return returnValue;
   },
+  noop = function noop(): void {},
+  isTrue = function isTrue(): boolean {
+    return true;
+  },
+  defaultCreateShowcase = async function defaultCreateShowcase(
+    _name?: string,
+  ): Promise<DomainTypes.Showcase> {
+    await Promise.resolve();
+    return makeShowcase({ id: 9 });
+  },
+  noopReorder = async function noopReorder(
+    _ids: readonly number[],
+  ): Promise<void> {
+    await Promise.resolve();
+  },
+  makeCollections = function makeCollections(): DomainTypes.Collection[] {
+    const returnValue = [
+      makeCollection({ id: 1, name: "One" }),
+      makeCollection({ id: 2, name: "Two" }),
+    ];
+    return returnValue;
+  },
+  makeShowcases = function makeShowcases(): DomainTypes.Showcase[] {
+    const returnValue = [
+      makeShowcase({ id: 1, name: "Show One" }),
+      makeShowcase({ id: 2, name: "Show Two" }),
+    ];
+    return returnValue;
+  },
+  createSidebarOptions = function createSidebarOptions(
+    overrides: Readonly<SidebarSetupOverrides>,
+    toastShow: () => void,
+  ): SidebarTestOptions {
+    return {
+      beginPendingCollection: vi.fn(noop),
+      collections: makeCollections(),
+      createShowcase: overrides.createShowcase ?? vi.fn(defaultCreateShowcase),
+      discardPendingCollection: vi.fn(isTrue),
+      pageFocusRef: overrides.pageFocusRef,
+      pendingCollection: undefined,
+      reorderCollections: overrides.reorderCollections ?? vi.fn(noopReorder),
+      reorderShowcases: overrides.reorderShowcases ?? vi.fn(noopReorder),
+      showcases: makeShowcases(),
+      toastHost: { current: { show: toastShow } },
+    };
+  },
   setup = function setup(
     overrides: Readonly<SidebarSetupOverrides> = {},
   ): SidebarSetupResult {
-    const collections = [
-        makeCollection({ id: 1, name: "One" }),
-        makeCollection({ id: 2, name: "Two" }),
-      ],
-      showcases = [
-        makeShowcase({ id: 1, name: "Show One" }),
-        makeShowcase({ id: 2, name: "Show Two" }),
-      ],
-      toastShow = vi.fn((): void => {}),
-      options = {
-        beginPendingCollection: vi.fn((): void => {}),
-        collections,
-        createShowcase:
-          overrides.createShowcase ??
-          vi.fn(async (_name?: string): Promise<DomainTypes.Showcase> => {
-            await Promise.resolve();
-            return makeShowcase({ id: 9 });
-          }),
-        discardPendingCollection: vi.fn((): boolean => true),
-        pageFocusRef: overrides.pageFocusRef,
-        pendingCollection: undefined,
-        reorderCollections:
-          overrides.reorderCollections ??
-          vi.fn(async (_ids: readonly number[]): Promise<void> => {
-            await Promise.resolve();
-          }),
-        reorderShowcases:
-          overrides.reorderShowcases ??
-          vi.fn(async (_ids: readonly number[]): Promise<void> => {
-            await Promise.resolve();
-          }),
-        showcases,
-        toastHost: { current: { show: toastShow } },
-      },
+    const toastShow = vi.fn((): void => {}),
+      options = createSidebarOptions(overrides, toastShow),
       { result, unmount, rerender } = renderHook(
         () => useSidebarController(options),
         { wrapper },
       ),
       nav = document.createElement("nav");
     document.body.append(nav);
-    result.current.navRef.current = nav;
+    Reflect.set(result.current.navRef, "current", nav);
     return { nav, options, rerender, result, toastShow, unmount };
   },
   key = function key(

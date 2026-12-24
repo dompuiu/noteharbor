@@ -13,6 +13,14 @@ import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
 import selectFieldModule from "../support/select-field";
 
+interface NoteEditorRouteProperties {
+  readonly noteId: number | string | undefined;
+  readonly onSaveSuccess?: SaveSuccessHandler;
+  readonly overlay?: boolean;
+  readonly path: string;
+  readonly selectedCollectionId: number | undefined;
+}
+
 const { getNote, getNotes, getTags, createNote, reorderNotes } = apiModule,
   { chooseSelectOption } = selectFieldModule,
   { makeNote } = fixturesModule,
@@ -33,31 +41,26 @@ const { getNote, getNotes, getTags, createNote, reorderNotes } = apiModule,
     }
     return value;
   },
-  NoteEditorRoute = function NoteEditorRoute({
-    noteId,
-    onSaveSuccess,
-    overlay,
-    path,
-    selectedCollectionId,
-  }: {
-    readonly noteId: number | string | undefined;
-    readonly onSaveSuccess?: SaveSuccessHandler;
-    readonly overlay?: boolean;
-    readonly path: string;
-    readonly selectedCollectionId: number | undefined;
-  }): JSX.Element {
+  NoteEditorRouteElement = function NoteEditorRouteElement(
+    properties: NoteEditorRouteProperties,
+  ): JSX.Element {
+    return (
+      <NoteEditForm
+        noteId={properties.noteId}
+        onSaveSuccess={properties.onSaveSuccess}
+        overlay={properties.overlay}
+        selectedCollectionId={properties.selectedCollectionId}
+      />
+    );
+  },
+  NoteEditorRoute = function NoteEditorRoute(
+    properties: NoteEditorRouteProperties,
+  ): JSX.Element {
     return (
       <Routes>
         <Route
-          element={
-            <NoteEditForm
-              noteId={noteId}
-              onSaveSuccess={onSaveSuccess}
-              overlay={overlay}
-              selectedCollectionId={selectedCollectionId}
-            />
-          }
-          path={path}
+          element={<NoteEditorRouteElement {...properties} />}
+          path={properties.path}
         />
       </Routes>
     );

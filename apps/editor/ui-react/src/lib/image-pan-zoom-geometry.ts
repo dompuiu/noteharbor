@@ -15,48 +15,66 @@ interface ClampOffsetHelpers {
   readonly effectiveOffsetFor: (nextOffset: Offset, scale: number) => Offset;
 }
 
+interface OffsetOverrides {
+  readonly scale?: number;
+  readonly size?: Size;
+}
+
 // Offset clamping keeps the zoomed plate inside the well and centres any axis
 // That has no overflow.
-const createClampOffset = function createClampOffset({
-    naturalSize,
-    viewportSize,
-    zoomScale,
-  }: ClampOffsetOptions): ClampOffsetHelpers {
+const clampAxis = function clampAxis(
+    value: number,
+    scaled: number,
+    viewport: number,
+  ): number {
+    if (scaled <= viewport) {
+      return (viewport - scaled) / 2;
+    }
+    return Math.min(0, Math.max(viewport - scaled, value));
+  },
+  clampOffsetResolved = function clampOffsetResolved(
+    options: ClampOffsetOptions,
+    nextOffset: Offset,
+    overrides: OffsetOverrides = {},
+  ): Offset {
+    const scale = overrides.scale ?? options.zoomScale,
+      size = overrides.size ?? options.viewportSize,
+      scaledWidth = options.naturalSize.width * scale,
+      scaledHeight = options.naturalSize.height * scale;
+
+    return {
+      x: clampAxis(nextOffset.x, scaledWidth, size.width),
+      y: clampAxis(nextOffset.y, scaledHeight, size.height),
+    };
+  },
+  createEffectiveOffsetFor = function createEffectiveOffsetFor(
+    clampOffset: ClampOffsetHelpers["clampOffset"],
+  ): ClampOffsetHelpers["effectiveOffsetFor"] {
+    return function effectiveOffsetFor(
+      nextOffset: Offset,
+      scale: number,
+    ): Offset {
+      if (scale) {
+        return clampOffset(nextOffset, scale);
+      }
+      return nextOffset;
+    };
+  },
+  createClampOffset = function createClampOffset(
+    options: ClampOffsetOptions,
+  ): ClampOffsetHelpers {
     const clampOffset = function clampOffset(
-        nextOffset: Offset,
-        scale = zoomScale,
-        size = viewportSize,
-      ): Offset {
-        const scaledWidth = naturalSize.width * scale,
-          scaledHeight = naturalSize.height * scale,
-          minX = Math.min(0, size.width - scaledWidth),
-          minY = Math.min(0, size.height - scaledHeight);
+      nextOffset: Offset,
+      scale = options.zoomScale,
+      size = options.viewportSize,
+    ): Offset {
+      return clampOffsetResolved(options, nextOffset, { scale, size });
+    };
 
-        let xValue = Math.min(0, Math.max(minX, nextOffset.x)),
-          yValue = Math.min(0, Math.max(minY, nextOffset.y));
-        if (scaledWidth <= size.width) {
-          xValue = (size.width - scaledWidth) / 2;
-        }
-
-        if (scaledHeight <= size.height) {
-          yValue = (size.height - scaledHeight) / 2;
-        }
-        return {
-          x: xValue,
-          y: yValue,
-        };
-      },
-      effectiveOffsetFor = function effectiveOffsetFor(
-        nextOffset: Offset,
-        scale: number,
-      ): Offset {
-        if (scale) {
-          return clampOffset(nextOffset);
-        }
-        return nextOffset;
-      };
-
-    return { clampOffset, effectiveOffsetFor };
+    return {
+      clampOffset,
+      effectiveOffsetFor: createEffectiveOffsetFor(clampOffset),
+    };
   },
   imagePanZoomGeometryModule = {
     createClampOffset,

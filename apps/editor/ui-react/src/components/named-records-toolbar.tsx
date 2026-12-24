@@ -10,36 +10,47 @@ interface NamedRecordsToolbarProperties {
   readonly onAdd: () => void;
 }
 
-/* The Add button and the keyboard hint above the table. */
-const NamedRecordsToolbar = function NamedRecordsToolbar({
-  addButtonRef,
-  busy,
-  confirmOpen,
-  isAdding,
-  itemLabel,
-  onAdd,
-}: NamedRecordsToolbarProperties): JSX.Element {
-  return (
-    <div className="named-records-toolbar">
+const createAddButtonReferenceSetter = function createAddButtonReferenceSetter(
+    reference: LockedReferenceObject<LockedHTMLButtonElement | null>,
+  ): (element: LockedHTMLButtonElement | null) => void {
+    return function setAddButtonElement(
+      element: LockedHTMLButtonElement | null,
+    ): void {
+      Reflect.set(reference, "current", element);
+    };
+  },
+  NamedRecordsAddButton = function NamedRecordsAddButton(
+    properties: NamedRecordsToolbarProperties,
+  ): JSX.Element {
+    const isDisabled =
+      properties.busy || properties.confirmOpen || properties.isAdding;
+    return (
       <button
-        aria-label={`Add ${itemLabel}`}
+        aria-label={`Add ${properties.itemLabel}`}
         className="icon-link button-primary"
         data-shortcut="a"
-        disabled={busy || confirmOpen || isAdding}
-        onClick={onAdd}
-        ref={(element: LockedHTMLButtonElement | null): void => {
-          Reflect.set(addButtonRef, "current", element);
-        }}
+        disabled={isDisabled}
+        onClick={properties.onAdd}
+        ref={createAddButtonReferenceSetter(properties.addButtonRef)}
         type="button"
       >
-        Add {itemLabel}
+        Add {properties.itemLabel}
       </button>
-      <p className="table-helper-text">
-        Press <kbd>&uarr;</kbd>/<kbd>&darr;</kbd> to browse rows, <kbd>a</kbd>{" "}
-        to add, or <kbd>e</kbd>/<kbd>d</kbd> to rename/delete a focused row.
-      </p>
-    </div>
-  );
-};
+    );
+  },
+  /* The Add button and the keyboard hint above the table. */
+  NamedRecordsToolbar = function NamedRecordsToolbar(
+    properties: NamedRecordsToolbarProperties,
+  ): JSX.Element {
+    return (
+      <div className="named-records-toolbar">
+        <NamedRecordsAddButton {...properties} />
+        <p className="table-helper-text">
+          Press <kbd>&uarr;</kbd>/<kbd>&darr;</kbd> to browse rows, <kbd>a</kbd>{" "}
+          to add, or <kbd>e</kbd>/<kbd>d</kbd> to rename/delete a focused row.
+        </p>
+      </div>
+    );
+  };
 
 export default NamedRecordsToolbar;

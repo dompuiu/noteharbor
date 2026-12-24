@@ -5,6 +5,121 @@ import domTypeGuards from "../../src/lib/dom-guards";
 import { expect } from "vitest";
 
 const { addTagThroughInput, selectRows, tagRow } = bulkTagsSupport,
+  TAGS_BAR_LABELS = [
+    "Move 1 selected note up",
+    "Move 1 selected note down",
+    "Move to…",
+    "Tags…",
+    "Ownership…",
+    "Delete",
+    "Clear selection",
+  ],
+  getPanelButton = function getPanelButton(
+    panel: LockedHTMLElement,
+    name: string,
+  ): HTMLElement {
+    return within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
+      name,
+    });
+  },
+  getTagInput = function getTagInput(panel: LockedHTMLElement): HTMLElement {
+    return within(domTypeGuards.requireHTMLElement(panel)).getByRole(
+      "combobox",
+      { name: "Add a tag" },
+    );
+  },
+  showTagSuggestions = async function showTagSuggestions(
+    user: UserEvent,
+    panel: LockedHTMLElement,
+  ): Promise<void> {
+    await user.click(getPanelButton(panel, "Show tag suggestions"));
+  },
+  expectPanelTagChip = function expectPanelTagChip(
+    panel: LockedHTMLElement,
+    name: string,
+  ): void {
+    expect(
+      within(domTypeGuards.requireHTMLElement(panel)).getByText(name, {
+        selector: ".table-filter-chip-value",
+      }),
+    ).toBeInTheDocument();
+  },
+  expectNoPanelTagChip = function expectNoPanelTagChip(
+    panel: LockedHTMLElement,
+    name: string,
+  ): void {
+    expect(
+      within(domTypeGuards.requireHTMLElement(panel)).queryByText(name, {
+        selector: ".table-filter-chip-value",
+      }),
+    ).not.toBeInTheDocument();
+  },
+  expectTagSuggestionOptions = async function expectTagSuggestionOptions(
+    panel: LockedHTMLElement,
+  ): Promise<void> {
+    const silverOption = await screen.findByRole("option", {
+      name: /Silver/,
+    });
+
+    expect(silverOption).toHaveTextContent("1/3");
+    await expect(
+      screen.findByRole("option", { name: /Gold/ }),
+    ).resolves.toBeInTheDocument();
+    expect(getPanelButton(panel, "Show tag suggestions")).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+  },
+  expectHoardStaged = function expectHoardStaged(
+    panel: LockedHTMLElement,
+  ): void {
+    expectPanelTagChip(panel, "Hoard");
+
+    expect(getPanelButton(panel, "Apply to 1 note")).toBeEnabled();
+  },
+  expectHoardRemoved = function expectHoardRemoved(
+    panel: LockedHTMLElement,
+  ): void {
+    expect(getPanelButton(panel, "Undo removal of Hoard")).toBeInTheDocument();
+
+    expectNoPanelTagChip(panel, "Hoard");
+  },
+  expectUndoRemovalAbsent = function expectUndoRemovalAbsent(
+    panel: LockedHTMLElement,
+  ): void {
+    expect(
+      within(domTypeGuards.requireHTMLElement(panel)).queryByRole("button", {
+        name: "Undo removal of Hoard",
+      }),
+    ).not.toBeInTheDocument();
+  },
+  expectUpdatedRow = function expectUpdatedRow(
+    container: LockedHTMLElement,
+  ): void {
+    const row = [
+      ...container.querySelectorAll(":scope tbody tr.table-row-link"),
+    ].find((entry: LockedElement) => entry.textContent.includes("AAAA"));
+
+    expect(row).toBeDefined();
+
+    if (!row) {
+      throw new Error("missing AAAA row");
+    }
+
+    expect(row.textContent).toContain("Gold");
+    expect(row.textContent).not.toContain("Silver");
+  },
+  stageSilverRemovalAndGold = async function stageSilverRemovalAndGold(
+    user: UserEvent,
+    panel: LockedHTMLElement,
+  ): Promise<void> {
+    const input = getTagInput(panel);
+    await user.click(
+      getPanelButton(panel, "Remove Silver from the selected notes"),
+    );
+    await user.type(input, "Gold");
+    await user.keyboard("{Enter}");
+  },
   selectNotesAndExpectTagsBar = async function selectNotesAndExpectTagsBar(
     user: UserEvent,
   ): Promise<void> {
@@ -18,15 +133,7 @@ const { addTagThroughInput, selectRows, tagRow } = bulkTagsSupport,
         ),
       tagsButton = within(bar).getByRole("button", { name: "Tags…" });
 
-    expect(labels).toStrictEqual([
-      "Move 1 selected note up",
-      "Move 1 selected note down",
-      "Move to…",
-      "Tags…",
-      "Ownership…",
-      "Delete",
-      "Clear selection",
-    ]);
+    expect(labels).toStrictEqual(TAGS_BAR_LABELS);
     expect(tagsButton).toHaveAttribute("aria-haspopup", "dialog");
     expect(tagsButton).toHaveAttribute("aria-expanded", "false");
   },
@@ -57,39 +164,16 @@ const { addTagThroughInput, selectRows, tagRow } = bulkTagsSupport,
       user: UserEvent,
       panel: LockedHTMLElement,
     ): Promise<void> {
-      {
-        const input = within(domTypeGuards.requireHTMLElement(panel)).getByRole(
-          "combobox",
-          {
-            name: "Add a tag",
-          },
-        );
+      const input = getTagInput(panel);
 
-        expect(input).toHaveFocus();
-      }
+      expect(input).toHaveFocus();
 
       expect(
         screen.queryByRole("listbox", { name: "Tag suggestions" }),
       ).not.toBeInTheDocument();
 
-      await user.click(
-        within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
-          name: "Show tag suggestions",
-        }),
-      );
-      const silverOption = await screen.findByRole("option", {
-        name: /Silver/,
-      });
-
-      expect(silverOption).toHaveTextContent("1/3");
-      await expect(
-        screen.findByRole("option", { name: /Gold/ }),
-      ).resolves.toBeInTheDocument();
-      expect(
-        within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
-          name: "Show tag suggestions",
-        }),
-      ).toHaveAttribute("aria-expanded", "true");
+      await showTagSuggestions(user, panel);
+      await expectTagSuggestionOptions(panel);
     },
   stageHoardAndSwitchToRemoval = async function stageHoardAndSwitchToRemoval(
     user: UserEvent,
@@ -97,42 +181,15 @@ const { addTagThroughInput, selectRows, tagRow } = bulkTagsSupport,
     input: LockedHTMLElement,
   ): Promise<void> {
     await addTagThroughInput(user, input);
-
-    expect(
-      within(domTypeGuards.requireHTMLElement(panel)).getByText("Hoard", {
-        selector: ".table-filter-chip-value",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
-        name: "Apply to 1 note",
-      }),
-    ).toBeEnabled();
+    expectHoardStaged(panel);
 
     await user.click(
-      within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
-        name: "Remove Hoard from the selected notes",
-      }),
+      getPanelButton(panel, "Remove Hoard from the selected notes"),
     );
-
-    expect(
-      within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
-        name: "Undo removal of Hoard",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      within(domTypeGuards.requireHTMLElement(panel)).queryByText("Hoard", {
-        selector: ".table-filter-chip-value",
-      }),
-    ).not.toBeInTheDocument();
+    expectHoardRemoved(panel);
 
     await addTagThroughInput(user, input);
-
-    expect(
-      within(domTypeGuards.requireHTMLElement(panel)).queryByRole("button", {
-        name: "Undo removal of Hoard",
-      }),
-    ).not.toBeInTheDocument();
+    expectUndoRemovalAbsent(panel);
 
     await user.type(domTypeGuards.requireElement(input), "Brand New");
   },
@@ -140,19 +197,7 @@ const { addTagThroughInput, selectRows, tagRow } = bulkTagsSupport,
     user: UserEvent,
     panel: LockedHTMLElement,
   ): Promise<void> {
-    await user.click(
-      within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
-        name: "Remove Silver from the selected notes",
-      }),
-    );
-    const input = within(domTypeGuards.requireHTMLElement(panel)).getByRole(
-      "combobox",
-      {
-        name: "Add a tag",
-      },
-    );
-    await user.type(input, "Gold");
-    await user.keyboard("{Enter}");
+    await stageSilverRemovalAndGold(user, panel);
   },
   expectBulkTagsApplied = async function expectBulkTagsApplied(
     container: LockedHTMLElement,
@@ -167,18 +212,7 @@ const { addTagThroughInput, selectRows, tagRow } = bulkTagsSupport,
     expect(screen.getByRole("checkbox", { name: "Select CCCC" })).toBeChecked();
 
     await waitFor(() => {
-      const row = [
-        ...container.querySelectorAll(":scope tbody tr.table-row-link"),
-      ].find((entry: LockedElement) => entry.textContent.includes("AAAA"));
-
-      expect(row).toBeDefined();
-
-      if (!row) {
-        throw new Error("missing AAAA row");
-      }
-
-      expect(row.textContent).toContain("Gold");
-      expect(row.textContent).not.toContain("Silver");
+      expectUpdatedRow(container);
     });
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Tags…" })).toHaveFocus();
@@ -188,24 +222,8 @@ const { addTagThroughInput, selectRows, tagRow } = bulkTagsSupport,
     user: UserEvent,
     panel: LockedHTMLElement,
   ): Promise<void> {
-    await user.click(
-      within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
-        name: "Remove Silver from the selected notes",
-      }),
-    );
-    const input = within(domTypeGuards.requireHTMLElement(panel)).getByRole(
-      "combobox",
-      {
-        name: "Add a tag",
-      },
-    );
-    await user.type(input, "Gold");
-    await user.keyboard("{Enter}");
-    await user.click(
-      within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
-        name: "Apply to 1 note",
-      }),
-    );
+    await stageSilverRemovalAndGold(user, panel);
+    await user.click(getPanelButton(panel, "Apply to 1 note"));
   },
   expectFailedApplyKeepsStagedState =
     function expectFailedApplyKeepsStagedState(panel: LockedHTMLElement): void {
@@ -215,21 +233,13 @@ const { addTagThroughInput, selectRows, tagRow } = bulkTagsSupport,
         ),
       ).toBeInTheDocument();
       expect(screen.getByRole("dialog", { name: "Tags" })).toBeInTheDocument();
+
+      expectPanelTagChip(panel, "Gold");
+
       expect(
-        within(domTypeGuards.requireHTMLElement(panel)).getByText("Gold", {
-          selector: ".table-filter-chip-value",
-        }),
+        getPanelButton(panel, "Undo removal of Silver"),
       ).toBeInTheDocument();
-      expect(
-        within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
-          name: "Undo removal of Silver",
-        }),
-      ).toBeInTheDocument();
-      expect(
-        within(domTypeGuards.requireHTMLElement(panel)).getByRole("button", {
-          name: "Apply to 1 note",
-        }),
-      ).toBeEnabled();
+      expect(getPanelButton(panel, "Apply to 1 note")).toBeEnabled();
     },
   bulkTagsPanelSupport = {
     expectBulkTagsApplied,

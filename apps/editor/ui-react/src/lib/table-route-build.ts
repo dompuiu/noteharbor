@@ -98,31 +98,29 @@ const { noteEditorHash } = routesModule,
       parameters = buildSlideshowParameters(route);
     return `${path}${hashQuerySuffix(parameters)}`;
   },
+  validRouteNoteId = function validRouteNoteId(
+    route: TableRouteInput,
+  ): number | undefined {
+    if (route.noteId !== undefined && route.noteId !== 0) {
+      return route.noteId;
+    }
+    return undefined;
+  },
   buildTableHash = function buildTableHash(route?: TableRouteInput): string {
     if (!route || route.kind === "table") {
       return "";
     }
-
     if (route.kind === "create") {
       return buildCreateHash(route);
     }
+    const noteId = validRouteNoteId(route);
 
-    if (
-      route.kind === "edit" &&
-      route.noteId !== undefined &&
-      route.noteId !== 0
-    ) {
-      return noteEditorHash(route.noteId);
+    if (route.kind === "edit" && noteId !== undefined) {
+      return noteEditorHash(noteId);
     }
-
-    if (
-      route.kind === "slideshow" &&
-      route.noteId !== undefined &&
-      route.noteId !== 0
-    ) {
+    if (route.kind === "slideshow" && noteId !== undefined) {
       return buildSlideshowHash(route);
     }
-
     return "";
   },
   tableRouteBuildModule = {

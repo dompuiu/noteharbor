@@ -1,5 +1,5 @@
+import { useEffect, useEffectEvent } from "react";
 import type TableFocusGlueTypes from "./use-table-focus-glue.types";
-import { useEffect } from "react";
 
 type TableFocusInContext = TableFocusGlueTypes["tableFocusInContext"];
 type UseTableFocusGlueOptions = TableFocusGlueTypes["useTableFocusGlueOptions"];
@@ -29,60 +29,48 @@ const isExemptFocusTarget = function isExemptFocusTarget(
       !(event.target instanceof HTMLElement) ||
       isExemptFocusTarget(event.target)
     ) {
-      // The selection bar and the sidebar are part of the row's tab cycle:
-      // Focusing them must keep the row cursor and its exit target alive.
       return;
     }
-
-    // Any focus move that is not one of the arming actions (a selection
-    // Change or a keyboard row move) cancels a pending Tab-to-bar jump.
     Reflect.set(context.selectionTabArmedRef, "current", false);
-
     if (event.target !== context.tableFocusAnchorRef.current) {
-      // Any other focus target ends the "resume after Escape" intent.
       Reflect.set(context.escapeResumeNoteIdRef, "current", undefined);
     }
-
     if (shouldKeepRowCursor(event, event.target)) {
       return;
     }
-
     context.clearRowCursor();
   },
-  useTableFocusInReset = function useTableFocusInReset({
-    clearRowCursor,
-    escapeResumeNoteIdRef,
-    selectionTabArmedRef,
-    tableFocusAnchorRef,
-  }: UseTableFocusGlueOptions): void {
+  createTableFocusInContext = function createTableFocusInContext(
+    options: UseTableFocusGlueOptions,
+  ): TableFocusInContext {
+    return {
+      clearRowCursor: options.clearRowCursor,
+      escapeResumeNoteIdRef: options.escapeResumeNoteIdRef,
+      selectionTabArmedRef: options.selectionTabArmedRef,
+      tableFocusAnchorRef: options.tableFocusAnchorRef,
+    };
+  },
+  createFocusInListener = function createFocusInListener(
+    handleFocusIn: (event: LockedDOMFocusEvent) => void,
+  ): (event: LockedDOMFocusEvent) => void {
+    return function handleFocusInEvent(event: LockedDOMFocusEvent): void {
+      handleFocusIn(event);
+    };
+  },
+  useTableFocusInReset = function useTableFocusInReset(
+    options: UseTableFocusGlueOptions,
+  ): void {
+    const context = createTableFocusInContext(options),
+      handleFocusIn = useEffectEvent((event: LockedDOMFocusEvent) => {
+        handleTableFocusIn(event, context);
+      });
     useEffect(() => {
-      // Unmounting a focused row fires no blur event: the browser drops focus
-      // To <body> and the keyboard cursor would silently die. When focus lands
-      // Anywhere that is not a table row, drop the active-row cue and its
-      // Focus memory so the highlight cannot go stale. Focus on <body> (the
-      // Unmount case) is deliberately ignored here — the row ref callback
-      // Reclaims focus when the active row remounts.
-      const handleFocusIn = function handleFocusIn(
-        event: LockedDOMFocusEvent,
-      ): void {
-        handleTableFocusIn(event, {
-          clearRowCursor,
-          escapeResumeNoteIdRef,
-          selectionTabArmedRef,
-          tableFocusAnchorRef,
-        });
-      };
-
-      document.addEventListener("focusin", handleFocusIn);
+      const listener = createFocusInListener(handleFocusIn);
+      document.addEventListener("focusin", listener);
       return (): void => {
-        document.removeEventListener("focusin", handleFocusIn);
+        document.removeEventListener("focusin", listener);
       };
-    }, [
-      clearRowCursor,
-      escapeResumeNoteIdRef,
-      selectionTabArmedRef,
-      tableFocusAnchorRef,
-    ]);
+    }, []);
   },
   useTableFocusInModule = { useTableFocusInReset };
 

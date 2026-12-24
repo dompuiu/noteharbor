@@ -82,6 +82,35 @@ const createSelectAllClickHandler = function createSelectAllClickHandler(
       />
     );
   },
+  assignSelectAllReference = function assignSelectAllReference(
+    reference: LockedReference<LockedHTMLInputElement> | undefined,
+    element: LockedHTMLInputElement | null,
+  ): void {
+    if (typeof reference === "function") {
+      reference(element);
+    } else if (reference) {
+      Reflect.set(reference, "current", element);
+    }
+  },
+  renderSelectAllInput = function renderSelectAllInput(
+    context: TableHeaderContext,
+  ): JSX.Element {
+    const handleReference = function handleReference(
+      element: LockedHTMLInputElement | null,
+    ): void {
+      assignSelectAllReference(context.selectAllRef, element);
+    };
+
+    return (
+      <input
+        aria-label="Select all visible rows"
+        checked={context.allVisibleSelected}
+        onChange={context.toggleAllVisible}
+        ref={handleReference}
+        type="checkbox"
+      />
+    );
+  },
   renderSelectionHeaderCell = function renderSelectionHeaderCell(
     column: DomainTypes.TableColumn,
     tableCellAttributes: TableCellAttributes,
@@ -95,20 +124,7 @@ const createSelectAllClickHandler = function createSelectAllClickHandler(
         className={tableCellAttributes(column).elementClass}
         style={tableCellAttributes(column).style}
       >
-        <input
-          aria-label="Select all visible rows"
-          checked={context.allVisibleSelected}
-          onChange={context.toggleAllVisible}
-          ref={(element: LockedHTMLInputElement | null): void => {
-            const reference = context.selectAllRef;
-            if (typeof reference === "function") {
-              reference(element);
-            } else if (reference) {
-              Reflect.set(reference, "current", element);
-            }
-          }}
-          type="checkbox"
-        />
+        {renderSelectAllInput(context)}
       </th>
     );
   },
@@ -150,6 +166,27 @@ const createSelectAllClickHandler = function createSelectAllClickHandler(
       </svg>
     );
   },
+  // Drawn on every sortable header: the stylesheet keeps
+  // It hidden until hover and lets the sorted column
+  // Keep it visible.
+  renderSortButton = function renderSortButton(
+    column: DomainTypes.TableColumn,
+    context: TableHeaderContext,
+    resolvedClassName: string,
+  ): JSX.Element {
+    return (
+      <button
+        className={`sort-button${resolvedClassName}`}
+        onClick={() => {
+          context.toggleSort(column.key);
+        }}
+        type="button"
+      >
+        {column.label}
+        <SortChevron />
+      </button>
+    );
+  },
   renderSortableHeaderCell = function renderSortableHeaderCell(
     column: DomainTypes.TableColumn,
     tableCellAttributes: TableCellAttributes,
@@ -158,7 +195,6 @@ const createSelectAllClickHandler = function createSelectAllClickHandler(
     const isSorted = context.sortKey === column.key,
       resolvedAriaSort = sortAriaValue(isSorted, context.sortDirection),
       resolvedClassName = sortButtonClassName(isSorted);
-
     return (
       <th
         aria-sort={resolvedAriaSort}
@@ -167,19 +203,7 @@ const createSelectAllClickHandler = function createSelectAllClickHandler(
         className={tableCellAttributes(column).elementClass}
         style={tableCellAttributes(column).style}
       >
-        <button
-          className={`sort-button${resolvedClassName}`}
-          onClick={() => {
-            context.toggleSort(column.key);
-          }}
-          type="button"
-        >
-          {column.label}
-          {/* Drawn on every sortable header: the stylesheet keeps
-            it hidden until hover and lets the sorted column
-            keep it visible. */}
-          <SortChevron />
-        </button>
+        {renderSortButton(column, context, resolvedClassName)}
       </th>
     );
   },

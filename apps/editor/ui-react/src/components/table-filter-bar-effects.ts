@@ -1,8 +1,8 @@
-import { useEffect, useImperativeHandle, useState } from "react";
+import { useImperativeHandle, useState } from "react";
 import type DomainTypes from "../types/domain";
 import type TableFilterBarTypes from "./table-filter-bar.types";
-import domTypeGuards from "../lib/dom-guards";
 import tableColumnsModule from "../lib/table-columns";
+import tableFilterBarSuggestionEffectsModule from "./table-filter-bar-suggestion-effects";
 
 type FilterBarState = TableFilterBarTypes["filterBarState"];
 type TableFilterBarHandle = TableFilterBarTypes["tableFilterBarHandle"];
@@ -26,21 +26,6 @@ interface UseFilterBarReferenceHandleOptions {
   readonly state: FilterBarState;
 }
 
-interface UseTagSuggestionPositionOptions {
-  readonly filterField: DomainTypes.FilterField;
-  readonly searchInputRef: FilterBarState["searchInputRef"];
-  readonly setTagSuggestionPosition: FilterBarState["setTagSuggestionPosition"];
-  readonly tagSuggestionOpen: boolean;
-}
-
-interface UseOutsideTagSuggestionCloseOptions {
-  readonly fieldRef: FilterBarState["fieldRef"];
-  readonly setTagSuggestionIndex: FilterBarState["setTagSuggestionIndex"];
-  readonly setTagSuggestionOpen: FilterBarState["setTagSuggestionOpen"];
-  readonly tagListVisible: boolean;
-  readonly tagSuggestionListRef: FilterBarState["tagSuggestionListRef"];
-}
-
 interface UseResetTagSuggestionsOptions {
   readonly filterField: DomainTypes.FilterField;
   readonly setTagSuggestionIndex: FilterBarState["setTagSuggestionIndex"];
@@ -48,147 +33,38 @@ interface UseResetTagSuggestionsOptions {
 }
 
 const { tagsColumnKey } = tableColumnsModule,
-  // Keep the portalled tag suggestions anchored to the input as the viewport
-  // Or a scrolling pane moves it, without layout reads inside scroll/resize
-  // Event listeners.
-  createResizeObserver = function createResizeObserver(
-    onMove: () => void,
-  ): ResizeObserver | undefined {
-    if (typeof ResizeObserver === "undefined") {
-      return undefined;
-    }
-    return new ResizeObserver(onMove);
-  },
-  createIntersectionObserver = function createIntersectionObserver(
-    onMove: () => void,
-  ): IntersectionObserver | undefined {
-    if (typeof IntersectionObserver === "undefined") {
-      return undefined;
-    }
-    return new IntersectionObserver(onMove);
-  },
-  createTagSuggestionObservers = function createTagSuggestionObservers(
-    input: LockedHTMLElement,
-    updatePosition: () => void,
+  { useTagSuggestionEffects } = tableFilterBarSuggestionEffectsModule,
+  createHandleReset = function createHandleReset(
+    state: FilterBarState,
+    defaultField: DomainTypes.FilterField,
   ): () => void {
-    const resizeObserver = createResizeObserver(updatePosition),
-      intersectionObserver = createIntersectionObserver(updatePosition);
-    resizeObserver?.observe(document.documentElement);
-    intersectionObserver?.observe(domTypeGuards.requireElement(input));
-
-    return () => {
-      resizeObserver?.disconnect();
-      intersectionObserver?.disconnect();
+    return (): void => {
+      state.setFilterDraft("");
+      state.setRangeRefused(false);
+      state.setEditingConditionId(undefined);
+      state.setConditionDraft("");
+      state.setFilterField(defaultField);
+      state.setTagSuggestionOpen(false);
+      state.setTagSuggestionIndex(-1);
     };
   },
-  TAG_SUGGESTION_GAP = 6,
-  TAG_SUGGESTION_MIN_WIDTH = 220,
+  filterBarHandleMethods = function filterBarHandleMethods(
+    state: FilterBarState,
+    defaultField: DomainTypes.FilterField,
+  ): TableFilterBarHandle {
+    return {
+      focus(): void {
+        state.searchInputRef.current?.focus();
+      },
+      reset: createHandleReset(state, defaultField),
+    };
+  },
   useFilterBarReferenceHandle = function useFilterBarReferenceHandle({
     defaultField,
     ref,
     state,
   }: UseFilterBarReferenceHandleOptions): void {
-    const {
-      setConditionDraft,
-      setEditingConditionId,
-      setFilterDraft,
-      setFilterField,
-      setRangeRefused,
-      setTagSuggestionIndex,
-      setTagSuggestionOpen,
-    } = state;
-
-    useImperativeHandle(ref, () => {
-      const returnValue = {
-        focus(): void {
-          state.searchInputRef.current?.focus();
-        },
-        reset(): void {
-          setFilterDraft("");
-          setRangeRefused(false);
-          setEditingConditionId(undefined);
-          setConditionDraft("");
-          setFilterField(defaultField);
-          setTagSuggestionOpen(false);
-          setTagSuggestionIndex(-1);
-        },
-      };
-      return returnValue;
-    });
-  },
-  useTagSuggestionPosition = function useTagSuggestionPosition({
-    filterField,
-    searchInputRef,
-    setTagSuggestionPosition,
-    tagSuggestionOpen,
-  }: UseTagSuggestionPositionOptions): void {
-    useEffect((): undefined | (() => void) => {
-      if (filterField !== tagsColumnKey || !tagSuggestionOpen) {
-        return undefined;
-      }
-
-      const input = searchInputRef.current;
-
-      if (!input) {
-        return undefined;
-      }
-
-      {
-        const updatePosition = (): void => {
-          const bounds = input.getBoundingClientRect();
-          setTagSuggestionPosition({
-            left: bounds.left,
-            top: bounds.bottom + TAG_SUGGESTION_GAP,
-            width: Math.max(bounds.width, TAG_SUGGESTION_MIN_WIDTH),
-          });
-        };
-
-        updatePosition();
-        return createTagSuggestionObservers(input, updatePosition);
-      }
-    }, [
-      filterField,
-      searchInputRef,
-      setTagSuggestionPosition,
-      tagSuggestionOpen,
-    ]);
-  },
-  useOutsideTagSuggestionClose = function useOutsideTagSuggestionClose({
-    fieldRef,
-    setTagSuggestionIndex,
-    setTagSuggestionOpen,
-    tagListVisible,
-    tagSuggestionListRef,
-  }: UseOutsideTagSuggestionCloseOptions): void {
-    useEffect((): undefined | (() => void) => {
-      if (!tagListVisible) {
-        return undefined;
-      }
-
-      const closeOnOutsidePress = (event: LockedDOMMouseEvent): void => {
-        if (
-          !(event.target instanceof Node) ||
-          fieldRef.current?.contains(event.target) === true ||
-          tagSuggestionListRef.current?.contains(event.target) === true
-        ) {
-          return;
-        }
-
-        setTagSuggestionOpen(false);
-        setTagSuggestionIndex(-1);
-      };
-
-      document.addEventListener("mousedown", closeOnOutsidePress);
-      return (): void => {
-        document.removeEventListener("mousedown", closeOnOutsidePress);
-      };
-    }, [
-      fieldRef,
-      setTagSuggestionIndex,
-      setTagSuggestionOpen,
-      tagSuggestionListRef,
-      tagListVisible,
-    ]);
+    useImperativeHandle(ref, () => filterBarHandleMethods(state, defaultField));
   },
   useResetTagSuggestionsOnFieldChange =
     function useResetTagSuggestionsOnFieldChange({
@@ -201,12 +77,10 @@ const { tagsColumnKey } = tableColumnsModule,
       if (previousFilterField === filterField) {
         return;
       }
-
       setPreviousFilterField(filterField);
       if (filterField === tagsColumnKey) {
         return;
       }
-
       setTagSuggestionOpen(false);
       setTagSuggestionIndex(-1);
     },
@@ -217,19 +91,7 @@ const { tagsColumnKey } = tableColumnsModule,
     tagListVisible,
   }: FilterBarEffectsOptions): void {
     useFilterBarReferenceHandle({ defaultField, ref, state });
-    useTagSuggestionPosition({
-      filterField: state.filterField,
-      searchInputRef: state.searchInputRef,
-      setTagSuggestionPosition: state.setTagSuggestionPosition,
-      tagSuggestionOpen: state.tagSuggestionOpen,
-    });
-    useOutsideTagSuggestionClose({
-      fieldRef: state.fieldRef,
-      setTagSuggestionIndex: state.setTagSuggestionIndex,
-      setTagSuggestionOpen: state.setTagSuggestionOpen,
-      tagListVisible,
-      tagSuggestionListRef: state.tagSuggestionListRef,
-    });
+    useTagSuggestionEffects(state, tagListVisible);
     useResetTagSuggestionsOnFieldChange({
       filterField: state.filterField,
       setTagSuggestionIndex: state.setTagSuggestionIndex,
@@ -241,12 +103,10 @@ const { tagsColumnKey } = tableColumnsModule,
     searchColumns,
     state,
   }: GuardVisibleFilterFieldOptions): void {
-    // A hidden column must not keep filtering: the table drops its chips, and
-    // The field picker falls back to the default field.
+    // A hidden column falls back to the default field instead of filtering.
     const visibleFieldKeys = searchColumns
       .map((column) => column.key)
       .join(",");
-
     if (
       state.filterField !== "all" &&
       state.filterField !== defaultField &&

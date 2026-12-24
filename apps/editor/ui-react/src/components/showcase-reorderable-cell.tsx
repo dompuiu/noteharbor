@@ -1,5 +1,5 @@
+import type { JSX, ReactNode } from "react";
 import type DomainTypes from "../types/domain";
-import type { JSX } from "react";
 import type ShowcaseReorderableCellTypes from "./showcase-reorderable-cell-types";
 import showcaseReorderableCellHelpersModule from "./showcase-reorderable-cell-helpers";
 
@@ -7,6 +7,7 @@ type ReorderableCellRender =
   ShowcaseReorderableCellTypes["reorderableCellRender"];
 type ShowcaseReorderHandle =
   ShowcaseReorderableCellTypes["showcaseReorderHandle"];
+type ReorderCellHandlers = ShowcaseReorderableCellTypes["reorderCellHandlers"];
 
 interface ShowcaseReorderableCellProperties {
   readonly nodeId: number;
@@ -22,6 +23,19 @@ interface ShowcaseReorderableCellProperties {
   readonly drawer?: LockedReactNode;
   readonly targetChildren?: readonly DomainTypes.ShowcaseNode[];
   readonly springing?: boolean;
+}
+
+interface ReorderCellHandlerModel {
+  readonly handlers: ReorderCellHandlers;
+  readonly isEnabled: boolean;
+}
+
+interface ReorderCellSurfaceProperties {
+  readonly children: LockedReactNode;
+  readonly elementClass: string;
+  readonly handlers: ReorderCellHandlers;
+  readonly isEnabled: boolean;
+  readonly isSpringing: boolean;
 }
 
 // One grid cell in the always-editable showcase canvas. The whole item is the
@@ -44,77 +58,96 @@ const {
     reorderCellHandlers,
     reorderDropPlacement,
   } = showcaseReorderableCellHelpersModule,
-  ShowcaseReorderableCell = function ShowcaseReorderableCell({
-    nodeId,
-    label,
-    title,
-    reorder,
-    menu,
-    children,
-    embedded = false,
-    container = false,
-    drawer,
-    targetChildren = [],
-    springing = false,
-  }: ShowcaseReorderableCellProperties): JSX.Element {
-    const isEnabled = reorder !== undefined,
-      {
-        draggedId,
-        dropTarget,
-        drawerId,
-        clear,
-        handleDragStart,
-        handleDragLeave,
-        handleDragOver,
-        handleDrop,
-      } = reorder ?? {},
-      placement = reorderDropPlacement(isEnabled, dropTarget, nodeId),
-      elementClass = reorderCellClassName({
-        draggedId,
-        drawerId,
-        embedded,
-        enabled: isEnabled,
-        nodeId,
-        placement,
-        springing,
-      }),
-      grip = reorderCellGrip(isEnabled, container, label),
+  reorderCellHandlersFor = function reorderCellHandlersFor(
+    properties: ShowcaseReorderableCellProperties,
+  ): ReorderCellHandlerModel {
+    const isEnabled = properties.reorder !== undefined,
+      { clear, handleDragLeave, handleDragOver, handleDragStart, handleDrop } =
+        properties.reorder ?? {},
       handlers = reorderCellHandlers({
         clear,
-        container,
+        container: properties.container ?? false,
         enabled: isEnabled,
         handleDragLeave,
         handleDragOver,
         handleDragStart,
         handleDrop,
-        nodeId,
-        targetChildren,
-      }),
-      content = reorderCellContent({
-        children,
-        embedded,
-        grip,
-        menu,
-        title,
+        nodeId: properties.nodeId,
+        targetChildren: properties.targetChildren ?? [],
       });
+    return { handlers, isEnabled };
+  },
+  reorderCellClassFor = function reorderCellClassFor(
+    properties: ShowcaseReorderableCellProperties,
+    isEnabled: boolean,
+  ): string {
+    const { draggedId, drawerId, dropTarget } = properties.reorder ?? {};
+    return reorderCellClassName({
+      draggedId,
+      drawerId,
+      embedded: properties.embedded ?? false,
+      enabled: isEnabled,
+      nodeId: properties.nodeId,
+      placement: reorderDropPlacement(isEnabled, dropTarget, properties.nodeId),
+      springing: properties.springing ?? false,
+    });
+  },
+  reorderCellContentFor = function reorderCellContentFor(
+    properties: ShowcaseReorderableCellProperties,
+    isEnabled: boolean,
+  ): ReactNode {
+    const grip = reorderCellGrip(
+      isEnabled,
+      properties.container ?? false,
+      properties.label,
+    );
+    return reorderCellContent({
+      children: properties.children,
+      embedded: properties.embedded ?? false,
+      grip,
+      menu: properties.menu,
+      title: properties.title,
+    });
+  },
+  SpringHoldNotice = function SpringHoldNotice(): JSX.Element {
+    return (
+      <span aria-hidden="true" className="showcase-spring-hold">
+        Hold to open · release to append
+      </span>
+    );
+  },
+  ReorderCellSurface = function ReorderCellSurface(
+    properties: ReorderCellSurfaceProperties,
+  ): JSX.Element {
     return (
       <div
-        className={elementClass}
-        draggable={isEnabled}
-        onDragEnd={handlers.onDragEnd}
-        onDragLeave={handlers.onDragLeave}
-        onDragOver={handlers.onDragOver}
-        onDragStart={handlers.onDragStart}
-        onDrop={handlers.onDrop}
+        className={properties.elementClass}
+        draggable={properties.isEnabled}
+        onDragEnd={properties.handlers.onDragEnd}
+        onDragLeave={properties.handlers.onDragLeave}
+        onDragOver={properties.handlers.onDragOver}
+        onDragStart={properties.handlers.onDragStart}
+        onDrop={properties.handlers.onDrop}
       >
-        {springing && (
-          <span aria-hidden="true" className="showcase-spring-hold">
-            Hold to open · release to append
-          </span>
-        )}
-        {content}
-        {drawer}
+        {properties.isSpringing && <SpringHoldNotice />}
+        {properties.children}
       </div>
+    );
+  },
+  ShowcaseReorderableCell = function ShowcaseReorderableCell(
+    properties: ShowcaseReorderableCellProperties,
+  ): JSX.Element {
+    const { handlers, isEnabled } = reorderCellHandlersFor(properties);
+    return (
+      <ReorderCellSurface
+        elementClass={reorderCellClassFor(properties, isEnabled)}
+        handlers={handlers}
+        isEnabled={isEnabled}
+        isSpringing={properties.springing === true}
+      >
+        {reorderCellContentFor(properties, isEnabled)}
+        {properties.drawer}
+      </ReorderCellSurface>
     );
   };
 

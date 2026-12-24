@@ -1,17 +1,15 @@
 import { fireEvent, type render, screen, within } from "@testing-library/react";
+import domTypeGuards from "../../src/lib/dom-guards";
 import { expect } from "vitest";
 import imagePopoverSupport from "./image-popover.support";
 
 const { BACK_1, BACK_THUMB_1, finishDecode, popover, zoomLevel } =
     imagePopoverSupport,
-  expectDialogIdentity = function expectDialogIdentity(): Element | null {
-    const dialog = screen.getByRole("dialog", { name: "1 leu - 100" }),
-      announcer = dialog.querySelector(
-        '.image-popover-announcer[role="status"]',
-      );
-
+  expectDialogHeader = function expectDialogHeader(
+    dialog: LockedElement,
+  ): void {
     expect(
-      within(dialog).getByRole("heading", {
+      within(domTypeGuards.requireHTMLElement(dialog)).getByRole("heading", {
         level: 2,
         name: "1 leu - 100",
       }),
@@ -23,6 +21,14 @@ const { BACK_1, BACK_THUMB_1, finishDecode, popover, zoomLevel } =
     expect(
       dialog.querySelector(":scope .image-popover-topbar .eyebrow"),
     ).toBeNull();
+  },
+  expectDialogIdentity = function expectDialogIdentity(): Element | null {
+    const dialog = screen.getByRole("dialog", { name: "1 leu - 100" }),
+      announcer = dialog.querySelector(
+        '.image-popover-announcer[role="status"]',
+      );
+
+    expectDialogHeader(dialog);
 
     expect(announcer).toHaveAttribute("role", "status");
     expect(announcer).toHaveTextContent("1 leu - 100, Front, image 1 of 3");

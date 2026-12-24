@@ -17,6 +17,18 @@ interface ProgressEventSource {
   readonly total: number;
 }
 
+interface UploadXhr {
+  readonly addEventListener: (type: string, listener: () => void) => void;
+  readonly responseText: string;
+  readonly status: number;
+  readonly upload: {
+    readonly addEventListener: (
+      type: string,
+      listener: (event: ProgressEventSource) => void,
+    ) => void;
+  };
+}
+
 const { normalizeWireValue, wireNullable } = wireModule,
   HTTP_OK = 200,
   HTTP_MULTIPLE_CHOICES = 300,
@@ -66,20 +78,22 @@ const { normalizeWireValue, wireNullable } = wireModule,
   ): value is Record<string, unknown> {
     return value !== null && value !== undefined && typeof value === "object";
   },
+  fetchWithOptions = async function fetchWithOptions(
+    url: string,
+    options?: RequestOptions,
+  ): Promise<Response> {
+    // Keep a plain GET a one-argument fetch call, the shape the API tests read.
+    if (options === undefined) {
+      return fetch(url);
+    }
+    return fetch(url, options);
+  },
   request = async function request(
     url: string,
     options?: RequestOptions,
   ): Promise<Response> {
-    const fetchResponse = async function fetchResponse(): Promise<Response> {
-      // Keep a plain GET a one-argument fetch call, the shape the API tests read.
-      if (options === undefined) {
-        return fetch(url);
-      }
-      return fetch(url, options);
-    };
-
     try {
-      return await fetchResponse();
+      return await fetchWithOptions(url, options);
     } catch (error) {
       if (isAbortError(error)) {
         throw error;
@@ -129,18 +143,19 @@ const { normalizeWireValue, wireNullable } = wireModule,
     }
     return undefined;
   },
+  uploadPercent = function uploadPercent(event: ProgressEventSource): number {
+    return Math.min(
+      PERCENT_SCALE,
+      Math.max(0, Math.round((event.loaded / event.total) * PERCENT_SCALE)),
+    );
+  },
   toUploadProgressEvent = function toUploadProgressEvent(
     event: ProgressEventSource,
   ): ApiTypes.UploadProgressEvent {
     if (event.lengthComputable && event.total > 0) {
-      const percent = Math.min(
-        PERCENT_SCALE,
-        Math.max(0, Math.round((event.loaded / event.total) * PERCENT_SCALE)),
-      );
-
       return {
         loaded: event.loaded,
-        percent,
+        percent: uploadPercent(event),
         phase: "uploading",
         total: event.total,
       };
@@ -152,6 +167,61 @@ const { normalizeWireValue, wireNullable } = wireModule,
       phase: "uploading",
       total: undefined,
     };
+  },
+  attachUploadProgress = function attachUploadProgress(
+    xhr: UploadXhr,
+    onProgress: ApiTypes.UploadProgressHandler,
+  ): void {
+    xhr.upload.addEventListener("progress", (event: ProgressEventSource) => {
+      onProgress(toUploadProgressEvent(event));
+    });
+    xhr.upload.addEventListener("load", () => {
+      onProgress({
+        loaded: undefined,
+        percent: PERCENT_SCALE,
+        phase: "processing",
+        total: undefined,
+      });
+    });
+  },
+  settleUploadXhr = function settleUploadXhr(
+    xhr: UploadXhr,
+    resolve: (value: unknown) => void,
+    reject: (reason: unknown) => void,
+  ): void {
+    const payload = parseJsonText(xhr.responseText);
+
+    if (xhr.status >= HTTP_OK && xhr.status < HTTP_MULTIPLE_CHOICES) {
+      resolve(normalizeWireValue(payload));
+      return;
+    }
+
+    reject(
+      connectionError(
+        reasonForStatus(xhr.status),
+        textValue(payload.error ?? ""),
+      ),
+    );
+  },
+  createUploadPromise = async function createUploadPromise(
+    url: string,
+    formData: Readonly<FormData>,
+    onProgress?: ApiTypes.UploadProgressHandler,
+  ): Promise<unknown> {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", url);
+      if (typeof onProgress === "function") {
+        attachUploadProgress(xhr, onProgress);
+      }
+      xhr.addEventListener("load", () => {
+        settleUploadXhr(xhr, resolve, reject);
+      });
+      xhr.addEventListener("error", () => {
+        reject(connectionError("server"));
+      });
+      xhr.send(formData);
+    });
   };
 
 async function handleResponse<T>(response: LockedResponse): Promise<T>;
@@ -178,45 +248,7 @@ async function postFormDataWithUploadProgress(
   formData: Readonly<FormData>,
   onProgress?: ApiTypes.UploadProgressHandler,
 ): Promise<unknown> {
-  const result = await new Promise<unknown>((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", url);
-
-    if (typeof onProgress === "function") {
-      xhr.upload.addEventListener("progress", (event: ProgressEventSource) => {
-        onProgress(toUploadProgressEvent(event));
-      });
-      xhr.upload.addEventListener("load", () => {
-        onProgress({
-          loaded: undefined,
-          percent: PERCENT_SCALE,
-          phase: "processing",
-          total: undefined,
-        });
-      });
-    }
-
-    xhr.addEventListener("load", () => {
-      const payload = parseJsonText(xhr.responseText);
-
-      if (xhr.status >= HTTP_OK && xhr.status < HTTP_MULTIPLE_CHOICES) {
-        resolve(normalizeWireValue(payload));
-        return;
-      }
-
-      reject(
-        connectionError(
-          reasonForStatus(xhr.status),
-          textValue(payload.error ?? ""),
-        ),
-      );
-    });
-    xhr.addEventListener("error", () => {
-      reject(connectionError("server"));
-    });
-    xhr.send(formData);
-  });
-  return result;
+  return createUploadPromise(url, formData, onProgress);
 }
 
 export default Object.freeze({

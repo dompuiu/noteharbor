@@ -127,6 +127,12 @@ const { updateNote } = apiModule,
         .lastElementChild,
     ).toBe(save);
   },
+  expectDeleteActionPlacement = function expectDeleteActionPlacement(): void {
+    const deleteNote = screen.getByRole("button", { name: "Delete note" });
+
+    expect(deleteNote.closest(".note-editor-danger-zone")).not.toBeNull();
+    expect(deleteNote.closest(".panel-heading")).toBeNull();
+  },
   expectEditorActionLayout = function expectEditorActionLayout(): void {
     {
       const save = screen.getByRole("button", { name: "Save" }),
@@ -141,12 +147,7 @@ const { updateNote } = apiModule,
         .closest(".note-editor-position"),
     ).not.toBeNull();
 
-    {
-      const deleteNote = screen.getByRole("button", { name: "Delete note" });
-
-      expect(deleteNote.closest(".note-editor-danger-zone")).not.toBeNull();
-      expect(deleteNote.closest(".panel-heading")).toBeNull();
-    }
+    expectDeleteActionPlacement();
   },
   openRowDeleteDialog = async function openRowDeleteDialog(
     user: UserEvent,

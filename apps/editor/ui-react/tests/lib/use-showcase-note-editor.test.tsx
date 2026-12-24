@@ -15,63 +15,70 @@ var {
   } = editorSupport,
   { makeNote } = fixturesModule;
 
-const { api } = vi.hoisted(() => {
-  const returnValue = {
-    api: {
-      getShowcaseTree: vi.fn(),
-    },
+interface NoteEditorView {
+  readonly current: {
+    readonly editor: {
+      readonly closeNoteEditor: () => void;
+      readonly handleNoteEditorDirtyChange: (isDirty: boolean) => void;
+      readonly openNoteEditor: (
+        note?: DomainTypes.Note,
+        nodeId?: number,
+      ) => void;
+    };
+    readonly location: { readonly hash: string };
   };
-  return returnValue;
-});
+}
 
-vi.mock("../../src/lib/api", () => ({ default: api }));
-
-describe("useShowcaseNoteEditor", () => {
-  test("opens only real notes and reports dirty state", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
-      const { result } = setup();
-
-      act(() => {
-        result.current.editor.openNoteEditor();
-      });
-
-      expect(result.current.location.hash).toBe("");
-
-      act(() => {
-        result.current.editor.openNoteEditor(
-          makeNote({ id: 30 }),
-          SHOWCASE_NODE_ID,
-        );
-      });
-
-      expect(result.current.location.hash).toBe("#edit/30");
-
-      act(() => {
-        result.current.editor.handleNoteEditorDirtyChange(true);
-      });
-      act(() => {
-        result.current.editor.closeNoteEditor();
-      });
-
-      expect(result.current.location.hash).toBe("");
+const { api } = vi.hoisted(() => {
+    const returnValue = {
+      api: {
+        getShowcaseTree: vi.fn(),
+      },
+    };
+    return returnValue;
+  }),
+  expectEmptyOpenKeepsHash = function expectEmptyOpenKeepsHash(
+    view: NoteEditorView,
+  ): void {
+    act(() => {
+      view.current.editor.openNoteEditor();
     });
-  });
 
-  test("asks before discarding dirty edits and respects confirmOpen", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      await expectDirtyGuardConfirms();
-      expectOpenConfirmBlocks();
+    expect(view.current.location.hash).toBe("");
+  },
+  expectNoteOpenSetsHash = function expectNoteOpenSetsHash(
+    view: NoteEditorView,
+  ): void {
+    act(() => {
+      view.current.editor.openNoteEditor(
+        makeNote({ id: 30 }),
+        SHOWCASE_NODE_ID,
+      );
     });
-  });
 
-  test("saves return and refreshes the tree, reporting failures", async () => {
-    expect.hasAssertions();
+    expect(view.current.location.hash).toBe("#edit/30");
+  },
+  expectDirtyCloseClearsHash = function expectDirtyCloseClearsHash(
+    view: NoteEditorView,
+  ): void {
+    act(() => {
+      view.current.editor.handleNoteEditorDirtyChange(true);
+    });
+    act(() => {
+      view.current.editor.closeNoteEditor();
+    });
 
-    await runWithSetupModule(setupTest, async () => {
+    expect(view.current.location.hash).toBe("");
+  },
+  exerciseNoteEditorOpen = function exerciseNoteEditorOpen(
+    view: NoteEditorView,
+  ): void {
+    expectEmptyOpenKeepsHash(view);
+    expectNoteOpenSetsHash(view);
+    expectDirtyCloseClearsHash(view);
+  },
+  exerciseSavedTreeRefresh =
+    async function exerciseSavedTreeRefresh(): Promise<void> {
       const { result, options, toastShow } = setup(),
         saved: DomainTypes.Note = makeNote({ id: 30 });
 
@@ -89,6 +96,40 @@ describe("useShowcaseNoteEditor", () => {
         expect.any(Error),
         "Could not refresh the showcase.",
       );
+    },
+  registerNoteEditorOpenTest = function registerNoteEditorOpenTest(): void {
+    test("opens only real notes and reports dirty state", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, () => {
+        const { result } = setup();
+
+        exerciseNoteEditorOpen(result);
+      });
     });
-  });
+  },
+  registerDirtyGuardTest = function registerDirtyGuardTest(): void {
+    test("asks before discarding dirty edits and respects confirmOpen", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, async () => {
+        await expectDirtyGuardConfirms();
+        expectOpenConfirmBlocks();
+      });
+    });
+  },
+  registerSavedRefreshTest = function registerSavedRefreshTest(): void {
+    test("saves return and refreshes the tree, reporting failures", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, exerciseSavedTreeRefresh);
+    });
+  };
+
+vi.mock("../../src/lib/api", () => ({ default: api }));
+
+describe("useShowcaseNoteEditor", () => {
+  registerNoteEditorOpenTest();
+  registerDirtyGuardTest();
+  registerSavedRefreshTest();
 });

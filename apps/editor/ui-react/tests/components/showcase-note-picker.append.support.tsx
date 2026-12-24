@@ -61,7 +61,6 @@ const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
     onAdd: ComponentProps<typeof ShowcaseNotePicker>["onAdd"],
   ): Promise<void> {
     const user = userEvent.setup();
-
     renderEmbedded({ onAdd });
 
     {

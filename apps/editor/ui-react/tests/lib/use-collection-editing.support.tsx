@@ -4,11 +4,71 @@ import { act, renderHook } from "@testing-library/react";
 import type DomainTypes from "../../src/types/domain";
 import type { JSX } from "react";
 import fixturesModule from "../support/fixtures";
+import keyboardModule from "./use-collection-editing.keyboard";
 import useCollectionEditing from "../../src/lib/use-collection-editing";
 
 var { makeCollection } = fixturesModule;
 
-const BLANK_INPUT_WIDTH = 3,
+interface CollectionStateOptions {
+  beginPendingCollection: Mock;
+  collection: DomainTypes.Collection;
+  collectionId: number;
+  collections: DomainTypes.Collection[];
+  confirmOpen: boolean;
+  editMode: boolean;
+  isNew: boolean;
+  loadingCollections: boolean;
+  pendingCollection: undefined;
+  toastHost: { current: { show: Mock } };
+  updatePendingCollectionName: Mock;
+}
+
+interface CollectionActionOptions {
+  confirm: Mock<() => Promise<boolean>>;
+  createCollection: Mock<() => Promise<DomainTypes.Collection>>;
+  deleteCollection: Mock<() => Promise<{ nextCollectionId: undefined }>>;
+  discardPendingCollection: Mock<() => boolean>;
+  renameCollection: Mock<() => Promise<DomainTypes.Collection>>;
+}
+
+interface CollectionOptions
+  extends CollectionStateOptions, CollectionActionOptions {}
+
+interface CollectionEditingResult {
+  current: {
+    editing: {
+      changeName: (value: string) => void;
+      changeNewCollectionName: (value: string) => void;
+      commitName: () => void;
+      deleting: boolean;
+      dirty: boolean;
+      handleCancel: () => void;
+      handleDelete: () => Promise<void>;
+      handleInlineDelete: () => Promise<void>;
+      handleInlineRename: (name: string) => Promise<void>;
+      handleNameKeyDown: (
+        event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+      ) => void;
+      handleSave: () => Promise<void>;
+      nameDraft: string;
+      nameError: string;
+      nameFieldRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+      saveError: string;
+      saving: boolean;
+    };
+    location: Location;
+  };
+}
+
+interface CollectionSetup {
+  options: CollectionOptions;
+  result: CollectionEditingResult;
+  toastShow: Mock;
+  unmount: () => void;
+}
+
+const { makeNameKeyEventFromDom } = keyboardModule,
+  BLANK_INPUT_WIDTH = 3,
   wrapper = ({
     children,
   }: {
@@ -21,86 +81,64 @@ const BLANK_INPUT_WIDTH = 3,
     );
     return returnValue;
   },
-  setup = function setup(overrides: Readonly<Record<string, unknown>> = {}): {
-    options: {
-      beginPendingCollection: Mock;
-      collection: DomainTypes.Collection;
-      collectionId: number;
-      collections: DomainTypes.Collection[];
-      confirm: Mock<() => Promise<boolean>>;
-      confirmOpen: boolean;
-      createCollection: Mock<() => Promise<DomainTypes.Collection>>;
-      deleteCollection: Mock<() => Promise<{ nextCollectionId: undefined }>>;
-      discardPendingCollection: Mock<() => boolean>;
-      editMode: boolean;
-      isNew: boolean;
-      loadingCollections: boolean;
-      pendingCollection: undefined;
-      renameCollection: Mock<() => Promise<DomainTypes.Collection>>;
-      toastHost: { current: { show: Mock } };
-      updatePendingCollectionName: Mock;
-    };
-    result: {
-      current: {
-        editing: {
-          changeName: (value: string) => void;
-          changeNewCollectionName: (value: string) => void;
-          commitName: () => void;
-          deleting: boolean;
-          dirty: boolean;
-          handleCancel: () => void;
-          handleDelete: () => Promise<void>;
-          handleInlineDelete: () => Promise<void>;
-          handleInlineRename: (name: string) => Promise<void>;
-          handleNameKeyDown: (
-            event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
-          ) => void;
-          handleSave: () => Promise<void>;
-          nameDraft: string;
-          nameError: string;
-          nameFieldRef: LockedReferenceObject<LockedHTMLInputElement | null>;
-          saveError: string;
-          saving: boolean;
-        };
-        location: Location;
-      };
-    };
-    toastShow: Mock;
-    unmount: () => void;
+  emptyDeleteResult = function emptyDeleteResult(): {
+    nextCollectionId: undefined;
   } {
+    return { nextCollectionId: undefined };
+  },
+  makeResolvedFactory = function makeResolvedFactory<T>(
+    create: () => T,
+  ): Mock<() => Promise<T>> {
+    return vi.fn(async () => {
+      await Promise.resolve();
+      return create();
+    });
+  },
+  makeCollectionStateOptions = function makeCollectionStateOptions(
+    collection: DomainTypes.Collection,
+    readToast: () => Mock,
+  ): CollectionStateOptions {
+    return {
+      beginPendingCollection: vi.fn(),
+      collection,
+      collectionId: 1,
+      collections: [collection],
+      confirmOpen: false,
+      editMode: true,
+      isNew: false,
+      loadingCollections: false,
+      pendingCollection: undefined,
+      toastHost: { current: { show: readToast() } },
+      updatePendingCollectionName: vi.fn(),
+    };
+  },
+  makeCollectionActionOptions =
+    function makeCollectionActionOptions(): CollectionActionOptions {
+      return {
+        confirm: makeResolvedFactory(() => true),
+        createCollection: makeResolvedFactory(() => makeCollection({ id: 2 })),
+        deleteCollection: makeResolvedFactory(emptyDeleteResult),
+        discardPendingCollection: vi.fn(() => true),
+        renameCollection: makeResolvedFactory(() => makeCollection()),
+      };
+    },
+  makeCollectionOptions = function makeCollectionOptions(
+    collection: DomainTypes.Collection,
+    readToast: () => Mock,
+    overrides: Readonly<Record<string, unknown>>,
+  ): CollectionOptions {
+    return {
+      ...makeCollectionStateOptions(collection, readToast),
+      ...makeCollectionActionOptions(),
+      ...overrides,
+    };
+  },
+  setup = function setup(
+    overrides: Readonly<Record<string, unknown>> = {},
+  ): CollectionSetup {
     const collection = makeCollection({ id: 1, name: "Vault" }),
       toastShow = vi.fn(),
-      options = {
-        beginPendingCollection: vi.fn(),
-        collection,
-        collectionId: 1,
-        collections: [collection],
-        confirm: vi.fn(async () => {
-          await Promise.resolve();
-          return true;
-        }),
-        confirmOpen: false,
-        createCollection: vi.fn(async () => {
-          await Promise.resolve();
-          return makeCollection({ id: 2 });
-        }),
-        deleteCollection: vi.fn(async () => {
-          await Promise.resolve();
-          return { nextCollectionId: undefined };
-        }),
-        discardPendingCollection: vi.fn(() => true),
-        editMode: true,
-        isNew: false,
-        loadingCollections: false,
-        pendingCollection: undefined,
-        renameCollection: vi.fn(async () => {
-          await Promise.resolve();
-          return makeCollection();
-        }),
-        toastHost: { current: { show: toastShow } },
-        updatePendingCollectionName: vi.fn(),
-        ...overrides,
-      },
+      options = makeCollectionOptions(collection, () => toastShow, overrides),
       { result, unmount } = renderHook(
         () => {
           const returnValue = {
@@ -124,41 +162,17 @@ const BLANK_INPUT_WIDTH = 3,
     readonly preventDefault: () => void;
     readonly result: EditingResult;
   }): void {
-    const input = document.createElement("input"),
-      nativeEvent = new KeyboardEvent("keydown", { key });
-    Reflect.set(input, "blur", blur);
+    const event = makeNameKeyEventFromDom(blur, key, preventDefault);
     act(() => {
-      result.current.editing.handleNameKeyDown({
-        altKey: false,
-        bubbles: true,
-        cancelable: true,
-        charCode: 0,
-        code: "",
-        ctrlKey: false,
-        currentTarget: input,
-        defaultPrevented: false,
-        detail: 0,
-        eventPhase: 0,
-        getModifierState: () => false,
-        isDefaultPrevented: () => false,
-        isPropagationStopped: () => false,
-        isTrusted: true,
-        key,
-        keyCode: 0,
-        locale: "",
-        location: 0,
-        metaKey: false,
-        nativeEvent,
-        persist: () => {},
-        preventDefault,
-        repeat: false,
-        shiftKey: false,
-        stopPropagation: () => {},
-        target: input,
-        timeStamp: 0,
-        type: "keydown",
-        which: 0,
-      });
+      result.current.editing.handleNameKeyDown(event);
+    });
+  },
+  changeNameDraft = function changeNameDraft(
+    result: EditingResult,
+    value: string,
+  ): void {
+    act(() => {
+      result.current.editing.changeName(value);
     });
   },
   expectInvalidBlankName = function expectInvalidBlankName(
@@ -166,9 +180,7 @@ const BLANK_INPUT_WIDTH = 3,
     preventDefault: () => void,
     blur: () => void,
   ): void {
-    act(() => {
-      result.current.editing.changeName(" ".repeat(BLANK_INPUT_WIDTH));
-    });
+    changeNameDraft(result, " ".repeat(BLANK_INPUT_WIDTH));
     enterNameKey({
       blur,
       key: "Enter",
@@ -187,9 +199,7 @@ const BLANK_INPUT_WIDTH = 3,
     value: string,
     expected: string,
   ): void {
-    act(() => {
-      result.current.editing.changeName(value);
-    });
+    changeNameDraft(result, value);
 
     expect(result.current.editing.nameDraft).toBe(expected);
   },
@@ -198,9 +208,7 @@ const BLANK_INPUT_WIDTH = 3,
     value: string,
     expected: string,
   ): void {
-    act(() => {
-      result.current.editing.changeName(value);
-    });
+    changeNameDraft(result, value);
     act(() => {
       result.current.editing.commitName();
     });

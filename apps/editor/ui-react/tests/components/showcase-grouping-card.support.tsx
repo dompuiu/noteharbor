@@ -72,12 +72,7 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
     container,
     grip,
     menu,
-  }: {
-    readonly card: LockedHTMLElement;
-    readonly container: LockedHTMLElement;
-    readonly grip: LockedHTMLElement;
-    readonly menu: LockedHTMLElement;
-  }): void {
+  }: HeaderPlacementArguments): void {
     expect(container.querySelector(".showcase-grouping")).toContainElement(
       domTypeGuards.requireHTMLElement(grip),
     );
@@ -88,27 +83,29 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
       container.querySelector(".showcase-grouping-action"),
     ).toHaveTextContent("Open");
   },
+  expectRailKicker = function expectRailKicker(rail: LockedElement): void {
+    const kickerIcon = rail.querySelector(
+      ":scope .showcase-grouping-kicker svg",
+    );
+
+    expect(kickerIcon).not.toBeNull();
+    expect(kickerIcon).toHaveClass("showcase-grouping-kicker-icon");
+  },
+  expectRailName = function expectRailName(rail: LockedElement): void {
+    const nameText = requireElement(
+      rail.querySelector(".showcase-grouping-name-text"),
+    );
+
+    expect(nameText).not.toBeNull();
+    expect(nameText.querySelector("svg")).toBeNull();
+  },
   expectRailParts = function expectRailParts(rail: LockedElement): void {
     expect(rail).not.toBeNull();
     expect(rail).toHaveTextContent("Grouping");
 
     // The folder leads the kicker, as it leads the folio header.
-    {
-      const kickerIcon = rail.querySelector(
-        ":scope .showcase-grouping-kicker svg",
-      );
-
-      expect(kickerIcon).not.toBeNull();
-      expect(kickerIcon).toHaveClass("showcase-grouping-kicker-icon");
-    }
-    {
-      const nameText = requireElement(
-        rail.querySelector(".showcase-grouping-name-text"),
-      );
-
-      expect(nameText).not.toBeNull();
-      expect(nameText.querySelector("svg")).toBeNull();
-    }
+    expectRailKicker(rail);
+    expectRailName(rail);
   },
   expectRailFooterCount = function expectRailFooterCount(
     rail: LockedElement,
@@ -133,22 +130,21 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
     ).toHaveTextContent("Open");
     expect(card).toHaveAccessibleDescription("3 notes");
   },
+  groupingGrip = <span data-testid="grouping-grip" />,
+  groupingMenu = (
+    <button data-testid="grouping-menu" type="button">
+      Actions
+    </button>
+  ),
   renderCard = function renderCard(
     node: DomainTypes.ShowcaseNode,
     options: RenderCardOptions = {},
   ): ReturnType<typeof render> {
-    const grip = <span data-testid="grouping-grip" />,
-      menu = (
-        <button data-testid="grouping-menu" type="button">
-          Actions
-        </button>
-      );
-
     return render(
       <ShowcaseGroupingCard
-        grip={grip}
+        grip={groupingGrip}
         layout={options.layout}
-        menu={menu}
+        menu={groupingMenu}
         node={node}
         onOpen={options.onOpen ?? ((): void => {})}
       />,
@@ -169,6 +165,13 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
     renderCard,
     requireElement,
   };
+
+interface HeaderPlacementArguments {
+  readonly card: LockedHTMLElement;
+  readonly container: LockedHTMLElement;
+  readonly grip: LockedHTMLElement;
+  readonly menu: LockedHTMLElement;
+}
 
 interface RenderCardOptions {
   readonly layout?: string;

@@ -7,6 +7,13 @@ import tableShortcutNavigationModule from "./table-shortcut-navigation";
 
 type SelectionKeyHandlers = TableShortcutTypes["selectionKeyHandlers"];
 type UseTableShortcutsOptions = TableShortcutTypes["useTableShortcutsOptions"];
+type KeyContext = TableShortcutTypes["keyContext"];
+type SelectionEscapeTarget = TableShortcutTypes["selectionEscapeTarget"];
+
+interface SelectionEscapeClassification {
+  readonly isPageBackgroundFocused: boolean;
+  readonly targets: SelectionEscapeTarget;
+}
 
 const { isEditableElement } = editableElementModule,
   {
@@ -21,238 +28,263 @@ const { isEditableElement } = editableElementModule,
     doesHandleRowStepKey,
     isPageBackgroundTarget,
   } = tableShortcutNavigationModule,
+  armSelectionTabForRowMove = function armSelectionTabForRowMove(
+    options: UseTableShortcutsOptions,
+    noteId: number | undefined,
+  ): void {
+    if (noteId === undefined || options.selectedIdsRef.current.length === 0) {
+      return;
+    }
+    Reflect.set(options.selectionTabArmedRef, "current", true);
+  },
+  createArmSelectionTab = function createArmSelectionTab(
+    options: UseTableShortcutsOptions,
+  ): (noteId: number | undefined) => void {
+    return armSelectionTabForRowMove.bind(undefined, options);
+  },
+  doesHandleRowStepOrPage = function doesHandleRowStepOrPage(
+    options: UseTableShortcutsOptions,
+    event: LockedDOMKeyboardEvent,
+    armSelectionTab: (noteId: number | undefined) => void,
+  ): boolean {
+    return (
+      doesHandleRowStepKey({
+        armSelectionTabForRowMove: armSelectionTab,
+        event,
+        moveRowFocus: options.moveRowFocus,
+      }) ||
+      doesHandleRowPageKey({
+        armSelectionTabForRowMove: armSelectionTab,
+        event,
+        pageTable: options.pageTable,
+      })
+    );
+  },
+  doesHandleRowEdge = function doesHandleRowEdge(
+    options: UseTableShortcutsOptions,
+    event: LockedDOMKeyboardEvent,
+    armSelectionTab: (noteId: number | undefined) => void,
+  ): boolean {
+    return doesHandleRowEdgeKey({
+      armSelectionTabForRowMove: armSelectionTab,
+      event,
+      focusRowByNoteId: options.focusRowByNoteId,
+      orderedNotes: options.orderedNotes,
+    });
+  },
+  doesRowNavigation = function doesRowNavigation(
+    options: UseTableShortcutsOptions,
+    event: LockedDOMKeyboardEvent,
+  ): boolean {
+    const armSelectionTab = createArmSelectionTab(options);
+    return (
+      doesHandleEscapeResumeKey({
+        escapeResumeNoteIdRef: options.escapeResumeNoteIdRef,
+        event,
+        focusRowByNoteId: options.focusRowByNoteId,
+        tableFocusAnchorRef: options.tableFocusAnchorRef,
+      }) ||
+      doesHandleRowStepOrPage(options, event, armSelectionTab) ||
+      doesHandleRowEdge(options, event, armSelectionTab)
+    );
+  },
+  // Escape anywhere in a row, its controls, or its checkbox drops focus to the
+  // Anchor; menus owning Escape stop it before this runs.
+  doesRowEscape = function doesRowEscape(
+    options: UseTableShortcutsOptions,
+    event: LockedDOMKeyboardEvent,
+  ): boolean {
+    if (
+      event.key !== "Escape" ||
+      !(event.target instanceof HTMLElement) ||
+      !event.target.closest("tr.table-row-link")
+    ) {
+      return false;
+    }
+    event.preventDefault();
+    options.focusTableAnchor();
+    options.clearRowCursor();
+    return true;
+  },
+  // The bar unmounts with the selection, so return focus before it goes: keep
+  // The active row cursor when it still exists, otherwise resume or the anchor.
+  focusBulkBarExitTarget = function focusBulkBarExitTarget(
+    options: UseTableShortcutsOptions,
+    mouseOnlyResumeId: number | undefined,
+  ): void {
+    let cursorId: number | undefined = options.activeNoteId;
+    if (
+      options.activeNoteId === undefined ||
+      options.orderedNotes.every((note) => note.id !== options.activeNoteId)
+    ) {
+      cursorId = undefined;
+    }
+    if (cursorId !== undefined) {
+      options.focusRowByNoteId(cursorId);
+      return;
+    }
+    if (mouseOnlyResumeId !== undefined) {
+      Reflect.set(options.escapeResumeNoteIdRef, "current", mouseOnlyResumeId);
+    }
+    options.focusTableAnchor();
+  },
+  createFocusBulkBarExitTarget = function createFocusBulkBarExitTarget(
+    options: UseTableShortcutsOptions,
+  ): (mouseOnlyResumeId: number | undefined) => void {
+    return focusBulkBarExitTarget.bind(undefined, options);
+  },
+  selectionEscapeElement = function selectionEscapeElement(
+    event: LockedDOMKeyboardEvent,
+  ): Element | undefined {
+    if (!(event.target instanceof Element)) {
+      return undefined;
+    }
+    return event.target;
+  },
+  isEditableSelectionTarget = function isEditableSelectionTarget(
+    target: LockedElement,
+  ): boolean {
+    if (target instanceof HTMLInputElement && target.type === "checkbox") {
+      return false;
+    }
+    return isEditableElement(target);
+  },
+  selectionEscapeTargetFor = function selectionEscapeTargetFor(
+    options: UseTableShortcutsOptions,
+    target: LockedElement,
+  ): SelectionEscapeClassification {
+    return {
+      isPageBackgroundFocused: isPageBackgroundTarget(target),
+      targets: classifySelectionEscapeTarget({
+        selectAllRef: options.selectAllRef,
+        tableFocusAnchorRef: options.tableFocusAnchorRef,
+        tableScreenRef: options.tableScreenRef,
+        tableShellRef: options.tableShellRef,
+        target,
+      }),
+    };
+  },
+  applySelectionEscapeFromEvent = function applySelectionEscapeFromEvent(
+    options: UseTableShortcutsOptions,
+    event: LockedDOMKeyboardEvent,
+    classification: SelectionEscapeClassification,
+  ): void {
+    applySelectionEscape({
+      activeNoteId: options.activeNoteId,
+      clearSelection: options.clearSelection,
+      escapeResumeNoteIdRef: options.escapeResumeNoteIdRef,
+      event,
+      focusBulkBarExitTarget: createFocusBulkBarExitTarget(options),
+      focusTableAnchor: options.focusTableAnchor,
+      isPageBackgroundFocused: classification.isPageBackgroundFocused,
+      selectedIdsRef: options.selectedIdsRef,
+      target: classification.targets,
+    });
+  },
+  doesApplySelectionSurface = function doesApplySelectionSurface(
+    options: UseTableShortcutsOptions,
+    event: LockedDOMKeyboardEvent,
+    classification: SelectionEscapeClassification,
+  ): boolean {
+    if (!isSelectionEscapeSurface(classification.targets)) {
+      return false;
+    }
+    applySelectionEscapeFromEvent(options, event, classification);
+    return true;
+  },
+  // Selection Escape only responds on surfaces that belong to the table, and
+  // Text fields keep their own Escape.
+  doesSelectionEscape = function doesSelectionEscape(
+    options: UseTableShortcutsOptions,
+    event: LockedDOMKeyboardEvent,
+  ): boolean {
+    if (event.key !== "Escape" || options.selectedIdsRef.current.length === 0) {
+      return false;
+    }
+    const selectionTarget = selectionEscapeElement(event);
+    if (!selectionTarget || isEditableSelectionTarget(selectionTarget)) {
+      return false;
+    }
+    return doesApplySelectionSurface(
+      options,
+      event,
+      selectionEscapeTargetFor(options, selectionTarget),
+    );
+  },
+  isTabToBulkBarEvent = function isTabToBulkBarEvent(
+    options: UseTableShortcutsOptions,
+    context: KeyContext,
+  ): boolean {
+    return (
+      context.event.key === "Tab" &&
+      !context.event.shiftKey &&
+      context.tableKeysActive &&
+      context.event.target instanceof Node &&
+      options.tableShellRef.current?.contains(context.event.target) === true &&
+      options.selectionTabArmedRef.current &&
+      options.selectedIdsRef.current.length > 0
+    );
+  },
+  // The selection bar is the front of the table's tab cycle while armed.
+  doesTabToBulkBar = function doesTabToBulkBar(
+    options: UseTableShortcutsOptions,
+    context: KeyContext,
+  ): boolean {
+    if (!isTabToBulkBarEvent(options, context)) {
+      return false;
+    }
+    const firstBarItem = options.bulkBarRef.current?.querySelector(
+      "button:not([disabled]):not([tabindex='-1'])",
+    );
+
+    if (!(firstBarItem instanceof HTMLElement)) {
+      return false;
+    }
+    context.event.preventDefault();
+    Reflect.set(options.selectionTabArmedRef, "current", false);
+    firstBarItem.focus();
+    return true;
+  },
+  isHeaderEscapeEvent = function isHeaderEscapeEvent(
+    context: KeyContext,
+  ): boolean {
+    return (
+      context.event.key === "Escape" &&
+      (context.editable || context.tableCheckboxFocused) &&
+      context.event.target instanceof Element &&
+      Boolean(context.event.target.closest("thead"))
+    );
+  },
+  focusHeaderEscapeFallback = function focusHeaderEscapeFallback(
+    options: UseTableShortcutsOptions,
+  ): void {
+    if (options.orderedNotes.length > 0) {
+      options.focusRowByNoteId(options.orderedNotes[0].id);
+      return;
+    }
+    options.focusTableAnchor();
+    options.clearRowCursor();
+  },
+  doesHeaderEscape = function doesHeaderEscape(
+    options: UseTableShortcutsOptions,
+    context: KeyContext,
+  ): boolean {
+    if (!isHeaderEscapeEvent(context)) {
+      return false;
+    }
+    context.event.preventDefault();
+    focusHeaderEscapeFallback(options);
+    return true;
+  },
   createSelectionKeyHandlers = function createSelectionKeyHandlers(
     options: UseTableShortcutsOptions,
   ): SelectionKeyHandlers {
-    type KeyContext = TableShortcutTypes["keyContext"];
-
-    const {
-        activeNoteId,
-        bulkBarRef,
-        clearRowCursor,
-        clearSelection,
-        escapeResumeNoteIdRef,
-        focusRowByNoteId,
-        focusTableAnchor,
-        moveRowFocus,
-        orderedNotes,
-        pageTable,
-        selectAllRef,
-        selectedIdsRef,
-        selectionTabArmedRef,
-        tableFocusAnchorRef,
-        tableScreenRef,
-        tableShellRef,
-      } = options,
-      armSelectionTabForRowMove = function armSelectionTabForRowMove(
-        noteId: number | undefined,
-      ): void {
-        // With a selection on screen, moving the row cursor makes the bar the
-        // Next Tab stop again. The cursor calls this after the target row has
-        // Focus, including a virtualized row that had to mount first.
-        if (noteId === undefined || selectedIdsRef.current.length === 0) {
-          return;
-        }
-
-        Reflect.set(selectionTabArmedRef, "current", true);
-      },
-      doesHandleRowNavigation = function doesHandleRowNavigation(
-        event: LockedDOMKeyboardEvent,
-      ): boolean {
-        return (
-          doesHandleEscapeResumeKey({
-            escapeResumeNoteIdRef,
-            event,
-            focusRowByNoteId,
-            tableFocusAnchorRef,
-          }) ||
-          doesHandleRowStepKey({
-            armSelectionTabForRowMove,
-            event,
-            moveRowFocus,
-          }) ||
-          doesHandleRowPageKey({
-            armSelectionTabForRowMove,
-            event,
-            pageTable,
-          }) ||
-          doesHandleRowEdgeKey({
-            armSelectionTabForRowMove,
-            event,
-            focusRowByNoteId,
-            orderedNotes,
-          })
-        );
-      },
-      doesHandleRowEscape = function doesHandleRowEscape(
-        event: LockedDOMKeyboardEvent,
-      ): boolean {
-        // Escape anywhere in a row — the row itself or a control inside it,
-        // Such as the checkbox, the denomination link or the actions button —
-        // Drops the row cursor and returns focus to the table anchor. Menus
-        // And popovers that own Escape stop the event before it reaches here,
-        // So they still close first. The anchor is focused explicitly (rather
-        // Than just blurring) so a following Tab press lands on the header's
-        // "select all" checkbox, and a further Escape can still clear filters.
-        if (
-          event.key !== "Escape" ||
-          !(event.target instanceof HTMLElement) ||
-          !event.target.closest("tr.table-row-link")
-        ) {
-          return false;
-        }
-
-        event.preventDefault();
-        focusTableAnchor();
-        clearRowCursor();
-        return true;
-      },
-      focusBulkBarExitTarget = function focusBulkBarExitTarget(
-        mouseOnlyResumeId: number | undefined,
-      ): void {
-        // The bar unmounts with the selection, so hand focus back before it
-        // Goes. With a live row cursor (the painted highlight, not just the
-        // Focus memory a mouse click leaves) the cursor survives and the next
-        // Escape drops it; without one (select-all, then Tab) the anchor is the
-        // Only sensible place left.
-        let cursorId: number | undefined = activeNoteId;
-        if (
-          activeNoteId === undefined ||
-          orderedNotes.every((note) => note.id !== activeNoteId)
-        ) {
-          cursorId = undefined;
-        }
-
-        if (cursorId !== undefined) {
-          focusRowByNoteId(cursorId);
-          return;
-        }
-
-        if (mouseOnlyResumeId !== undefined) {
-          Reflect.set(escapeResumeNoteIdRef, "current", mouseOnlyResumeId);
-        }
-
-        focusTableAnchor();
-      },
-      doesHandleSelectionEscape = function doesHandleSelectionEscape(
-        event: LockedDOMKeyboardEvent,
-      ): boolean {
-        // Selection is a level above the row cursor. Escape with a selection
-        // On screen drops the selection and leaves focus (and the cursor)
-        // Alone, so a second Escape is what sends the cursor to the anchor.
-        // Only surfaces that belong to the table's selection respond: rows,
-        // The selection bar, the header's select-all checkbox, the anchor,
-        // And the screen chrome above the table. Text fields keep their own
-        // Escape.
-        if (
-          event.key !== "Escape" ||
-          selectedIdsRef.current.length === 0 ||
-          !(event.target instanceof Element)
-        ) {
-          return false;
-        }
-
-        const selectionTarget = event.target,
-          isPageBackgroundFocused = isPageBackgroundTarget(selectionTarget),
-          // A text field inside a row still owns its own Escape.
-          isCheckbox =
-            selectionTarget instanceof HTMLInputElement &&
-            selectionTarget.type === "checkbox",
-          targets = classifySelectionEscapeTarget({
-            selectAllRef,
-            tableFocusAnchorRef,
-            tableScreenRef,
-            tableShellRef,
-            target: selectionTarget,
-          });
-
-        if (!isCheckbox && isEditableElement(selectionTarget)) {
-          return false;
-        }
-
-        if (!isSelectionEscapeSurface(targets)) {
-          return false;
-        }
-
-        applySelectionEscape({
-          activeNoteId,
-          clearSelection,
-          escapeResumeNoteIdRef,
-          event,
-          focusBulkBarExitTarget,
-          focusTableAnchor,
-          isPageBackgroundFocused,
-          selectedIdsRef,
-          target: targets,
-        });
-        return true;
-      },
-      doesHandleTabToBulkBar = function doesHandleTabToBulkBar({
-        event,
-        tableKeysActive,
-      }: KeyContext): boolean {
-        if (
-          event.key !== "Tab" ||
-          event.shiftKey ||
-          !tableKeysActive ||
-          !(event.target instanceof Node) ||
-          tableShellRef.current?.contains(event.target) !== true ||
-          !selectionTabArmedRef.current ||
-          selectedIdsRef.current.length === 0
-        ) {
-          return false;
-        }
-
-        // A fresh selection (or a row-cursor move while one exists) puts the
-        // Selection bar at the front of the table's tab cycle: the next Tab
-        // Enters its first enabled control instead of walking the row's
-        // Checkbox and links.
-        const firstBarItem = bulkBarRef.current?.querySelector(
-          "button:not([disabled]):not([tabindex='-1'])",
-        );
-
-        if (!(firstBarItem instanceof HTMLElement)) {
-          return false;
-        }
-
-        event.preventDefault();
-        Reflect.set(selectionTabArmedRef, "current", false);
-        firstBarItem.focus();
-        return true;
-      },
-      doesHandleHeaderEscape = function doesHandleHeaderEscape({
-        editable,
-        event,
-        tableCheckboxFocused,
-      }: KeyContext): boolean {
-        if (
-          event.key !== "Escape" ||
-          !(editable || tableCheckboxFocused) ||
-          !(event.target instanceof Element) ||
-          !event.target.closest("thead")
-        ) {
-          return false;
-        }
-
-        event.preventDefault();
-        // Leave the filter (or the select-all checkbox) and land straight on the
-        // First row (Esc behaves like ArrowDown here). With no rows to land on,
-        // Fall back to the focus anchor so a further Escape can still clear the
-        // Filters.
-        if (orderedNotes.length > 0) {
-          focusRowByNoteId(orderedNotes[0].id);
-        } else {
-          focusTableAnchor();
-          clearRowCursor();
-        }
-        return true;
-      };
     return {
-      doesHandleHeaderEscape,
-      doesHandleRowEscape,
-      doesHandleRowNavigation,
-      doesHandleSelectionEscape,
-      doesHandleTabToBulkBar,
+      doesHandleHeaderEscape: doesHeaderEscape.bind(undefined, options),
+      doesHandleRowEscape: doesRowEscape.bind(undefined, options),
+      doesHandleRowNavigation: doesRowNavigation.bind(undefined, options),
+      doesHandleSelectionEscape: doesSelectionEscape.bind(undefined, options),
+      doesHandleTabToBulkBar: doesTabToBulkBar.bind(undefined, options),
     };
   },
   tableShortcutSelectionHandlersModule = {

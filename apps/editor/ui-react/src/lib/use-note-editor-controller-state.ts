@@ -30,115 +30,210 @@ interface EditorControllerState {
   readonly totalNotesInEditorList: number;
 }
 
+interface CreatePositionState {
+  readonly createPositionMode: "before" | "end" | "after";
+  readonly createPositionReferenceId: number | undefined;
+}
+
+interface EditorListState {
+  readonly createSlotIndex: number;
+  readonly editingNoteIndex: number;
+  readonly editorList: readonly DomainTypes.Note[];
+  readonly totalNotesInEditorList: number;
+}
+
+interface EditorNavigationState {
+  readonly currentEditingNotePosition: number | undefined;
+  readonly nextEditingNoteId: number | undefined;
+  readonly previousEditingNoteId: number | undefined;
+}
+
+interface EditorControllerDerived {
+  readonly createPositionMode: "before" | "end" | "after";
+  readonly createPositionReferenceId: number | undefined;
+  readonly createSlotIndex: number;
+  readonly creatingNote: boolean;
+  readonly currentEditingNotePosition: number | undefined;
+  readonly editingNoteId: number | undefined;
+  readonly editingNoteIndex: number;
+  readonly editorList: readonly DomainTypes.Note[];
+  readonly editorOverlayOpen: boolean;
+  readonly nextEditingNoteId: number | undefined;
+  readonly previousEditingNoteId: number | undefined;
+  readonly totalNotesInEditorList: number;
+}
+
 const { isCreateRoute, isEditNoteRoute } = tableRouteModule,
   { createPositionModeFor, createSlotFor, editorNeighbours } =
     editorControllerHelpers,
-  useEditorState = function useEditorState({
-    currentRoute,
-    notes,
-    orderedNotes,
-    slideshowNotes,
-    slideshowRouteActive,
-  }: UseEditorStateOptions): EditorControllerState {
-    const creatingNote = isCreateRoute(currentRoute),
-      editingNoteId = chooseLazy(
-        isEditNoteRoute(currentRoute),
-        () => currentRoute.noteId,
-        (): undefined => {},
+  resolveEditingNoteId = function resolveEditingNoteId(
+    currentRoute: TableRoute,
+  ): number | undefined {
+    return chooseLazy(
+      isEditNoteRoute(currentRoute),
+      () => currentRoute.noteId,
+      (): undefined => {},
+    );
+  },
+  existingNoteId = function existingNoteId(
+    candidateId: number | undefined,
+    notes: readonly DomainTypes.Note[],
+  ): number | undefined {
+    if (
+      candidateId === undefined ||
+      notes.every((note) => note.id !== candidateId)
+    ) {
+      return undefined;
+    }
+    return candidateId;
+  },
+  createReferenceId = function createReferenceId(
+    isCreating: boolean,
+    candidateId: number | undefined,
+    notes: readonly DomainTypes.Note[],
+  ): number | undefined {
+    if (!isCreating) {
+      return undefined;
+    }
+    return existingNoteId(candidateId, notes);
+  },
+  resolveCreateReferenceIds = function resolveCreateReferenceIds(
+    isCreating: boolean,
+    options: UseEditorStateOptions,
+  ): readonly [number | undefined, number | undefined, number | undefined] {
+    const { currentRoute } = options;
+    return [
+      createReferenceId(isCreating, currentRoute.afterId, options.notes),
+      createReferenceId(isCreating, currentRoute.beforeId, options.notes),
+      createReferenceId(
+        isCreating && currentRoute.overlayCreate,
+        currentRoute.noteId,
+        options.slideshowNotes,
       ),
-      // The editor is a modal overlay: while it is open, the table and the
-      // Slideshow behind it must not be reachable, so a stray Tab cannot click
-      // "Edit note", the toolbar, or a row and discard unsaved work silently.
-      editorOverlayOpen = editingNoteId !== undefined || creatingNote,
-      createAfterId = chooseLazy(
-        creatingNote &&
-          currentRoute.afterId !== undefined &&
-          notes.some((note) => note.id === currentRoute.afterId),
-        () => currentRoute.afterId,
-        (): undefined => {},
-      ),
-      createBeforeId = chooseLazy(
-        creatingNote &&
-          currentRoute.beforeId !== undefined &&
-          notes.some((note) => note.id === currentRoute.beforeId),
-        () => currentRoute.beforeId,
-        (): undefined => {},
-      ),
-      createOverlayReferenceId = chooseLazy(
-        creatingNote &&
-          currentRoute.overlayCreate &&
-          slideshowNotes.some((note) => note.id === currentRoute.noteId),
-        () => currentRoute.noteId,
-        (): undefined => {},
-      ),
+    ];
+  },
+  resolveCreatePositionState = function resolveCreatePositionState(
+    isCreating: boolean,
+    options: UseEditorStateOptions,
+  ): CreatePositionState {
+    const [createAfterId, createBeforeId, createOverlayReferenceId] =
+        resolveCreateReferenceIds(isCreating, options),
       createPositionReferenceId =
-        createAfterId ?? createBeforeId ?? createOverlayReferenceId,
-      createPositionMode: "after" | "before" | "end" = createPositionModeFor(
+        createAfterId ?? createBeforeId ?? createOverlayReferenceId;
+
+    return {
+      createPositionMode: createPositionModeFor(
         createAfterId,
         createPositionReferenceId,
       ),
-      // The Note editor counts and navigates within the list it was opened from:
-      // The slideshow's frozen list when opened over it, the current table view
-      // Otherwise. This is what makes "5" mean the same thing in both places.
-      editorList = chooseLazy(
-        slideshowRouteActive && slideshowNotes.length > 0,
-        () => slideshowNotes,
-        () => orderedNotes,
-      ),
-      editingNoteIndex = chooseLazy(
-        editingNoteId,
-        () => editorList.findIndex((note) => note.id === editingNoteId),
-        () => -1,
-      ),
-      // Where the incoming Note will sit: before or after the reference Note, or
-      // At the end of the list.
-      createSlotIndex = chooseLazy(
-        creatingNote,
-        () => {
-          const returnValue = createSlotFor(
-            editorList,
-            createPositionReferenceId,
-            createPositionMode,
-          );
-          return returnValue;
-        },
-        () => -1,
-      ),
-      // The arrows and typed jumps move relative to that slot, wrapping around the
-      // Ends exactly as edit mode does.
-      editorNavigation = editorNeighbours(
+      createPositionReferenceId,
+    };
+  },
+  resolveEditorList = function resolveEditorList(
+    options: UseEditorStateOptions,
+  ): readonly DomainTypes.Note[] {
+    if (options.slideshowRouteActive && options.slideshowNotes.length > 0) {
+      return options.slideshowNotes;
+    }
+    return options.orderedNotes;
+  },
+  resolveEditingNoteIndex = function resolveEditingNoteIndex(
+    editorList: readonly DomainTypes.Note[],
+    editingNoteId: number | undefined,
+  ): number {
+    if (editingNoteId === undefined) {
+      return -1;
+    }
+    return editorList.findIndex((note) => note.id === editingNoteId);
+  },
+  resolveCreateSlotIndex = function resolveCreateSlotIndex(
+    isCreating: boolean,
+    editorList: readonly DomainTypes.Note[],
+    createState: CreatePositionState,
+  ): number {
+    if (!isCreating) {
+      return -1;
+    }
+    return createSlotFor(
+      editorList,
+      createState.createPositionReferenceId,
+      createState.createPositionMode,
+    );
+  },
+  resolveEditorListState = function resolveEditorListState(
+    options: UseEditorStateOptions,
+    editingNoteId: number | undefined,
+    createState: CreatePositionState,
+  ): EditorListState {
+    const editorList = resolveEditorList(options),
+      editingNoteIndex = resolveEditingNoteIndex(editorList, editingNoteId),
+      createSlotIndex = resolveCreateSlotIndex(
+        isCreateRoute(options.currentRoute),
         editorList,
-        createSlotIndex,
-        editingNoteIndex,
-      ),
-      previousEditingNoteId = editorNavigation.previous,
-      nextEditingNoteId = editorNavigation.next,
-      currentEditingNotePosition = chooseLazy(
-        editingNoteIndex >= 0,
-        () => editingNoteIndex + 1,
-        (): undefined => {},
-      ),
-      totalNotesInEditorList = editorList.length,
+        createState,
+      );
+
+    return {
+      createSlotIndex,
+      editingNoteIndex,
+      editorList,
+      totalNotesInEditorList: editorList.length,
+    };
+  },
+  currentPositionFor = function currentPositionFor(
+    editingNoteIndex: number,
+  ): number | undefined {
+    if (editingNoteIndex < 0) {
+      return undefined;
+    }
+    return editingNoteIndex + 1;
+  },
+  resolveEditorNavigationState = function resolveEditorNavigationState(
+    state: EditorListState,
+  ): EditorNavigationState {
+    const navigation = editorNeighbours(
+      state.editorList,
+      state.createSlotIndex,
+      state.editingNoteIndex,
+    );
+
+    return {
+      currentEditingNotePosition: currentPositionFor(state.editingNoteIndex),
+      nextEditingNoteId: navigation.next,
+      previousEditingNoteId: navigation.previous,
+    };
+  },
+  deriveEditorControllerState = function deriveEditorControllerState(
+    options: UseEditorStateOptions,
+  ): EditorControllerDerived {
+    const creatingNote = isCreateRoute(options.currentRoute),
+      editingNoteId = resolveEditingNoteId(options.currentRoute),
+      createState = resolveCreatePositionState(creatingNote, options),
+      listState = resolveEditorListState(options, editingNoteId, createState);
+
+    return {
+      ...createState,
+      ...listState,
+      ...resolveEditorNavigationState(listState),
+      creatingNote,
+      editingNoteId,
+      editorOverlayOpen: editingNoteId !== undefined || creatingNote,
+    };
+  },
+  useEditorState = function useEditorState(
+    options: UseEditorStateOptions,
+  ): EditorControllerState {
+    const derived = deriveEditorControllerState(options),
       editorDirtyReference = useRef<boolean>(false),
       // Whether the Note editor's Image popover is the layer holding Escape.
       editorImagePreviewOpenReference = useRef<boolean>(false),
       closeEditorReference = useRef<(() => void) | undefined>(undefined);
+
     return {
+      ...derived,
       closeEditorReference,
-      createPositionMode,
-      createPositionReferenceId,
-      createSlotIndex,
-      creatingNote,
-      currentEditingNotePosition,
-      editingNoteId,
-      editingNoteIndex,
       editorDirtyReference,
       editorImagePreviewOpenReference,
-      editorList,
-      editorOverlayOpen,
-      nextEditingNoteId,
-      previousEditingNoteId,
-      totalNotesInEditorList,
     };
   },
   editorControllerStateModule = {

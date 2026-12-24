@@ -133,9 +133,33 @@ const {
       }),
     );
   },
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    localStorage.clear();
+  collectionNotes = function collectionNotes(
+    collection: DomainTypes.Collection,
+  ): readonly DomainTypes.Note[] {
+    let value = [NOTE_D, NOTE_E];
+    if (collection.id === 1) {
+      value = [NOTE_A, NOTE_B, NOTE_C];
+    }
+    return value.map((entry) => {
+      const returnValue = {
+        ...entry,
+        collection_id: collection.id,
+        collection_name: collection.name,
+        collection_order: collection.id,
+      };
+      return returnValue;
+    });
+  },
+  mockAllNotes = function mockAllNotes(): void {
+    vi.mocked(getAllNotes).mockImplementation(async (collections) => {
+      await Promise.resolve();
+      const returnValue = {
+        notes: collections.flatMap((collection) => collectionNotes(collection)),
+      };
+      return returnValue;
+    });
+  },
+  setupBaseMocks = function setupBaseMocks(): void {
     vi.mocked(getHealth).mockResolvedValue({ connected: true });
     vi.mocked(getCollections).mockResolvedValue({
       collections: [
@@ -151,27 +175,12 @@ const {
       nodes: [categoryNode()],
       showcase_id: 1,
     });
-    vi.mocked(getAllNotes).mockImplementation(async (collections) => {
-      await Promise.resolve();
-      const returnValue = {
-        notes: collections.flatMap((collection) => {
-          let value = [NOTE_D, NOTE_E];
-          if (collection.id === 1) {
-            value = [NOTE_A, NOTE_B, NOTE_C];
-          }
-          return value.map((entry) => {
-            const returnValue = {
-              ...entry,
-              collection_id: collection.id,
-              collection_name: collection.name,
-              collection_order: collection.id,
-            };
-            return returnValue;
-          });
-        }),
-      };
-      return returnValue;
-    });
+  },
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    setupBaseMocks();
+    mockAllNotes();
     vi.mocked(createShowcaseNode).mockResolvedValue({ nodes: [] });
   },
   openItemMenu = async function openItemMenu(): Promise<UserEvent> {

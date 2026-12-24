@@ -1,3 +1,13 @@
+interface SyncSlideshowFocusOptions {
+  readonly keyboardDisabled: boolean;
+  readonly previewKind: string | undefined;
+  readonly previewTriggerRef: {
+    readonly current: LockedHTMLButtonElement | undefined;
+  };
+  readonly screenRef: { readonly current: LockedHTMLElement | null };
+  readonly previewOpenRef: { readonly current: boolean };
+}
+
 const wasPreviewOpen = function wasPreviewOpen(
     previewOpenReference: { readonly current: boolean },
     previewKind: string | undefined,
@@ -32,51 +42,44 @@ const wasPreviewOpen = function wasPreviewOpen(
     }
     screen.focus({ preventScroll: true });
   },
-  syncSlideshowFocus = function syncSlideshowFocus(options: {
-    readonly keyboardDisabled: boolean;
-    readonly previewKind: string | undefined;
-    readonly previewTriggerRef: {
-      readonly current: LockedHTMLButtonElement | undefined;
-    };
-    readonly screenRef: { readonly current: LockedHTMLElement | null };
-    readonly previewOpenRef: { readonly current: boolean };
-  }): void {
-    const {
-        keyboardDisabled,
-        previewKind,
-        previewTriggerRef,
-        screenRef,
-        previewOpenRef,
-      } = options,
-      wasPreview = wasPreviewOpen(previewOpenRef, previewKind);
-
-    if (
-      keyboardDisabled ||
-      (previewKind !== undefined && previewKind.length > 0)
-    ) {
+  isFocusHeld = function isFocusHeld(
+    options: SyncSlideshowFocusOptions,
+  ): boolean {
+    return (
+      options.keyboardDisabled ||
+      (options.previewKind !== undefined && options.previewKind.length > 0)
+    );
+  },
+  focusRoom = function focusRoom(
+    options: SyncSlideshowFocusOptions,
+    wasPreview: boolean,
+  ): void {
+    const { previewTriggerRef, screenRef } = options,
+      screen = screenRef.current,
+      active = document.activeElement;
+    if (!screen || (active instanceof HTMLElement && screen.contains(active))) {
       return;
     }
-
-    // Focus moves into the room when it opens, and again when a nested layer
-    // (the Image popover or the Note editor) hands the keyboard back. Closing
-    // The popover returns to the thumbnail that opened it when that control is
-    // Still on screen.
     {
-      const screen = screenRef.current,
-        active = document.activeElement;
-
-      if (
-        !screen ||
-        (active instanceof HTMLElement && screen.contains(active))
-      ) {
-        return;
-      }
-
-      {
-        const trigger = resolvePreviewTrigger(previewTriggerRef, wasPreview);
-        restoreRoomFocus(screen, trigger);
-      }
+      const trigger = resolvePreviewTrigger(previewTriggerRef, wasPreview);
+      restoreRoomFocus(screen, trigger);
     }
+  },
+  // Focus moves into the room when it opens, and again when a nested layer
+  // (the Image popover or the Note editor) hands the keyboard back. Closing
+  // The popover returns to the thumbnail that opened it when that control is
+  // Still on screen.
+  syncSlideshowFocus = function syncSlideshowFocus(
+    options: SyncSlideshowFocusOptions,
+  ): void {
+    const wasPreview = wasPreviewOpen(
+      options.previewOpenRef,
+      options.previewKind,
+    );
+    if (isFocusHeld(options)) {
+      return;
+    }
+    focusRoom(options, wasPreview);
   },
   slideshowFocusModule = {
     syncSlideshowFocus,

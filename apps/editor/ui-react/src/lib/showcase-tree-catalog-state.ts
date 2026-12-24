@@ -4,6 +4,11 @@ import showcaseTreeWalkModule from "./showcase-tree-walk";
 // Header and filter counts over every card in the tree: Catalog entries and
 // Note leaves. `complete` means nothing is missing (no seen and no unseen).
 // The sidebar row is entry-based instead (see `showcaseCountLabel`).
+interface CatalogPresentationNote {
+  readonly nodeId: number;
+  readonly note: DomainTypes.Note;
+}
+
 interface CatalogCounts {
   readonly complete: boolean;
   readonly owned: number;
@@ -45,60 +50,69 @@ const { isCatalogEntry } = showcaseTreeWalkModule,
   // Presents because it holds no note.
   catalogPresentationNotes = function catalogPresentationNotes(
     nodes: readonly DomainTypes.ShowcaseNode[] | undefined,
-  ): readonly { nodeId: number; note: DomainTypes.Note }[] {
-    const out: { nodeId: number; note: DomainTypes.Note }[] = [],
-      walk = function walk(
-        list: readonly DomainTypes.ShowcaseNode[] | undefined,
-      ): void {
-        const nodesToVisit = list ?? [];
+  ): readonly CatalogPresentationNote[] {
+    const out: CatalogPresentationNote[] = [],
+      nodesToVisit = nodes ?? [];
 
-        for (const node of nodesToVisit) {
-          const state = nodeCatalogState(node);
+    for (const node of nodesToVisit) {
+      const state = nodeCatalogState(node);
 
-          if (state) {
-            if (state === "owned" && node.note) {
-              out.push({ nodeId: node.id, note: node.note });
-            }
-          } else {
-            walk(node.children);
-          }
-        }
-      };
-
-    walk(nodes);
+      if (!state) {
+        out.push(...catalogPresentationNotes(node.children));
+      } else if (state === "owned" && node.note) {
+        out.push({ nodeId: node.id, note: node.note });
+      }
+    }
     return out;
+  },
+  countCatalogNode = function countCatalogNode(
+    node: DomainTypes.ShowcaseNode,
+    counts: CatalogCounts,
+  ): CatalogCounts {
+    const state = nodeCatalogState(node);
+
+    if (!state) {
+      return counts;
+    }
+    return {
+      ...counts,
+      [state]: counts[state] + 1,
+      total: counts.total + 1,
+    };
   },
   catalogCounts = function catalogCounts(
     nodes: readonly DomainTypes.ShowcaseNode[] | undefined,
   ): CatalogCounts {
-    const counts = { complete: false, owned: 0, seen: 0, total: 0, unseen: 0 },
-      visit = function visit(
-        list: readonly DomainTypes.ShowcaseNode[] | undefined,
-      ): void {
-        const nodesToVisit = list ?? [];
+    const stack = [...(nodes ?? [])];
+    let counts = { complete: false, owned: 0, seen: 0, total: 0, unseen: 0 };
 
-        for (const node of nodesToVisit) {
-          const state = nodeCatalogState(node);
+    while (stack.length > 0) {
+      const node = stack.pop();
 
-          if (state) {
-            counts[state] += 1;
-            counts.total += 1;
-          }
-
-          visit(node.children);
-        }
-      };
-
-    visit(nodes);
+      if (!node) {
+        break;
+      }
+      counts = countCatalogNode(node, counts);
+      stack.push(...node.children);
+    }
     counts.complete =
       counts.total > 0 && counts.seen === 0 && counts.unseen === 0;
-
     return counts;
   },
   // Apply one of the catalog filters without losing the containers that hold a
   // Match. Entries and note leaves match by state; a Grouping survives only when
   // A match sits beneath it, and an empty Category drops out so no section
   // Renders bare. `all` hands the tree back untouched.
+  filterCatalogByState = function filterCatalogByState(
+    node: DomainTypes.ShowcaseNode,
+    filter: string,
+    state: DomainTypes.OwnershipState,
+  ): readonly DomainTypes.ShowcaseNode[] {
+    if (state === filter) {
+      return [node];
+    }
+    return [];
+  },
   filterCatalogNode = function filterCatalogNode(
     node: DomainTypes.ShowcaseNode,
     filter: string,
@@ -106,12 +120,8 @@ const { isCatalogEntry } = showcaseTreeWalkModule,
     const state = nodeCatalogState(node);
 
     if (state) {
-      if (state === filter) {
-        return [node];
-      }
-      return [];
+      return filterCatalogByState(node, filter, state);
     }
-
     {
       const children = node.children.flatMap((child) =>
         filterCatalogNode(child, filter),

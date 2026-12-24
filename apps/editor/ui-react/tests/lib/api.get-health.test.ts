@@ -36,7 +36,9 @@ describe("getHealth", () => {
       reason: "server",
     });
   });
+});
 
+describe("getHealth part 2", () => {
   test("reports the database when the server answers 503", async () => {
     expect.hasAssertions();
 
@@ -50,7 +52,9 @@ describe("getHealth", () => {
       reason: "database",
     });
   });
+});
 
+describe("getHealth part 3", () => {
   test("reports a generic problem for other non-200 responses", async () => {
     expect.hasAssertions();
 
@@ -64,7 +68,9 @@ describe("getHealth", () => {
       reason: "generic",
     });
   });
+});
 
+describe("getHealth part 4", () => {
   test("reports connected on a clean 200 with ok:true", async () => {
     expect.hasAssertions();
 
@@ -75,7 +81,9 @@ describe("getHealth", () => {
 
     await expect(getHealth()).resolves.toStrictEqual({ connected: true });
   });
+});
 
+describe("getHealth part 5", () => {
   test("reports a generic problem when a 200 lacks ok:true", async () => {
     expect.hasAssertions();
 
@@ -89,7 +97,9 @@ describe("getHealth", () => {
       reason: "generic",
     });
   });
+});
 
+describe("getHealth part 6", () => {
   test("does not treat another 2xx as connected", async () => {
     expect.hasAssertions();
 

@@ -22,6 +22,53 @@ type TestDragEvent = LockedReactDragEvent<
     LockedHTMLTableSectionElement
 >;
 
+interface DragEventOptions {
+  readonly clientY?: number;
+  readonly currentTarget?: LockedHTMLElement;
+  readonly relatedTarget?: LockedEventTarget;
+}
+
+interface DragCallbacks {
+  readonly onError: Mock<() => void>;
+  readonly onReorder: Mock<() => Promise<void>>;
+  readonly releaseFocusLatch: Mock<() => void>;
+}
+
+interface DragHarness extends DragCallbacks {
+  readonly result: {
+    readonly current: {
+      readonly beginDrag: (
+        recordId: number,
+        event: LockedReactDragEvent<LockedHTMLButtonElement>,
+      ) => void;
+      readonly clearDrag: () => void;
+      readonly draggedId: number | undefined;
+      readonly dropTarget: NamedRecordDropTarget | undefined;
+      readonly handleBodyDragOver: (
+        event: LockedReactDragEvent<LockedHTMLTableSectionElement>,
+      ) => void;
+      readonly handleBodyDrop: (
+        event: LockedReactDragEvent<LockedHTMLTableSectionElement>,
+      ) => void;
+      readonly handleRowDragOver: (
+        recordId: number,
+        event: LockedReactDragEvent<LockedHTMLTableRowElement>,
+      ) => void;
+      readonly handleRowDrop: (
+        recordId: number,
+        event: LockedReactDragEvent<LockedHTMLTableRowElement>,
+      ) => void;
+      readonly leaveRow: (
+        recordId: number,
+        event: LockedReactDragEvent<LockedHTMLTableRowElement>,
+      ) => void;
+    };
+  };
+}
+
+interface DragSetupResult extends DragHarness {
+  readonly row: HTMLTableRowElement;
+}
 const DEFAULT_ROW_HEIGHT = 40,
   DEFAULT_CLIENT_Y = 10,
   MISSING_ROW_ID = 99,
@@ -52,16 +99,12 @@ const DEFAULT_ROW_HEIGHT = 40,
       "preventDefault" in value
     );
   },
-  dragEvent = function dragEvent({
+  makeDragEventData = function makeDragEventData({
     clientY = DEFAULT_CLIENT_Y,
     currentTarget = document.createElement("tr"),
     relatedTarget,
-  }: {
-    readonly clientY?: number;
-    readonly currentTarget?: LockedHTMLElement;
-    readonly relatedTarget?: LockedEventTarget;
-  } = {}): TestDragEvent {
-    const event = {
+  }: DragEventOptions = {}): unknown {
+    return {
       clientY,
       currentTarget,
       dataTransfer: {
@@ -74,68 +117,54 @@ const DEFAULT_ROW_HEIGHT = 40,
       relatedTarget,
       stopPropagation: vi.fn<() => void>(),
     };
+  },
+  dragEvent = function dragEvent(
+    options: DragEventOptions = {},
+  ): TestDragEvent {
+    const currentTarget = options.currentTarget ?? document.createElement("tr"),
+      event = makeDragEventData({ ...options, currentTarget });
     Reflect.set(currentTarget, "getBoundingClientRect", () => rect());
     if (!isDragEvent(event)) {
       throw new TypeError("Expected a drag event");
     }
     return event;
   },
-  setup = function setup(overrides: Readonly<Record<string, unknown>> = {}): {
-    onError: Mock;
-    onReorder: Mock<() => Promise<void>>;
-    releaseFocusLatch: Mock;
-    result: {
-      current: {
-        beginDrag: (
-          recordId: number,
-          event: LockedReactDragEvent<LockedHTMLButtonElement>,
-        ) => void;
-        clearDrag: () => void;
-        draggedId: number | undefined;
-        dropTarget: NamedRecordDropTarget | undefined;
-        handleBodyDragOver: (
-          event: LockedReactDragEvent<LockedHTMLTableSectionElement>,
-        ) => void;
-        handleBodyDrop: (
-          event: LockedReactDragEvent<LockedHTMLTableSectionElement>,
-        ) => void;
-        handleRowDragOver: (
-          recordId: number,
-          event: LockedReactDragEvent<LockedHTMLTableRowElement>,
-        ) => void;
-        handleRowDrop: (
-          recordId: number,
-          event: LockedReactDragEvent<LockedHTMLTableRowElement>,
-        ) => void;
-        leaveRow: (
-          recordId: number,
-          event: LockedReactDragEvent<LockedHTMLTableRowElement>,
-        ) => void;
-      };
+  makeDragCallbacks = function makeDragCallbacks(): DragCallbacks {
+    return {
+      onError: vi.fn<() => void>(),
+      onReorder: vi.fn(async () => {}),
+      releaseFocusLatch: vi.fn<() => void>(),
     };
-    row: HTMLTableRowElement;
-  } {
+  },
+  makeDragRow = function makeDragRow(): HTMLTableRowElement {
     const row = document.createElement("tr");
     row.getBoundingClientRect = (): DOMRect => rect();
-    {
-      const rowReferences = { current: new Map([[1, row]]) },
-        onError = vi.fn<() => void>(),
-        onReorder = vi.fn(async () => {}),
-        releaseFocusLatch = vi.fn<() => void>(),
-        { result } = renderHook(() => {
-          const returnValue = useNamedRecordsDrag({
-            canReorder: true,
-            onError,
-            onReorder,
-            records,
-            releaseFocusLatch,
-            rowRefs: rowReferences,
-            ...overrides,
-          });
-          return returnValue;
+    return row;
+  },
+  renderDragHook = function renderDragHook(
+    overrides: Readonly<Record<string, unknown>>,
+  ): DragSetupResult {
+    const row = makeDragRow(),
+      rowReferences = { current: new Map([[1, row]]) },
+      callbacks = makeDragCallbacks(),
+      { result } = renderHook(() => {
+        const returnValue = useNamedRecordsDrag({
+          canReorder: true,
+          onError: callbacks.onError,
+          onReorder: callbacks.onReorder,
+          records,
+          releaseFocusLatch: callbacks.releaseFocusLatch,
+          rowRefs: rowReferences,
+          ...overrides,
         });
-      return { onError, onReorder, releaseFocusLatch, result, row };
-    }
+        return returnValue;
+      });
+    return { ...callbacks, result, row };
+  },
+  setup = function setup(
+    overrides: Readonly<Record<string, unknown>> = {},
+  ): DragSetupResult {
+    return renderDragHook(overrides);
   },
   rowFor = function rowFor(id: number): HTMLTableRowElement {
     const row = document.createElement("tr");
@@ -173,8 +202,7 @@ const DEFAULT_ROW_HEIGHT = 40,
   ): void {
     const body = document.createElement("tbody"),
       child = document.createElement("td");
-    body.append(domTypeGuards.requireNode(row));
-    body.append(child);
+    body.append(domTypeGuards.requireNode(row), child);
     act(() => {
       result.current.leaveRow(
         1,

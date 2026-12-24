@@ -10,23 +10,13 @@ const {
     parseGradeValue,
     parseNoteDate,
   } = tableColumnValuesModule,
-  scalarColumn = <K extends string>(
-    key: K,
-    label: string,
-    overrides: Readonly<
-      Omit<Readonly<Partial<DomainTypes.TableColumn>>, "key">
-    > = {},
-  ): Readonly<DomainTypes.TableColumn> & { readonly key: K } => {
-    const returnValue: Readonly<DomainTypes.TableColumn> & {
-      readonly key: K;
-    } = {
+  SCALAR_COLUMN_BASE: Readonly<Omit<DomainTypes.TableColumn, "key" | "label">> =
+    {
       align: "left",
       filterable: true,
       hideable: true,
       isTags: false,
-      key,
       kind: "data",
-      label,
       matchMode: "includes",
       multiple: false,
       normalize: undefined,
@@ -41,9 +31,21 @@ const {
       // Table stretches evenly instead of one short-code column swallowing the
       // Slack. The whole row still fills the viewport at every width.
       width: undefined,
+    },
+  scalarColumn = <K extends string>(
+    key: K,
+    label: string,
+    overrides: Readonly<
+      Omit<Readonly<Partial<DomainTypes.TableColumn>>, "key">
+    > = {},
+  ): Readonly<DomainTypes.TableColumn> & { readonly key: K } => {
+    const column: Readonly<DomainTypes.TableColumn> & { readonly key: K } = {
+      ...SCALAR_COLUMN_BASE,
+      key,
+      label,
       ...overrides,
     };
-    return returnValue;
+    return column;
   },
   tableColumns = [
     {

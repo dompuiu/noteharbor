@@ -6,6 +6,12 @@ import noteRowsModule from "./note-rows";
 type UseTableNoteDeletionOptions =
   TableNoteDeletionTypes["useTableNoteDeletionOptions"];
 
+interface SlideshowLandingRecordOptions {
+  readonly fromSlideshow: boolean;
+  readonly noteId: number;
+  readonly slideshowLanding: number | undefined;
+}
+
 const { deleteFocusAfterRemoval, dropNoteAndRenumber, slideshowLandingNoteId } =
     noteRowsModule,
   noteDeleteFocusRemoval = function noteDeleteFocusRemoval(
@@ -36,28 +42,19 @@ const { deleteFocusAfterRemoval, dropNoteAndRenumber, slideshowLandingNoteId } =
     setNotes((current) => dropNoteAndRenumber(current, noteId));
     setSelectedIds((current) => current.filter((id) => id !== noteId));
   },
+  // The route-sync effect is the single place that reacts to a route whose
+  // Note has left the list, so record the landing intent and let it move the
+  // Slideshow on rather than race it with a second route write here.
   recordSlideshowLanding = function recordSlideshowLanding(
     pendingSlideshowLandingReference: UseTableNoteDeletionOptions["pendingSlideshowLandingRef"],
-    {
-      fromSlideshow,
-      noteId,
-      slideshowLanding,
-    }: {
-      readonly fromSlideshow: boolean;
-      readonly noteId: number;
-      readonly slideshowLanding: number | undefined;
-    },
+    options: SlideshowLandingRecordOptions,
   ): void {
-    if (!fromSlideshow) {
+    if (!options.fromSlideshow) {
       return;
     }
-
-    // The route-sync effect is the single place that reacts to a route whose
-    // Note has left the list, so record the landing intent and let it move the
-    // Slideshow on rather than race it with a second route write here.
     Reflect.set(pendingSlideshowLandingReference, "current", {
-      landingId: slideshowLanding ?? undefined,
-      removedId: noteId,
+      landingId: options.slideshowLanding ?? undefined,
+      removedId: options.noteId,
     });
   },
   landNoteDeleteFocus = function landNoteDeleteFocus(

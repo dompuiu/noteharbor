@@ -31,10 +31,49 @@ interface TableRouteResetOptions {
   readonly resetColumnScrollRef: UseTableFiltersOptions["resetColumnScrollRef"];
 }
 
+interface FilterConditionsState {
+  readonly conditions: readonly DomainTypes.FilterCondition[];
+  readonly hadConditionsReference: LockedReferenceObject<boolean>;
+  readonly setConditions: Dispatch<
+    SetStateAction<readonly DomainTypes.FilterCondition[]>
+  >;
+}
+
+type FilterConditionsUpdate = Dispatch<
+  SetStateAction<readonly DomainTypes.FilterCondition[]>
+>;
+
+type FilterClearActions = Pick<
+  UseTableFiltersResult,
+  "clearAllFilters" | "clearFiltersAndResetDraft" | "handleConditionsChange"
+>;
+
+interface UseTableFiltersResult {
+  readonly applyTagFilter: (
+    tagName: string,
+    options?: { readonly replace?: boolean },
+  ) => void;
+  readonly clearAllFilters: () => void;
+  readonly clearFiltersAndResetDraft: () => void;
+  readonly conditions: readonly DomainTypes.FilterCondition[];
+  readonly handleConditionsChange: (
+    next: TableViewTypes.ConditionsUpdater,
+  ) => void;
+  readonly hasActiveFilters: boolean;
+  readonly setConditions: Dispatch<
+    SetStateAction<readonly DomainTypes.FilterCondition[]>
+  >;
+}
+
 // The Table screen's filter chips: the state, the two resets they answer to,
 // And the updaters the chip rail and the rows call.
 const { addTagCondition } = noteViewModule,
   { hasSlideshowContext } = tableRouteModule,
+  hasSlideshowFilterContext = function hasSlideshowFilterContext(
+    route: TableRoute,
+  ): boolean {
+    return route.kind === "slideshow" && hasSlideshowContext(route);
+  },
   useTableRouteReset = function useTableRouteReset({
     collectionId,
     currentRoute,
@@ -55,97 +94,111 @@ const { addTagCondition } = noteViewModule,
       filterBarRef.current?.reset();
     }, [collectionId, filterBarRef, resetColumnScrollRef]);
   },
-  useTableFilters = function useTableFilters({
-    collectionId,
-    currentRoute,
-    filterBarRef,
-    initialConditions,
-    resetColumnScrollRef,
-  }: UseTableFiltersOptions): {
-    applyTagFilter: (
-      tagName: string,
-      options?: { readonly replace?: boolean },
-    ) => void;
-    clearAllFilters: () => void;
-    clearFiltersAndResetDraft: () => void;
-    conditions: readonly DomainTypes.FilterCondition[];
-    handleConditionsChange: (next: TableViewTypes.ConditionsUpdater) => void;
-    hasActiveFilters: boolean;
-    setConditions: Dispatch<
-      SetStateAction<readonly DomainTypes.FilterCondition[]>
-    >;
-  } {
+  useFilterConditions = function useFilterConditions(
+    initialConditions: () => readonly DomainTypes.FilterCondition[],
+  ): FilterConditionsState {
     // Filter chips: view state only. A cold-opened slideshow URL carries the
     // Chips so closing the slideshow returns to the same filtered table.
     const [conditions, setConditions] =
         useState<readonly DomainTypes.FilterCondition[]>(initialConditions),
-      hadConditionsReference = useRef(conditions.length > 0),
-      hasActiveFilters = conditions.length > 0,
-      // Filters reset only when the viewed collection actually changes. Route
-      // Changes (opening/closing the slideshow) leave them alone, and while a
-      // Slideshow URL with filter+sort context is open the URL owns them.
-      [filtersCollectionId, setFiltersCollectionId] = useState(collectionId);
-    if (filtersCollectionId !== collectionId) {
-      setFiltersCollectionId(collectionId);
-      if (!(
-        currentRoute.kind === "slideshow" && hasSlideshowContext(currentRoute)
-      )) {
-        setConditions([]);
-      }
+      hadConditionsReference = useRef(conditions.length > 0);
+
+    return { conditions, hadConditionsReference, setConditions };
+  },
+  useCollectionFilterSync = function useCollectionFilterSync(
+    options: UseTableFiltersOptions,
+    setConditions: FilterConditionsUpdate,
+  ): void {
+    // Filters reset only when the viewed collection actually changes.
+    const [filtersCollectionId, setFiltersCollectionId] = useState(
+      options.collectionId,
+    );
+    if (filtersCollectionId === options.collectionId) {
+      return;
     }
-
-    useTableRouteReset({
-      collectionId,
-      currentRoute,
-      filterBarRef,
-      resetColumnScrollRef,
-    });
-
+    setFiltersCollectionId(options.collectionId);
+    if (!hasSlideshowFilterContext(options.currentRoute)) {
+      setConditions([]);
+    }
+  },
+  useFilterScrollReset = function useFilterScrollReset(
+    conditions: readonly DomainTypes.FilterCondition[],
+    hadConditionsReference: LockedReferenceObject<boolean>,
+    resetColumnScrollReference: UseTableFiltersOptions["resetColumnScrollRef"],
+  ): void {
     useEffect(() => {
       // Clearing the filters brings the whole table back: return the columns to
-      // Their start edge so the collector sees the widest table, not the pan
-      // Position that belonged to the filtered view.
+      // Their start edge so the collector sees the widest table.
       if (hadConditionsReference.current && conditions.length === 0) {
-        resetColumnScrollRef.current?.();
+        resetColumnScrollReference.current?.();
       }
+      Reflect.set(hadConditionsReference, "current", conditions.length > 0);
+    }, [conditions, hadConditionsReference, resetColumnScrollReference]);
+  },
+  createFilterClearActions = function createFilterClearActions(
+    state: FilterConditionsState,
+    filterBarReference: UseTableFiltersOptions["filterBarRef"],
+  ): FilterClearActions {
+    return {
+      clearAllFilters: function clearAllFilters(): void {
+        state.setConditions([]);
+      },
+      clearFiltersAndResetDraft: function clearFiltersAndResetDraft(): void {
+        state.setConditions([]);
+        filterBarReference.current?.reset();
+      },
+      handleConditionsChange: function handleConditionsChange(
+        next: TableViewTypes.ConditionsUpdater,
+      ): void {
+        state.setConditions(next);
+      },
+    };
+  },
+  createTagFilterAction = function createTagFilterAction(
+    setConditions: FilterConditionsUpdate,
+    resetColumnScrollReference: UseTableFiltersOptions["resetColumnScrollRef"],
+  ): UseTableFiltersResult["applyTagFilter"] {
+    return function applyTagFilter(
+      tagName: string,
+      { replace = false }: { readonly replace?: boolean } = {},
+    ): void {
+      setConditions((current) =>
+        addTagCondition(current, tagName, { replace }),
+      );
+      resetColumnScrollReference.current?.();
+    };
+  },
+  createFiltersResult = function createFiltersResult(
+    state: FilterConditionsState,
+    options: UseTableFiltersOptions,
+  ): UseTableFiltersResult {
+    const clearActions = createFilterClearActions(state, options.filterBarRef),
+      applyTagFilter = createTagFilterAction(
+        state.setConditions,
+        options.resetColumnScrollRef,
+      );
 
-      hadConditionsReference.current = conditions.length > 0;
-    }, [conditions, resetColumnScrollRef]);
+    return {
+      applyTagFilter,
+      ...clearActions,
+      conditions: state.conditions,
+      hasActiveFilters: state.conditions.length > 0,
+      setConditions: state.setConditions,
+    };
+  },
+  useTableFilters = function useTableFilters(
+    options: UseTableFiltersOptions,
+  ): UseTableFiltersResult {
+    const state = useFilterConditions(options.initialConditions);
 
-    {
-      const handleConditionsChange = function handleConditionsChange(
-          next: TableViewTypes.ConditionsUpdater,
-        ): void {
-          setConditions(next);
-        },
-        clearFiltersAndResetDraft = function clearFiltersAndResetDraft(): void {
-          setConditions([]);
-          filterBarRef.current?.reset();
-        },
-        clearAllFilters = function clearAllFilters(): void {
-          setConditions([]);
-        },
-        applyTagFilter = function applyTagFilter(
-          tagName: string,
-          { replace = false }: { readonly replace?: boolean } = {},
-        ): void {
-          setConditions((current) =>
-            addTagCondition(current, tagName, { replace }),
-          );
-
-          resetColumnScrollRef.current?.();
-        };
-
-      return {
-        applyTagFilter,
-        clearAllFilters,
-        clearFiltersAndResetDraft,
-        conditions,
-        handleConditionsChange,
-        hasActiveFilters,
-        setConditions,
-      };
-    }
+    useCollectionFilterSync(options, state.setConditions);
+    useTableRouteReset(options);
+    useFilterScrollReset(
+      state.conditions,
+      state.hadConditionsReference,
+      options.resetColumnScrollRef,
+    );
+    return createFiltersResult(state, options);
   };
 
 export default useTableFilters;

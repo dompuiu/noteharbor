@@ -33,6 +33,11 @@ const CHAR_WIDTH_PX = 8,
 
 var { computeVisibleTagPlan } = tagChipPlanModule,
   { makeTag } = fixturesModule,
+  tags: DomainTypes.Tag[] = [
+    makeTag({ id: 1, name: "aaa" }),
+    makeTag({ id: 2, name: "bbbb" }),
+    makeTag({ id: 3, name: "cc" }),
+  ],
   setupTest = function setupTest(): void {
     measureText.current = vi.fn((text: string) => {
       const returnValue = {
@@ -50,67 +55,71 @@ var { computeVisibleTagPlan } = tagChipPlanModule,
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
       context,
     );
-  };
+  },
+  registerWideColumnTest = function registerWideColumnTest(): void {
+    test("a wide column shows every chip", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, () => {
+        const plan = computeVisibleTagPlan(tags, WIDE_COLUMN_WIDTH);
+
+        expect(plan.visibleTags).toStrictEqual(tags);
+        expect(plan.hiddenTags).toStrictEqual([]);
+      });
+    });
+  },
+  registerMediumColumnTest = function registerMediumColumnTest(): void {
+    test("a medium column keeps what fits and counts the rest", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, () => {
+        const plan = computeVisibleTagPlan(tags, MEDIUM_COLUMN_WIDTH);
+
+        expect(plan.visibleTags.map((tag) => tag.name)).toStrictEqual(["aaa"]);
+        expect(plan.hiddenTags.map((tag) => tag.name)).toStrictEqual([
+          "bbbb",
+          "cc",
+        ]);
+      });
+    });
+  },
+  registerNarrowColumnTest = function registerNarrowColumnTest(): void {
+    test("a narrow column keeps the +N counter even with no chip shown", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, () => {
+        const plan = computeVisibleTagPlan(tags, NARROW_COLUMN_WIDTH);
+
+        expect(plan.visibleTags).toStrictEqual([]);
+        expect(plan.hiddenTags).toStrictEqual(tags);
+      });
+    });
+  },
+  registerCachedMeasurementTest =
+    function registerCachedMeasurementTest(): void {
+      test("repeated names reuse the cached measurement", async () => {
+        expect.hasAssertions();
+
+        await runWithSetupModule(setupTest, () => {
+          const first: DomainTypes.Tag[] = [
+            makeTag({ id: 1, name: "cache-alpha" }),
+            makeTag({ id: 2, name: "cache-beta" }),
+          ];
+          computeVisibleTagPlan(first, WIDE_COLUMN_WIDTH);
+          {
+            const callsAfterFirst = measureText.current.mock.calls.length;
+
+            computeVisibleTagPlan(first, WIDE_COLUMN_WIDTH);
+
+            expect(measureText.current).toHaveBeenCalledTimes(callsAfterFirst);
+          }
+        });
+      });
+    };
 
 describe("tag chip plan", () => {
-  const tags: DomainTypes.Tag[] = [
-    makeTag({ id: 1, name: "aaa" }),
-    makeTag({ id: 2, name: "bbbb" }),
-    makeTag({ id: 3, name: "cc" }),
-  ];
-
-  test("a wide column shows every chip", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
-      const plan = computeVisibleTagPlan(tags, WIDE_COLUMN_WIDTH);
-
-      expect(plan.visibleTags).toStrictEqual(tags);
-      expect(plan.hiddenTags).toStrictEqual([]);
-    });
-  });
-
-  test("a medium column keeps what fits and counts the rest", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
-      const plan = computeVisibleTagPlan(tags, MEDIUM_COLUMN_WIDTH);
-
-      expect(plan.visibleTags.map((tag) => tag.name)).toStrictEqual(["aaa"]);
-      expect(plan.hiddenTags.map((tag) => tag.name)).toStrictEqual([
-        "bbbb",
-        "cc",
-      ]);
-    });
-  });
-
-  test("a narrow column keeps the +N counter even with no chip shown", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
-      const plan = computeVisibleTagPlan(tags, NARROW_COLUMN_WIDTH);
-
-      expect(plan.visibleTags).toStrictEqual([]);
-      expect(plan.hiddenTags).toStrictEqual(tags);
-    });
-  });
-
-  test("repeated names reuse the cached measurement", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
-      const first: DomainTypes.Tag[] = [
-        makeTag({ id: 1, name: "cache-alpha" }),
-        makeTag({ id: 2, name: "cache-beta" }),
-      ];
-      computeVisibleTagPlan(first, WIDE_COLUMN_WIDTH);
-      {
-        const callsAfterFirst = measureText.current.mock.calls.length;
-
-        computeVisibleTagPlan(first, WIDE_COLUMN_WIDTH);
-
-        expect(measureText.current).toHaveBeenCalledTimes(callsAfterFirst);
-      }
-    });
-  });
+  registerWideColumnTest();
+  registerMediumColumnTest();
+  registerNarrowColumnTest();
+  registerCachedMeasurementTest();
 });

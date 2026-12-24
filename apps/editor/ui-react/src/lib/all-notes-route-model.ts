@@ -7,6 +7,45 @@ interface SavedSort {
   readonly sortDirection: DomainTypes.SortDirection;
 }
 
+interface SortStateInput {
+  readonly dirParam: string | null | undefined;
+  readonly hasRouteSort: boolean;
+  readonly routeSortKey: string | undefined;
+  readonly savedSort: SavedSort;
+}
+
+interface SortStateResult {
+  readonly sortDirection: DomainTypes.SortDirection;
+  readonly sortKey: string | undefined;
+}
+
+interface AdvancePreviewInput {
+  readonly direction: -1 | 1;
+  readonly itemIndex: number;
+  readonly noteIndex: number;
+  readonly previewKinds: readonly string[];
+  readonly remainingSteps: number;
+  readonly visibleCount: number;
+}
+
+interface PreviewTarget {
+  readonly itemIndex: number;
+  readonly noteIndex: number;
+}
+
+interface PreviewStepCounts {
+  readonly itemCount: number;
+  readonly visibleCount: number;
+}
+
+interface PreviewMoveInput {
+  readonly offset: number;
+  readonly previewKind: string;
+  readonly previewKinds: readonly string[];
+  readonly slideshowIndex: number;
+  readonly visibleNotes: readonly { readonly id: number }[];
+}
+
 const { allNotesDefaultSortKey } = allNotesColumnsModule,
   { validSortKeys } = tableColumnsModule,
   slideshowHashPattern =
@@ -37,20 +76,25 @@ const { allNotesDefaultSortKey } = allNotesColumnsModule,
       previewKind: match[2],
     };
   },
+  resolveRouteSortDirection = function resolveRouteSortDirection(
+    routeSortKey: string | undefined,
+    directionParameter: string | null | undefined,
+  ): DomainTypes.SortDirection {
+    if (
+      routeSortKey !== undefined &&
+      routeSortKey !== "" &&
+      directionParameter === "desc"
+    ) {
+      return "desc";
+    }
+    return "asc";
+  },
   resolveSortState = function resolveSortState({
     hasRouteSort,
     routeSortKey,
     dirParam,
     savedSort,
-  }: {
-    readonly hasRouteSort: boolean;
-    readonly routeSortKey: string | undefined;
-    readonly dirParam: string | null | undefined;
-    readonly savedSort: SavedSort;
-  }): {
-    sortDirection: DomainTypes.SortDirection;
-    sortKey: string | undefined;
-  } {
+  }: SortStateInput): SortStateResult {
     if (!hasRouteSort) {
       return {
         sortDirection: savedSort.sortDirection,
@@ -58,15 +102,10 @@ const { allNotesDefaultSortKey } = allNotesColumnsModule,
       };
     }
 
-    let sortDirection: DomainTypes.SortDirection = "asc";
-    if (
-      routeSortKey !== undefined &&
-      routeSortKey !== "" &&
-      dirParam === "desc"
-    ) {
-      sortDirection = "desc";
-    }
-    return { sortDirection, sortKey: routeSortKey };
+    return {
+      sortDirection: resolveRouteSortDirection(routeSortKey, dirParam),
+      sortKey: routeSortKey,
+    };
   },
   findSlideshowIndex = function findSlideshowIndex(
     visibleNotes: readonly { readonly id: number }[],
@@ -126,6 +165,26 @@ const { allNotesDefaultSortKey } = allNotesColumnsModule,
     }
     return itemCount - 1;
   },
+  advancePreviewStep = function advancePreviewStep(
+    target: PreviewTarget,
+    direction: -1 | 1,
+    counts: PreviewStepCounts,
+  ): PreviewTarget {
+    const candidateIndex = target.itemIndex + direction;
+
+    if (candidateIndex >= 0 && candidateIndex < counts.itemCount) {
+      return { itemIndex: candidateIndex, noteIndex: target.noteIndex };
+    }
+
+    return {
+      itemIndex: edgeItemIndex(direction, counts.itemCount),
+      noteIndex: wrapNoteIndex(
+        target.noteIndex,
+        direction,
+        counts.visibleCount,
+      ),
+    };
+  },
   advancePreviewTarget = function advancePreviewTarget({
     direction,
     itemIndex,
@@ -133,61 +192,49 @@ const { allNotesDefaultSortKey } = allNotesColumnsModule,
     previewKinds,
     remainingSteps,
     visibleCount,
-  }: {
-    readonly direction: -1 | 1;
-    readonly itemIndex: number;
-    readonly noteIndex: number;
-    readonly previewKinds: readonly string[];
-    readonly remainingSteps: number;
-    readonly visibleCount: number;
-  }): { itemIndex: number; noteIndex: number } {
-    let nextItemIndex = itemIndex,
-      nextNoteIndex = noteIndex,
+  }: AdvancePreviewInput): PreviewTarget {
+    let target: PreviewTarget = { itemIndex, noteIndex },
       steps = remainingSteps;
+    const counts = { itemCount: previewKinds.length, visibleCount };
 
     while (steps > 0) {
-      const candidateIndex = nextItemIndex + direction;
-
-      if (candidateIndex >= 0 && candidateIndex < previewKinds.length) {
-        nextItemIndex = candidateIndex;
-      } else {
-        nextNoteIndex = wrapNoteIndex(nextNoteIndex, direction, visibleCount);
-        nextItemIndex = edgeItemIndex(direction, previewKinds.length);
-      }
-
+      target = advancePreviewStep(target, direction, counts);
       steps -= 1;
     }
 
-    return { itemIndex: nextItemIndex, noteIndex: nextNoteIndex };
+    return target;
   },
-  previewMoveTarget = function previewMoveTarget({
-    offset,
-    previewKind,
-    previewKinds,
-    slideshowIndex,
-    visibleNotes,
-  }: {
-    readonly offset: number;
-    readonly previewKind: string;
-    readonly previewKinds: readonly string[];
-    readonly slideshowIndex: number;
-    readonly visibleNotes: readonly { readonly id: number }[];
-  }): { itemIndex: number; noteIndex: number } | undefined {
-    if (slideshowIndex < 0) {
+  previewMoveInputFor = function previewMoveInputFor(
+    input: PreviewMoveInput,
+    direction: -1 | 1,
+    itemIndex: number,
+  ): AdvancePreviewInput {
+    return {
+      direction,
+      itemIndex,
+      noteIndex: input.slideshowIndex,
+      previewKinds: input.previewKinds,
+      remainingSteps: Math.abs(input.offset),
+      visibleCount: input.visibleNotes.length,
+    };
+  },
+  previewMoveTarget = function previewMoveTarget(
+    input: PreviewMoveInput,
+  ): PreviewTarget | undefined {
+    if (input.slideshowIndex < 0) {
       return undefined;
     }
 
-    const direction = previewDirection(offset),
-      itemIndex = initialPreviewItemIndex(previewKinds, previewKind, direction);
+    const direction = previewDirection(input.offset),
+      itemIndex = initialPreviewItemIndex(
+        input.previewKinds,
+        input.previewKind,
+        direction,
+      );
 
-    return advancePreviewTarget({
-      direction,
-      itemIndex,
-      noteIndex: slideshowIndex,
-      previewKinds,
-      remainingSteps: Math.abs(offset),
-      visibleCount: visibleNotes.length,
-    });
+    return advancePreviewTarget(
+      previewMoveInputFor(input, direction, itemIndex),
+    );
   },
   edgeNoteIndex = function edgeNoteIndex(
     edge: "start" | "end",

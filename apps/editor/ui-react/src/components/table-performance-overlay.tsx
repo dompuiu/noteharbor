@@ -1,63 +1,88 @@
-import {
-  type CSSProperties,
-  type JSX,
-  Profiler,
-  useEffect,
-  useMemo,
-  useRef,
-} from "react";
+import { type JSX, Profiler, useEffect, useMemo, useRef } from "react";
+import type TablePerformanceOverlayTypes from "./table-performance-overlay-types";
+import tablePerformanceOverlayPanelModule from "./table-performance-overlay-panel";
 
-// The note rows add their id here while they render (see NoteRow.jsx), and the
-// Profiler callback drains the set after each commit. A dev-only global means
-// The row does not import the overlay (or React's Profiler) unless the readout
-// Is switched on.
-const burstGapMs = 200,
-  updateCommitBurst = function updateCommitBurst({
-    actualDuration,
-    burstRef,
-    renderedRowIds,
-  }: CommitBurstUpdate): CommitBurst {
-    const now = performance.now();
-    let burst = burstRef.current;
+type CommitBurst = TablePerformanceOverlayTypes["CommitBurst"];
+type CommitBurstUpdate = TablePerformanceOverlayTypes["CommitBurstUpdate"];
+type CommitUpdateOptions = TablePerformanceOverlayTypes["CommitUpdateOptions"];
+type TableCommitMeasure = TablePerformanceOverlayTypes["TableCommitMeasure"];
+type ProfilerArguments = TablePerformanceOverlayTypes["ProfilerArguments"];
+type ProfilerFields = TablePerformanceOverlayTypes["ProfilerFields"];
+type PerformanceContext = TablePerformanceOverlayTypes["PerformanceContext"];
+type PerformanceModel = TablePerformanceOverlayTypes["PerformanceModel"];
+type TablePerformanceOverlayProperties =
+  TablePerformanceOverlayTypes["TablePerformanceOverlayProperties"];
+type PerformanceGlobal = TablePerformanceOverlayTypes["PerformanceGlobal"];
 
-    if (!burst || now - burst.lastCommitAt > burstGapMs) {
-      burst = {
-        duration: 0,
-        lastCommitAt: now,
-        rowIds: new Set<number>(),
-      };
-      Reflect.set(burstRef, "current", burst);
+// Note rows add their id here; the Profiler callback drains it each commit.
+const { PerformanceOverlayPanel } = tablePerformanceOverlayPanelModule,
+  burstGapMs = 200,
+  createCommitBurst = function createCommitBurst(
+    burstReference: CommitBurstUpdate["burstRef"],
+    now: number,
+  ): CommitBurst {
+    const nextBurst = {
+      duration: 0,
+      lastCommitAt: now,
+      rowIds: new Set<number>(),
+    };
+    Reflect.set(burstReference, "current", nextBurst);
+    return nextBurst;
+  },
+  ensureCommitBurst = function ensureCommitBurst(
+    burstReference: CommitBurstUpdate["burstRef"],
+    now: number,
+  ): CommitBurst {
+    const { current } = burstReference;
+    if (current && now - current.lastCommitAt <= burstGapMs) {
+      return current;
     }
-
-    Reflect.set(burst, "duration", burst.duration + actualDuration);
-    Reflect.set(burst, "lastCommitAt", now);
-
+    return createCommitBurst(burstReference, now);
+  },
+  rememberBurstRowIds = function rememberBurstRowIds(
+    burst: CommitBurst,
+    renderedRowIds: readonly number[],
+  ): void {
     for (const rowId of renderedRowIds) {
       burst.rowIds.add(rowId);
     }
-
+  },
+  updateCommitBurst = function updateCommitBurst(
+    options: CommitBurstUpdate,
+  ): CommitBurst {
+    const now = performance.now(),
+      burst = ensureCommitBurst(options.burstRef, now);
+    Reflect.set(burst, "duration", burst.duration + options.actualDuration);
+    Reflect.set(burst, "lastCommitAt", now);
+    rememberBurstRowIds(burst, options.renderedRowIds);
     return burst;
   },
-  measureTableCommit = function measureTableCommit({
-    actualDuration,
-    baseDuration,
-    id,
-    phase,
-    rows,
-    startTime,
-  }: TableCommitMeasure): void {
+  commitMeasureDetail = function commitMeasureDetail(
+    measure: TableCommitMeasure,
+  ): {
+    readonly actualDuration: number;
+    readonly baseDuration: number;
+    readonly id: string;
+    readonly phase: "mount" | "update" | "nested-update";
+    readonly rows: number;
+  } {
+    return {
+      actualDuration: measure.actualDuration,
+      baseDuration: measure.baseDuration,
+      id: measure.id,
+      phase: measure.phase,
+      rows: measure.rows,
+    };
+  },
+  measureTableCommit = function measureTableCommit(
+    measure: TableCommitMeasure,
+  ): void {
     // Playwright can collect every commit instead of sampling the panel.
     try {
       performance.measure("noteharbor:table-commit", {
-        detail: {
-          actualDuration,
-          baseDuration,
-          id,
-          phase,
-          rows,
-        },
-        end: startTime + actualDuration,
-        start: startTime,
+        detail: commitMeasureDetail(measure),
+        end: measure.startTime + measure.actualDuration,
+        start: measure.startTime,
       });
     } catch {
       // User Timing options are missing in older engines; the panel still
@@ -65,33 +90,10 @@ const burstGapMs = 200,
     }
   },
   PERF_ROWS_KEY = "__noteHarborPerformanceRows",
-  panelStyle: CSSProperties = {
-    background: "rgba(15, 23, 42, 0.88)",
-    border: "1px solid rgba(255, 255, 255, 0.18)",
-    borderRadius: 6,
-    bottom: 12,
-    color: "#e2e8f0",
-    display: "flex",
-    fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-    fontSize: 12,
-    gap: 10,
-    lineHeight: 1.4,
-    padding: "6px 10px",
-    pointerEvents: "none",
-    position: "fixed",
-    right: 12,
-    zIndex: 1000,
-  },
-  labelStyle: CSSProperties = { color: "#94a3b8" },
-  valueStyle: CSSProperties = { fontVariantNumeric: "tabular-nums" },
   performanceGlobal = function performanceGlobal(): PerformanceGlobal {
     return globalThis;
   },
-  // Called from a lazy state initializer, before any row renders, and again from
-  // The mount effect. The effect re-registers after StrictMode's simulated
-  // Unmount deletes the global; keeping the creation in a hook plus effect (not
-  // A bare render-time call) stops the compiler from caching the lookup across
-  // That cleanup.
+  // Re-registered by the mount effect after StrictMode's simulated unmount.
   registerRowSet = function registerRowSet(
     rows: Readonly<Set<number>>,
   ): Set<number> {
@@ -112,148 +114,116 @@ const burstGapMs = 200,
 
     return registerRowSet(new Set<number>());
   },
-  TablePerformanceOverlay = function TablePerformanceOverlay({
-    children,
-  }: TablePerformanceOverlayProperties): JSX.Element {
+  paintValue = function paintValue(
+    reference: PerformanceContext["durationReference"],
+    value: string,
+  ): void {
+    if (reference.current) {
+      Reflect.set(reference.current, "textContent", value);
+    }
+  },
+  paintPerformanceValues = function paintPerformanceValues(
+    durationReference: PerformanceContext["durationReference"],
+    rowsReference: PerformanceContext["rowsReference"],
+    latestReference: PerformanceContext["latestReference"],
+  ): void {
+    paintValue(durationReference, latestReference.current.duration);
+    paintValue(rowsReference, latestReference.current.rows);
+  },
+  removePerformanceRowSet = function removePerformanceRowSet(
+    rows: Readonly<Set<number>>,
+  ): void {
+    if (performanceGlobal().__noteHarborPerformanceRows === rows) {
+      delete performanceGlobal().__noteHarborPerformanceRows;
+    }
+  },
+  usePerformanceEffect = function usePerformanceEffect(
+    context: PerformanceContext,
+  ): void {
+    const { durationReference, latestReference, rows, rowsReference } = context;
+    useEffect(() => {
+      registerRowSet(rows);
+      paintPerformanceValues(durationReference, rowsReference, latestReference);
+      return (): void => {
+        removePerformanceRowSet(rows);
+      };
+    }, [durationReference, latestReference, rows, rowsReference]);
+  },
+  profilerArgumentValues = function profilerArgumentValues(
+    arguments_: ProfilerArguments,
+  ): ProfilerFields {
+    const [id, phase, actualDuration, baseDuration, startTime] = arguments_;
+    return { actualDuration, baseDuration, id, phase, startTime };
+  },
+  recordCommitMetrics = function recordCommitMetrics(
+    context: PerformanceContext,
+    options: CommitUpdateOptions,
+  ): void {
+    const burst = updateCommitBurst({
+      actualDuration: options.actualDuration,
+      burstRef: context.burstReference,
+      renderedRowIds: options.renderedRowIds,
+    });
+    Reflect.set(context.latestReference, "current", {
+      duration: `${burst.duration.toFixed(1)} ms`,
+      rows: `${burst.rowIds.size} rows`,
+    });
+    paintPerformanceValues(
+      context.durationReference,
+      context.rowsReference,
+      context.latestReference,
+    );
+  },
+  useProfilerRenderHandler = function useProfilerRenderHandler(
+    context: PerformanceContext,
+  ): (...arguments_: ProfilerArguments) => void {
+    return (...arguments_: ProfilerArguments): void => {
+      const fields = profilerArgumentValues(arguments_),
+        renderedRowIds = [...context.rows],
+        renderedRows = renderedRowIds.length;
+      context.rows.clear();
+      recordCommitMetrics(context, {
+        actualDuration: fields.actualDuration,
+        renderedRowIds,
+      });
+      measureTableCommit({ ...fields, rows: renderedRows });
+    };
+  },
+  usePerformanceModel = function usePerformanceModel(): PerformanceModel {
     const rows = useMemo(() => initialRowSet(), []),
       durationReference = useRef<HTMLSpanElement | null>(null),
       rowsReference = useRef<HTMLSpanElement | null>(null),
-      // The profiler callback can run before the panel's refs are attached on the
-      // First commit, so keep the latest numbers here and paint them after mount.
       latestReference = useRef({ duration: "-", rows: "- rows" }),
-      burstReference = useRef<CommitBurst | undefined>(undefined);
-    {
-      const paint = function paint(): void {
-          if (durationReference.current) {
-            durationReference.current.textContent =
-              latestReference.current.duration;
-          }
-
-          if (rowsReference.current) {
-            rowsReference.current.textContent = latestReference.current.rows;
-          }
-        },
-        handleProfilerRender = function handleProfilerRender(
-          ...arguments_: readonly [
-            id: string,
-            phase: "mount" | "update" | "nested-update",
-            actualDuration: number,
-            baseDuration: number,
-            startTime: number,
-          ]
-        ): void {
-          const [id, phase, actualDuration, baseDuration, startTime] =
-              arguments_,
-            renderedRowIds = [...rows],
-            renderedRows = renderedRowIds.length;
-          rows.clear();
-
-          {
-            const burst = updateCommitBurst({
-              actualDuration,
-              burstRef: burstReference,
-              renderedRowIds,
-            });
-
-            latestReference.current = {
-              duration: `${burst.duration.toFixed(1)} ms`,
-              rows: `${burst.rowIds.size} rows`,
-            };
-          }
-          paint();
-
-          measureTableCommit({
-            actualDuration,
-            baseDuration,
-            id,
-            phase,
-            rows: renderedRows,
-            startTime,
-          });
-        };
-
-      useEffect(() => {
-        registerRowSet(rows);
-        paint();
-
-        return (): void => {
-          if (performanceGlobal().__noteHarborPerformanceRows === rows) {
-            delete performanceGlobal().__noteHarborPerformanceRows;
-          }
-        };
-        // The panel is painted once on mount; later commits paint from the
-        // Profiler callback itself, before re-rendering anything.
-      }, [rows]);
-
-      return (
-        <>
-          <Profiler id="notes-table" onRender={handleProfilerRender}>
-            {children}
-          </Profiler>
-          <aside
-            aria-label="Table performance"
-            className="table-perf-overlay"
-            role="status"
-            style={panelStyle}
-          >
-            <span style={labelStyle}>commit</span>
-            <span
-              className="table-perf-overlay-duration"
-              ref={durationReference}
-              style={valueStyle}
-            >
-              -
-            </span>
-            <span style={labelStyle}>rendered</span>
-            <span
-              className="table-perf-overlay-rows"
-              ref={rowsReference}
-              style={valueStyle}
-            >
-              - rows
-            </span>
-          </aside>
-        </>
-      );
-    }
+      burstReference = useRef<CommitBurst | undefined>(undefined),
+      context: PerformanceContext = {
+        burstReference,
+        durationReference,
+        latestReference,
+        rows,
+        rowsReference,
+      };
+    usePerformanceEffect(context);
+    return {
+      context,
+      handleProfilerRender: useProfilerRenderHandler(context),
+    };
+  },
+  TablePerformanceOverlay = function TablePerformanceOverlay({
+    children,
+  }: TablePerformanceOverlayProperties): JSX.Element {
+    const model = usePerformanceModel();
+    return (
+      <>
+        <Profiler id="notes-table" onRender={model.handleProfilerRender}>
+          {children}
+        </Profiler>
+        <PerformanceOverlayPanel context={model.context} />
+      </>
+    );
   },
   tablePerformanceOverlayModule = {
     PERF_ROWS_KEY,
     TablePerformanceOverlay,
   } as const;
-
-interface CommitBurstUpdate {
-  readonly actualDuration: number;
-  readonly burstRef: LockedReferenceObject<CommitBurst | undefined>;
-  readonly renderedRowIds: readonly number[];
-}
-
-interface TableCommitMeasure {
-  readonly actualDuration: number;
-  readonly baseDuration: number;
-  readonly id: string;
-  readonly phase: "mount" | "update" | "nested-update";
-  readonly rows: number;
-  readonly startTime: number;
-}
-
-// The dev readout's row set is optional: it exists only while the overlay is
-// Mounted, so the global carries it as an optional property.
-type PerformanceGlobal = typeof globalThis & {
-  readonly __noteHarborPerformanceRows?: Readonly<Set<number>>;
-};
-
-// Wrap the Table screen when the URL carries the `perf` flag. React's commit
-// Time is the number that matters for this work, and the row count tells you
-// How much of the table the commit actually touched.
-interface TablePerformanceOverlayProperties {
-  readonly children: LockedReactNode;
-}
-
-interface CommitBurst {
-  readonly duration: number;
-  readonly rowIds: Readonly<Set<number>>;
-  readonly lastCommitAt: number;
-}
 
 export default tablePerformanceOverlayModule;

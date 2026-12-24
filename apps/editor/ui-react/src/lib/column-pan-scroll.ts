@@ -12,6 +12,33 @@ const { clampColumnScrollLeft, isColumnPanShadowVisible } =
   // Keeps a pan from rebuilding the note rows or the header. They are also
   // Kept in sync from the scroller's scroll event, because a scroll can arrive
   // From a wheel, a trackpad or a keyboard pan without passing through here.
+  toggleScrollClass = function toggleScrollClass(
+    scroller: Readonly<LockedHTMLDivElement>,
+    token: string,
+    isVisible: boolean,
+  ): void {
+    scroller.classList.toggle(token, isVisible);
+  },
+  isColumnScrollOverflowing = function isColumnScrollOverflowing(
+    scroller: LockedHTMLDivElement,
+  ): boolean {
+    const { scrollLeft } = scroller,
+      maxScrollLeft = Math.max(0, scroller.scrollWidth - scroller.clientWidth),
+      isOverflow = maxScrollLeft > 1;
+
+    toggleScrollClass(scroller, "is-overflowing", isOverflow);
+    toggleScrollClass(
+      scroller,
+      "is-scrolled-x",
+      isColumnPanShadowVisible(scrollLeft),
+    );
+    toggleScrollClass(
+      scroller,
+      "is-scrolled-end",
+      isOverflow && scrollLeft >= maxScrollLeft - 1,
+    );
+    return isOverflow;
+  },
   isSyncColumnScroll = function isSyncColumnScroll(
     scroller: LockedHTMLDivElement | undefined,
   ): boolean {
@@ -19,21 +46,7 @@ const { clampColumnScrollLeft, isColumnPanShadowVisible } =
       return false;
     }
 
-    const { scrollLeft } = scroller,
-      maxScrollLeft = Math.max(0, scroller.scrollWidth - scroller.clientWidth),
-      isOverflow = maxScrollLeft > 1;
-
-    scroller.classList.toggle("is-overflowing", isOverflow);
-    scroller.classList.toggle(
-      "is-scrolled-x",
-      isColumnPanShadowVisible(scrollLeft),
-    );
-    scroller.classList.toggle(
-      "is-scrolled-end",
-      isOverflow && scrollLeft >= maxScrollLeft - 1,
-    );
-
-    return isOverflow;
+    return isColumnScrollOverflowing(scroller);
   },
   resolveColumnScroller = function resolveColumnScroller(
     scroller: LockedHTMLDivElement | null | undefined,

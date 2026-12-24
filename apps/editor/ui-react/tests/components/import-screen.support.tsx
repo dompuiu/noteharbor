@@ -2,12 +2,13 @@ import type { ComponentProps, JSX } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import type DomainTypes from "../../src/types/domain";
 import ImportScreen from "../../src/components/import-screen";
 import type { UserEvent } from "@testing-library/user-event";
 import apiModule from "../../src/lib/api";
 import assignLocation from "../../src/lib/navigation";
 import fixturesModule from "../support/fixtures";
+
+type ImportScreenProperties = ComponentProps<typeof ImportScreen>;
 
 const { getOperationStatus } = apiModule,
   { makeCollection, makeShowcase } = fixturesModule,
@@ -36,15 +37,8 @@ const { getOperationStatus } = apiModule,
     const location = useLocation();
     return <span data-testid="location">{location.pathname}</span>;
   },
-  renderImportScreen = function renderImportScreen(): {
-    readonly collections: readonly DomainTypes.Collection[];
-    readonly collectionsError: string;
-    readonly loadingCollections: boolean;
-    readonly showcases?: readonly DomainTypes.Showcase[];
-    readonly showcasesError?: string;
-    readonly loadingShowcases?: boolean;
-  } {
-    const properties: ComponentProps<typeof ImportScreen> = {
+  renderImportScreen = function renderImportScreen(): ImportScreenProperties {
+    const properties: ImportScreenProperties = {
       collections,
       collectionsError: "",
       loadingCollections: false,

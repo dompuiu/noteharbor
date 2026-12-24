@@ -4,6 +4,18 @@ import ScrapedDetailsPanel from "./scraped-details-panel";
 import noteLabelsModule from "../lib/note-labels";
 import tableColumnsModule from "../lib/table-columns";
 
+interface SlideMetaHeadingProperties {
+  readonly note: DomainTypes.Note;
+}
+
+interface SlideMetaDetailsProperties {
+  readonly note: DomainTypes.Note;
+}
+
+interface SlideMetaTagsProperties {
+  readonly tags: DomainTypes.Note["tags"];
+}
+
 // A missing value reads as the table's muted dash, so an absent field never
 // Looks like a different kind of thing in the room than it does in a row.
 const { getNoteTitle } = noteLabelsModule,
@@ -66,6 +78,47 @@ const { getNoteTitle } = noteLabelsModule,
       </p>
     );
   },
+  SlideMetaHeading = function SlideMetaHeading({
+    note,
+  }: SlideMetaHeadingProperties): JSX.Element {
+    return (
+      <div>
+        {Boolean(note.grading_company) && (
+          <p className="eyebrow">{note.grading_company}</p>
+        )}
+        <h1>{getNoteTitle(note)}</h1>
+        <SlideIssue issueDate={note.issue_date} />
+      </div>
+    );
+  },
+  SlideMetaDetails = function SlideMetaDetails({
+    note,
+  }: SlideMetaDetailsProperties): JSX.Element {
+    return (
+      <div className="detail-grid">
+        <SlideDetailField label="Catalog:" value={note.catalog_number} />
+        <SlideGradeField grade={note.grade} />
+        <SlideDetailField label="Serial:" value={note.serial} />
+        <SlideDetailField label="Watermark:" value={note.watermark} />
+      </div>
+    );
+  },
+  SlideMetaTags = function SlideMetaTags({
+    tags,
+  }: SlideMetaTagsProperties): JSX.Element {
+    return (
+      <div className="tag-list">
+        {tags.map((tag) => {
+          const returnValue = (
+            <span className="tag" key={tag.id || tag.name}>
+              {tag.name}
+            </span>
+          );
+          return returnValue;
+        })}
+      </div>
+    );
+  },
   SlideMeta = function SlideMeta({
     note,
   }: {
@@ -73,33 +126,13 @@ const { getNoteTitle } = noteLabelsModule,
   }): JSX.Element {
     return (
       <div className="slide-meta">
-        <div>
-          {Boolean(note.grading_company) && (
-            <p className="eyebrow">{note.grading_company}</p>
-          )}
-          <h1>{getNoteTitle(note)}</h1>
-          <SlideIssue issueDate={note.issue_date} />
-        </div>
-        <div className="detail-grid">
-          <SlideDetailField label="Catalog:" value={note.catalog_number} />
-          <SlideGradeField grade={note.grade} />
-          <SlideDetailField label="Serial:" value={note.serial} />
-          <SlideDetailField label="Watermark:" value={note.watermark} />
-        </div>
+        <SlideMetaHeading note={note} />
+        <SlideMetaDetails note={note} />
         <ScrapedDetailsPanel note={note} />
         {Boolean((note.notes ?? "").trim()) && (
           <p className="slide-notes">{note.notes}</p>
         )}
-        <div className="tag-list">
-          {note.tags.map((tag) => {
-            const returnValue = (
-              <span className="tag" key={tag.id || tag.name}>
-                {tag.name}
-              </span>
-            );
-            return returnValue;
-          })}
-        </div>
+        <SlideMetaTags tags={note.tags} />
       </div>
     );
   };

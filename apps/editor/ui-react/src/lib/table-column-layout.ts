@@ -3,6 +3,25 @@
 import type DomainTypes from "../types/domain";
 import tableColumnCatalogModule from "./table-column-catalog";
 
+type LayoutColumn = Readonly<
+  Pick<DomainTypes.TableColumn, "key" | "kind" | "width">
+>;
+type FlexibleColumn = Readonly<Pick<DomainTypes.TableColumn, "key" | "width">>;
+
+interface FlexibleColumnLayout {
+  readonly available: number;
+  readonly weightTotal: number;
+}
+
+interface FlexibleColumnWidthOptions {
+  readonly column: Readonly<Pick<DomainTypes.TableColumn, "width">>;
+  readonly columnCount: number;
+  readonly index: number;
+  readonly remaining: number;
+  readonly totalAvailable: number;
+  readonly weightTotal: number;
+}
+
 const { tableColumns } = tableColumnCatalogModule,
   // Computes the rendered width of every visible column for a table of
   // `tableWidth` px. Control columns keep their declared width exactly; the data
@@ -16,14 +35,7 @@ const { tableColumns } = tableColumnCatalogModule,
     remaining,
     totalAvailable,
     weightTotal,
-  }: {
-    readonly column: Readonly<Pick<DomainTypes.TableColumn, "width">>;
-    readonly columnCount: number;
-    readonly index: number;
-    readonly remaining: number;
-    readonly totalAvailable: number;
-    readonly weightTotal: number;
-  }): number {
+  }: FlexibleColumnWidthOptions): number {
     if (index === columnCount - 1) {
       return remaining;
     }
@@ -36,9 +48,7 @@ const { tableColumns } = tableColumnCatalogModule,
   },
   assignFixedColumnWidths = function assignFixedColumnWidths(
     widths: Readonly<Record<string, number>>,
-    columns: readonly Readonly<
-      Pick<DomainTypes.TableColumn, "key" | "kind" | "width">
-    >[],
+    columns: readonly LayoutColumn[],
   ): void {
     for (const column of columns) {
       if (column.kind !== "data") {
@@ -46,16 +56,14 @@ const { tableColumns } = tableColumnCatalogModule,
       }
     }
   },
+  // Give the last flexible column whatever rounding is left, so the columns
+  // Always add up to the table width and the browser has no leftover to
+  // Spread across — and thereby stretch — the fixed columns.
   assignFlexibleColumnWidths = function assignFlexibleColumnWidths(
     widths: Readonly<Record<string, number>>,
-    columns: readonly Readonly<
-      Pick<DomainTypes.TableColumn, "key" | "width">
-    >[],
-    layout: { readonly available: number; readonly weightTotal: number },
+    columns: readonly FlexibleColumn[],
+    layout: FlexibleColumnLayout,
   ): void {
-    // Give the last flexible column whatever rounding is left, so the columns
-    // Always add up to the table width and the browser has no leftover to
-    // Spread across — and thereby stretch — the fixed columns.
     let remaining = layout.available;
 
     for (const [index, column] of columns.entries()) {
@@ -67,37 +75,43 @@ const { tableColumns } = tableColumnCatalogModule,
         totalAvailable: layout.available,
         weightTotal: layout.weightTotal,
       });
-
       Reflect.set(widths, column.key, Math.max(0, width));
       remaining -= width;
     }
   },
+  fixedColumnsWidth = function fixedColumnsWidth(
+    columns: readonly LayoutColumn[],
+  ): number {
+    return columns
+      .filter((column) => column.kind !== "data")
+      .reduce((sum, column) => sum + (column.width ?? 0), 0);
+  },
+  flexibleColumnsFrom = function flexibleColumnsFrom(
+    columns: readonly LayoutColumn[],
+  ): readonly FlexibleColumn[] {
+    return columns.filter((column) => column.kind === "data");
+  },
+  flexibleColumnsWeight = function flexibleColumnsWeight(
+    columns: readonly FlexibleColumn[],
+  ): number {
+    return columns.reduce((sum, column) => sum + (column.width ?? 0), 0);
+  },
   tableColumnWidths = function tableColumnWidths(
-    visibleColumns: readonly Readonly<
-      Pick<DomainTypes.TableColumn, "key" | "kind" | "width">
-    >[],
+    visibleColumns: readonly LayoutColumn[],
     tableWidth: number,
     reservedWidth = 0,
   ): Record<string, number> {
     const widths: Record<string, number> = {},
-      fixedTotal = visibleColumns
-        .filter((column) => column.kind !== "data")
-        .reduce((sum, column) => sum + (column.width ?? 0), 0),
+      fixedTotal = fixedColumnsWidth(visibleColumns),
       available = Math.max(0, tableWidth - reservedWidth - fixedTotal),
-      flexibleColumns = visibleColumns.filter(
-        (column) => column.kind === "data",
-      ),
-      weightTotal = flexibleColumns.reduce(
-        (sum, column) => sum + (column.width ?? 0),
-        0,
-      );
+      flexibleColumns = flexibleColumnsFrom(visibleColumns),
+      weightTotal = flexibleColumnsWeight(flexibleColumns);
 
     assignFixedColumnWidths(widths, visibleColumns);
     assignFlexibleColumnWidths(widths, flexibleColumns, {
       available,
       weightTotal,
     });
-
     return widths;
   },
   // Pinned columns stay put while the table pans, so each needs the sum of the

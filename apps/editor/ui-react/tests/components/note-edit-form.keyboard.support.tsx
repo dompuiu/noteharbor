@@ -21,9 +21,7 @@ const CARET_POSITION = 3,
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
     vi.mocked(updateNote).mockResolvedValue({ note: notePayload() });
   },
-  renderLoadedForm = async function renderLoadedForm(
-    properties = {},
-  ): Promise<HTMLInputElement> {
+  renderKeyboardForm = function renderKeyboardForm(properties = {}): void {
     render(
       <MemoryRouter>
         <NoteEditForm
@@ -35,6 +33,11 @@ const CARET_POSITION = 3,
         />
       </MemoryRouter>,
     );
+  },
+  renderLoadedForm = async function renderLoadedForm(
+    properties = {},
+  ): Promise<HTMLInputElement> {
+    renderKeyboardForm(properties);
 
     const denomination =
       await screen.findByLabelText<HTMLInputElement>("Denomination");

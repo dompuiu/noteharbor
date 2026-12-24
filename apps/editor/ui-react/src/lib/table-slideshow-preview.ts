@@ -34,6 +34,36 @@ interface PreviewPositionOptions {
 }
 
 const { previewKinds, validPreviewKinds } = tableRouteModule,
+  activePreviewKind = function activePreviewKind(
+    currentRoute: SlideshowRoute,
+  ): string | undefined {
+    if (
+      currentRoute.kind !== "slideshow" ||
+      currentRoute.previewKind === undefined ||
+      currentRoute.previewKind.length === 0
+    ) {
+      return undefined;
+    }
+    return currentRoute.previewKind;
+  },
+  hasActiveSlideshowPreview = function hasActiveSlideshowPreview(
+    currentRoute: SlideshowRoute,
+    slideshowNotes: readonly DomainTypes.Note[],
+  ): boolean {
+    return (
+      activePreviewKind(currentRoute) !== undefined && slideshowNotes.length > 0
+    );
+  },
+  validPreviewItems = function validPreviewItems(): string[] {
+    return previewKinds.filter((kind) => validPreviewKinds.has(kind));
+  },
+  boundedNoteAt = function boundedNoteAt(
+    notes: readonly DomainTypes.Note[],
+    index: number,
+  ): DomainTypes.Note | undefined {
+    const boundedIndex = ((index % notes.length) + notes.length) % notes.length;
+    return notes.at(boundedIndex);
+  },
   resolveNextSlideshowNote = function resolveNextSlideshowNote(
     notes: readonly DomainTypes.Note[],
     currentRoute: SlideshowRoute,
@@ -49,12 +79,7 @@ const { previewKinds, validPreviewKinds } = tableRouteModule,
     } else {
       resolvedIndex = updater;
     }
-
-    {
-      const boundedIndex =
-        ((resolvedIndex % notes.length) + notes.length) % notes.length;
-      return notes.at(boundedIndex);
-    }
+    return boundedNoteAt(notes, resolvedIndex);
   },
   resolvePreviewDirection = function resolvePreviewDirection(
     offset: number,
@@ -62,31 +87,34 @@ const { previewKinds, validPreviewKinds } = tableRouteModule,
     if (offset >= 0) {
       return 1;
     }
-
     return -1;
+  },
+  initialPreviewItemIndex = function initialPreviewItemIndex(
+    items: readonly string[],
+    previewKind: string,
+    direction: number,
+  ): number {
+    const index = items.indexOf(previewKind);
+
+    if (index !== -1) {
+      return index;
+    }
+    if (direction > 0) {
+      return -1;
+    }
+    return items.length;
   },
   createPreviewCursor = function createPreviewCursor(
     offset: number,
     previewKind: string,
     nextNoteIndex: number,
   ): PreviewCursor {
-    const nextItems: string[] = previewKinds.filter((kind) =>
-        validPreviewKinds.has(kind),
-      ),
-      direction = resolvePreviewDirection(offset);
-    let nextItemIndex = nextItems.indexOf(previewKind);
-
-    if (nextItemIndex < 0) {
-      if (direction > 0) {
-        nextItemIndex = -1;
-      } else {
-        nextItemIndex = nextItems.length;
-      }
-    }
+    const direction = resolvePreviewDirection(offset),
+      nextItems = validPreviewItems();
 
     return {
       direction,
-      nextItemIndex,
+      nextItemIndex: initialPreviewItemIndex(nextItems, previewKind, direction),
       nextItems,
       nextNoteIndex,
       remainingSteps: Math.abs(offset),
@@ -102,7 +130,6 @@ const { previewKinds, validPreviewKinds } = tableRouteModule,
       (cursor.nextNoteIndex + cursor.direction + noteCount) % noteCount,
     );
     Reflect.set(cursor, "nextItems", [...previewKinds]);
-
     if (cursor.direction > 0) {
       Reflect.set(cursor, "nextItemIndex", 0);
     } else {
@@ -139,97 +166,104 @@ const { previewKinds, validPreviewKinds } = tableRouteModule,
       nextNoteIndex = notes.length - 1;
       nextKind = "back";
     }
-
     return { nextKind, nextNote: notes.at(nextNoteIndex) };
+  },
+  previewCursorForRoute = function previewCursorForRoute(
+    currentRoute: SlideshowRoute,
+    slideshowNotes: readonly DomainTypes.Note[],
+    offset: number,
+  ): PreviewCursor | undefined {
+    const previewKind = activePreviewKind(currentRoute);
+    if (previewKind === undefined || slideshowNotes.length === 0) {
+      return undefined;
+    }
+    {
+      const nextNoteIndex = slideshowNotes.findIndex(
+        (note) => note.id === currentRoute.noteId,
+      );
+
+      if (nextNoteIndex === -1) {
+        return undefined;
+      }
+      return createPreviewCursor(offset, previewKind, nextNoteIndex);
+    }
+  },
+  movedPreviewCursor = function movedPreviewCursor(
+    currentRoute: SlideshowRoute,
+    slideshowNotes: readonly DomainTypes.Note[],
+    offset: number,
+  ): PreviewCursor | undefined {
+    const cursor = previewCursorForRoute(currentRoute, slideshowNotes, offset);
+
+    if (!cursor) {
+      return undefined;
+    }
+    advancePreviewCursor(cursor, slideshowNotes.length);
+    return cursor;
   },
   resolveMovedPreview = function resolveMovedPreview(
     currentRoute: SlideshowRoute,
     slideshowNotes: readonly DomainTypes.Note[],
     offset: number,
   ): PreviewNavigationTarget | undefined {
-    if (
-      currentRoute.kind !== "slideshow" ||
-      slideshowNotes.length === 0 ||
-      currentRoute.previewKind === undefined ||
-      currentRoute.previewKind.length === 0
-    ) {
+    const cursor = movedPreviewCursor(currentRoute, slideshowNotes, offset);
+
+    if (!cursor) {
       return undefined;
     }
-
-    const nextNoteIndex = slideshowNotes.findIndex(
-      (note) => note.id === currentRoute.noteId,
-    );
-
-    if (nextNoteIndex === -1) {
-      return undefined;
-    }
-
-    {
-      const cursor = createPreviewCursor(
-        offset,
-        currentRoute.previewKind,
-        nextNoteIndex,
-      );
-      advancePreviewCursor(cursor, slideshowNotes.length);
-      return {
-        noteId: slideshowNotes[cursor.nextNoteIndex].id,
-        previewKind: cursor.nextItems[cursor.nextItemIndex],
-      };
-    }
+    return {
+      noteId: slideshowNotes[cursor.nextNoteIndex].id,
+      previewKind: cursor.nextItems[cursor.nextItemIndex],
+    };
   },
-  resolveJumpPreview = function resolveJumpPreview({
-    currentRoute,
-    position,
-    slideshowNotes,
-  }: PreviewPositionOptions): PreviewNavigationTarget | undefined {
-    if (
-      currentRoute.kind !== "slideshow" ||
-      slideshowNotes.length === 0 ||
-      currentRoute.previewKind === undefined ||
-      currentRoute.previewKind.length === 0
-    ) {
-      return undefined;
-    }
+  resolveJumpPosition = function resolveJumpPosition(
+    position: number,
+    noteCount: number,
+    perNote: number,
+  ): { readonly kindIndex: number; readonly noteIndex: number } {
+    const target = Math.min(Math.max(position, 1), noteCount * perNote);
 
-    const kinds = previewKinds.filter((kind) => validPreviewKinds.has(kind)),
-      perNote = kinds.length;
-
-    if (!perNote) {
-      return undefined;
-    }
-
-    {
-      const target = Math.min(
-          Math.max(position, 1),
-          slideshowNotes.length * perNote,
-        ),
-        nextNoteIndex = Math.floor((target - 1) / perNote),
-        nextNote = slideshowNotes.at(nextNoteIndex);
-
-      if (!nextNote) {
-        return undefined;
-      }
-
-      return {
-        noteId: nextNote.id,
-        previewKind: kinds[(target - 1) % perNote],
-      };
-    }
+    return {
+      kindIndex: (target - 1) % perNote,
+      noteIndex: Math.floor((target - 1) / perNote),
+    };
   },
-  resolveJumpPreviewEdge = function resolveJumpPreviewEdge({
-    currentRoute,
-    edge,
-    slideshowNotes,
-  }: PreviewEdgeOptions): PreviewNavigationTarget | undefined {
+  previewJumpTargetFor = function previewJumpTargetFor(
+    position: number,
+    slideshowNotes: readonly DomainTypes.Note[],
+    kinds: readonly string[],
+  ): PreviewNavigationTarget | undefined {
+    const jump = resolveJumpPosition(
+        position,
+        slideshowNotes.length,
+        kinds.length,
+      ),
+      nextNote = slideshowNotes.at(jump.noteIndex);
+
+    if (!nextNote) {
+      return undefined;
+    }
+    return { noteId: nextNote.id, previewKind: kinds[jump.kindIndex] };
+  },
+  resolveJumpPreview = function resolveJumpPreview(
+    options: PreviewPositionOptions,
+  ): PreviewNavigationTarget | undefined {
+    const { currentRoute, position, slideshowNotes } = options,
+      kinds = validPreviewItems();
+
     if (
-      currentRoute.kind !== "slideshow" ||
-      slideshowNotes.length === 0 ||
-      currentRoute.previewKind === undefined ||
-      currentRoute.previewKind.length === 0
+      !hasActiveSlideshowPreview(currentRoute, slideshowNotes) ||
+      kinds.length === 0
     ) {
       return undefined;
     }
-
+    return previewJumpTargetFor(position, slideshowNotes, kinds);
+  },
+  edgePreviewTarget = function edgePreviewTarget(
+    currentRoute: SlideshowRoute,
+    edge: "start" | "end",
+    slideshowNotes: readonly DomainTypes.Note[],
+  ): PreviewNavigationTarget | undefined {
     const { nextKind, nextNote } = jumpPreviewTarget(edge, slideshowNotes);
 
     if (
@@ -239,8 +273,17 @@ const { previewKinds, validPreviewKinds } = tableRouteModule,
     ) {
       return undefined;
     }
-
     return { noteId: nextNote.id, previewKind: nextKind };
+  },
+  resolveJumpPreviewEdge = function resolveJumpPreviewEdge(
+    options: PreviewEdgeOptions,
+  ): PreviewNavigationTarget | undefined {
+    const { currentRoute, edge, slideshowNotes } = options;
+
+    if (!hasActiveSlideshowPreview(currentRoute, slideshowNotes)) {
+      return undefined;
+    }
+    return edgePreviewTarget(currentRoute, edge, slideshowNotes);
   },
   tableSlideshowPreviewModule = {
     resolveJumpPreview,

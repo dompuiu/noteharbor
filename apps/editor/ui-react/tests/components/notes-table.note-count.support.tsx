@@ -68,10 +68,7 @@ const notesDatabase: { notes: DomainTypes.Note[] } = { notes: [] },
     );
     return screen.findByRole("menu", { name: `Actions for ${denomination}` });
   },
-  resetNotesTableTest = function resetNotesTableTest(): void {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  stubTableGeometry = function stubTableGeometry(): void {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
       bottom: 600,
       height: 600,
@@ -83,13 +80,19 @@ const notesDatabase: { notes: DomainTypes.Note[] } = { notes: [] },
       x: 0,
       y: 0,
     });
+  },
+  resetNotesTableTest = function resetNotesTableTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    stubTableGeometry();
     notesDatabase.notes = [
       note(1, "AAAA"),
       note(2, "BBBB"),
       note(THIRD_NOTE_ID, "CCCC"),
     ];
   },
-  stubNotesApi = function stubNotesApi(): void {
+  stubReadNotesApi = function stubReadNotesApi(): void {
     vi.mocked(getNotes).mockImplementation(async () => {
       await Promise.resolve();
       const returnValue = {
@@ -105,6 +108,8 @@ const notesDatabase: { notes: DomainTypes.Note[] } = { notes: [] },
       return returnValue;
     });
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
+  },
+  stubCreateAndDeleteNotesApi = function stubCreateAndDeleteNotesApi(): void {
     vi.mocked(createNote).mockImplementation(async (payload) => {
       await Promise.resolve();
       const created = note(CREATED_NOTE_ID, payload.denomination || "NEW");
@@ -119,6 +124,8 @@ const notesDatabase: { notes: DomainTypes.Note[] } = { notes: [] },
       );
       return { note: removed };
     });
+  },
+  stubMoveAndReorderNotesApi = function stubMoveAndReorderNotesApi(): void {
     vi.mocked(moveNotes).mockImplementation(async ({ ids }) => {
       await Promise.resolve();
       const moved = notesDatabase.notes.filter((entry) =>
@@ -134,6 +141,11 @@ const notesDatabase: { notes: DomainTypes.Note[] } = { notes: [] },
       notesDatabase.notes = order.map((id) => requireNotesNote(id));
       return { notes: notesDatabase.notes.map((entry) => ({ ...entry })) };
     });
+  },
+  stubNotesApi = function stubNotesApi(): void {
+    stubReadNotesApi();
+    stubCreateAndDeleteNotesApi();
+    stubMoveAndReorderNotesApi();
   },
   setupTest = function setupTest(): void {
     resetNotesTableTest();

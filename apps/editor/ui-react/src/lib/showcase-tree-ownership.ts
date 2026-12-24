@@ -1,6 +1,15 @@
 import type DomainTypes from "../types/domain";
 import showcaseTreeWalkModule from "./showcase-tree-walk";
 
+type ShowcaseCountSource =
+  | Readonly<
+      Pick<
+        DomainTypes.Showcase,
+        "catalog_entry_count" | "owned_count" | "entry_count" | "note_count"
+      >
+    >
+  | Readonly<Record<string, unknown>>;
+
 const { findNodeById, findNodeIdForNote } = showcaseTreeWalkModule,
   // The Note's owned flag as the tree currently holds it. An ownership write
   // Reads this, not the render-time Note, so a second write (Undo) reverts from
@@ -34,27 +43,31 @@ const { findNodeById, findNodeIdForNote } = showcaseTreeWalkModule,
     }
     return 0;
   },
-  showcaseCountLabel = function showcaseCountLabel(
-    showcase?:
-      | Readonly<
-          Pick<
-            DomainTypes.Showcase,
-            "catalog_entry_count" | "owned_count" | "entry_count" | "note_count"
-          >
-        >
-      | Readonly<Record<string, unknown>>,
+  catalogShowcaseCount = function catalogShowcaseCount(
+    showcase: ShowcaseCountSource,
   ): string | undefined {
-    if (!showcase) {
+    const catalogEntryCount = Number(showcase.catalog_entry_count ?? 0);
+
+    if (catalogEntryCount <= 0) {
       return undefined;
     }
-
-    const catalogEntryCount = Number(showcase.catalog_entry_count ?? 0);
-    if (catalogEntryCount > 0) {
+    {
       const owned = finiteCount(showcase.owned_count),
         total = finiteCount(showcase.entry_count);
       return `${owned} / ${total}`;
     }
+  },
+  showcaseCountLabel = function showcaseCountLabel(
+    showcase?: ShowcaseCountSource,
+  ): string | undefined {
+    if (!showcase) {
+      return undefined;
+    }
+    const catalogCount = catalogShowcaseCount(showcase);
 
+    if (catalogCount !== undefined) {
+      return catalogCount;
+    }
     if (Number.isFinite(showcase.note_count)) {
       return String(showcase.note_count);
     }

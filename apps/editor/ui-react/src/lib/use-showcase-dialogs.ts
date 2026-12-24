@@ -16,57 +16,113 @@ interface UseShowcaseDialogsOptions {
   ) => Promise<void>;
 }
 
+interface ShowcaseDialogsResult {
+  readonly addAfter: (
+    mode: AddMode,
+  ) => (
+    parent: DomainTypes.ShowcaseNode | undefined,
+    node?: DomainTypes.ShowcaseNode,
+  ) => void;
+  readonly addTarget: AddTarget | undefined;
+  readonly browseAllSiblings: (node: DomainTypes.ShowcaseNode) => void;
+  readonly closeDuplicate: () => void;
+  readonly closeSiblingTray: () => void;
+  readonly duplicateSourceId: number | undefined;
+  readonly duplicateSourceNode: DomainTypes.ShowcaseNode | undefined;
+  readonly editShellId: number | undefined;
+  readonly editShellNode: DomainTypes.ShowcaseNode | undefined;
+  readonly moveTargetId: number | undefined;
+  readonly moveTargetNode: DomainTypes.ShowcaseNode | undefined;
+  readonly nameDialog: NameDialogState | undefined;
+  readonly nameDialogSuggestions: readonly DomainTypes.Category[];
+  readonly openAdd: (
+    parent: DomainTypes.ShowcaseNode | undefined,
+    afterId?: number,
+    mode?: AddMode,
+  ) => void;
+  readonly openAddCategory: () => void;
+  readonly openDuplicate: (node: DomainTypes.ShowcaseNode) => void;
+  readonly openRename: (node: DomainTypes.ShowcaseNode) => void;
+  readonly openReplaceFinder: (node: DomainTypes.ShowcaseNode) => void;
+  readonly openSiblingTray: (
+    node: DomainTypes.ShowcaseNode | undefined,
+  ) => void;
+  readonly otherShowcases: readonly DomainTypes.Showcase[];
+  readonly replaceNode: DomainTypes.ShowcaseNode | undefined;
+  readonly replaceNodeId: number | undefined;
+  readonly setAddTarget: Dispatch<SetStateAction<AddTarget | undefined>>;
+  readonly setEditShellId: Dispatch<SetStateAction<number | undefined>>;
+  readonly setMoveTargetId: Dispatch<SetStateAction<number | undefined>>;
+  readonly setNameDialog: Dispatch<SetStateAction<NameDialogState | undefined>>;
+  readonly setReplaceNodeId: Dispatch<SetStateAction<number | undefined>>;
+  readonly setSiblingTrayNodeId: Dispatch<SetStateAction<number | undefined>>;
+  readonly siblingTrayNode: DomainTypes.ShowcaseNode | undefined;
+  readonly siblingTrayNodeId: number | undefined;
+}
+
+type ShowcaseDialogsGroupOne = Pick<
+  ShowcaseDialogsResult,
+  | "addAfter"
+  | "addTarget"
+  | "browseAllSiblings"
+  | "closeDuplicate"
+  | "closeSiblingTray"
+  | "duplicateSourceId"
+  | "duplicateSourceNode"
+  | "editShellId"
+  | "editShellNode"
+  | "moveTargetId"
+>;
+
+type ShowcaseDialogsGroupTwo = Pick<
+  ShowcaseDialogsResult,
+  | "moveTargetNode"
+  | "nameDialog"
+  | "nameDialogSuggestions"
+  | "openAdd"
+  | "openAddCategory"
+  | "openDuplicate"
+  | "openRename"
+  | "openReplaceFinder"
+  | "openSiblingTray"
+  | "otherShowcases"
+>;
+
+type ShowcaseDialogsGroupThree = Pick<
+  ShowcaseDialogsResult,
+  | "replaceNode"
+  | "replaceNodeId"
+  | "setAddTarget"
+  | "setEditShellId"
+  | "setMoveTargetId"
+  | "setNameDialog"
+  | "setReplaceNodeId"
+  | "setSiblingTrayNodeId"
+  | "siblingTrayNode"
+  | "siblingTrayNodeId"
+>;
+
+type ShowcaseDialogsState = ReturnType<
+  typeof useShowcaseDialogStateModule.useShowcaseDialogState
+>;
+
+interface ShowcaseDialogsDerived {
+  readonly duplicateSourceNode: DomainTypes.ShowcaseNode | undefined;
+  readonly editShellNode: DomainTypes.ShowcaseNode | undefined;
+  readonly moveTargetNode: DomainTypes.ShowcaseNode | undefined;
+  readonly nameDialogSuggestions: readonly DomainTypes.Category[];
+  readonly otherShowcases: readonly DomainTypes.Showcase[];
+  readonly replaceNode: DomainTypes.ShowcaseNode | undefined;
+  readonly siblingTrayNode: DomainTypes.ShowcaseNode | undefined;
+}
+
 const { showcaseDialogDerived } = showcaseDialogDerivedModule,
   { useShowcaseDialogEffects } = useShowcaseDialogEffectsModule,
   { useShowcaseDialogState } = useShowcaseDialogStateModule,
-  // Every overlay the canvas can open, and the return refs that restore focus
-  // When it closes. The writes stay with the tree actions; this hook only owns
-  // What is open and what the dialog needs to render.
-  useShowcaseDialogs = function useShowcaseDialogs(
+  useShowcaseDialogStateEffects = function useShowcaseDialogStateEffects(
     options: UseShowcaseDialogsOptions,
-  ): {
-    addAfter: (
-      mode: AddMode,
-    ) => (
-      parent: DomainTypes.ShowcaseNode | undefined,
-      node?: DomainTypes.ShowcaseNode,
-    ) => void;
-    addTarget: AddTarget | undefined;
-    browseAllSiblings: (node: DomainTypes.ShowcaseNode) => void;
-    closeDuplicate: () => void;
-    closeSiblingTray: () => void;
-    duplicateSourceId: number | undefined;
-    duplicateSourceNode: DomainTypes.ShowcaseNode | undefined;
-    editShellId: number | undefined;
-    editShellNode: DomainTypes.ShowcaseNode | undefined;
-    moveTargetId: number | undefined;
-    moveTargetNode: DomainTypes.ShowcaseNode | undefined;
-    nameDialog: NameDialogState | undefined;
-    nameDialogSuggestions: readonly DomainTypes.Category[];
-    openAdd: (
-      parent: DomainTypes.ShowcaseNode | undefined,
-      afterId?: number,
-      mode?: AddMode,
-    ) => void;
-    openAddCategory: () => void;
-    openDuplicate: (node: DomainTypes.ShowcaseNode) => void;
-    openRename: (node: DomainTypes.ShowcaseNode) => void;
-    openReplaceFinder: (node: DomainTypes.ShowcaseNode) => void;
-    openSiblingTray: (node: DomainTypes.ShowcaseNode | undefined) => void;
-    otherShowcases: DomainTypes.Showcase[];
-    replaceNode: DomainTypes.ShowcaseNode | undefined;
-    replaceNodeId: number | undefined;
-    setAddTarget: Dispatch<SetStateAction<AddTarget | undefined>>;
-    setEditShellId: Dispatch<SetStateAction<number | undefined>>;
-    setMoveTargetId: Dispatch<SetStateAction<number | undefined>>;
-    setNameDialog: Dispatch<SetStateAction<NameDialogState | undefined>>;
-    setReplaceNodeId: Dispatch<SetStateAction<number | undefined>>;
-    setSiblingTrayNodeId: Dispatch<SetStateAction<number | undefined>>;
-    siblingTrayNode: DomainTypes.ShowcaseNode | undefined;
-    siblingTrayNodeId: number | undefined;
-  } {
-    const state = useShowcaseDialogState(options.onDeleteSuggestion);
-
+    state: ShowcaseDialogsState,
+  ): void {
     useShowcaseDialogEffects({
       duplicateReturnNodeIdRef: state.duplicateReturnNodeIdRef,
       duplicateSourceId: state.duplicateSourceId,
@@ -74,54 +130,94 @@ const { showcaseDialogDerived } = showcaseDialogDerivedModule,
       siblingTrayNodeId: state.siblingTrayNodeId,
       siblingTrayReturnNodeIdRef: state.siblingTrayReturnNodeIdRef,
     });
-
-    {
-      const derived = showcaseDialogDerived({
-        categories: options.categories,
-        duplicateSourceId: state.duplicateSourceId,
-        editShellId: state.editShellId,
-        moveTargetId: state.moveTargetId,
-        nameDialog: state.nameDialog,
-        nodes: options.nodes,
-        replaceNodeId: state.replaceNodeId,
-        showcaseId: options.showcaseId,
-        showcases: options.showcases,
-        siblingTrayNodeId: state.siblingTrayNodeId,
-      });
-
-      return {
-        addAfter: state.addAfter,
-        addTarget: state.addTarget,
-        browseAllSiblings: state.browseAllSiblings,
-        closeDuplicate: state.closeDuplicate,
-        closeSiblingTray: state.closeSiblingTray,
-        duplicateSourceId: state.duplicateSourceId,
-        duplicateSourceNode: derived.duplicateSourceNode,
-        editShellId: state.editShellId,
-        editShellNode: derived.editShellNode,
-        moveTargetId: state.moveTargetId,
-        moveTargetNode: derived.moveTargetNode,
-        nameDialog: state.nameDialog,
-        nameDialogSuggestions: derived.nameDialogSuggestions,
-        openAdd: state.openAdd,
-        openAddCategory: state.openAddCategory,
-        openDuplicate: state.openDuplicate,
-        openRename: state.openRename,
-        openReplaceFinder: state.openReplaceFinder,
-        openSiblingTray: state.openSiblingTray,
-        otherShowcases: derived.otherShowcases,
-        replaceNode: derived.replaceNode,
-        replaceNodeId: state.replaceNodeId,
-        setAddTarget: state.setAddTarget,
-        setEditShellId: state.setEditShellId,
-        setMoveTargetId: state.setMoveTargetId,
-        setNameDialog: state.setNameDialog,
-        setReplaceNodeId: state.setReplaceNodeId,
-        setSiblingTrayNodeId: state.setSiblingTrayNodeId,
-        siblingTrayNode: derived.siblingTrayNode,
-        siblingTrayNodeId: state.siblingTrayNodeId,
-      };
-    }
+  },
+  deriveShowcaseDialogs = function deriveShowcaseDialogs(
+    options: UseShowcaseDialogsOptions,
+    state: ShowcaseDialogsState,
+  ): ShowcaseDialogsDerived {
+    return showcaseDialogDerived({
+      categories: options.categories,
+      duplicateSourceId: state.duplicateSourceId,
+      editShellId: state.editShellId,
+      moveTargetId: state.moveTargetId,
+      nameDialog: state.nameDialog,
+      nodes: options.nodes,
+      replaceNodeId: state.replaceNodeId,
+      showcaseId: options.showcaseId,
+      showcases: options.showcases,
+      siblingTrayNodeId: state.siblingTrayNodeId,
+    });
+  },
+  buildShowcaseDialogsGroupOne = function buildShowcaseDialogsGroupOne(
+    state: ShowcaseDialogsState,
+    derived: ShowcaseDialogsDerived,
+  ): ShowcaseDialogsGroupOne {
+    return {
+      addAfter: state.addAfter,
+      addTarget: state.addTarget,
+      browseAllSiblings: state.browseAllSiblings,
+      closeDuplicate: state.closeDuplicate,
+      closeSiblingTray: state.closeSiblingTray,
+      duplicateSourceId: state.duplicateSourceId,
+      duplicateSourceNode: derived.duplicateSourceNode,
+      editShellId: state.editShellId,
+      editShellNode: derived.editShellNode,
+      moveTargetId: state.moveTargetId,
+    };
+  },
+  buildShowcaseDialogsGroupTwo = function buildShowcaseDialogsGroupTwo(
+    state: ShowcaseDialogsState,
+    derived: ShowcaseDialogsDerived,
+  ): ShowcaseDialogsGroupTwo {
+    return {
+      moveTargetNode: derived.moveTargetNode,
+      nameDialog: state.nameDialog,
+      nameDialogSuggestions: derived.nameDialogSuggestions,
+      openAdd: state.openAdd,
+      openAddCategory: state.openAddCategory,
+      openDuplicate: state.openDuplicate,
+      openRename: state.openRename,
+      openReplaceFinder: state.openReplaceFinder,
+      openSiblingTray: state.openSiblingTray,
+      otherShowcases: derived.otherShowcases,
+    };
+  },
+  buildShowcaseDialogsGroupThree = function buildShowcaseDialogsGroupThree(
+    state: ShowcaseDialogsState,
+    derived: ShowcaseDialogsDerived,
+  ): ShowcaseDialogsGroupThree {
+    return {
+      replaceNode: derived.replaceNode,
+      replaceNodeId: state.replaceNodeId,
+      setAddTarget: state.setAddTarget,
+      setEditShellId: state.setEditShellId,
+      setMoveTargetId: state.setMoveTargetId,
+      setNameDialog: state.setNameDialog,
+      setReplaceNodeId: state.setReplaceNodeId,
+      setSiblingTrayNodeId: state.setSiblingTrayNodeId,
+      siblingTrayNode: derived.siblingTrayNode,
+      siblingTrayNodeId: state.siblingTrayNodeId,
+    };
+  },
+  buildShowcaseDialogsResult = function buildShowcaseDialogsResult(
+    state: ShowcaseDialogsState,
+    derived: ShowcaseDialogsDerived,
+  ): ShowcaseDialogsResult {
+    return {
+      ...buildShowcaseDialogsGroupOne(state, derived),
+      ...buildShowcaseDialogsGroupTwo(state, derived),
+      ...buildShowcaseDialogsGroupThree(state, derived),
+    };
+  },
+  useShowcaseDialogs = function useShowcaseDialogs(
+    options: UseShowcaseDialogsOptions,
+  ): ShowcaseDialogsResult {
+    const state = useShowcaseDialogState(options.onDeleteSuggestion);
+    useShowcaseDialogStateEffects(options, state);
+    return buildShowcaseDialogsResult(
+      state,
+      deriveShowcaseDialogs(options, state),
+    );
   };
 
 export default useShowcaseDialogs;

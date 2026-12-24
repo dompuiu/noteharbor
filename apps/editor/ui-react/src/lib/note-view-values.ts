@@ -40,6 +40,18 @@ const { getTableColumn, noteField } = tableColumnsModule,
     }
     return rawValue;
   },
+  resolveFilterValue = function resolveFilterValue(
+    normalized: string,
+    normalizeValue: ((value: string) => string) | undefined,
+  ): ParsedFilterValue {
+    const { negated, rawValue: baseValue } = parseFilterBase(normalized),
+      value = normalizeFilterValue(baseValue, normalizeValue);
+
+    if (value) {
+      return { negated, value };
+    }
+    return { negated: false, value: "" };
+  },
   parseFilterValue = function parseFilterValue(
     rawValue: unknown,
     normalizeValue: ((value: string) => string) | undefined,
@@ -51,15 +63,7 @@ const { getTableColumn, noteField } = tableColumnsModule,
       return { negated: false, value: "" };
     }
 
-    {
-      const { negated, rawValue: baseValue } = parseFilterBase(normalized),
-        value = normalizeFilterValue(baseValue, normalizeValue);
-
-      if (value) {
-        return { negated, value };
-      }
-      return { negated: false, value: "" };
-    }
+    return resolveFilterValue(normalized, normalizeValue);
   },
   parseScalarFilters = function parseScalarFilters(
     rawFilterValue: unknown,

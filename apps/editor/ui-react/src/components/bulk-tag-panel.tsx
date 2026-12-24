@@ -1,10 +1,14 @@
-import { type ComponentRef, type JSX, useMemo, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type ComponentRef,
+  type JSX,
+  useRef,
+} from "react";
 import BulkPanel from "./bulk-panel";
 import BulkTagListSection from "./bulk-tag-rows";
 import type DomainTypes from "../types/domain";
-import bulkTagModelModule from "./bulk-tag-model";
+import bulkTagPanelModelModule from "./bulk-tag-panel-model";
 import tagsFieldModule from "./tags-field";
-import tagsModule from "../lib/tags";
 
 interface BulkTagPanelProperties {
   readonly anchorRef: LockedReferenceObject<LockedElement | null>;
@@ -22,149 +26,201 @@ interface BulkTagPanelProperties {
   readonly vocabularyLoading?: boolean;
 }
 
-const {
-    bulkTagAnnouncer,
-    bulkTagApplyLabel,
-    selectedNotesNoun,
-    tagUnion,
-    useTagSuggestionCounts,
-    useTagSuggestions,
-  } = bulkTagModelModule,
-  { TagsField } = tagsFieldModule,
-  { tagKey } = tagsModule,
-  BulkTagPanel = function BulkTagPanel({
-    anchorRef,
-    error = "",
-    notes = [],
-    onApply,
-    onClearAll,
-    onClose,
-    saving = false,
-    vocabulary = [],
-    vocabularyError = "",
-    vocabularyLoading = false,
-  }: BulkTagPanelProperties): JSX.Element {
-    type TagsFieldHandle = ComponentRef<typeof TagsField>;
+interface BulkTagPanelContextProperties {
+  readonly model: BulkTagPanelModel;
+  readonly properties: BulkTagPanelProperties;
+  readonly tagsFieldReference: LockedReferenceObject<ComponentRef<
+    typeof TagsField
+  > | null>;
+}
 
-    const tagsFieldReference = useRef<TagsFieldHandle | null>(null),
-      [stagedAdd, setStagedAdd] = useState<readonly string[]>([]),
-      [stagedRemove, setStagedRemove] = useState<readonly string[]>([]),
-      union = useMemo(() => tagUnion(notes), [notes]),
-      selectedCount = notes.length,
-      selectedNoun = selectedNotesNoun(selectedCount),
-      suggestions = useTagSuggestions(union, selectedCount, vocabulary),
-      suggestionCounts = useTagSuggestionCounts(union),
-      stagedCount = stagedAdd.length + stagedRemove.length,
-      canApply = !saving && stagedCount > 0,
-      announcer = bulkTagAnnouncer(stagedAdd, stagedRemove);
-    {
-      const handleAddChange = function handleAddChange(
-          next: readonly string[],
-        ): void {
-          setStagedAdd(next);
+interface BulkTagPanelContentProperties {
+  readonly model: BulkTagPanelModel;
+  readonly properties: BulkTagPanelProperties;
+}
 
-          const keys = new Set(next.map((tag) => tagKey(tag)));
-          setStagedRemove((current) => {
-            if (current.some((key) => keys.has(key))) {
-              return current.filter((key) => !keys.has(key));
-            }
-            return current;
-          });
-        },
-        stageRemoval = function stageRemoval(key: string): void {
-          setStagedRemove((current) => {
-            if (current.includes(key)) {
-              return current;
-            }
-            return [...current, key];
-          });
-          setStagedAdd((current) => {
-            if (current.some((name) => tagKey(name) === key)) {
-              return current.filter((name) => tagKey(name) !== key);
-            }
-            return current;
-          });
-        },
-        unstageRemoval = function unstageRemoval(key: string): void {
-          setStagedRemove((current) =>
-            current.filter((entry) => entry !== key),
-          );
-        },
-        handleApply = function handleApply(): void {
-          if (!canApply) {
-            return;
-          }
+interface BulkTagPanelFrameProperties {
+  readonly children: LockedReactNode;
+  readonly context: BulkTagPanelContextProperties;
+}
 
-          onApply({
-            add: stagedAdd,
-            remove: union
-              .filter((row) => stagedRemove.includes(row.key))
-              .map((row) => row.name),
-          });
-        };
+type BulkTagPanelModel = ReturnType<
+  typeof bulkTagPanelModelModule.useBulkTagPanelModel
+>;
+type BulkTagPanelComponentProperties = ComponentProps<typeof BulkPanel>;
+type BulkTagPanelDataProperties = Pick<
+  BulkTagPanelComponentProperties,
+  | "anchorRef"
+  | "announcer"
+  | "error"
+  | "id"
+  | "onClose"
+  | "onPrimary"
+  | "primaryDisabled"
+  | "primaryLabel"
+  | "saving"
+  | "scope"
+  | "title"
+>;
 
-      return (
-        <BulkPanel
-          anchorRef={anchorRef}
-          announcer={announcer}
-          error={error}
-          focusRef={tagsFieldReference}
-          id="bulk-tag-panel"
-          onClose={onClose}
-          onPrimary={handleApply}
-          primaryDisabled={!canApply}
-          primaryLabel={bulkTagApplyLabel(selectedCount)}
-          saving={saving}
-          scope={`${selectedNoun} · staged changes apply together`}
-          secondary={
-            <button
-              className="bulk-tag-clear"
-              disabled={saving || union.length === 0}
-              onClick={() => {
-                onClearAll(union.map((row) => row.name));
-              }}
-              type="button"
-            >
-              Clear all tags…
-            </button>
-          }
-          title="Tags"
-        >
-          <section className="bulk-tag-section">
-            <span className="bulk-panel-label">Add a tag</span>
-            <TagsField
-              ariaLabel="Add a tag"
-              maxSuggestions={9}
-              onChange={handleAddChange}
-              placeholder="Type a tag and press Enter"
-              ref={tagsFieldReference}
-              showClearAll={false}
-              suggestionCounts={suggestionCounts}
-              suggestionTotal={selectedCount}
-              value={stagedAdd}
-              vocabulary={suggestions}
-            />
-            {vocabularyLoading && (
-              <p className="bulk-tag-hint">Loading suggestions…</p>
-            )}
-            {Boolean(!vocabularyLoading && vocabularyError) && (
-              <p className="bulk-tag-hint">
-                Suggestions unavailable · the selection&apos;s own tags are
-                still listed.
-              </p>
-            )}
-          </section>
-
-          <BulkTagListSection
-            onStageRemoval={stageRemoval}
-            onUnstageRemoval={unstageRemoval}
-            rows={union}
-            selectedCount={selectedCount}
-            stagedRemove={stagedRemove}
-          />
-        </BulkPanel>
-      );
+const { TagsField } = tagsFieldModule,
+  { useBulkTagPanelModel } = bulkTagPanelModelModule,
+  BulkTagClearButton = function BulkTagClearButton({
+    context,
+  }: {
+    readonly context: BulkTagPanelContextProperties;
+  }): JSX.Element {
+    const { model, properties } = context;
+    return (
+      <button
+        className="bulk-tag-clear"
+        disabled={model.saving || model.union.length === 0}
+        onClick={() => {
+          properties.onClearAll(model.union.map((row) => row.name));
+        }}
+        type="button"
+      >
+        Clear all tags…
+      </button>
+    );
+  },
+  BulkTagUnavailableHint = function BulkTagUnavailableHint({
+    properties,
+  }: {
+    readonly properties: BulkTagPanelProperties;
+  }): JSX.Element | undefined {
+    if (
+      properties.vocabularyLoading === true ||
+      properties.vocabularyError === undefined ||
+      properties.vocabularyError.length === 0
+    ) {
+      return undefined;
     }
+    return (
+      <p className="bulk-tag-hint">
+        Suggestions unavailable · the selection&apos;s own tags are still
+        listed.
+      </p>
+    );
+  },
+  BulkTagAddHints = function BulkTagAddHints({
+    context,
+  }: {
+    readonly context: BulkTagPanelContextProperties;
+  }): JSX.Element {
+    return (
+      <>
+        {context.properties.vocabularyLoading === true && (
+          <p className="bulk-tag-hint">Loading suggestions…</p>
+        )}
+        <BulkTagUnavailableHint properties={context.properties} />
+      </>
+    );
+  },
+  BulkTagSuggestionsField = function BulkTagSuggestionsField(properties: {
+    readonly context: BulkTagPanelContextProperties;
+  }): JSX.Element {
+    const { context } = properties,
+      { model, tagsFieldReference } = context;
+    return (
+      <TagsField
+        ariaLabel="Add a tag"
+        maxSuggestions={9}
+        onChange={model.handleAddChange}
+        placeholder="Type a tag and press Enter"
+        ref={tagsFieldReference}
+        showClearAll={false}
+        suggestionCounts={model.suggestionCounts}
+        suggestionTotal={model.selectedCount}
+        value={model.stagedAdd}
+        vocabulary={model.suggestions}
+      />
+    );
+  },
+  BulkTagAddSection = function BulkTagAddSection({
+    context,
+  }: {
+    readonly context: BulkTagPanelContextProperties;
+  }): JSX.Element {
+    return (
+      <section className="bulk-tag-section">
+        <span className="bulk-panel-label">Add a tag</span>
+        <BulkTagSuggestionsField context={context} />
+        <BulkTagAddHints context={context} />
+      </section>
+    );
+  },
+  BulkTagExistingTagsSection = function BulkTagExistingTagsSection({
+    context,
+  }: {
+    readonly context: BulkTagPanelContextProperties;
+  }): JSX.Element {
+    const { model } = context;
+    return (
+      <BulkTagListSection
+        onStageRemoval={model.stageRemoval}
+        onUnstageRemoval={model.unstageRemoval}
+        rows={model.union}
+        selectedCount={model.selectedCount}
+        stagedRemove={model.stagedRemove}
+      />
+    );
+  },
+  buildBulkTagPanelDataProperties = function buildBulkTagPanelDataProperties(
+    properties: BulkTagPanelProperties,
+    model: BulkTagPanelModel,
+  ): BulkTagPanelDataProperties {
+    return {
+      anchorRef: properties.anchorRef,
+      announcer: model.announcer,
+      error: properties.error ?? "",
+      id: "bulk-tag-panel",
+      onClose: properties.onClose,
+      onPrimary: model.handleApply,
+      primaryDisabled: !model.canApply,
+      primaryLabel: model.applyLabel,
+      saving: model.saving,
+      scope: `${model.selectedNoun} · staged changes apply together`,
+      title: "Tags",
+    };
+  },
+  BulkTagPanelFrame = function BulkTagPanelFrame({
+    children,
+    context,
+  }: BulkTagPanelFrameProperties): JSX.Element {
+    return (
+      <BulkPanel
+        {...buildBulkTagPanelDataProperties(context.properties, context.model)}
+        focusRef={context.tagsFieldReference}
+        secondary={<BulkTagClearButton context={context} />}
+      >
+        {children}
+      </BulkPanel>
+    );
+  },
+  BulkTagPanelContent = function BulkTagPanelContent(
+    properties: BulkTagPanelContentProperties,
+  ): JSX.Element {
+    const tagsFieldReference = useRef<ComponentRef<typeof TagsField> | null>(
+        null,
+      ),
+      context = {
+        model: properties.model,
+        properties: properties.properties,
+        tagsFieldReference,
+      };
+    return (
+      <BulkTagPanelFrame context={context}>
+        <BulkTagAddSection context={context} />
+        <BulkTagExistingTagsSection context={context} />
+      </BulkTagPanelFrame>
+    );
+  },
+  BulkTagPanel = function BulkTagPanel(
+    properties: BulkTagPanelProperties,
+  ): JSX.Element {
+    const model = useBulkTagPanelModel(properties);
+    return <BulkTagPanelContent model={model} properties={properties} />;
   };
 
 export default BulkTagPanel;

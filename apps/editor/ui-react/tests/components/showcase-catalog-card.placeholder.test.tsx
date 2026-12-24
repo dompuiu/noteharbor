@@ -3,12 +3,8 @@ import { render, screen } from "@testing-library/react";
 import ShowcaseCatalogCard from "../../src/components/showcase-catalog-card";
 import showcaseHarnessModule from "./showcase-catalog-card-harness";
 
-const { requireElement, unseenEntry } = showcaseHarnessModule;
-
-describe("showcase catalog card placeholder notes", () => {
-  test("the library label reads the placeholder's notes in the shared block", () => {
-    expect.hasAssertions();
-
+const { requireElement, unseenEntry } = showcaseHarnessModule,
+  libraryLabelScenario = function libraryLabelScenario(): void {
     render(<ShowcaseCatalogCard node={unseenEntry()} />);
 
     const card = screen.getByRole("button", {
@@ -22,11 +18,8 @@ describe("showcase catalog card placeholder notes", () => {
     expect(block.querySelector(".showcase-card-notes-label")).toHaveTextContent(
       "Note",
     );
-  });
-
-  test("the library notes block sits under the metadata row", () => {
-    expect.hasAssertions();
-
+  },
+  libraryPlacementScenario = function libraryPlacementScenario(): void {
     render(<ShowcaseCatalogCard node={unseenEntry()} />);
 
     const card = screen.getByRole("button", {
@@ -41,11 +34,8 @@ describe("showcase catalog card placeholder notes", () => {
       "showcase-catalog-meta",
     );
     expect(card).toHaveAccessibleDescription(/Hunt the overprint/);
-  });
-
-  test("the auction rail reads the placeholder's notes under the date", () => {
-    expect.hasAssertions();
-
+  },
+  railLabelScenario = function railLabelScenario(): void {
     render(<ShowcaseCatalogCard layout="rail" node={unseenEntry()} />);
 
     const card = screen.getByRole("button", {
@@ -61,5 +51,24 @@ describe("showcase catalog card placeholder notes", () => {
     );
     // The note takes the bottom slot; the empty line is for a bare position.
     expect(rail).not.toHaveTextContent("No specimen recorded yet.");
+  };
+
+describe("showcase catalog card placeholder notes", () => {
+  test("the library label reads the placeholder's notes in the shared block", () => {
+    expect.hasAssertions();
+
+    libraryLabelScenario();
+  });
+
+  test("the library notes block sits under the metadata row", () => {
+    expect.hasAssertions();
+
+    libraryPlacementScenario();
+  });
+
+  test("the auction rail reads the placeholder's notes under the date", () => {
+    expect.hasAssertions();
+
+    railLabelScenario();
   });
 });

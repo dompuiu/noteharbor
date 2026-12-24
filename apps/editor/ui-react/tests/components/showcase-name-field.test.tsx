@@ -38,17 +38,46 @@ const CATEGORIES: DomainTypes.Category[] = [
     await user.type(input, query);
     await user.keyboard(keys);
     return input;
-  };
-
-interface HarnessProperties {
-  readonly onDelete?: (suggestion: DomainTypes.Category) => void;
-  readonly suggestions?: readonly DomainTypes.Category[];
-}
-
-describe("showcase name field", () => {
-  test("a plain field has no suggestion list", async () => {
-    expect.hasAssertions();
-
+  },
+  expectViennaSuggestion = function expectViennaSuggestion(): void {
+    expect(
+      screen.getByRole("listbox", { name: "Category suggestions" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Vienna" })).toBeInTheDocument();
+  },
+  clickDeleteVienna = async function clickDeleteVienna(
+    user: ReturnType<typeof userEvent.setup>,
+  ): Promise<void> {
+    await user.click(
+      screen.getByRole("button", {
+        name: "Delete Vienna from the category pool",
+      }),
+    );
+  },
+  renderPlacedSuggestion = function renderPlacedSuggestion(
+    onDelete: (suggestion: DomainTypes.Category) => void,
+  ): void {
+    render(
+      <Harness
+        onDelete={onDelete}
+        suggestions={[
+          makeCategory({ id: 3, name: "Shared", showcase_count: 2 }),
+        ]}
+      />,
+    );
+  },
+  expectPlacedSuggestionRow = function expectPlacedSuggestionRow(): void {
+    expect(
+      screen.getByRole("option", { name: "Shared, placed in 2 showcases" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("2 showcases")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", {
+        name: "Delete Shared from the category pool",
+      }),
+    ).not.toBeInTheDocument();
+  },
+  plainFieldScenario = async function plainFieldScenario(): Promise<void> {
     const user = userEvent.setup();
     render(<Harness />);
 
@@ -60,23 +89,15 @@ describe("showcase name field", () => {
     }
 
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
-  });
-
-  test("the pool ranks starts-with first and Enter fills the field", async () => {
-    expect.hasAssertions();
-
+  },
+  rankedPoolScenario = async function rankedPoolScenario(): Promise<void> {
     const user = userEvent.setup();
     render(<Harness suggestions={CATEGORIES} />);
 
     {
       const input = await openCategorySuggestions(user, "v");
 
-      expect(
-        screen.getByRole("listbox", { name: "Category suggestions" }),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole("option", { name: "Vienna" }),
-      ).toBeInTheDocument();
+      expectViennaSuggestion();
 
       await user.keyboard("{Enter}");
 
@@ -84,11 +105,8 @@ describe("showcase name field", () => {
     }
 
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
-  });
-
-  test("an unused suggestion carries a delete action that does not pick it", async () => {
-    expect.hasAssertions();
-
+  },
+  deleteActionScenario = async function deleteActionScenario(): Promise<void> {
     const user = userEvent.setup(),
       onDelete = vi.fn<(suggestion: DomainTypes.Category) => void>();
     render(<Harness onDelete={onDelete} suggestions={CATEGORIES} />);
@@ -96,11 +114,7 @@ describe("showcase name field", () => {
     {
       const input = await openCategorySuggestions(user, "v");
 
-      await user.click(
-        screen.getByRole("button", {
-          name: "Delete Vienna from the category pool",
-        }),
-      );
+      await clickDeleteVienna(user);
 
       expect(onDelete).toHaveBeenCalledWith(CATEGORIES[1]);
       expect(input).toHaveValue("v");
@@ -109,57 +123,80 @@ describe("showcase name field", () => {
         screen.getByRole("listbox", { name: "Category suggestions" }),
       ).toBeInTheDocument();
     }
-  });
+  },
+  highlightedDeleteScenario =
+    async function highlightedDeleteScenario(): Promise<void> {
+      const user = userEvent.setup(),
+        onDelete = vi.fn<(suggestion: DomainTypes.Category) => void>();
+      render(<Harness onDelete={onDelete} suggestions={CATEGORIES} />);
 
-  test("delete removes the highlighted unused suggestion", async () => {
-    expect.hasAssertions();
+      {
+        const input = screen.getByRole("combobox", { name: "Category name" });
+        await user.type(input, "v");
+        await user.keyboard("{ArrowDown}{Delete}");
 
-    const user = userEvent.setup(),
-      onDelete = vi.fn<(suggestion: DomainTypes.Category) => void>();
-    render(<Harness onDelete={onDelete} suggestions={CATEGORIES} />);
+        expect(onDelete).toHaveBeenCalledWith(CATEGORIES[1]);
+        expect(input).toHaveValue("v");
+      }
+    },
+  placedSuggestionScenario =
+    async function placedSuggestionScenario(): Promise<void> {
+      const user = userEvent.setup(),
+        onDelete = vi.fn<(suggestion: DomainTypes.Category) => void>();
+      renderPlacedSuggestion(onDelete);
 
-    {
-      const input = screen.getByRole("combobox", { name: "Category name" });
-      await user.type(input, "v");
-      await user.keyboard("{ArrowDown}{Delete}");
+      {
+        const input = await openCategorySuggestions(
+          user,
+          "s",
+          "{ArrowDown}{Delete}",
+        );
 
-      expect(onDelete).toHaveBeenCalledWith(CATEGORIES[1]);
-      expect(input).toHaveValue("v");
-    }
-  });
+        expectPlacedSuggestionRow();
 
-  test("a placed suggestion shows its showcase count instead of delete", async () => {
-    expect.hasAssertions();
+        expect(onDelete).not.toHaveBeenCalled();
+        expect(input).toHaveValue("s");
+      }
+    },
+  registerFieldTests = function registerFieldTests(): void {
+    test("a plain field has no suggestion list", async () => {
+      expect.hasAssertions();
 
-    const user = userEvent.setup(),
-      onDelete = vi.fn<(suggestion: DomainTypes.Category) => void>();
-    render(
-      <Harness
-        onDelete={onDelete}
-        suggestions={[
-          makeCategory({ id: 3, name: "Shared", showcase_count: 2 }),
-        ]}
-      />,
-    );
+      await plainFieldScenario();
+    });
 
-    {
-      const input = await openCategorySuggestions(
-        user,
-        "s",
-        "{ArrowDown}{Delete}",
-      );
+    test("the pool ranks starts-with first and Enter fills the field", async () => {
+      expect.hasAssertions();
 
-      expect(
-        screen.getByRole("option", { name: "Shared, placed in 2 showcases" }),
-      ).toBeInTheDocument();
-      expect(screen.getByText("2 showcases")).toBeInTheDocument();
-      expect(
-        screen.queryByRole("button", {
-          name: "Delete Shared from the category pool",
-        }),
-      ).not.toBeInTheDocument();
-      expect(onDelete).not.toHaveBeenCalled();
-      expect(input).toHaveValue("s");
-    }
-  });
+      await rankedPoolScenario();
+    });
+
+    test("an unused suggestion carries a delete action that does not pick it", async () => {
+      expect.hasAssertions();
+
+      await deleteActionScenario();
+    });
+  },
+  registerSuggestionTests = function registerSuggestionTests(): void {
+    test("delete removes the highlighted unused suggestion", async () => {
+      expect.hasAssertions();
+
+      await highlightedDeleteScenario();
+    });
+
+    test("a placed suggestion shows its showcase count instead of delete", async () => {
+      expect.hasAssertions();
+
+      await placedSuggestionScenario();
+    });
+  };
+
+interface HarnessProperties {
+  readonly onDelete?: (suggestion: DomainTypes.Category) => void;
+  readonly suggestions?: readonly DomainTypes.Category[];
+}
+
+describe("showcase name field", () => {
+  registerFieldTests();
+  registerSuggestionTests();
 });

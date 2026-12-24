@@ -54,15 +54,12 @@ const { directionOf, hasModifierPressed } = keyboardModule,
     if (!direction || !modified || event.altKey) {
       return false;
     }
-
     if (options.pannable) {
       options.onPan(direction);
       event.preventDefault();
       return true;
     }
-
     pageWithPanDirection(event, direction, options);
-
     return true;
   },
   // The first Escape steps back to Fit and only the next one closes, the same
@@ -127,6 +124,8 @@ const { directionOf, hasModifierPressed } = keyboardModule,
 
     return false;
   },
+  // A jump across notes resets through the noteKey effect; a jump to the same
+  // Note's other face keeps the zoom like paging does.
   shouldHandleJumpRule = function shouldHandleJumpRule(
     event: LockedDOMKeyboardEvent,
     _direction: Direction | undefined,
@@ -135,20 +134,15 @@ const { directionOf, hasModifierPressed } = keyboardModule,
     if (event.key !== "Home" && event.key !== "End") {
       return false;
     }
-
-    // A jump across notes resets through the noteKey effect; a jump to the same
-    // Note's other face keeps the zoom like paging does.
     let isMoved = false;
     if (event.key === "Home") {
       isMoved = options.onPreviewStart?.() === true;
     } else {
       isMoved = options.onPreviewEnd?.() === true;
     }
-
     if (isMoved) {
       event.preventDefault();
     }
-
     return true;
   },
   imagePopoverRules: Rule[] = [
@@ -158,60 +152,59 @@ const { directionOf, hasModifierPressed } = keyboardModule,
     shouldHandlePageRule,
     shouldHandleJumpRule,
   ],
+  // Ctrl, Cmd and Shift are interchangeable for the arrow intents. The pan
+  // Rule runs before the modifier guard so those presses land.
   applyImagePopoverKey = function applyImagePopoverKey(
     event: LockedDOMKeyboardEvent,
     options: ImagePopoverKeyOptions,
   ): void {
     const direction = directionOf(event);
-
     if (direction) {
       Reflect.set(options.keyHeldRef, "current", true);
     }
-
-    // Ctrl, Cmd and Shift are interchangeable for the arrow intents. The pan
-    // Rule runs before the modifier guard so those presses land.
     if (
       shouldHandlePanRule(event, direction, options) ||
       hasModifierPressed(event)
     ) {
       return;
     }
-
     for (const rule of imagePopoverRules) {
       if (rule(event, direction, options)) {
         return;
       }
     }
   },
+  onImagePopoverKeyDown = function onImagePopoverKeyDown(
+    event: LockedDOMKeyboardEvent,
+    optionsReference: LockedReferenceObject<ImagePopoverKeyOptions>,
+  ): void {
+    const { current } = optionsReference;
+
+    if (
+      event.defaultPrevented ||
+      trapTabKey(event, current.overlayRef.current ?? undefined)
+    ) {
+      return;
+    }
+    applyImagePopoverKey(event, current);
+  },
+  // The listener subscribes once and reads the latest options through a ref,
+  // So a pointer-move re-render does not tear down the window handler.
   useImagePopoverKeys = function useImagePopoverKeys(
     options: ImagePopoverKeyOptions,
   ): void {
-    // The listener subscribes once and reads the latest options through a ref,
-    // So a pointer-move re-render does not tear down the window handler.
     const optionsReference = useRef(options);
-
     useLayoutEffect(() => {
       optionsReference.current = options;
     });
-
     useEffect(() => {
       const onKeyDown = function onKeyDown(
         event: LockedDOMKeyboardEvent,
       ): void {
-        const { current } = optionsReference;
-
-        if (
-          event.defaultPrevented ||
-          trapTabKey(event, current.overlayRef.current ?? undefined)
-        ) {
-          return;
-        }
-
-        applyImagePopoverKey(event, current);
+        onImagePopoverKeyDown(event, optionsReference);
       };
 
       addEventListener("keydown", onKeyDown);
-
       return (): void => {
         removeEventListener("keydown", onKeyDown);
       };

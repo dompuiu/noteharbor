@@ -22,23 +22,9 @@ const {
     assertCategoryMoveRefused,
     assertFailedAddReports,
     exerciseGroupingMoveOut,
-  } = showcaseActionsExercisesModule;
-
-describe("useShowcaseActions moves and adds", () => {
-  test("validates category move placements and reports the refusal", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const { result, tree, toastShow } = setup();
-
-      await assertCategoryMoveRefused(result, tree, toastShow);
-    });
-  });
-
-  test("rejects moves to missing levels and invalid parents", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+  } = showcaseActionsExercisesModule,
+  exerciseInvalidMoveLevels =
+    async function exerciseInvalidMoveLevels(): Promise<void> {
       const { result, tree } = setup(),
         nodes = buildNodes(),
         [note] = nodes.slice(2);
@@ -55,65 +41,94 @@ describe("useShowcaseActions moves and adds", () => {
       expect(tree.setActionError).toHaveBeenLastCalledWith(
         "That level can't hold items.",
       );
-    });
-  });
+    },
+  registerCategoryMoveTest = function registerCategoryMoveTest(): void {
+    test("validates category move placements and reports the refusal", async () => {
+      expect.hasAssertions();
 
-  test("rejects moving a grouping inside itself", async () => {
-    expect.hasAssertions();
+      await runWithSetupModule(setupTest, async () => {
+        const { result, tree, toastShow } = setup();
 
-    await runWithSetupModule(setupTest, async () => {
-      const { result, tree } = setup(),
-        nodes = buildNodes(),
-        [, grouping] = nodes;
-
-      await expect(
-        result.current.actions.handleMoveNode(grouping.id, grouping.id, 0),
-      ).resolves.toBe(false);
-      expect(tree.setActionError).toHaveBeenLastCalledWith(
-        "A grouping can't move inside itself.",
-      );
-      expect(api.moveNode).not.toHaveBeenCalled();
-    });
-  });
-
-  test("reports a failed node move and restores the tree", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const { result, tree, nodes } = setup();
-      api.moveNode.mockRejectedValueOnce(new Error("move failed"));
-
-      await act(async () => {
-        await result.current.actions.handleMoveNode(ROOT_NOTE_NODE_ID, 2, 0);
+        await assertCategoryMoveRefused(result, tree, toastShow);
       });
-
-      expect(tree.setNodes).toHaveBeenCalledWith(nodes);
-      expect(tree.reportActionError).toHaveBeenCalledWith(
-        expect.any(Error),
-        "Could not move the item.",
-      );
     });
-  });
+  },
+  registerInvalidMoveTest = function registerInvalidMoveTest(): void {
+    test("rejects moves to missing levels and invalid parents", async () => {
+      expect.hasAssertions();
 
-  test("steps out of groupings only when a destination level exists", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
-      exerciseGroupingMoveOut();
-
-      expect(api.moveNode).not.toHaveBeenCalled();
+      await runWithSetupModule(setupTest, exerciseInvalidMoveLevels);
     });
-  });
+  },
+  registerSelfMoveTest = function registerSelfMoveTest(): void {
+    test("rejects moving a grouping inside itself", async () => {
+      expect.hasAssertions();
 
-  test("validates add targets and reports failed adds", async () => {
-    expect.hasAssertions();
+      await runWithSetupModule(setupTest, async () => {
+        const { result, tree } = setup(),
+          nodes = buildNodes(),
+          [, grouping] = nodes;
 
-    await runWithSetupModule(setupTest, async () => {
-      await assertAddRequiresTarget();
-
-      const { result, tree } = setup();
-
-      await assertFailedAddReports(result, tree);
+        await expect(
+          result.current.actions.handleMoveNode(grouping.id, grouping.id, 0),
+        ).resolves.toBe(false);
+        expect(tree.setActionError).toHaveBeenLastCalledWith(
+          "A grouping can't move inside itself.",
+        );
+        expect(api.moveNode).not.toHaveBeenCalled();
+      });
     });
-  });
+  },
+  registerMoveFailureTest = function registerMoveFailureTest(): void {
+    test("reports a failed node move and restores the tree", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, async () => {
+        const { result, tree, nodes } = setup();
+        api.moveNode.mockRejectedValueOnce(new Error("move failed"));
+
+        await act(async () => {
+          await result.current.actions.handleMoveNode(ROOT_NOTE_NODE_ID, 2, 0);
+        });
+
+        expect(tree.setNodes).toHaveBeenCalledWith(nodes);
+        expect(tree.reportActionError).toHaveBeenCalledWith(
+          expect.any(Error),
+          "Could not move the item.",
+        );
+      });
+    });
+  },
+  registerGroupingMoveTest = function registerGroupingMoveTest(): void {
+    test("steps out of groupings only when a destination level exists", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, () => {
+        exerciseGroupingMoveOut();
+
+        expect(api.moveNode).not.toHaveBeenCalled();
+      });
+    });
+  },
+  registerAddTargetTest = function registerAddTargetTest(): void {
+    test("validates add targets and reports failed adds", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, async () => {
+        await assertAddRequiresTarget();
+
+        const { result, tree } = setup();
+
+        await assertFailedAddReports(result, tree);
+      });
+    });
+  };
+
+describe("useShowcaseActions moves and adds", () => {
+  registerCategoryMoveTest();
+  registerInvalidMoveTest();
+  registerSelfMoveTest();
+  registerMoveFailureTest();
+  registerGroupingMoveTest();
+  registerAddTargetTest();
 });

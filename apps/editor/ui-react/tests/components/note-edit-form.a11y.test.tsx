@@ -69,75 +69,92 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
     return (): void => {
       pendingSave.resolve({ note: notePayload() });
     };
+  },
+  waitForBusyForm = async function waitForBusyForm(
+    form: LockedElement | null,
+  ): Promise<void> {
+    await waitFor(() => {
+      expect(form).toHaveAttribute("aria-busy", "true");
+    });
+  },
+  waitForIdleForm = async function waitForIdleForm(
+    form: LockedElement | null,
+  ): Promise<void> {
+    await waitFor(() => {
+      expect(form).not.toHaveAttribute("aria-busy");
+    });
+  },
+  runRejectedSave = async function runRejectedSave(): Promise<void> {
+    vi.mocked(updateNote).mockRejectedValueOnce(
+      new Error("The note could not be saved."),
+    );
+    const user = userEvent.setup();
+    await renderLoadedForm();
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    {
+      const alert = await screen.findByRole("alert");
+
+      expect(alert).toHaveTextContent("The note could not be saved.");
+    }
+  },
+  runBusySaveForm = async function runBusySaveForm(): Promise<void> {
+    const resolveSave = mockPendingSave(),
+      user = userEvent.setup();
+    await renderLoadedForm();
+    {
+      const form = document.querySelector("#edit-note-form");
+
+      await user.click(screen.getByRole("button", { name: "Save" }));
+
+      await waitForBusyForm(form);
+
+      act(() => {
+        resolveSave();
+      });
+
+      await waitForIdleForm(form);
+    }
+  },
+  runSavedAnnouncement = async function runSavedAnnouncement(): Promise<void> {
+    const onSaveSuccess = vi.fn(),
+      user = userEvent.setup();
+    await renderLoadedForm({ onSaveSuccess });
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(onSaveSuccess).toHaveBeenCalledTimes(1);
+    });
+    {
+      const announcer = document.querySelector(".note-editor-announcer");
+
+      expect(announcer).toHaveAttribute("aria-live", "polite");
+      expect(announcer).toHaveTextContent("Note saved.");
+    }
   };
 
-describe("note editor save announcements", () => {
+describe("note editor save alert", () => {
   test("a rejected save is announced as an alert", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      vi.mocked(updateNote).mockRejectedValueOnce(
-        new Error("The note could not be saved."),
-      );
-      const user = userEvent.setup();
-      await renderLoadedForm();
-
-      await user.click(screen.getByRole("button", { name: "Save" }));
-
-      {
-        const alert = await screen.findByRole("alert");
-
-        expect(alert).toHaveTextContent("The note could not be saved.");
-      }
-    });
+    await runWithSetupModule(setupTest, runRejectedSave);
   });
+});
 
+describe("note editor save busy", () => {
   test("the form is busy while a save is in flight", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const resolveSave = mockPendingSave(),
-        user = userEvent.setup();
-      await renderLoadedForm();
-      {
-        const form = document.querySelector("#edit-note-form");
-
-        await user.click(screen.getByRole("button", { name: "Save" }));
-
-        await waitFor(() => {
-          expect(form).toHaveAttribute("aria-busy", "true");
-        });
-
-        act(() => {
-          resolveSave();
-        });
-
-        await waitFor(() => {
-          expect(form).not.toHaveAttribute("aria-busy");
-        });
-      }
-    });
+    await runWithSetupModule(setupTest, runBusySaveForm);
   });
+});
 
+describe("note editor save announcement", () => {
   test("a save that stays on the note is announced", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const onSaveSuccess = vi.fn(),
-        user = userEvent.setup();
-      await renderLoadedForm({ onSaveSuccess });
-
-      await user.click(screen.getByRole("button", { name: "Save" }));
-
-      await waitFor(() => {
-        expect(onSaveSuccess).toHaveBeenCalledTimes(1);
-      });
-      {
-        const announcer = document.querySelector(".note-editor-announcer");
-
-        expect(announcer).toHaveAttribute("aria-live", "polite");
-        expect(announcer).toHaveTextContent("Note saved.");
-      }
-    });
+    await runWithSetupModule(setupTest, runSavedAnnouncement);
   });
 });

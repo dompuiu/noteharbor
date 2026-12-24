@@ -136,42 +136,33 @@ const { makeImage, makeNote } = fixturesModule,
     expect(next).toBeDisabled();
     expect(next).toHaveTextContent("End of set");
   },
+  makeWalkImage = function makeWalkImage(
+    path: string,
+    variant: "full" | "thumbnail",
+  ): ReturnType<typeof makeImage> {
+    return makeImage({ localPath: path, type: "front", variant });
+  },
+  makeWalkNote = function makeWalkNote(
+    id: number,
+    denomination: string,
+    prefix: string,
+  ): ReturnType<typeof note> {
+    return note({
+      denomination,
+      id,
+      images: [
+        makeWalkImage(`/${prefix}-thumb.jpg`, "thumbnail"),
+        makeWalkImage(`/${prefix}-full.jpg`, "full"),
+      ],
+    });
+  },
   setupWalkPlate = function setupWalkPlate(): {
     notes: DomainTypes.Note[];
     rerender: (ui: LockedReactNode) => void;
   } {
     vi.useFakeTimers();
-    const first = note({
-        id: 1,
-        images: [
-          makeImage({
-            localPath: "/front-thumb.jpg",
-            type: "front",
-            variant: "thumbnail",
-          }),
-          makeImage({
-            localPath: "/front-full.jpg",
-            type: "front",
-            variant: "full",
-          }),
-        ],
-      }),
-      second = note({
-        denomination: "5 Lei",
-        id: 2,
-        images: [
-          makeImage({
-            localPath: "/next-thumb.jpg",
-            type: "front",
-            variant: "thumbnail",
-          }),
-          makeImage({
-            localPath: "/next-full.jpg",
-            type: "front",
-            variant: "full",
-          }),
-        ],
-      }),
+    const first = makeWalkNote(1, "1 Leu", "front"),
+      second = makeWalkNote(2, "5 Lei", "next"),
       rendered = render(
         <Slideshow
           currentIndex={0}

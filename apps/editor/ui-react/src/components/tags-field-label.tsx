@@ -1,4 +1,4 @@
-import type { JSX } from "react";
+import type { CSSProperties, JSX } from "react";
 
 interface TagsFieldLabelProperties {
   readonly inputId: string;
@@ -7,30 +7,35 @@ interface TagsFieldLabelProperties {
   readonly value: readonly string[];
 }
 
-const TagsFieldLabel = function TagsFieldLabel({
-  inputId,
-  label,
-  maxTags,
-  value,
-}: TagsFieldLabelProperties): JSX.Element | undefined {
-  if (label === undefined || label === "") {
-    return undefined;
-  }
-  return (
-    <label
-      htmlFor={inputId}
-      style={{
-        display: "block",
-        fontWeight: 700,
-        marginBottom: 6,
-      }}
-    >
-      {label}
-      {value.length > 0 &&
-        maxTags !== undefined &&
-        ` · ${value.length}/${maxTags}`}
-    </label>
-  );
-};
+const LABEL_STYLE: CSSProperties = {
+    display: "block",
+    fontWeight: 700,
+    marginBottom: 6,
+  },
+  tagLabelText = function tagLabelText(
+    label: string,
+    valueLength: number,
+    maxTags: number | undefined,
+  ): string {
+    if (valueLength === 0 || maxTags === undefined) {
+      return label;
+    }
+    return `${label} · ${valueLength}/${maxTags}`;
+  },
+  TagsFieldLabel = function TagsFieldLabel({
+    inputId,
+    label,
+    maxTags,
+    value,
+  }: TagsFieldLabelProperties): JSX.Element | undefined {
+    if (label === undefined || label === "") {
+      return undefined;
+    }
+    return (
+      <label htmlFor={inputId} style={LABEL_STYLE}>
+        {tagLabelText(label, value.length, maxTags)}
+      </label>
+    );
+  };
 
 export default TagsFieldLabel;

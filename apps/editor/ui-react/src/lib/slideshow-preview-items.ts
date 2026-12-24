@@ -4,6 +4,10 @@ import noteLabelsModule from "./note-labels";
 
 type PreviewItem = SlideshowPreviewTypes["PreviewItem"];
 
+interface PreviewItemsOptions {
+  readonly includeMissingSides?: boolean;
+}
+
 // The slide asks for a right-sized WebP preview (the server caches it), not
 // The multi-MB original the popover opens. The width also makes the preview a
 // Distinct cache entry from the full scan.
@@ -87,74 +91,69 @@ const { getNoteDisplayLabel } = noteLabelsModule,
       return name;
     }
   },
+  previewKindLabel = function previewKindLabel(kind: "front" | "back"): string {
+    if (kind === "front") {
+      return "Front";
+    }
+    return "Back";
+  },
+  // `src` stays the full scan for the popover; `slide` is the right-sized
+  // Plate the room paints.
+  previewItemFor = function previewItemFor(
+    note: DomainTypes.Note,
+    noteLabel: string,
+    kind: "front" | "back",
+  ): PreviewItem {
+    const full = pickImage(note, { type: kind }),
+      thumb = pickImage(note, { type: kind, variant: "thumbnail" }) ?? full,
+      slide =
+        pickImage(note, { type: kind, width: SLIDE_PREVIEW_WIDTH }) ?? thumb,
+      label = previewKindLabel(kind);
+
+    return {
+      alt: `${noteLabel}, ${label}`,
+      kind,
+      label,
+      slide: slide ?? full,
+      src: full ?? thumb,
+      thumb: thumb ?? full,
+    };
+  },
+  doesPreviewItemHaveImage = function doesPreviewItemHaveImage(
+    item: PreviewItem,
+  ): boolean {
+    return item.src !== undefined && item.src !== "";
+  },
+  missingPreviewItem = function missingPreviewItem(
+    noteLabel: string,
+  ): PreviewItem {
+    return {
+      alt: `${noteLabel} preview unavailable`,
+      kind: "missing",
+      label: "No image",
+      slide: undefined,
+      src: undefined,
+      thumb: undefined,
+    };
+  },
   getPreviewItems = function getPreviewItems(
     note: DomainTypes.Note,
-    {
-      includeMissingSides = false,
-    }: { readonly includeMissingSides?: boolean } = {},
+    { includeMissingSides = false }: PreviewItemsOptions = {},
   ): readonly PreviewItem[] {
-    const items: PreviewItem[] = [],
-      frontFull = pickImage(note, { type: "front" }),
-      backFull = pickImage(note, { type: "back" }),
-      frontThumb =
-        pickImage(note, { type: "front", variant: "thumbnail" }) ?? frontFull,
-      backThumb =
-        pickImage(note, { type: "back", variant: "thumbnail" }) ?? backFull,
-      frontSlide =
-        pickImage(note, {
-          type: "front",
-          width: SLIDE_PREVIEW_WIDTH,
-        }) ?? frontThumb,
-      backSlide =
-        pickImage(note, {
-          type: "back",
-          width: SLIDE_PREVIEW_WIDTH,
-        }) ?? backThumb,
-      noteLabel = getNoteDisplayLabel(note),
-      frontItem: PreviewItem = {
-        alt: `${noteLabel}, Front`,
-        kind: "front",
-        label: "Front",
-        // `src` stays the full scan for the popover; `slide` is the right-sized
-        // Plate the room paints.
-        slide: frontSlide ?? frontFull,
-        src: frontFull ?? frontThumb,
-        thumb: frontThumb ?? frontFull,
-      },
-      backItem: PreviewItem = {
-        alt: `${noteLabel}, Back`,
-        kind: "back",
-        label: "Back",
-        slide: backSlide ?? backFull,
-        src: backFull ?? backThumb,
-        thumb: backThumb ?? backFull,
-      };
+    const noteLabel = getNoteDisplayLabel(note),
+      frontItem = previewItemFor(note, noteLabel, "front"),
+      backItem = previewItemFor(note, noteLabel, "back"),
+      items: PreviewItem[] = [];
 
-    if (
-      (frontItem.src !== undefined && frontItem.src !== "") ||
-      includeMissingSides
-    ) {
+    if (doesPreviewItemHaveImage(frontItem) || includeMissingSides) {
       items.push(frontItem);
     }
-
-    if (
-      (backItem.src !== undefined && backItem.src !== "") ||
-      includeMissingSides
-    ) {
+    if (doesPreviewItemHaveImage(backItem) || includeMissingSides) {
       items.push(backItem);
     }
-
     if (items.length === 0) {
-      items.push({
-        alt: `${noteLabel} preview unavailable`,
-        kind: "missing",
-        label: "No image",
-        slide: undefined,
-        src: undefined,
-        thumb: undefined,
-      });
+      items.push(missingPreviewItem(noteLabel));
     }
-
     return items;
   },
   slideshowPreviewItemsModule = {

@@ -1,5 +1,3 @@
-// State, form edits, undo, and conflict selection for the note scrape hook.
-
 import type {
   ConflictDecision,
   ScrapeConflict,
@@ -7,17 +5,12 @@ import type {
   ScrapeSummary,
   ScrapeSummaryReason,
 } from "./note-scrape";
-import {
-  type Dispatch,
-  type SetStateAction,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import type { Dispatch, SetStateAction } from "react";
 import type DomainTypes from "../types/domain";
 import type { NoteFormState } from "./note-form";
 import type NoteScrapeResultFields from "./note-scrape-result-types";
-import noteScrapeHelpersModule from "./note-scrape-helpers";
+import useNoteScrapeStateActionsModule from "./use-note-scrape-state-actions";
+import useNoteScrapeStateStoreModule from "./use-note-scrape-state-store";
 
 interface UseNoteScrapeStateOptions {
   readonly formRef: LockedReferenceObject<NoteFormState>;
@@ -39,235 +32,199 @@ interface UseNoteScrapeStateResult extends NoteScrapeResultFields {
   readonly showScrapeToast: (message: string) => void;
 }
 
+interface ScrapeStateContext {
+  readonly conflicts: ReturnType<
+    typeof useNoteScrapeStateStoreModule.useScrapeConflictState
+  >;
+  readonly details: ReturnType<
+    typeof useNoteScrapeStateStoreModule.useScrapeDetailsState
+  >;
+  readonly options: UseNoteScrapeStateOptions;
+  readonly summary: ReturnType<
+    typeof useNoteScrapeStateStoreModule.useScrapeSummaryState
+  >;
+  readonly toast: ReturnType<
+    typeof useNoteScrapeStateStoreModule.useScrapeToastState
+  >;
+}
+
+interface ScrapeActionGroupA {
+  readonly applyScrapedValues: (
+    updates: Readonly<Record<string, string>>,
+  ) => number;
+  readonly handleFieldEdited: (fieldName: string) => void;
+  readonly handleUndoScrape: () => void;
+  readonly reportScrapeResult: (reason?: ScrapeSummaryReason) => void;
+  readonly reset: () => void;
+  readonly resetScrapeResult: () => void;
+  readonly scrapedFieldSource: (fieldName: string) => string;
+  readonly showScrapeToast: (message: string) => void;
+}
+
+interface ScrapeOverlayActions {
+  readonly closeScrapeConflictOverlay: () => void;
+  readonly handleApplyScrapeConflictSelections: () => void;
+  readonly handleCancelScrapeConflicts: () => void;
+}
+
+interface ScrapeConflictActions {
+  readonly handleKeepAllScrapedConflictsCurrent: () => void;
+  readonly handleScrapeConflictSelection: (
+    fieldName: string,
+    decision: ConflictDecision,
+  ) => void;
+  readonly handleUseAllScrapedConflicts: () => void;
+  readonly openScrapeConflictOverlay: (
+    conflicts: readonly ScrapeConflict[],
+  ) => void;
+}
+
+interface ScrapeStateValues {
+  readonly scrapeConflictOverlayOpen: boolean;
+  readonly scrapeConflictSelections: Readonly<Record<string, ConflictDecision>>;
+  readonly scrapeConflicts: readonly ScrapeConflict[];
+  readonly scrapeDetails: DomainTypes.JsonValue | undefined;
+  readonly scrapeProgress: ScrapeProgress;
+  readonly scrapeSummary: ScrapeSummary | undefined;
+  readonly scrapeToast: string | undefined;
+  readonly scrapeUndo: Readonly<Record<string, string>> | undefined;
+  readonly scrapedCount: number;
+  readonly scraping: boolean;
+}
+
+interface ScrapeStateSetters {
+  readonly setScrapeDetails: Dispatch<
+    SetStateAction<DomainTypes.JsonValue | undefined>
+  >;
+  readonly setScrapeProgress: Dispatch<SetStateAction<ScrapeProgress>>;
+  readonly setScrapeToast: Dispatch<SetStateAction<string | undefined>>;
+  readonly setScraping: Dispatch<SetStateAction<boolean>>;
+}
+
 const {
-    SCRAPE_TOAST_MS,
-    conflictReplacementUpdates,
-    scrapeResultReason,
-    selectionsFor,
-  } = noteScrapeHelpersModule,
-  useNoteScrapeState = function useNoteScrapeState({
-    formRef,
-    setForm,
-  }: UseNoteScrapeStateOptions): UseNoteScrapeStateResult {
-    const [scraping, setScraping] = useState(false),
-      [scrapeToast, setScrapeToast] = useState<string | undefined>(),
-      [scrapeDetails, setScrapeDetails] = useState<
-        DomainTypes.JsonValue | undefined
-      >(),
-      [scrapeConflicts, setScrapeConflicts] = useState<
-        readonly ScrapeConflict[]
-      >([]),
-      [scrapeConflictSelections, setScrapeConflictSelections] = useState<
-        Record<string, ConflictDecision>
-      >({}),
-      [scrapeConflictOverlayOpen, setScrapeConflictOverlayOpen] =
-        useState(false),
-      [scrapeProgress, setScrapeProgress] = useState<ScrapeProgress>({
-        count: 0,
-        source: "",
-      }),
-      [scrapeSummary, setScrapeSummary] = useState<ScrapeSummary | undefined>(),
-      [scrapeUndo, setScrapeUndo] = useState<
-        Record<string, string> | undefined
-      >(),
-      scrapeToastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
-        undefined,
-      ),
-      showScrapeToast = function showScrapeToast(message: string): void {
-        if (scrapeToastTimer.current) {
-          clearTimeout(scrapeToastTimer.current);
-        }
-        setScrapeToast(message);
-        scrapeToastTimer.current = setTimeout(() => {
-          setScrapeToast(undefined);
-        }, SCRAPE_TOAST_MS);
-      },
-      resetScrapeResult = function resetScrapeResult(): void {
-        setScrapeProgress({ count: 0, source: "" });
-        setScrapeSummary(undefined);
-        setScrapeUndo(undefined);
-      },
-      reportScrapeResult = function reportScrapeResult(
-        reason: ScrapeSummaryReason = "match",
-      ): void {
-        setScrapeSummary({ reason });
-      },
-      // The undo targets and the provenance marks are the same set: every field a
-      // Scrape wrote has an entry until the user edits it or undoes the scrape.
-      scrapedFieldSource = function scrapedFieldSource(
-        fieldName: string,
-      ): string {
-        if (scrapeUndo && Object.hasOwn(scrapeUndo, fieldName)) {
-          return scrapeProgress.source;
-        }
-        return "";
-      },
-      // Every value a scrape writes is recorded with the value it replaced, so the
-      // Summary can undo the whole scrape in one step. The field marks live in the
-      // Form, not in the saved note: provenance is for this editing session.
-      applyScrapedValues = function applyScrapedValues(
-        updates: Readonly<Record<string, string>>,
-      ): number {
-        const fieldNames = Object.keys(updates);
-
-        if (fieldNames.length === 0) {
-          return 0;
-        }
-
-        {
-          const currentForm = formRef.current,
-            previousValues: Record<string, string> = Object.fromEntries(
-              fieldNames.map((fieldName) => {
-                const returnValue: [string, string] = [
-                  fieldName,
-                  String(currentForm[fieldName] ?? ""),
-                ];
-                return returnValue;
-              }),
-            );
-
-          setForm((current) => ({ ...current, ...updates }));
-          setScrapeUndo(
-            (current: Readonly<Record<string, string>> | undefined) => {
-              const nextUndo = { ...current, ...previousValues };
-              return nextUndo;
-            },
-          );
-        }
-
-        return fieldNames.length;
-      },
-      handleFieldEdited = function handleFieldEdited(fieldName: string): void {
-        if (!scrapeUndo || !Object.hasOwn(scrapeUndo, fieldName)) {
-          return;
-        }
-
-        const nextUndo = { ...scrapeUndo };
-        Reflect.deleteProperty(nextUndo, fieldName);
-
-        if (Object.keys(nextUndo).length === 0) {
-          setScrapeSummary(undefined);
-          setScrapeUndo(undefined);
-          return;
-        }
-
-        setScrapeUndo(nextUndo);
-      },
-      handleUndoScrape = function handleUndoScrape(): void {
-        if (!scrapeUndo) {
-          return;
-        }
-
-        const restoredValues = { ...scrapeUndo };
-        setForm((current) => ({ ...current, ...restoredValues }));
-        setScrapeUndo(undefined);
-        setScrapeSummary(undefined);
-      },
-      openScrapeConflictOverlay = function openScrapeConflictOverlay(
-        conflicts: readonly ScrapeConflict[],
-      ): void {
-        setScrapeConflicts(conflicts);
-        setScrapeConflictSelections(selectionsFor(conflicts, "keep"));
-        setScrapeConflictOverlayOpen(true);
-      },
-      closeScrapeConflictOverlay = function closeScrapeConflictOverlay(): void {
-        setScrapeConflicts([]);
-        setScrapeConflictSelections({});
-        setScrapeConflictOverlayOpen(false);
-      },
-      handleScrapeConflictSelection = function handleScrapeConflictSelection(
-        fieldName: string,
-        decision: ConflictDecision,
-      ): void {
-        setScrapeConflictSelections(
-          (current: Readonly<Record<string, ConflictDecision>>) => {
-            const returnValue = {
-              ...current,
-              [fieldName]: decision,
-            };
-            return returnValue;
-          },
-        );
-      },
-      handleKeepAllScrapedConflictsCurrent =
-        function handleKeepAllScrapedConflictsCurrent(): void {
-          setScrapeConflictSelections(selectionsFor(scrapeConflicts, "keep"));
-        },
-      handleUseAllScrapedConflicts =
-        function handleUseAllScrapedConflicts(): void {
-          setScrapeConflictSelections(
-            selectionsFor(scrapeConflicts, "replace"),
-          );
-        },
-      handleApplyScrapeConflictSelections =
-        function handleApplyScrapeConflictSelections(): void {
-          const selectedUpdates = conflictReplacementUpdates(
-              scrapeConflicts,
-              scrapeConflictSelections,
-            ),
-            replacedCount = applyScrapedValues(selectedUpdates),
-            count = scrapeProgress.count + replacedCount;
-
-          reportScrapeResult(scrapeResultReason(count));
-          closeScrapeConflictOverlay();
-        },
-      handleCancelScrapeConflicts =
-        function handleCancelScrapeConflicts(): void {
-          reportScrapeResult(scrapeResultReason(scrapeProgress.count));
-          closeScrapeConflictOverlay();
-        },
-      // Pure state reset so the note form can call it while adjusting state during
-      // Render for a new note; the form's load effect cleanup stops browser polls.
-      reset = function reset(): void {
-        setScraping(false);
-        setScrapeToast(undefined);
-        setScrapeDetails(undefined);
-        setScrapeConflicts([]);
-        setScrapeConflictSelections({});
-        setScrapeConflictOverlayOpen(false);
-        resetScrapeResult();
-      };
-
-    useEffect(() => {
-      const returnValue = (): void => {
-        if (scrapeToastTimer.current) {
-          clearTimeout(scrapeToastTimer.current);
-        }
-      };
-      return returnValue;
-    }, []);
-
+    applyScrapedValuesToForm,
+    closeScrapeConflictOverlayState,
+    handleApplyScrapeConflictSelectionsState,
+    handleCancelScrapeConflictsState,
+    handleFieldEditedState,
+    handleKeepAllScrapedConflictsCurrentState,
+    handleScrapeConflictSelectionState,
+    handleUndoScrapeState,
+    handleUseAllScrapedConflictsState,
+    openScrapeConflictOverlayState,
+    reportScrapeResultState,
+    resetScrapeResultState,
+    resetScrapeState,
+    scrapedFieldSourceFor,
+  } = useNoteScrapeStateActionsModule,
+  {
+    useScrapeConflictState,
+    useScrapeDetailsState,
+    useScrapeSummaryState,
+    useScrapeToastState,
+  } = useNoteScrapeStateStoreModule,
+  createScrapeActionGroupA = function createScrapeActionGroupA(
+    context: ScrapeStateContext,
+  ): ScrapeActionGroupA {
     return {
-      applyScrapedValues,
-      closeScrapeConflictOverlay,
-      handleApplyScrapeConflictSelections,
-      handleCancelScrapeConflicts,
-      handleFieldEdited,
-      handleKeepAllScrapedConflictsCurrent,
-      handleScrapeConflictSelection,
-      handleUndoScrape,
-      handleUseAllScrapedConflicts,
-      openScrapeConflictOverlay,
-      reportScrapeResult,
-      reset,
-      resetScrapeResult,
-      scrapeConflictOverlayOpen,
-      scrapeConflictSelections,
-      scrapeConflicts,
-      scrapeDetails,
-      scrapeProgress,
-      scrapeSummary,
-      scrapeToast,
-      scrapeUndo,
-      scrapedCount: Object.keys(scrapeUndo ?? {}).length,
-      scrapedFieldSource,
-      scraping,
-      setScrapeDetails,
-      setScrapeProgress,
-      setScrapeToast,
-      setScraping,
-      showScrapeToast,
+      applyScrapedValues: applyScrapedValuesToForm.bind(undefined, context),
+      handleFieldEdited: handleFieldEditedState.bind(undefined, context),
+      handleUndoScrape: handleUndoScrapeState.bind(undefined, context),
+      reportScrapeResult: reportScrapeResultState.bind(undefined, context),
+      reset: resetScrapeState.bind(undefined, context),
+      resetScrapeResult: resetScrapeResultState.bind(undefined, context),
+      scrapedFieldSource: scrapedFieldSourceFor.bind(undefined, context),
+      showScrapeToast: context.toast.showScrapeToast,
     };
+  },
+  createScrapeOverlayActions = function createScrapeOverlayActions(
+    context: ScrapeStateContext,
+  ): ScrapeOverlayActions {
+    return {
+      closeScrapeConflictOverlay: closeScrapeConflictOverlayState.bind(
+        undefined,
+        context,
+      ),
+      handleApplyScrapeConflictSelections:
+        handleApplyScrapeConflictSelectionsState.bind(undefined, context),
+      handleCancelScrapeConflicts: handleCancelScrapeConflictsState.bind(
+        undefined,
+        context,
+      ),
+    };
+  },
+  createScrapeConflictActions = function createScrapeConflictActions(
+    context: ScrapeStateContext,
+  ): ScrapeConflictActions {
+    return {
+      handleKeepAllScrapedConflictsCurrent:
+        handleKeepAllScrapedConflictsCurrentState.bind(undefined, context),
+      handleScrapeConflictSelection: handleScrapeConflictSelectionState.bind(
+        undefined,
+        context,
+      ),
+      handleUseAllScrapedConflicts: handleUseAllScrapedConflictsState.bind(
+        undefined,
+        context,
+      ),
+      openScrapeConflictOverlay: openScrapeConflictOverlayState.bind(
+        undefined,
+        context,
+      ),
+    };
+  },
+  buildScrapeStateValues = function buildScrapeStateValues(
+    context: ScrapeStateContext,
+  ): ScrapeStateValues {
+    return {
+      scrapeConflictOverlayOpen: context.conflicts.scrapeConflictOverlayOpen,
+      scrapeConflictSelections: context.conflicts.scrapeConflictSelections,
+      scrapeConflicts: context.conflicts.scrapeConflicts,
+      scrapeDetails: context.details.scrapeDetails,
+      scrapeProgress: context.details.scrapeProgress,
+      scrapeSummary: context.summary.scrapeSummary,
+      scrapeToast: context.toast.scrapeToast,
+      scrapeUndo: context.summary.scrapeUndo,
+      scrapedCount: Object.keys(context.summary.scrapeUndo ?? {}).length,
+      scraping: context.toast.scraping,
+    };
+  },
+  buildScrapeStateSetters = function buildScrapeStateSetters(
+    context: ScrapeStateContext,
+  ): ScrapeStateSetters {
+    return {
+      setScrapeDetails: context.details.setScrapeDetails,
+      setScrapeProgress: context.details.setScrapeProgress,
+      setScrapeToast: context.toast.setScrapeToast,
+      setScraping: context.toast.setScraping,
+    };
+  },
+  buildScrapeStateResult = function buildScrapeStateResult(
+    context: ScrapeStateContext,
+  ): UseNoteScrapeStateResult {
+    return {
+      ...buildScrapeStateValues(context),
+      ...buildScrapeStateSetters(context),
+      ...createScrapeActionGroupA(context),
+      ...createScrapeOverlayActions(context),
+      ...createScrapeConflictActions(context),
+    };
+  },
+  useNoteScrapeState = function useNoteScrapeState(
+    options: UseNoteScrapeStateOptions,
+  ): UseNoteScrapeStateResult {
+    const toast = useScrapeToastState(),
+      details = useScrapeDetailsState(),
+      summary = useScrapeSummaryState(),
+      conflicts = useScrapeConflictState(),
+      context: ScrapeStateContext = {
+        conflicts,
+        details,
+        options,
+        summary,
+        toast,
+      };
+    return buildScrapeStateResult(context);
   };
 
 export default useNoteScrapeState;

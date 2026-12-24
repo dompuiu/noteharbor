@@ -2,7 +2,7 @@ import {
   type Dispatch,
   type SetStateAction,
   useEffect,
-  useEffectEvent,
+  useRef,
   useState,
 } from "react";
 import noteFormModule, {
@@ -12,6 +12,8 @@ import noteFormModule, {
 import type DomainTypes from "../types/domain";
 import errorsModule from "./errors";
 import noteFormHelpersModule from "./use-note-form-helpers";
+
+type LoadedEditorData = Awaited<ReturnType<typeof loadEditorData>>;
 
 interface ResettableService {
   readonly reset: () => void;
@@ -84,118 +86,103 @@ const { emptyNoteForm, noteToForm } = noteFormModule,
     placement.reset();
     scrape.reset();
   },
-  useLoadKeyReset = function useLoadKeyReset({
-    images,
-    initialPositionMode,
-    initialPositionReferenceId,
-    noteId,
-    placement,
-    scrape,
-    selectedCollectionId,
-    setError,
-    setForm,
-    setLoading,
-    setSaveAnnouncement,
-  }: LoadKeyResetOptions): void {
-    const loadKey = `${noteId ?? ""}:${selectedCollectionId ?? ""}:${initialPositionMode}:${initialPositionReferenceId ?? ""}`,
+  useLoadKeyReset = function useLoadKeyReset(
+    options: LoadKeyResetOptions,
+  ): void {
+    const loadKey = `${options.noteId ?? ""}:${options.selectedCollectionId ?? ""}:${options.initialPositionMode}:${options.initialPositionReferenceId ?? ""}`,
       [preparedLoadKey, setPreparedLoadKey] = useState<string | undefined>();
+
     if (preparedLoadKey === loadKey) {
       return;
     }
-
     setPreparedLoadKey(loadKey);
-    resetFormForLoad({
-      images,
-      placement,
-      scrape,
-      setError,
-      setForm,
-      setLoading,
-      setSaveAnnouncement,
+    resetFormForLoad(options);
+  },
+  applyLoadedNoteData = function applyLoadedNoteData(
+    options: LoadNoteDataOptions,
+    loaded: LoadedEditorData,
+  ): void {
+    const [notePayload, tags, notesPayload] = loaded;
+
+    if (notePayload?.note) {
+      options.setForm(noteToForm(notePayload.note));
+      options.images.loadNote(notePayload.note);
+      const hasScrapedData = Boolean(notePayload.note.scraped_data);
+      if (hasScrapedData) {
+        options.scrape.setScrapeDetails(notePayload.note.scraped_data);
+      }
+    }
+    options.setSuggestions(tags.tags.map((tag) => tag.name));
+    options.placement.setAllNotes(notesPayload.notes);
+  },
+  loadFormEditorData = async function loadFormEditorData(
+    options: LoadNoteDataOptions,
+  ): ReturnType<typeof loadEditorData> {
+    return loadEditorData({
+      noteId: options.noteId,
+      selectedCollectionId: options.selectedCollectionId,
+      sourceCollectionSelected: options.sourceCollectionSelected,
     });
   },
-  useLoadNoteData = function useLoadNoteData({
-    images,
-    initialPositionMode,
-    initialPositionReferenceId,
-    noteId,
-    placement,
-    scrape,
-    selectedCollectionId,
-    setError,
-    setForm,
-    setLoading,
-    setSuggestions,
-    sourceCollectionSelected,
-  }: LoadNoteDataOptions): void {
-    const applyLoadedNote = useEffectEvent(
-        (
-          notePayload: { readonly note?: DomainTypes.Note } | undefined,
-          tags: { readonly tags: readonly { readonly name: string }[] },
-          notesPayload: { readonly notes: readonly DomainTypes.Note[] },
-        ) => {
-          if (notePayload?.note) {
-            const hasScrapedData = Boolean(notePayload.note.scraped_data);
-            setForm(noteToForm(notePayload.note));
-            images.loadNote(notePayload.note);
-            if (hasScrapedData) {
-              scrape.setScrapeDetails(notePayload.note.scraped_data);
-            }
-          }
-          setSuggestions(tags.tags.map((tag) => tag.name));
-          placement.setAllNotes(notesPayload.notes);
-        },
-      ),
-      cancelPendingScrape = useEffectEvent(() => {
-        scrape.cancelPendingBrowser();
-      });
-
+  loadNoteDataIntoForm = async function loadNoteDataIntoForm(
+    options: LoadNoteDataOptions,
+    onLoaded: (loaded: LoadedEditorData) => void,
+    isActive: () => boolean,
+  ): Promise<void> {
+    try {
+      onLoaded(await loadFormEditorData(options));
+    } catch (fetchError: unknown) {
+      if (isActive()) {
+        options.setError(errorMessage(fetchError));
+      }
+    } finally {
+      if (isActive()) {
+        options.setLoading(false);
+      }
+    }
+  },
+  watchLoadNoteData = function watchLoadNoteData(
+    options: LoadNoteDataOptions,
+  ): () => void {
+    let isActive = true;
+    void loadNoteDataIntoForm(
+      options,
+      (loaded: LoadedEditorData): void => {
+        if (isActive) {
+          applyLoadedNoteData(options, loaded);
+        }
+      },
+      (): boolean => isActive,
+    );
+    return (): void => {
+      isActive = false;
+      options.scrape.cancelPendingBrowser();
+    };
+  },
+  useLoadNoteDataEffect = function useLoadNoteDataEffect(
+    options: LoadNoteDataOptions,
+  ): void {
+    const optionsReference = useRef(options);
     useEffect(() => {
-      let isActive = true;
-      const applyLoaded = function applyLoaded(
-          loaded: Awaited<ReturnType<typeof loadEditorData>>,
-        ): void {
-          if (!isActive) {
-            return;
-          }
-
-          const [notePayload, tagsPayload, notesPayload] = loaded;
-          applyLoadedNote(notePayload, tagsPayload, notesPayload);
-        },
-        loadNoteData = async function loadNoteData(): Promise<void> {
-          try {
-            applyLoaded(
-              await loadEditorData({
-                noteId,
-                selectedCollectionId,
-                sourceCollectionSelected,
-              }),
-            );
-          } catch (fetchError: unknown) {
-            if (isActive) {
-              setError(errorMessage(fetchError));
-            }
-          } finally {
-            if (isActive) {
-              setLoading(false);
-            }
-          }
-        };
-      void loadNoteData();
-
-      return (): void => {
-        isActive = false;
-        cancelPendingScrape();
-      };
-    }, [
-      initialPositionMode,
-      initialPositionReferenceId,
-      noteId,
-      selectedCollectionId,
-      setError,
-      setLoading,
-      sourceCollectionSelected,
-    ]);
+      optionsReference.current = options;
+    });
+    useEffect(
+      () => watchLoadNoteData(optionsReference.current),
+      [
+        options.initialPositionMode,
+        options.initialPositionReferenceId,
+        options.noteId,
+        options.selectedCollectionId,
+        options.setError,
+        options.setLoading,
+        options.sourceCollectionSelected,
+      ],
+    );
+  },
+  useLoadNoteData = function useLoadNoteData(
+    options: LoadNoteDataOptions,
+  ): void {
+    useLoadNoteDataEffect(options);
   },
   noteFormLoadModule = {
     useLoadKeyReset,

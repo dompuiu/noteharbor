@@ -30,6 +30,19 @@ const { imageSlots, pickSlot } = noteFormModule,
     }
     return "Back";
   },
+  thumbValueForSlot = function thumbValueForSlot(
+    sources: ImagePreviewSources,
+    slot: ImageSlot,
+    isPendingFull: boolean,
+  ): string {
+    if (isPendingFull) {
+      return "";
+    }
+    const thumbSlot = pickSlot(imageSlots, slot.type, "thumbnail");
+    return sources.slotPreviewSrc(thumbSlot);
+  },
+  // A pending upload has no stored thumbnail yet; painting the note's old one
+  // While the new file loads would show a different scan.
   previewItemForSlot = function previewItemForSlot(
     slot: ImageSlot,
     sources: ImagePreviewSources,
@@ -38,38 +51,23 @@ const { imageSlots, pickSlot } = noteFormModule,
     const source = sources.slotPreviewSrc(slot),
       fullPreview = sources.imagePreviews[slot.key],
       scrapedFullPreview = sources.pendingScrapedImages[slot.key],
-      pendingFull = Boolean(fullPreview || scrapedFullPreview),
-      thumbSlot = pickSlot(imageSlots, slot.type, "thumbnail"),
-      altText = previewAltText(slot.type);
-    let thumbValue = "";
-    if (!pendingFull) {
-      thumbValue = sources.slotPreviewSrc(thumbSlot);
-    }
+      isPendingFull = Boolean(fullPreview || scrapedFullPreview),
+      altText = previewAltText(slot.type),
+      thumbValue = thumbValueForSlot(sources, slot, isPendingFull);
     return {
       alt: `${previewNoteLabel}, ${altText}`,
       key: slot.key,
       src: source,
-      // A pending upload has no stored thumbnail yet; painting the note's
-      // Old one while the new file loads would show a different scan.
       thumb: thumbValue || source,
       type: slot.type,
     };
   },
-  buildImagePreviewData = function buildImagePreviewData(
-    denomination: string,
+  createPreviewData = function createPreviewData(
+    imagePreviewItems: readonly ImagePreviewItem[],
     imagePreviewKey: string | undefined,
-    sources: ImagePreviewSources,
+    previewNoteLabel: string,
   ): ImagePreviewData {
-    // The Image popover pages are the note's two full scans — the same domain
-    // Its Front | Back toggle and "Image n of m" counter name in the slideshow.
-    // A thumbnail is derived convenience, not a scan to inspect at 1:1, so it
-    // Gets no page.
-    const previewNoteLabel = denomination.trim() || "Untitled note",
-      imagePreviewItems = imageSlots
-        .filter((slot) => slot.variant === "full")
-        .map((slot) => previewItemForSlot(slot, sources, previewNoteLabel))
-        .filter((item) => item.src),
-      imagePreviewIndex = imagePreviewItems.findIndex(
+    const imagePreviewIndex = imagePreviewItems.findIndex(
         (item) => item.key === imagePreviewKey,
       ),
       imagePreviewItem = imagePreviewItems[imagePreviewIndex];
@@ -81,6 +79,27 @@ const { imageSlots, pickSlot } = noteFormModule,
       imagePreviewItems,
       previewNoteLabel,
     };
+  },
+  // The Image popover pages are the note's two full scans — the same domain
+  // Its Front | Back toggle and "Image n of m" counter name in the slideshow.
+  // A thumbnail is derived convenience, not a scan to inspect at 1:1, so it
+  // Gets no page.
+  buildImagePreviewData = function buildImagePreviewData(
+    denomination: string,
+    imagePreviewKey: string | undefined,
+    sources: ImagePreviewSources,
+  ): ImagePreviewData {
+    const previewNoteLabel = denomination.trim() || "Untitled note",
+      imagePreviewItems = imageSlots
+        .filter((slot) => slot.variant === "full")
+        .map((slot) => previewItemForSlot(slot, sources, previewNoteLabel))
+        .filter((item) => item.src);
+
+    return createPreviewData(
+      imagePreviewItems,
+      imagePreviewKey,
+      previewNoteLabel,
+    );
   },
   noteImagePreviewModule = {
     buildImagePreviewData,

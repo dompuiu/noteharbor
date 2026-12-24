@@ -1,4 +1,18 @@
 import domTypeGuards from "./dom-guards";
+
+interface ActiveInfo {
+  readonly active: LockedElement | null;
+  readonly isAtRoom: boolean;
+  readonly isInside: boolean;
+}
+
+interface WrapBoundary {
+  readonly first: LockedHTMLElement | undefined;
+  readonly isAtRoom: boolean;
+  readonly isInside: boolean;
+  readonly last: LockedHTMLElement | undefined;
+}
+
 // The elements the browser's own Tab walk would visit, in document order.
 
 // Keep Tab isInside an open dialog. A control elsewhere on the page (a sibling
@@ -16,6 +30,15 @@ const FOCUSABLE_SELECTOR = [
     "summary",
     "[tabindex]:not([tabindex='-1'])",
   ].join(","),
+  isFocusableElement = function isFocusableElement(
+    element: LockedHTMLElement,
+    isVisibleOnly: boolean,
+  ): boolean {
+    return (
+      element.closest("[hidden], [aria-hidden='true'], [inert]") === null &&
+      (!isVisibleOnly || element.offsetParent !== null)
+    );
+  },
   focusableWithin = function focusableWithin(
     container: LockedHTMLElement | undefined,
     isVisibleOnly: boolean,
@@ -29,10 +52,7 @@ const FOCUSABLE_SELECTOR = [
     for (const element of container.querySelectorAll<HTMLElement>(
       FOCUSABLE_SELECTOR,
     )) {
-      if (
-        element.closest("[hidden], [aria-hidden='true'], [inert]") === null &&
-        (!isVisibleOnly || element.offsetParent !== null)
-      ) {
+      if (isFocusableElement(element, isVisibleOnly)) {
         focusable.push(element);
       }
     }
@@ -58,46 +78,73 @@ const FOCUSABLE_SELECTOR = [
     target.focus({ preventScroll: true });
     return true;
   },
+  getActiveInfo = function getActiveInfo(
+    container: LockedHTMLElement | undefined,
+  ): ActiveInfo {
+    const active = document.activeElement,
+      isAtRoom =
+        container !== undefined &&
+        active === domTypeGuards.requireElement(container);
+
+    return {
+      active,
+      isAtRoom,
+      isInside:
+        isAtRoom ||
+        (active instanceof Node && container?.contains(active) === true),
+    };
+  },
+  isAtBoundary = function isAtBoundary(
+    active: LockedElement | null,
+    target: LockedHTMLElement | undefined,
+  ): boolean {
+    return (
+      target !== undefined && active === domTypeGuards.requireElement(target)
+    );
+  },
+  isWrapBoundary = function isWrapBoundary(
+    event: LockedDOMKeyboardEvent,
+    active: LockedElement | null,
+    boundary: WrapBoundary,
+  ): boolean {
+    if (boundary.isAtRoom || !boundary.isInside) {
+      return true;
+    }
+
+    if (event.shiftKey) {
+      return isAtBoundary(active, boundary.first);
+    }
+    return isAtBoundary(active, boundary.last);
+  },
+  getWrapBoundary = function getWrapBoundary(
+    info: ActiveInfo,
+    focusable: readonly LockedHTMLElement[],
+  ): WrapBoundary {
+    return {
+      first: focusable.at(0),
+      isAtRoom: info.isAtRoom,
+      isInside: info.isInside,
+      last: focusable.at(-1),
+    };
+  },
   wrapTarget = function wrapTarget(
     event: LockedDOMKeyboardEvent,
     container: LockedHTMLElement | undefined,
     focusable: readonly LockedHTMLElement[],
   ): LockedHTMLElement | undefined {
-    const active = document.activeElement,
-      isAtRoom =
-        container !== undefined &&
-        active === domTypeGuards.requireElement(container),
-      isInside =
-        isAtRoom ||
-        (active instanceof Node && container?.contains(active) === true);
+    const info = getActiveInfo(container),
+      boundary = getWrapBoundary(info, focusable);
 
-    if (!isInside && active !== document.body) {
+    if (!info.isInside && info.active !== document.body) {
       return undefined;
     }
-
-    {
-      const first = focusable.at(0),
-        last = focusable.at(-1),
-        backward =
-          event.shiftKey &&
-          (isAtRoom ||
-            !isInside ||
-            (first !== undefined &&
-              active === domTypeGuards.requireElement(first)));
-
-      if (backward) {
-        return last;
-      }
-      if (
-        !event.shiftKey &&
-        (isAtRoom ||
-          !isInside ||
-          (last !== undefined && active === domTypeGuards.requireElement(last)))
-      ) {
-        return first;
-      }
+    if (!isWrapBoundary(event, info.active, boundary)) {
       return undefined;
     }
+    if (event.shiftKey) {
+      return boundary.last;
+    }
+    return boundary.first;
   },
   doesTrapTabKey = function doesTrapTabKey(
     event: LockedDOMKeyboardEvent,

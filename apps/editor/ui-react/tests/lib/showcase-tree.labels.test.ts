@@ -46,7 +46,9 @@ describe("catalogEntryCaption", () => {
       "P17 · 03/12/1915 · 1 Leu",
     );
   });
+});
 
+describe("catalogEntryCaption part 2", () => {
   test("falls back to the identity when the entry carries no details", () => {
     expect.hasAssertions();
     expect(catalogEntryCaption({ entry: {} })).toBe("Unidentified");
@@ -71,7 +73,9 @@ describe("catalogEntryLabel", () => {
     expect.hasAssertions();
     expect(catalogEntryLabel({ catalog_number: "P22a" })).toBe("Pick 22a");
   });
+});
 
+describe("catalogEntryLabel part 2", () => {
   test("falls back to the denomination and then to Unidentified", () => {
     expect.hasAssertions();
     expect(catalogEntryLabel({ denomination: "20 lei" })).toBe("20 lei");
@@ -91,7 +95,9 @@ describe("showcaseCountLabel", () => {
       }),
     ).toBe("8 / 11");
   });
+});
 
+describe("showcaseCountLabel part 2", () => {
   test("a presentation-only showcase keeps the note count", () => {
     expect.hasAssertions();
     expect(
@@ -152,7 +158,9 @@ describe("setNoteOwned", () => {
     );
     expect(next[0].children.at(0)).toBe(tree[0].children.at(0));
   });
+});
 
+describe("setNoteOwned part 2", () => {
   test("marks a note leaf by the Note's own id", () => {
     expect.hasAssertions();
 
@@ -163,7 +171,9 @@ describe("setNoteOwned", () => {
       makeNote({ id: NOTE_RECORD_ID, owned: false }),
     );
   });
+});
 
+describe("setNoteOwned part 3", () => {
   test("keeps the same tree when nothing carries the flag", () => {
     expect.hasAssertions();
 

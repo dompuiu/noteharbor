@@ -24,7 +24,45 @@ const isWindows = process.platform === "win32",
       apiPort: undefined,
       isShuttingDown: false,
     }),
-  { killTree, portEnvironment, shutdown, start } = {
+  {
+    anyChildAlive,
+    handleServerLine,
+    killTree,
+    launchUi,
+    portEnvironment,
+    scheduleForcedShutdown,
+    shutdown,
+    spawnStdio,
+    start,
+    terminateChild,
+  } = {
+    /**
+    @param {readonly ManagedProcess[]} pending
+    @returns {boolean}
+    */
+    anyChildAlive: (pending) => {
+      const isAlive = pending.some(
+        /** @param {ManagedProcess} child */ (child) =>
+          child.exitCode === null && child.signalCode === null,
+      );
+      return isAlive;
+    },
+    /**
+    @param {string} line
+    @returns {void}
+    */
+    handleServerLine: (line) => {
+      console.log(line);
+      const match = /Server listening on https?:\/\/\S+:(?<port>\d+)/.exec(
+          line,
+        ),
+        [, apiPort] = match ?? [];
+      if (!match || state.apiPort !== undefined) {
+        return;
+      }
+      state.apiPort = apiPort;
+      launchUi();
+    },
     /**
     @param {ManagedProcess | null | undefined} child
     @param {NodeJS.Signals} [signal]
@@ -41,21 +79,27 @@ const isWindows = process.platform === "win32",
       ) {
         return;
       }
-      if (isWindows) {
-        spawn("taskkill", ["/pid", String(pid), "/T", "/F"], {
-          stdio: "ignore",
-        });
-        return;
-      }
-      try {
-        process.kill(-pid, signal);
-      } catch {
-        try {
-          child.kill(signal);
-        } catch {
-          // Already gone.
+      terminateChild(child, pid, signal);
+    },
+    /** @returns {void} */
+    launchUi: () => {
+      const ui = start("pnpm", ["--filter", "editor_ui_react", "dev"], {
+        env: { NOTE_HARBOR_API_PORT: state.apiPort },
+      });
+      ui.on("exit", (code, signal) => {
+        if (state.isShuttingDown) {
+          return;
         }
-      }
+        console.error(`[dev] UI exited (${signal ?? code})`);
+        shutdown(code ?? 1);
+      });
+      ui.on(
+        "error",
+        /** @param {Readonly<Error>} error */ (error) => {
+          console.error(`[dev] cannot start the UI: ${error.message}`);
+          shutdown(1);
+        },
+      );
     },
     /**
     @param {string | undefined} port
@@ -66,6 +110,29 @@ const isWindows = process.platform === "win32",
         return { PORT: port };
       }
       return {};
+    },
+    /**
+    @param {readonly ManagedProcess[]} pending
+    @param {number} code
+    @returns {void}
+    */
+    scheduleForcedShutdown: (pending, code) => {
+      // Escalate and never leave orphans behind: a pane closing must not leave a
+      // Detached server or Vite holding 3002/5173 for the next pane.
+      const forced = setTimeout(() => {
+          for (const child of pending) {
+            killTree(child, "SIGKILL");
+          }
+          process.exit(code);
+        }, FORCED_KILL_TIMEOUT_MS),
+        poll = setInterval(() => {
+          if (anyChildAlive(pending)) {
+            return;
+          }
+          clearInterval(poll);
+          clearTimeout(forced);
+          process.exit(code);
+        }, EXIT_POLL_INTERVAL_MS);
     },
     /**
     @param {number} code
@@ -81,29 +148,17 @@ const isWindows = process.platform === "win32",
       for (const child of pending) {
         killTree(child, "SIGTERM");
       }
-
-      // Escalate and never leave orphans behind: a pane closing must not leave a
-      // Detached server or Vite holding 3002/5173 for the next pane.
-      {
-        const forced = setTimeout(() => {
-            for (const child of pending) {
-              killTree(child, "SIGKILL");
-            }
-            process.exit(code);
-          }, FORCED_KILL_TIMEOUT_MS),
-          poll = setInterval(() => {
-            const isAlive = pending.some(
-              /** @param {ManagedProcess} child */ (child) =>
-                child.exitCode === null && child.signalCode === null,
-            );
-            if (isAlive) {
-              return;
-            }
-            clearInterval(poll);
-            clearTimeout(forced);
-            process.exit(code);
-          }, EXIT_POLL_INTERVAL_MS);
+      scheduleForcedShutdown(pending, code);
+    },
+    /**
+    @param {StartStdio} stdio
+    @returns {import("node:child_process").StdioOptions}
+    */
+    spawnStdio: (stdio) => {
+      if (typeof stdio === "string") {
+        return stdio;
       }
+      return [...stdio];
     },
     /**
     @param {string} command
@@ -116,26 +171,42 @@ const isWindows = process.platform === "win32",
       arguments_,
       { env: environment = {}, stdio = "inherit" } = {},
     ) => {
-      /** @type {import("node:child_process").StdioOptions} */
-      let spawnStdio = "inherit";
-      if (typeof stdio === "string") {
-        spawnStdio = stdio;
-      } else {
-        spawnStdio = [...stdio];
-      }
       const child = spawn(command, [...arguments_], {
         // Own process group on POSIX so the whole tree can be signalled.
         detached: !isWindows,
         env: { ...process.env, ...environment },
         // `pnpm` is a .cmd shim on Windows; a shell resolves it.
         shell: isWindows,
-        stdio: spawnStdio,
+        stdio: spawnStdio(stdio),
       });
       children.add(child);
       child.on("exit", () => {
         children.delete(child);
       });
       return child;
+    },
+    /**
+    @param {ManagedProcess} child
+    @param {number} pid
+    @param {NodeJS.Signals} signal
+    @returns {void}
+    */
+    terminateChild: (child, pid, signal) => {
+      if (isWindows) {
+        spawn("taskkill", ["/pid", String(pid), "/T", "/F"], {
+          stdio: "ignore",
+        });
+        return;
+      }
+      try {
+        process.kill(-pid, signal);
+      } catch {
+        try {
+          child.kill(signal);
+        } catch {
+          // Already gone.
+        }
+      }
     },
   },
   // Only forward PORT when the caller pinned one; otherwise the server uses its
@@ -157,36 +228,7 @@ if (server.stdout === null || server.stderr === null) {
     signals = { SIGHUP: 129, SIGINT: 130, SIGQUIT: 131, SIGTERM: 143 };
   server.stderr.pipe(process.stderr);
 
-  lines.on("line", (line) => {
-    console.log(line);
-    const match = /Server listening on https?:\/\/\S+:(?<port>\d+)/.exec(line),
-      [, apiPort] = match ?? [];
-    if (!match || state.apiPort !== undefined) {
-      return;
-    }
-
-    state.apiPort = apiPort;
-
-    {
-      const ui = start("pnpm", ["--filter", "editor_ui_react", "dev"], {
-        env: { NOTE_HARBOR_API_PORT: state.apiPort },
-      });
-      ui.on("exit", (code, signal) => {
-        if (state.isShuttingDown) {
-          return;
-        }
-        console.error(`[dev] UI exited (${signal ?? code})`);
-        shutdown(code ?? 1);
-      });
-      ui.on(
-        "error",
-        /** @param {Readonly<Error>} error */ (error) => {
-          console.error(`[dev] cannot start the UI: ${error.message}`);
-          shutdown(1);
-        },
-      );
-    }
-  });
+  lines.on("line", handleServerLine);
 
   server.on("exit", (code, signal) => {
     if (state.isShuttingDown) {

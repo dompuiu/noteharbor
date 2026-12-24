@@ -43,13 +43,9 @@ const {
     expectGappedBulkBarDisabled,
     mockDeferredBulkReorder,
     selectAndBulkMoveDown,
-  } = menuSupportModule;
-
-describe("notes table reorder bulk bar", () => {
-  test("the bulk bar moves a contiguous selection as one block", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+  } = menuSupportModule,
+  bulkBarContiguousSelection =
+    async function bulkBarContiguousSelection(): Promise<void> {
       const user = userEvent.setup(),
         { container } = renderTableWithNotes({ notes: sampleFiveNotes() });
 
@@ -64,72 +60,49 @@ describe("notes table reorder bulk bar", () => {
       ]);
 
       expect(reorderNotes).toHaveBeenCalledTimes(1);
-    });
-  });
+    },
+  bulkMoveStaysMounted = async function bulkMoveStaysMounted(): Promise<void> {
+    const user = userEvent.setup(),
+      { resolveNextSave } = mockDeferredBulkReorder(sampleFiveNotes()),
+      { container } = renderTable();
 
-  test("the bulk move stays mounted and focused while the save is in flight", async () => {
-    expect.hasAssertions();
+    await screen.findByText("AAAA");
+    await user.click(screen.getByLabelText("Select BBBB"));
+    await user.click(screen.getByLabelText("Select CCCC"));
+    await bulkMoveDownWhileSaving(container, user, resolveNextSave);
+  },
+  bulkBarRefusesGapped = async function bulkBarRefusesGapped(): Promise<void> {
+    const user = userEvent.setup(),
+      { container } = renderTableWithNotes({ notes: sampleFiveNotes() });
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup(),
-        { resolveNextSave } = mockDeferredBulkReorder(sampleFiveNotes()),
-        { container } = renderTable();
+    await screen.findByText("AAAA");
+    await user.click(screen.getByLabelText("Select AAAA"));
+    await user.click(screen.getByLabelText("Select CCCC"));
+    expectGappedBulkBarDisabled();
 
-      await screen.findByText("AAAA");
-      await user.click(screen.getByLabelText("Select BBBB"));
-      await user.click(screen.getByLabelText("Select CCCC"));
-      await bulkMoveDownWhileSaving(container, user, resolveNextSave);
-    });
-  });
+    expect(reorderNotes).not.toHaveBeenCalled();
+    expect(rowDenominations(container)).toStrictEqual([
+      "AAAA",
+      "BBBB",
+      "CCCC",
+      "DDDD",
+      "EEEE",
+    ]);
+  },
+  bulkBarDisablesMove = async function bulkBarDisablesMove(): Promise<void> {
+    const user = userEvent.setup(),
+      { container } = renderTable();
 
-  test("the bulk bar refuses a gapped selection", async () => {
-    expect.hasAssertions();
+    await screen.findByText("AAAA");
+    await user.click(screen.getByLabelText("Select AAAA"));
+    await user.click(screen.getByLabelText("Select BBBB"));
+    expectBulkTopEdgeDisabled();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup(),
-        { container } = renderTableWithNotes({ notes: sampleFiveNotes() });
-
-      await screen.findByText("AAAA");
-      await user.click(screen.getByLabelText("Select AAAA"));
-      await user.click(screen.getByLabelText("Select CCCC"));
-      expectGappedBulkBarDisabled();
-
-      expect(reorderNotes).not.toHaveBeenCalled();
-      expect(rowDenominations(container)).toStrictEqual([
-        "AAAA",
-        "BBBB",
-        "CCCC",
-        "DDDD",
-        "EEEE",
-      ]);
-    });
-  });
-
-  test("the bulk bar disables the move that is already at the edge", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup(),
-        { container } = renderTable();
-
-      await screen.findByText("AAAA");
-      await user.click(screen.getByLabelText("Select AAAA"));
-      await user.click(screen.getByLabelText("Select BBBB"));
-      expectBulkTopEdgeDisabled();
-
-      expect(reorderNotes).not.toHaveBeenCalled();
-      expect(rowDenominations(container)).toStrictEqual([
-        "AAAA",
-        "BBBB",
-        "CCCC",
-      ]);
-    });
-  });
-
-  test("the bulk bar disables the move at the bottom edge", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    expect(reorderNotes).not.toHaveBeenCalled();
+    expect(rowDenominations(container)).toStrictEqual(["AAAA", "BBBB", "CCCC"]);
+  },
+  bulkBarDisablesMoveCase =
+    async function bulkBarDisablesMoveCase(): Promise<void> {
       const user = userEvent.setup(),
         { container } = renderTableWithNotes({ notes: sampleFiveNotes() });
 
@@ -146,29 +119,65 @@ describe("notes table reorder bulk bar", () => {
         "DDDD",
         "EEEE",
       ]);
+    },
+  bulkBarHidesMove = async function bulkBarHidesMove(): Promise<void> {
+    const user = userEvent.setup();
+    renderTable();
+
+    await screen.findByText("AAAA");
+    await user.click(screen.getByRole("button", { name: "Company" }));
+    await user.click(screen.getByLabelText("Select AAAA"));
+
+    {
+      const bar = screen.getByRole("region", { name: "Selection actions" });
+
+      expect(
+        within(bar).queryByRole("button", {
+          name: /^Move 1 selected note/,
+        }),
+      ).not.toBeInTheDocument();
+    }
+  },
+  registerNotesTableReorderA = function registerNotesTableReorderA(): void {
+    test("the bulk bar moves a contiguous selection as one block", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, bulkBarContiguousSelection);
     });
-  });
 
-  test("the bulk bar hides its move buttons when the view cannot reorder", async () => {
-    expect.hasAssertions();
+    test("the bulk move stays mounted and focused while the save is in flight", async () => {
+      expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      renderTable();
-
-      await screen.findByText("AAAA");
-      await user.click(screen.getByRole("button", { name: "Company" }));
-      await user.click(screen.getByLabelText("Select AAAA"));
-
-      {
-        const bar = screen.getByRole("region", { name: "Selection actions" });
-
-        expect(
-          within(bar).queryByRole("button", {
-            name: /^Move 1 selected note/,
-          }),
-        ).not.toBeInTheDocument();
-      }
+      await runWithSetupModule(setupTest, bulkMoveStaysMounted);
     });
-  });
+
+    test("the bulk bar refuses a gapped selection", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, bulkBarRefusesGapped);
+    });
+  },
+  registerNotesTableReorderB = function registerNotesTableReorderB(): void {
+    test("the bulk bar disables the move that is already at the edge", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, bulkBarDisablesMove);
+    });
+
+    test("the bulk bar disables the move at the bottom edge", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, bulkBarDisablesMoveCase);
+    });
+
+    test("the bulk bar hides its move buttons when the view cannot reorder", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, bulkBarHidesMove);
+    });
+  };
+
+describe("notes table reorder bulk bar", () => {
+  registerNotesTableReorderA();
+  registerNotesTableReorderB();
 });

@@ -25,6 +25,22 @@ interface SlideshowNotesOptions {
   readonly targetIndex: number;
 }
 
+interface SlideshowViewData {
+  readonly isSlideshowRouteActive: boolean;
+  readonly slideshowFilterConditions: readonly DomainTypes.FilterCondition[];
+  readonly slideshowIndex: number;
+  readonly slideshowNotes: readonly DomainTypes.Note[];
+}
+
+interface SlideshowView {
+  readonly slideshowBaseNotes: readonly DomainTypes.Note[] | undefined;
+  readonly slideshowFilterConditions: readonly DomainTypes.FilterCondition[];
+  readonly slideshowIndex: number;
+  readonly slideshowNotes: readonly DomainTypes.Note[];
+  readonly slideshowOpen: boolean;
+  readonly slideshowRouteActive: boolean;
+}
+
 interface PendingSlideshowLanding {
   readonly removedId: number;
   readonly landingId: number | undefined;
@@ -108,11 +124,9 @@ const { conditionsFromRoute, hasSlideshowContext } = tableRouteModule,
     ) {
       return undefined;
     }
-
     const contextConditions = conditionsFromRoute(currentRoute),
       contextSortKey = resolveSlideshowContextSortKey(currentRoute),
       contextSortDirection = resolveSlideshowSortDirection(currentRoute);
-
     return applyNoteView(notes, {
       conditions: contextConditions,
       searchColumns: dataColumns,
@@ -183,55 +197,87 @@ const { conditionsFromRoute, hasSlideshowContext } = tableRouteModule,
 
     return conditions;
   },
-  deriveSlideshowView = function deriveSlideshowView({
-    conditions,
-    currentRoute,
-    loading,
-    orderedNotes,
-    slideshowContextNotes,
-  }: SlideshowViewOptions): {
-    slideshowBaseNotes: readonly DomainTypes.Note[] | undefined;
-    slideshowFilterConditions: readonly DomainTypes.FilterCondition[];
-    slideshowIndex: number;
-    slideshowNotes: readonly DomainTypes.Note[];
-    slideshowOpen: boolean;
-    slideshowRouteActive: boolean;
-  } {
-    const { baseNotes, targetIndex } = resolveSlideshowBase(
-        currentRoute,
-        orderedNotes,
-        slideshowContextNotes,
-      ),
-      slideshowNotes = resolveSlideshowNotes({
-        baseNotes,
-        currentRoute,
-        loading,
-        targetIndex,
-      }),
-      isSlideshowRouteActive = currentRoute.kind === "slideshow",
-      slideshowIndex = resolveSlideshowIndex(slideshowNotes, currentRoute),
-      slideshowFilterConditions = resolveSlideshowFilterConditions(
-        isSlideshowRouteActive,
-        currentRoute,
-        conditions,
-      ),
-      // The room only exists once both the route and its frozen list have
-      // Landed. Everything that hides the page behind it keys off the same
-      // Condition, so a cold link or a list still settling can never leave a
-      // Dead, inert screen.
-      isSlideshowOpen =
-        isSlideshowRouteActive &&
-        slideshowNotes.length > 0 &&
-        slideshowIndex >= 0;
+  resolveSlideshowBaseForView = function resolveSlideshowBaseForView(
+    options: SlideshowViewOptions,
+  ): SlideshowBase {
+    return resolveSlideshowBase(
+      options.currentRoute,
+      options.orderedNotes,
+      options.slideshowContextNotes,
+    );
+  },
+  resolveSlideshowNotesForView = function resolveSlideshowNotesForView(
+    options: SlideshowViewOptions,
+    { baseNotes, targetIndex }: SlideshowBase,
+  ): readonly DomainTypes.Note[] {
+    return resolveSlideshowNotes({
+      baseNotes,
+      currentRoute: options.currentRoute,
+      loading: options.loading,
+      targetIndex,
+    });
+  },
+  resolveSlideshowViewFilters = function resolveSlideshowViewFilters(
+    options: SlideshowViewOptions,
+    isSlideshowRouteActive: boolean,
+  ): readonly DomainTypes.FilterCondition[] {
+    return resolveSlideshowFilterConditions(
+      isSlideshowRouteActive,
+      options.currentRoute,
+      options.conditions,
+    );
+  },
+  isSlideshowViewOpen = function isSlideshowViewOpen(
+    isSlideshowRouteActive: boolean,
+    slideshowNotes: readonly DomainTypes.Note[],
+    slideshowIndex: number,
+  ): boolean {
+    return (
+      isSlideshowRouteActive && slideshowNotes.length > 0 && slideshowIndex >= 0
+    );
+  },
+  resolveSlideshowViewData = function resolveSlideshowViewData(
+    options: SlideshowViewOptions,
+    base: SlideshowBase,
+  ): SlideshowViewData {
+    const slideshowNotes = resolveSlideshowNotesForView(options, base),
+      isSlideshowRouteActive = options.currentRoute.kind === "slideshow";
 
     return {
-      slideshowBaseNotes: baseNotes,
-      slideshowFilterConditions,
-      slideshowIndex,
+      isSlideshowRouteActive,
+      slideshowFilterConditions: resolveSlideshowViewFilters(
+        options,
+        isSlideshowRouteActive,
+      ),
+      slideshowIndex: resolveSlideshowIndex(
+        slideshowNotes,
+        options.currentRoute,
+      ),
       slideshowNotes,
-      slideshowOpen: isSlideshowOpen,
-      slideshowRouteActive: isSlideshowRouteActive,
     };
+  },
+  buildSlideshowView = function buildSlideshowView(
+    options: SlideshowViewOptions,
+    base: SlideshowBase,
+  ): SlideshowView {
+    const data = resolveSlideshowViewData(options, base);
+    return {
+      slideshowBaseNotes: base.baseNotes,
+      slideshowFilterConditions: data.slideshowFilterConditions,
+      slideshowIndex: data.slideshowIndex,
+      slideshowNotes: data.slideshowNotes,
+      slideshowOpen: isSlideshowViewOpen(
+        data.isSlideshowRouteActive,
+        data.slideshowNotes,
+        data.slideshowIndex,
+      ),
+      slideshowRouteActive: data.isSlideshowRouteActive,
+    };
+  },
+  deriveSlideshowView = function deriveSlideshowView(
+    options: SlideshowViewOptions,
+  ): SlideshowView {
+    return buildSlideshowView(options, resolveSlideshowBaseForView(options));
   },
   tableSlideshowViewModule = {
     buildSlideshowContextNotes,

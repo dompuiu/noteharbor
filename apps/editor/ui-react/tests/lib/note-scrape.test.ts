@@ -29,107 +29,80 @@ const {
       },
       url: "https://www.pmgnotes.com/certlookup/123456",
     });
-  };
-
-describe("scraped field mapping", () => {
-  test("maps a PMG certificate, including its description fields", () => {
-    expect.hasAssertions();
+  },
+  pmgFields: Parameters<typeof mapScrapedFields>[0] = {
+    grade: "65 EPQ",
+    note: "ROMM8",
+    note_description: "Romania / German Occupation WWI, 1000 Lei ND (1917)",
+    region: "ROM",
+    serial: "A574029",
+    signatures_vignettes: "Wmk: 1000; Sg: A",
+    watermark: "",
+  },
+  pmgExpected = {
+    catalog_number: "M8",
+    denomination: "1000 Lei",
+    grade: "65 EPQ",
+    grading_company: "PMG",
+    issue_date: "1917",
+    serial: "A574029",
+  },
+  pcgsFields: Parameters<typeof mapScrapedFields>[0] = {
+    banknote_details: "Toning",
+    catalog_number: "P-1",
+    date: "1917",
+    denomination: "1 Dollar",
+    display_grade: "65",
+    grade_desc: "PPQ",
+    serial_number: "123",
+  },
+  pcgsExpected = {
+    catalog_number: "P-1",
+    denomination: "1 Dollar",
+    grade: "65 PPQ",
+    grading_company: "PCGS",
+    issue_date: "1917",
+    notes: "Toning",
+    serial: "123",
+  },
+  tqgFields: Parameters<typeof mapScrapedFields>[0] = {
+    designation: "EPQ",
+    face_value: "2 Dollars",
+    grade: "66",
+    serial_no: "TQG-1",
+    world_pick: "P-2",
+    years: "1928",
+  },
+  tqgExpected = {
+    catalog_number: "P-2",
+    denomination: "2 Dollars",
+    grade: "66 EPQ",
+    grading_company: "TQG",
+    issue_date: "1928",
+    serial: "TQG-1",
+  },
+  denominationConflict = {
+    currentValue: "1 Dollar",
+    fieldName: "denomination",
+    label: "Denomination",
+    scrapedValue: "2 Dollars",
+  },
+  runPmgMapping = function runPmgMapping(): void {
     expect(
-      mapScrapedFields(
-        {
-          grade: "65 EPQ",
-          note: "ROMM8",
-          note_description:
-            "Romania / German Occupation WWI, 1000 Lei ND (1917)",
-          region: "ROM",
-          serial: "A574029",
-          signatures_vignettes: "Wmk: 1000; Sg: A",
-          watermark: "",
-        },
-        "https://www.pmgnotes.com/certlookup/123456",
-      ),
-    ).toMatchObject({
-      catalog_number: "M8",
-      denomination: "1000 Lei",
-      grade: "65 EPQ",
-      grading_company: "PMG",
-      issue_date: "1917",
-      serial: "A574029",
-    });
-  });
-
-  test("reads a watermark out of PMG signatures when the field is absent", () => {
-    expect.hasAssertions();
+      mapScrapedFields(pmgFields, "https://www.pmgnotes.com/certlookup/123456"),
+    ).toMatchObject(pmgExpected);
+  },
+  runPcgsMapping = function runPcgsMapping(): void {
     expect(
-      mapScrapedFields(
-        { signatures_vignettes: "Wmk: 1000; Sg: A" },
-        "https://www.pmgnotes.com/certlookup/123456",
-      ),
-    ).toMatchObject({ watermark: "1000" });
-  });
-
-  test("normalizes a PCGS display grade and keeps its details as notes", () => {
-    expect.hasAssertions();
+      mapScrapedFields(pcgsFields, "https://www.pcgs.com/banknotes/cert/123"),
+    ).toMatchObject(pcgsExpected);
+  },
+  runTqgMapping = function runTqgMapping(): void {
     expect(
-      mapScrapedFields(
-        {
-          banknote_details: "Toning",
-          catalog_number: "P-1",
-          date: "1917",
-          denomination: "1 Dollar",
-          display_grade: "65",
-          grade_desc: "PPQ",
-          serial_number: "123",
-        },
-        "https://www.pcgs.com/banknotes/cert/123",
-      ),
-    ).toMatchObject({
-      catalog_number: "P-1",
-      denomination: "1 Dollar",
-      grade: "65 PPQ",
-      grading_company: "PCGS",
-      issue_date: "1917",
-      notes: "Toning",
-      serial: "123",
-    });
-  });
-
-  test("maps the TQG field names", () => {
-    expect.hasAssertions();
-    expect(
-      mapScrapedFields(
-        {
-          designation: "EPQ",
-          face_value: "2 Dollars",
-          grade: "66",
-          serial_no: "TQG-1",
-          world_pick: "P-2",
-          years: "1928",
-        },
-        "https://www.tqggrading.com/cert/1",
-      ),
-    ).toMatchObject({
-      catalog_number: "P-2",
-      denomination: "2 Dollars",
-      grade: "66 EPQ",
-      grading_company: "TQG",
-      issue_date: "1928",
-      serial: "TQG-1",
-    });
-  });
-
-  test("keeps the scraped identity separate from the page URL", () => {
-    expect.hasAssertions();
-    expect(inferGradingCompany("https://example.com/note")).toBeUndefined();
-    expect(urlHostname("https://www.example.com/note")).toBe("example.com");
-    expect(urlHostname("not a url")).toBe("");
-  });
-});
-
-describe("scrape conflict decisions", () => {
-  test("fills empty fields and reports the ones that already have a value", () => {
-    expect.hasAssertions();
-
+      mapScrapedFields(tqgFields, "https://www.tqggrading.com/cert/1"),
+    ).toMatchObject(tqgExpected);
+  },
+  runResolveScrape = function runResolveScrape(): void {
     const result = resolveScrapeUpdates(
       {
         ...emptyNoteForm,
@@ -144,19 +117,9 @@ describe("scrape conflict decisions", () => {
     );
 
     expect(result.autoFillUpdates).toStrictEqual({ grade: "65 EPQ" });
-    expect(result.conflicts).toStrictEqual([
-      {
-        currentValue: "1 Dollar",
-        fieldName: "denomination",
-        label: "Denomination",
-        scrapedValue: "2 Dollars",
-      },
-    ]);
-  });
-
-  test("plans one scrape preview into fills and conflicts", () => {
-    expect.hasAssertions();
-
+    expect(result.conflicts).toStrictEqual([denominationConflict]);
+  },
+  runPlanPreview = function runPlanPreview(): void {
     const plan = planExampleScrape();
 
     expect(plan.source).toBe("PMG");
@@ -165,16 +128,71 @@ describe("scrape conflict decisions", () => {
       grading_company: "PMG",
       serial: "123",
     });
-    expect(plan.conflicts).toStrictEqual([
-      {
-        currentValue: "1 Dollar",
-        fieldName: "denomination",
-        label: "Denomination",
-        scrapedValue: "2 Dollars",
-      },
-    ]);
-  });
+    expect(plan.conflicts).toStrictEqual([denominationConflict]);
+  };
 
+describe("scraped field mapping", () => {
+  test("maps a PMG certificate, including its description fields", () => {
+    expect.hasAssertions();
+
+    runPmgMapping();
+  });
+});
+
+describe("scraped field mapping part 2", () => {
+  test("reads a watermark out of PMG signatures when the field is absent", () => {
+    expect.hasAssertions();
+    expect(
+      mapScrapedFields(
+        { signatures_vignettes: "Wmk: 1000; Sg: A" },
+        "https://www.pmgnotes.com/certlookup/123456",
+      ),
+    ).toMatchObject({ watermark: "1000" });
+  });
+});
+
+describe("scraped field mapping part 3", () => {
+  test("normalizes a PCGS display grade and keeps its details as notes", () => {
+    expect.hasAssertions();
+
+    runPcgsMapping();
+  });
+});
+
+describe("scraped field mapping part 4", () => {
+  test("maps the TQG field names", () => {
+    expect.hasAssertions();
+
+    runTqgMapping();
+  });
+});
+
+describe("scraped field mapping part 5", () => {
+  test("keeps the scraped identity separate from the page URL", () => {
+    expect.hasAssertions();
+    expect(inferGradingCompany("https://example.com/note")).toBeUndefined();
+    expect(urlHostname("https://www.example.com/note")).toBe("example.com");
+    expect(urlHostname("not a url")).toBe("");
+  });
+});
+
+describe("scrape conflict decisions", () => {
+  test("fills empty fields and reports the ones that already have a value", () => {
+    expect.hasAssertions();
+
+    runResolveScrape();
+  });
+});
+
+describe("scrape conflict decisions part 2", () => {
+  test("plans one scrape preview into fills and conflicts", () => {
+    expect.hasAssertions();
+
+    runPlanPreview();
+  });
+});
+
+describe("scrape conflict decisions part 3", () => {
   test("plans scrape details, images, and page fields", () => {
     expect.hasAssertions();
 
@@ -188,7 +206,9 @@ describe("scrape conflict decisions", () => {
       "denomination",
     ]);
   });
+});
 
+describe("scrape conflict decisions part 4", () => {
   test("plans an empty page as no fields", () => {
     expect.hasAssertions();
 
@@ -202,7 +222,9 @@ describe("scrape conflict decisions", () => {
     expect(plan.pageFieldNames).toStrictEqual([]);
     expect(plan.details).toBeUndefined();
   });
+});
 
+describe("scrape conflict decisions part 5", () => {
   test("turns preview images into slot URLs", () => {
     expect.hasAssertions();
     expect(
@@ -215,7 +237,9 @@ describe("scrape conflict decisions", () => {
       image_front_full: "front.jpg",
     });
   });
+});
 
+describe("scrape conflict decisions part 6", () => {
   test("names the source and the field count in the scrape report", () => {
     expect.hasAssertions();
     expect(

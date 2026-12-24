@@ -1,16 +1,21 @@
-import { type JSX, type ReactNode, useId, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type Dispatch,
+  type JSX,
+  type ReactNode,
+  type SetStateAction,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import CloseIcon from "./close-icon";
 import type DomainTypes from "../types/domain";
 import ModalBackdrop from "./modal-backdrop";
 import ShowcaseCatalogShellForm from "./showcase-catalog-shell-form";
 import ShowcaseNotePicker from "./showcase-note-picker";
+import showcaseAddDialogFormModule from "./showcase-add-dialog-form";
 import useFocusTrap from "../lib/use-focus-trap";
 import useWindowShortcuts from "../lib/use-window-shortcuts";
-
-interface GroupingNameFormProperties {
-  readonly onAdd: (name: string) => Promise<void> | void;
-  readonly onClose?: () => void;
-}
 
 interface ShowcaseAddDialogProperties {
   readonly collections?: readonly DomainTypes.Collection[];
@@ -28,102 +33,51 @@ interface ShowcaseAddDialogProperties {
   readonly onClose: () => void;
 }
 
-const groupingSubmitErrorMessage = function groupingSubmitErrorMessage(
-    submitError: unknown,
-  ): string {
-    if (Error.isError(submitError)) {
-      return submitError.message || "Could not add the grouping.";
-    }
-    return "Could not add the grouping.";
-  },
-  // One add surface for a showcase level. Notes, catalog shells, and groupings
-  // Used to be separate edit-mode flows; they are one dialog with tabs now
-  // Because all three add a card to the same place. The caller passes the
-  // Insertion point: `afterId` names the item the menu was opened on, or undefined for
-  // "at the end".
-  GroupingNameForm = function GroupingNameForm({
-    onAdd,
-    onClose,
-  }: GroupingNameFormProperties): JSX.Element {
-    const [name, setName] = useState(""),
-      [busy, setBusy] = useState(false),
-      [error, setError] = useState(""),
-      trimmed = name.trim(),
-      close = onClose ?? ((): void => {}),
-      submit = async function submit(
-        event: LockedReactFormEvent<LockedHTMLFormElement>,
-      ): Promise<void> {
-        event.preventDefault();
+interface AddDialogState {
+  readonly mode: string;
+  readonly panelReference: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly setMode: Dispatch<SetStateAction<string>>;
+  readonly titleId: string;
+}
 
-        if (!trimmed || busy) {
-          return;
-        }
+interface AddDialogHeaderProperties {
+  readonly afterLabel: string;
+  readonly onClose: () => void;
+  readonly parent: DomainTypes.ShowcaseNode | undefined;
+  readonly titleId: string;
+}
 
-        setBusy(true);
-        setError("");
+interface AddDialogModesProperties {
+  readonly mode: string;
+  readonly setMode: Dispatch<SetStateAction<string>>;
+}
 
-        try {
-          await onAdd(trimmed);
-          close();
-        } catch (submitError) {
-          setError(groupingSubmitErrorMessage(submitError));
-          setBusy(false);
-        }
-      };
+interface AddModeButtonProperties {
+  readonly active: boolean;
+  readonly label: string;
+  readonly mode: string;
+  readonly setMode: Dispatch<SetStateAction<string>>;
+}
 
-    return (
-      <form
-        className="showcase-shell-form"
-        onSubmit={(event: LockedReactFormEvent<LockedHTMLFormElement>) => {
-          void submit(event);
-        }}
-      >
-        <label className="field-block">
-          <span>Grouping name</span>
-          <input
-            aria-label="Grouping name"
-            autoFocus
-            onChange={(
-              event: LockedReactChangeEvent<LockedHTMLInputElement>,
-            ) => {
-              setName(event.target.value);
-            }}
-            value={name}
-          />
-          <small className="field-help">For example, Kingdom.</small>
-        </label>
+interface AddModeEntry {
+  readonly label: string;
+  readonly value: string;
+}
 
-        {Boolean(error) && (
-          <p className="showcase-error" role="alert">
-            {error}
-          </p>
-        )}
-
-        <div className="showcase-shell-form-actions">
-          <button className="button" onClick={onClose} type="button">
-            Cancel
-          </button>
-          <button
-            className="button button-primary"
-            disabled={!trimmed || busy}
-            type="submit"
-          >
-            Add grouping
-          </button>
-        </div>
-      </form>
-    );
-  },
-  ShowcaseAddCloseButton = function ShowcaseAddCloseButton({
-    onClose,
-  }: {
+const ADD_MODES: readonly AddModeEntry[] = [
+    { label: "Notes", value: "notes" },
+    { label: "Placeholder", value: "catalog" },
+    { label: "Grouping", value: "grouping" },
+  ],
+  { GroupingNameForm } = showcaseAddDialogFormModule,
+  ShowcaseAddCloseButton = function ShowcaseAddCloseButton(properties: {
     readonly onClose: () => void;
   }): JSX.Element {
     return (
       <button
         aria-label="Close add dialog"
         className="showcase-add-close showcase-add-close--icon"
-        onClick={onClose}
+        onClick={properties.onClose}
         title="Close"
         type="button"
       >
@@ -131,161 +85,188 @@ const groupingSubmitErrorMessage = function groupingSubmitErrorMessage(
       </button>
     );
   },
-  addDialogAfterLabel = function addDialogAfterLabel(
-    afterId: number | undefined,
-  ): string {
-    if (afterId === undefined) {
-      return "at the end";
-    }
-    return "after the chosen item";
-  },
-  renderAddDialogContent = function renderAddDialogContent({
-    collections,
-    mode,
-    onAddGrouping,
-    onAddNotes,
-    onAddShells,
-    onClose,
-    parent,
-  }: {
-    readonly collections: readonly DomainTypes.Collection[];
-    readonly mode: string;
-    readonly onAddGrouping: (name: string) => Promise<void> | void;
-    readonly onAddNotes: (
-      noteIds: readonly number[],
-      allNotes: readonly DomainTypes.Note[],
-    ) => Promise<void> | void;
-    readonly onAddShells: (
-      entries: readonly DomainTypes.CatalogEntry[],
-    ) => Promise<void> | void;
-    readonly onClose: () => void;
-    readonly parent: DomainTypes.ShowcaseNode | undefined;
-  }): ReactNode {
-    if (mode === "notes") {
-      return (
-        <ShowcaseNotePicker
-          collections={collections}
-          embedded
-          node={parent}
-          onAdd={async (noteIds, allNotes) => {
-            await onAddNotes(noteIds, allNotes);
-            onClose();
-          }}
-          onClose={onClose}
-        />
-      );
-    }
-
-    if (mode === "catalog") {
-      const parentLabel = parent?.name ?? "this Category or Grouping";
-
-      return (
-        <ShowcaseCatalogShellForm
-          onAdd={onAddShells}
-          onClose={onClose}
-          parentLabel={parentLabel}
-        />
-      );
-    }
-
-    return <GroupingNameForm onAdd={onAddGrouping} onClose={onClose} />;
-  },
-  ShowcaseAddDialog = function ShowcaseAddDialog({
-    collections = [],
-    parent,
-    afterId,
-    initialMode = "notes",
-    onAddNotes,
-    onAddShells,
-    onAddGrouping,
-    onClose,
-  }: ShowcaseAddDialogProperties): JSX.Element {
-    const [mode, setMode] = useState(initialMode),
+  useAddDialogState = function useAddDialogState(
+    properties: ShowcaseAddDialogProperties,
+  ): AddDialogState {
+    const [mode, setMode] = useState(properties.initialMode ?? "notes"),
       titleId = useId(),
-      panelReference = useRef<HTMLDivElement | null>(null),
+      panelReference = useRef<LockedHTMLDivElement | null>(null),
       focusTrap = useFocusTrap(panelReference, {
-        onDismiss: onClose,
+        onDismiss: properties.onClose,
         visibleOnly: true,
       });
     useWindowShortcuts([focusTrap]);
-
-    {
-      const parentLabel = parent?.name ?? "this Category or Grouping",
-        afterLabel = addDialogAfterLabel(afterId),
-        content = renderAddDialogContent({
-          collections,
-          mode,
-          onAddGrouping,
-          onAddNotes,
-          onAddShells,
-          onClose,
-          parent,
-        });
-      return (
-        <ModalBackdrop
-          ariaLabelledBy={titleId}
-          backdropClassName="showcase-manager-backdrop"
-          onClose={onClose}
-          panelClassName="showcase-manager showcase-add-dialog"
-          panelRef={panelReference}
-        >
-          <div className="showcase-manager-head">
-            <h2 className="showcase-manager-title" id={titleId}>
-              Add to “{parentLabel}”
-            </h2>
-            <p className="showcase-manager-subtitle">
-              Add a real note from the library or a placeholder to fill in
-              later. New cards land {afterLabel}.
-            </p>
-            <ShowcaseAddCloseButton onClose={onClose} />
-          </div>
-
-          <div
-            aria-label="What to add"
-            className="showcase-picker-modes showcase-add-modes"
-            role="tablist"
-          >
-            <button
-              aria-selected={mode === "notes"}
-              className="showcase-picker-mode"
-              onClick={() => {
-                setMode("notes");
-              }}
-              role="tab"
-              type="button"
-            >
-              Notes
-            </button>
-            <button
-              aria-selected={mode === "catalog"}
-              className="showcase-picker-mode"
-              onClick={() => {
-                setMode("catalog");
-              }}
-              role="tab"
-              type="button"
-            >
-              Placeholder
-            </button>
-            <button
-              aria-selected={mode === "grouping"}
-              className="showcase-picker-mode"
-              onClick={() => {
-                setMode("grouping");
-              }}
-              role="tab"
-              type="button"
-            >
-              Grouping
-            </button>
-          </div>
-
-          <div className="showcase-add-body" role="tabpanel">
-            {content}
-          </div>
-        </ModalBackdrop>
-      );
+    return {
+      mode,
+      panelReference,
+      setMode,
+      titleId,
+    };
+  },
+  AddDialogHeader = function AddDialogHeader(
+    properties: AddDialogHeaderProperties,
+  ): JSX.Element {
+    return (
+      <div className="showcase-manager-head">
+        <h2 className="showcase-manager-title" id={properties.titleId}>
+          Add to “{properties.parent?.name ?? "this Category or Grouping"}”
+        </h2>
+        <p className="showcase-manager-subtitle">
+          Add a real note from the library or a placeholder to fill in later.
+          New cards land {properties.afterLabel}.
+        </p>
+        <ShowcaseAddCloseButton onClose={properties.onClose} />
+      </div>
+    );
+  },
+  createAddModeSelectHandler = function createAddModeSelectHandler(
+    mode: string,
+    setMode: Dispatch<SetStateAction<string>>,
+  ): () => void {
+    return function handleAddModeSelect(): void {
+      setMode(mode);
+    };
+  },
+  AddModeButton = function AddModeButton(
+    properties: AddModeButtonProperties,
+  ): JSX.Element {
+    return (
+      <button
+        aria-selected={properties.active}
+        className="showcase-picker-mode"
+        onClick={createAddModeSelectHandler(
+          properties.mode,
+          properties.setMode,
+        )}
+        role="tab"
+        type="button"
+      >
+        {properties.label}
+      </button>
+    );
+  },
+  renderAddModeButton = function renderAddModeButton(
+    entry: AddModeEntry,
+    properties: AddDialogModesProperties,
+  ): JSX.Element {
+    return (
+      <AddModeButton
+        active={properties.mode === entry.value}
+        key={entry.value}
+        label={entry.label}
+        mode={entry.value}
+        setMode={properties.setMode}
+      />
+    );
+  },
+  AddDialogModes = function AddDialogModes(
+    properties: AddDialogModesProperties,
+  ): JSX.Element {
+    return (
+      <div
+        aria-label="What to add"
+        className="showcase-picker-modes showcase-add-modes"
+        role="tablist"
+      >
+        {ADD_MODES.map((entry) => renderAddModeButton(entry, properties))}
+      </div>
+    );
+  },
+  createNotePickerAddHandler = function createNotePickerAddHandler(
+    properties: ShowcaseAddDialogProperties,
+  ): (
+    noteIds: readonly number[],
+    allNotes: readonly DomainTypes.Note[],
+  ) => Promise<void> {
+    return async function handleNotePickerAdd(
+      noteIds,
+      allNotes,
+    ): Promise<void> {
+      await properties.onAddNotes(noteIds, allNotes);
+      properties.onClose();
+    };
+  },
+  NoteAddContent = function NoteAddContent(
+    properties: ShowcaseAddDialogProperties,
+  ): JSX.Element {
+    return (
+      <ShowcaseNotePicker
+        collections={properties.collections ?? []}
+        embedded
+        node={properties.parent}
+        onAdd={createNotePickerAddHandler(properties)}
+        onClose={properties.onClose}
+      />
+    );
+  },
+  CatalogAddContent = function CatalogAddContent(
+    properties: ShowcaseAddDialogProperties,
+  ): JSX.Element {
+    return (
+      <ShowcaseCatalogShellForm
+        onAdd={properties.onAddShells}
+        onClose={properties.onClose}
+        parentLabel={properties.parent?.name ?? "this Category or Grouping"}
+      />
+    );
+  },
+  renderAddDialogContent = function renderAddDialogContent(
+    properties: ShowcaseAddDialogProperties,
+    mode: string,
+  ): ReactNode {
+    if (mode === "notes") {
+      return <NoteAddContent {...properties} />;
     }
+    if (mode === "catalog") {
+      return <CatalogAddContent {...properties} />;
+    }
+    return (
+      <GroupingNameForm
+        onAdd={properties.onAddGrouping}
+        onClose={properties.onClose}
+      />
+    );
+  },
+  buildAddDialogHeaderProperties = function buildAddDialogHeaderProperties(
+    properties: ShowcaseAddDialogProperties,
+    state: AddDialogState,
+  ): AddDialogHeaderProperties {
+    return {
+      afterLabel: showcaseAddDialogFormModule.addDialogAfterLabel(
+        properties.afterId,
+      ),
+      onClose: properties.onClose,
+      parent: properties.parent,
+      titleId: state.titleId,
+    };
+  },
+  buildAddDialogBackdropProperties = function buildAddDialogBackdropProperties(
+    properties: ShowcaseAddDialogProperties,
+    state: AddDialogState,
+  ): Omit<ComponentProps<typeof ModalBackdrop>, "children"> {
+    return {
+      ariaLabelledBy: state.titleId,
+      backdropClassName: "showcase-manager-backdrop",
+      onClose: properties.onClose,
+      panelClassName: "showcase-manager showcase-add-dialog",
+      panelRef: state.panelReference,
+    };
+  },
+  ShowcaseAddDialog = function ShowcaseAddDialog(
+    properties: ShowcaseAddDialogProperties,
+  ): JSX.Element {
+    const state = useAddDialogState(properties);
+    return (
+      <ModalBackdrop {...buildAddDialogBackdropProperties(properties, state)}>
+        <AddDialogHeader
+          {...buildAddDialogHeaderProperties(properties, state)}
+        />
+        <AddDialogModes mode={state.mode} setMode={state.setMode} />
+        <div className="showcase-add-body" role="tabpanel">
+          {renderAddDialogContent(properties, state.mode)}
+        </div>
+      </ModalBackdrop>
+    );
   };
 
 export default ShowcaseAddDialog;

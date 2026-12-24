@@ -4,6 +4,7 @@
 // Support module cargo-cache-support.js.
 import { describe, expect, test } from "vitest";
 import cargoCache from "../cargo-cache.js";
+import cargoCacheCases from "./cargo-cache-cases.js";
 import cargoCacheSupport from "./cargo-cache-support.js";
 import { execFileSync } from "node:child_process";
 import main from "../cargo-gate.js";
@@ -16,13 +17,13 @@ const { resolve } = nodePath,
     CLI,
     cargoSpawnAfterClean,
     errorStatus,
-    fakeMissingSccache,
     fakeSpawn,
     noInstall,
   } = cargoCacheSupport,
-  { cleanWorkspaceMembers, isSccacheAvailable } = cargoCache;
+  { cleanWorkspaceMembers, isSccacheAvailable } = cargoCache,
+  { verifyMainCleansMembers } = cargoCacheCases;
 
-describe("cargo cache 2", () => {
+describe("cargo cache old versions", () => {
   test("sccacheAvailable rejects versions older than 0.21.0", () => {
     expect.hasAssertions();
 
@@ -37,7 +38,9 @@ describe("cargo cache 2", () => {
       expect(isSccacheAvailable({}, spawn), String(stdout)).toBe(false);
     }
   });
+});
 
+describe("cargo cache missing sccache", () => {
   test("sccacheAvailable is false when sccache is missing", () => {
     expect.hasAssertions();
 
@@ -45,7 +48,9 @@ describe("cargo cache 2", () => {
 
     expect(isSccacheAvailable({}, spawn)).toBe(false);
   });
+});
 
+describe("cargo cache failing sccache", () => {
   test("sccacheAvailable is false when sccache fails", () => {
     expect.hasAssertions();
 
@@ -53,7 +58,9 @@ describe("cargo cache 2", () => {
 
     expect(isSccacheAvailable({}, spawn)).toBe(false);
   });
+});
 
+describe("cargo cache clean members", () => {
   test("cleanWorkspaceMembers removes each member by name", () => {
     expect.hasAssertions();
 
@@ -67,7 +74,9 @@ describe("cargo cache 2", () => {
     expect(code).toBe(0);
     expect(calls[0].args).toStrictEqual(["clean", "-p", "a", "-p", "b"]);
   });
+});
 
+describe("cargo cache clean empty members", () => {
   test("cleanWorkspaceMembers skips the clean when there are no members", () => {
     expect.hasAssertions();
 
@@ -77,7 +86,9 @@ describe("cargo cache 2", () => {
     expect(code).toBe(0);
     expect(calls).toHaveLength(0);
   });
+});
 
+describe("cargo cache clean failure", () => {
   test("cleanWorkspaceMembers reports a failed clean", () => {
     expect.hasAssertions();
 
@@ -86,38 +97,17 @@ describe("cargo cache 2", () => {
 
     expect(code).toBe(2);
   });
+});
 
+describe("cargo cache main clean", () => {
   test("main cleans the members before running cargo without sccache", () => {
     expect.hasAssertions();
 
-    const { calls, spawn } = fakeMissingSccache(),
-      code = main(["clippy", "--workspace"], {
-        env: CACHE_ENV,
-        install: noInstall,
-        members: ["a", "b"],
-        spawn,
-      });
-
-    expect(code).toBe(0);
-    expect(calls).toHaveLength(2);
-    expect({
-      args: [calls[0].args, calls[1].args],
-      cargoIncremental: calls[1].options.env.CARGO_INCREMENTAL,
-      cargoTarget: calls[1].options.env.CARGO_TARGET_DIR,
-      stdio: calls[1].options.stdio,
-    }).toStrictEqual({
-      args: [
-        ["clean", "-p", "a", "-p", "b"],
-        ["clippy", "--workspace"],
-      ],
-      cargoIncremental: "0",
-      cargoTarget: resolve("/tmp/cache"),
-      stdio: "inherit",
-    });
+    verifyMainCleansMembers();
   });
 });
 
-describe("cargo cache 4", () => {
+describe("cargo cache empty args", () => {
   test("main refuses an empty argument list without spawning", () => {
     expect.hasAssertions();
 
@@ -127,7 +117,9 @@ describe("cargo cache 4", () => {
     expect(code).toBe(2);
     expect(calls).toHaveLength(0);
   });
+});
 
+describe("cargo cache launch failure", () => {
   test("main reports a cargo launch failure", () => {
     expect.hasAssertions();
 
@@ -142,7 +134,9 @@ describe("cargo cache 4", () => {
 
     expect(code).toBe(1);
   });
+});
 
+describe("cargo cache signal failure", () => {
   test("main reports a cargo killed by a signal", () => {
     expect.hasAssertions();
 
@@ -155,7 +149,9 @@ describe("cargo cache 4", () => {
 
     expect(code).toBe(1);
   });
+});
 
+describe("cargo cache nonzero status", () => {
   test("main propagates a non-zero cargo status", () => {
     expect.hasAssertions();
 
@@ -168,7 +164,9 @@ describe("cargo cache 4", () => {
 
     expect(code).toBe(CARGO_FAILURE_STATUS);
   });
+});
 
+describe("cargo cache cli target", () => {
   test("--print prints the resolved target directory", () => {
     expect.hasAssertions();
 
@@ -179,7 +177,9 @@ describe("cargo cache 4", () => {
 
     expect(out).toBe(resolve("/tmp/cli-cache"));
   });
+});
 
+describe("cargo cache cli sccache", () => {
   test("--print-sccache prints the resolved sccache directory", () => {
     expect.hasAssertions();
 
@@ -190,7 +190,9 @@ describe("cargo cache 4", () => {
 
     expect(out).toBe(resolve("/tmp/cli-sccache"));
   });
+});
 
+describe("cargo cache cli invalid argument", () => {
   test("refuses arguments other than --print or --print-sccache", () => {
     expect.hasAssertions();
 

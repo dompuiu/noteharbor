@@ -31,15 +31,8 @@ const renderField = function renderField(
       throw new TypeError("Expected the label span");
     }
     return element;
-  };
-
-describe("highlight match", () => {
-  // Suggestion rows are flex containers with a gap, so returning the match as
-  // Loose text nodes would space the unhighlighted halves away from the
-  // Highlighted one ("or ange tint"). The whole label must stay one item.
-  test("keeps the matched and unmatched text in one flow", () => {
-    expect.hasAssertions();
-
+  },
+  runHighlightFlow = function runHighlightFlow(): void {
     const { container } = render(
         <HighlightMatch text="orange tint" query="ang" />,
       ),
@@ -49,15 +42,18 @@ describe("highlight match", () => {
     expect(label).toBeInstanceOf(HTMLSpanElement);
     expect(label).toHaveTextContent("orange tint");
     expect(label.querySelector("span")).toHaveTextContent("ang");
-  });
-});
-
-describe("tags field chips", () => {
-  // The note editor's tags must read as the same chips as the table filter's,
-  // So the two places never drift into separate visual languages.
-  test("chips reuse the table filter chip and remove affordances", () => {
-    expect.hasAssertions();
-
+  },
+  expectSuggestionListOpen = function expectSuggestionListOpen(): void {
+    expect(
+      screen.getByRole("listbox", { name: "Tag suggestions" }),
+    ).toBeInTheDocument();
+  },
+  expectSuggestionListClosed = function expectSuggestionListClosed(): void {
+    expect(
+      screen.queryByRole("listbox", { name: "Tag suggestions" }),
+    ).toBeNull();
+  },
+  runChipReuse = function runChipReuse(): void {
     const { container } = renderField();
 
     expect(container.querySelectorAll(".table-filter-chip")).toHaveLength(2);
@@ -71,23 +67,15 @@ describe("tags field chips", () => {
       expect(cross).toHaveClass("table-filter-chip-remove");
       expect(cross.querySelector("svg")).not.toBeNull();
     }
-  });
-
-  // The filter lets you edit a value in place. The note editor does not: the
-  // Tag label is text, and only the drawn cross removes it.
-  test("the tag value is not an in-place editor", () => {
-    expect.hasAssertions();
-
+  },
+  runNotEditor = function runNotEditor(): void {
     renderField();
 
     expect(screen.queryByRole("button", { name: "alpha" })).toBeNull();
     expect(screen.getByText("alpha")).not.toBeInstanceOf(HTMLButtonElement);
     expect(screen.getByText("alpha")).toHaveClass("table-filter-chip-value");
-  });
-
-  test("a chip cross removes exactly that tag", async () => {
-    expect.hasAssertions();
-
+  },
+  runRemoveChip = async function runRemoveChip(): Promise<void> {
     const onChange = vi.fn<(tags: readonly string[]) => void>(),
       user = userEvent.setup();
     renderField({ onChange });
@@ -95,12 +83,8 @@ describe("tags field chips", () => {
     await user.click(screen.getByRole("button", { name: "Remove alpha" }));
 
     expect(onChange).toHaveBeenCalledWith(["beta"]);
-  });
-
-  // Same affordance as the filter row, label and look included.
-  test("clear all reuses the table filter's clear affordance", async () => {
-    expect.hasAssertions();
-
+  },
+  runClearAll = async function runClearAll(): Promise<void> {
     const onChange = vi.fn<(tags: readonly string[]) => void>(),
       user = userEvent.setup();
     renderField({ onChange });
@@ -114,18 +98,89 @@ describe("tags field chips", () => {
     }
 
     expect(onChange).toHaveBeenCalledWith([]);
-  });
-
-  // The filter shows Clear all as soon as one chip is present; the editor
-  // Follows it instead of waiting for a second tag.
-  test("clear all is offered with a single tag", () => {
-    expect.hasAssertions();
-
+  },
+  runSingleClearAll = function runSingleClearAll(): void {
     renderField({ value: ["alpha"] });
 
     expect(
       screen.getByRole("button", { name: "Clear all tags" }),
     ).toBeInTheDocument();
+  },
+  runChevronAlways = function runChevronAlways(): void {
+    renderField();
+
+    expect(
+      screen.getByRole("button", { name: "Show tag suggestions" }),
+    ).toBeInTheDocument();
+  },
+  runChevronToggle = async function runChevronToggle(): Promise<void> {
+    const user = setupTagsField({ vocabulary: ["alpha", "gamma"] }),
+      toggle = screen.getByRole("button", {
+        name: "Show tag suggestions",
+      });
+
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+    expectSuggestionListClosed();
+
+    await user.click(toggle);
+
+    expectSuggestionListOpen();
+
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+    await user.click(toggle);
+
+    expectSuggestionListClosed();
+  };
+
+// The suggestion rows are flex containers with a gap, so mixing text nodes
+// Would space the unhighlighted halves away from the highlighted one.
+describe("highlight match", () => {
+  test("keeps the matched and unmatched text in one flow", () => {
+    expect.hasAssertions();
+
+    runHighlightFlow();
+  });
+});
+
+// The note editor's tags must read as the same chips as the table filter's,
+// So the two places never drift into separate visual languages. The filter
+// Lets you edit a value in place; the note editor does not. The tag label is
+// Text, and only the drawn cross removes it.
+describe("tags field chips", () => {
+  test("chips reuse the table filter chip and remove affordances", () => {
+    expect.hasAssertions();
+
+    runChipReuse();
+  });
+
+  test("the tag value is not an in-place editor", () => {
+    expect.hasAssertions();
+
+    runNotEditor();
+  });
+
+  test("a chip cross removes exactly that tag", async () => {
+    expect.hasAssertions();
+
+    await runRemoveChip();
+  });
+});
+
+// Same affordance as the filter row, label and look included. The filter
+// Shows Clear all as soon as one chip is present.
+describe("tags field chip clearing", () => {
+  test("clear all reuses the table filter's clear affordance", async () => {
+    expect.hasAssertions();
+
+    await runClearAll();
+  });
+
+  test("clear all is offered with a single tag", () => {
+    expect.hasAssertions();
+
+    runSingleClearAll();
   });
 });
 
@@ -133,37 +188,12 @@ describe("tags field suggestions toggle", () => {
   test("the chevron is always offered", () => {
     expect.hasAssertions();
 
-    renderField();
-
-    expect(
-      screen.getByRole("button", { name: "Show tag suggestions" }),
-    ).toBeInTheDocument();
+    runChevronAlways();
   });
 
   test("the chevron opens and closes the suggestion list in place", async () => {
     expect.hasAssertions();
 
-    const user = setupTagsField({ vocabulary: ["alpha", "gamma"] }),
-      toggle = screen.getByRole("button", {
-        name: "Show tag suggestions",
-      });
-
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(
-      screen.queryByRole("listbox", { name: "Tag suggestions" }),
-    ).toBeNull();
-
-    await user.click(toggle);
-
-    expect(
-      screen.getByRole("listbox", { name: "Tag suggestions" }),
-    ).toBeInTheDocument();
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-
-    await user.click(toggle);
-
-    expect(
-      screen.queryByRole("listbox", { name: "Tag suggestions" }),
-    ).toBeNull();
+    await runChevronToggle();
   });
 });

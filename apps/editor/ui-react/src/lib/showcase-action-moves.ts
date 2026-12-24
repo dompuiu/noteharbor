@@ -38,237 +38,263 @@ interface MoveCompletionOptions extends MoveAttempt {
   readonly silent: boolean;
 }
 
-interface MoveNodeOptions {
+interface MoveNodePosition {
   readonly parentId: number | undefined;
   readonly position: number;
-  readonly silent?: boolean;
   readonly sourceId: number;
 }
 
-const createShowcaseMoveActions = function createShowcaseMoveActions(
-  context: ShowcaseMoveContext,
-): {
-  handleMoveNode: (
+interface MoveNodeOptions extends MoveNodePosition {
+  readonly silent?: boolean;
+}
+
+interface StartMoveOptions extends MoveNodePosition {
+  readonly previous: readonly DomainTypes.ShowcaseNode[];
+  readonly source: DomainTypes.ShowcaseNode;
+}
+
+interface ShowcaseMoveActions {
+  readonly handleMoveNode: (
     sourceId: number,
     parentId: number | undefined,
     position: number,
   ) => Promise<boolean>;
-  handleMoveOut: (node: DomainTypes.ShowcaseNode) => void;
-} {
-  const {
-      nodesRef,
-      reportActionError,
-      sectionRef,
-      setActionError,
-      setAnnouncement,
-      setNodes,
-      toastHost,
-    } = context,
-    {
-      groupingMoveOutTarget,
-      moveAnnouncement,
-      moveOrigin,
-      placementParentError,
-      placementSourceError,
-      resolveMoveDestination,
-    } = showcaseActionPlacementModule,
-    { moveNode } = apiModule,
-    { findNodeById, focusShowcaseControl } = showcaseScreenModule,
-    { findParentId, moveNodeTree } = showcaseTreeModule,
-    // Client-side mirror of the move endpoint's placement rules. It keeps an
-    // Impossible move from touching the canvas at all; the server stays the
-    // Authority for anything this cannot see.
-    movePlacementError = function movePlacementError(
-      sourceId: number,
-      parentId: number | undefined,
-    ): string {
-      const source = findNodeById(nodesRef.current, sourceId);
+  readonly handleMoveOut: (node: DomainTypes.ShowcaseNode) => void;
+}
 
-      if (!source) {
-        return "The card is no longer here.";
-      }
-
-      {
-        const sourceError = placementSourceError(source, parentId);
-
-        if (sourceError) {
-          return sourceError;
-        }
-
-        if (parentId !== undefined) {
-          return placementParentError(source, parentId, nodesRef.current);
-        }
-
-        return "";
-      }
-    },
-    doesRejectMove = function doesRejectMove(message: string): false {
-      setActionError(message);
-      setAnnouncement(`Move refused. ${message}`);
-      toastHost?.current?.show(message, "danger");
-      return false;
-    },
-    applyOptimisticMove = function applyOptimisticMove(
-      sourceId: number,
-      parentId: number | undefined,
-      position: number,
-    ): void {
-      setNodes((current) => {
-        const returnValue = moveNodeTree(current, {
-          index: position,
-          nodeId: sourceId,
-          parentId,
-        });
-        return returnValue;
+const {
+    groupingMoveOutTarget,
+    moveAnnouncement,
+    moveOrigin,
+    placementParentError,
+    placementSourceError,
+    resolveMoveDestination,
+  } = showcaseActionPlacementModule,
+  { moveNode } = apiModule,
+  { findNodeById, focusShowcaseControl } = showcaseScreenModule,
+  { findParentId, moveNodeTree } = showcaseTreeModule,
+  // Client-side mirror of the move endpoint's placement rules. It keeps an
+  // Impossible move from touching the canvas at all; the server stays the
+  // Authority for anything this cannot see.
+  placementErrorForSource = function placementErrorForSource(
+    source: DomainTypes.ShowcaseNode,
+    request: MoveNodePosition,
+    nodes: readonly DomainTypes.ShowcaseNode[],
+  ): string {
+    const sourceError = placementSourceError(source, request.parentId);
+    if (sourceError) {
+      return sourceError;
+    }
+    if (request.parentId !== undefined) {
+      return placementParentError(source, request.parentId, nodes);
+    }
+    return "";
+  },
+  movePlacementError = function movePlacementError(
+    context: ShowcaseMoveContext,
+    request: MoveNodePosition,
+  ): string {
+    const source = findNodeById(context.nodesRef.current, request.sourceId);
+    if (!source) {
+      return "The card is no longer here.";
+    }
+    return placementErrorForSource(source, request, context.nodesRef.current);
+  },
+  doesRejectMove = function doesRejectMove(
+    context: ShowcaseMoveContext,
+    message: string,
+  ): false {
+    context.setActionError(message);
+    context.setAnnouncement(`Move refused. ${message}`);
+    context.toastHost?.current?.show(message, "danger");
+    return false;
+  },
+  applyOptimisticMove = function applyOptimisticMove(
+    context: ShowcaseMoveContext,
+    request: MoveNodePosition,
+  ): void {
+    context.setNodes((current) => {
+      const next = moveNodeTree(current, {
+        index: request.position,
+        nodeId: request.sourceId,
+        parentId: request.parentId,
       });
-    },
-    completeStartMove = function completeStartMove({
-      parentId,
-      position,
+      return next;
+    });
+  },
+  attemptFromRequest = function attemptFromRequest(
+    request: StartMoveOptions,
+    destination: DomainTypes.ShowcaseNode | undefined,
+    origin: MoveOrigin,
+  ): MoveAttempt {
+    return {
+      destination,
+      origin,
+      parentId: request.parentId,
+      previous: request.previous,
+      source: request.source,
+      sourceId: request.sourceId,
+    };
+  },
+  completeStartMove = function completeStartMove(
+    context: ShowcaseMoveContext,
+    request: StartMoveOptions,
+  ): MoveAttempt | false {
+    const placementError = movePlacementError(context, request);
+    if (placementError) {
+      return doesRejectMove(context, placementError);
+    }
+    {
+      const destination = resolveMoveDestination(
+          request.previous,
+          request.parentId,
+        ),
+        origin = moveOrigin(request.previous, request.sourceId);
+
+      applyOptimisticMove(context, request);
+      return attemptFromRequest(request, destination, origin);
+    }
+  },
+  startMove = function startMove(
+    context: ShowcaseMoveContext,
+    request: MoveNodePosition,
+  ): MoveAttempt | false {
+    const previous = context.nodesRef.current,
+      source = findNodeById(previous, request.sourceId);
+    if (!source) {
+      return false;
+    }
+    return completeStartMove(context, {
+      ...request,
       previous,
       source,
-      sourceId,
-    }: {
-      readonly parentId: number | undefined;
-      readonly position: number;
-      readonly previous: readonly DomainTypes.ShowcaseNode[];
-      readonly source: DomainTypes.ShowcaseNode;
-      readonly sourceId: number;
-    }): MoveAttempt | false {
-      const placementError = movePlacementError(sourceId, parentId);
-
-      if (placementError) {
-        return doesRejectMove(placementError);
-      }
-
-      {
-        const destination = resolveMoveDestination(previous, parentId),
-          origin = moveOrigin(previous, sourceId);
-
-        applyOptimisticMove(sourceId, parentId, position);
-
-        return { destination, origin, parentId, previous, source, sourceId };
-      }
-    },
-    startMove = function startMove(
-      sourceId: number,
-      parentId: number | undefined,
-      position: number,
-    ): MoveAttempt | false {
-      const previous = nodesRef.current,
-        source = findNodeById(previous, sourceId);
-
-      if (!source) {
-        return false;
-      }
-
-      return completeStartMove({
-        parentId,
-        position,
-        previous,
-        source,
-        sourceId,
-      });
-    },
-    focusMovedParent = function focusMovedParent(
-      parentId: number | undefined,
-    ): void {
-      if (parentId !== undefined) {
-        focusShowcaseControl(
-          sectionRef,
-          `[data-showcase-node-id="${parentId}"]`,
-        );
-      }
-    },
-    doesReportMoveFailure = function doesReportMoveFailure(
-      previous: readonly DomainTypes.ShowcaseNode[],
-      error: unknown,
-    ): false {
-      setNodes(previous);
-      reportActionError(error, "Could not move the item.");
-      return false;
-    },
-    doesCompleteMove = function doesCompleteMove(
-      options: MoveCompletionOptions,
-      undo: () => void,
-    ): boolean {
-      setActionError("");
-
-      if (options.silent) {
-        setAnnouncement("Move undone.");
-        return true;
-      }
-
-      const message = moveAnnouncement(options.destination, options.source);
-
-      setAnnouncement(message);
-      toastHost?.current?.show(message, "success", {
-        label: "Undo",
-        onClick: undo,
-      });
-      focusMovedParent(options.parentId);
-
+    });
+  },
+  focusMovedParent = function focusMovedParent(
+    context: ShowcaseMoveContext,
+    parentId: number | undefined,
+  ): void {
+    if (parentId !== undefined) {
+      focusShowcaseControl(
+        context.sectionRef,
+        `[data-showcase-node-id="${parentId}"]`,
+      );
+    }
+  },
+  doesReportMoveFailure = function doesReportMoveFailure(
+    context: ShowcaseMoveContext,
+    previous: readonly DomainTypes.ShowcaseNode[],
+    error: unknown,
+  ): false {
+    context.setNodes(previous);
+    context.reportActionError(error, "Could not move the item.");
+    return false;
+  },
+  doesCompleteMove = function doesCompleteMove(
+    context: ShowcaseMoveContext,
+    options: MoveCompletionOptions,
+    undo: () => void,
+  ): boolean {
+    context.setActionError("");
+    if (options.silent) {
+      context.setAnnouncement("Move undone.");
       return true;
-    },
-    shouldPerformNodeMove = async function shouldPerformNodeMove({
-      parentId,
-      position,
-      silent = false,
-      sourceId,
-    }: MoveNodeOptions): Promise<boolean> {
-      const attempt = startMove(sourceId, parentId, position);
+    }
+    const message = moveAnnouncement(options.destination, options.source);
 
-      if (attempt === false) {
-        return false;
-      }
-
-      try {
-        await moveNode(sourceId, parentId, position);
-        return doesCompleteMove({ ...attempt, silent }, () => {
-          void shouldPerformNodeMove({
-            parentId: attempt.origin.previousParentId,
-            position: attempt.origin.previousIndex,
-            silent: true,
-            sourceId: attempt.sourceId,
-          });
+    context.setAnnouncement(message);
+    context.toastHost?.current?.show(message, "success", {
+      label: "Undo",
+      onClick: undo,
+    });
+    focusMovedParent(context, options.parentId);
+    return true;
+  },
+  performMoveUndo = function performMoveUndo(
+    context: ShowcaseMoveContext,
+    attempt: MoveAttempt,
+    doesPerform: (
+      context: ShowcaseMoveContext,
+      request: MoveNodeOptions,
+    ) => Promise<boolean>,
+  ): () => void {
+    return (): void => {
+      void doesPerform(context, {
+        parentId: attempt.origin.previousParentId,
+        position: attempt.origin.previousIndex,
+        silent: true,
+        sourceId: attempt.sourceId,
+      });
+    };
+  },
+  doesPerformNodeMove = async function doesPerformNodeMove(
+    context: ShowcaseMoveContext,
+    request: MoveNodeOptions,
+  ): Promise<boolean> {
+    const attempt = startMove(context, request);
+    if (attempt === false) {
+      return false;
+    }
+    try {
+      await moveNode(request.sourceId, request.parentId, request.position);
+    } catch (error) {
+      return doesReportMoveFailure(context, attempt.previous, error);
+    }
+    return doesCompleteMove(
+      context,
+      { ...attempt, silent: request.silent ?? false },
+      performMoveUndo(context, attempt, doesPerformNodeMove),
+    );
+  },
+  shouldMoveNode = async function shouldMoveNode(
+    context: ShowcaseMoveContext,
+    request: MoveNodePosition,
+  ): Promise<boolean> {
+    return doesPerformNodeMove(context, request);
+  },
+  // The menu's one-level step out. A card inside a grouping lands at the end
+  // Of its grandparent (the grouping's category, or the grouping above it).
+  handleMoveOut = function handleMoveOut(
+    context: ShowcaseMoveContext,
+    node: DomainTypes.ShowcaseNode,
+  ): void {
+    const { current } = context.nodesRef,
+      parentId = findParentId(current, node.id);
+    if (parentId === undefined) {
+      return;
+    }
+    {
+      const target = groupingMoveOutTarget(current, parentId, node.id);
+      if (target) {
+        void shouldMoveNode(context, {
+          parentId: target.destinationId,
+          position: target.position,
+          sourceId: node.id,
         });
-      } catch (error) {
-        return doesReportMoveFailure(attempt.previous, error);
       }
-    },
-    shouldMoveNode = async function shouldMoveNode(
+    }
+  },
+  createMoveNodeHandler = function createMoveNodeHandler(
+    context: ShowcaseMoveContext,
+  ): (
+    sourceId: number,
+    parentId: number | undefined,
+    position: number,
+  ) => Promise<boolean> {
+    return async function doesHandleMoveNode(
       sourceId: number,
       parentId: number | undefined,
       position: number,
     ): Promise<boolean> {
-      return shouldPerformNodeMove({ parentId, position, sourceId });
-    },
-    // The menu's one-level step out. A card inside a grouping lands at the end
-    // Of its grandparent (the grouping's category, or the grouping above it);
-    // Categories and cards already on a level have nothing to step out of, so
-    // Their menu never offers it.
-    handleMoveOut = function handleMoveOut(
-      node: DomainTypes.ShowcaseNode,
-    ): void {
-      const { current } = nodesRef,
-        parentId: number | undefined = findParentId(current, node.id);
-
-      if (parentId === undefined) {
-        return;
-      }
-
-      {
-        const target = groupingMoveOutTarget(current, parentId, node.id);
-
-        if (!target) {
-          return;
-        }
-
-        void shouldMoveNode(node.id, target.destinationId, target.position);
-      }
+      return shouldMoveNode(context, { parentId, position, sourceId });
     };
-
-  return { handleMoveNode: shouldMoveNode, handleMoveOut };
-};
-
+  },
+  createShowcaseMoveActions = function createShowcaseMoveActions(
+    context: ShowcaseMoveContext,
+  ): ShowcaseMoveActions {
+    return {
+      handleMoveNode: createMoveNodeHandler(context),
+      handleMoveOut: handleMoveOut.bind(undefined, context),
+    };
+  };
 export default createShowcaseMoveActions;

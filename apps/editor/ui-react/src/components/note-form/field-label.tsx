@@ -8,31 +8,42 @@ interface FieldLabelProperties {
   readonly sourceId?: string;
 }
 
-const FieldLabel = function FieldLabel({
-  children,
-  htmlFor,
-  label,
-  scrapedFrom,
-  sourceId,
-}: FieldLabelProperties): JSX.Element {
-  return (
-    <div className="field-label-row">
-      <label htmlFor={htmlFor}>{label}</label>
-      {Boolean(scrapedFrom) && (
-        <span
-          className="field-source-badge"
-          id={sourceId}
-          title={`Scraped from ${scrapedFrom}`}
-        >
-          <span aria-hidden="true">Scraped</span>
-          <span className="field-source-detail">
-            Scraped from {scrapedFrom}
-          </span>
+interface FieldSourceBadgeProperties {
+  readonly scrapedFrom: string;
+  readonly sourceId: string | undefined;
+}
+
+const FieldSourceBadge = function FieldSourceBadge(
+    properties: FieldSourceBadgeProperties,
+  ): JSX.Element {
+    return (
+      <span
+        className="field-source-badge"
+        id={properties.sourceId}
+        title={`Scraped from ${properties.scrapedFrom}`}
+      >
+        <span aria-hidden="true">Scraped</span>
+        <span className="field-source-detail">
+          Scraped from {properties.scrapedFrom}
         </span>
-      )}
-      {children}
-    </div>
-  );
-};
+      </span>
+    );
+  },
+  FieldLabel = function FieldLabel(
+    properties: FieldLabelProperties,
+  ): JSX.Element {
+    return (
+      <div className="field-label-row">
+        <label htmlFor={properties.htmlFor}>{properties.label}</label>
+        {Boolean(properties.scrapedFrom) && (
+          <FieldSourceBadge
+            scrapedFrom={properties.scrapedFrom ?? ""}
+            sourceId={properties.sourceId}
+          />
+        )}
+        {properties.children}
+      </div>
+    );
+  };
 
 export default FieldLabel;

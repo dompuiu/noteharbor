@@ -6,6 +6,34 @@ import type UiTypes from "../types/ui";
 import imagePreloadModule from "../lib/image-preload";
 import noteClipboardModule from "../lib/note-clipboard";
 
+interface SlideshowActionsOptions {
+  readonly cancelPreviewMove: () => void;
+  readonly currentIndex: number;
+  readonly note: DomainTypes.Note;
+  readonly notesLength: number;
+  readonly onChangeIndex: (
+    updater: number | ((current: number) => number),
+  ) => void;
+  readonly onClosePreview: ((noteId: number) => void) | undefined;
+  readonly onCopy: ((message: string) => void) | undefined;
+  readonly requestRoomMove: (move: () => void) => void;
+  readonly shellToastRef:
+    | LockedReferenceObject<UiTypes.ToastHandle | null>
+    | undefined;
+}
+
+interface SlideshowActions {
+  readonly handleCopyNoteDetails: () => Promise<void>;
+  readonly leavePreview: () => void;
+  readonly moveSlideshow: (offset: number) => void;
+  readonly preloadPreviewItem: (item: PreviewItem) => void;
+}
+
+interface SlideshowDisplayState {
+  readonly previewSequenceIndex: number;
+  readonly resolvedAriaModal: "true" | undefined;
+}
+
 const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
   { getPreviewItems } = slideshowPreviewModule,
   { preloadImage } = imagePreloadModule,
@@ -40,107 +68,84 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
       preloadImage({ priority: "high", source: item.src });
     }
   },
-  createSlideshowActions = function createSlideshowActions(options: {
-    readonly cancelPreviewMove: () => void;
-    readonly currentIndex: number;
-    readonly note: DomainTypes.Note;
-    readonly notesLength: number;
-    readonly onChangeIndex: (
-      updater: number | ((current: number) => number),
-    ) => void;
-    readonly onClosePreview: ((noteId: number) => void) | undefined;
-    readonly onCopy: ((message: string) => void) | undefined;
-    readonly requestRoomMove: (move: () => void) => void;
-    readonly shellToastRef:
-      | LockedReferenceObject<UiTypes.ToastHandle | null>
-      | undefined;
-  }): {
-    handleCopyNoteDetails: () => Promise<void>;
-    leavePreview: () => void;
-    moveSlideshow: (offset: number) => void;
-    preloadPreviewItem: (item: PreviewItem) => void;
-  } {
-    const {
-        cancelPreviewMove,
-        currentIndex,
-        note,
-        notesLength,
-        onChangeIndex,
-        onClosePreview,
-        onCopy,
-        requestRoomMove,
-        shellToastRef,
-      } = options,
-      // The walk stops at the ends; it never wraps to the other end of the set.
-      // The bound check runs now for the two turns and the arrow keys, while the
-      // Index clamp inside the updater keeps a move queued by the pacing window
-      // From overshooting the last note. Typed jumps still go through
-      // `changeSlideshowIndex` and keep their modulo clamp.
-      moveSlideshow = function moveSlideshow(offset: number): void {
-        const target = currentIndex + offset;
-
-        if (target < 0 || target >= notesLength) {
-          return;
-        }
-
-        requestRoomMove(() => {
-          onChangeIndex((current) =>
-            Math.min(Math.max(current + offset, 0), notesLength - 1),
-          );
-        });
-      },
-      // Closing the popover and stepping out of it to the editor take the same
-      // Route: drop any queued page, then strip the preview from the address.
-      leavePreview = function leavePreview(): void {
-        cancelPreviewMove();
-        onClosePreview?.(note.id);
-      },
-      showToast = function showToast(): void {
-        // Success confirms with the toast alone: an earlier copy failure's
-        // Danger line stays until its own retry clears it.
-        shellToastRef?.current?.show("Note fields copied");
-      },
-      handleCopyNoteDetails =
-        async function handleCopyNoteDetails(): Promise<void> {
-          const clipboardValue = formatNoteAsTsvRow(note);
-
-          try {
-            await copyTextToClipboard(clipboardValue);
-            showToast();
-          } catch {
-            onCopy?.("Could not copy note details to clipboard.");
-          }
-        };
-
+  createMoveSlideshowHandler = function createMoveSlideshowHandler(
+    options: SlideshowActionsOptions,
+  ): (offset: number) => void {
+    return (offset): void => {
+      const target = options.currentIndex + offset;
+      if (target < 0 || target >= options.notesLength) {
+        return;
+      }
+      options.requestRoomMove(() => {
+        options.onChangeIndex((current) =>
+          Math.min(Math.max(current + offset, 0), options.notesLength - 1),
+        );
+      });
+    };
+  },
+  createLeavePreviewHandler = function createLeavePreviewHandler(
+    options: SlideshowActionsOptions,
+  ): () => void {
+    return (): void => {
+      options.cancelPreviewMove();
+      options.onClosePreview?.(options.note.id);
+    };
+  },
+  createShowToastHandler = function createShowToastHandler(
+    shellToastReference: SlideshowActionsOptions["shellToastRef"],
+  ): () => void {
+    return (): void => {
+      shellToastReference?.current?.show("Note fields copied");
+    };
+  },
+  createCopyHandler = function createCopyHandler(
+    options: SlideshowActionsOptions,
+    showToast: () => void,
+  ): () => Promise<void> {
+    return async function handleCopyNoteDetails(): Promise<void> {
+      const clipboardValue = formatNoteAsTsvRow(options.note);
+      try {
+        await copyTextToClipboard(clipboardValue);
+        showToast();
+      } catch {
+        options.onCopy?.("Could not copy note details to clipboard.");
+      }
+    };
+  },
+  createSlideshowActions = function createSlideshowActions(
+    options: SlideshowActionsOptions,
+  ): SlideshowActions {
+    const showToast = createShowToastHandler(options.shellToastRef);
     return {
-      handleCopyNoteDetails,
-      leavePreview,
-      moveSlideshow,
+      handleCopyNoteDetails: createCopyHandler(options, showToast),
+      leavePreview: createLeavePreviewHandler(options),
+      moveSlideshow: createMoveSlideshowHandler(options),
       preloadPreviewItem,
     };
   },
+  previewSequenceIndexFor = function previewSequenceIndexFor(
+    previewIndex: number,
+    previewItem: PreviewItem | undefined,
+  ): number {
+    if (previewItem !== undefined) {
+      return previewIndex + 1;
+    }
+    return 0;
+  },
+  // While an editor overlay is open the slideshow is a backdrop: it keeps
+  // Rendering, but `inert` takes its controls out of the tab order and stops
+  // Clicks, so a stray Tab cannot reach behind the modal and act (closing the
+  // Slideshow or typing a counter jump) while the editor holds unsaved work.
+  // The section is the room's dialog; the panel steps aside (but the nested
+  // Image popover does not) while a plate is enlarged.
   buildSlideshowDisplayState = function buildSlideshowDisplayState(
     previewIndex: number,
     previewItem: PreviewItem | undefined,
-  ): {
-    previewSequenceIndex: number;
-    resolvedAriaModal: "true" | undefined;
-  } {
-    let previewSequenceIndex = 0;
-    if (previewItem !== undefined) {
-      previewSequenceIndex = previewIndex + 1;
-    }
-
-    // While an editor overlay is open the slideshow is a backdrop: it keeps
-    // Rendering, but `inert` takes its controls out of the tab order and stops
-    // Clicks, so a stray Tab cannot reach behind the modal and act (closing the
-    // Slideshow or typing a counter jump) while the editor holds unsaved work.
-    // The section is the room's dialog; the panel steps aside (but the nested
-    // Image popover does not) while a plate is enlarged.
-    const resolvedAriaModal = resolveSlideshowAriaModal(
-      previewItem !== undefined,
-    );
-    return { previewSequenceIndex, resolvedAriaModal };
+  ): SlideshowDisplayState {
+    return {
+      previewSequenceIndex: previewSequenceIndexFor(previewIndex, previewItem),
+      resolvedAriaModal: resolveSlideshowAriaModal(previewItem !== undefined),
+    };
   },
   slideshowDisplayModule = {
     buildSlideshowDisplayState,

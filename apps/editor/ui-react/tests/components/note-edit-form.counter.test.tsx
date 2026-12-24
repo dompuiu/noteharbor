@@ -65,7 +65,7 @@ const { getNote, getNotes, getTags } = apiModule,
     return result;
   };
 
-describe("the note editor position counter", () => {
+describe("note counter position header", () => {
   test("sits in the header by default", async () => {
     expect.hasAssertions();
 
@@ -75,7 +75,9 @@ describe("the note editor position counter", () => {
       expect(container.querySelector(".note-counter")).not.toBeNull();
     });
   });
+});
 
+describe("note counter position hidden", () => {
   test("can be hidden where there is no table sequence", async () => {
     expect.hasAssertions();
 

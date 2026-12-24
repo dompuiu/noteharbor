@@ -2,6 +2,15 @@ import type { CursorItemStop, CursorStop } from "./sidebar-model";
 import editableElementModule from "./editable-element";
 import sidebarKeysModule from "./sidebar-keys";
 
+interface RemainingCursorKeyOptions {
+  readonly activateCursorStop: () => void;
+  readonly command: Exclude<ReturnType<typeof sidebarKeyCommand>, "open">;
+  readonly event: LockedDOMKeyboardEvent;
+  readonly stepCursor: (
+    command: "next" | "previous" | "first" | "last",
+  ) => void;
+}
+
 const { ownsPrintableShortcut } = editableElementModule,
   { shiftArrowDirection, sidebarKeyCommand } = sidebarKeysModule,
   itemStopFrom = function itemStopFrom(
@@ -87,14 +96,7 @@ const { ownsPrintableShortcut } = editableElementModule,
     command,
     event,
     stepCursor,
-  }: {
-    readonly activateCursorStop: () => void;
-    readonly command: Exclude<ReturnType<typeof sidebarKeyCommand>, "open">;
-    readonly event: LockedDOMKeyboardEvent;
-    readonly stepCursor: (
-      command: "next" | "previous" | "first" | "last",
-    ) => void;
-  }): void {
+  }: RemainingCursorKeyOptions): void {
     if (command === "none") {
       return;
     }

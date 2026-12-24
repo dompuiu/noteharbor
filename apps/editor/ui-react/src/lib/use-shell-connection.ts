@@ -1,5 +1,6 @@
 import {
-  type RefObject,
+  type Dispatch,
+  type SetStateAction,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -8,150 +9,191 @@ import {
 } from "react";
 import type ApiTypes from "../types/api";
 import type DomainTypes from "../types/domain";
-import apiModule from "./api";
-import chooseLazy from "./choose-lazy";
 import collectionsModule from "./collections";
+import shellConnectionHelpersModule from "./shell-connection-helpers";
 import showcasesModule from "./showcases";
 import { useLocation } from "react-router-dom";
 
+interface ShellConnectionResult {
+  readonly checkingConnection: boolean;
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly collectionsError: string;
+  readonly disconnectedReason: ApiTypes.ConnectionReason | undefined;
+  readonly handleRetry: () => Promise<void>;
+  readonly loadingCollections: boolean;
+  readonly loadingShowcases: boolean;
+  readonly pageFocusRef: LockedReferenceObject<LockedHTMLSpanElement | null>;
+  readonly showcases: readonly DomainTypes.Showcase[];
+  readonly showcasesError: string;
+}
+
+type ShellCollectionsContext = ReturnType<typeof useCollections>;
+
+interface ShellConnectionEnvironment {
+  readonly collectionsApi: ShellCollectionsContext;
+  readonly location: { readonly pathname: string };
+  readonly pageFocusReference: LockedReferenceObject<LockedHTMLSpanElement | null>;
+  readonly showcasesApi: ReturnType<typeof useShowcases>;
+}
+
+interface ShellRetryReasonState {
+  readonly retryReason: ApiTypes.ConnectionReason | undefined;
+  readonly setRetryReason: Dispatch<
+    SetStateAction<ApiTypes.ConnectionReason | undefined>
+  >;
+}
+
+interface ShellDisconnectedStatus {
+  readonly disconnectedReason: ApiTypes.ConnectionReason | undefined;
+  readonly disconnectedReference: LockedReferenceObject<
+    ApiTypes.ConnectionReason | undefined
+  >;
+}
+
+interface ShellRetryControls {
+  readonly checkingConnection: boolean;
+  readonly handleRetry: () => Promise<void>;
+}
+
 const { useCollections } = collectionsModule,
   { useShowcases } = showcasesModule,
-  { getHealth } = apiModule,
-  useShellConnection = function useShellConnection(): {
-    checkingConnection: boolean;
-    collections: readonly DomainTypes.Collection[];
-    collectionsError: string;
-    disconnectedReason: ApiTypes.ConnectionReason | undefined;
-    handleRetry: () => Promise<void>;
-    loadingCollections: boolean;
-    loadingShowcases: boolean;
-    pageFocusRef: RefObject<HTMLSpanElement | null>;
-    showcases: readonly DomainTypes.Showcase[];
-    showcasesError: string;
-  } {
-    const collectionsApi = useCollections(),
-      {
-        collections,
-        collectionsError,
-        collectionsErrorReason,
-        connectionLostReason,
-        loadingCollections,
-        markDisconnected,
-        refreshCollections,
-      } = collectionsApi,
-      showcasesApi = useShowcases(),
-      { showcases, showcasesError, loadingShowcases } = showcasesApi,
-      location = useLocation(),
-      // The connection state is read from the collections load the provider already
-      // Performs on mount, so no health probe sits in front of the first paint.
-      // A failed manual retry can pin its own reason until the next successful load.
-      [retryReason, setRetryReason] = useState<
-        ApiTypes.ConnectionReason | undefined
-      >(),
-      [checkingConnection, setCheckingConnection] = useState(false),
-      // The sidebar's Escape/Tab-out hands focus here, so it lands inside the page
-      // Rather than on <body>. Inert and visually hidden; Tab skips past it.
-      pageFocusReference = useRef<HTMLSpanElement | null>(null),
-      // A pinned retry reason is the most recent check, so it wins over the reason
-      // Recorded by the collections load; a connection failure reported after boot
-      // Fills in when the load itself succeeded.
-      loadReason = chooseLazy(
-        collectionsError,
-        () => collectionsErrorReason ?? "generic",
-        (): undefined => {},
-      ),
-      disconnectedReason = retryReason ?? loadReason ?? connectionLostReason,
-      // Route changes and regaining focus are the two cheap moments to ask
-      // /api/health whether the server is still there; neither polls it. The ref
-      // Lets the probe read the latest card without resubscribing the listener.
-      disconnectedReference = useRef<ApiTypes.ConnectionReason | null>(
-        disconnectedReason,
-      ),
-      retry = async function retry(): Promise<void> {
-        const result = await getHealth();
-
-        if (!result.connected) {
-          setRetryReason(result.reason);
-          return;
-        }
-
-        setRetryReason(undefined);
-        await refreshCollections();
-      };
-
-    useLayoutEffect(() => {
-      disconnectedReference.current = disconnectedReason;
-    }, [disconnectedReason]);
-
-    {
-      const previousPathReference = useRef(location.pathname),
-        probeConnection = useEffectEvent(async () => {
-          const result = await getHealth();
-
-          if (result.connected) {
-            // Only a shell already showing a failure reloads: a healthy shell must
-            // Not refetch, or every navigation would blank the table twice.
-            if (disconnectedReference.current) {
-              await refreshCollections();
-            }
-            return;
-          }
-
-          markDisconnected(result.reason);
-        }),
-        handleRetry = async function handleRetry(): Promise<void> {
-          setCheckingConnection(true);
-
-          try {
-            await retry();
-          } finally {
-            setCheckingConnection(false);
-          }
-        };
-
-      useEffect(() => {
-        if (previousPathReference.current === location.pathname) {
-          return;
-        }
-
-        previousPathReference.current = location.pathname;
-        void probeConnection();
-      }, [location.pathname]);
-
-      useEffect(() => {
-        const handleWindowFocus = function handleWindowFocus(): void {
-          void probeConnection();
-        };
-
-        window.addEventListener("focus", handleWindowFocus);
-        return (): void => {
-          window.removeEventListener("focus", handleWindowFocus);
-        };
-      }, []);
-
-      // A failed retry pins its reason; a collections load that later succeeds
-      // Proves the connection is back, so drop the pin.
-      if (
-        retryReason !== undefined &&
-        !collectionsError &&
-        !loadingCollections
-      ) {
-        setRetryReason(undefined);
-      }
-
+  { probeShellConnection, resolveLoadReason, runConnectionRetry } =
+    shellConnectionHelpersModule,
+  useShellConnectionEnvironment =
+    function useShellConnectionEnvironment(): ShellConnectionEnvironment {
+      const collectionsApi = useCollections(),
+        showcasesApi = useShowcases(),
+        location = useLocation(),
+        pageFocusReference = useRef<LockedHTMLSpanElement | null>(null);
       return {
-        checkingConnection,
-        collections,
-        collectionsError,
-        disconnectedReason,
-        handleRetry,
-        loadingCollections,
-        loadingShowcases,
-        pageFocusRef: pageFocusReference,
-        showcases,
-        showcasesError,
+        collectionsApi,
+        location,
+        pageFocusReference,
+        showcasesApi,
       };
+    },
+  useRetryReasonState = function useRetryReasonState(
+    collectionsApi: ShellCollectionsContext,
+  ): ShellRetryReasonState {
+    const [retryReason, setRetryReason] = useState<
+      ApiTypes.ConnectionReason | undefined
+    >();
+    if (
+      retryReason !== undefined &&
+      !collectionsApi.collectionsError &&
+      !collectionsApi.loadingCollections
+    ) {
+      setRetryReason(undefined);
     }
+    return { retryReason, setRetryReason };
+  },
+  useDisconnectedStatus = function useDisconnectedStatus(
+    environment: ShellConnectionEnvironment,
+    retryReasonState: ShellRetryReasonState,
+  ): ShellDisconnectedStatus {
+    const disconnectedReason =
+        retryReasonState.retryReason ??
+        resolveLoadReason(environment.collectionsApi) ??
+        environment.collectionsApi.connectionLostReason,
+      disconnectedReference = useRef<ApiTypes.ConnectionReason | undefined>(
+        disconnectedReason,
+      );
+    useLayoutEffect(() => {
+      Reflect.set(disconnectedReference, "current", disconnectedReason);
+    }, [disconnectedReason, disconnectedReference]);
+    return { disconnectedReason, disconnectedReference };
+  },
+  useShellRetryControls = function useShellRetryControls(
+    environment: ShellConnectionEnvironment,
+    retryReasonState: ShellRetryReasonState,
+  ): ShellRetryControls {
+    const [checkingConnection, setCheckingConnection] = useState(false);
+    return {
+      checkingConnection,
+      handleRetry: runConnectionRetry.bind(
+        undefined,
+        setCheckingConnection,
+        retryReasonState.setRetryReason,
+        environment.collectionsApi.refreshCollections,
+      ),
+    };
+  },
+  probeEnvironmentConnection = async function probeEnvironmentConnection(
+    environment: ShellConnectionEnvironment,
+    disconnected: ShellDisconnectedStatus,
+  ): Promise<void> {
+    await probeShellConnection(
+      disconnected.disconnectedReference,
+      environment.collectionsApi.refreshCollections,
+      environment.collectionsApi.markDisconnected,
+    );
+  },
+  usePathnameChangeProbe = function usePathnameChangeProbe(
+    environment: ShellConnectionEnvironment,
+    disconnected: ShellDisconnectedStatus,
+  ): void {
+    const probeConnection = useEffectEvent(async (): Promise<void> => {
+        await probeEnvironmentConnection(environment, disconnected);
+      }),
+      previousPathReference = useRef(environment.location.pathname);
+    useEffect(() => {
+      if (previousPathReference.current === environment.location.pathname) {
+        return;
+      }
+      previousPathReference.current = environment.location.pathname;
+      void probeConnection();
+    }, [environment.location.pathname, previousPathReference]);
+  },
+  useWindowFocusProbe = function useWindowFocusProbe(
+    environment: ShellConnectionEnvironment,
+    disconnected: ShellDisconnectedStatus,
+  ): void {
+    const probeConnection = useEffectEvent(async (): Promise<void> => {
+      await probeEnvironmentConnection(environment, disconnected);
+    });
+    useEffect(() => {
+      const handleWindowFocus = function handleWindowFocus(): void {
+        void probeConnection();
+      };
+      window.addEventListener("focus", handleWindowFocus);
+      return (): void => {
+        window.removeEventListener("focus", handleWindowFocus);
+      };
+    }, []);
+  },
+  useShellConnectionProbes = function useShellConnectionProbes(
+    environment: ShellConnectionEnvironment,
+    disconnected: ShellDisconnectedStatus,
+  ): void {
+    usePathnameChangeProbe(environment, disconnected);
+    useWindowFocusProbe(environment, disconnected);
+  },
+  buildShellConnectionResult = function buildShellConnectionResult(
+    disconnected: ShellDisconnectedStatus,
+    environment: ShellConnectionEnvironment,
+    retryControls: ShellRetryControls,
+  ): ShellConnectionResult {
+    const { collectionsApi, pageFocusReference, showcasesApi } = environment;
+    return {
+      checkingConnection: retryControls.checkingConnection,
+      collections: collectionsApi.collections,
+      collectionsError: collectionsApi.collectionsError,
+      disconnectedReason: disconnected.disconnectedReason,
+      handleRetry: retryControls.handleRetry,
+      loadingCollections: collectionsApi.loadingCollections,
+      loadingShowcases: showcasesApi.loadingShowcases,
+      pageFocusRef: pageFocusReference,
+      showcases: showcasesApi.showcases,
+      showcasesError: showcasesApi.showcasesError,
+    };
+  },
+  useShellConnection = function useShellConnection(): ShellConnectionResult {
+    const environment = useShellConnectionEnvironment(),
+      retryReasonState = useRetryReasonState(environment.collectionsApi),
+      disconnected = useDisconnectedStatus(environment, retryReasonState),
+      retryControls = useShellRetryControls(environment, retryReasonState);
+    useShellConnectionProbes(environment, disconnected);
+    return buildShellConnectionResult(disconnected, environment, retryControls);
   };
 
 export default useShellConnection;

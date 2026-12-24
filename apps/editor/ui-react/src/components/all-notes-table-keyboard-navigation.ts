@@ -25,6 +25,18 @@ interface HandleAllNotesNavigationKeyOptions {
 }
 
 const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
+  clearAllNotesCursorFocus = function clearAllNotesCursorFocus(
+    cursor: TableCursor,
+    event: LockedDOMKeyboardEvent,
+    tableFocusAnchorReference: LockedReferenceObject<LockedHTMLElement | null>,
+  ): void {
+    if (cursor.activeNoteId === undefined) {
+      return;
+    }
+    event.preventDefault();
+    cursor.clearRowCursor();
+    tableFocusAnchorReference.current?.focus({ preventScroll: true });
+  },
   handleAllNotesEscapeKey = function handleAllNotesEscapeKey({
     cursor,
     event,
@@ -33,9 +45,7 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     tableFocusAnchorRef,
   }: HandleAllNotesEscapeKeyOptions): void {
     if (cursor.activeNoteId !== undefined) {
-      event.preventDefault();
-      cursor.clearRowCursor();
-      tableFocusAnchorRef.current?.focus({ preventScroll: true });
+      clearAllNotesCursorFocus(cursor, event, tableFocusAnchorRef);
       return;
     }
 
@@ -45,6 +55,16 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
 
     event.preventDefault();
     onClearFilters();
+  },
+  focusAllNotesEdgeRow = function focusAllNotesEdgeRow(
+    cursor: TableCursor,
+    edge: "end" | "start",
+  ): void {
+    if (edge === "start") {
+      cursor.focusFirstRow();
+      return;
+    }
+    cursor.focusLastRow();
   },
   applyAllNotesListboxMove = function applyAllNotesListboxMove(
     move: NonNullable<ReturnType<typeof resolveListboxMove>>,
@@ -63,12 +83,7 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
       return;
     }
 
-    if (move.edge === "start") {
-      cursor.focusFirstRow();
-      return;
-    }
-
-    cursor.focusLastRow();
+    focusAllNotesEdgeRow(cursor, move.edge);
   },
   doesHandleAllNotesListboxMove = function doesHandleAllNotesListboxMove(
     event: LockedDOMKeyboardEvent,
@@ -98,6 +113,17 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
       event.getModifierState("Alt")
     );
   },
+  handleAllNotesLeftPanKey = function handleAllNotesLeftPanKey(
+    event: LockedDOMKeyboardEvent,
+    columnPan: TableColumnPan,
+  ): void {
+    if (
+      (event.key === "ArrowLeft" || event.key === "h") &&
+      columnPan.panColumnsBy(-COLUMN_SCROLL_STEP)
+    ) {
+      event.preventDefault();
+    }
+  },
   handleAllNotesPanKey = function handleAllNotesPanKey(
     event: LockedDOMKeyboardEvent,
     columnPan: TableColumnPan,
@@ -113,38 +139,27 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
       return;
     }
 
-    if (
-      (event.key === "ArrowLeft" || event.key === "h") &&
-      columnPan.panColumnsBy(-COLUMN_SCROLL_STEP)
-    ) {
-      event.preventDefault();
-    }
+    handleAllNotesLeftPanKey(event, columnPan);
   },
-  handleAllNotesNavigationKey = function handleAllNotesNavigationKey({
-    columnPan,
-    cursor,
-    event,
-    filterBarRef,
-    hasActiveFilters,
-    onClearFilters,
-    tableFocusAnchorRef,
-  }: HandleAllNotesNavigationKeyOptions): void {
-    if (event.key === "Escape") {
-      handleAllNotesEscapeKey({
-        cursor,
-        event,
-        hasActiveFilters,
-        onClearFilters,
-        tableFocusAnchorRef,
-      });
+  handleAllNotesNavigationKey = function handleAllNotesNavigationKey(
+    options: HandleAllNotesNavigationKeyOptions,
+  ): void {
+    if (options.event.key === "Escape") {
+      handleAllNotesEscapeKey(options);
       return;
     }
 
-    if (doesHandleAllNotesListboxMove(event, cursor, filterBarRef)) {
+    if (
+      doesHandleAllNotesListboxMove(
+        options.event,
+        options.cursor,
+        options.filterBarRef,
+      )
+    ) {
       return;
     }
 
-    handleAllNotesPanKey(event, columnPan);
+    handleAllNotesPanKey(options.event, options.columnPan);
   },
   allNotesTableKeyboardNavigationModule = {
     handleAllNotesNavigationKey,

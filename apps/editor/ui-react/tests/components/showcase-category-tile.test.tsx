@@ -3,10 +3,7 @@ import { render, screen } from "@testing-library/react";
 import ShowcaseCategoryTile from "../../src/components/showcase-category-tile";
 import userEvent from "@testing-library/user-event";
 
-describe("showcase category tile", () => {
-  test("the closed card explains the shared category pool", () => {
-    expect.hasAssertions();
-
+const closedCardScenario = function closedCardScenario(): void {
     render(<ShowcaseCategoryTile onOpen={vi.fn<() => void>()} />);
 
     const card = screen.getByRole("button", { name: "New category" });
@@ -15,18 +12,29 @@ describe("showcase category tile", () => {
     expect(card).toHaveTextContent(
       "Reuse a category from the pool or type a new name",
     );
+  },
+  openDelegationScenario =
+    async function openDelegationScenario(): Promise<void> {
+      const user = userEvent.setup(),
+        onOpen = vi.fn<() => void>();
+      render(<ShowcaseCategoryTile onOpen={onOpen} />);
+
+      await user.click(screen.getByRole("button", { name: "New category" }));
+
+      expect(onOpen).toHaveBeenCalledTimes(1);
+      expect(screen.queryByLabelText("Category name")).not.toBeInTheDocument();
+    };
+
+describe("showcase category tile", () => {
+  test("the closed card explains the shared category pool", () => {
+    expect.hasAssertions();
+
+    closedCardScenario();
   });
 
   test("delegates opening instead of rendering an inline form", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup(),
-      onOpen = vi.fn<() => void>();
-    render(<ShowcaseCategoryTile onOpen={onOpen} />);
-
-    await user.click(screen.getByRole("button", { name: "New category" }));
-
-    expect(onOpen).toHaveBeenCalledTimes(1);
-    expect(screen.queryByLabelText("Category name")).not.toBeInTheDocument();
+    await openDelegationScenario();
   });
 });

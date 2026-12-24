@@ -2,86 +2,101 @@ import type DomainTypes from "../types/domain";
 import apiModule from "./api";
 import errorsModule from "./errors";
 
+interface LoadDestinationCollectionOptions {
+  readonly destinationRequestRef: { readonly current: number };
+  readonly nextCollectionId: number;
+  readonly requestId: number;
+  readonly setDestinationNotesError: (message: string) => void;
+  readonly setDestinationNotesLoading: (isLoading: boolean) => void;
+  readonly setDestinationNotesOverride: (
+    notes: readonly DomainTypes.Note[] | undefined,
+  ) => void;
+  readonly setError: (message: string) => void;
+  readonly setSuggestions: (tags: readonly string[]) => void;
+  readonly sourceCollectionSelected: boolean;
+}
+
 const { getNotes, getTags } = apiModule,
   { errorMessage } = errorsModule,
-  loadDestinationCollection =
-    async function loadDestinationCollection(options: {
-      readonly destinationRequestRef: { readonly current: number };
-      readonly nextCollectionId: number;
-      readonly requestId: number;
-      readonly setDestinationNotesError: (message: string) => void;
-      readonly setDestinationNotesLoading: (isLoading: boolean) => void;
-      readonly setDestinationNotesOverride: (
-        notes: readonly DomainTypes.Note[] | undefined,
-      ) => void;
-      readonly setError: (message: string) => void;
-      readonly setSuggestions: (tags: readonly string[]) => void;
-      readonly sourceCollectionSelected: boolean;
-    }): Promise<void> {
-      const {
-          destinationRequestRef,
-          nextCollectionId,
-          requestId,
-          setDestinationNotesError,
-          setDestinationNotesLoading,
-          setDestinationNotesOverride,
-          setError,
-          setSuggestions,
-          sourceCollectionSelected,
-        } = options,
-        isCurrentRequest = (): boolean =>
-          destinationRequestRef.current === requestId,
-        applyNotes = function applyNotes(
-          notes: readonly DomainTypes.Note[],
-        ): void {
-          if (isCurrentRequest()) {
-            setDestinationNotesOverride(notes);
-          }
-        },
-        applyTags = function applyTags(tags: readonly string[]): void {
-          if (isCurrentRequest()) {
-            setSuggestions(tags);
-          }
-        };
+  DESTINATION_NOTES_ERROR_MESSAGE = "Could not load this collection’s notes.",
+  isCurrentDestinationRequest = function isCurrentDestinationRequest(
+    options: LoadDestinationCollectionOptions,
+  ): boolean {
+    return options.destinationRequestRef.current === options.requestId;
+  },
+  applyDestinationNotes = function applyDestinationNotes(
+    options: LoadDestinationCollectionOptions,
+    notes: readonly DomainTypes.Note[],
+  ): void {
+    if (isCurrentDestinationRequest(options)) {
+      options.setDestinationNotesOverride(notes);
+    }
+  },
+  applyDestinationTags = function applyDestinationTags(
+    options: LoadDestinationCollectionOptions,
+    tags: readonly string[],
+  ): void {
+    if (isCurrentDestinationRequest(options)) {
+      options.setSuggestions(tags);
+    }
+  },
+  reportDestinationNotesError = function reportDestinationNotesError(
+    options: LoadDestinationCollectionOptions,
+    fetchError: unknown,
+  ): void {
+    if (!isCurrentDestinationRequest(options)) {
+      return;
+    }
+    options.setDestinationNotesError(DESTINATION_NOTES_ERROR_MESSAGE);
+    options.setError(errorMessage(fetchError));
+  },
+  finishDestinationNotesLoading = function finishDestinationNotesLoading(
+    options: LoadDestinationCollectionOptions,
+  ): void {
+    if (isCurrentDestinationRequest(options)) {
+      options.setDestinationNotesLoading(false);
+    }
+  },
+  loadDestinationNotes = async function loadDestinationNotes(
+    options: LoadDestinationCollectionOptions,
+  ): Promise<void> {
+    try {
+      const payload = await getNotes(options.nextCollectionId);
+      applyDestinationNotes(options, payload.notes);
+    } catch (fetchError: unknown) {
+      reportDestinationNotesError(options, fetchError);
+    } finally {
+      finishDestinationNotesLoading(options);
+    }
+  },
+  loadDestinationTags = async function loadDestinationTags(
+    options: LoadDestinationCollectionOptions,
+  ): Promise<void> {
+    if (options.sourceCollectionSelected) {
+      return;
+    }
 
-      {
-        setDestinationNotesOverride([]);
-        setDestinationNotesLoading(true);
-        setDestinationNotesError("");
-
-        const loadNotes = async function loadNotes(): Promise<void> {
-            try {
-              const payload = await getNotes(nextCollectionId);
-              applyNotes(payload.notes);
-            } catch (fetchError: unknown) {
-              if (isCurrentRequest()) {
-                setDestinationNotesError(
-                  "Could not load this collection’s notes.",
-                );
-                setError(errorMessage(fetchError));
-              }
-            } finally {
-              if (isCurrentRequest()) {
-                setDestinationNotesLoading(false);
-              }
-            }
-          },
-          loadTags = async function loadTags(): Promise<void> {
-            if (sourceCollectionSelected) {
-              return;
-            }
-
-            try {
-              const payload = await getTags(nextCollectionId);
-              applyTags(payload.tags.map((tag) => tag.name));
-            } catch {
-              // A missing suggestion list never blocks the save.
-            }
-          };
-
-        await Promise.all([loadNotes(), loadTags()]);
-      }
-    },
+    try {
+      const payload = await getTags(options.nextCollectionId);
+      applyDestinationTags(
+        options,
+        payload.tags.map((tag) => tag.name),
+      );
+    } catch {
+      // A missing suggestion list never blocks the save.
+    }
+  },
+  loadDestinationCollection = async function loadDestinationCollection(
+    options: LoadDestinationCollectionOptions,
+  ): Promise<void> {
+    options.setDestinationNotesOverride([]);
+    options.setDestinationNotesLoading(true);
+    options.setDestinationNotesError("");
+    await Promise.all([
+      loadDestinationNotes(options),
+      loadDestinationTags(options),
+    ]);
+  },
   useNotePlacementLoadModule = {
     loadDestinationCollection,
   };

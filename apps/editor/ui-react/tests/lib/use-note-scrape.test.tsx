@@ -48,161 +48,151 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
+interface ScrapeView {
+  readonly current: {
+    readonly handleApplyScrapeConflictSelections: () => void;
+    readonly handleAutoPopulate: (url: string) => Promise<void>;
+    readonly handleCancelScrapeConflicts: () => void;
+    readonly handleFieldEdited: (field: string) => void;
+    readonly handleUndoScrape: () => void;
+    readonly scrapeConflictOverlayOpen: boolean;
+    readonly scrapeDetails: unknown;
+    readonly scrapeSummary: unknown;
+    readonly scrapeToast: string | undefined;
+    readonly scrapeUndo: unknown;
+    readonly scraping: boolean;
+  };
+}
+
 const {
-  exerciseConflictSelectionActions,
-  openConflictScrape,
-  setup,
-  setupTest,
-} = createScrapeSupport({ api, state });
-
-describe("useNoteScrape web flows", () => {
-  test("reports no fields and manages the toast timer", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    exerciseConflictSelectionActions,
+    openConflictScrape,
+    setup,
+    setupTest,
+  } = createScrapeSupport({ api, state }),
+  runAutoPopulate = async function runAutoPopulate(
+    view: ScrapeView,
+    url: string,
+  ): Promise<void> {
+    await act(async () => {
+      await view.current.handleAutoPopulate(url);
+    });
+  },
+  editField = function editField(view: ScrapeView, field: string): void {
+    act(() => {
+      view.current.handleFieldEdited(field);
+    });
+  },
+  exerciseNoFieldsToast =
+    async function exerciseNoFieldsToast(): Promise<void> {
       vi.useFakeTimers();
       api.scrapePreview.mockResolvedValue({ images: [], scraped_data: {} });
       const { result } = setup();
 
-      await act(async () => {
-        await result.current.handleAutoPopulate("https://example.com/x");
-      });
+      await runAutoPopulate(result, "https://example.com/x");
 
       expect(result.current.scrapeToast).toMatch("No fields were found");
       expect(result.current.scraping).toBe(false);
 
-      await act(async () => {
-        await result.current.handleAutoPopulate("https://example.com/x");
-      });
+      await runAutoPopulate(result, "https://example.com/x");
       act(() => {
         vi.advanceTimersByTime(SCRAPE_TOAST_MS);
       });
 
       expect(result.current.scrapeToast).toBeUndefined();
-    });
-  });
-
-  test("warns when the scrape maps only a grading company", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  exerciseGradingOnlyWarning =
+    async function exerciseGradingOnlyWarning(): Promise<void> {
       api.scrapePreview.mockResolvedValueOnce({
         images: [],
         scraped_data: {},
       });
       const { result } = setup();
 
-      await act(async () => {
-        await result.current.handleAutoPopulate("https://pmgnotes.com/x");
-      });
+      await runAutoPopulate(result, "https://pmgnotes.com/x");
 
       expect(result.current.scrapeToast).toMatch("No fields were found");
       expect(result.current.scrapeDetails).toBeUndefined();
-    });
-  });
-
-  test("fills fields, opens conflicts, and applies selections", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  exerciseConflictSelection =
+    async function exerciseConflictSelection(): Promise<void> {
       const { result } = await openConflictScrape();
 
       exerciseConflictSelectionActions(result);
+    },
+  exerciseEditedUndo = async function exerciseEditedUndo(): Promise<void> {
+    const { result } = await openConflictScrape();
+
+    exerciseConflictSelectionActions(result);
+    editField(result, "serial");
+
+    expect(result.current.scrapeUndo).not.toHaveProperty("serial");
+    expect(result.current.scrapeUndo).toHaveProperty("issue_date");
+
+    editField(result, "issue_date");
+
+    expect(result.current.scrapeUndo).toHaveProperty("grading_company");
+
+    editField(result, "grading_company");
+
+    expect(result.current.scrapeUndo).toHaveProperty("denomination");
+  },
+  exerciseClearsUndo = async function exerciseClearsUndo(): Promise<void> {
+    const { result } = await openConflictScrape();
+
+    exerciseConflictSelectionActions(result);
+    editField(result, "serial");
+    editField(result, "issue_date");
+    editField(result, "grading_company");
+    editField(result, "denomination");
+
+    expect(result.current.scrapeUndo).toBeUndefined();
+    expect(result.current.scrapeSummary).toBeUndefined();
+
+    act(() => {
+      result.current.handleUndoScrape();
     });
-  });
-
-  test("drops edited fields from scrape undo", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const { result } = await openConflictScrape();
-
-      exerciseConflictSelectionActions(result);
-      act(() => {
-        result.current.handleFieldEdited("serial");
-      });
-
-      expect(result.current.scrapeUndo).not.toHaveProperty("serial");
-      expect(result.current.scrapeUndo).toHaveProperty("issue_date");
-
-      act(() => {
-        result.current.handleFieldEdited("issue_date");
-      });
-
-      expect(result.current.scrapeUndo).toHaveProperty("grading_company");
-
-      act(() => {
-        result.current.handleFieldEdited("grading_company");
-      });
-
-      expect(result.current.scrapeUndo).toHaveProperty("denomination");
+  },
+  setupConflictingScrape = function setupConflictingScrape(): ScrapeView {
+    api.scrapePreview.mockResolvedValueOnce({
+      images: [],
+      scraped_data: { denomination: "10 lei" },
     });
-  });
-
-  test("clears scrape undo and summary after the last field edit", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const { result } = await openConflictScrape();
-
-      exerciseConflictSelectionActions(result);
-      act(() => {
-        result.current.handleFieldEdited("serial");
-      });
-      act(() => {
-        result.current.handleFieldEdited("issue_date");
-      });
-      act(() => {
-        result.current.handleFieldEdited("grading_company");
-      });
-      act(() => {
-        result.current.handleFieldEdited("denomination");
-      });
-
-      expect(result.current.scrapeUndo).toBeUndefined();
-      expect(result.current.scrapeSummary).toBeUndefined();
-
-      act(() => {
-        result.current.handleUndoScrape();
-      });
+    const { result } = setup({
+      denomination: "20 lei",
+      grading_company: "PMG",
     });
-  });
-
-  test("keeps conflicts without replacing values", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      api.scrapePreview.mockResolvedValueOnce({
-        images: [],
-        scraped_data: { denomination: "10 lei" },
-      });
-      const { result } = setup({
-        denomination: "20 lei",
-        grading_company: "PMG",
-      });
-
-      await act(async () => {
-        await result.current.handleAutoPopulate("https://pmgnotes.com/x");
-      });
-      act(() => {
-        result.current.handleCancelScrapeConflicts();
-      });
-
-      expect(result.current.scrapeSummary).toStrictEqual({ reason: "kept" });
-      expect(result.current.scrapeConflictOverlayOpen).toBe(false);
-
-      act(() => {
-        result.current.handleApplyScrapeConflictSelections();
-      });
-
-      expect(result.current.scrapeSummary).toStrictEqual({ reason: "kept" });
+    return result;
+  },
+  cancelAndExpectConflictsKept = function cancelAndExpectConflictsKept(
+    view: ScrapeView,
+  ): void {
+    act(() => {
+      view.current.handleCancelScrapeConflicts();
     });
-  });
 
-  test("reports timed-out and generic scrape failures", async () => {
-    expect.hasAssertions();
+    expect(view.current.scrapeSummary).toStrictEqual({ reason: "kept" });
+    expect(view.current.scrapeConflictOverlayOpen).toBe(false);
+  },
+  applyAndExpectConflictsKept = function applyAndExpectConflictsKept(
+    view: ScrapeView,
+  ): void {
+    act(() => {
+      view.current.handleApplyScrapeConflictSelections();
+    });
 
-    await runWithSetupModule(setupTest, async () => {
+    expect(view.current.scrapeSummary).toStrictEqual({ reason: "kept" });
+  },
+  exerciseKeepsConflicts =
+    async function exerciseKeepsConflicts(): Promise<void> {
+      const result = setupConflictingScrape();
+
+      await runAutoPopulate(result, "https://pmgnotes.com/x");
+      cancelAndExpectConflictsKept(result);
+      applyAndExpectConflictsKept(result);
+    },
+  exerciseScrapeFailures =
+    async function exerciseScrapeFailures(): Promise<void> {
       api.scrapePreview
         .mockRejectedValueOnce(
           new Error("page.goto: Timeout 30000ms exceeded."),
@@ -210,17 +200,71 @@ describe("useNoteScrape web flows", () => {
         .mockRejectedValueOnce(new Error("boom"));
       const { result } = setup();
 
-      await act(async () => {
-        await result.current.handleAutoPopulate("https://example.com");
-      });
+      await runAutoPopulate(result, "https://example.com");
 
       expect(result.current.scrapeToast).toBe("Autopopulate timed out.");
 
-      await act(async () => {
-        await result.current.handleAutoPopulate("https://example.com");
-      });
+      await runAutoPopulate(result, "https://example.com");
 
       expect(result.current.scrapeToast).toBe("boom");
+    },
+  registerNoFieldsTest = function registerNoFieldsTest(): void {
+    test("reports no fields and manages the toast timer", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, exerciseNoFieldsToast);
     });
-  });
+  },
+  registerGradingOnlyTest = function registerGradingOnlyTest(): void {
+    test("warns when the scrape maps only a grading company", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, exerciseGradingOnlyWarning);
+    });
+  },
+  registerConflictSelectionTest =
+    function registerConflictSelectionTest(): void {
+      test("fills fields, opens conflicts, and applies selections", async () => {
+        expect.hasAssertions();
+
+        await runWithSetupModule(setupTest, exerciseConflictSelection);
+      });
+    },
+  registerEditedUndoTest = function registerEditedUndoTest(): void {
+    test("drops edited fields from scrape undo", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, exerciseEditedUndo);
+    });
+  },
+  registerClearsUndoTest = function registerClearsUndoTest(): void {
+    test("clears scrape undo and summary after the last field edit", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, exerciseClearsUndo);
+    });
+  },
+  registerKeepsConflictsTest = function registerKeepsConflictsTest(): void {
+    test("keeps conflicts without replacing values", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, exerciseKeepsConflicts);
+    });
+  },
+  registerScrapeFailuresTest = function registerScrapeFailuresTest(): void {
+    test("reports timed-out and generic scrape failures", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, exerciseScrapeFailures);
+    });
+  };
+
+describe("useNoteScrape web flows", () => {
+  registerNoFieldsTest();
+  registerGradingOnlyTest();
+  registerConflictSelectionTest();
+  registerEditedUndoTest();
+  registerClearsUndoTest();
+  registerKeepsConflictsTest();
+  registerScrapeFailuresTest();
 });

@@ -33,35 +33,26 @@ const { actionsButtonFor, rowCheckbox } = coreSupportModule,
     setupTable,
     setupTest,
   } = tableSupportModule,
-  { deleteDialogFromActions } = selectionSupportModule;
+  { deleteDialogFromActions } = selectionSupportModule,
+  enterFocusedRowOpens = async function enterFocusedRowOpens(): Promise<void> {
+    renderTable();
+    const user = userEvent.setup();
+    {
+      const row = await findRow();
 
-describe("notes table keyboard focus inside a row", () => {
-  test("enter on the focused row opens the note", async () => {
-    expect.hasAssertions();
+      row.focus();
 
-    await runWithSetupModule(setupTest, async () => {
-      renderTable();
-      const user = userEvent.setup();
-      {
-        const row = await findRow();
+      expect(row).toHaveFocus();
+    }
 
-        row.focus();
+    await user.keyboard("{Enter}");
 
-        expect(row).toHaveFocus();
-      }
-
-      await user.keyboard("{Enter}");
-
-      await waitFor(() => {
-        expect(currentHash()).toContain("slideshow/1");
-      });
+    await waitFor(() => {
+      expect(currentHash()).toContain("slideshow/1");
     });
-  });
-
-  test("space on the focused row toggles its selection instead of opening the note", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+  },
+  spaceFocusedRowToggles =
+    async function spaceFocusedRowToggles(): Promise<void> {
       const user = setupTable(),
         row = await findRow(),
         checkbox = rowCheckbox();
@@ -79,13 +70,9 @@ describe("notes table keyboard focus inside a row", () => {
 
       expect(checkbox).not.toBeChecked();
       expect(currentHash()).not.toContain("slideshow");
-    });
-  });
-
-  test("space on the denomination link toggles selection instead of scrolling", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  spaceDenominationLinkToggles =
+    async function spaceDenominationLinkToggles(): Promise<void> {
       const user = setupTable(),
         row = await findRow(),
         checkbox = rowCheckbox(),
@@ -104,13 +91,9 @@ describe("notes table keyboard focus inside a row", () => {
       await user.keyboard(" ");
 
       expect(checkbox).not.toBeChecked();
-    });
-  });
-
-  test("space on the actions button toggles selection instead of opening its menu", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  spaceActionsButtonToggles =
+    async function spaceActionsButtonToggles(): Promise<void> {
       const user = setupTable(),
         row = await findRow(),
         checkbox = rowCheckbox(),
@@ -129,35 +112,26 @@ describe("notes table keyboard focus inside a row", () => {
       await user.keyboard(" ");
 
       expect(checkbox).not.toBeChecked();
+    },
+  downArrowFocusedRow = async function downArrowFocusedRow(): Promise<void> {
+    const user = setupTable([notePayload(1, "AAAA"), notePayload(2, "BBBB")]),
+      checkbox = await screen.findByRole("checkbox", {
+        name: /select AAAA/i,
+      }),
+      secondRow = await rowWithText("BBBB");
+
+    checkbox.focus();
+
+    expect(checkbox).toHaveFocus();
+
+    await user.keyboard("{ArrowDown}");
+
+    await waitFor(() => {
+      expect(secondRow).toHaveFocus();
     });
-  });
-
-  test("down arrow from a focused row checkbox moves focus to the next row", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = setupTable([notePayload(1, "AAAA"), notePayload(2, "BBBB")]),
-        checkbox = await screen.findByRole("checkbox", {
-          name: /select AAAA/i,
-        }),
-        secondRow = await rowWithText("BBBB");
-
-      checkbox.focus();
-
-      expect(checkbox).toHaveFocus();
-
-      await user.keyboard("{ArrowDown}");
-
-      await waitFor(() => {
-        expect(secondRow).toHaveFocus();
-      });
-    });
-  });
-
-  test("enter on a nested action button runs its own action, not the row's", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+  },
+  enterNestedActionButton =
+    async function enterNestedActionButton(): Promise<void> {
       const user = setupTable(),
         row = await findRow(),
         actionsButton = actionsButtonFor("ZZTEST");
@@ -173,13 +147,9 @@ describe("notes table keyboard focus inside a row", () => {
       await deleteDialogFromActions(user);
 
       expect(currentHash()).not.toContain("slideshow");
-    });
-  });
-
-  test("space on the nested checkbox toggles selection instead of opening the note", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  spaceNestedCheckboxToggles =
+    async function spaceNestedCheckboxToggles(): Promise<void> {
       const user = setupTable(),
         row = await findRow(),
         checkbox = rowCheckbox();
@@ -191,6 +161,55 @@ describe("notes table keyboard focus inside a row", () => {
 
       expect(checkbox).toBeChecked();
       expect(currentHash()).not.toContain("slideshow");
+    },
+  registerNotesTableKeyboardA = function registerNotesTableKeyboardA(): void {
+    test("enter on the focused row opens the note", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, enterFocusedRowOpens);
     });
-  });
+
+    test("space on the focused row toggles its selection instead of opening the note", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, spaceFocusedRowToggles);
+    });
+
+    test("space on the denomination link toggles selection instead of scrolling", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, spaceDenominationLinkToggles);
+    });
+  },
+  registerNotesTableKeyboardB = function registerNotesTableKeyboardB(): void {
+    test("space on the actions button toggles selection instead of opening its menu", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, spaceActionsButtonToggles);
+    });
+
+    test("down arrow from a focused row checkbox moves focus to the next row", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, downArrowFocusedRow);
+    });
+
+    test("enter on a nested action button runs its own action, not the row's", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, enterNestedActionButton);
+    });
+  },
+  registerNotesTableKeyboardC = function registerNotesTableKeyboardC(): void {
+    test("space on the nested checkbox toggles selection instead of opening the note", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, spaceNestedCheckboxToggles);
+    });
+  };
+
+describe("notes table keyboard focus inside a row", () => {
+  registerNotesTableKeyboardA();
+  registerNotesTableKeyboardB();
+  registerNotesTableKeyboardC();
 });

@@ -22,6 +22,10 @@ interface UseReconcileFindOptions {
   readonly setCurrentId: (id: number | undefined) => void;
 }
 
+// Reveal the current match after it lands. Focus stays in the input, so no
+// Row cursor is painted and typing is never interrupted. The index is a
+// Dependency because a filter or sort change can re-order the matches while
+// The current note stays the same.
 const useFindRevealMatch = function useFindRevealMatch({
     currentIndex,
     currentMatchId,
@@ -31,17 +35,11 @@ const useFindRevealMatch = function useFindRevealMatch({
     const revealMatch = useEffectEvent((noteId: number) => {
       onRevealMatch?.(noteId);
     });
-
     useEffect(() => {
-      // Reveal the current match after it lands. Focus stays in the input, so no
-      // Row cursor is painted and typing is never interrupted.
       if (!isOpen || currentMatchId === undefined) {
         return;
       }
-
       revealMatch(currentMatchId);
-      // The index is a dependency because a filter or sort change can re-order
-      // The matches while the current note stays the same.
     }, [currentIndex, currentMatchId, isOpen]);
   },
   useFindInputFocus = function useFindInputFocus(

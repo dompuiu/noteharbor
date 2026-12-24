@@ -17,9 +17,50 @@ var { chooseRowAction, renderTable, setupTest } = notesTableFocusSupport,
       expect(field).toHaveFocus();
     });
     return field;
-  };
+  },
+  runEscapeBlursFieldTest =
+    async function runEscapeBlursFieldTest(): Promise<void> {
+      const user = userEvent.setup(),
+        field = await openEditorOn(user);
 
-const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
+      await user.keyboard("{Escape}");
+
+      expect(field).not.toHaveFocus();
+      expect(screen.getByLabelText("Denomination")).toBeInTheDocument();
+
+      await user.keyboard("{Escape}");
+
+      await waitFor(() => {
+        expect(screen.queryByLabelText("Denomination")).not.toBeInTheDocument();
+      });
+    },
+  runEscapeClosesTest = async function runEscapeClosesTest(): Promise<void> {
+    const user = userEvent.setup(),
+      field = await openEditorOn(user);
+
+    act(() => {
+      field.blur();
+    });
+
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => {
+      expect(screen.queryByLabelText("Denomination")).not.toBeInTheDocument();
+    });
+  },
+  registerEscapeTests = function registerEscapeTests(): void {
+    test("escape blurs a focused field before it closes the editor", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runEscapeBlursFieldTest);
+    });
+
+    test("escape closes the editor in one press when no field is focused", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runEscapeClosesTest);
+    });
+  };
 
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
@@ -38,138 +79,31 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock(
-  "../../src/lib/collections",
-  (): {
+vi.mock("../../src/lib/collections", () => {
+  const returnValue = {
     default: {
-      useCollections: () => {
+      useCollections: (): {
         collections: { id: number; is_default: number; name: string }[];
-      };
-    };
-  } => {
-    const returnValue = {
-      default: {
-        useCollections: (): {
-          collections: { id: number; is_default: number; name: string }[];
-        } => {
-          const returnValue = {
-            collections: [
-              { id: 1, is_default: 1, name: "Test" },
-              { id: 2, is_default: 0, name: "Archive" },
-            ],
-          };
-          return returnValue;
-        },
-      },
-    };
-    return returnValue;
-  },
-);
-
-vi.mock(
-  "../../src/lib/use-virtualizer",
-  (): {
-    default: ({ count }: { readonly count: number }) => {
-      getTotalSize: () => number;
-      getVirtualItems: () => {
-        end: number;
-        index: number;
-        key: number;
-        size: number;
-        start: number;
-      }[];
-      measureElement: () => void;
-      scrollToIndex: () => void;
-      scrollToOffset: () => void;
-    };
-  } => {
-    const returnValue = {
-      default: ({
-        count,
-      }: {
-        readonly count: number;
-      }): {
-        getTotalSize: () => number;
-        getVirtualItems: () => {
-          end: number;
-          index: number;
-          key: number;
-          size: number;
-          start: number;
-        }[];
-        measureElement: () => void;
-        scrollToIndex: () => void;
-        scrollToOffset: () => void;
       } => {
         const returnValue = {
-          getTotalSize: (): number => count * ROW_HEIGHT,
-          getVirtualItems: (): {
-            end: number;
-            index: number;
-            key: number;
-            size: number;
-            start: number;
-          }[] => {
-            const returnValue = Array.from({ length: count }, (_, index) => {
-              const returnValue = {
-                end: (index + 1) * ROW_HEIGHT,
-                index,
-                key: index,
-                size: ROW_HEIGHT,
-                start: index * ROW_HEIGHT,
-              };
-              return returnValue;
-            });
-            return returnValue;
-          },
-          measureElement: (): void => {},
-          scrollToIndex: (): void => {},
-          scrollToOffset: (): void => {},
+          collections: [
+            { id: 1, is_default: 1, name: "Test" },
+            { id: 2, is_default: 0, name: "Archive" },
+          ],
         };
         return returnValue;
       },
-    };
-    return returnValue;
-  },
-);
+    },
+  };
+  return returnValue;
+});
+
+vi.mock("../../src/lib/use-virtualizer", async () => {
+  const { default: virtualizerModule } =
+    await import("./notes-table.chrome.virtualizer");
+  return virtualizerModule;
+});
 
 describe("note editor escape handling", () => {
-  test("escape blurs a focused field before it closes the editor", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup(),
-        field = await openEditorOn(user);
-
-      await user.keyboard("{Escape}");
-
-      expect(field).not.toHaveFocus();
-      expect(screen.getByLabelText("Denomination")).toBeInTheDocument();
-
-      await user.keyboard("{Escape}");
-
-      await waitFor(() => {
-        expect(screen.queryByLabelText("Denomination")).not.toBeInTheDocument();
-      });
-    });
-  });
-
-  test("escape closes the editor in one press when no field is focused", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup(),
-        field = await openEditorOn(user);
-
-      act(() => {
-        field.blur();
-      });
-
-      await user.keyboard("{Escape}");
-
-      await waitFor(() => {
-        expect(screen.queryByLabelText("Denomination")).not.toBeInTheDocument();
-      });
-    });
-  });
+  registerEscapeTests();
 });

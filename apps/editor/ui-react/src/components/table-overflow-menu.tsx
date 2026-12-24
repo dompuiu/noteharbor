@@ -1,4 +1,5 @@
 import AnchoredPopover from "./anchored-popover";
+import type AnchoredPopoverTypes from "./anchored-popover.types";
 import type DomainTypes from "../types/domain";
 import type { JSX } from "react";
 import columnPickerModule from "./column-picker";
@@ -11,6 +12,20 @@ interface TableOverflowMenuProperties {
   readonly onToggleColumn: (key: string) => void;
   readonly resetTitle: string;
   readonly visibleColumnKeys: readonly string[];
+}
+
+interface OverflowTriggerProperties {
+  readonly renderArguments: AnchoredPopoverTypes["AnchoredPopoverRenderArguments"];
+}
+
+interface OverflowMenuContentProperties {
+  readonly close: () => void;
+  readonly properties: TableOverflowMenuProperties;
+}
+
+interface OverflowResetButtonProperties {
+  readonly close: () => void;
+  readonly properties: TableOverflowMenuProperties;
 }
 
 // The compact rail's one menu (container < 960px): Reset view and the column
@@ -37,15 +52,88 @@ const { ColumnMenuBody } = columnPickerModule,
       </svg>
     );
   },
-  TableOverflowMenu = function TableOverflowMenu({
-    canResetView,
-    columns,
-    disabledColumnKey,
-    onResetView,
-    onToggleColumn,
-    resetTitle,
-    visibleColumnKeys,
-  }: TableOverflowMenuProperties): JSX.Element {
+  overflowToggleClassName = function overflowToggleClassName(
+    isOpen: boolean,
+  ): string {
+    if (isOpen) {
+      return " table-columns-toggle--open";
+    }
+    return "";
+  },
+  OverflowTrigger = function OverflowTrigger({
+    renderArguments,
+  }: OverflowTriggerProperties): JSX.Element {
+    return (
+      <button
+        {...renderArguments.triggerProps}
+        aria-label="View options"
+        className={`button table-overflow-toggle${overflowToggleClassName(renderArguments.open)}`}
+        title="View options"
+        type="button"
+      >
+        <OverflowMenuGlyph />
+      </button>
+    );
+  },
+  createResetClickHandler = function createResetClickHandler(
+    onResetView: (() => void) | undefined,
+    close: () => void,
+  ): () => void {
+    return (): void => {
+      onResetView?.();
+      close();
+    };
+  },
+  OverflowResetButton = function OverflowResetButton({
+    close,
+    properties,
+  }: OverflowResetButtonProperties): JSX.Element | undefined {
+    if (!properties.canResetView) {
+      return undefined;
+    }
+    return (
+      <button
+        className="table-overflow-reset"
+        onClick={createResetClickHandler(properties.onResetView, close)}
+        title={properties.resetTitle}
+        type="button"
+      >
+        Reset view
+      </button>
+    );
+  },
+  OverflowMenuContent = function OverflowMenuContent({
+    close,
+    properties,
+  }: OverflowMenuContentProperties): JSX.Element {
+    return (
+      <>
+        <OverflowResetButton close={close} properties={properties} />
+        <ColumnMenuBody
+          columns={properties.columns}
+          disabledColumnKey={properties.disabledColumnKey}
+          onToggle={properties.onToggleColumn}
+          visibleColumnKeys={properties.visibleColumnKeys}
+        />
+      </>
+    );
+  },
+  renderOverflowTrigger = function renderOverflowTrigger(
+    renderArguments: AnchoredPopoverTypes["AnchoredPopoverRenderArguments"],
+  ): JSX.Element {
+    return <OverflowTrigger renderArguments={renderArguments} />;
+  },
+  renderOverflowContent = function renderOverflowContent(
+    properties: TableOverflowMenuProperties,
+    arguments_: { readonly close: () => void },
+  ): JSX.Element {
+    return (
+      <OverflowMenuContent close={arguments_.close} properties={properties} />
+    );
+  },
+  TableOverflowMenu = function TableOverflowMenu(
+    properties: TableOverflowMenuProperties,
+  ): JSX.Element {
     return (
       <AnchoredPopover
         align="end"
@@ -54,50 +142,9 @@ const { ColumnMenuBody } = columnPickerModule,
           panel.querySelector("button, input:not(:disabled)") ?? undefined
         }
         panelLabel="View options"
-        renderTrigger={({ open, triggerProps }) => {
-          let resolvedClassName = "";
-          if (open) {
-            resolvedClassName = " table-columns-toggle--open";
-          }
-          return (
-            <button
-              {...triggerProps}
-              aria-label="View options"
-              className={`button table-overflow-toggle${resolvedClassName}`}
-              title="View options"
-              type="button"
-            >
-              <OverflowMenuGlyph />
-            </button>
-          );
-        }}
+        renderTrigger={renderOverflowTrigger}
       >
-        {({ close }) => {
-          const returnValue = (
-            <>
-              {canResetView && (
-                <button
-                  className="table-overflow-reset"
-                  onClick={() => {
-                    onResetView?.();
-                    close();
-                  }}
-                  title={resetTitle}
-                  type="button"
-                >
-                  Reset view
-                </button>
-              )}
-              <ColumnMenuBody
-                columns={columns}
-                disabledColumnKey={disabledColumnKey}
-                onToggle={onToggleColumn}
-                visibleColumnKeys={visibleColumnKeys}
-              />
-            </>
-          );
-          return returnValue;
-        }}
+        {(arguments_) => renderOverflowContent(properties, arguments_)}
       </AnchoredPopover>
     );
   };

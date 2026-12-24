@@ -60,7 +60,9 @@ describe("resolveGroupingCover", () => {
 
     expect(resolveGroupingCover(node)).toStrictEqual(note(FIRST_NOTE_ID));
   });
+});
 
+describe("resolveGroupingCover part 2", () => {
   test("descends depth-first in manual order", () => {
     expect.hasAssertions();
 
@@ -75,7 +77,9 @@ describe("resolveGroupingCover", () => {
 
     expect(resolveGroupingCover(node)).toStrictEqual(note(FIRST_NOTE_ID));
   });
+});
 
+describe("resolveGroupingCover part 3", () => {
   test("recurses past an empty grouping to the next note", () => {
     expect.hasAssertions();
 
@@ -90,7 +94,9 @@ describe("resolveGroupingCover", () => {
 
     expect(resolveGroupingCover(node)).toStrictEqual(note(THIRD_NOTE_ID));
   });
+});
 
+describe("resolveGroupingCover part 4", () => {
   test("the manual cover wins over the derived note", () => {
     expect.hasAssertions();
 
@@ -104,7 +110,9 @@ describe("resolveGroupingCover", () => {
       note(MANUAL_COVER_NOTE_ID),
     );
   });
+});
 
+describe("resolveGroupingCover part 5", () => {
   test("clearing the manual cover returns to the derived note", () => {
     expect.hasAssertions();
 

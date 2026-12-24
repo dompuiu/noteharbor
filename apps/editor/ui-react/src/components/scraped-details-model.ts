@@ -1,6 +1,16 @@
 import type DomainTypes from "../types/domain";
 import textValue from "../lib/text";
 
+interface ScrapedDetailSection {
+  readonly keys: readonly string[];
+  readonly label: string;
+}
+
+interface ScrapedDetailSections {
+  readonly curated: readonly (readonly [string, DomainTypes.JsonValue])[];
+  readonly more: readonly (readonly [string, DomainTypes.JsonValue])[];
+}
+
 // The scraped labels that are worth a place on the slide itself. Each group
 // Lists the spellings the three graders use so one value is shown once, never
 // Repeated under two labels.
@@ -48,29 +58,17 @@ const scrapedDetailCuration = [
     }
   },
   curatedScrapedDetail = function curatedScrapedDetail(
-    {
-      keys,
-      label,
-    }: { readonly keys: readonly string[]; readonly label: string },
+    section: ScrapedDetailSection,
     values: Readonly<Map<string, DomainTypes.JsonValue>>,
     consumed: Readonly<Set<string>>,
   ): readonly [string, DomainTypes.JsonValue] | undefined {
-    const key = keys.find((candidate) => values.has(candidate));
-
-    if (key === undefined || key === "") {
+    const key = section.keys.find((candidate) => values.has(candidate)),
+      value = values.get(key ?? "");
+    if (key === undefined || key === "" || value === undefined) {
       return undefined;
     }
-
-    {
-      const value = values.get(key);
-
-      if (value === undefined) {
-        return undefined;
-      }
-
-      consumeRepeatedScrapedValues(keys, value, { consumed, values });
-      return [label, value];
-    }
+    consumeRepeatedScrapedValues(section.keys, value, { consumed, values });
+    return [section.label, value];
   },
   getScrapePanelTitle = function getScrapePanelTitle(
     note: DomainTypes.Note | undefined,
@@ -81,26 +79,26 @@ const scrapedDetailCuration = [
     }
     return "Scraped details";
   },
-  getScrapedDetailSections = function getScrapedDetailSections(
-    entries: readonly (readonly [string, DomainTypes.JsonValue])[],
-  ): {
-    curated: readonly (readonly [string, DomainTypes.JsonValue])[];
-    more: readonly (readonly [string, DomainTypes.JsonValue])[];
-  } {
-    const values = new Map(entries),
-      curated: (readonly [string, DomainTypes.JsonValue])[] = [],
-      consumed = new Set<string>();
-
+  collectCuratedScrapedDetails = function collectCuratedScrapedDetails(
+    values: Readonly<Map<string, DomainTypes.JsonValue>>,
+    consumed: Readonly<Set<string>>,
+  ): readonly (readonly [string, DomainTypes.JsonValue])[] {
+    const curated: (readonly [string, DomainTypes.JsonValue])[] = [];
     for (const section of scrapedDetailCuration) {
       const entry = curatedScrapedDetail(section, values, consumed);
-
-      if (entry) {
+      if (entry !== undefined) {
         curated.push(entry);
       }
     }
-
+    return curated;
+  },
+  getScrapedDetailSections = function getScrapedDetailSections(
+    entries: readonly (readonly [string, DomainTypes.JsonValue])[],
+  ): ScrapedDetailSections {
+    const values = new Map(entries),
+      consumed = new Set<string>();
     return {
-      curated,
+      curated: collectCuratedScrapedDetails(values, consumed),
       more: entries.filter(([key]) => !consumed.has(key)),
     };
   },
@@ -136,30 +134,26 @@ const scrapedDetailCuration = [
     }
     return value;
   },
+  isScrapedDetailEntry = function isScrapedDetailEntry(
+    key: string,
+    value: DomainTypes.JsonValue,
+  ): boolean {
+    if (key === "images" || key === "details" || value === null) {
+      return false;
+    }
+    return textValue(value).trim() !== "";
+  },
   getScrapedDetailEntries = function getScrapedDetailEntries(
     note: DomainTypes.Note | undefined,
   ): readonly [string, DomainTypes.JsonValue][] {
-    const scrapedData = note?.scraped_data,
-      record = asScrapedRecord(scrapedData);
-
+    const record = asScrapedRecord(note?.scraped_data);
     if (record === undefined) {
       return [];
     }
-
-    {
-      const nested = asScrapedRecord(record.details),
-        details = nested ?? record;
-
-      return Object.entries(details).filter(
-        ([key, value]: readonly [string, DomainTypes.JsonValue]) => {
-          if (key === "images" || key === "details" || value === null) {
-            return false;
-          }
-
-          return textValue(value).trim() !== "";
-        },
-      );
-    }
+    return Object.entries(asScrapedRecord(record.details) ?? record).filter(
+      ([key, value]: readonly [string, DomainTypes.JsonValue]) =>
+        isScrapedDetailEntry(key, value),
+    );
   },
   scrapedDetailsModelModule = {
     formatScrapedLabel,

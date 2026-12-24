@@ -2,9 +2,27 @@ import { describe, expect, test } from "vitest";
 import stylesSupport from "./styles-support";
 
 const { expectCssBlock, expectStyleMatches, requireMatch, styles } =
-  stylesSupport;
+    stylesSupport,
+  verifyTheCollapsedMarkOverlaysTheGlyph =
+    function verifyTheCollapsedMarkOverlaysTheGlyph(): void {
+      const mark = requireMatch(
+        /\.sidebar-link-mark\s*\{(?<declarations>[^}]*)\}/,
+      );
 
-describe("sidebar styles", () => {
+      expect(mark).not.toBeNull();
+      expect(mark[1]).toMatch(/position:\s*absolute/);
+
+      {
+        const link = requireMatch(
+          /\.sidebar-dock \.sidebar-link\s*\{(?<declarations>[^}]*)\}/,
+        );
+
+        expect(link).not.toBeNull();
+        expect(link[1]).not.toMatch(/flex-direction:\s*column/);
+      }
+    };
+
+describe("sidebar styles 1", () => {
   test("the keyboard-open class shows the labels with the entrance", () => {
     expect.hasAssertions();
 
@@ -16,7 +34,9 @@ describe("sidebar styles", () => {
     expect(labels[1]).toMatch(/display:\s*block/);
     expect(labels[1]).toMatch(/animation:\s*sidebar-label-in/);
   });
+});
 
+describe("sidebar styles 2", () => {
   test("the collapsed-rail rules yield to the keyboard-open class", () => {
     expect.hasAssertions();
     // The centred collapsed-rail rules must not match while keyboard-open
@@ -26,14 +46,18 @@ describe("sidebar styles", () => {
       /\.sidebar-dock:not\(\.sidebar-dock--open\):not\(\.sidebar-dock--pinned\):not\(\s*:hover\s*\):not\(:has\(:focus-visible\)\)\s+\.sidebar-link--cursor/,
     );
   });
+});
 
+describe("sidebar styles 3", () => {
   test("the cursor link is ringed so focus is visible", () => {
     expect.hasAssertions();
     expect(styles).toMatch(
       /\.sidebar-link--cursor\s*\{[^}]*box-shadow:\s*inset 0 0 0 1\.5px var\(--rail-accent\)/,
     );
   });
+});
 
+describe("sidebar styles 4", () => {
   test("the cursor ring replaces the default focus outline", () => {
     expect.hasAssertions();
     // Every cursor stop already draws its own ring, so the global
@@ -43,7 +67,9 @@ describe("sidebar styles", () => {
     expect(styles).toMatch(/\.sidebar-pin--cursor:focus-visible/);
     expect(styles).toMatch(/outline:\s*none/);
   });
+});
 
+describe("sidebar styles 5", () => {
   test("the reduced-motion block drops the sidebar transition", () => {
     expect.hasAssertions();
 
@@ -55,7 +81,9 @@ describe("sidebar styles", () => {
     expect(block[1]).toMatch(/\.sidebar[\s,{]/);
     expect(block[1]).toMatch(/transition:\s*none/);
   });
+});
 
+describe("sidebar styles 6", () => {
   test("the reduced-motion block drops the pinned label entrance too", () => {
     expect.hasAssertions();
 
@@ -66,10 +94,12 @@ describe("sidebar styles", () => {
     expect(block).not.toBeNull();
     expect(block[1]).toMatch(/sidebar-dock--pinned \.sidebar-link-label/);
   });
+});
+// Collapsed, every collection and showcase row carries a second line of
+// Identity under its shared glyph: the note count in tabular figures, or
+// The name's initials. The expanding rail swaps it for the readable name.
 
-  // Collapsed, every collection and showcase row carries a second line of
-  // Identity under its shared glyph: the note count in tabular figures, or
-  // The name's initials. The expanding rail swaps it for the readable name.
+describe("sidebar styles 7", () => {
   test("the collapsed identity mark uses tabular figures and yields to the name", () => {
     expect.hasAssertions();
 
@@ -88,32 +118,22 @@ describe("sidebar styles", () => {
       /\.sidebar-dock.sidebar-dock--open \.sidebar-link-mark/,
     ]);
   });
+});
+// The mark overlays the glyph instead of sharing its column, so the rail's
+// Rows keep one height and never jump as hover or focus swaps the mark for
+// The name.
 
-  // The mark overlays the glyph instead of sharing its column, so the rail's
-  // Rows keep one height and never jump as hover or focus swaps the mark for
-  // The name.
+describe("sidebar styles 8", () => {
   test("the collapsed mark overlays the glyph instead of growing the row", () => {
     expect.hasAssertions();
 
-    const mark = requireMatch(
-      /\.sidebar-link-mark\s*\{(?<declarations>[^}]*)\}/,
-    );
-
-    expect(mark).not.toBeNull();
-    expect(mark[1]).toMatch(/position:\s*absolute/);
-
-    {
-      const link = requireMatch(
-        /\.sidebar-dock \.sidebar-link\s*\{(?<declarations>[^}]*)\}/,
-      );
-
-      expect(link).not.toBeNull();
-      expect(link[1]).not.toMatch(/flex-direction:\s*column/);
-    }
+    verifyTheCollapsedMarkOverlaysTheGlyph();
   });
+});
+// The pin holds the expanded rail in flow: the dock and the rail take the
+// 288px width, so the table reflows beside them instead of being overlaid.
 
-  // The pin holds the expanded rail in flow: the dock and the rail take the
-  // 288px width, so the table reflows beside them instead of being overlaid.
+describe("sidebar styles 9", () => {
   test("the pin holds the rail in flow at the expanded width", () => {
     expect.hasAssertions();
     expect(styles).toMatch(
@@ -123,7 +143,9 @@ describe("sidebar styles", () => {
       /\.sidebar-dock\.sidebar-dock--pinned \.sidebar\s*\{[^}]*width:\s*var\(--sidebar-expanded-width\)/,
     );
   });
+});
 
+describe("sidebar styles 10", () => {
   test("a pinned rail shows the labels without hover or focus", () => {
     expect.hasAssertions();
 

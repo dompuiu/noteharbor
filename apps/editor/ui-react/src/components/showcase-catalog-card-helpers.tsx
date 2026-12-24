@@ -6,6 +6,13 @@ import showcaseNoteLabelsModule from "../lib/showcase-note-labels";
 import showcaseTreeModule from "../lib/showcase-tree";
 import textValue from "../lib/text";
 
+interface StateLabelCopy {
+  readonly ariaLabel: string;
+  readonly content: string;
+  readonly focus: string;
+  readonly title: string;
+}
+
 const { catalogEntryCaption, isCatalogEntry } = showcaseTreeModule,
   { formatShowcaseCatalogNumber, showcaseNoteTitleParts } =
     showcaseNoteLabelsModule,
@@ -121,12 +128,9 @@ const { catalogEntryCaption, isCatalogEntry } = showcaseTreeModule,
     }
     return label;
   },
-  resolveStateLabelCopy = function resolveStateLabelCopy(isOwned: boolean): {
-    ariaLabel: string;
-    content: string;
-    focus: string;
-    title: string;
-  } {
+  resolveStateLabelCopy = function resolveStateLabelCopy(
+    isOwned: boolean,
+  ): StateLabelCopy {
     if (isOwned) {
       return {
         ariaLabel: "not owned",

@@ -141,16 +141,9 @@ const note = function note(
   renderFilteredFirstCollection = async function renderFilteredFirstCollection(
     user: ReturnType<typeof userEvent.setup>,
   ): Promise<ReturnType<typeof render>> {
-    const view = render(
-      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-        <HashProbe />
-        <NotesTable {...tableProperties()} />
-      </MemoryRouter>,
-    );
-
+    const view = renderTable();
     await screen.findByText("AAAA");
     await searchAllFields(user, "2300");
-
     await waitFor(() => {
       expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
     });
@@ -160,9 +153,9 @@ const note = function note(
 
     return view;
   },
-  finishCollectionSwitch = async function finishCollectionSwitch(
+  rerenderSecondCollection = function rerenderSecondCollection(
     view: Readonly<Pick<ReturnType<typeof render>, "rerender" | "unmount">>,
-  ): Promise<void> {
+  ): void {
     view.rerender(
       <MemoryRouter initialEntries={["/catalog/collections/2/view"]}>
         <HashProbe />
@@ -174,15 +167,22 @@ const note = function note(
         />
       </MemoryRouter>,
     );
+  },
+  expectFreshSecondCollection =
+    async function expectFreshSecondCollection(): Promise<void> {
+      await screen.findByText("DDDD");
 
-    await screen.findByText("DDDD");
-
-    expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
-    expect(filterFieldButton()).toHaveTextContent("Catalog");
-    expect(
-      screen.getByText("Showing 1 of 1 note · sorted by # ascending"),
-    ).toBeInTheDocument();
-
+      expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
+      expect(filterFieldButton()).toHaveTextContent("Catalog");
+      expect(
+        screen.getByText("Showing 1 of 1 note · sorted by # ascending"),
+      ).toBeInTheDocument();
+    },
+  finishCollectionSwitch = async function finishCollectionSwitch(
+    view: Readonly<Pick<ReturnType<typeof render>, "rerender" | "unmount">>,
+  ): Promise<void> {
+    rerenderSecondCollection(view);
+    await expectFreshSecondCollection();
     view.unmount();
 
     await renderTableAndFind();
@@ -190,28 +190,27 @@ const note = function note(
     expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
     expect(screen.getByText("BBBB")).toBeInTheDocument();
   },
+  navigateFilteredSlideshow = async function navigateFilteredSlideshow(
+    user: ReturnType<typeof userEvent.setup>,
+  ): Promise<void> {
+    // BBBB (id 2) is filtered out, so Next lands on the next match.
+    await user.click(screen.getByRole("button", { name: /^Next note/ }));
+    await waitForHashIncludes(["slideshow/3", "fc=all%3A2300"]);
+    await user.click(screen.getByRole("button", { name: /^Previous note/ }));
+    await waitForHashIncludes(["slideshow/1", "fc=all%3A2300"]);
+    await user.click(screen.getByRole("button", { name: "Close slideshow" }));
+    await waitForEmptyHash();
+  },
   openFilteredSlideshowAndNavigate =
     async function openFilteredSlideshowAndNavigate(
       user: ReturnType<typeof userEvent.setup>,
     ): Promise<void> {
       await user.click(requireElement(screen.getByText("AAAA").closest("tr")));
-
       await waitForHashIncludes(["slideshow/1"]);
 
       await expect(currentHash()).resolves.toContain("fc=all%3A2300");
 
-      // BBBB (id 2) is filtered out, so Next lands on the next match.
-      await user.click(screen.getByRole("button", { name: /^Next note/ }));
-
-      await waitForHashIncludes(["slideshow/3", "fc=all%3A2300"]);
-
-      await user.click(screen.getByRole("button", { name: /^Previous note/ }));
-
-      await waitForHashIncludes(["slideshow/1", "fc=all%3A2300"]);
-
-      await user.click(screen.getByRole("button", { name: "Close slideshow" }));
-
-      await waitForEmptyHash();
+      await navigateFilteredSlideshow(user);
     },
   setupTest = function setupTest(): void {
     vi.clearAllMocks();

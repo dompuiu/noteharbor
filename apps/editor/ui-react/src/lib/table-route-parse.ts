@@ -7,6 +7,18 @@ import tableRouteModelModule from "./table-route-model";
 import textValue from "./text";
 
 type TableRoute = ReturnType<typeof tableRouteModelModule.emptyTableRoute>;
+type SlideshowRouteFields = Pick<
+  TableRoute,
+  | "overlayCreate"
+  | "overlayEdit"
+  | "previewKind"
+  | "slideshowCollectionId"
+  | "slideshowConditions"
+  | "slideshowFilters"
+  | "slideshowQuery"
+  | "slideshowSortDirection"
+  | "slideshowSortKey"
+>;
 
 const { makeCondition, parseFilterInput } = tableFiltersModule,
   { parseNoteEditorHash } = routesModule,
@@ -31,26 +43,34 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
     }
     return conditions;
   },
+  routeFilterConditions = function routeFilterConditions(
+    filters: Readonly<Record<string, string>> | undefined,
+  ): readonly DomainTypes.FilterCondition[] {
+    const parsed: DomainTypes.FilterCondition[] = [];
+
+    if (!filters) {
+      return parsed;
+    }
+    for (const [key, raw] of Object.entries(filters)) {
+      if (isFilterField(key)) {
+        parsed.push(...filterConditionsValue(key, raw));
+      }
+    }
+    return parsed;
+  },
   conditionsFromRoute = function conditionsFromRoute(
     route: TableRoute,
   ): readonly DomainTypes.FilterCondition[] {
     if (route.kind !== "slideshow") {
       return [];
     }
-
-    const parsed = [...(route.slideshowConditions ?? [])],
-      rawFilters = Object.entries(route.slideshowFilters ?? {});
-
-    for (const [key, raw] of rawFilters) {
-      if (isFilterField(key)) {
-        parsed.push(...filterConditionsValue(key, raw));
-      }
-    }
-
+    const parsed = [
+      ...(route.slideshowConditions ?? []),
+      ...routeFilterConditions(route.slideshowFilters),
+    ];
     if (route.slideshowQuery !== undefined && route.slideshowQuery !== "") {
       parsed.push(makeCondition("all", route.slideshowQuery));
     }
-
     return parsed;
   },
   parsePositiveInteger = function parsePositiveInteger(
@@ -73,6 +93,20 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
   ): string {
     return parameters.get(slideshowFilterParameterName(key)) ?? "";
   },
+  slideshowFiltersFromParameters = function slideshowFiltersFromParameters(
+    parameters: Readonly<URLSearchParams>,
+  ): Record<string, string> {
+    const filters: Record<string, string> = {};
+
+    for (const key of slideshowFilterKeys) {
+      const value = slideshowFilterRawValue(parameters, key);
+
+      if (value.trim()) {
+        filters[key] = value;
+      }
+    }
+    return filters;
+  },
   parseSlideshowFilters = function parseSlideshowFilters(
     parameters: Readonly<URLSearchParams>,
   ): Record<string, string> | undefined {
@@ -83,20 +117,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
     if (!hasFilterParameter) {
       return undefined;
     }
-
-    {
-      const filters: Record<string, string> = {};
-
-      for (const key of slideshowFilterKeys) {
-        const value = slideshowFilterRawValue(parameters, key);
-
-        if (value.trim()) {
-          filters[key] = value;
-        }
-      }
-
-      return filters;
-    }
+    return slideshowFiltersFromParameters(parameters);
   },
   parseSlideshowSortKey = function parseSlideshowSortKey(
     value: unknown,
@@ -151,20 +172,11 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
     }
     return undefined;
   },
-  parseSlideshowHash = function parseSlideshowHash(
+  slideshowRouteFields = function slideshowRouteFields(
     segments: readonly string[],
     parameters: Readonly<URLSearchParams>,
-  ): TableRoute {
-    const noteId = parsePositiveInteger(segments[1]);
-
-    if (noteId === undefined) {
-      return emptyTableRoute();
-    }
-
+  ): SlideshowRouteFields {
     return {
-      ...emptyTableRoute(),
-      kind: "slideshow",
-      noteId,
       overlayCreate: parameters.get("overlay") === "create",
       overlayEdit: parameters.get("overlay") === "edit",
       previewKind: parsePreviewKind(segments),
@@ -176,6 +188,22 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
         parameters.get("dir"),
       ),
       slideshowSortKey: parseSlideshowSortKey(parameters.get("sort")),
+    };
+  },
+  parseSlideshowHash = function parseSlideshowHash(
+    segments: readonly string[],
+    parameters: Readonly<URLSearchParams>,
+  ): TableRoute {
+    const noteId = parsePositiveInteger(segments[1]);
+
+    if (noteId === undefined) {
+      return emptyTableRoute();
+    }
+    return {
+      ...emptyTableRoute(),
+      ...slideshowRouteFields(segments, parameters),
+      kind: "slideshow",
+      noteId,
     };
   },
   parseEditedHash = function parseEditedHash(

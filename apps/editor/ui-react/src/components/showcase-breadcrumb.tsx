@@ -16,23 +16,41 @@ interface ShowcaseBreadcrumbProperties {
   readonly onNavigate: (targetIndex: number) => void;
 }
 
-const RootBreadcrumbItem = function RootBreadcrumbItem({
-    onNavigate,
-    showcaseName,
-  }: {
-    readonly onNavigate: (targetIndex: number) => void;
-    readonly showcaseName: string;
-  }): JSX.Element {
+interface RootBreadcrumbItemProperties {
+  readonly onNavigate: (targetIndex: number) => void;
+  readonly showcaseName: string;
+}
+
+interface LinkBreadcrumbItemProperties {
+  readonly index: number;
+  readonly node: DomainTypes.ShowcaseNode;
+  readonly onNavigate: (targetIndex: number) => void;
+}
+
+interface BreadcrumbNodeProperties {
+  readonly node: DomainTypes.ShowcaseNode;
+}
+
+const createBreadcrumbNavigateHandler =
+    function createBreadcrumbNavigateHandler(
+      onNavigate: (targetIndex: number) => void,
+      targetIndex: number,
+    ): () => void {
+      return function handleBreadcrumbNavigate(): void {
+        onNavigate(targetIndex);
+      };
+    },
+  RootBreadcrumbItem = function RootBreadcrumbItem(
+    properties: RootBreadcrumbItemProperties,
+  ): JSX.Element {
     return (
       <li className="showcase-breadcrumb-item">
         <button
           className="showcase-breadcrumb-link"
-          onClick={() => {
-            onNavigate(-1);
-          }}
+          onClick={createBreadcrumbNavigateHandler(properties.onNavigate, -1)}
           type="button"
         >
-          {showcaseName}
+          {properties.showcaseName}
         </button>
       </li>
     );
@@ -44,92 +62,83 @@ const RootBreadcrumbItem = function RootBreadcrumbItem({
       </span>
     );
   },
-  CurrentBreadcrumbItem = function CurrentBreadcrumbItem({
-    node,
-  }: {
-    readonly node: DomainTypes.ShowcaseNode;
-  }): JSX.Element {
+  CurrentBreadcrumbItem = function CurrentBreadcrumbItem(
+    properties: BreadcrumbNodeProperties,
+  ): JSX.Element {
     return (
       <li className="showcase-breadcrumb-item">
         <BreadcrumbSeparator />
         <span aria-current="page" className="showcase-breadcrumb-current">
-          {node.name}
+          {properties.node.name}
         </span>
       </li>
     );
   },
-  CategoryBreadcrumbItem = function CategoryBreadcrumbItem({
-    node,
-  }: {
-    readonly node: DomainTypes.ShowcaseNode;
-  }): JSX.Element {
+  CategoryBreadcrumbItem = function CategoryBreadcrumbItem(
+    properties: BreadcrumbNodeProperties,
+  ): JSX.Element {
     return (
       <li className="showcase-breadcrumb-item">
         <BreadcrumbSeparator />
-        <span className="showcase-breadcrumb-text">{node.name}</span>
+        <span className="showcase-breadcrumb-text">{properties.node.name}</span>
       </li>
     );
   },
-  LinkBreadcrumbItem = function LinkBreadcrumbItem({
-    index,
-    node,
-    onNavigate,
-  }: {
-    readonly index: number;
-    readonly node: DomainTypes.ShowcaseNode;
-    readonly onNavigate: (targetIndex: number) => void;
-  }): JSX.Element {
+  LinkBreadcrumbItem = function LinkBreadcrumbItem(
+    properties: LinkBreadcrumbItemProperties,
+  ): JSX.Element {
     return (
       <li className="showcase-breadcrumb-item">
         <BreadcrumbSeparator />
         <button
           className="showcase-breadcrumb-link"
-          onClick={() => {
-            onNavigate(index);
-          }}
+          onClick={createBreadcrumbNavigateHandler(
+            properties.onNavigate,
+            properties.index,
+          )}
           type="button"
         >
-          {node.name}
+          {properties.node.name}
         </button>
       </li>
     );
   },
-  ShowcaseBreadcrumb = function ShowcaseBreadcrumb({
-    showcaseName,
-    path,
-    onNavigate,
-  }: ShowcaseBreadcrumbProperties): JSX.Element {
+  // Categories never have their own level, so they are plain text even
+  // As ancestors. Grouping ancestors stay links; the current node is
+  // The page.
+  renderBreadcrumbItem = function renderBreadcrumbItem(
+    properties: ShowcaseBreadcrumbProperties,
+    node: DomainTypes.ShowcaseNode,
+    index: number,
+  ): JSX.Element {
+    if (index === properties.path.length - 1) {
+      return <CurrentBreadcrumbItem key={node.id} node={node} />;
+    }
+    if (node.node_type === "category") {
+      return <CategoryBreadcrumbItem key={node.id} node={node} />;
+    }
+    return (
+      <LinkBreadcrumbItem
+        index={index}
+        key={node.id}
+        node={node}
+        onNavigate={properties.onNavigate}
+      />
+    );
+  },
+  ShowcaseBreadcrumb = function ShowcaseBreadcrumb(
+    properties: ShowcaseBreadcrumbProperties,
+  ): JSX.Element {
     return (
       <nav aria-label="Showcase breadcrumb" className="showcase-breadcrumb">
         <ol className="showcase-breadcrumb-list">
           <RootBreadcrumbItem
-            onNavigate={onNavigate}
-            showcaseName={showcaseName}
+            onNavigate={properties.onNavigate}
+            showcaseName={properties.showcaseName}
           />
-
-          {path.map((node, index) => {
-            // Categories never have their own level, so they are plain text even
-            // As ancestors. Grouping ancestors stay links; the current node is
-            // The page.
-            if (index === path.length - 1) {
-              return <CurrentBreadcrumbItem key={node.id} node={node} />;
-            }
-
-            const isCategory = node.node_type === "category";
-
-            if (isCategory) {
-              return <CategoryBreadcrumbItem key={node.id} node={node} />;
-            }
-
-            return (
-              <LinkBreadcrumbItem
-                index={index}
-                key={node.id}
-                node={node}
-                onNavigate={onNavigate}
-              />
-            );
-          })}
+          {properties.path.map((node, index) =>
+            renderBreadcrumbItem(properties, node, index),
+          )}
         </ol>
       </nav>
     );

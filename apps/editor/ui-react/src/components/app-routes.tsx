@@ -31,37 +31,27 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
     NoteEditorDestination,
     ShowcaseEditRedirect,
   } = appRouteDestinationsModule,
-  resolveShellContent = function resolveShellContent(
-    options: ShellContentOptions,
-  ): JSX.Element {
-    const {
-      checkingConnection,
-      collections,
-      collectionsError,
-      disconnectedReason,
-      handleRetry,
-      loadingCollections,
-      loadingShowcases,
-      noteEditorCollection,
-      showcases,
-      showcasesError,
-      showEmptyLibrary,
-    } = options;
-
-    if (disconnectedReason) {
-      return (
-        <ConnectionError
-          checking={checkingConnection}
-          onRetry={() => {
-            void handleRetry();
-          }}
-          reason={disconnectedReason}
-        />
-      );
+  DisconnectedContent = function DisconnectedContent({
+    options,
+  }: {
+    readonly options: ShellContentOptions;
+  }): JSX.Element | undefined {
+    if (!options.disconnectedReason) {
+      return undefined;
     }
-
     return (
-      <Routes>
+      <ConnectionError
+        checking={options.checkingConnection}
+        onRetry={() => {
+          void options.handleRetry();
+        }}
+        reason={options.disconnectedReason}
+      />
+    );
+  },
+  catalogCollectionRoutes = function catalogCollectionRoutes(): JSX.Element {
+    return (
+      <>
         <Route element={<AllNotesScreen />} path={CATALOG_ROUTES.allNotes} />
         <Route
           element={<CollectionScreen key="collection-view" mode="view" />}
@@ -75,34 +65,63 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
           element={<CollectionHomeRedirect />}
           path={CATALOG_ROUTES.collections}
         />
-        {/* Retired with the sidebar collections: old bookmarks land on
-            the collections home, which resolves to the first collection. */}
-        <Route
-          element={<Navigate replace to={DEFAULT_DESTINATION} />}
-          path="/catalog/banknotes"
-        />
-        <Route
-          element={
-            <ImportScreen
-              collections={collections}
-              collectionsError={collectionsError}
-              loadingCollections={loadingCollections}
-              showcases={showcases}
-              showcasesError={showcasesError}
-              loadingShowcases={loadingShowcases}
-            />
-          }
-          path={CATALOG_ROUTES.importExport}
-        />
-        <Route
-          element={
-            <NoteEditorDestination
-              emptyLibrary={showEmptyLibrary}
-              selectedCollectionId={noteEditorCollection?.id ?? undefined}
-            />
-          }
-          path={CATALOG_ROUTES.noteEdit(":id")}
-        />
+      </>
+    );
+  },
+  // Retired with the sidebar collections: old bookmarks land on the collections
+  // Home, which resolves to the first collection.
+  catalogRetiredRoute = function catalogRetiredRoute(): JSX.Element {
+    return (
+      <Route
+        element={<Navigate replace to={DEFAULT_DESTINATION} />}
+        path="/catalog/banknotes"
+      />
+    );
+  },
+  CatalogImportScreen = function CatalogImportScreen({
+    options,
+  }: {
+    readonly options: ShellContentOptions;
+  }): JSX.Element {
+    return (
+      <ImportScreen
+        collections={options.collections}
+        collectionsError={options.collectionsError}
+        loadingCollections={options.loadingCollections}
+        loadingShowcases={options.loadingShowcases}
+        showcases={options.showcases}
+        showcasesError={options.showcasesError}
+      />
+    );
+  },
+  catalogImportRoute = function catalogImportRoute(
+    options: ShellContentOptions,
+  ): JSX.Element {
+    return (
+      <Route
+        element={<CatalogImportScreen options={options} />}
+        path={CATALOG_ROUTES.importExport}
+      />
+    );
+  },
+  catalogNoteEditorRoute = function catalogNoteEditorRoute(
+    options: ShellContentOptions,
+  ): JSX.Element {
+    return (
+      <Route
+        element={
+          <NoteEditorDestination
+            emptyLibrary={options.showEmptyLibrary}
+            selectedCollectionId={options.noteEditorCollection?.id ?? undefined}
+          />
+        }
+        path={CATALOG_ROUTES.noteEdit(":id")}
+      />
+    );
+  },
+  showcaseRoutes = function showcaseRoutes(): JSX.Element {
+    return (
+      <>
         <Route
           element={<ShowcaseScreen />}
           path={SHOWCASE_ROUTES.showcase(":id")}
@@ -115,10 +134,28 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
           element={<LegacyShowcaseRedirect />}
           path="/portfolio/showcases/:id"
         />
-        <Route
-          element={<Navigate replace to={DEFAULT_DESTINATION} />}
-          path="*"
-        />
+      </>
+    );
+  },
+  catalogWildcardRoute = function catalogWildcardRoute(): JSX.Element {
+    return (
+      <Route element={<Navigate replace to={DEFAULT_DESTINATION} />} path="*" />
+    );
+  },
+  resolveShellContent = function resolveShellContent(
+    options: ShellContentOptions,
+  ): JSX.Element {
+    if (options.disconnectedReason) {
+      return <DisconnectedContent options={options} />;
+    }
+    return (
+      <Routes>
+        {catalogCollectionRoutes()}
+        {catalogRetiredRoute()}
+        {catalogImportRoute(options)}
+        {catalogNoteEditorRoute(options)}
+        {showcaseRoutes()}
+        {catalogWildcardRoute()}
       </Routes>
     );
   };

@@ -92,13 +92,27 @@ const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
     vi.mocked(getAllNotes).mockResolvedValue({ notes: gradedNotes });
-  };
+  },
+  checkPartialRows = function checkPartialRows(
+    companyOnly: LockedHTMLElement,
+    gradeOnly: LockedHTMLElement,
+  ): void {
+    const company = domTypeGuards.requireHTMLElement(companyOnly),
+      grade = domTypeGuards.requireHTMLElement(gradeOnly);
 
-describe("showcase note picker grading column", () => {
-  test("shows each note's company and grade, and a dash for an ungraded note", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    expect(within(company).getByText("PMG")).toBeInTheDocument();
+    expect(
+      within(company).getByRole("checkbox", {
+        name: "Note 4 · 1917 22 PMG Kingdom",
+      }),
+    ).toBeInTheDocument();
+    expect(within(grade).getByText("66 EPQ")).toBeInTheDocument();
+    expect(
+      within(grade).getByRole("checkbox", { name: "Note 5 · 1917 66 EPQ" }),
+    ).toBeInTheDocument();
+  },
+  gradingDisplayScenario =
+    async function gradingDisplayScenario(): Promise<void> {
       const dialog = await openPicker(),
         [graded, ungraded, other] = rows(dialog);
 
@@ -106,30 +120,21 @@ describe("showcase note picker grading column", () => {
       expect(within(graded).getByText("PMG 66 EPQ")).toBeInTheDocument();
       expect(within(other).getByText("PCGS 58")).toBeInTheDocument();
       expect(within(ungraded).getByText("—")).toBeInTheDocument();
-    });
-  });
+    },
+  gradingSortScenario = async function gradingSortScenario(): Promise<void> {
+    const user = userEvent.setup(),
+      dialog = await openPicker();
+    await user.click(gradingSortButton(dialog));
 
-  test("sorts by grade, leaving an ungraded note last", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup(),
-        dialog = await openPicker();
-      await user.click(gradingSortButton(dialog));
-
-      expect(
-        rows(dialog).map(
-          (row: LockedHTMLElement) =>
-            row.querySelector(".showcase-note-row-grading")?.textContent,
-        ),
-      ).toStrictEqual(["PCGS 58", "PMG 66 EPQ", "—"]);
-    });
-  });
-
-  test("keeps a partial grading legible", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    expect(
+      rows(dialog).map(
+        (row: LockedHTMLElement) =>
+          row.querySelector(".showcase-note-row-grading")?.textContent,
+      ),
+    ).toStrictEqual(["PCGS 58", "PMG 66 EPQ", "—"]);
+  },
+  partialGradingScenario =
+    async function partialGradingScenario(): Promise<void> {
       vi.mocked(getAllNotes).mockResolvedValue({
         notes: [
           note(PARTIAL_COMPANY_NOTE_ID, { grading_company: "PMG" }),
@@ -144,25 +149,10 @@ describe("showcase note picker grading column", () => {
       const dialog = await openPicker(),
         [companyOnly, gradeOnly] = rows(dialog);
 
-      expect(within(companyOnly).getByText("PMG")).toBeInTheDocument();
-      expect(
-        within(companyOnly).getByRole("checkbox", {
-          name: "Note 4 · 1917 22 PMG Kingdom",
-        }),
-      ).toBeInTheDocument();
-      expect(within(gradeOnly).getByText("66 EPQ")).toBeInTheDocument();
-      expect(
-        within(gradeOnly).getByRole("checkbox", {
-          name: "Note 5 · 1917 66 EPQ",
-        }),
-      ).toBeInTheDocument();
-    });
-  });
-
-  test("announces the grading with the row's checkbox", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+      checkPartialRows(companyOnly, gradeOnly);
+    },
+  gradingAnnouncementScenario =
+    async function gradingAnnouncementScenario(): Promise<void> {
       vi.mocked(getAllNotes).mockResolvedValue({ notes: [gradedNotes[0]] });
 
       const dialog = await openPicker();
@@ -172,6 +162,35 @@ describe("showcase note picker grading column", () => {
           name: "Note 1 · 1917 22 PMG 66 EPQ Kingdom",
         }),
       ).toBeInTheDocument();
+    },
+  registerGradingTests = function registerGradingTests(): void {
+    test("shows each note's company and grade, and a dash for an ungraded note", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, gradingDisplayScenario);
     });
-  });
+
+    test("sorts by grade, leaving an ungraded note last", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, gradingSortScenario);
+    });
+  },
+  registerGradingCopyTests = function registerGradingCopyTests(): void {
+    test("keeps a partial grading legible", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, partialGradingScenario);
+    });
+
+    test("announces the grading with the row's checkbox", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, gradingAnnouncementScenario);
+    });
+  };
+
+describe("showcase note picker grading column", () => {
+  registerGradingTests();
+  registerGradingCopyTests();
 });

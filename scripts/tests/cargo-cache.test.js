@@ -5,13 +5,14 @@
 // Helpers live in cargo-cache-support.js.
 import { describe, expect, test } from "vitest";
 import cargoCache from "../cargo-cache.js";
+import cargoCacheCases from "./cargo-cache-cases.js";
 import cargoCacheSupport from "./cargo-cache-support.js";
 import nodePath from "node:path";
 
-/** @typedef {import("../cargo-cache.js").CacheOptions} CacheOptions */
-
 const { join, resolve } = nodePath,
   { HOME, fakeSpawn, testDirectoryCases } = cargoCacheSupport,
+  { sccacheDirectoryCases, targetDirectoryCases, verifySccacheEnvironment } =
+    cargoCacheCases,
   {
     cargoEnvironment,
     isSccacheAvailable,
@@ -21,27 +22,8 @@ const { join, resolve } = nodePath,
     sccacheEnvironment,
   } = cargoCache;
 
-describe("cargo cache defaults", () => {
-  test.each(
-    /** @type {Array<[string, CacheOptions, string]>} */ ([
-      [
-        "NOTE_HARBOR_CARGO_TARGET wins over CARGO_TARGET_DIR",
-        {
-          env: {
-            CARGO_TARGET_DIR: "/tmp/other-target",
-            NOTE_HARBOR_CARGO_TARGET: "/tmp/note-harbor-target",
-          },
-          home: HOME,
-        },
-        resolve("/tmp/note-harbor-target"),
-      ],
-      [
-        "uses an already-set CARGO_TARGET_DIR",
-        { env: { CARGO_TARGET_DIR: "/tmp/other-target" }, home: HOME },
-        resolve("/tmp/other-target"),
-      ],
-    ]),
-  )("%s", (name, options, expected) => {
+describe("cargo cache target defaults", () => {
+  test.each(targetDirectoryCases)("%s", (name, options, expected) => {
     expect.hasAssertions();
     expect(resolveTargetDirectory(options)).toBe(expected);
   });
@@ -53,27 +35,10 @@ describe("cargo cache defaults", () => {
       expect(resolveTargetDirectory(options)).toBe(expected);
     },
   );
+});
 
-  test.each(
-    /** @type {Array<[string, CacheOptions, string]>} */ ([
-      [
-        "NOTE_HARBOR_SCCACHE_DIR wins over SCCACHE_DIR",
-        {
-          env: {
-            NOTE_HARBOR_SCCACHE_DIR: "/tmp/note-harbor-sccache",
-            SCCACHE_DIR: "/tmp/other-sccache",
-          },
-          home: HOME,
-        },
-        resolve("/tmp/note-harbor-sccache"),
-      ],
-      [
-        "uses an already-set SCCACHE_DIR",
-        { env: { SCCACHE_DIR: "/tmp/other-sccache" }, home: HOME },
-        resolve("/tmp/other-sccache"),
-      ],
-    ]),
-  )("%s", (name, options, expected) => {
+describe("cargo cache sccache defaults", () => {
+  test.each(sccacheDirectoryCases)("%s", (name, options, expected) => {
     expect.hasAssertions();
     expect(resolveSccacheDirectory(options)).toBe(expected);
   });
@@ -84,7 +49,7 @@ describe("cargo cache defaults", () => {
   });
 });
 
-describe("cargo cache", () => {
+describe("cargo cache binary default", () => {
   test("resolveSccacheBinary defaults to the noteharbor bin cache", () => {
     expect.hasAssertions();
     expect(
@@ -102,7 +67,9 @@ describe("cargo cache", () => {
       }),
     ).toBe(join("/tmp/local-app-data", "noteharbor", "bin", "sccache.exe"));
   });
+});
 
+describe("cargo cache binary override", () => {
   test("honors NOTE_HARBOR_SCCACHE_BIN over the sccache binary path", () => {
     expect.hasAssertions();
     expect(
@@ -113,7 +80,9 @@ describe("cargo cache", () => {
       }),
     ).toBe(resolve("/tmp/custom/sccache"));
   });
+});
 
+describe("cargo cache cargo environment", () => {
   test("cargoEnvironment sets the target dir and turns incremental off", () => {
     expect.hasAssertions();
 
@@ -126,41 +95,13 @@ describe("cargo cache", () => {
     expect(environment.CARGO_INCREMENTAL).toBe("0");
     expect(environment.PATH).toBe("/bin");
   });
+});
 
+describe("cargo cache sccache environment", () => {
   test("sccacheEnvironment wraps rustc and leaves the worktree target alone", () => {
     expect.hasAssertions();
 
-    const environment = sccacheEnvironment({
-      basedir: "/work/tree",
-      dir: "/tmp/sccache",
-      environment: {
-        CARGO_INCREMENTAL: "0",
-        CARGO_TARGET_DIR: "/tmp/shared",
-        PATH: "/bin",
-      },
-    });
-
-    expect({
-      CARGO_INCREMENTAL: environment.CARGO_INCREMENTAL,
-      CARGO_TARGET_DIR: environment.CARGO_TARGET_DIR,
-      PATH: environment.PATH,
-      RUSTC_WRAPPER: environment.RUSTC_WRAPPER,
-      SCCACHE_ALLOW_INCREMENTAL: environment.SCCACHE_ALLOW_INCREMENTAL,
-      SCCACHE_BASEDIRS: environment.SCCACHE_BASEDIRS,
-      SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS:
-        environment.SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS,
-      SCCACHE_DIR: environment.SCCACHE_DIR,
-    }).toStrictEqual({
-      CARGO_INCREMENTAL: undefined,
-      CARGO_TARGET_DIR: undefined,
-      PATH: "/bin",
-      RUSTC_WRAPPER: "sccache",
-      SCCACHE_ALLOW_INCREMENTAL: "cache",
-      SCCACHE_BASEDIRS: "/work/tree",
-      SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS:
-        "CARGO_MANIFEST_DIR,CARGO_MANIFEST_PATH",
-      SCCACHE_DIR: "/tmp/sccache",
-    });
+    verifySccacheEnvironment();
   });
 
   test("sccacheEnvironment can point RUSTC_WRAPPER at the cached binary", () => {
@@ -175,7 +116,9 @@ describe("cargo cache", () => {
 
     expect(environment.RUSTC_WRAPPER).toBe("/tmp/bin/sccache");
   });
+});
 
+describe("cargo cache sccache version check", () => {
   test("sccacheAvailable checks sccache --version", () => {
     expect.hasAssertions();
 
@@ -186,7 +129,9 @@ describe("cargo cache", () => {
     expect(calls[0].command).toBe("sccache");
     expect(calls[0].args).toStrictEqual(["--version"]);
   });
+});
 
+describe("cargo cache sccache newer version", () => {
   test("sccacheAvailable accepts newer versions", () => {
     expect.hasAssertions();
 

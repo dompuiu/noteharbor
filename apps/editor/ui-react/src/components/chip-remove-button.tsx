@@ -9,19 +9,8 @@ interface ChipRemoveButtonProperties {
   readonly title?: string;
 }
 
-const ChipRemoveButton = function ChipRemoveButton({
-  label,
-  onClick,
-  title,
-}: ChipRemoveButtonProperties): JSX.Element {
-  return (
-    <button
-      aria-label={label}
-      className="table-filter-chip-remove"
-      onClick={onClick}
-      title={title}
-      type="button"
-    >
+const ChipRemoveIcon = function ChipRemoveIcon(): JSX.Element {
+    return (
       <svg
         aria-hidden="true"
         fill="none"
@@ -32,8 +21,24 @@ const ChipRemoveButton = function ChipRemoveButton({
       >
         <path d="m2.5 2.5 7 7M9.5 2.5l-7 7" />
       </svg>
-    </button>
-  );
-};
+    );
+  },
+  ChipRemoveButton = function ChipRemoveButton({
+    label,
+    onClick,
+    title,
+  }: ChipRemoveButtonProperties): JSX.Element {
+    return (
+      <button
+        aria-label={label}
+        className="table-filter-chip-remove"
+        onClick={onClick}
+        title={title}
+        type="button"
+      >
+        <ChipRemoveIcon />
+      </button>
+    );
+  };
 
 export default ChipRemoveButton;

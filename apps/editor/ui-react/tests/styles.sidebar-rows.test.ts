@@ -1,9 +1,37 @@
 import { describe, expect, test } from "vitest";
 import stylesSupport from "./styles-support";
 
-const { requireMatch, styles } = stylesSupport;
+const { requireMatch, styles } = stylesSupport,
+  verifyNamesBeyondTheFixedRailStillPart1 =
+    function verifyNamesBeyondTheFixedRailStillPart1(): void {
+      // The expanded rail never grows past 288px, so a long name ellipsises
+      // Inside the row. Every level of the flex chain into the label must be
+      // Allowed to shrink — a flex item keeps `min-width: auto` (content-sized,
+      // No shrinking) unless overridden.
+      const label = requireMatch(
+        /\.sidebar-link-label\s*\{(?<declarations>[^}]*)\}/,
+      );
 
-describe("sidebar styles", () => {
+      expect(label).not.toBeNull();
+      expect(label[1]).toMatch(/min-width:\s*0/);
+      expect(label[1]).toMatch(/overflow:\s*hidden/);
+      expect(label[1]).toMatch(/text-overflow:\s*ellipsis/);
+    },
+  verifyNamesBeyondTheFixedRailStillPart2 =
+    function verifyNamesBeyondTheFixedRailStillPart2(): void {
+      // The flex chain into the label must be allowed to shrink.
+      const row = requireMatch(/\.sidebar-row\s*\{(?<declarations>[^}]*)\}/);
+
+      expect(row).not.toBeNull();
+      expect(row[1]).toMatch(/min-width:\s*0/);
+    },
+  verifyNamesBeyondTheFixedRailStill =
+    function verifyNamesBeyondTheFixedRailStill(): void {
+      verifyNamesBeyondTheFixedRailStillPart1();
+      verifyNamesBeyondTheFixedRailStillPart2();
+    };
+
+describe("sidebar styles 1", () => {
   test("the grip appears on row hover or focus in the item icon's slot", () => {
     expect.hasAssertions();
     expect(styles).toMatch(/\.sidebar-ic--grip\s*\{[^}]*display:\s*none/);
@@ -14,7 +42,9 @@ describe("sidebar styles", () => {
       /\.sidebar-row:is\(:hover, :focus-within\) \.sidebar-ic--grip\s*\{[^}]*display:\s*grid/,
     );
   });
+});
 
+describe("sidebar styles 2", () => {
   test("reorderable rows mark the drop edge like the links do", () => {
     expect.hasAssertions();
     expect(styles).toMatch(
@@ -24,32 +54,17 @@ describe("sidebar styles", () => {
       /\.sidebar-row--drop-after\s*\{[^}]*box-shadow:\s*inset 0 -2px 0 0 var\(--rail-accent\)/,
     );
   });
+});
 
+describe("sidebar styles 3", () => {
   test("names beyond the fixed rail still truncate with an ellipsis", () => {
     expect.hasAssertions();
 
-    // The expanded rail never grows past 288px, so a long name ellipsises
-    // Inside the row. Every level of the flex chain into the label must be
-    // Allowed to shrink — a flex item keeps `min-width: auto` (content-sized,
-    // No shrinking) unless overridden.
-    const label = requireMatch(
-      /\.sidebar-link-label\s*\{(?<declarations>[^}]*)\}/,
-    );
-
-    expect(label).not.toBeNull();
-    expect(label[1]).toMatch(/min-width:\s*0/);
-    expect(label[1]).toMatch(/overflow:\s*hidden/);
-    expect(label[1]).toMatch(/text-overflow:\s*ellipsis/);
-
-    // The flex chain into the label must be allowed to shrink.
-    {
-      const row = requireMatch(/\.sidebar-row\s*\{(?<declarations>[^}]*)\}/);
-
-      expect(row).not.toBeNull();
-      expect(row[1]).toMatch(/min-width:\s*0/);
-    }
+    verifyNamesBeyondTheFixedRailStill();
   });
+});
 
+describe("sidebar styles 4", () => {
   test("long names never widen the expanded rail", () => {
     expect.hasAssertions();
 
@@ -62,7 +77,9 @@ describe("sidebar styles", () => {
     expect(expanded).not.toBeNull();
     expect(expanded[1]).toMatch(/width:\s*var\(--sidebar-expanded-width\)/);
   });
+});
 
+describe("sidebar styles 5", () => {
   test("no rail rule sizes to content or past the token", () => {
     expect.hasAssertions();
     // `--sidebar-expanded-width` is the single width knob at every rail
@@ -73,7 +90,9 @@ describe("sidebar styles", () => {
     // Keyword interpolation is a Chromium-only crutch the rail no longer needs.
     expect(styles).not.toMatch(/interpolate-size\s*:/);
   });
+});
 
+describe("sidebar styles 6", () => {
   test("reorderable rows grab the cursor for dragging", () => {
     expect.hasAssertions();
 
@@ -82,7 +101,9 @@ describe("sidebar styles", () => {
     expect(row).not.toBeNull();
     expect(row[1]).toMatch(/cursor:\s*grab/);
   });
+});
 
+describe("sidebar styles 7", () => {
   test("row wrappers span the links block like the links do", () => {
     expect.hasAssertions();
 
@@ -95,7 +116,9 @@ describe("sidebar styles", () => {
     expect(row).not.toBeNull();
     expect(row[1]).toMatch(/width:\s*100%/);
   });
+});
 
+describe("sidebar styles 8", () => {
   test("the rail width transition carries no interpolate-size hint", () => {
     expect.hasAssertions();
 
@@ -108,7 +131,9 @@ describe("sidebar styles", () => {
     expect(sidebar[1]).toMatch(/transition:[\s\S]*?width 0\.18s/);
     expect(sidebar[1]).not.toMatch(/interpolate-size\s*:/);
   });
+});
 
+describe("sidebar styles 9", () => {
   test("the expanding labels fade and slide in", () => {
     expect.hasAssertions();
     // The rail's width is fixed, so the labels carry the expand motion.
@@ -121,7 +146,9 @@ describe("sidebar styles", () => {
     expect(expandedLabels).not.toBeNull();
     expect(expandedLabels[1]).toMatch(/animation:\s*sidebar-label-in/);
   });
+});
 
+describe("sidebar styles 10", () => {
   test("the keyboard-open class expands the rail like hover and focus", () => {
     expect.hasAssertions();
 

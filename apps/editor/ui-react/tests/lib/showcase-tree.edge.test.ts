@@ -16,7 +16,9 @@ describe("showcaseTree labels", () => {
     expect(showcaseNodeLabel()).toBe("item");
     expect(showcaseNodeTypeLabel()).toBe("Item");
   });
+});
 
+describe("showcaseTree labels part 2", () => {
   test("labels catalog entries and notes from their data", () => {
     expect.hasAssertions();
 

@@ -25,14 +25,18 @@ describe("formatShowcaseCatalogNumber", () => {
     expect(formatShowcaseCatalogNumber({ value: "Pick 17" })).toBe("Pick 17");
     expect(formatShowcaseCatalogNumber({ value: "Pick17" })).toBe("Pick 17");
   });
+});
 
+describe("formatShowcaseCatalogNumber part 2", () => {
   test("trims and drops empty values", () => {
     expect.hasAssertions();
     expect(formatShowcaseCatalogNumber({ value: "  17  " })).toBe("Pick 17");
     expect(formatShowcaseCatalogNumber({ value: "" })).toBe("");
     expect(formatShowcaseCatalogNumber({})).toBe("");
   });
+});
 
+describe("formatShowcaseCatalogNumber part 3", () => {
   test("compact shortens the prefix for a small card", () => {
     expect.hasAssertions();
     expect(formatShowcaseCatalogNumber({ compact: true, value: "17" })).toBe(
@@ -82,7 +86,9 @@ describe("showcaseNoteTitleParts", () => {
       }),
     ).toStrictEqual(["Pick 17", "03/12/1915", "1 Leu"]);
   });
+});
 
+describe("showcaseNoteTitleParts part 2", () => {
   test("compacts the Pick prefix to P for a small card", () => {
     expect.hasAssertions();
     expect(
@@ -96,7 +102,9 @@ describe("showcaseNoteTitleParts", () => {
       ),
     ).toStrictEqual(["P17", "03/12/1915", "1 Leu"]);
   });
+});
 
+describe("showcaseNoteTitleParts part 3", () => {
   test("omits missing parts and needs no catalog value", () => {
     expect.hasAssertions();
     expect(

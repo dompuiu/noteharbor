@@ -9,6 +9,7 @@ import tableShortcutNavigationModule from "./table-shortcut-navigation";
 type ColumnDirection = TableShortcutTypes["columnDirection"];
 type ColumnKeyHandlers = TableShortcutTypes["columnKeyHandlers"];
 type UseTableShortcutsOptions = TableShortcutTypes["useTableShortcutsOptions"];
+type KeyContext = TableShortcutTypes["keyContext"];
 
 const { isEditableElement } = editableElementModule,
   { COLUMN_SCROLL_STEP } = tableColumnPanModule,
@@ -26,192 +27,158 @@ const { isEditableElement } = editableElementModule,
       pointsToStart: ["ArrowLeft", "H", "h"].includes(event.key),
     };
   },
+  // A keyboard burst may queue behind its own save; a drag save keeps
+  // The table closed to reordering until it lands.
+  doesReorderShortcut = function doesReorderShortcut(
+    options: UseTableShortcutsOptions,
+    context: KeyContext,
+  ): boolean {
+    const { event } = context,
+      reorderDirection = reorderShortcutDirection({ context, event });
+
+    if (reorderDirection === undefined) {
+      return false;
+    }
+    event.preventDefault();
+    if (!options.reorderRail) {
+      options.announceReorderBlock(options.reorderHint);
+      return true;
+    }
+    if (options.canReorder || options.reorderSaveInFlightRef.current) {
+      options.handleKeyboardReorder(reorderDirection);
+    }
+    return true;
+  },
+  doesColumnJump = function doesColumnJump(
+    options: UseTableShortcutsOptions,
+    context: KeyContext,
+    direction: ColumnDirection,
+  ): boolean {
+    const { editable, event, tableKeysActive } = context;
+
+    if (
+      !tableKeysActive ||
+      !(event.metaKey || event.ctrlKey || event.shiftKey) ||
+      event.altKey ||
+      editable ||
+      (!direction.pointsToEnd && !direction.pointsToStart) ||
+      !options.panColumnsToEdge(direction.pointsToEnd)
+    ) {
+      return false;
+    }
+    event.preventDefault();
+    return true;
+  },
+  // Esc closes an inline rename even after focus moved out of its field.
+  // The field itself handles the press while focused, before this runs.
+  // Mid-save, the request wins: the name is already on its way.
+  doesRenameEscape = function doesRenameEscape(
+    options: UseTableShortcutsOptions,
+    event: LockedDOMKeyboardEvent,
+  ): boolean {
+    if (event.key !== "Escape" || !options.renamingCollection) {
+      return false;
+    }
+    if (!options.savingCollectionRename) {
+      event.preventDefault();
+      options.cancelCollectionRename();
+    }
+    return true;
+  },
+  doesPlainColumnPan = function doesPlainColumnPan(
+    options: UseTableShortcutsOptions,
+    event: LockedDOMKeyboardEvent,
+    direction: ColumnDirection,
+  ): boolean {
+    if (!direction.pointsToStart && !direction.pointsToEnd) {
+      return false;
+    }
+    let delta = COLUMN_SCROLL_STEP;
+    if (direction.pointsToStart) {
+      delta = -COLUMN_SCROLL_STEP;
+    }
+    if (options.panColumnsBy(delta)) {
+      event.preventDefault();
+    }
+    return true;
+  },
+  isAnchorEscapeTarget = function isAnchorEscapeTarget(
+    options: UseTableShortcutsOptions,
+    event: LockedDOMKeyboardEvent,
+    isOnAnchor: boolean,
+  ): boolean {
+    return (
+      event.key === "Escape" &&
+      (isOnAnchor ||
+        isScreenChromeTarget(
+          event.target ?? undefined,
+          options.tableScreenRef,
+          options.tableShellRef,
+        ))
+    );
+  },
+  // Deselected-row state: one more Escape clears the filters, if any are set.
+  // Focus stays where the press came from, except on the page background, where
+  // It lands on the anchor.
+  doesAnchorEscape = function doesAnchorEscape(
+    options: UseTableShortcutsOptions,
+    event: LockedDOMKeyboardEvent,
+  ): boolean {
+    const isOnAnchor = event.target === options.tableFocusAnchorRef.current,
+      isPageBackgroundFocused = isPageBackgroundTarget(
+        event.target ?? undefined,
+      );
+    if (!isAnchorEscapeTarget(options, event, isOnAnchor)) {
+      return false;
+    }
+    if (options.hasActiveFilters) {
+      event.preventDefault();
+      options.setConditions([]);
+      if (isPageBackgroundFocused) {
+        options.focusTableAnchor();
+      }
+    }
+    return isOnAnchor || options.hasActiveFilters;
+  },
+  // Only an arrow press may consume the post-Escape resume intent; anything
+  // Else means the user moved on.
+  resetResume = function resetResume(
+    options: UseTableShortcutsOptions,
+    event: LockedDOMKeyboardEvent,
+  ): void {
+    if (!["ArrowDown", "ArrowUp", "j", "k"].includes(event.key)) {
+      Reflect.set(options.escapeResumeNoteIdRef, "current", undefined);
+    }
+  },
+  keyContextFor = function keyContextFor(
+    options: UseTableShortcutsOptions,
+    event: LockedDOMKeyboardEvent,
+  ): KeyContext {
+    const tableCheckboxFocused =
+      event.target instanceof HTMLInputElement &&
+      event.target.type === "checkbox" &&
+      Boolean(event.target.closest("table"));
+
+    return {
+      editable: !tableCheckboxFocused && isEditableElement(event.target),
+      event,
+      tableCheckboxFocused,
+      tableKeysActive:
+        !options.slideshowRouteActive && !options.editorOverlayOpen,
+    };
+  },
   createColumnKeyHandlers = function createColumnKeyHandlers(
     options: UseTableShortcutsOptions,
   ): ColumnKeyHandlers {
-    type KeyContext = TableShortcutTypes["keyContext"];
-
-    const {
-        announceReorderBlock,
-        canReorder,
-        cancelCollectionRename,
-        editorOverlayOpen,
-        escapeResumeNoteIdRef,
-        focusTableAnchor,
-        handleKeyboardReorder,
-        hasActiveFilters,
-        panColumnsBy,
-        panColumnsToEdge,
-        renamingCollection,
-        reorderHint,
-        reorderRail,
-        reorderSaveInFlightRef,
-        savingCollectionRename,
-        setConditions,
-        slideshowRouteActive,
-        tableFocusAnchorRef,
-        tableScreenRef,
-        tableShellRef,
-      } = options,
-      doesHandleReorderShortcut = function doesHandleReorderShortcut(
-        context: KeyContext,
-      ): boolean {
-        const { event } = context,
-          reorderDirection = reorderShortcutDirection({ context, event });
-
-        if (reorderDirection === undefined) {
-          return false;
-        }
-
-        event.preventDefault();
-
-        if (!reorderRail) {
-          announceReorderBlock(reorderHint);
-          return true;
-        }
-
-        if (canReorder || reorderSaveInFlightRef.current) {
-          // A keyboard burst may queue behind its own save; a drag save keeps
-          // The table closed to reordering until it lands.
-          handleKeyboardReorder(reorderDirection);
-        }
-
-        return true;
-      },
-      doesHandleColumnJump = function doesHandleColumnJump(
-        context: KeyContext,
-        direction: {
-          readonly pointsToEnd: boolean;
-          readonly pointsToStart: boolean;
-        },
-      ): boolean {
-        const { editable, event, tableKeysActive } = context;
-
-        if (
-          !tableKeysActive ||
-          !(event.metaKey || event.ctrlKey || event.shiftKey) ||
-          event.altKey ||
-          editable ||
-          (!direction.pointsToEnd && !direction.pointsToStart) ||
-          !panColumnsToEdge(direction.pointsToEnd)
-        ) {
-          return false;
-        }
-
-        event.preventDefault();
-        return true;
-      },
-      doesHandleRenameEscape = function doesHandleRenameEscape(
-        event: LockedDOMKeyboardEvent,
-      ): boolean {
-        // Esc closes an inline rename even after focus moved out of its field.
-        // The field itself handles the press while focused, before this runs.
-        // Mid-save, the request wins: the name is already on its way.
-        if (event.key !== "Escape" || !renamingCollection) {
-          return false;
-        }
-
-        if (!savingCollectionRename) {
-          event.preventDefault();
-          cancelCollectionRename();
-        }
-
-        return true;
-      },
-      doesHandlePlainColumnPan = function doesHandlePlainColumnPan(
-        event: LockedDOMKeyboardEvent,
-        direction: {
-          readonly pointsToEnd: boolean;
-          readonly pointsToStart: boolean;
-        },
-      ): boolean {
-        if (!direction.pointsToStart && !direction.pointsToEnd) {
-          return false;
-        }
-
-        let delta = COLUMN_SCROLL_STEP;
-        if (direction.pointsToStart) {
-          delta = -COLUMN_SCROLL_STEP;
-        }
-
-        if (panColumnsBy(delta)) {
-          event.preventDefault();
-        }
-        return true;
-      },
-      doesHandleAnchorEscape = function doesHandleAnchorEscape(
-        event: LockedDOMKeyboardEvent,
-      ): boolean {
-        const isOnAnchor = event.target === tableFocusAnchorRef.current,
-          isPageBackgroundFocused = isPageBackgroundTarget(
-            event.target ?? undefined,
-          );
-
-        if (
-          event.key !== "Escape" ||
-          !(
-            isOnAnchor ||
-            isScreenChromeTarget(
-              event.target ?? undefined,
-              tableScreenRef,
-              tableShellRef,
-            )
-          )
-        ) {
-          return false;
-        }
-
-        // Deselected-row state (see above): one more Escape clears the filters,
-        // If any are set. Focus stays where the press came from, except on the
-        // Page background, where it lands on the anchor.
-        if (hasActiveFilters) {
-          event.preventDefault();
-          setConditions([]);
-
-          if (isPageBackgroundFocused) {
-            focusTableAnchor();
-          }
-        }
-
-        return isOnAnchor || hasActiveFilters;
-      },
-      // Only an arrow press may consume the post-Escape resume intent; anything
-      // Else means the user moved on.
-      resetEscapeResume = function resetEscapeResume(
-        event: LockedDOMKeyboardEvent,
-      ): void {
-        if (!["ArrowDown", "ArrowUp", "j", "k"].includes(event.key)) {
-          Reflect.set(escapeResumeNoteIdRef, "current", undefined);
-        }
-      },
-      // A checkbox is a form control but has no caret or text of its own, so it
-      // Must not swallow the table's single-key shortcuts. Scope this to
-      // Checkboxes inside the table: checkboxes in dialogs and other screens
-      // Keep their existing behaviour.
-      buildKeyContext = function buildKeyContext(
-        event: LockedDOMKeyboardEvent,
-      ): KeyContext {
-        const tableCheckboxFocused =
-          event.target instanceof HTMLInputElement &&
-          event.target.type === "checkbox" &&
-          Boolean(event.target.closest("table"));
-
-        return {
-          editable: !tableCheckboxFocused && isEditableElement(event.target),
-          event,
-          tableCheckboxFocused,
-          tableKeysActive: !slideshowRouteActive && !editorOverlayOpen,
-        };
-      };
     return {
-      buildKeyContext,
+      buildKeyContext: keyContextFor.bind(undefined, options),
       columnDirection,
-      doesHandleAnchorEscape,
-      doesHandleColumnJump,
-      doesHandlePlainColumnPan,
-      doesHandleRenameEscape,
-      doesHandleReorderShortcut,
-      resetEscapeResume,
+      doesHandleAnchorEscape: doesAnchorEscape.bind(undefined, options),
+      doesHandleColumnJump: doesColumnJump.bind(undefined, options),
+      doesHandlePlainColumnPan: doesPlainColumnPan.bind(undefined, options),
+      doesHandleRenameEscape: doesRenameEscape.bind(undefined, options),
+      doesHandleReorderShortcut: doesReorderShortcut.bind(undefined, options),
+      resetEscapeResume: resetResume.bind(undefined, options),
     };
   },
   tableShortcutColumnHandlersModule = {

@@ -11,28 +11,68 @@ const { makeImage } = fixturesModule,
     note,
     required,
     slideshow,
-  } = slideshowSupport;
-
-describe("slideshow slide card", () => {
-  test("a front plate paints its thumbnail before the full scan loads", () => {
-    expect.hasAssertions();
-
-    slideshow({
-      noteOverrides: {
-        images: [
-          makeImage({
-            localPath: "/front-thumb.jpg",
-            type: "front",
-            variant: "thumbnail",
-          }),
-          makeImage({
-            localPath: "/front-full.jpg",
-            type: "front",
-            variant: "full",
-          }),
-        ],
-      },
+  } = slideshowSupport,
+  thumbFront = function thumbFront(path: string): ReturnType<typeof makeImage> {
+    return makeImage({
+      localPath: path,
+      type: "front",
+      variant: "thumbnail",
     });
+  },
+  fullFront = function fullFront(path: string): ReturnType<typeof makeImage> {
+    return makeImage({
+      localPath: path,
+      type: "front",
+      variant: "full",
+    });
+  },
+  frontImageOverrides = function frontImageOverrides(): {
+    readonly images: readonly ReturnType<typeof makeImage>[];
+  } {
+    return {
+      images: [thumbFront("/front-thumb.jpg"), fullFront("/front-full.jpg")],
+    };
+  },
+  expectLoadedPlate = function expectLoadedPlate(full: LockedElement): void {
+    expect(full).toHaveClass("slide-plate-full--loaded");
+    expect(document.querySelector(".image-loading-spinner")).toBeNull();
+  },
+  switchNote = function switchNote(
+    id: number,
+    denomination: string,
+    prefix: string,
+  ): ReturnType<typeof note> {
+    return note({
+      denomination,
+      id,
+      images: [
+        thumbFront(`/${prefix}-thumb.jpg`),
+        fullFront(`/${prefix}-full.jpg`),
+      ],
+    });
+  },
+  switchSlideshow = function switchSlideshow(
+    notes: readonly ReturnType<typeof note>[],
+    currentIndex: number,
+  ): ReturnType<typeof Slideshow> {
+    return (
+      <Slideshow
+        currentIndex={currentIndex}
+        notes={notes}
+        onChangeIndex={() => {}}
+        onClose={() => {}}
+      />
+    );
+  },
+  pressEnterOnSummary = function pressEnterOnSummary(): void {
+    const summary = required(
+      document.querySelector<HTMLElement>(".scraped-details-more summary"),
+    );
+    summary.focus();
+    fireEvent.keyDown(summary, { key: "Enter" });
+  },
+  frontPlateScenario = function frontPlateScenario(): void {
+    slideshow({ noteOverrides: frontImageOverrides() });
 
     expect(
       screen.getByRole("img", { name: "1 Leu - P-1, Front" }),
@@ -43,92 +83,29 @@ describe("slideshow slide card", () => {
 
     fireEvent.load(full);
 
-    expect(full).toHaveClass("slide-plate-full--loaded");
-    expect(document.querySelector(".image-loading-spinner")).toBeNull();
+    expectLoadedPlate(full);
 
     expect(document.querySelectorAll(".slide-thumb-btn")).toHaveLength(2);
     expect(document.querySelector(".slide-empty-state")).toBeNull();
-  });
-
-  test("switching notes returns to the new thumbnail until its full scan loads", () => {
-    expect.hasAssertions();
-
-    const first = note({
-        id: 1,
-        images: [
-          makeImage({
-            localPath: "/front-thumb.jpg",
-            type: "front",
-            variant: "thumbnail",
-          }),
-          makeImage({
-            localPath: "/front-full.jpg",
-            type: "front",
-            variant: "full",
-          }),
-        ],
-      }),
-      second = note({
-        denomination: "5 Lei",
-        id: 2,
-        images: [
-          makeImage({
-            localPath: "/next-thumb.jpg",
-            type: "front",
-            variant: "thumbnail",
-          }),
-          makeImage({
-            localPath: "/next-full.jpg",
-            type: "front",
-            variant: "full",
-          }),
-        ],
-      }),
-      { rerender } = render(
-        <Slideshow
-          currentIndex={0}
-          notes={[first, second]}
-          onChangeIndex={() => {}}
-          onClose={() => {}}
-        />,
-      ),
+  },
+  switchNotesScenario = function switchNotesScenario(): void {
+    const first = switchNote(1, "1 Leu", "front"),
+      second = switchNote(2, "5 Lei", "next"),
+      { rerender } = render(switchSlideshow([first, second], 0)),
       firstFull = required(document.querySelector(".slide-plate-full"));
     fireEvent.load(firstFull);
 
-    rerender(
-      <Slideshow
-        currentIndex={1}
-        notes={[first, second]}
-        onChangeIndex={() => {}}
-        onClose={() => {}}
-      />,
-    );
+    rerender(switchSlideshow([first, second], 1));
 
     expectReloadedNextPlate(firstFull);
-  });
-
-  test("the popover keeps the full scan while the room paints a preview", async () => {
-    expect.hasAssertions();
-
+  },
+  popoverScanScenario = async function popoverScanScenario(): Promise<void> {
     const decode = vi.fn(async () => {});
     HTMLImageElement.prototype.decode = decode;
 
     try {
       slideshow({
-        noteOverrides: {
-          images: [
-            makeImage({
-              localPath: "/front-thumb.jpg",
-              type: "front",
-              variant: "thumbnail",
-            }),
-            makeImage({
-              localPath: "/front-full.jpg",
-              type: "front",
-              variant: "full",
-            }),
-          ],
-        },
+        noteOverrides: frontImageOverrides(),
         properties: { previewKind: "front" },
       });
 
@@ -141,37 +118,18 @@ describe("slideshow slide card", () => {
     } finally {
       Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
     }
-  });
-
-  test("an unloaded full plate pauses while the preview covers the room", () => {
-    expect.hasAssertions();
-
+  },
+  pausedPlateScenario = function pausedPlateScenario(): void {
     slideshow({
-      noteOverrides: {
-        images: [
-          makeImage({
-            localPath: "/front-thumb.jpg",
-            type: "front",
-            variant: "thumbnail",
-          }),
-          makeImage({
-            localPath: "/front-full.jpg",
-            type: "front",
-            variant: "full",
-          }),
-        ],
-      },
+      noteOverrides: frontImageOverrides(),
       properties: { previewKind: "front" },
     });
 
     expect(document.querySelector(".image-popover-overlay")).not.toBeNull();
     expect(document.querySelector(".slide-plate-thumb")).not.toBeNull();
     expect(document.querySelector(".slide-plate-full")).toBeNull();
-  });
-
-  test("enter on the scraped-details summary does not open the preview", () => {
-    expect.hasAssertions();
-
+  },
+  scrapedSummaryScenario = function scrapedSummaryScenario(): void {
     const onOpenPreview = vi.fn((): void => {});
 
     slideshow({
@@ -184,14 +142,44 @@ describe("slideshow slide card", () => {
       properties: { onOpenPreview },
     });
 
-    {
-      const summary = required(
-        document.querySelector<HTMLElement>(".scraped-details-more summary"),
-      );
-      summary.focus();
-      fireEvent.keyDown(summary, { key: "Enter" });
-    }
+    pressEnterOnSummary();
 
     expect(onOpenPreview).not.toHaveBeenCalled();
-  });
+  },
+  registerPlateTests = function registerPlateTests(): void {
+    test("a front plate paints its thumbnail before the full scan loads", () => {
+      expect.hasAssertions();
+
+      frontPlateScenario();
+    });
+
+    test("switching notes returns to the new thumbnail until its full scan loads", () => {
+      expect.hasAssertions();
+
+      switchNotesScenario();
+    });
+
+    test("the popover keeps the full scan while the room paints a preview", async () => {
+      expect.hasAssertions();
+
+      await popoverScanScenario();
+    });
+  },
+  registerPreviewTests = function registerPreviewTests(): void {
+    test("an unloaded full plate pauses while the preview covers the room", () => {
+      expect.hasAssertions();
+
+      pausedPlateScenario();
+    });
+
+    test("enter on the scraped-details summary does not open the preview", () => {
+      expect.hasAssertions();
+
+      scrapedSummaryScenario();
+    });
+  };
+
+describe("slideshow slide card", () => {
+  registerPlateTests();
+  registerPreviewTests();
 });

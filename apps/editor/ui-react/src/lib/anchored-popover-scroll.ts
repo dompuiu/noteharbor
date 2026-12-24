@@ -8,6 +8,23 @@ const revealMargin = 32,
   // Scrollport, which the table's floating scrollbar then covers. Pan any
   // Horizontal scroller further until the anchor keeps `revealMargin` on the
   // Side it landed closest to (clamped by the scroller's own scroll range).
+  panHorizontally = function panHorizontally(
+    node: LockedHTMLElement,
+    offset: number,
+  ): void {
+    Reflect.set(node, "scrollLeft", node.scrollLeft + offset);
+  },
+  revealLeftShortfall = function revealLeftShortfall(
+    node: LockedHTMLElement,
+    anchorBox: LockedDOMRect,
+    box: LockedDOMRect,
+  ): void {
+    const shortfallLeft = box.left + revealMargin - anchorBox.left;
+
+    if (shortfallLeft > 0) {
+      panHorizontally(node, -shortfallLeft);
+    }
+  },
   revealNodeHorizontally = function revealNodeHorizontally(
     node: LockedHTMLElement,
     anchorBox: LockedDOMRect,
@@ -20,17 +37,11 @@ const revealMargin = 32,
       shortfallRight = anchorBox.right + revealMargin - box.right;
 
     if (shortfallRight > 0) {
-      Reflect.set(node, "scrollLeft", node.scrollLeft + shortfallRight);
+      panHorizontally(node, shortfallRight);
       return;
     }
 
-    {
-      const shortfallLeft = box.left + revealMargin - anchorBox.left;
-
-      if (shortfallLeft > 0) {
-        Reflect.set(node, "scrollLeft", node.scrollLeft - shortfallLeft);
-      }
-    }
+    revealLeftShortfall(node, anchorBox, box);
   },
   addRevealMargin = function addRevealMargin(
     anchor: LockedHTMLElement,
@@ -53,17 +64,22 @@ const revealMargin = 32,
 
     return ancestors;
   },
+  hasAncestorMoved = function hasAncestorMoved(
+    node: LockedHTMLElement,
+    before: readonly [number, number],
+  ): boolean {
+    const hasMoved =
+      node.scrollLeft !== before[0] || node.scrollTop !== before[1];
+    return hasMoved;
+  },
   recordMovedAncestors = function recordMovedAncestors(
     ancestors: readonly LockedHTMLElement[],
     before: readonly (readonly [number, number])[],
     targets: Readonly<Set<LockedEventTarget>>,
   ): void {
-    const movedAncestors = ancestors.filter((node, index): boolean => {
-      const hasMoved =
-        node.scrollLeft !== before[index][0] ||
-        node.scrollTop !== before[index][1];
-      return hasMoved;
-    });
+    const movedAncestors = ancestors.filter((node, index): boolean =>
+      hasAncestorMoved(node, before[index]),
+    );
 
     for (const node of movedAncestors) {
       targets.add(node);

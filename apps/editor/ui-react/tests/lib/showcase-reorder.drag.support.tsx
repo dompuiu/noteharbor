@@ -36,6 +36,12 @@ const {
       });
     });
   },
+  startAndEdgeDrag = function startAndEdgeDrag(result: ReorderResult): void {
+    act(() => {
+      result.current.handleDragStart(dragEvent(), 1);
+    });
+    containerDragOver(result, EDGE_OUTSIDE_CLIENT_X, 2);
+  },
   openSpringOnContainer = function openSpringOnContainer(
     result: ReorderResult,
     nodeId: number,
@@ -64,10 +70,7 @@ const {
   expectEdgeDropPlacement = function expectEdgeDropPlacement(
     result: ReorderResult,
   ): void {
-    act(() => {
-      result.current.handleDragStart(dragEvent(), 1);
-    });
-    containerDragOver(result, EDGE_OUTSIDE_CLIENT_X, 2);
+    startAndEdgeDrag(result);
 
     expect(result.current.dropTarget).toBeUndefined();
 
@@ -124,6 +127,16 @@ const {
       });
     });
   },
+  leaveContainerAndExpectCleared = function leaveContainerAndExpectCleared(
+    result: ReorderResult,
+  ): void {
+    containerDragOver(result, CONTAINER_CLIENT_X, FIFTH_NODE_ID);
+    act(() => {
+      result.current.handleDragLeave(dragEvent(), FIFTH_NODE_ID);
+    });
+
+    expect(result.current.springId).toBeUndefined();
+  },
   expectSpringClearsOnLeave = function expectSpringClearsOnLeave(
     result: ReorderResult,
   ): void {
@@ -138,12 +151,7 @@ const {
 
     expect(result.current.springId).toBeUndefined();
 
-    containerDragOver(result, CONTAINER_CLIENT_X, FIFTH_NODE_ID);
-    act(() => {
-      result.current.handleDragLeave(dragEvent(), FIFTH_NODE_ID);
-    });
-
-    expect(result.current.springId).toBeUndefined();
+    leaveContainerAndExpectCleared(result);
   },
   expectContainerDrawerOpens = function expectContainerDrawerOpens(
     result: ReorderResult,

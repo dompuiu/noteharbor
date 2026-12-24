@@ -36,6 +36,16 @@ const { findNodeById } = showcaseScreenModule,
 
     return "";
   },
+  doesParentCycle = function doesParentCycle(
+    parent: DomainTypes.ShowcaseNode,
+    source: DomainTypes.ShowcaseNode,
+    current: readonly DomainTypes.ShowcaseNode[],
+  ): boolean {
+    return (
+      parent.id === source.id ||
+      findNodeIdPath(current, parent.id).includes(source.id)
+    );
+  },
   placementParentError = function placementParentError(
     source: DomainTypes.ShowcaseNode,
     parentId: number,
@@ -49,14 +59,9 @@ const { findNodeById } = showcaseScreenModule,
     ) {
       return "That level can't hold items.";
     }
-
-    if (
-      parent.id === source.id ||
-      findNodeIdPath(current, parent.id).includes(source.id)
-    ) {
+    if (doesParentCycle(parent, source, current)) {
       return "A grouping can't move inside itself.";
     }
-
     return "";
   },
   resolveMoveDestination = function resolveMoveDestination(
@@ -93,32 +98,32 @@ const { findNodeById } = showcaseScreenModule,
 
     return `Moved “${showcaseNodeLabel(source)}” ${text}.`;
   },
+  groupingDestinationId = function groupingDestinationId(
+    current: readonly DomainTypes.ShowcaseNode[],
+    parentId: number,
+  ): number | undefined {
+    if (findNodeById(current, parentId)?.node_type !== "grouping") {
+      return undefined;
+    }
+    return findParentId(current, parentId);
+  },
   groupingMoveOutTarget = function groupingMoveOutTarget(
     current: readonly DomainTypes.ShowcaseNode[],
     parentId: number,
     nodeId: number,
   ): { destinationId: number; position: number } | undefined {
-    const parent = findNodeById(current, parentId);
+    const destinationId = groupingDestinationId(current, parentId);
 
-    if (parent?.node_type !== "grouping") {
+    if (destinationId === undefined) {
       return undefined;
     }
-
-    {
-      const destinationId: number | undefined = findParentId(current, parentId);
-
-      if (destinationId === undefined) {
-        return undefined;
-      }
-
-      return {
-        destinationId,
-        position: appendPositionFor(
-          findNodeById(current, destinationId)?.children ?? [],
-          nodeId,
-        ),
-      };
-    }
+    return {
+      destinationId,
+      position: appendPositionFor(
+        findNodeById(current, destinationId)?.children ?? [],
+        nodeId,
+      ),
+    };
   },
   showcaseActionPlacementModule = {
     groupingMoveOutTarget,

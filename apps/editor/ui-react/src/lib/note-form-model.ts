@@ -174,6 +174,36 @@ const NOTE_FIELD_LABELS = {
     }
     return "";
   },
+  compareText = function compareText(left: string, right: string): number {
+    return Number(left > right) - Number(left < right);
+  },
+  collectDeletedSlots = function collectDeletedSlots(
+    state: EditorState,
+  ): string[] {
+    return Object.keys(state.deletedSlots)
+      .filter((key) => state.deletedSlots[key] === true)
+      .toSorted(compareText);
+  },
+  collectImages = function collectImages(state: EditorState): string[] {
+    return state.currentImages
+      .map((image) => `${image.type}:${image.variant}:${image.localPath}`)
+      .toSorted(compareText);
+  },
+  collectPendingImages = function collectPendingImages(
+    state: EditorState,
+  ): string[] {
+    return Object.entries(state.pendingImages)
+      .map(
+        ([key, file]: readonly [string, LockedFile | undefined]) =>
+          `${key}:${file?.name ?? ""}:${file?.size ?? ""}`,
+      )
+      .toSorted(compareText);
+  },
+  collectPendingScrapedImages = function collectPendingScrapedImages(
+    state: EditorState,
+  ): string[] {
+    return Object.keys(state.pendingScrapedImages).toSorted(compareText);
+  },
   // Everything that makes the form "changed": the text fields and tags plus
   // The parts that are not in `form` (images, scrape results, position, and the
   // Destination Collection). Focus, blur, opening pickers, and async loads
@@ -181,36 +211,14 @@ const NOTE_FIELD_LABELS = {
   serializeEditorState = function serializeEditorState(
     state: EditorState,
   ): string {
-    const deletedSlots = Object.keys(state.deletedSlots).filter(
-        (key) => state.deletedSlots[key] === true,
-      ),
-      images = state.currentImages.map(
-        (image) => `${image.type}:${image.variant}:${image.localPath}`,
-      ),
-      pendingImages = Object.entries(state.pendingImages).map(
-        ([key, file]: readonly [string, LockedFile | undefined]) =>
-          `${key}:${file?.name ?? ""}:${file?.size ?? ""}`,
-      ),
-      pendingScrapedImages = Object.keys(state.pendingScrapedImages);
-    deletedSlots.sort(
-      (left, right) => Number(left > right) - Number(left < right),
-    );
-    images.sort((left, right) => Number(left > right) - Number(left < right));
-    pendingImages.sort(
-      (left, right) => Number(left > right) - Number(left < right),
-    );
-    pendingScrapedImages.sort(
-      (left, right) => Number(left > right) - Number(left < right),
-    );
-
     return JSON.stringify({
-      deletedSlots,
+      deletedSlots: collectDeletedSlots(state),
       destinationCollectionId: state.destinationCollectionId,
       form: state.form,
       generatedThumbnails: state.generatedThumbnails,
-      images,
-      pendingImages,
-      pendingScrapedImages,
+      images: collectImages(state),
+      pendingImages: collectPendingImages(state),
+      pendingScrapedImages: collectPendingScrapedImages(state),
       positionMode: state.positionMode,
       positionReferenceId: state.positionReferenceId,
       scrapeDetails: state.scrapeDetails,

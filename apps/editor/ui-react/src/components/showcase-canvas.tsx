@@ -1,9 +1,9 @@
+import type { ComponentProps, JSX } from "react";
 import ShowcaseItemsGrid, {
   type ShowcaseItemsGridProps as ShowcaseItemsGridProperties,
 } from "./showcase-items-grid";
 import type { CardFilterOption } from "../lib/showcase-screen";
 import type DomainTypes from "../types/domain";
-import type { JSX } from "react";
 import ShowcaseBreadcrumb from "./showcase-breadcrumb";
 import ShowcaseCategorySection from "./showcase-category-section";
 import ShowcaseCategoryTile from "./showcase-category-tile";
@@ -31,26 +31,33 @@ interface ShowcaseCanvasProperties {
   readonly onRename: (node: DomainTypes.ShowcaseNode) => void;
 }
 
-// The canvas below the rail: the empty invitations, the drill breadcrumb, and
-// The level's cards. A Category level expands inline; a Grouping level drills.
-const ShowcaseCanvas = function ShowcaseCanvas({
-  activeFilter,
-  displayNode,
-  displayPath,
-  filterEmpty,
-  filteredDisplayChildren,
-  gridProps,
-  isRootExpanded,
-  nodes,
-  showcaseName,
-  showEmpty,
-  onNavigate,
-  onOpenAddCategory,
-  onShowAllCards,
-  onMoveCategory,
-  onRename,
-}: ShowcaseCanvasProperties): JSX.Element {
-  if (showEmpty) {
+interface FilterEmptyStateProperties {
+  readonly activeFilter: CardFilterOption;
+  readonly onShowAllCards: () => void;
+}
+
+interface ShowAllCardsButtonProperties {
+  readonly onShowAllCards: () => void;
+}
+
+type CategorySectionProperties = ComponentProps<typeof ShowcaseCategorySection>;
+
+const ShowAllCardsButton = function ShowAllCardsButton(
+    properties: ShowAllCardsButtonProperties,
+  ): JSX.Element {
+    return (
+      <button
+        className="button"
+        onClick={properties.onShowAllCards}
+        type="button"
+      >
+        Show all cards
+      </button>
+    );
+  },
+  EmptyShowcaseInvite = function EmptyShowcaseInvite(
+    properties: ShowcaseCanvasProperties,
+  ): JSX.Element {
     return (
       <div className="showcase-empty-box">
         <p className="showcase-empty-title">This showcase is empty.</p>
@@ -58,75 +65,125 @@ const ShowcaseCanvas = function ShowcaseCanvas({
           Start with a category, then add notes, groupings, and placeholders
           inside it.
         </p>
-        <ShowcaseCategoryTile centered onOpen={onOpenAddCategory} />
+        <ShowcaseCategoryTile centered onOpen={properties.onOpenAddCategory} />
       </div>
     );
-  }
-
-  let content = (
-    <ShowcaseItemsGrid
-      items={filteredDisplayChildren}
-      parent={displayNode}
-      {...gridProps}
-    />
-  );
-  if (filterEmpty) {
-    content = (
+  },
+  FilterEmptyState = function FilterEmptyState(
+    properties: FilterEmptyStateProperties,
+  ): JSX.Element {
+    return (
       <div className="showcase-empty-box showcase-empty-box--quiet">
-        <p className="showcase-empty-title">{activeFilter.emptyTitle}</p>
-        <p className="showcase-empty-text muted">{activeFilter.emptyText}</p>
+        <p className="showcase-empty-title">
+          {properties.activeFilter.emptyTitle}
+        </p>
+        <p className="showcase-empty-text muted">
+          {properties.activeFilter.emptyText}
+        </p>
         <div className="showcase-empty-actions">
-          <button className="button" onClick={onShowAllCards} type="button">
-            Show all cards
-          </button>
+          <ShowAllCardsButton onShowAllCards={properties.onShowAllCards} />
         </div>
       </div>
     );
-  } else if (isRootExpanded) {
-    content = (
+  },
+  createCategoryMoveHandler = function createCategoryMoveHandler(
+    onMoveCategory: ShowcaseCanvasProperties["onMoveCategory"],
+    direction: number,
+  ): (node: DomainTypes.ShowcaseNode) => void {
+    return function handleCategoryMove(node): void {
+      onMoveCategory(node, direction);
+    };
+  },
+  buildCategorySectionProperties = function buildCategorySectionProperties(
+    properties: ShowcaseCanvasProperties,
+    node: DomainTypes.ShowcaseNode,
+    rootIndex: number,
+  ): CategorySectionProperties {
+    return {
+      ...properties.gridProps,
+      canMoveDown: rootIndex !== -1 && rootIndex < properties.nodes.length - 1,
+      canMoveUp: rootIndex > 0,
+      category: node,
+      onMoveDown: createCategoryMoveHandler(properties.onMoveCategory, 1),
+      onMoveUp: createCategoryMoveHandler(properties.onMoveCategory, -1),
+      onRemove: properties.gridProps.onRemove,
+      onRename: properties.onRename,
+    };
+  },
+  renderRootCategorySection = function renderRootCategorySection(
+    properties: ShowcaseCanvasProperties,
+    node: DomainTypes.ShowcaseNode,
+  ): JSX.Element | undefined {
+    if (node.node_type !== "category") {
+      return undefined;
+    }
+    const rootIndex = properties.nodes.findIndex(
+      (entry) => entry.id === node.id,
+    );
+    return (
+      <ShowcaseCategorySection
+        key={node.id}
+        {...buildCategorySectionProperties(properties, node, rootIndex)}
+      />
+    );
+  },
+  ExpandedCategoryList = function ExpandedCategoryList(
+    properties: ShowcaseCanvasProperties,
+  ): JSX.Element {
+    return (
       <>
-        {filteredDisplayChildren.map((node): JSX.Element | undefined => {
-          if (node.node_type !== "category") {
-            return undefined;
-          }
-
-          const rootIndex = nodes.findIndex((entry) => entry.id === node.id);
-
-          return (
-            <ShowcaseCategorySection
-              canMoveDown={rootIndex !== -1 && rootIndex < nodes.length - 1}
-              canMoveUp={rootIndex > 0}
-              category={node}
-              key={node.id}
-              {...gridProps}
-              onMoveDown={(target: DomainTypes.ShowcaseNode) => {
-                onMoveCategory(target, 1);
-              }}
-              onMoveUp={(target: DomainTypes.ShowcaseNode) => {
-                onMoveCategory(target, -1);
-              }}
-              onRemove={gridProps.onRemove}
-              onRename={onRename}
-            />
-          );
-        })}
-        <ShowcaseCategoryTile onOpen={onOpenAddCategory} />
+        {properties.filteredDisplayChildren.map((node) =>
+          renderRootCategorySection(properties, node),
+        )}
+        <ShowcaseCategoryTile onOpen={properties.onOpenAddCategory} />
       </>
     );
-  }
-  return (
-    <>
-      {displayNode && (
-        <ShowcaseBreadcrumb
-          showcaseName={showcaseName}
-          onNavigate={onNavigate}
-          path={displayPath}
-        />
-      )}
-
-      {content}
-    </>
-  );
-};
+  },
+  buildFilterEmptyProperties = function buildFilterEmptyProperties(
+    properties: ShowcaseCanvasProperties,
+  ): FilterEmptyStateProperties {
+    return {
+      activeFilter: properties.activeFilter,
+      onShowAllCards: properties.onShowAllCards,
+    };
+  },
+  resolveCanvasContent = function resolveCanvasContent(
+    properties: ShowcaseCanvasProperties,
+  ): JSX.Element {
+    if (properties.filterEmpty) {
+      return <FilterEmptyState {...buildFilterEmptyProperties(properties)} />;
+    }
+    if (properties.isRootExpanded) {
+      return <ExpandedCategoryList {...properties} />;
+    }
+    return (
+      <ShowcaseItemsGrid
+        items={properties.filteredDisplayChildren}
+        parent={properties.displayNode}
+        {...properties.gridProps}
+      />
+    );
+  },
+  // The canvas below the rail: the empty invitations, the drill breadcrumb, and
+  // The level's cards. A Category level expands inline; a Grouping level drills.
+  ShowcaseCanvas = function ShowcaseCanvas(
+    properties: ShowcaseCanvasProperties,
+  ): JSX.Element {
+    if (properties.showEmpty) {
+      return <EmptyShowcaseInvite {...properties} />;
+    }
+    return (
+      <>
+        {properties.displayNode && (
+          <ShowcaseBreadcrumb
+            onNavigate={properties.onNavigate}
+            path={properties.displayPath}
+            showcaseName={properties.showcaseName}
+          />
+        )}
+        {resolveCanvasContent(properties)}
+      </>
+    );
+  };
 
 export default ShowcaseCanvas;

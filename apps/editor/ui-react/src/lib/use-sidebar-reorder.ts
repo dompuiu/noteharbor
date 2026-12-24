@@ -5,289 +5,284 @@ import sidebarModelModule, {
   type SidebarItem,
 } from "./sidebar-model";
 import { useRef, useState } from "react";
-import type DomainTypes from "../types/domain";
 import reorderIdsModule from "./reorder-ids";
 import sidebarFocusModule from "./sidebar-focus";
 
 const { isPageFocus } = sidebarFocusModule,
   { REORDER_FAILURE_MESSAGE, rowTarget, sameRow } = sidebarModelModule,
   { dropPlacementAt, droppedOrder, steppedOrder } = reorderIdsModule,
+  // One message and one focus hand-back per failed request.
+  reportReorderFailure = function reportReorderFailure(
+    context: Readonly<SidebarReorderContext>,
+    scope: RowScope,
+    rowId: number | string | undefined,
+  ): void {
+    Reflect.set(context.pendingMoveFocusRef, "current", undefined);
+    context.toast(REORDER_FAILURE_MESSAGE, "danger");
+    const active = document.activeElement,
+      isFocusIsSettled = isPageFocus(active, context.navRef.current);
+    if (!isFocusIsSettled) {
+      context.focusRowAfterMove(scope, rowId);
+    }
+  },
+  clearDrag = function clearDrag(
+    context: Readonly<SidebarReorderContext>,
+  ): void {
+    context.setDraggedRow(undefined);
+    context.setDropTarget(undefined);
+  },
+  startDrag = function startDrag(
+    context: Readonly<SidebarReorderContext>,
+    target: RowTarget,
+    event: LockedReactDragEvent<LockedHTMLElement>,
+  ): void {
+    event.stopPropagation();
+    Reflect.set(event.dataTransfer, "effectAllowed", "move");
+    event.dataTransfer.setData("text/plain", String(target.id));
+    context.setDraggedRow(target);
+    context.setDropTarget({
+      id: target.id,
+      placement: "before",
+      scope: target.scope,
+    });
+  },
+  // Only rows in the dragged row's own group take the hover.
+  updateDropTarget = function updateDropTarget(
+    context: Readonly<SidebarReorderContext>,
+    target: RowTarget,
+    event: LockedReactDragEvent<LockedHTMLElement>,
+  ): void {
+    if (context.draggedRow?.scope !== target.scope) {
+      return;
+    }
+    event.preventDefault();
+    const placement = dropPlacementAt(event, event.currentTarget);
+    context.setDropTarget((current) => {
+      if (
+        sameRow(current, target.scope, target.id) &&
+        current?.placement === placement
+      ) {
+        return current;
+      }
+      return { id: target.id, placement, scope: target.scope };
+    });
+  },
+  // Clear only this row's marker; keep the placeholder under the pointer.
+  leaveDropTarget = function leaveDropTarget(
+    context: Readonly<SidebarReorderContext>,
+    scope: RowScope,
+    id: number | string,
+  ): void {
+    context.setDropTarget((current) => {
+      let nextTarget = current;
+      if (sameRow(current, scope, id)) {
+        nextTarget = undefined;
+      }
+      return nextTarget;
+    });
+  },
+  // One request at a time; true when landed, false on refusal, undefined
+  // When skipped because another request is in flight.
+  requestReorder = async function requestReorder(
+    context: Readonly<SidebarReorderContext>,
+    ids: readonly number[],
+    reorder: (ids: readonly number[]) => Promise<unknown>,
+  ): Promise<boolean | undefined> {
+    if (context.reorderInFlightReference.current) {
+      return undefined;
+    }
+    Reflect.set(context.reorderInFlightReference, "current", true);
+    let isLanded = true;
+    try {
+      await reorder(ids);
+    } catch {
+      isLanded = false;
+    }
+    Reflect.set(context.reorderInFlightReference, "current", false);
+    return isLanded;
+  },
+  listFor = function listFor(
+    context: Readonly<SidebarReorderContext>,
+    scope: RowScope,
+  ): readonly SidebarOrderedList[] {
+    if (scope === "showcase") {
+      return context.showcases;
+    }
+    return context.collections;
+  },
+  reorderFor = function reorderFor(
+    context: Readonly<SidebarReorderContext>,
+    scope: RowScope,
+  ): (ids: readonly number[]) => Promise<unknown> {
+    if (scope === "showcase") {
+      return context.reorderShowcases;
+    }
+    return context.reorderCollections;
+  },
+  runDropOrder = async function runDropOrder(
+    context: Readonly<SidebarReorderContext>,
+    input: SidebarDropOrderInput,
+  ): Promise<void> {
+    const landed = await requestReorder(
+      context,
+      input.order,
+      reorderFor(context, input.scope),
+    );
+    if (landed === false) {
+      reportReorderFailure(context, input.scope, input.movedId);
+    }
+  },
+  // A failed request leaves the order unchanged; drop the parked focus.
+  runMoveOrder = async function runMoveOrder(
+    context: Readonly<SidebarReorderContext>,
+    input: SidebarMoveOrderInput,
+  ): Promise<void> {
+    const landed = await requestReorder(
+      context,
+      input.order,
+      reorderFor(context, input.scope),
+    );
+    if (landed === true) {
+      return;
+    }
+    Reflect.set(context.pendingMoveFocusRef, "current", undefined);
+    if (landed === false) {
+      reportReorderFailure(context, input.scope, input.id);
+    }
+  },
+  // Commit a drop by handing the new id order to the provider.
+  dropRow = async function dropRow(
+    context: Readonly<SidebarReorderContext>,
+    input: SidebarDropRowInput,
+  ): Promise<void> {
+    if (!context.draggedRow || context.draggedRow.scope !== input.scope) {
+      clearDrag(context);
+      return;
+    }
+    const movedId = context.draggedRow.id,
+      order = droppedOrder(listFor(context, input.scope), {
+        draggedId: Number(movedId),
+        placement: input.placement,
+        targetId: Number(input.id),
+      });
+    clearDrag(context);
+    if (!order) {
+      return;
+    }
+    await runDropOrder(context, { movedId, order, scope: input.scope });
+  },
+  // One step (or, with `jump`, straight to an edge) for Move and Shift+↑/↓.
+  moveRow = async function moveRow(
+    context: Readonly<SidebarReorderContext>,
+    input: SidebarRowMoveInput,
+  ): Promise<void> {
+    if (context.reorderInFlightReference.current) {
+      return;
+    }
+    const target = rowTarget(input.item),
+      id = Number(target.id),
+      order = steppedOrder(listFor(context, target.scope), id, {
+        direction: input.direction,
+        jump: input.jump,
+      });
+    if (!order) {
+      return;
+    }
+    Reflect.set(context.pendingMoveFocusRef, "current", target);
+    await runMoveOrder(context, { id, order, scope: target.scope });
+  },
+  // The Move buttons' enabled state for the row's place in its group.
+  moveBounds = function moveBounds(
+    context: Readonly<SidebarReorderContext>,
+    item: SidebarItem,
+  ): { readonly canMoveDown: boolean; readonly canMoveUp: boolean } {
+    const { scope, id } = rowTarget(item),
+      list = listFor(context, scope),
+      index = list.findIndex((entry) => entry.id === Number(id));
+    return {
+      canMoveDown: index !== -1 && index < list.length - 1,
+      canMoveUp: index > 0,
+    };
+  },
+  useSidebarDragState = function useSidebarDragState(
+    context: Readonly<SidebarReorderContext>,
+    isDragActive: boolean,
+  ): Pick<
+    SidebarReorderResult,
+    "clearDrag" | "dragActive" | "draggedRow" | "dropTarget"
+  > {
+    return {
+      clearDrag: (): void => {
+        clearDrag(context);
+      },
+      dragActive: isDragActive,
+      draggedRow: context.draggedRow,
+      dropTarget: context.dropTarget,
+    };
+  },
+  useSidebarDragActions = function useSidebarDragActions(
+    context: Readonly<SidebarReorderContext>,
+  ): Pick<
+    SidebarReorderResult,
+    "leaveDropTarget" | "startDrag" | "updateDropTarget"
+  > {
+    return {
+      leaveDropTarget: (scope, id): void => {
+        leaveDropTarget(context, scope, id);
+      },
+      startDrag: (scope, id, event): void => {
+        startDrag(context, { id, scope }, event);
+      },
+      updateDropTarget: (scope, id, event): void => {
+        updateDropTarget(context, { id, scope }, event);
+      },
+    };
+  },
+  useSidebarMoveResult = function useSidebarMoveResult(
+    context: Readonly<SidebarReorderContext>,
+  ): Pick<SidebarReorderResult, "dropRow" | "moveBounds" | "moveRow"> {
+    return {
+      dropRow: async (scope, id, placement): Promise<void> => {
+        await dropRow(context, { id, placement, scope });
+      },
+      moveBounds: (item): { canMoveDown: boolean; canMoveUp: boolean } =>
+        moveBounds(context, item),
+      moveRow: async (
+        item,
+        direction,
+        { jump = false } = {},
+      ): Promise<void> => {
+        await moveRow(context, { direction, item, jump });
+      },
+    };
+  },
+  useSidebarReorderResult = function useSidebarReorderResult(
+    context: Readonly<SidebarReorderContext>,
+    isDragActive: boolean,
+  ): SidebarReorderResult {
+    const dragState = useSidebarDragState(context, isDragActive),
+      dragActions = useSidebarDragActions(context),
+      moveResult = useSidebarMoveResult(context);
+    return { ...dragState, ...dragActions, ...moveResult };
+  },
   // Drag-to-reorder state and the reorder requests. One row drags at a time;
   // The scope says which provider owns the order.
-  useSidebarReorder = function useSidebarReorder({
-    collections,
-    focusRowAfterMove,
-    navRef,
-    pendingMoveFocusRef,
-    reorderCollections,
-    reorderShowcases,
-    showcases,
-    toast,
-  }: {
-    readonly collections: readonly DomainTypes.Collection[];
-    readonly focusRowAfterMove: (
-      scope: RowScope,
-      rowId: number | string | undefined,
-    ) => void;
-    readonly navRef: { readonly current: LockedHTMLElement | null };
-    readonly pendingMoveFocusRef: { readonly current: RowTarget | undefined };
-    readonly reorderCollections: (ids: readonly number[]) => Promise<unknown>;
-    readonly reorderShowcases: (ids: readonly number[]) => Promise<unknown>;
-    readonly showcases: readonly DomainTypes.Showcase[];
-    readonly toast: (message: string, tone: "danger" | "info") => void;
-  }): {
-    clearDrag: () => void;
-    dragActive: boolean;
-    draggedRow: RowTarget | undefined;
-    dropRow: (
-      scope: RowScope,
-      id: number | string,
-      placement: "before" | "after",
-    ) => Promise<void>;
-    dropTarget: SidebarDropTarget | undefined;
-    leaveDropTarget: (scope: RowScope, id: number | string) => void;
-    moveBounds: (item: SidebarItem) => {
-      canMoveDown: boolean;
-      canMoveUp: boolean;
-    };
-    moveRow: (
-      item: SidebarItem,
-      direction: number,
-      { jump }?: { readonly jump?: boolean },
-    ) => Promise<void>;
-    startDrag: (
-      scope: RowScope,
-      id: number | string,
-      event: LockedReactDragEvent<LockedHTMLElement>,
-    ) => void;
-    updateDropTarget: (
-      scope: RowScope,
-      id: number | string,
-      event: LockedReactDragEvent<LockedHTMLElement>,
-    ) => void;
-  } {
+  useSidebarReorder = function useSidebarReorder(
+    options: Readonly<UseSidebarReorderOptions>,
+  ): SidebarReorderResult {
     const [draggedRow, setDraggedRow] = useState<RowTarget | undefined>(),
       [dropTarget, setDropTarget] = useState<SidebarDropTarget | undefined>(),
       reorderInFlightReference = useRef(false),
-      isDragActive = draggedRow !== undefined;
-
-    {
-      // One message and one focus hand-back per failed request.
-      const reportReorderFailure = function reportReorderFailure(
-          scope: RowScope,
-          rowId: number | string | undefined,
-        ): void {
-          Reflect.set(pendingMoveFocusRef, "current", undefined);
-          toast(REORDER_FAILURE_MESSAGE, "danger");
-
-          const active = document.activeElement,
-            isFocusIsSettled = isPageFocus(active, navRef.current);
-
-          if (!isFocusIsSettled) {
-            focusRowAfterMove(scope, rowId);
-          }
-        },
-        clearDrag = function clearDrag(): void {
-          setDraggedRow(undefined);
-          setDropTarget(undefined);
-        },
-        startDrag = function startDrag(
-          scope: RowScope,
-          id: number | string,
-          event: LockedReactDragEvent<LockedHTMLElement>,
-        ): void {
-          event.stopPropagation();
-          Reflect.set(event.dataTransfer, "effectAllowed", "move");
-          event.dataTransfer.setData("text/plain", String(id));
-          setDraggedRow({ id, scope });
-          setDropTarget({ id, placement: "before", scope });
-        },
-        updateDropTarget = function updateDropTarget(
-          scope: RowScope,
-          id: number | string,
-          event: LockedReactDragEvent<LockedHTMLElement>,
-        ): void {
-          // Only rows in the dragged row's own group take the hover.
-          if (draggedRow?.scope !== scope) {
-            return;
-          }
-
-          event.preventDefault();
-
-          const placement = dropPlacementAt(event, event.currentTarget);
-
-          setDropTarget((current) => {
-            if (
-              sameRow(current, scope, id) &&
-              current?.placement === placement
-            ) {
-              return current;
-            }
-            return { id, placement, scope };
-          });
-        },
-        // Clear only this row's marker; keep the placeholder under the pointer.
-        leaveDropTarget = function leaveDropTarget(
-          scope: RowScope,
-          id: number | string,
-        ): void {
-          setDropTarget((current) => {
-            let nextTarget = current;
-            if (sameRow(current, scope, id)) {
-              nextTarget = undefined;
-            }
-            return nextTarget;
-          });
-        },
-        // One request at a time; true when landed, false on refusal, undefined
-        // When skipped because another request is in flight.
-        requestReorder = async function requestReorder(
-          ids: readonly number[],
-          reorder: (ids: readonly number[]) => Promise<unknown>,
-        ): Promise<boolean | undefined> {
-          if (reorderInFlightReference.current) {
-            return undefined;
-          }
-
-          reorderInFlightReference.current = true;
-          let isLanded = true;
-
-          try {
-            await reorder(ids);
-          } catch {
-            isLanded = false;
-          }
-          reorderInFlightReference.current = false;
-          return isLanded;
-        },
-        listFor = function listFor(
-          scope: RowScope,
-        ): readonly { readonly id: number }[] {
-          if (scope === "showcase") {
-            return showcases;
-          }
-          return collections;
-        },
-        reorderFor = function reorderFor(
-          scope: RowScope,
-        ): (ids: readonly number[]) => Promise<unknown> {
-          if (scope === "showcase") {
-            return reorderShowcases;
-          }
-          return reorderCollections;
-        },
-        runDropOrder = async function runDropOrder({
-          movedId,
-          order,
-          scope,
-        }: {
-          readonly movedId: number | string;
-          readonly order: readonly number[];
-          readonly scope: RowScope;
-        }): Promise<void> {
-          const landed = await requestReorder(order, reorderFor(scope));
-
-          if (landed === false) {
-            reportReorderFailure(scope, movedId);
-          }
-        },
-        runMoveOrder = async function runMoveOrder({
-          id,
-          order,
-          scope,
-        }: {
-          readonly id: number;
-          readonly order: readonly number[];
-          readonly scope: RowScope;
-        }): Promise<void> {
-          const landed = await requestReorder(order, reorderFor(scope));
-
-          // A failed request leaves the order unchanged; drop the parked focus.
-          if (landed === true) {
-            return;
-          }
-
-          Reflect.set(pendingMoveFocusRef, "current", undefined);
-
-          if (landed === false) {
-            reportReorderFailure(scope, id);
-          }
-        },
-        // Commit a drop by handing the new id order to the provider.
-        dropRow = async function dropRow(
-          scope: RowScope,
-          id: number | string,
-          placement: "before" | "after",
-        ): Promise<void> {
-          if (!draggedRow || draggedRow.scope !== scope) {
-            clearDrag();
-            return;
-          }
-
-          const movedId = draggedRow.id,
-            order = droppedOrder(listFor(scope), {
-              draggedId: Number(movedId),
-              placement,
-              targetId: Number(id),
-            });
-
-          clearDrag();
-
-          if (!order) {
-            return;
-          }
-
-          await runDropOrder({ movedId, order, scope });
-        },
-        // One step (or, with `jump`, straight to an edge) for Move and Shift+↑/↓.
-        moveRow = async function moveRow(
-          item: SidebarItem,
-          direction: number,
-          { jump = false }: { readonly jump?: boolean } = {},
-        ): Promise<void> {
-          if (reorderInFlightReference.current) {
-            return;
-          }
-
-          const { scope, id: rawId } = rowTarget(item),
-            id = Number(rawId),
-            order = steppedOrder(listFor(scope), id, { direction, jump });
-
-          if (!order) {
-            return;
-          }
-
-          Reflect.set(pendingMoveFocusRef, "current", rowTarget(item));
-          await runMoveOrder({ id, order, scope });
-        },
-        // The Move buttons' enabled state for the row's place in its group.
-        moveBounds = function moveBounds(item: SidebarItem): {
-          canMoveDown: boolean;
-          canMoveUp: boolean;
-        } {
-          const { scope, id } = rowTarget(item),
-            list = listFor(scope),
-            index = list.findIndex((entry) => entry.id === Number(id));
-
-          return {
-            canMoveDown: index !== -1 && index < list.length - 1,
-            canMoveUp: index > 0,
-          };
-        };
-
-      return {
-        clearDrag,
-        dragActive: isDragActive,
+      isDragActive = draggedRow !== undefined,
+      context: SidebarReorderContext = {
+        ...options,
         draggedRow,
-        dropRow,
         dropTarget,
-        leaveDropTarget,
-        moveBounds,
-        moveRow,
-        startDrag,
-        updateDropTarget,
-      };
-    }
+        reorderInFlightReference,
+        setDraggedRow,
+        setDropTarget,
+      },
+      result = useSidebarReorderResult(context, isDragActive);
+    return { ...result };
   };
-
 export default useSidebarReorder;

@@ -28,6 +28,23 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
       throw new Error("Expected a moved run");
     }
     return run;
+  },
+  runMovePastNeighbour = function runMovePastNeighbour(): void {
+    const movedUp = moveNotesRun(notes, rowRunAt(notes, 1), -1),
+      movedDown = moveNotesRun(notes, rowRunAt(notes, 1), 1);
+
+    expect(ids(requireRun(movedUp))).toStrictEqual([
+      2,
+      1,
+      THIRD_NOTE_ID,
+      FOURTH_NOTE_ID,
+    ]);
+    expect(ids(requireRun(movedDown))).toStrictEqual([
+      1,
+      THIRD_NOTE_ID,
+      2,
+      FOURTH_NOTE_ID,
+    ]);
   };
 
 describe("rowRunAt", () => {
@@ -68,23 +85,11 @@ describe("moveNotesRun", () => {
   test("moves a row past its neighbour", () => {
     expect.hasAssertions();
 
-    const movedUp = moveNotesRun(notes, rowRunAt(notes, 1), -1),
-      movedDown = moveNotesRun(notes, rowRunAt(notes, 1), 1);
-
-    expect(ids(requireRun(movedUp))).toStrictEqual([
-      2,
-      1,
-      THIRD_NOTE_ID,
-      FOURTH_NOTE_ID,
-    ]);
-    expect(ids(requireRun(movedDown))).toStrictEqual([
-      1,
-      THIRD_NOTE_ID,
-      2,
-      FOURTH_NOTE_ID,
-    ]);
+    runMovePastNeighbour();
   });
+});
 
+describe("moveNotesRun part 2", () => {
   test("moves a contiguous run as one block", () => {
     expect.hasAssertions();
 
@@ -101,7 +106,9 @@ describe("moveNotesRun", () => {
       THIRD_NOTE_ID,
     ]);
   });
+});
 
+describe("moveNotesRun part 3", () => {
   test("refuses a move past the edge", () => {
     expect.hasAssertions();
     expect(moveNotesRun(notes, rowRunAt(notes, 0), -1)).toBeUndefined();

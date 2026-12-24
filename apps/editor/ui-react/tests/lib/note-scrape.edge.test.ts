@@ -22,7 +22,9 @@ describe("noteScrape edge cases", () => {
       ).grade,
     ).toBe("65 PPQ");
   });
+});
 
+describe("noteScrape edge cases part 2", () => {
   test("issue dates fall back to year and then date fields", () => {
     expect.hasAssertions();
     expect(

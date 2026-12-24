@@ -6,102 +6,24 @@ import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
 const { filterTableBy } = columnsAssertionsSupport,
-  { hideColumnsFromPicker, renderTable, setupTest } = columnsSupport;
+  { hideColumnsFromPicker, renderTable, setupTest } = columnsSupport,
+  filterToCompanyAndWait = async function filterToCompanyAndWait(): Promise<
+    ReturnType<typeof userEvent.setup>
+  > {
+    renderTable();
+    await screen.findByText("AAAA");
+    const user = userEvent.setup();
 
-vi.mock("../../src/lib/api", () => {
-  const returnValue = {
-    default: {
-      deleteNote: vi.fn(),
-      getNotes: vi.fn(),
-      reorderNotes: vi.fn(),
-    },
-  };
-  return returnValue;
-});
+    await filterTableBy(user, "Company", "PMG");
 
-vi.mock(
-  "../../src/lib/use-virtualizer",
-  (): {
-    default: ({ count }: { readonly count: number }) => {
-      getTotalSize: () => number;
-      getVirtualItems: () => {
-        end: number;
-        index: number;
-        key: number;
-        size: number;
-        start: number;
-      }[];
-      measureElement: () => void;
-      scrollToIndex: () => void;
-      scrollToOffset: () => void;
-    };
-  } => {
-    const ROW_HEIGHT = 43,
-      returnValue = {
-        default: ({
-          count,
-        }: {
-          readonly count: number;
-        }): {
-          getTotalSize: () => number;
-          getVirtualItems: () => {
-            end: number;
-            index: number;
-            key: number;
-            size: number;
-            start: number;
-          }[];
-          measureElement: () => void;
-          scrollToIndex: () => void;
-          scrollToOffset: () => void;
-        } => {
-          const returnValue = {
-            getTotalSize: (): number => count * ROW_HEIGHT,
-            getVirtualItems: (): {
-              end: number;
-              index: number;
-              key: number;
-              size: number;
-              start: number;
-            }[] => {
-              const returnValue = Array.from({ length: count }, (_, index) => {
-                const returnValue = {
-                  end: (index + 1) * ROW_HEIGHT,
-                  index,
-                  key: index,
-                  size: ROW_HEIGHT,
-                  start: index * ROW_HEIGHT,
-                };
-                return returnValue;
-              });
-              return returnValue;
-            },
-            measureElement: (): void => {},
-            scrollToIndex: (): void => {},
-            scrollToOffset: (): void => {},
-          };
-          return returnValue;
-        },
-      };
-    return returnValue;
+    await waitFor(() => {
+      expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
+    });
+    return user;
   },
-);
-
-describe("notes table columns filter and sort", () => {
-  test("hiding a filtered column clears its filter and chip", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      renderTable();
-
-      await screen.findByText("AAAA");
-      const user = userEvent.setup();
-
-      await filterTableBy(user, "Company", "PMG");
-
-      await waitFor(() => {
-        expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
-      });
+  runHideFilteredColumnTest =
+    async function runHideFilteredColumnTest(): Promise<void> {
+      const user = await filterToCompanyAndWait();
 
       expect(
         screen.getByRole("button", { name: "Edit Company filter PMG" }),
@@ -114,38 +36,36 @@ describe("notes table columns filter and sort", () => {
       ).not.toBeInTheDocument();
 
       await screen.findByText("BBBB");
-    });
-  });
-
-  test("hiding the sorted column returns the table to # ascending", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  runSortedColumnHideTest =
+    async function runSortedColumnHideTest(): Promise<void> {
       renderTable();
-
       await screen.findByText("AAAA");
       const user = userEvent.setup();
+
       await user.click(screen.getByRole("button", { name: "Company" }));
 
       expect(screen.getByRole("button", { name: "#" })).toBeInTheDocument();
 
       await hideColumnsFromPicker(user, ["Company"]);
-
       {
         const idHeader = screen.getByRole("columnheader", { name: /^#/ });
 
         expect(idHeader).toHaveAttribute("aria-sort", "ascending");
         expect(idHeader.querySelector(".sort-chevron")).not.toBeNull();
       }
+    },
+  expectCatalogSortAscending = function expectCatalogSortAscending(): void {
+    const catalogHeader = screen.getByRole("columnheader", {
+      name: "Catalog #",
     });
-  });
 
-  test("hiding the # column moves the sort to a rendered sortable column", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    expect(catalogHeader).toHaveAttribute("aria-sort", "ascending");
+    expect(catalogHeader.querySelector(".sort-chevron")).not.toBeNull();
+  },
+  runHashColumnHideTest =
+    async function runHashColumnHideTest(): Promise<void> {
       renderTable();
-
       await screen.findByText("AAAA");
       const user = userEvent.setup();
 
@@ -157,14 +77,47 @@ describe("notes table columns filter and sort", () => {
 
       // The old sort key is no longer rendered, so the table falls back to the
       // First visible sortable column instead of sorting by a hidden one.
-      {
-        const catalogHeader = screen.getByRole("columnheader", {
-          name: "Catalog #",
-        });
+      expectCatalogSortAscending();
+    },
+  registerFilterSortTestsOne = function registerFilterSortTestsOne(): void {
+    test("hiding a filtered column clears its filter and chip", async () => {
+      expect.hasAssertions();
 
-        expect(catalogHeader).toHaveAttribute("aria-sort", "ascending");
-        expect(catalogHeader.querySelector(".sort-chevron")).not.toBeNull();
-      }
+      await runWithSetupModule(setupTest, runHideFilteredColumnTest);
     });
-  });
+
+    test("hiding the sorted column returns the table to # ascending", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runSortedColumnHideTest);
+    });
+  },
+  registerFilterSortTestsTwo = function registerFilterSortTestsTwo(): void {
+    test("hiding the # column moves the sort to a rendered sortable column", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runHashColumnHideTest);
+    });
+  };
+
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      deleteNote: vi.fn(),
+      getNotes: vi.fn(),
+      reorderNotes: vi.fn(),
+    },
+  };
+  return returnValue;
+});
+
+vi.mock("../../src/lib/use-virtualizer", async () => {
+  const { default: virtualizerModule } =
+    await import("./notes-table.chrome.virtualizer");
+  return virtualizerModule;
+});
+
+describe("notes table columns filter and sort", () => {
+  registerFilterSortTestsOne();
+  registerFilterSortTestsTwo();
 });

@@ -40,158 +40,163 @@ const {
     }
 
     return JSON.parse(rawValue);
+  },
+  storeStoredState = function storeStoredState(
+    state: Readonly<Record<string, unknown>>,
+  ): void {
+    localStorage.setItem(allNotesTableStateStorageKey, JSON.stringify(state));
+  },
+  runDefaults = function runDefaults(): void {
+    expect(loadAllNotesTableState()).toStrictEqual({
+      sortDirection: "asc",
+      sortKey: undefined,
+      visibleColumnKeys: defaultAllNotesVisibleColumnKeys(),
+    });
+    expect(defaultAllNotesTableState()).toStrictEqual(loadAllNotesTableState());
+  },
+  runRoundTrip = function runRoundTrip(): void {
+    saveAllNotesTableState({
+      sortDirection: "asc",
+      sortKey: "issue_date",
+      visibleColumnKeys: ["issue_date", "serial"],
+    });
+
+    expect(loadAllNotesTableState()).toStrictEqual({
+      sortDirection: "asc",
+      sortKey: "issue_date",
+      visibleColumnKeys: ["issue_date", "serial"],
+    });
+  },
+  runKeepsCollectionSort = function runKeepsCollectionSort(): void {
+    storeStoredState({
+      sortDirection: "desc",
+      sortKey: allNotesDefaultSortKey,
+      visibleColumnKeys: ["issue_date"],
+    });
+
+    expect(loadAllNotesTableState()).toMatchObject({
+      sortDirection: "desc",
+      sortKey: allNotesDefaultSortKey,
+    });
+
+    storeStoredState({
+      sortDirection: "asc",
+      sortKey: "serial",
+      visibleColumnKeys: ["issue_date"],
+    });
+
+    expect(loadAllNotesTableState().sortKey).toBeUndefined();
+  },
+  runUnknownSortKey = function runUnknownSortKey(): void {
+    storeStoredState({
+      sortDirection: "sideways",
+      sortKey: "not_a_column",
+      visibleColumnKeys: ["id", "catalog_number"],
+    });
+
+    expect(loadAllNotesTableState()).toMatchObject({
+      sortDirection: "asc",
+      sortKey: undefined,
+    });
+  },
+  runMirrorsSave = function runMirrorsSave(): void {
+    const setTableState = vi.fn(async () => {});
+    installBridge({ setTableState });
+
+    saveAllNotesTableState({
+      sortDirection: "desc",
+      sortKey: "issue_date",
+      visibleColumnKeys: defaultAllNotesVisibleColumnKeys(),
+    });
+
+    expect(setTableState).toHaveBeenCalledWith(
+      "allNotes",
+      storedJson(allNotesTableStateStorageKey),
+    );
+  },
+  runHydratesSort = async function runHydratesSort(): Promise<void> {
+    installBridge({
+      getTableStates: vi.fn().mockResolvedValue({
+        allNotes: {
+          sortDirection: "asc",
+          sortKey: "issue_date",
+          visibleColumnKeys: ["id", "catalog_number", "issue_date"],
+        },
+      }),
+    });
+
+    await hydrateDesktopAllNotesTableState();
+
+    expect(loadAllNotesTableState()).toMatchObject({
+      sortDirection: "asc",
+      sortKey: "issue_date",
+    });
+  },
+  runLocalWins = async function runLocalWins(): Promise<void> {
+    saveAllNotesTableState({
+      sortDirection: "desc",
+      sortKey: "grade",
+      visibleColumnKeys: defaultAllNotesVisibleColumnKeys(),
+    });
+    installBridge({
+      getTableStates: vi.fn().mockResolvedValue({
+        allNotes: {
+          sortDirection: "asc",
+          sortKey: "issue_date",
+          visibleColumnKeys: defaultAllNotesVisibleColumnKeys(),
+        },
+      }),
+    });
+
+    await hydrateDesktopAllNotesTableState();
+
+    expect(loadAllNotesTableState().sortKey).toBe("grade");
   };
 
 describe("all notes table state", () => {
   test("defaults to collection order with every column visible", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, () => {
-      expect(loadAllNotesTableState()).toStrictEqual({
-        sortDirection: "asc",
-        sortKey: undefined,
-        visibleColumnKeys: defaultAllNotesVisibleColumnKeys(),
-      });
-      expect(defaultAllNotesTableState()).toStrictEqual(
-        loadAllNotesTableState(),
-      );
-    });
+    await runWithSetupModule(setupTest, runDefaults);
   });
 
   test("round-trips the sort and columns", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, () => {
-      saveAllNotesTableState({
-        sortDirection: "asc",
-        sortKey: "issue_date",
-        visibleColumnKeys: ["issue_date", "serial"],
-      });
-
-      expect(loadAllNotesTableState()).toStrictEqual({
-        sortDirection: "asc",
-        sortKey: "issue_date",
-        visibleColumnKeys: ["issue_date", "serial"],
-      });
-    });
+    await runWithSetupModule(setupTest, runRoundTrip);
   });
 
   test("keeps the collection sort and drops a sort on a hidden column", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, () => {
-      localStorage.setItem(
-        allNotesTableStateStorageKey,
-        JSON.stringify({
-          sortDirection: "desc",
-          sortKey: allNotesDefaultSortKey,
-          visibleColumnKeys: ["issue_date"],
-        }),
-      );
-
-      expect(loadAllNotesTableState()).toMatchObject({
-        sortDirection: "desc",
-        sortKey: allNotesDefaultSortKey,
-      });
-
-      localStorage.setItem(
-        allNotesTableStateStorageKey,
-        JSON.stringify({
-          sortDirection: "asc",
-          sortKey: "serial",
-          visibleColumnKeys: ["issue_date"],
-        }),
-      );
-
-      expect(loadAllNotesTableState().sortKey).toBeUndefined();
-    });
+    await runWithSetupModule(setupTest, runKeepsCollectionSort);
   });
+});
 
+describe("all notes table state validation", () => {
   test("ignores an unknown sort key", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, () => {
-      localStorage.setItem(
-        allNotesTableStateStorageKey,
-        JSON.stringify({
-          sortDirection: "sideways",
-          sortKey: "not_a_column",
-          visibleColumnKeys: ["id", "catalog_number"],
-        }),
-      );
-
-      expect(loadAllNotesTableState()).toMatchObject({
-        sortDirection: "asc",
-        sortKey: undefined,
-      });
-    });
+    await runWithSetupModule(setupTest, runUnknownSortKey);
   });
 
   test("mirrors every save through the desktop bridge", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, () => {
-      const setTableState = vi.fn(async () => {});
-      installBridge({ setTableState });
-
-      saveAllNotesTableState({
-        sortDirection: "desc",
-        sortKey: "issue_date",
-        visibleColumnKeys: defaultAllNotesVisibleColumnKeys(),
-      });
-
-      expect(setTableState).toHaveBeenCalledWith(
-        "allNotes",
-        storedJson(allNotesTableStateStorageKey),
-      );
-    });
+    await runWithSetupModule(setupTest, runMirrorsSave);
   });
+});
 
+describe("all notes table state hydration", () => {
   test("hydrates the saved sort from the desktop bridge", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      installBridge({
-        getTableStates: vi.fn().mockResolvedValue({
-          allNotes: {
-            sortDirection: "asc",
-            sortKey: "issue_date",
-            visibleColumnKeys: ["id", "catalog_number", "issue_date"],
-          },
-        }),
-      });
-
-      await hydrateDesktopAllNotesTableState();
-
-      expect(loadAllNotesTableState()).toMatchObject({
-        sortDirection: "asc",
-        sortKey: "issue_date",
-      });
-    });
+    await runWithSetupModule(setupTest, runHydratesSort);
   });
 
   test("a local value wins over the desktop copy", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      saveAllNotesTableState({
-        sortDirection: "desc",
-        sortKey: "grade",
-        visibleColumnKeys: defaultAllNotesVisibleColumnKeys(),
-      });
-      installBridge({
-        getTableStates: vi.fn().mockResolvedValue({
-          allNotes: {
-            sortDirection: "asc",
-            sortKey: "issue_date",
-            visibleColumnKeys: defaultAllNotesVisibleColumnKeys(),
-          },
-        }),
-      });
-
-      await hydrateDesktopAllNotesTableState();
-
-      expect(loadAllNotesTableState().sortKey).toBe("grade");
-    });
+    await runWithSetupModule(setupTest, runLocalWins);
   });
 });

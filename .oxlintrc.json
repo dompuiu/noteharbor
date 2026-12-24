@@ -118,7 +118,7 @@
     "eslint/max-lines": "error",
     // max-statements bounds function size; setup and test callbacks stay
     // flat.
-    "eslint/max-lines-per-function": "off",
+    "eslint/max-lines-per-function": ["error", { "max": 20 }],
     "eslint/max-nested-callbacks": "error",
     "eslint/no-alert": "error",
     "eslint/no-array-constructor": "error",

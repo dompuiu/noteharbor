@@ -78,39 +78,83 @@ const {
     dispatchDrag(targetRow, "dragover", { clientY: 400, dataTransfer });
     dispatchDrag(targetRow, "drop", { clientY: 400, dataTransfer });
   },
+  startHoverGapDrag = function startHoverGapDrag(
+    handle: LockedElement,
+    targetRow: LockedElement,
+  ): TestDataTransfer {
+    const dataTransfer = makeDataTransfer();
+    dispatchDrag(handle, "dragstart", { dataTransfer });
+    dispatchDrag(targetRow, "dragover", { clientY: 400, dataTransfer });
+    return dataTransfer;
+  },
+  expectDropPlaceholder = function expectDropPlaceholder(
+    container: LockedHTMLElement,
+  ): LockedElement {
+    const placeholder = requireElement(
+      container.querySelector(".table-drop-placeholder-row"),
+    );
+
+    expect(placeholder).not.toBeNull();
+
+    return placeholder;
+  },
+  leaveForPlaceholder = function leaveForPlaceholder(
+    targetRow: LockedElement,
+    placeholder: LockedElement,
+    dataTransfer: TestDataTransfer,
+  ): void {
+    // The placeholder now sits under the pointer. Leaving the row for the
+    // Placeholder must NOT clear the target, otherwise the placeholder
+    // Unmounts and remounts in a loop (the flicker this fixes).
+    dispatchDrag(targetRow, "dragleave", {
+      clientY: 400,
+      dataTransfer,
+      relatedTarget: placeholder,
+    });
+  },
+  leaveAndDropOnPlaceholder = function leaveAndDropOnPlaceholder(
+    container: LockedHTMLElement,
+    targetRow: LockedElement,
+    dataTransfer: TestDataTransfer,
+  ): void {
+    const placeholder = expectDropPlaceholder(container);
+    leaveForPlaceholder(targetRow, placeholder, dataTransfer);
+
+    expect(
+      container.querySelector(".table-drop-placeholder-row"),
+    ).not.toBeNull();
+
+    // Releasing over the placeholder still commits the reorder.
+    dispatchDrag(placeholder, "drop", { clientY: 400, dataTransfer });
+  },
   hoverGapDragSequence = function hoverGapDragSequence(
     container: LockedHTMLElement,
     handle: LockedElement,
     targetRow: LockedElement,
   ): void {
-    const dataTransfer = makeDataTransfer();
+    const dataTransfer = startHoverGapDrag(handle, targetRow);
+    leaveAndDropOnPlaceholder(container, targetRow, dataTransfer);
+  },
+  assertRailBandDoesNotScroll = function assertRailBandDoesNotScroll(
+    scroller: LockedHTMLElement,
+    shell: LockedElement,
+    dataTransfer: TestDataTransfer,
+  ): void {
+    // The pointer is in the rail's band: inside the old top hot zone but
+    // Above the rows, so nothing should move.
+    dispatchDrag(shell, "dragover", { clientY: 120, dataTransfer });
 
-    dispatchDrag(handle, "dragstart", { dataTransfer });
-    dispatchDrag(targetRow, "dragover", { clientY: 400, dataTransfer });
+    expect(scroller.scrollTop).toBe(INITIAL_SCROLL_TOP);
+  },
+  assertScrollportEdgeScrolls = function assertScrollportEdgeScrolls(
+    scroller: LockedHTMLElement,
+    shell: LockedElement,
+    dataTransfer: TestDataTransfer,
+  ): void {
+    // A drag just inside the scrollport's own top edge still scrolls.
+    dispatchDrag(shell, "dragover", { clientY: 160, dataTransfer });
 
-    {
-      const placeholder = requireElement(
-        container.querySelector(".table-drop-placeholder-row"),
-      );
-
-      expect(placeholder).not.toBeNull();
-
-      // The placeholder now sits under the pointer. Leaving the row for the
-      // Placeholder must NOT clear the target, otherwise the placeholder
-      // Unmounts and remounts in a loop (the flicker this fixes).
-      dispatchDrag(targetRow, "dragleave", {
-        clientY: 400,
-        dataTransfer,
-        relatedTarget: placeholder,
-      });
-
-      expect(
-        container.querySelector(".table-drop-placeholder-row"),
-      ).not.toBeNull();
-
-      // Releasing over the placeholder still commits the reorder.
-      dispatchDrag(placeholder, "drop", { clientY: 400, dataTransfer });
-    }
+    expect(scroller.scrollTop).toBeLessThan(INITIAL_SCROLL_TOP);
   },
   verifyRailDragDoesNotScroll = function verifyRailDragDoesNotScroll({
     handle,
@@ -123,19 +167,9 @@ const {
   }): void {
     Reflect.set(scroller, "scrollTop", INITIAL_SCROLL_TOP);
     const dataTransfer = makeDataTransfer();
-
     dispatchDrag(handle, "dragstart", { dataTransfer });
-    // The pointer is in the rail's band: inside the old top hot zone but
-    // Above the rows, so nothing should move.
-    dispatchDrag(shell, "dragover", { clientY: 120, dataTransfer });
-
-    expect(scroller.scrollTop).toBe(INITIAL_SCROLL_TOP);
-
-    // A drag just inside the scrollport's own top edge still scrolls.
-    dispatchDrag(shell, "dragover", { clientY: 160, dataTransfer });
-
-    expect(scroller.scrollTop).toBeLessThan(INITIAL_SCROLL_TOP);
-
+    assertRailBandDoesNotScroll(scroller, shell, dataTransfer);
+    assertScrollportEdgeScrolls(scroller, shell, dataTransfer);
     // Cancel the drag so the preview clone does not outlive the test.
     dispatchDrag(handle, "dragend", { dataTransfer });
   },

@@ -37,96 +37,107 @@ vi.mock(
   },
 );
 
-const registerSaveShortcutTests = function registerSaveShortcutTests(): void {
-  test("ctrl+S saves and keeps editing", async () => {
-    expect.hasAssertions();
+const AUTOCOMPLETE_LABELS = [
+    "Denomination",
+    "Date",
+    "Catalog #",
+    "Grading Company",
+    "Grade",
+    "Watermark",
+    "Serial",
+    "URL",
+    "Notes",
+  ],
+  runCtrlSSave = async function runCtrlSSave(): Promise<void> {
+    const onSaveSuccess = vi.fn<SaveSuccessHandler>(),
+      input = await renderLoadedForm({ onSaveSuccess }),
+      user = userEvent.setup();
 
-    await runWithSetupModule(setupTest, async () => {
-      const onSaveSuccess = vi.fn<SaveSuccessHandler>(),
-        input = await renderLoadedForm({ onSaveSuccess }),
-        user = userEvent.setup();
+    await user.type(input, "!");
+    await user.keyboard("{Control>}s{/Control}");
 
-      await user.type(input, "!");
-      await user.keyboard("{Control>}s{/Control}");
-
-      await waitFor(() => {
-        expect(onSaveSuccess).toHaveBeenCalledTimes(1);
-      });
-
-      expect(updateNote).toHaveBeenCalled();
-      expect(onSaveSuccess.mock.calls[0][0].intent).toBe("stay");
+    await waitFor(() => {
+      expect(onSaveSuccess).toHaveBeenCalledTimes(1);
     });
-  });
 
-  test("ctrl+shift+S saves and closes", async () => {
-    expect.hasAssertions();
+    expect(updateNote).toHaveBeenCalled();
+    expect(onSaveSuccess.mock.calls[0][0].intent).toBe("stay");
+  },
+  runCtrlShiftSSave = async function runCtrlShiftSSave(): Promise<void> {
+    const onSaveSuccess = vi.fn<SaveSuccessHandler>(),
+      input = await renderLoadedForm({ onSaveSuccess }),
+      user = userEvent.setup();
 
-    await runWithSetupModule(setupTest, async () => {
-      const onSaveSuccess = vi.fn<SaveSuccessHandler>(),
-        input = await renderLoadedForm({ onSaveSuccess }),
-        user = userEvent.setup();
+    await user.type(input, "!");
+    await user.keyboard("{Control>}{Shift>}s{/Shift}{/Control}");
 
-      await user.type(input, "!");
-      await user.keyboard("{Control>}{Shift>}s{/Shift}{/Control}");
-
-      await waitFor(() => {
-        expect(onSaveSuccess).toHaveBeenCalledTimes(1);
-      });
-
-      expect(onSaveSuccess.mock.calls[0][0].intent).toBe("return");
+    await waitFor(() => {
+      expect(onSaveSuccess).toHaveBeenCalledTimes(1);
     });
-  });
 
-  test("cmd+S saves and keeps editing", async () => {
-    expect.hasAssertions();
+    expect(onSaveSuccess.mock.calls[0][0].intent).toBe("return");
+  },
+  runCommandSSave = async function runCommandSSave(): Promise<void> {
+    const onSaveSuccess = vi.fn<SaveSuccessHandler>(),
+      input = await renderLoadedForm({ onSaveSuccess }),
+      user = userEvent.setup();
 
-    await runWithSetupModule(setupTest, async () => {
-      const onSaveSuccess = vi.fn<SaveSuccessHandler>(),
-        input = await renderLoadedForm({ onSaveSuccess }),
-        user = userEvent.setup();
+    await user.type(input, "!");
+    await user.keyboard("{Meta>}s{/Meta}");
 
-      await user.type(input, "!");
-      await user.keyboard("{Meta>}s{/Meta}");
-
-      await waitFor(() => {
-        expect(onSaveSuccess).toHaveBeenCalledTimes(1);
-      });
-
-      expect(onSaveSuccess.mock.calls[0][0].intent).toBe("stay");
+    await waitFor(() => {
+      expect(onSaveSuccess).toHaveBeenCalledTimes(1);
     });
-  });
 
-  test("note fields disable browser autocomplete", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      await renderLoadedForm();
-
-      for (const label of [
-        "Denomination",
-        "Date",
-        "Catalog #",
-        "Grading Company",
-        "Grade",
-        "Watermark",
-        "Serial",
-        "URL",
-        "Notes",
-      ]) {
+    expect(onSaveSuccess.mock.calls[0][0].intent).toBe("stay");
+  },
+  verifyFieldAutocomplete =
+    async function verifyFieldAutocomplete(): Promise<void> {
+      for (const label of AUTOCOMPLETE_LABELS) {
         await expect(screen.findByLabelText(label)).resolves.toHaveAttribute(
           "autocomplete",
           "off",
         );
       }
+    },
+  runAutocompleteOff = async function runAutocompleteOff(): Promise<void> {
+    await renderLoadedForm();
+    await verifyFieldAutocomplete();
 
-      expect(document.querySelector("#edit-note-form")).toHaveAttribute(
-        "autocomplete",
-        "off",
-      );
-    });
+    expect(document.querySelector("#edit-note-form")).toHaveAttribute(
+      "autocomplete",
+      "off",
+    );
+  };
+
+describe("note editor save shortcut ctrl s", () => {
+  test("ctrl+S saves and keeps editing", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, runCtrlSSave);
   });
-};
+});
 
-describe("note editor save shortcuts and autocomplete", () => {
-  registerSaveShortcutTests();
+describe("note editor save shortcut ctrl shift s", () => {
+  test("ctrl+shift+S saves and closes", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, runCtrlShiftSSave);
+  });
+});
+
+describe("note editor save shortcut cmd s", () => {
+  test("cmd+S saves and keeps editing", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, runCommandSSave);
+  });
+});
+
+describe("note editor save shortcut autocomplete", () => {
+  test("note fields disable browser autocomplete", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, runAutocompleteOff);
+  });
 });

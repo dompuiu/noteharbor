@@ -30,30 +30,36 @@ const { minWidthForPhotoSize, normalizePhotoSize } = photoSizeModule,
     }
     return undefined;
   },
-  ShowcaseGrid = function ShowcaseGrid({
-    catalogLayout,
-    children,
-    elementClass = "",
-    size = "small",
-  }: ShowcaseGridProperties): JSX.Element {
-    const layout = resolveCatalogLayout(catalogLayout),
-      minWidth = minWidthForPhotoSize(size),
-      style: CSSProperties & { readonly "--showcase-card-min": string } = {
-        "--showcase-card-min": `${minWidth}px`,
-      };
-    let resolvedClassName = "";
-    if (elementClass) {
-      resolvedClassName = ` ${elementClass}`;
+  resolveShowcaseGridClassName = function resolveShowcaseGridClassName(
+    elementClass: string,
+  ): string {
+    if (elementClass.length > 0) {
+      return `showcase-grid ${elementClass}`;
     }
+    return "showcase-grid";
+  },
+  resolveShowcaseGridStyle = function resolveShowcaseGridStyle(
+    size: string,
+  ): CSSProperties & { readonly "--showcase-card-min": string } {
+    return {
+      "--showcase-card-min": `${minWidthForPhotoSize(size)}px`,
+    };
+  },
+  ShowcaseGrid = function ShowcaseGrid(
+    properties: ShowcaseGridProperties,
+  ): JSX.Element {
+    const size = properties.size ?? "small";
     return (
       <div
-        className={`showcase-grid${resolvedClassName}`}
-        data-catalog-layout={layout ?? undefined}
+        className={resolveShowcaseGridClassName(properties.elementClass ?? "")}
+        data-catalog-layout={
+          resolveCatalogLayout(properties.catalogLayout) ?? undefined
+        }
         data-photo-size={normalizePhotoSize(size)}
         data-testid="showcase-grid"
-        style={style}
+        style={resolveShowcaseGridStyle(size)}
       >
-        {children}
+        {properties.children}
       </div>
     );
   };

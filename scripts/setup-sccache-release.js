@@ -59,8 +59,11 @@ const { sccacheBinaryName } = cargoCache,
   {
     download,
     downloadAndInstall,
+    downloadRelease,
+    errorMessage,
     fetchVerified,
     installBinary,
+    logDownloadStart,
     replaceBinary,
     sccacheRelease,
   } = {
@@ -97,29 +100,39 @@ const { sccacheBinaryName } = cargoCache,
       release,
     }) => {
       try {
-        log(
-          `setup-sccache: downloading sccache ${SCCACHE_VERSION} for ` +
-            `${platform}-${arch}.`,
-        );
-        const archive = await fetchVerified(release, fetchImpl);
-        installBinary(archive, release, binary);
-        return binary;
+        logDownloadStart(log, platform, arch);
+        return await downloadRelease({ binary, fetchImpl, release });
       } catch (error) {
-        let message = String(error);
-        if (
-          typeof error === "object" &&
-          error !== null &&
-          "message" in error &&
-          typeof error.message === "string"
-        ) {
-          ({ message } = error);
-        }
         log(
-          `setup-sccache: ${message}. ` +
+          `setup-sccache: ${errorMessage(error)}. ` +
             `Falling back to the shared target directory.`,
         );
         return void 0;
       }
+    },
+    /**
+    @param {{ readonly binary: string, readonly fetchImpl: FetchFn, readonly release: Release }} context
+    @returns {Promise<string>}
+    */
+    downloadRelease: async ({ binary, fetchImpl, release }) => {
+      const archive = await fetchVerified(release, fetchImpl);
+      installBinary(archive, release, binary);
+      return binary;
+    },
+    /**
+    @param {unknown} error
+    @returns {string}
+    */
+    errorMessage: (error) => {
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "message" in error &&
+        typeof error.message === "string"
+      ) {
+        return error.message;
+      }
+      return String(error);
     },
     /**
     @param {Release} release
@@ -144,6 +157,18 @@ const { sccacheBinaryName } = cargoCache,
       const executable = extractTarGzFile(archive, release.binary);
       mkdirSync(dirname(binary), { recursive: true });
       replaceBinary(binary, executable);
+    },
+    /**
+    @param {(line: string) => void} log
+    @param {NodeJS.Platform} platform
+    @param {string} arch
+    @returns {void}
+    */
+    logDownloadStart: (log, platform, arch) => {
+      log(
+        `setup-sccache: downloading sccache ${SCCACHE_VERSION} for ` +
+          `${platform}-${arch}.`,
+      );
     },
     /**
     @param {string} binary

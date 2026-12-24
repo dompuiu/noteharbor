@@ -28,7 +28,7 @@ const requireElement = function requireElement(value: unknown): HTMLElement {
     return { ...result, onClose };
   };
 
-describe("modal backdrop", () => {
+describe("modal backdrop dialog markup", () => {
   test("renders a named dialog inside its scrim", () => {
     expect.hasAssertions();
 
@@ -40,7 +40,9 @@ describe("modal backdrop", () => {
     expect(container.firstChild).toHaveClass("test-backdrop");
     expect(container.firstChild).toHaveAttribute("role", "presentation");
   });
+});
 
+describe("modal backdrop labels", () => {
   test("forwards a label and description instead of a labelledby", () => {
     expect.hasAssertions();
 
@@ -55,7 +57,9 @@ describe("modal backdrop", () => {
     expect(dialog).toHaveAttribute("aria-describedby", "modal-description");
     expect(dialog).not.toHaveAttribute("aria-labelledby");
   });
+});
 
+describe("modal backdrop scrim click", () => {
   test("clicking the scrim closes the dialog", () => {
     expect.hasAssertions();
 
@@ -65,7 +69,9 @@ describe("modal backdrop", () => {
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+});
 
+describe("modal backdrop panel click", () => {
   test("clicking the panel does not close the dialog", () => {
     expect.hasAssertions();
 
@@ -75,7 +81,9 @@ describe("modal backdrop", () => {
 
     expect(onClose).not.toHaveBeenCalled();
   });
+});
 
+describe("modal backdrop custom click", () => {
   test("onBackdropClick overrides the close handler", () => {
     expect.hasAssertions();
 
@@ -87,7 +95,9 @@ describe("modal backdrop", () => {
     expect(onBackdropClick).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();
   });
+});
 
+describe("modal backdrop section ref", () => {
   test("can render the panel as a section and exposes its ref", () => {
     expect.hasAssertions();
 

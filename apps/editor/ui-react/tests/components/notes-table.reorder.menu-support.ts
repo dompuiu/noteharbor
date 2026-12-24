@@ -106,6 +106,21 @@ const {
       name: "Move 2 selected notes down",
     });
   },
+  expectBulkMoveDownResult = function expectBulkMoveDownResult(
+    container: LockedHTMLElement,
+    moveDown: LockedHTMLElement,
+  ): void {
+    expect(rowDenominations(container)).toStrictEqual([
+      "AAAA",
+      "DDDD",
+      "BBBB",
+      "CCCC",
+      "EEEE",
+    ]);
+    expect(screen.getByLabelText("Select BBBB")).toBeChecked();
+    expect(screen.getByLabelText("Select CCCC")).toBeChecked();
+    expect(moveDown).toHaveFocus();
+  },
   selectAndBulkMoveDown = async function selectAndBulkMoveDown(
     container: LockedHTMLElement,
     user: UserEvent,
@@ -118,28 +133,28 @@ const {
 
     await user.click(moveDown);
 
-    expect(rowDenominations(container)).toStrictEqual([
-      "AAAA",
-      "DDDD",
-      "BBBB",
-      "CCCC",
-      "EEEE",
-    ]);
-    expect(screen.getByLabelText("Select BBBB")).toBeChecked();
-    expect(screen.getByLabelText("Select CCCC")).toBeChecked();
-    expect(moveDown).toHaveFocus();
+    expectBulkMoveDownResult(container, moveDown);
+  },
+  createDeferredBulkSave = async function createDeferredBulkSave(
+    notes: readonly DomainTypes.Note[],
+    ids: readonly number[],
+    setResolver: (resolver: () => void) => void,
+  ): Promise<ApiTypes.NotesPayload> {
+    const byId = new Map(notes.map((item) => [item.id, item]));
+    return new Promise<ApiTypes.NotesPayload>((resolve) => {
+      setResolver((): void => {
+        resolve(reorderedPayload(byId, ids));
+      });
+    });
   },
   mockDeferredBulkReorder = function mockDeferredBulkReorder(
     notes: readonly DomainTypes.Note[],
   ): { resolveNextSave: () => void } {
-    const byId = new Map(notes.map((item) => [item.id, item]));
     let resolveSave: () => void = throwSaveNotStarted;
     vi.mocked(getNotes).mockResolvedValue({ notes });
     vi.mocked(reorderNotes).mockImplementation(async (ids) => {
-      const returnValue = new Promise<ApiTypes.NotesPayload>((resolve) => {
-        resolveSave = (): void => {
-          resolve(reorderedPayload(byId, ids));
-        };
+      const returnValue = createDeferredBulkSave(notes, ids, (resolver) => {
+        resolveSave = resolver;
       });
       return returnValue;
     });
@@ -150,13 +165,9 @@ const {
       },
     };
   },
-  bulkMoveDownWhileSaving = async function bulkMoveDownWhileSaving(
-    container: LockedHTMLElement,
-    user: UserEvent,
-    resolveNextSave: () => void,
+  expectBulkMoveSaving = async function expectBulkMoveSaving(
+    moveDown: LockedHTMLElement,
   ): Promise<void> {
-    const moveDown = getBulkMoveDownButton();
-    await user.click(moveDown);
     // The arrow keeps its node and its focus; it reports the save instead of
     // Vanishing or accepting a second press.
     await waitFor(() => {
@@ -165,7 +176,12 @@ const {
 
     expect(moveDown).toHaveAttribute("title", "Saving manual order…");
     expect(moveDown).toHaveFocus();
-
+  },
+  finishBulkMoveSave = async function finishBulkMoveSave(
+    container: LockedHTMLElement,
+    moveDown: LockedHTMLElement,
+    resolveNextSave: () => void,
+  ): Promise<void> {
     act(() => {
       resolveNextSave();
     });
@@ -180,6 +196,16 @@ const {
       "CCCC",
       "EEEE",
     ]);
+  },
+  bulkMoveDownWhileSaving = async function bulkMoveDownWhileSaving(
+    container: LockedHTMLElement,
+    user: UserEvent,
+    resolveNextSave: () => void,
+  ): Promise<void> {
+    const moveDown = getBulkMoveDownButton();
+    await user.click(moveDown);
+    await expectBulkMoveSaving(moveDown);
+    await finishBulkMoveSave(container, moveDown, resolveNextSave);
   },
   expectGappedBulkBarDisabled = function expectGappedBulkBarDisabled(): void {
     const bar = screen.getByRole("region", { name: "Selection actions" }),

@@ -8,6 +8,29 @@ import showcaseActionHelpersModule from "./showcase-action-helpers";
 import showcaseScreenModule from "./showcase-screen";
 import showcaseTreeModule from "./showcase-tree";
 
+interface ShowcaseItemActions {
+  readonly handleClearCover: (
+    groupingNode: DomainTypes.ShowcaseNode,
+  ) => Promise<void>;
+  readonly handleDuplicateNode: (
+    targetShowcaseId: number,
+    parentId?: number,
+  ) => Promise<void>;
+  readonly handleEditShell: (
+    entries: readonly DomainTypes.CatalogEntry[],
+  ) => Promise<void>;
+  readonly handleRemove: (node?: DomainTypes.ShowcaseNode) => Promise<void>;
+  readonly handleSetCover: (
+    noteNode: DomainTypes.ShowcaseNode,
+  ) => Promise<void>;
+}
+
+interface DuplicateCopyRequest {
+  readonly parentId: number | undefined;
+  readonly source: DomainTypes.ShowcaseNode;
+  readonly targetShowcaseId: number;
+}
+
 interface ShowcaseItemActionsContext {
   readonly confirm: (options: {
     readonly title: string;
@@ -35,211 +58,179 @@ interface ShowcaseItemActionsContext {
   readonly urlDrillIds: readonly number[];
 }
 
-const createShowcaseItemActions = function createShowcaseItemActions(
-  context: ShowcaseItemActionsContext,
-): {
-  handleClearCover: (groupingNode: DomainTypes.ShowcaseNode) => Promise<void>;
-  handleDuplicateNode: (
-    targetShowcaseId: number,
-    parentId?: number,
-  ) => Promise<void>;
-  handleEditShell: (
-    entries: readonly DomainTypes.CatalogEntry[],
-  ) => Promise<void>;
-  handleRemove: (node?: DomainTypes.ShowcaseNode) => Promise<void>;
-  handleSetCover: (noteNode: DomainTypes.ShowcaseNode) => Promise<void>;
-} {
-  const {
-      confirm,
-      displayNode,
-      duplicateSourceId,
-      editShellId,
-      navigate,
-      nodesRef,
-      refreshCategoryPool,
-      refreshShowcasesQuietly,
-      replaceServerNode,
-      reportActionError,
-      setActionError,
-      setNodes,
-      showcases,
-      toastHost,
-      urlDrillIds,
-    } = context,
-    { firstCatalogEntry, removedNodeBody } = showcaseActionHelpersModule,
-    { deleteNode, duplicateNode, updateCatalogEntry, updateNode } = apiModule,
-    { findNodeById } = showcaseScreenModule,
-    { findParentId, removeNodeTree, showcaseNodeLabel } = showcaseTreeModule,
-    { showcaseNodeSearch } = routesModule,
-    findDuplicateSource = function findDuplicateSource():
-      | DomainTypes.ShowcaseNode
-      | undefined {
-      if (duplicateSourceId === undefined) {
-        return undefined;
-      }
-
-      return findNodeById(nodesRef.current, duplicateSourceId);
-    },
-    duplicateNodeCopy = async function duplicateNodeCopy(
-      source: DomainTypes.ShowcaseNode,
-      targetShowcaseId: number,
-      parentId: number | undefined,
-    ): Promise<DomainTypes.ShowcaseNode> {
-      const target = showcases.find((entry) => entry.id === targetShowcaseId),
-        // The copy lives in the target: the source canvas stays exactly as it is.
-        // `parentId` is undefined for a Category, and the client omits it there.
-        { node } = await duplicateNode(source.id, targetShowcaseId, parentId);
-
-      setActionError("");
-      toastHost?.current?.show(
-        `Duplicated ${node.name ?? source.name} to ${target?.name ?? "showcase"}`,
-        "success",
+const { firstCatalogEntry, removedNodeBody } = showcaseActionHelpersModule,
+  { deleteNode, duplicateNode, updateCatalogEntry, updateNode } = apiModule,
+  { findNodeById } = showcaseScreenModule,
+  { findParentId, removeNodeTree, showcaseNodeLabel } = showcaseTreeModule,
+  { showcaseNodeSearch } = routesModule,
+  findDuplicateSource = function findDuplicateSource(
+    context: ShowcaseItemActionsContext,
+  ): DomainTypes.ShowcaseNode | undefined {
+    if (context.duplicateSourceId === undefined) {
+      return undefined;
+    }
+    return findNodeById(context.nodesRef.current, context.duplicateSourceId);
+  },
+  duplicateNodeCopy = async function duplicateNodeCopy(
+    context: ShowcaseItemActionsContext,
+    request: DuplicateCopyRequest,
+  ): Promise<DomainTypes.ShowcaseNode> {
+    const target = context.showcases.find(
+        (entry) => entry.id === request.targetShowcaseId,
+      ),
+      { node } = await duplicateNode(
+        request.source.id,
+        request.targetShowcaseId,
+        request.parentId,
       );
 
-      return node;
-    },
-    findEditShellNode = function findEditShellNode():
-      | DomainTypes.ShowcaseNode
-      | undefined {
-      if (editShellId === undefined) {
-        return undefined;
-      }
+    context.setActionError("");
+    context.toastHost?.current?.show(
+      `Duplicated ${node.name ?? request.source.name} to ${target?.name ?? "showcase"}`,
+      "success",
+    );
+    return node;
+  },
+  findEditShellNode = function findEditShellNode(
+    context: ShowcaseItemActionsContext,
+  ): DomainTypes.ShowcaseNode | undefined {
+    if (context.editShellId === undefined) {
+      return undefined;
+    }
+    return findNodeById(context.nodesRef.current, context.editShellId);
+  },
+  doesConfirmNodeRemoval = async function doesConfirmNodeRemoval(
+    context: ShowcaseItemActionsContext,
+    node: DomainTypes.ShowcaseNode,
+  ): Promise<boolean> {
+    return context.confirm({
+      body: removedNodeBody(node),
+      cancelLabel: "Keep",
+      confirmLabel: "Remove",
+      title: `Remove “${showcaseNodeLabel(node)}” from this showcase?`,
+    });
+  },
+  applyDeletedNode = function applyDeletedNode(
+    context: ShowcaseItemActionsContext,
+    node: DomainTypes.ShowcaseNode,
+    parentId: number | undefined,
+  ): void {
+    context.setNodes((current) => removeNodeTree(current, node.id));
+    context.setActionError("");
+    void context.refreshShowcasesQuietly();
+    if (context.urlDrillIds.includes(node.id)) {
+      void context.navigate({ search: showcaseNodeSearch(parentId) });
+    }
+  },
+  deleteRemovedNode = async function deleteRemovedNode(
+    context: ShowcaseItemActionsContext,
+    node: DomainTypes.ShowcaseNode,
+  ): Promise<void> {
+    const parentId = findParentId(context.nodesRef.current, node.id);
 
-      return findNodeById(nodesRef.current, editShellId);
-    },
-    doesConfirmNodeRemoval = async function doesConfirmNodeRemoval(
-      node: DomainTypes.ShowcaseNode,
-    ): Promise<boolean> {
-      const bodyValue = removedNodeBody(node);
+    try {
+      await deleteNode(node.id);
+      applyDeletedNode(context, node, parentId);
+    } catch (error) {
+      context.reportActionError(error, "Could not remove the item.");
+    }
+  },
+  handleDuplicateNode = async function handleDuplicateNode(
+    context: ShowcaseItemActionsContext,
+    targetShowcaseId: number,
+    parentId?: number,
+  ): Promise<void> {
+    const source = findDuplicateSource(context);
+    if (!source) {
+      throw new Error("This item is no longer on the canvas.");
+    }
+    await duplicateNodeCopy(context, {
+      parentId,
+      source,
+      targetShowcaseId,
+    });
+    // Only a Category copy touches the shared pool.
+    if (source.node_type === "category") {
+      await context.refreshCategoryPool();
+    }
+    void context.refreshShowcasesQuietly();
+  },
+  handleRemove = async function handleRemove(
+    context: ShowcaseItemActionsContext,
+    node?: DomainTypes.ShowcaseNode,
+  ): Promise<void> {
+    if (!node || !(await doesConfirmNodeRemoval(context, node))) {
+      return;
+    }
+    await deleteRemovedNode(context, node);
+  },
+  handleSetCover = async function handleSetCover(
+    context: ShowcaseItemActionsContext,
+    noteNode: DomainTypes.ShowcaseNode,
+  ): Promise<void> {
+    if (context.displayNode?.node_type !== "grouping") {
+      return;
+    }
+    const coverNoteId = noteNode.note_id ?? noteNode.note?.id ?? undefined;
 
-      return confirm({
-        body: bodyValue,
-        cancelLabel: "Keep",
-        confirmLabel: "Remove",
-        title: `Remove “${showcaseNodeLabel(node)}” from this showcase?`,
+    try {
+      const { node } = await updateNode(context.displayNode.id, {
+        cover_note_id: coverNoteId,
       });
-    },
-    deleteRemovedNode = async function deleteRemovedNode(
-      node: DomainTypes.ShowcaseNode,
-    ): Promise<void> {
-      const parentId: number | undefined = findParentId(
-          nodesRef.current,
-          node.id,
-        ),
-        applyDeletedNode = function applyDeletedNode(): void {
-          setNodes((current) => removeNodeTree(current, node.id));
-          setActionError("");
-          void refreshShowcasesQuietly();
-
-          const onCurrentPath = urlDrillIds.includes(node.id);
-
-          if (onCurrentPath) {
-            void navigate({ search: showcaseNodeSearch(parentId) });
-          }
-        };
-
-      try {
-        await deleteNode(node.id);
-        applyDeletedNode();
-      } catch (error) {
-        reportActionError(error, "Could not remove the item.");
-      }
-    },
-    handleDuplicateNode = async function handleDuplicateNode(
-      targetShowcaseId: number,
-      parentId?: number,
-    ): Promise<void> {
-      const source = findDuplicateSource();
-
-      if (!source) {
-        throw new Error("This item is no longer on the canvas.");
-      }
-
-      await duplicateNodeCopy(source, targetShowcaseId, parentId);
-
-      // Only a Category copy touches the shared pool.
-      if (source.node_type === "category") {
-        await refreshCategoryPool();
-      }
-      void refreshShowcasesQuietly();
-    },
-    handleRemove = async function handleRemove(
-      node?: DomainTypes.ShowcaseNode,
-    ): Promise<void> {
-      if (!node) {
-        return;
-      }
-
-      const confirmed = await doesConfirmNodeRemoval(node);
-
-      if (!confirmed) {
-        return;
-      }
-
-      await deleteRemovedNode(node);
-    },
-    handleSetCover = async function handleSetCover(
-      noteNode: DomainTypes.ShowcaseNode,
-    ): Promise<void> {
-      if (displayNode?.node_type !== "grouping") {
-        return;
-      }
-
-      const coverNoteId = noteNode.note_id ?? noteNode.note?.id ?? undefined;
-
-      try {
-        const { node } = await updateNode(displayNode.id, {
-          cover_note_id: coverNoteId,
-        });
-        replaceServerNode(node);
-        setActionError("");
-      } catch (error) {
-        reportActionError(error, "Could not set the cover.");
-      }
-    },
-    handleClearCover = async function handleClearCover(
-      groupingNode: DomainTypes.ShowcaseNode,
-    ): Promise<void> {
-      try {
-        const { node } = await updateNode(groupingNode.id, {
-          cover_note_id: undefined,
-        });
-        replaceServerNode(node);
-        setActionError("");
-      } catch (error) {
-        reportActionError(error, "Could not clear the cover.");
-      }
-    },
-    handleEditShell = async function handleEditShell(
-      entries: readonly DomainTypes.CatalogEntry[],
-    ): Promise<void> {
-      const target = findEditShellNode();
-
-      if (!target) {
-        return;
-      }
-
-      try {
-        const { node } = await updateCatalogEntry(
-          target.id,
-          firstCatalogEntry(entries),
-        );
-
-        replaceServerNode(node);
-        setActionError("");
-      } catch (error) {
-        reportActionError(error, "Could not save the placeholder.");
-        throw error;
-      }
+      context.replaceServerNode(node);
+      context.setActionError("");
+    } catch (error) {
+      context.reportActionError(error, "Could not set the cover.");
+    }
+  },
+  handleClearCover = async function handleClearCover(
+    context: ShowcaseItemActionsContext,
+    groupingNode: DomainTypes.ShowcaseNode,
+  ): Promise<void> {
+    try {
+      const { node } = await updateNode(groupingNode.id, {
+        cover_note_id: undefined,
+      });
+      context.replaceServerNode(node);
+      context.setActionError("");
+    } catch (error) {
+      context.reportActionError(error, "Could not clear the cover.");
+    }
+  },
+  handleEditShell = async function handleEditShell(
+    context: ShowcaseItemActionsContext,
+    entries: readonly DomainTypes.CatalogEntry[],
+  ): Promise<void> {
+    const target = findEditShellNode(context);
+    if (!target) {
+      return;
+    }
+    try {
+      const { node } = await updateCatalogEntry(
+        target.id,
+        firstCatalogEntry(entries),
+      );
+      context.replaceServerNode(node);
+      context.setActionError("");
+    } catch (error) {
+      context.reportActionError(error, "Could not save the placeholder.");
+      throw error;
+    }
+  },
+  createShowcaseItemActions = function createShowcaseItemActions(
+    context: ShowcaseItemActionsContext,
+  ): ShowcaseItemActions {
+    return {
+      handleClearCover: async (groupingNode): Promise<void> =>
+        handleClearCover(context, groupingNode),
+      handleDuplicateNode: async (targetShowcaseId, parentId): Promise<void> =>
+        handleDuplicateNode(context, targetShowcaseId, parentId),
+      handleEditShell: async (entries): Promise<void> =>
+        handleEditShell(context, entries),
+      handleRemove: async (node): Promise<void> => handleRemove(context, node),
+      handleSetCover: async (noteNode): Promise<void> =>
+        handleSetCover(context, noteNode),
     };
-
-  return {
-    handleClearCover,
-    handleDuplicateNode,
-    handleEditShell,
-    handleRemove,
-    handleSetCover,
   };
-};
 
 export default createShowcaseItemActions;

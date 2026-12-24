@@ -25,6 +25,7 @@ const { BASELINE_PATH, KEY_PATHS, ROOT, STAMP_PATH } = checkUiCovConfig,
   { dirname, join, relative } = nodePath,
   {
     createStamp,
+    hashPaths,
     readBaseline,
     readStamp,
     removeStamp,
@@ -48,6 +49,24 @@ const { BASELINE_PATH, KEY_PATHS, ROOT, STAMP_PATH } = checkUiCovConfig,
           rows.map((row) => [row.name, round1(row.percent)]),
         ),
       };
+    },
+    /**
+    @param {readonly string[]} paths
+    @returns {string}
+    */
+    hashPaths: (paths) => {
+      const hash = createHash("sha256");
+      for (const path of paths) {
+        hash.update(path);
+        hash.update("\0");
+        try {
+          hash.update(readFileSync(join(ROOT, path)));
+        } catch {
+          hash.update("<missing>");
+        }
+        hash.update("\0");
+      }
+      return hash.digest("hex");
     },
     /** @returns {Record<string, number>} */
     readBaseline: () => {
@@ -97,23 +116,9 @@ const { BASELINE_PATH, KEY_PATHS, ROOT, STAMP_PATH } = checkUiCovConfig,
           ],
           { cwd: ROOT, encoding: "utf8" },
         ),
-        paths = list.split("\0").filter(Boolean),
-        digestOfPaths = function digestOfPaths() {
-          const hash = createHash("sha256");
-          for (const path of paths) {
-            hash.update(path);
-            hash.update("\0");
-            try {
-              hash.update(readFileSync(join(ROOT, path)));
-            } catch {
-              hash.update("<missing>");
-            }
-            hash.update("\0");
-          }
-          return hash.digest("hex");
-        };
+        paths = list.split("\0").filter(Boolean);
       paths.sort((left, right) => Number(left > right) - Number(left < right));
-      return digestOfPaths();
+      return hashPaths(paths);
     },
     /** @param {readonly CoverageRow[]} rows */
     updateBaseline: (rows) => {

@@ -107,21 +107,16 @@ const { findNodeById: findNodeByIdRaw, showcaseNodeLabel } = showcaseTreeModule,
     if (!state) {
       return "";
     }
-
     const springLabel = springOutcomeLabel(nodes, state);
-
     if (springLabel !== undefined) {
       return springLabel;
     }
-
     if (state.drawerTarget) {
       return drawerOutcomeLabel(nodes, state);
     }
-
     if (state.target) {
       return targetOutcomeLabel(nodes, state.target);
     }
-
     return fallbackDragOutcomeLabel(nodes, state);
   },
   showcaseScreenDragLabelsModule = {

@@ -3,6 +3,15 @@ import type { JSX } from "react";
 import scrapedDetailsModelModule from "./scraped-details-model";
 import textValue from "../lib/text";
 
+interface ScrapedMoreDetailValueProperties {
+  readonly isSource: boolean;
+  readonly value: DomainTypes.JsonValue;
+}
+
+interface ScrapedDetailsListProperties {
+  readonly details: readonly (readonly [string, DomainTypes.JsonValue])[];
+}
+
 const { formatScrapedLabel, getSourceHost, isHttpUrl } =
     scrapedDetailsModelModule,
   commentDetailClassName = function commentDetailClassName(
@@ -76,13 +85,10 @@ const { formatScrapedLabel, getSourceHost, isHttpUrl } =
     }
     return formatScrapedLabel(key);
   },
-  ScrapedMoreDetailValue = function ScrapedMoreDetailValue({
-    isSource,
-    value,
-  }: {
-    readonly isSource: boolean;
-    readonly value: DomainTypes.JsonValue;
-  }): JSX.Element {
+  ScrapedMoreDetailValue = function ScrapedMoreDetailValue(
+    properties: ScrapedMoreDetailValueProperties,
+  ): JSX.Element {
+    const { isSource, value } = properties;
     if (isSource && isHttpUrl(value)) {
       return (
         <a
@@ -113,19 +119,17 @@ const { formatScrapedLabel, getSourceHost, isHttpUrl } =
       </p>
     );
   },
-  ScrapedMoreDetails = function ScrapedMoreDetails({
-    details,
-  }: {
-    readonly details: readonly (readonly [string, DomainTypes.JsonValue])[];
-  }): JSX.Element | undefined {
-    if (details.length === 0) {
+  ScrapedMoreDetails = function ScrapedMoreDetails(
+    properties: ScrapedDetailsListProperties,
+  ): JSX.Element | undefined {
+    if (properties.details.length === 0) {
       return undefined;
     }
     return (
       <details className="scraped-details-more">
-        <summary>Scraped details · {details.length}</summary>
+        <summary>Scraped details · {properties.details.length}</summary>
         <div className="scraped-details-grid">
-          {details.map(([key, value]) => {
+          {properties.details.map(([key, value]) => {
             const returnValue = (
               <ScrapedMoreDetail detailKey={key} key={key} value={value} />
             );

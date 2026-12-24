@@ -61,14 +61,10 @@ const { normalizeTag } = tagsModule,
     }
     return pool.filter((tag) => tag.toLowerCase().includes(normalizedQuery));
   },
-  sortTagSuggestions = function sortTagSuggestions(
+  partitionByPrefix = function partitionByPrefix(
     matching: readonly string[],
     normalizedQuery: string,
-    limit: number,
-  ): readonly string[] {
-    if (!normalizedQuery) {
-      return matching.slice(0, limit);
-    }
+  ): { readonly contains: string[]; readonly starts: string[] } {
     const starts: string[] = [],
       contains: string[] = [];
     for (const tag of matching) {
@@ -80,6 +76,17 @@ const { normalizeTag } = tagsModule,
     }
     starts.sort((left, right) => Number(left > right) - Number(left < right));
     contains.sort((left, right) => Number(left > right) - Number(left < right));
+    return { contains, starts };
+  },
+  sortTagSuggestions = function sortTagSuggestions(
+    matching: readonly string[],
+    normalizedQuery: string,
+    limit: number,
+  ): readonly string[] {
+    if (!normalizedQuery) {
+      return matching.slice(0, limit);
+    }
+    const { contains, starts } = partitionByPrefix(matching, normalizedQuery);
     return [...starts, ...contains].slice(0, limit);
   },
   rankTagSuggestions = function rankTagSuggestions({
@@ -96,42 +103,71 @@ const { normalizeTag } = tagsModule,
       matching = matchingTagSuggestions(pool, normalizedQuery);
     return sortTagSuggestions(matching, normalizedQuery, limit);
   },
+  tooLongTagNotice = function tooLongTagNotice(
+    part: string,
+    maxLength: number | undefined,
+  ): TagsFieldNotice | undefined {
+    if (maxLength === undefined || part.length <= maxLength) {
+      return undefined;
+    }
+    return {
+      kind: "error",
+      text: `"${part}" is ${part.length}/${maxLength} characters — too long.`,
+    };
+  },
+  duplicateTagNotice = function duplicateTagNotice(
+    part: string,
+    key: string,
+    context: TagCollectContext,
+  ): TagsFieldNotice | undefined {
+    if (!context.selectedKeys.has(key) && !context.batchKeys.has(key)) {
+      return undefined;
+    }
+    return { kind: "duplicate", text: `"${part}" is already attached.` };
+  },
+  tagLimitNotice = function tagLimitNotice(
+    context: TagCollectContext,
+  ): TagsFieldNotice | undefined {
+    if (
+      context.maxTags === undefined ||
+      context.valueLength + context.fresh.length < context.maxTags
+    ) {
+      return undefined;
+    }
+    return {
+      kind: "error",
+      text: `Limit reached — at most ${context.maxTags} tags. Remove one first.`,
+    };
+  },
+  tagLimitOutcome = function tagLimitOutcome(
+    context: TagCollectContext,
+  ): TagPartOutcome {
+    const limitNotice = tagLimitNotice(context);
+    if (limitNotice) {
+      return { action: "stop", notice: limitNotice };
+    }
+    return { action: "accept" };
+  },
+  afterLengthTagOutcome = function afterLengthTagOutcome(
+    part: string,
+    context: TagCollectContext,
+  ): TagPartOutcome {
+    const key = part.toLowerCase(),
+      duplicateNotice = duplicateTagNotice(part, key, context);
+    if (duplicateNotice) {
+      return { action: "continue", notice: duplicateNotice };
+    }
+    return tagLimitOutcome(context);
+  },
   tagPartOutcome = function tagPartOutcome(
     part: string,
     context: TagCollectContext,
   ): TagPartOutcome {
-    const key = part.toLowerCase();
-    if (context.maxLength !== undefined && part.length > context.maxLength) {
-      return {
-        action: "continue",
-        notice: {
-          kind: "error",
-          text: `"${part}" is ${part.length}/${context.maxLength} characters — too long.`,
-        },
-      };
+    const longNotice = tooLongTagNotice(part, context.maxLength);
+    if (longNotice) {
+      return { action: "continue", notice: longNotice };
     }
-    if (context.selectedKeys.has(key) || context.batchKeys.has(key)) {
-      return {
-        action: "continue",
-        notice: {
-          kind: "duplicate",
-          text: `"${part}" is already attached.`,
-        },
-      };
-    }
-    if (
-      context.maxTags !== undefined &&
-      context.valueLength + context.fresh.length >= context.maxTags
-    ) {
-      return {
-        action: "stop",
-        notice: {
-          kind: "error",
-          text: `Limit reached — at most ${context.maxTags} tags. Remove one first.`,
-        },
-      };
-    }
-    return { action: "accept" };
+    return afterLengthTagOutcome(part, context);
   },
   processTagPart = function processTagPart(
     part: string,
@@ -143,36 +179,47 @@ const { normalizeTag } = tagsModule,
     }
     return outcome.action;
   },
+  createTagCollectContext = function createTagCollectContext(
+    fresh: readonly string[],
+    batchKeys: Readonly<Set<string>>,
+    options: TagCollectOptions,
+  ): TagCollectContext {
+    return {
+      batchKeys,
+      fresh,
+      maxLength: options.maxLength,
+      maxTags: options.maxTags,
+      selectedKeys: options.selectedKeys,
+      setNotice: options.setNotice,
+      valueLength: options.value.length,
+    };
+  },
+  addAcceptedTag = function addAcceptedTag(
+    action: TagPartAction,
+    part: string,
+    accept: (part: string) => void,
+  ): void {
+    if (action === "accept") {
+      accept(part);
+    }
+  },
   collectFreshTagParts = function collectFreshTagParts(
     parts: readonly string[],
     options: TagCollectOptions,
   ): readonly string[] {
     const fresh: string[] = [],
       batchKeys = new Set<string>(),
-      context: TagCollectContext = {
-        batchKeys,
-        fresh,
-        maxLength: options.maxLength,
-        maxTags: options.maxTags,
-        selectedKeys: options.selectedKeys,
-        setNotice: options.setNotice,
-        valueLength: options.value.length,
-      },
-      shouldAcceptPart = function shouldAcceptPart(part: string): boolean {
-        const action = processTagPart(part, context);
-        if (action === "stop") {
-          return false;
-        }
-        if (action === "accept") {
-          batchKeys.add(part.toLowerCase());
-          fresh.push(part);
-        }
-        return true;
+      context = createTagCollectContext(fresh, batchKeys, options),
+      accept = function accept(part: string): void {
+        batchKeys.add(part.toLowerCase());
+        fresh.push(part);
       };
     for (const part of parts) {
-      if (!shouldAcceptPart(part)) {
-        break;
+      const action = processTagPart(part, context);
+      if (action === "stop") {
+        return fresh;
       }
+      addAcceptedTag(action, part, accept);
     }
     return fresh;
   },

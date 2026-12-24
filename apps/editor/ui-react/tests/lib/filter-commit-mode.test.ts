@@ -22,7 +22,9 @@ describe("filter commit mode storage", () => {
       expect(loadFilterCommitMode()).toBe("replace");
     });
   });
+});
 
+describe("filter commit mode storage part 2", () => {
   test("round-trips the latched mode", async () => {
     expect.hasAssertions();
 
@@ -33,7 +35,9 @@ describe("filter commit mode storage", () => {
       expect(loadFilterCommitMode()).toBe("add");
     });
   });
+});
 
+describe("filter commit mode storage part 3", () => {
   test("an invalid stored value loads Replace", async () => {
     expect.hasAssertions();
 
@@ -43,7 +47,9 @@ describe("filter commit mode storage", () => {
       expect(loadFilterCommitMode()).toBe("replace");
     });
   });
+});
 
+describe("filter commit mode storage part 4", () => {
   test("an unreadable store falls back to Replace", async () => {
     expect.hasAssertions();
 
@@ -59,7 +65,9 @@ describe("filter commit mode storage", () => {
       getItem.mockRestore();
     });
   });
+});
 
+describe("filter commit mode storage part 5", () => {
   test("a failed write keeps the in-memory mode usable", async () => {
     expect.hasAssertions();
 
@@ -77,7 +85,9 @@ describe("filter commit mode storage", () => {
       setItem.mockRestore();
     });
   });
+});
 
+describe("filter commit mode storage part 6", () => {
   test("flipping swaps the two modes", async () => {
     expect.hasAssertions();
 

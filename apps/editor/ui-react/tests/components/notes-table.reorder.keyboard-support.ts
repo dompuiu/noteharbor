@@ -1,6 +1,7 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import { expect, vi } from "vitest";
 import type ApiTypes from "../../src/types/api";
+import type DomainTypes from "../../src/types/domain";
 import type { UserEvent } from "@testing-library/user-event";
 import feedbackSupportModule from "./notes-table.reorder.feedback-support";
 import reorderSupportModule from "./notes-table.reorder.support";
@@ -24,14 +25,29 @@ const { expectSaveErrorShown } = feedbackSupportModule,
     rowFor,
     throwSaveNotStarted,
   } = reorderSupportModule,
+  prepareGappedSelection = async function prepareGappedSelection(
+    container: LockedHTMLElement,
+    user: UserEvent,
+  ): Promise<void> {
+    await user.click(screen.getByLabelText("Select BBBB"));
+    await user.click(screen.getByLabelText("Select DDDD"));
+    focusRow(container, "BBBB");
+  },
+  expectMoveRefusedAnnouncement = async function expectMoveRefusedAnnouncement(
+    container: LockedHTMLElement,
+  ): Promise<void> {
+    await waitFor(() => {
+      expect(container.querySelector(".table-announcer")).toHaveTextContent(
+        "Select a continuous range to reorder",
+      );
+    });
+  },
   expectGappedSelectionMoveRefused =
     async function expectGappedSelectionMoveRefused(
       container: LockedHTMLElement,
       user: UserEvent,
     ): Promise<void> {
-      await user.click(screen.getByLabelText("Select BBBB"));
-      await user.click(screen.getByLabelText("Select DDDD"));
-      focusRow(container, "BBBB");
+      await prepareGappedSelection(container, user);
       await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
 
       expect(rowDenominations(container)).toStrictEqual([
@@ -43,11 +59,7 @@ const { expectSaveErrorShown } = feedbackSupportModule,
       ]);
       expect(reorderNotes).not.toHaveBeenCalled();
 
-      await waitFor(() => {
-        expect(container.querySelector(".table-announcer")).toHaveTextContent(
-          "Select a continuous range to reorder",
-        );
-      });
+      await expectMoveRefusedAnnouncement(container);
     },
   selectRangeAndMoveDown = async function selectRangeAndMoveDown(
     container: LockedHTMLElement,
@@ -114,6 +126,20 @@ const { expectSaveErrorShown } = feedbackSupportModule,
       },
     };
   },
+  mockQueuedReorders = function mockQueuedReorders(
+    notes: readonly DomainTypes.Note[],
+    resolvers: ResolverQueue,
+  ): void {
+    const byId = new Map(notes.map((item) => [item.id, item]));
+    vi.mocked(reorderNotes).mockImplementation(async (ids) => {
+      const returnValue = new Promise<ApiTypes.NotesPayload>((resolve) => {
+        resolvers.push(() => {
+          resolve(reorderedPayload(byId, ids));
+        });
+      });
+      return returnValue;
+    });
+  },
   setupQueuedReorder = function setupQueuedReorder(): {
     container: HTMLElement;
     resolvers: ResolverQueue;
@@ -124,17 +150,9 @@ const { expectSaveErrorShown } = feedbackSupportModule,
         note(THIRD_NOTE_ID, "CCCC"),
         note(FOURTH_NOTE_ID, "DDDD"),
       ],
-      byId = new Map(notes.map((item) => [item.id, item])),
       resolvers = createResolverQueue();
     vi.mocked(getNotes).mockResolvedValue({ notes });
-    vi.mocked(reorderNotes).mockImplementation(async (ids) => {
-      const returnValue = new Promise<ApiTypes.NotesPayload>((resolve) => {
-        resolvers.push(() => {
-          resolve(reorderedPayload(byId, ids));
-        });
-      });
-      return returnValue;
-    });
+    mockQueuedReorders(notes, resolvers);
     return { container: renderTable().container, resolvers };
   },
   queueSecondMove = async function queueSecondMove(

@@ -1,4 +1,5 @@
-import { type JSX, useId, useRef, useState } from "react";
+import { type ComponentProps, type JSX, useId, useRef, useState } from "react";
+import BulkOwnershipOption from "./bulk-ownership-option";
 import BulkPanel from "./bulk-panel";
 import type DomainTypes from "../types/domain";
 
@@ -15,29 +16,53 @@ interface BulkOwnershipPanelProperties {
   readonly saving?: boolean;
 }
 
-interface BulkOwnershipOptionCopyProperties {
-  readonly content: string;
+interface OwnershipOption {
   readonly count: number;
-  readonly hintId: string;
+  readonly key: string;
   readonly label: string;
-  readonly selectedCount: number;
-}
-
-interface BulkOwnershipOptionProperties {
-  readonly count: number;
-  readonly firstOptionRef: LockedReferenceObject<LockedHTMLInputElement | null>;
-  readonly groupId: string;
-  readonly index: number;
-  readonly label: string;
-  readonly onChange: (isValue: boolean) => void;
-  readonly optionKey: string;
-  readonly saving: boolean;
-  readonly selectedCount: number;
-  readonly staged: boolean | undefined;
   readonly value: boolean;
 }
 
-const pluralSuffix = function pluralSuffix(count: number): string {
+interface OwnershipStaging {
+  readonly firstOptionReference: LockedReferenceObject<LockedHTMLInputElement | null>;
+  readonly groupId: string;
+  readonly setStaged: (isStaged: boolean) => void;
+  readonly staged: boolean | undefined;
+}
+
+interface OwnershipSummary {
+  readonly options: readonly OwnershipOption[];
+  readonly selectedCount: number;
+  readonly selectedNoun: string;
+  readonly suffix: string;
+}
+
+interface OwnershipPanelState extends OwnershipStaging, OwnershipSummary {
+  readonly announcer: string;
+  readonly canApply: boolean;
+  readonly saving: boolean;
+}
+
+type BulkPanelComponentProperties = ComponentProps<typeof BulkPanel>;
+type OwnershipPanelProperties = Pick<
+  BulkPanelComponentProperties,
+  | "anchorRef"
+  | "announcer"
+  | "error"
+  | "focusRef"
+  | "id"
+  | "onClose"
+  | "onPrimary"
+  | "primaryDisabled"
+  | "primaryLabel"
+  | "saving"
+  | "scope"
+  | "title"
+  | "width"
+>;
+
+const OWNERSHIP_PANEL_WIDTH = 360,
+  pluralSuffix = function pluralSuffix(count: number): string {
     if (count === 1) {
       return "";
     }
@@ -57,150 +82,140 @@ const pluralSuffix = function pluralSuffix(count: number): string {
     }
     return `Selected notes will be marked ${ownershipWord(staged)}.`;
   },
-  optionReference = function optionReference(
-    index: number,
-    firstOptionReference: LockedReferenceObject<LockedHTMLInputElement | null>,
-  ): LockedReferenceObject<LockedHTMLInputElement | null> | undefined {
-    if (index === 0) {
-      return firstOptionReference;
-    }
-    return undefined;
+  buildOwnershipOptions = function buildOwnershipOptions(
+    ownedCount: number,
+    unownedCount: number,
+  ): readonly OwnershipOption[] {
+    return [
+      { count: ownedCount, key: "owned", label: "Owned", value: true },
+      { count: unownedCount, key: "unowned", label: "Unowned", value: false },
+    ];
   },
-  BulkOwnershipOptionCopy = function BulkOwnershipOptionCopy({
-    content,
-    count,
-    hintId,
-    label,
-    selectedCount,
-  }: BulkOwnershipOptionCopyProperties): JSX.Element {
-    return (
-      <span className="bulk-ownership-option-copy">
-        <span className="bulk-ownership-option-label">{label}</span>
-        <span className="bulk-ownership-option-hint" id={hintId}>
-          {count} of {selectedCount} currently {content}
-        </span>
-      </span>
-    );
-  },
-  BulkOwnershipOption = function BulkOwnershipOption({
-    count,
-    firstOptionRef,
-    groupId,
-    index,
-    label,
-    onChange,
-    optionKey,
-    saving,
-    selectedCount,
-    staged,
-    value,
-  }: BulkOwnershipOptionProperties): JSX.Element {
-    const hintId = `${groupId}-${optionKey}-hint`,
-      resolvedReference = optionReference(index, firstOptionRef),
-      content = ownershipWord(value);
-    return (
-      <label className="bulk-ownership-option">
-        <input
-          aria-describedby={hintId}
-          aria-label={label}
-          checked={staged === value}
-          disabled={saving}
-          name={groupId}
-          onChange={() => {
-            onChange(value);
-          }}
-          ref={(element: LockedHTMLInputElement | null): void => {
-            if (resolvedReference !== undefined) {
-              Reflect.set(resolvedReference, "current", element);
-            }
-          }}
-          type="radio"
-        />
-        <BulkOwnershipOptionCopy
-          content={content}
-          count={count}
-          hintId={hintId}
-          label={label}
-          selectedCount={selectedCount}
-        />
-      </label>
-    );
-  },
-  BulkOwnershipPanel = function BulkOwnershipPanel({
-    anchorRef,
-    error = "",
-    notes = [],
-    onApply,
-    onClose,
-    saving = false,
-  }: BulkOwnershipPanelProperties): JSX.Element {
+  useOwnershipStaging = function useOwnershipStaging(): OwnershipStaging {
     const firstOptionReference = useRef<HTMLInputElement | null>(null),
       groupId = useId(),
-      [staged, setStaged] = useState<boolean | undefined>(),
-      selectedCount = notes.length,
+      [staged, setStaged] = useState<boolean | undefined>();
+    return { firstOptionReference, groupId, setStaged, staged };
+  },
+  useOwnershipSummary = function useOwnershipSummary(
+    notes: readonly DomainTypes.Note[],
+  ): OwnershipSummary {
+    const selectedCount = notes.length,
       ownedCount = notes.filter((note) => note.owned).length,
       unownedCount = selectedCount - ownedCount,
       suffix = pluralSuffix(selectedCount),
-      selectedNoun = `${selectedCount} selected note${suffix}`,
-      canApply = !saving && staged !== undefined,
-      options: readonly {
-        readonly count: number;
-        readonly key: string;
-        readonly label: string;
-        readonly value: boolean;
-      }[] = [
-        { count: ownedCount, key: "owned", label: "Owned", value: true },
-        { count: unownedCount, key: "unowned", label: "Unowned", value: false },
-      ],
-      resolvedAnnouncer = resolveAnnouncer(staged);
+      selectedNoun = `${selectedCount} selected note${suffix}`;
+    return {
+      options: buildOwnershipOptions(ownedCount, unownedCount),
+      selectedCount,
+      selectedNoun,
+      suffix,
+    };
+  },
+  useOwnershipPanelState = function useOwnershipPanelState(
+    properties: BulkOwnershipPanelProperties,
+  ): OwnershipPanelState {
+    const notes = properties.notes ?? [],
+      saving = properties.saving ?? false,
+      staging = useOwnershipStaging(),
+      summary = useOwnershipSummary(notes);
+    return {
+      ...staging,
+      ...summary,
+      announcer: resolveAnnouncer(staging.staged),
+      canApply: !saving && staging.staged !== undefined,
+      saving,
+    };
+  },
+  buildOwnershipOptionProperties = function buildOwnershipOptionProperties(
+    option: OwnershipOption,
+    index: number,
+    state: OwnershipPanelState,
+  ): ComponentProps<typeof BulkOwnershipOption> {
+    return {
+      count: option.count,
+      firstOptionRef: state.firstOptionReference,
+      groupId: state.groupId,
+      index,
+      label: option.label,
+      onChange: state.setStaged,
+      optionKey: option.key,
+      saving: state.saving,
+      selectedCount: state.selectedCount,
+      staged: state.staged,
+      value: option.value,
+    };
+  },
+  collectOwnershipOptions = function collectOwnershipOptions(
+    state: OwnershipPanelState,
+  ): readonly JSX.Element[] {
+    return state.options.map((option, index) => {
+      const returnValue = (
+        <BulkOwnershipOption
+          {...buildOwnershipOptionProperties(option, index, state)}
+          key={option.key}
+        />
+      );
+      return returnValue;
+    });
+  },
+  BulkOwnershipOptions = function BulkOwnershipOptions({
+    state,
+  }: {
+    readonly state: OwnershipPanelState;
+  }): JSX.Element {
     return (
-      <BulkPanel
-        anchorRef={anchorRef}
-        announcer={resolvedAnnouncer}
-        error={error}
-        focusRef={firstOptionReference}
-        id="bulk-ownership-panel"
-        onClose={onClose}
-        onPrimary={() => {
-          if (staged !== undefined) {
-            onApply(staged);
-          }
-        }}
-        primaryDisabled={!canApply}
-        primaryLabel={`Apply to ${selectedCount} note${suffix}`}
-        saving={saving}
-        scope={`${selectedNoun} · set one state for all`}
-        title="Ownership"
-        width={360}
-      >
-        <span className="bulk-panel-label" id={`${groupId}-label`}>
+      <>
+        <span className="bulk-panel-label" id={`${state.groupId}-label`}>
           Mark the selection as
         </span>
         <div
-          aria-labelledby={`${groupId}-label`}
+          aria-labelledby={`${state.groupId}-label`}
           className="bulk-ownership-options"
           role="radiogroup"
         >
-          {options.map((option, index) => {
-            const returnValue = (
-              <BulkOwnershipOption
-                count={option.count}
-                firstOptionRef={firstOptionReference}
-                groupId={groupId}
-                index={index}
-                key={option.key}
-                label={option.label}
-                onChange={setStaged}
-                optionKey={option.key}
-                saving={saving}
-                selectedCount={selectedCount}
-                staged={staged}
-                value={option.value}
-              />
-            );
-            return returnValue;
-          })}
+          {collectOwnershipOptions(state)}
         </div>
+      </>
+    );
+  },
+  createOwnershipApplyHandler = function createOwnershipApplyHandler(
+    state: OwnershipPanelState,
+    onApply: (isOwned: boolean) => void,
+  ): () => void {
+    return function handleApplyOwnership(): void {
+      if (state.staged !== undefined) {
+        onApply(state.staged);
+      }
+    };
+  },
+  buildOwnershipPanelProperties = function buildOwnershipPanelProperties(
+    properties: BulkOwnershipPanelProperties,
+    state: OwnershipPanelState,
+  ): OwnershipPanelProperties {
+    return {
+      anchorRef: properties.anchorRef,
+      announcer: state.announcer,
+      error: properties.error ?? "",
+      focusRef: state.firstOptionReference,
+      id: "bulk-ownership-panel",
+      onClose: properties.onClose,
+      onPrimary: createOwnershipApplyHandler(state, properties.onApply),
+      primaryDisabled: !state.canApply,
+      primaryLabel: `Apply to ${state.selectedCount} note${state.suffix}`,
+      saving: state.saving,
+      scope: `${state.selectedNoun} · set one state for all`,
+      title: "Ownership",
+      width: OWNERSHIP_PANEL_WIDTH,
+    };
+  },
+  BulkOwnershipPanel = function BulkOwnershipPanel(
+    properties: BulkOwnershipPanelProperties,
+  ): JSX.Element {
+    const state = useOwnershipPanelState(properties);
+    return (
+      <BulkPanel {...buildOwnershipPanelProperties(properties, state)}>
+        <BulkOwnershipOptions state={state} />
       </BulkPanel>
     );
   };

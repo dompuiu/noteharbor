@@ -22,40 +22,47 @@ interface VirtualizerHandle {
   ) => void;
 }
 
+interface VirtualizerMounted {
+  readonly rerender: (properties: { readonly count: number }) => void;
+  readonly result: { readonly current: VirtualizerHandle };
+  readonly unmount: () => void;
+}
+
 const ROW_HEIGHT = 40,
   INITIAL_COUNT = 3,
   NEXT_COUNT = 5,
+  boundingRect = function boundingRect(): DOMRect {
+    return {
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: 800,
+      toJSON: (): Record<string, never> => ({}),
+      top: 0,
+      width: 800,
+      x: 0,
+      y: 0,
+    };
+  },
   scrollElement = function scrollElement(): HTMLDivElement {
     const element = document.createElement("div");
     Object.defineProperties(element, {
       offsetHeight: { value: 600 },
       offsetWidth: { value: 800 },
     });
-    element.getBoundingClientRect = (): {
-      bottom: number;
-      height: number;
-      left: number;
-      right: number;
-      toJSON: () => Record<string, never>;
-      top: number;
-      width: number;
-      x: number;
-      y: number;
-    } => {
-      const returnValue = {
-        bottom: 600,
-        height: 600,
-        left: 0,
-        right: 800,
-        toJSON: (): Record<string, never> => ({}),
-        top: 0,
-        width: 800,
-        x: 0,
-        y: 0,
-      };
-      return returnValue;
-    };
+    element.getBoundingClientRect = boundingRect;
     return element;
+  },
+  useTestVirtualizer = function useTestVirtualizer(
+    getElement: () => HTMLDivElement,
+    { count }: { readonly count: number },
+  ): VirtualizerHandle {
+    return useVirtualizer({
+      count,
+      estimateSize: () => ROW_HEIGHT,
+      getScrollElement: getElement,
+      overscan: 2,
+    });
   },
   setupVirtualizer = function setupVirtualizer(): {
     firstHandle: VirtualizerHandle;
@@ -65,15 +72,8 @@ const ROW_HEIGHT = 40,
     const element = scrollElement(),
       removeListener = vi.spyOn(element, "removeEventListener"),
       mounted = renderHook(
-        ({ count }: { readonly count: number }) => {
-          const returnValue = useVirtualizer({
-            count,
-            estimateSize: () => ROW_HEIGHT,
-            getScrollElement: () => element,
-            overscan: 2,
-          });
-          return returnValue;
-        },
+        (properties: { readonly count: number }): VirtualizerHandle =>
+          useTestVirtualizer(() => element, properties),
         { initialProps: { count: INITIAL_COUNT } },
       ),
       firstHandle = mounted.result.current;
@@ -85,15 +85,11 @@ const ROW_HEIGHT = 40,
   ): void {
     expect(firstHandle.options.count).toBe(INITIAL_COUNT);
     expect(firstHandle.getVirtualItems().length).toBeGreaterThan(0);
-  };
-
-describe("useVirtualizer", () => {
-  test("returns a fresh handle per render, updates options, and cleans up", () => {
-    expect.hasAssertions();
-
-    const { firstHandle, mounted, removeListener } = setupVirtualizer();
-
-    expectConfiguredVirtualizer(firstHandle);
+  },
+  verifyVirtualizerUpdate = function verifyVirtualizerUpdate(
+    firstHandle: VirtualizerHandle,
+    mounted: VirtualizerMounted,
+  ): void {
     mounted.rerender({ count: NEXT_COUNT });
 
     expect(mounted.result.current).not.toBe(firstHandle);
@@ -104,6 +100,16 @@ describe("useVirtualizer", () => {
     });
 
     expect(mounted.result.current.getTotalSize()).toBe(NEXT_COUNT * ROW_HEIGHT);
+  };
+
+describe("useVirtualizer", () => {
+  test("returns a fresh handle per render, updates options, and cleans up", () => {
+    expect.hasAssertions();
+
+    const { firstHandle, mounted, removeListener } = setupVirtualizer();
+
+    expectConfiguredVirtualizer(firstHandle);
+    verifyVirtualizerUpdate(firstHandle, mounted);
 
     mounted.unmount();
 

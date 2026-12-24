@@ -8,6 +8,11 @@ import showcasesModule from "../src/lib/showcases";
 import { useLocation } from "react-router-dom";
 import { vi } from "vitest";
 
+interface NoteNodeOptions {
+  readonly position?: number;
+  readonly siblingCount?: number;
+}
+
 const {
     getCategories,
     getAllNotes,
@@ -108,10 +113,7 @@ const {
   noteNode = function noteNode(
     id: number,
     theNote: DomainTypes.Note,
-    {
-      position = 1,
-      siblingCount,
-    }: { readonly position?: number; readonly siblingCount?: number } = {},
+    { position = 1, siblingCount }: NoteNodeOptions = {},
   ): DomainTypes.ShowcaseNode {
     let value: { sibling_count?: number } = {};
     if (siblingCount !== undefined) {
@@ -165,9 +167,7 @@ const {
       </CollectionsProvider>
     );
   },
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    localStorage.clear();
+  mockSiblingCollections = function mockSiblingCollections(): void {
     vi.mocked(getHealth).mockResolvedValue({ connected: true });
     vi.mocked(getCollections).mockResolvedValue({
       collections: [
@@ -175,6 +175,8 @@ const {
         makeCollection({ id: 2, name: "Beta" }),
       ],
     });
+  },
+  mockSiblingShowcases = function mockSiblingShowcases(): void {
     vi.mocked(getShowcases).mockResolvedValue({
       showcases: [
         makeShowcase({
@@ -187,13 +189,8 @@ const {
         }),
       ],
     });
-    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
-    vi.mocked(getAllNotes).mockResolvedValue({ notes: [CURRENT] });
-    vi.mocked(getNoteSiblings).mockResolvedValue([
-      OWNED_SIBLING,
-      IN_SHOWCASE_SIBLING,
-      SEEN_SIBLING,
-    ]);
+  },
+  mockSiblingUpdateNode = function mockSiblingUpdateNode(): void {
     vi.mocked(updateNode).mockImplementation(async (id, payload) => {
       await Promise.resolve();
       const returnValue = {
@@ -207,6 +204,23 @@ const {
       };
       return returnValue;
     });
+  },
+  mockSiblingApis = function mockSiblingApis(): void {
+    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
+    vi.mocked(getAllNotes).mockResolvedValue({ notes: [CURRENT] });
+    vi.mocked(getNoteSiblings).mockResolvedValue([
+      OWNED_SIBLING,
+      IN_SHOWCASE_SIBLING,
+      SEEN_SIBLING,
+    ]);
+    mockSiblingUpdateNode();
+  },
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    mockSiblingCollections();
+    mockSiblingShowcases();
+    mockSiblingApis();
   },
   siblingSupport = {
     BACK,

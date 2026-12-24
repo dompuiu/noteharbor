@@ -23,145 +23,184 @@ interface ShowcaseFilterRailProperties {
   readonly onOpenPresentation: () => void;
 }
 
-// The view rail belongs to every Showcase: the card filter chips, the one
-// Ownership reading for the level, and the layout, photo size and slideshow
-// Controls.
+interface ShowcaseFilterChipProperties {
+  readonly active: boolean;
+  readonly count: number;
+  readonly filter: { readonly label: string; readonly value: CardFilter };
+  readonly onChange: (filter: CardFilter) => void;
+}
+
+interface ShowcaseOwnershipProgressProperties {
+  readonly levelTotals: CatalogCounts;
+  readonly meterAria: MeterAria;
+  readonly ownedPercent: number;
+}
+
+interface OwnershipProgressMeterProperties {
+  readonly meterAria: MeterAria;
+  readonly ownedPercent: number;
+  readonly progressTitle: string;
+}
+
 const { CARD_FILTERS } = showcaseScreenModule,
-  ShowcaseFilterChip = function ShowcaseFilterChip({
-    active,
-    count,
-    filter,
-    onChange,
-  }: {
-    readonly active: boolean;
-    readonly count: number;
-    readonly filter: { readonly label: string; readonly value: CardFilter };
-    readonly onChange: (filter: CardFilter) => void;
-  }): JSX.Element {
+  createFilterChipHandler = function createFilterChipHandler(
+    filter: CardFilter,
+    onChange: (filter: CardFilter) => void,
+  ): () => void {
+    return function handleFilterChip(): void {
+      onChange(filter);
+    };
+  },
+  ShowcaseFilterChip = function ShowcaseFilterChip(
+    properties: ShowcaseFilterChipProperties,
+  ): JSX.Element {
     return (
       <button
-        aria-label={`${filter.label} (${count})`}
-        aria-pressed={active}
+        aria-label={`${properties.filter.label} (${properties.count})`}
+        aria-pressed={properties.active}
         className="showcase-filter-chip"
-        data-showcase-filter={filter.value}
-        onClick={() => {
-          onChange(filter.value);
-        }}
+        data-showcase-filter={properties.filter.value}
+        onClick={createFilterChipHandler(
+          properties.filter.value,
+          properties.onChange,
+        )}
         type="button"
       >
-        <span>{filter.label}</span>
-        <span className="showcase-filter-count">{count}</span>
+        <span>{properties.filter.label}</span>
+        <span className="showcase-filter-count">{properties.count}</span>
       </button>
     );
   },
-  ShowcaseOwnershipProgress = function ShowcaseOwnershipProgress({
-    levelTotals,
-    meterAria,
-    ownedPercent,
-  }: {
-    readonly levelTotals: CatalogCounts;
-    readonly meterAria: MeterAria;
-    readonly ownedPercent: number;
-  }): JSX.Element {
+  OwnershipCompleteChip = function OwnershipCompleteChip(): JSX.Element {
     return (
-      <span className="showcase-filter-progress">
-        <span className="showcase-progress-label">
-          {`${levelTotals.owned} of ${levelTotals.total} owned`}
+      <span className="showcase-complete-chip">
+        <span aria-hidden="true" className="showcase-complete-mark">
+          ✓
         </span>
-        <span
-          {...meterAria}
-          className="showcase-progress"
-          title={`${levelTotals.owned} of ${levelTotals.total} owned`}
-        >
-          <span
-            className="showcase-progress-fill"
-            style={{ width: `${ownedPercent}%` }}
-          />
-        </span>
-        <span aria-hidden="true" className="showcase-progress-pct">
-          {`${ownedPercent}%`}
-        </span>
-        {levelTotals.complete && (
-          <span className="showcase-complete-chip">
-            <span aria-hidden="true" className="showcase-complete-mark">
-              ✓
-            </span>
-            Complete
-          </span>
-        )}
+        Complete
       </span>
     );
   },
-  ShowcaseFilterRail = function ShowcaseFilterRail({
-    cardFilter,
-    catalogLayout,
-    levelTotals,
-    meterAria,
-    ownedPercent,
-    photoSize,
-    slideshowReady,
-    slideshowTitle,
-    onChangeCardFilter,
-    onChangeCatalogLayout,
-    onChangePhotoSize,
-    onFocusFirstCard,
-    onOpenPresentation,
-  }: ShowcaseFilterRailProperties): JSX.Element {
+  OwnershipProgressMeter = function OwnershipProgressMeter(
+    properties: OwnershipProgressMeterProperties,
+  ): JSX.Element {
+    return (
+      <span
+        {...properties.meterAria}
+        className="showcase-progress"
+        title={properties.progressTitle}
+      >
+        <span
+          className="showcase-progress-fill"
+          style={{ width: `${properties.ownedPercent}%` }}
+        />
+      </span>
+    );
+  },
+  ShowcaseOwnershipProgress = function ShowcaseOwnershipProgress(
+    properties: ShowcaseOwnershipProgressProperties,
+  ): JSX.Element {
+    const ownedLabel = `${properties.levelTotals.owned} of ${properties.levelTotals.total} owned`;
+    return (
+      <span className="showcase-filter-progress">
+        <span className="showcase-progress-label">{ownedLabel}</span>
+        <OwnershipProgressMeter
+          meterAria={properties.meterAria}
+          ownedPercent={properties.ownedPercent}
+          progressTitle={ownedLabel}
+        />
+        <span aria-hidden="true" className="showcase-progress-pct">
+          {`${properties.ownedPercent}%`}
+        </span>
+        {properties.levelTotals.complete && <OwnershipCompleteChip />}
+      </span>
+    );
+  },
+  resolveFilterCount = function resolveFilterCount(
+    levelTotals: CatalogCounts,
+    filterValue: CardFilter,
+  ): number {
+    if (filterValue === "all") {
+      return levelTotals.total;
+    }
+    return levelTotals[filterValue];
+  },
+  renderFilterChip = function renderFilterChip(
+    properties: ShowcaseFilterRailProperties,
+    filter: ShowcaseFilterChipProperties["filter"],
+  ): JSX.Element {
+    return (
+      <ShowcaseFilterChip
+        active={properties.cardFilter === filter.value}
+        count={resolveFilterCount(properties.levelTotals, filter.value)}
+        filter={filter}
+        key={filter.value}
+        onChange={properties.onChangeCardFilter}
+      />
+    );
+  },
+  FilterChipGroup = function FilterChipGroup(
+    properties: ShowcaseFilterRailProperties,
+  ): JSX.Element {
+    return (
+      <div
+        aria-label="Card filters"
+        className="showcase-filter-chips"
+        role="group"
+      >
+        {CARD_FILTERS.map((filter) => renderFilterChip(properties, filter))}
+      </div>
+    );
+  },
+  SlideshowButton = function SlideshowButton(
+    properties: ShowcaseFilterRailProperties,
+  ): JSX.Element {
+    return (
+      <button
+        className="button"
+        disabled={!properties.slideshowReady}
+        onClick={properties.onOpenPresentation}
+        title={properties.slideshowTitle}
+        type="button"
+      >
+        Slideshow
+      </button>
+    );
+  },
+  FilterRailActions = function FilterRailActions(
+    properties: ShowcaseFilterRailProperties,
+  ): JSX.Element {
+    return (
+      <div className="showcase-filter-actions">
+        <ShowcaseLayoutControl
+          onArrowDown={properties.onFocusFirstCard}
+          onChange={properties.onChangeCatalogLayout}
+          value={properties.catalogLayout}
+        />
+        <ShowcasePhotoSizeControl
+          onArrowDown={properties.onFocusFirstCard}
+          onChange={properties.onChangePhotoSize}
+          value={properties.photoSize}
+        />
+        <SlideshowButton {...properties} />
+      </div>
+    );
+  },
+  // The view rail belongs to every Showcase: the card filter chips, the one
+  // Ownership reading for the level, and the layout, photo size and slideshow
+  // Controls.
+  ShowcaseFilterRail = function ShowcaseFilterRail(
+    properties: ShowcaseFilterRailProperties,
+  ): JSX.Element {
     return (
       <div className="showcase-filter-bar">
-        <div
-          aria-label="Card filters"
-          className="showcase-filter-chips"
-          role="group"
-        >
-          {CARD_FILTERS.map((filter) => {
-            let count = levelTotals.total;
-            if (filter.value !== "all") {
-              count = levelTotals[filter.value];
-            }
-
-            return (
-              <ShowcaseFilterChip
-                active={cardFilter === filter.value}
-                count={count}
-                filter={filter}
-                key={filter.value}
-                onChange={onChangeCardFilter}
-              />
-            );
-          })}
-        </div>
-        {/* The one ownership reading for the level: the chips carry the state
-          counts, so the rail adds the owned share and the meter's fill. The
-          words come before the bar, so the reading needs no hover and no
-          legend. The meter keeps its slot on an empty level so the trailing
-          controls never move. */}
+        <FilterChipGroup {...properties} />
         <ShowcaseOwnershipProgress
-          levelTotals={levelTotals}
-          meterAria={meterAria}
-          ownedPercent={ownedPercent}
+          levelTotals={properties.levelTotals}
+          meterAria={properties.meterAria}
+          ownedPercent={properties.ownedPercent}
         />
-        <div className="showcase-filter-actions">
-          <ShowcaseLayoutControl
-            onArrowDown={onFocusFirstCard}
-            onChange={onChangeCatalogLayout}
-            value={catalogLayout}
-          />
-          <ShowcasePhotoSizeControl
-            onArrowDown={onFocusFirstCard}
-            onChange={onChangePhotoSize}
-            value={photoSize}
-          />
-          <button
-            className="button"
-            disabled={!slideshowReady}
-            onClick={onOpenPresentation}
-            title={slideshowTitle}
-            type="button"
-          >
-            Slideshow
-          </button>
-        </div>
+        <FilterRailActions {...properties} />
       </div>
     );
   };

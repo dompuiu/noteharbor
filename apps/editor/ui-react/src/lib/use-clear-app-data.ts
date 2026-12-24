@@ -15,6 +15,11 @@ interface UseClearAppDataOptions {
   readonly setError: (message: string) => void;
 }
 
+interface ClearAppDataResult {
+  readonly clearData: () => Promise<void>;
+  readonly clearingData: boolean;
+}
+
 interface PerformClearOptions {
   readonly onClearResult: () => void;
   readonly setClearingData: (isClearing: boolean) => void;
@@ -27,6 +32,15 @@ interface PerformClearOptions {
 const { CATALOG_ROUTES } = routesModule,
   { clearAppData } = apiModule,
   { errorMessage } = errorsModule,
+  doesConfirmClear = async function doesConfirmClear(
+    options: UseClearAppDataOptions,
+  ): Promise<boolean> {
+    return options.requestConfirmation({
+      body: "This cannot be undone.",
+      confirmLabel: "Delete data",
+      title: "Delete all current app data and pictures?",
+    });
+  },
   performClear = async function performClear({
     onClearResult,
     setClearingData,
@@ -44,36 +58,21 @@ const { CATALOG_ROUTES } = routesModule,
     }
     setClearingData(false);
   },
-  useClearAppData = function useClearAppData({
-    busyMessage,
-    isBusy,
-    onClearResult,
-    requestConfirmation,
-    setError,
-  }: UseClearAppDataOptions): {
-    clearData: () => Promise<void>;
-    clearingData: boolean;
-  } {
-    const [clearingData, setClearingData] = useState(false),
+  useClearAppData = function useClearAppData(
+    options: UseClearAppDataOptions,
+  ): ClearAppDataResult {
+    const { busyMessage, isBusy, onClearResult, setError } = options,
+      [clearingData, setClearingData] = useState(false),
       clearData = async function clearData(): Promise<void> {
         if (isBusy) {
           setError(busyMessage);
           return;
         }
-
-        const confirmed = await requestConfirmation({
-          body: "This cannot be undone.",
-          confirmLabel: "Delete data",
-          title: "Delete all current app data and pictures?",
-        });
-
-        if (!confirmed) {
+        if (!(await doesConfirmClear(options))) {
           return;
         }
-
         await performClear({ onClearResult, setClearingData, setError });
       };
-
     return { clearData, clearingData };
   };
 

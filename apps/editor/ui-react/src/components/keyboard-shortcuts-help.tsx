@@ -21,6 +21,28 @@ interface ShortcutGroupData extends ShortcutGroupProperties {
 }
 
 const { shortcutColumns } = keyboardShortcutsGroupsModule,
+  createShortcutKeyDownHandler = function createShortcutKeyDownHandler(
+    onClose: () => void,
+  ): (event: LockedDOMKeyboardEvent) => void {
+    return function handleShortcutKeyDown(event: LockedDOMKeyboardEvent): void {
+      if (!(event.key === "Escape" || event.key === "?")) {
+        return;
+      }
+      event.preventDefault();
+      onClose();
+    };
+  },
+  useShortcutCloseKeys = function useShortcutCloseKeys(
+    onClose: () => void,
+  ): void {
+    useEffect(() => {
+      const onKeyDown = createShortcutKeyDownHandler(onClose);
+      addEventListener("keydown", onKeyDown);
+      return (): void => {
+        removeEventListener("keydown", onKeyDown);
+      };
+    }, [onClose]);
+  },
   ShortcutItem = function ShortcutItem({
     description,
     keys,
@@ -37,6 +59,19 @@ const { shortcutColumns } = keyboardShortcutsGroupsModule,
       </li>
     );
   },
+  ShortcutGroupItem = function ShortcutGroupItem({
+    item,
+  }: {
+    readonly item: ShortcutItemData;
+  }): JSX.Element {
+    return (
+      <ShortcutItem
+        description={item.description}
+        key={`${item.description}|${item.keys.join("+")}`}
+        keys={item.keys}
+      />
+    );
+  },
   ShortcutGroup = function ShortcutGroup({
     items,
     title,
@@ -47,11 +82,7 @@ const { shortcutColumns } = keyboardShortcutsGroupsModule,
         <ul>
           {items.map((item) => {
             const returnValue = (
-              <ShortcutItem
-                description={item.description}
-                key={`${item.description}|${item.keys.join("+")}`}
-                keys={item.keys}
-              />
+              <ShortcutGroupItem item={item} key={item.description} />
             );
             return returnValue;
           })}
@@ -77,28 +108,40 @@ const { shortcutColumns } = keyboardShortcutsGroupsModule,
       </div>
     );
   },
+  ShortcutColumns = function ShortcutColumns(): JSX.Element {
+    return (
+      <div className="shortcuts-groups">
+        {shortcutColumns.map((groups: readonly ShortcutGroupData[], index) => {
+          const returnValue = <ShortcutColumn groups={groups} key={index} />;
+          return returnValue;
+        })}
+      </div>
+    );
+  },
+  ShortcutsPanelHeader = function ShortcutsPanelHeader({
+    onClose,
+  }: {
+    readonly onClose: () => void;
+  }): JSX.Element {
+    return (
+      <div className="shortcuts-panel-header">
+        <p className="eyebrow">Keyboard shortcuts</p>
+        <button
+          aria-label="Close keyboard shortcuts"
+          className="icon-link"
+          data-shortcut="Esc"
+          onClick={onClose}
+          type="button"
+        >
+          Close
+        </button>
+      </div>
+    );
+  },
   KeyboardShortcutsHelp = function KeyboardShortcutsHelp({
     onClose,
   }: KeyboardShortcutsHelpProperties): JSX.Element {
-    useEffect(() => {
-      const onKeyDown = function onKeyDown(
-        event: LockedDOMKeyboardEvent,
-      ): void {
-        if (!(event.key === "Escape" || event.key === "?")) {
-          return;
-        }
-
-        event.preventDefault();
-        onClose();
-      };
-
-      addEventListener("keydown", onKeyDown);
-
-      return (): void => {
-        removeEventListener("keydown", onKeyDown);
-      };
-    }, [onClose]);
-
+    useShortcutCloseKeys(onClose);
     return (
       <ModalBackdrop
         ariaLabel="Keyboard shortcuts"
@@ -106,28 +149,8 @@ const { shortcutColumns } = keyboardShortcutsGroupsModule,
         onClose={onClose}
         panelClassName="shortcuts-panel"
       >
-        <div className="shortcuts-panel-header">
-          <p className="eyebrow">Keyboard shortcuts</p>
-          <button
-            aria-label="Close keyboard shortcuts"
-            className="icon-link"
-            data-shortcut="Esc"
-            onClick={onClose}
-            type="button"
-          >
-            Close
-          </button>
-        </div>
-        <div className="shortcuts-groups">
-          {shortcutColumns.map(
-            (groups: readonly ShortcutGroupData[], index) => {
-              const returnValue = (
-                <ShortcutColumn groups={groups} key={index} />
-              );
-              return returnValue;
-            },
-          )}
-        </div>
+        <ShortcutsPanelHeader onClose={onClose} />
+        <ShortcutColumns />
       </ModalBackdrop>
     );
   };

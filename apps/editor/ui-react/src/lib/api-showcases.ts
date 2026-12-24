@@ -48,26 +48,27 @@ const { handleResponse, headers, request } = requestModule,
   // Copy a category placement or grouping subtree into another showcase. A
   // Category stays top-level; a grouping appends under `parentId`. The server
   // Returns the new root node.
+  duplicateNodePayload = function duplicateNodePayload(
+    showcaseId: number,
+    parentId: number | undefined,
+  ): { readonly parent_id?: number; readonly showcase_id: number } {
+    if (parentId === undefined) {
+      return { showcase_id: showcaseId };
+    }
+    return { parent_id: parentId, showcase_id: showcaseId };
+  },
   duplicateNode = async function duplicateNode(
     id: number,
     showcaseId: number,
     parentId?: number,
   ): Promise<ApiTypes.ShowcaseNodePayload> {
-    let payload: { parent_id?: number; showcase_id: number } = {
-      showcase_id: showcaseId,
-    };
-    if (parentId !== undefined) {
-      payload = { parent_id: parentId, showcase_id: showcaseId };
-    }
-    {
-      const response = await request(`/api/nodes/${id}/duplicate`, {
-        body: JSON.stringify(payload),
-        headers,
-        method: "POST",
-      });
+    const response = await request(`/api/nodes/${id}/duplicate`, {
+      body: JSON.stringify(duplicateNodePayload(showcaseId, parentId)),
+      headers,
+      method: "POST",
+    });
 
-      return handleResponse<ApiTypes.ShowcaseNodePayload>(response);
-    }
+    return handleResponse<ApiTypes.ShowcaseNodePayload>(response);
   },
   updateNode = async function updateNode(
     id: number,

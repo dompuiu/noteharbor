@@ -29,6 +29,8 @@ const { buildStagedBlobs, fileNeedsFormatting, git, prepareOxfmt, toolPaths } =
     assertFilesIncluded,
     assertFormatted,
     assertInstalledTools,
+    findMissingFiles,
+    isFileMisformatted,
     lintTargets,
     main,
     runWithPreparedFiles,
@@ -48,9 +50,7 @@ const { buildStagedBlobs, fileNeedsFormatting, git, prepareOxfmt, toolPaths } =
         return;
       }
 
-      const missing = files.filter(
-        (file) => !existsSync(resolve(repositoryRoot, file)),
-      );
+      const missing = findMissingFiles(files);
 
       if (missing.length === 0) {
         return;
@@ -76,16 +76,7 @@ const { buildStagedBlobs, fileNeedsFormatting, git, prepareOxfmt, toolPaths } =
       const misformatted = [];
 
       for (const file of files) {
-        if (
-          await fileNeedsFormatting(
-            file,
-            {
-              ...oxfmtOptions,
-              stagedBlobs,
-            },
-            { repositoryRoot, stagedMode },
-          )
-        ) {
+        if (await isFileMisformatted(file, oxfmtOptions, stagedBlobs)) {
           misformatted.push(file);
         }
       }
@@ -114,6 +105,29 @@ const { buildStagedBlobs, fileNeedsFormatting, git, prepareOxfmt, toolPaths } =
         "check-documentation: markdownlint-cli2 is not installed; run pnpm install.",
       );
       throw exit(1);
+    },
+    /**
+  @param {readonly string[]} files
+  @returns {string[]}
+  */
+    findMissingFiles: (files) =>
+      files.filter((file) => !existsSync(resolve(repositoryRoot, file))),
+    /**
+  @param {string} file
+  @param {OxfmtOptions} oxfmtOptions
+  @param {Readonly<Record<string, string>>} stagedBlobs
+  @returns {Promise<boolean>}
+  */
+    isFileMisformatted: async (file, oxfmtOptions, stagedBlobs) => {
+      const isMisformatted = await fileNeedsFormatting(
+        file,
+        {
+          ...oxfmtOptions,
+          stagedBlobs,
+        },
+        { repositoryRoot, stagedMode },
+      );
+      return isMisformatted;
     },
     /** @returns {string[]} */
     lintTargets: () => {

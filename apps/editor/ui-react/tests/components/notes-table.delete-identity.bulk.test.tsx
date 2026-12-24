@@ -4,15 +4,30 @@ import runWithSetupModule from "../support/run-with-setup";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-const ROW_HEIGHT = 43,
-  {
+const {
     expectBulkDeleteListedNotes,
     expectBulkDeleteListingHasNoMore,
     expectBulkDeleteNotStarted,
     renderTable,
     selectAllRows,
     setupTest,
-  } = deleteIdentitySupport;
+  } = deleteIdentitySupport,
+  runBulkDeleteListTest =
+    async function runBulkDeleteListTest(): Promise<void> {
+      const user = userEvent.setup(),
+        { container } = renderTable();
+
+      await screen.findByText("M1");
+      await selectAllRows(container, user);
+      await user.click(screen.getByRole("button", { name: "Delete" }));
+      {
+        const dialog = await screen.findByRole("dialog");
+
+        expectBulkDeleteNotStarted(container);
+        expectBulkDeleteListedNotes(dialog);
+        expectBulkDeleteListingHasNoMore(dialog);
+      }
+    };
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
     default: {
@@ -30,117 +45,32 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock(
-  "../../src/lib/collections",
-  (): {
+vi.mock("../../src/lib/collections", () => {
+  const returnValue = {
     default: {
-      useCollections: () => {
+      useCollections: (): {
         collections: { id: number; is_default: number; name: string }[];
-      };
-    };
-  } => {
-    const returnValue = {
-      default: {
-        useCollections: (): {
-          collections: { id: number; is_default: number; name: string }[];
-        } => {
-          const returnValue = {
-            collections: [{ id: 1, is_default: 1, name: "Test" }],
-          };
-          return returnValue;
-        },
-      },
-    };
-    return returnValue;
-  },
-);
-
-vi.mock(
-  "../../src/lib/use-virtualizer",
-  (): {
-    default: ({ count }: { readonly count: number }) => {
-      getTotalSize: () => number;
-      getVirtualItems: () => {
-        end: number;
-        index: number;
-        key: number;
-        size: number;
-        start: number;
-      }[];
-      measureElement: () => void;
-      scrollToIndex: () => void;
-      scrollToOffset: () => void;
-    };
-  } => {
-    const returnValue = {
-      default: ({
-        count,
-      }: {
-        readonly count: number;
-      }): {
-        getTotalSize: () => number;
-        getVirtualItems: () => {
-          end: number;
-          index: number;
-          key: number;
-          size: number;
-          start: number;
-        }[];
-        measureElement: () => void;
-        scrollToIndex: () => void;
-        scrollToOffset: () => void;
       } => {
         const returnValue = {
-          getTotalSize: (): number => count * ROW_HEIGHT,
-          getVirtualItems: (): {
-            end: number;
-            index: number;
-            key: number;
-            size: number;
-            start: number;
-          }[] => {
-            const returnValue = Array.from({ length: count }, (_, index) => {
-              const returnValue = {
-                end: (index + 1) * ROW_HEIGHT,
-                index,
-                key: index,
-                size: ROW_HEIGHT,
-                start: index * ROW_HEIGHT,
-              };
-              return returnValue;
-            });
-            return returnValue;
-          },
-          measureElement: (): void => {},
-          scrollToIndex: (): void => {},
-          scrollToOffset: (): void => {},
+          collections: [{ id: 1, is_default: 1, name: "Test" }],
         };
         return returnValue;
       },
-    };
-    return returnValue;
-  },
-);
+    },
+  };
+  return returnValue;
+});
+
+vi.mock("../../src/lib/use-virtualizer", async () => {
+  const { default: virtualizerModule } =
+    await import("./notes-table.chrome.virtualizer");
+  return virtualizerModule;
+});
 
 describe("a delete confirmation names the note", () => {
   test("a bulk delete lists the notes it is about to remove", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup(),
-        { container } = renderTable();
-
-      await screen.findByText("M1");
-      await selectAllRows(container, user);
-      await user.click(screen.getByRole("button", { name: "Delete" }));
-
-      {
-        const dialog = await screen.findByRole("dialog");
-
-        expectBulkDeleteNotStarted(container);
-        expectBulkDeleteListedNotes(dialog);
-        expectBulkDeleteListingHasNoMore(dialog);
-      }
-    });
+    await runWithSetupModule(setupTest, runBulkDeleteListTest);
   });
 });

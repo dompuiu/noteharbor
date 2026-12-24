@@ -48,125 +48,167 @@ type PreviewInteractionsResult = Pick<
   | "thumbPreviewState"
 >;
 
-const useNotesTablePreviewInteractions =
-  function useNotesTablePreviewInteractions({
-    collectionId,
-    controller,
-    data,
-    ui,
-  }: PreviewInteractionsOptions): PreviewInteractionsResult {
-    const {
-        hideThumbPreview,
-        setThumbPreviewState,
-        showThumbPreview,
-        thumbPreviewElementMapRef,
-        thumbPreviewState,
-      } = useThumbPreview({ tableScrollRef: controller.tableScrollRef }),
-      {
-        changeSlideshowIndex,
-        closePreview,
-        closeSlideshow,
-        jumpPreview,
-        jumpToPreview,
-        movePreview,
-        navigateToTableRoute,
-        openPreview,
-        openSlideshow,
-        pendingSlideshowLandingRef,
-        slideshowFilterConditions,
-        slideshowIndex,
-        slideshowNotes,
-        slideshowOpen,
-        slideshowRoute,
-        slideshowRouteActive,
-      } = useTableSlideshow({
-        collectionId,
-        conditions: data.conditions,
-        currentRoute: data.currentRoute,
-        focusRestoreNoteIdRef: data.focusRestoreNoteIdRef,
-        loading: data.loading,
-        navigate: (url, options) => void data.navigate(url, options),
-        notes: data.notes,
-        orderedNotes: ui.orderedNotes,
-        pathname: data.location.pathname,
-        resetColumnScroll: controller.resetColumnScroll,
-        setActiveNoteId: controller.setActiveNoteId,
-        sortDirection: data.sortDirection,
-        sortKey: data.sortKey,
-      }),
-      {
-        bulkBarExitNoteId,
-        focusRowActionsButtonByNoteId,
-        focusRowCheckboxByNoteId,
-        landFocusAfterDelete,
-        moveRowFocus,
-        pageTable,
-      } = useTableCommands({
-        activeNoteId: controller.activeNoteId,
-        cursor: controller.cursor,
-        deferredAnchorFocusRef: data.deferredAnchorFocusRef,
-        deferredRowFocusNoteIdRef: data.deferredRowFocusNoteIdRef,
-        filterBarRef: data.filterBarRef,
-        focusTableAnchor: ui.focusTableAnchor,
-        moveCursorFocus: (offset, options) => {
-          controller.moveCursorFocus(offset, options);
-        },
-        orderedNotes: ui.orderedNotes,
-        pageCursor: (direction, options) => {
-          controller.pageCursor(direction, options);
-        },
-        selectedIdsRef: ui.selectedIdsRef,
-      }),
-      { handleBulkDelete, handleCopyNoteDetails, handleDeleteNote } =
-        useTableNoteDeletion({
-          collectionId,
-          deferredRowFocusNoteIdRef: data.deferredRowFocusNoteIdRef,
-          landFocusAfterDelete,
-          loadNotes: data.loadNotes,
-          notes: data.notes,
-          orderedNotes: ui.orderedNotes,
-          pendingSlideshowLandingRef,
-          requestConfirmation: ui.requestConfirmation,
-          selectedIdSet: ui.selectedIdSet,
-          selectedIds: ui.selectedIds,
-          setActionError: data.setActionError,
-          setNotes: data.setNotes,
-          setSelectedIds: ui.setSelectedIds,
-          slideshowNotes,
-        });
+type SlideshowOptions = Parameters<typeof useTableSlideshow>[0];
+type SlideshowDataOptions = Pick<
+  SlideshowOptions,
+  | "collectionId"
+  | "conditions"
+  | "currentRoute"
+  | "loading"
+  | "notes"
+  | "orderedNotes"
+  | "pathname"
+  | "sortDirection"
+  | "sortKey"
+>;
+type SlideshowNavigationOptions = Pick<
+  SlideshowOptions,
+  "focusRestoreNoteIdRef" | "navigate" | "resetColumnScroll" | "setActiveNoteId"
+>;
+type DeletionDataOptions = Pick<
+  Parameters<typeof useTableNoteDeletion>[0],
+  | "collectionId"
+  | "deferredRowFocusNoteIdRef"
+  | "loadNotes"
+  | "notes"
+  | "orderedNotes"
+  | "requestConfirmation"
+  | "selectedIdSet"
+  | "selectedIds"
+  | "setActionError"
+  | "setNotes"
+  | "setSelectedIds"
+>;
+type DeletionCommandOptions = Pick<
+  Parameters<typeof useTableNoteDeletion>[0],
+  "landFocusAfterDelete" | "pendingSlideshowLandingRef" | "slideshowNotes"
+>;
+type CommandOptions = Parameters<typeof useTableCommands>[0];
+type DeletionOptions = Parameters<typeof useTableNoteDeletion>[0];
 
-    return {
-      bulkBarExitNoteId,
-      changeSlideshowIndex,
-      closePreview,
-      closeSlideshow,
-      focusRowActionsButtonByNoteId,
-      focusRowCheckboxByNoteId,
-      handleBulkDelete,
-      handleCopyNoteDetails,
-      handleDeleteNote,
-      hideThumbPreview,
-      jumpPreview,
-      jumpToPreview,
-      landFocusAfterDelete,
-      movePreview,
-      moveRowFocus,
-      navigateToTableRoute,
-      openPreview,
-      openSlideshow,
-      pageTable,
-      pendingSlideshowLandingRef,
-      setThumbPreviewState,
-      showThumbPreview,
-      slideshowFilterConditions,
-      slideshowIndex,
-      slideshowNotes,
-      slideshowOpen,
-      slideshowRoute,
-      slideshowRouteActive,
-      thumbPreviewElementMapRef,
-      thumbPreviewState,
+const createNavigateHandler = function createNavigateHandler(
+    data: PreviewInteractionsOptions["data"],
+  ): SlideshowOptions["navigate"] {
+    return function handleNavigate(url, options): void {
+      void data.navigate(url, options);
     };
+  },
+  buildSlideshowDataOptions = function buildSlideshowDataOptions(
+    options: PreviewInteractionsOptions,
+  ): SlideshowDataOptions {
+    const { collectionId, data, ui } = options;
+    return {
+      collectionId,
+      conditions: data.conditions,
+      currentRoute: data.currentRoute,
+      loading: data.loading,
+      notes: data.notes,
+      orderedNotes: ui.orderedNotes,
+      pathname: data.location.pathname,
+      sortDirection: data.sortDirection,
+      sortKey: data.sortKey,
+    };
+  },
+  buildSlideshowNavigationOptions = function buildSlideshowNavigationOptions(
+    options: PreviewInteractionsOptions,
+  ): SlideshowNavigationOptions {
+    const { controller, data } = options;
+    return {
+      focusRestoreNoteIdRef: data.focusRestoreNoteIdRef,
+      navigate: createNavigateHandler(data),
+      resetColumnScroll: controller.resetColumnScroll,
+      setActiveNoteId: controller.setActiveNoteId,
+    };
+  },
+  buildSlideshowOptions = function buildSlideshowOptions(
+    options: PreviewInteractionsOptions,
+  ): SlideshowOptions {
+    return {
+      ...buildSlideshowDataOptions(options),
+      ...buildSlideshowNavigationOptions(options),
+    };
+  },
+  createMoveCursorFocusHandler = function createMoveCursorFocusHandler(
+    controller: PreviewInteractionsOptions["controller"],
+  ): CommandOptions["moveCursorFocus"] {
+    return function handleMoveCursorFocus(offset, moveOptions): void {
+      controller.moveCursorFocus(offset, moveOptions);
+    };
+  },
+  createPageCursorHandler = function createPageCursorHandler(
+    controller: PreviewInteractionsOptions["controller"],
+  ): CommandOptions["pageCursor"] {
+    return function handlePageCursor(direction, pageOptions): void {
+      controller.pageCursor(direction, pageOptions);
+    };
+  },
+  buildCommandsOptions = function buildCommandsOptions(
+    options: PreviewInteractionsOptions,
+  ): CommandOptions {
+    const { controller, data, ui } = options;
+    return {
+      activeNoteId: controller.activeNoteId,
+      cursor: controller.cursor,
+      deferredAnchorFocusRef: data.deferredAnchorFocusRef,
+      deferredRowFocusNoteIdRef: data.deferredRowFocusNoteIdRef,
+      filterBarRef: data.filterBarRef,
+      focusTableAnchor: ui.focusTableAnchor,
+      moveCursorFocus: createMoveCursorFocusHandler(controller),
+      orderedNotes: ui.orderedNotes,
+      pageCursor: createPageCursorHandler(controller),
+      selectedIdsRef: ui.selectedIdsRef,
+    };
+  },
+  buildDeletionDataOptions = function buildDeletionDataOptions(
+    options: PreviewInteractionsOptions,
+  ): DeletionDataOptions {
+    const { collectionId, data, ui } = options;
+    return {
+      collectionId,
+      deferredRowFocusNoteIdRef: data.deferredRowFocusNoteIdRef,
+      loadNotes: data.loadNotes,
+      notes: data.notes,
+      orderedNotes: ui.orderedNotes,
+      requestConfirmation: ui.requestConfirmation,
+      selectedIdSet: ui.selectedIdSet,
+      selectedIds: ui.selectedIds,
+      setActionError: data.setActionError,
+      setNotes: data.setNotes,
+      setSelectedIds: ui.setSelectedIds,
+    };
+  },
+  buildDeletionCommandOptions = function buildDeletionCommandOptions(
+    slideshow: ReturnType<typeof useTableSlideshow>,
+    commands: ReturnType<typeof useTableCommands>,
+  ): DeletionCommandOptions {
+    return {
+      landFocusAfterDelete: commands.landFocusAfterDelete,
+      pendingSlideshowLandingRef: slideshow.pendingSlideshowLandingRef,
+      slideshowNotes: slideshow.slideshowNotes,
+    };
+  },
+  buildDeletionOptions = function buildDeletionOptions(
+    options: PreviewInteractionsOptions,
+    slideshow: ReturnType<typeof useTableSlideshow>,
+    commands: ReturnType<typeof useTableCommands>,
+  ): DeletionOptions {
+    return {
+      ...buildDeletionCommandOptions(slideshow, commands),
+      ...buildDeletionDataOptions(options),
+    };
+  },
+  useNotesTablePreviewInteractions = function useNotesTablePreviewInteractions(
+    options: PreviewInteractionsOptions,
+  ): PreviewInteractionsResult {
+    const thumbPreview = useThumbPreview({
+        tableScrollRef: options.controller.tableScrollRef,
+      }),
+      slideshow = useTableSlideshow(buildSlideshowOptions(options)),
+      commands = useTableCommands(buildCommandsOptions(options)),
+      noteDeletion = useTableNoteDeletion(
+        buildDeletionOptions(options, slideshow, commands),
+      );
+    return { ...commands, ...noteDeletion, ...slideshow, ...thumbPreview };
   };
 
 export default useNotesTablePreviewInteractions;

@@ -28,13 +28,15 @@ const {
     setupFiltersTable,
     setupTest,
   } = setupModule,
-  { openFindSearch } = supportModule;
-
-describe("notes table filter chips", () => {
-  test("hiding a filtered column drops its chips", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+  { openFindSearch } = supportModule,
+  SAVED_FILTER_STATE = JSON.stringify({
+    filters: { grading_company: "PMG" },
+    sortDirection: "asc",
+    sortKey: "id",
+    visibleColumnKeys: ["id", "denomination"],
+  }),
+  runHideFilteredColumnTest =
+    async function runHideFilteredColumnTest(): Promise<void> {
       const user = await setupFiltersTable();
       await commitChip(user, "Company", "PMG");
 
@@ -45,13 +47,9 @@ describe("notes table filter chips", () => {
         screen.queryByRole("button", { name: /^Edit Company/ }),
       ).toBeNull();
       await expect(screen.findByText("BBBB")).resolves.toBeInTheDocument();
-    });
-  });
-
-  test("escape above the table clears the chips", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  runEscapeAboveTableTest =
+    async function runEscapeAboveTableTest(): Promise<void> {
       const user = await setupFiltersTable();
       await commitChip(user, "Company", "PMG");
 
@@ -66,13 +64,9 @@ describe("notes table filter chips", () => {
         screen.queryByRole("button", { name: /^Edit Company/ }),
       ).toBeNull();
       await expect(screen.findByText("BBBB")).resolves.toBeInTheDocument();
-    });
-  });
-
-  test("escape on a header sort control keeps the chips", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  runEscapeHeaderSortTest =
+    async function runEscapeHeaderSortTest(): Promise<void> {
       const user = await setupFiltersTable();
       await commitChip(user, "Company", "PMG");
 
@@ -87,13 +81,9 @@ describe("notes table filter chips", () => {
       expect(
         screen.getByRole("button", { name: "Edit Company filter PMG" }),
       ).toBeInTheDocument();
-    });
-  });
-
-  test("reset view clears the chips", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  runResetViewClearsChipsTest =
+    async function runResetViewClearsChipsTest(): Promise<void> {
       const user = await setupFiltersTable();
       await commitChip(user, "Company", "PMG");
 
@@ -103,35 +93,17 @@ describe("notes table filter chips", () => {
         screen.queryByRole("button", { name: /^Edit Company/ }),
       ).toBeNull();
       await expect(screen.findByText("BBBB")).resolves.toBeInTheDocument();
-    });
-  });
+    },
+  runSlashFocusTest = async function runSlashFocusTest(): Promise<void> {
+    const user = await setupFiltersTable();
+    await user.keyboard("/");
 
-  test("the / key focuses the filter field", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = await setupFiltersTable();
-      await user.keyboard("/");
-
-      expect(
-        screen.getByRole("searchbox", { name: "Filter Catalog" }),
-      ).toHaveFocus();
-    });
-  });
-
-  test("filters are never written to saved table state", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = await setupFiltersTable();
-      await commitChip(user, "Company", "PMG");
-
-      // Filtering alone is not a structural change, so nothing is saved yet.
-      expect(localStorage.getItem("noteharbor.notesTableState.1")).toBeNull();
-
-      // A structural change saves the payload, and it still carries no filters.
-      await user.click(screen.getByRole("button", { name: "Denomination" }));
-
+    expect(
+      screen.getByRole("searchbox", { name: "Filter Catalog" }),
+    ).toHaveFocus();
+  },
+  waitForSavedStructure =
+    async function waitForSavedStructure(): Promise<void> {
       await waitFor(() => {
         const savedState = readSavedTableState(1),
           savedKeys = Object.keys(savedState);
@@ -145,53 +117,50 @@ describe("notes table filter chips", () => {
           "visibleColumnKeys",
         ]);
       });
+    },
+  runFiltersNeverSavedTest =
+    async function runFiltersNeverSavedTest(): Promise<void> {
+      const user = await setupFiltersTable();
+      await commitChip(user, "Company", "PMG");
+
+      // Filtering alone is not a structural change, so nothing is saved yet.
+      expect(localStorage.getItem("noteharbor.notesTableState.1")).toBeNull();
+
+      // A structural change saves the payload, and it still carries no filters.
+      await user.click(screen.getByRole("button", { name: "Denomination" }));
+      await waitForSavedStructure();
 
       expect(
         localStorage.getItem("noteharbor.notesTableState.1"),
       ).not.toContain("PMG");
+    },
+  waitForFindCountText = async function waitForFindCountText(
+    count: string,
+  ): Promise<void> {
+    await waitFor(() => {
+      expect(screen.getByText(count)).toBeInTheDocument();
     });
-  });
-
-  test("find recomputes when filters change and survives their clear", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+  },
+  runFindRecomputesTest =
+    async function runFindRecomputesTest(): Promise<void> {
       const user = await setupFiltersTable();
       await commitChip(user, "Company", "PMG");
       {
         const input = await openFindSearch(user);
         await user.type(input, "SER-");
-
-        await waitFor(() => {
-          expect(screen.getByText("1 of 2")).toBeInTheDocument();
-        });
+        await waitForFindCountText("1 of 2");
 
         // The chips stay on their line while find holds the field: find is scoped
         // To the current view, and clearing a condition re-runs the query.
         await user.click(screen.getByRole("button", { name: "Clear all" }));
-
-        await waitFor(() => {
-          expect(screen.getByText("1 of 3")).toBeInTheDocument();
-        });
+        await waitForFindCountText("1 of 3");
 
         expect(input).toHaveValue("SER-");
       }
-    });
-  });
-
-  test("a saved filter does not come back on a reload", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      localStorage.setItem(
-        "noteharbor.notesTableState.1",
-        JSON.stringify({
-          filters: { grading_company: "PMG" },
-          sortDirection: "asc",
-          sortKey: "id",
-          visibleColumnKeys: ["id", "denomination"],
-        }),
-      );
+    },
+  runSavedFilterNotRestoredTest =
+    async function runSavedFilterNotRestoredTest(): Promise<void> {
+      localStorage.setItem("noteharbor.notesTableState.1", SAVED_FILTER_STATE);
 
       renderTable();
 
@@ -201,6 +170,61 @@ describe("notes table filter chips", () => {
       expect(
         screen.queryByRole("button", { name: /^Edit Company/ }),
       ).toBeNull();
+    },
+  registerShortcutTestsOne = function registerShortcutTestsOne(): void {
+    test("hiding a filtered column drops its chips", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runHideFilteredColumnTest);
     });
-  });
+
+    test("escape above the table clears the chips", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runEscapeAboveTableTest);
+    });
+
+    test("escape on a header sort control keeps the chips", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runEscapeHeaderSortTest);
+    });
+  },
+  registerShortcutTestsTwo = function registerShortcutTestsTwo(): void {
+    test("reset view clears the chips", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runResetViewClearsChipsTest);
+    });
+
+    test("the / key focuses the filter field", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runSlashFocusTest);
+    });
+
+    test("filters are never written to saved table state", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runFiltersNeverSavedTest);
+    });
+  },
+  registerShortcutTestsThree = function registerShortcutTestsThree(): void {
+    test("find recomputes when filters change and survives their clear", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runFindRecomputesTest);
+    });
+
+    test("a saved filter does not come back on a reload", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runSavedFilterNotRestoredTest);
+    });
+  };
+
+describe("notes table filter chips", () => {
+  registerShortcutTestsOne();
+  registerShortcutTestsTwo();
+  registerShortcutTestsThree();
 });

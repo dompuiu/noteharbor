@@ -19,6 +19,7 @@ const { ROOT } = gateDrillPaths,
     exit,
     git,
     gitDirectory,
+    isDrillState,
     readState,
     requireCleanTree,
     requireHooks,
@@ -46,6 +47,24 @@ const { ROOT } = gateDrillPaths,
       return output;
     },
     gitDirectory: () => git(["rev-parse", "--absolute-git-dir"]),
+    /**
+    @param {unknown} value
+    @returns {value is DrillState}
+    */
+    isDrillState: (value) => {
+      const hasFields =
+        typeof value === "object" &&
+        value !== null &&
+        "case" in value &&
+        typeof value.case === "string" &&
+        "file" in value &&
+        typeof value.file === "string" &&
+        "head" in value &&
+        typeof value.head === "string" &&
+        "original" in value &&
+        typeof value.original === "string";
+      return hasFields;
+    },
     /** @returns {DrillState | undefined} */
     readState: () => {
       const path = statePath();
@@ -56,18 +75,7 @@ const { ROOT } = gateDrillPaths,
         const parsed = /** @type {unknown} */ (
           JSON.parse(readFileSync(path, "utf8"))
         );
-        if (
-          typeof parsed !== "object" ||
-          parsed === null ||
-          !("case" in parsed) ||
-          typeof parsed.case !== "string" ||
-          !("file" in parsed) ||
-          typeof parsed.file !== "string" ||
-          !("head" in parsed) ||
-          typeof parsed.head !== "string" ||
-          !("original" in parsed) ||
-          typeof parsed.original !== "string"
-        ) {
+        if (!isDrillState(parsed)) {
           return void 0;
         }
         return {

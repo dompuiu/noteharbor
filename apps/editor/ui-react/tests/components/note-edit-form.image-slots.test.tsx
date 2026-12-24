@@ -18,7 +18,109 @@ const { getNote } = apiModule,
     renderFormWithFrontFullImage,
     setupTest,
     undoFrontFullImageDelete,
-  } = imageSlotsSupport;
+  } = imageSlotsSupport,
+  mockFrontFullImageNote = function mockFrontFullImageNote(): void {
+    vi.mocked(getNote).mockResolvedValue({
+      note: notePayload({
+        images: [
+          makeImage({
+            localPath: "/images/front.jpg",
+            type: "front",
+            variant: "full",
+          }),
+        ],
+      }),
+    });
+  },
+  runImageSlotGroups = async function runImageSlotGroups(): Promise<void> {
+    await renderForm();
+
+    expect(
+      screen.getByRole("group", { name: "Note images" }),
+    ).toBeInTheDocument();
+
+    for (const label of SLOT_LABELS) {
+      expect(
+        screen.getByRole("group", { name: `${label} image` }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: `Choose or drop ${label} image` }),
+      ).toBeInTheDocument();
+    }
+  },
+  runSecondaryActionsMenu =
+    async function runSecondaryActionsMenu(): Promise<void> {
+      await renderFormWithFrontFullImage();
+
+      expect(
+        screen.queryByRole("button", { name: "Delete image" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Choose file" }),
+      ).not.toBeInTheDocument();
+      // Empty slots have nothing to clear, delete, or undo, so they carry no
+      // Menu at all; only the slot with a stored image does.
+      expect(
+        screen.getAllByRole("button", { name: / image actions$/ }),
+      ).toHaveLength(1);
+    },
+  expectSlotMenuStates = async function expectSlotMenuStates(): Promise<void> {
+    await expect(
+      screen.findByRole("menuitem", {
+        name: "Clear new file for Front full image",
+      }),
+    ).resolves.toBeDisabled();
+    expect(
+      screen.getByRole("menuitem", { name: "Delete Front full image" }),
+    ).toBeEnabled();
+    expect(
+      screen.getByRole("menuitem", {
+        name: "Undo delete of Front full image",
+      }),
+    ).toBeDisabled();
+  },
+  runSlotMenuActions = async function runSlotMenuActions(): Promise<void> {
+    const user = userEvent.setup();
+    await renderFormWithFrontFullImage();
+
+    await user.click(
+      screen.getByRole("button", { name: "Front full image actions" }),
+    );
+
+    await expectSlotMenuStates();
+  },
+  runDeleteUndo = async function runDeleteUndo(): Promise<void> {
+    const user = userEvent.setup();
+    await renderFormWithFrontFullImage();
+
+    assertStoredFrontFullImage();
+    await deleteFrontFullImageFromMenu(user);
+    assertFrontImageMarkedForDeletion();
+
+    await undoFrontFullImageDelete(user);
+
+    expect(
+      screen.getByRole("img", { name: "Front full image preview" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Will delete")).not.toBeInTheDocument();
+  },
+  runThumbnailToggle = async function runThumbnailToggle(): Promise<void> {
+    const user = userEvent.setup();
+    mockFrontFullImageNote();
+    await renderForm();
+
+    {
+      const checkbox = screen.getByRole("checkbox", {
+        name: "Generate thumbnail",
+      });
+
+      expect(checkbox).not.toBeChecked();
+
+      await user.click(checkbox);
+
+      expect(checkbox).toBeChecked();
+    }
+  };
 
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
@@ -54,124 +156,42 @@ vi.mock(
   },
 );
 
-describe("note editor image slots", () => {
+describe("note editor image slots group", () => {
   test("names the Note images group and gives each slot one dropzone action", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      await renderForm();
-
-      expect(
-        screen.getByRole("group", { name: "Note images" }),
-      ).toBeInTheDocument();
-
-      for (const label of SLOT_LABELS) {
-        expect(
-          screen.getByRole("group", { name: `${label} image` }),
-        ).toBeInTheDocument();
-        expect(
-          screen.getByRole("button", { name: `Choose or drop ${label} image` }),
-        ).toBeInTheDocument();
-      }
-    });
+    await runWithSetupModule(setupTest, runImageSlotGroups);
   });
+});
 
+describe("note editor image slots menu visibility", () => {
   test("keeps the four secondary actions behind a menu named for its slot", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      await renderFormWithFrontFullImage();
-
-      expect(
-        screen.queryByRole("button", { name: "Delete image" }),
-      ).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("button", { name: "Choose file" }),
-      ).not.toBeInTheDocument();
-      // Empty slots have nothing to clear, delete, or undo, so they carry no
-      // Menu at all; only the slot with a stored image does.
-      expect(
-        screen.getAllByRole("button", { name: / image actions$/ }),
-      ).toHaveLength(1);
-    });
+    await runWithSetupModule(setupTest, runSecondaryActionsMenu);
   });
+});
 
+describe("note editor image slots menu actions", () => {
   test("the slot menu exposes its secondary actions with inactive ones disabled", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      await renderFormWithFrontFullImage();
-
-      await user.click(
-        screen.getByRole("button", { name: "Front full image actions" }),
-      );
-
-      await expect(
-        screen.findByRole("menuitem", {
-          name: "Clear new file for Front full image",
-        }),
-      ).resolves.toBeDisabled();
-      expect(
-        screen.getByRole("menuitem", { name: "Delete Front full image" }),
-      ).toBeEnabled();
-      expect(
-        screen.getByRole("menuitem", {
-          name: "Undo delete of Front full image",
-        }),
-      ).toBeDisabled();
-    });
+    await runWithSetupModule(setupTest, runSlotMenuActions);
   });
+});
 
+describe("note editor image slots delete undo", () => {
   test("deletes and undoes a stored image from the slot menu", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      await renderFormWithFrontFullImage();
-
-      assertStoredFrontFullImage();
-      await deleteFrontFullImageFromMenu(user);
-      assertFrontImageMarkedForDeletion();
-
-      await undoFrontFullImageDelete(user);
-
-      expect(
-        screen.getByRole("img", { name: "Front full image preview" }),
-      ).toBeInTheDocument();
-      expect(screen.queryByText("Will delete")).not.toBeInTheDocument();
-    });
+    await runWithSetupModule(setupTest, runDeleteUndo);
   });
+});
 
+describe("note editor image slots thumbnail toggle", () => {
   test("the Generate thumbnail checkbox stays inline and toggles", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      vi.mocked(getNote).mockResolvedValue({
-        note: notePayload({
-          images: [
-            makeImage({
-              localPath: "/images/front.jpg",
-              type: "front",
-              variant: "full",
-            }),
-          ],
-        }),
-      });
-      await renderForm();
-
-      {
-        const checkbox = screen.getByRole("checkbox", {
-          name: "Generate thumbnail",
-        });
-
-        expect(checkbox).not.toBeChecked();
-
-        await user.click(checkbox);
-
-        expect(checkbox).toBeChecked();
-      }
-    });
+    await runWithSetupModule(setupTest, runThumbnailToggle);
   });
 });

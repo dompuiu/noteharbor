@@ -64,7 +64,6 @@ const SCROLL_CONTENT_WIDTH = 1600,
       container.querySelector<HTMLElement>(".table-scroll-x"),
       "table scroller",
     );
-
     Object.defineProperties(scroller, {
       clientWidth: {
         configurable: true,

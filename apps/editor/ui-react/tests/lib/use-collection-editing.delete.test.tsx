@@ -7,6 +7,7 @@ interface EditingSetup {
   readonly result: {
     readonly current: {
       readonly editing: {
+        readonly deleting: boolean;
         readonly handleDelete: () => Promise<void>;
       };
     };
@@ -56,74 +57,93 @@ const { setup } = useCollectionEditingSupport,
 
       expect(failing.result.current.editing.nameError).toBe("Delete failed.");
       expect(failing.result.current.editing.deleting).toBe(false);
-    };
-
-describe("useCollectionEditing save and delete", () => {
-  test("requires a collection for inline rename and delete", async () => {
-    expect.hasAssertions();
-
-    const { result } = setup({ collection: undefined, isNew: false });
-
-    await expect(
-      result.current.editing.handleInlineRename("Name"),
-    ).rejects.toThrow("That collection no longer exists.");
-    await expect(result.current.editing.handleInlineDelete()).rejects.toThrow(
-      "That collection no longer exists.",
-    );
-  });
-
-  test("inline delete lands on the returned neighbour", async () => {
-    expect.hasAssertions();
-
-    const { result, options } = setup({
-      deleteCollection: vi.fn(async () => {
-        await Promise.resolve();
-        return { nextCollectionId: 7 };
-      }),
-    });
+    },
+  pressDelete = async function pressDelete(view: EditingSetup): Promise<void> {
     await act(async () => {
-      await result.current.editing.handleInlineDelete();
+      await view.result.current.editing.handleDelete();
     });
+  },
+  startPendingDelete = async function startPendingDelete(
+    view: EditingSetup,
+  ): Promise<{ readonly promise: Promise<void> }> {
+    let promise = Promise.resolve();
 
-    expect(options.deleteCollection).toHaveBeenCalledWith(1);
-    expect(result.current.location.pathname).toBe(
-      "/catalog/collections/7/view",
-    );
-  });
-
-  test("delete skips without a collection or confirmation and reports failures", async () => {
-    expect.hasAssertions();
-
-    await expectDeleteWithoutCollectionSkips();
-    await expectDeclinedDeleteSkips();
-    await expectFailedDeleteReported();
-  });
-
-  test("a second delete while one is running is ignored", async () => {
-    expect.hasAssertions();
-
-    const pending = deferred<{ nextCollectionId: number | undefined }>(),
-      { result, options } = setup({
-        deleteCollection: vi.fn(async () => pending.promise),
-      });
-
-    let first = Promise.resolve();
     await act(async () => {
-      first = result.current.editing.handleDelete();
+      promise = view.result.current.editing.handleDelete();
       await Promise.resolve();
     });
 
-    expect(result.current.editing.deleting).toBe(true);
+    expect(view.result.current.editing.deleting).toBe(true);
 
-    await act(async () => {
-      await result.current.editing.handleDelete();
+    return { promise };
+  },
+  registerMissingCollectionDeleteTest =
+    function registerMissingCollectionDeleteTest(): void {
+      test("requires a collection for inline rename and delete", async () => {
+        expect.hasAssertions();
+
+        const { result } = setup({ collection: undefined, isNew: false });
+
+        await expect(
+          result.current.editing.handleInlineRename("Name"),
+        ).rejects.toThrow("That collection no longer exists.");
+        await expect(
+          result.current.editing.handleInlineDelete(),
+        ).rejects.toThrow("That collection no longer exists.");
+      });
+    },
+  registerInlineDeleteTest = function registerInlineDeleteTest(): void {
+    test("inline delete lands on the returned neighbour", async () => {
+      expect.hasAssertions();
+
+      const { result, options } = setup({
+        deleteCollection: vi.fn(async () => {
+          await Promise.resolve();
+          return { nextCollectionId: 7 };
+        }),
+      });
+      await act(async () => {
+        await result.current.editing.handleInlineDelete();
+      });
+
+      expect(options.deleteCollection).toHaveBeenCalledWith(1);
+      expect(result.current.location.pathname).toBe(
+        "/catalog/collections/7/view",
+      );
     });
+  },
+  registerDeleteFailureTests = function registerDeleteFailureTests(): void {
+    test("delete skips without a collection or confirmation and reports failures", async () => {
+      expect.hasAssertions();
 
-    expect(options.deleteCollection).toHaveBeenCalledTimes(1);
-
-    await act(async () => {
-      pending.resolve({ nextCollectionId: undefined });
-      await first;
+      await expectDeleteWithoutCollectionSkips();
+      await expectDeclinedDeleteSkips();
+      await expectFailedDeleteReported();
     });
-  });
+  },
+  registerSecondDeleteTest = function registerSecondDeleteTest(): void {
+    test("a second delete while one is running is ignored", async () => {
+      expect.hasAssertions();
+
+      const pending = deferred<{ nextCollectionId: number | undefined }>(),
+        { result, options } = setup({
+          deleteCollection: vi.fn(async () => pending.promise),
+        }),
+        { promise } = await startPendingDelete({ result });
+      await pressDelete({ result });
+
+      expect(options.deleteCollection).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        pending.resolve({ nextCollectionId: undefined });
+        await promise;
+      });
+    });
+  };
+
+describe("useCollectionEditing save and delete", () => {
+  registerMissingCollectionDeleteTest();
+  registerInlineDeleteTest();
+  registerDeleteFailureTests();
+  registerSecondDeleteTest();
 });

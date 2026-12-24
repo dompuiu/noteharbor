@@ -43,28 +43,20 @@ const {
     setupQueuedReorder,
     waitForReorderCall,
   } = keyboardSupportModule,
-  { burstMoveDown } = menuSupportModule;
-
-describe("notes table reorder queued saves", () => {
-  test("a burst of key presses saves once after the last move", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const { container } = renderTableWithNotes({
-        notes: sampleFiveNotes(),
-      });
-
-      await screen.findByText("AAAA");
-      burstMoveDown(container);
-
-      expect(rowDenominations(container)).toStrictEqual([
-        "BBBB",
-        "CCCC",
-        "AAAA",
-        "DDDD",
-        "EEEE",
-      ]);
-
+  { burstMoveDown } = menuSupportModule,
+  expectBurstRowsMoved = function expectBurstRowsMoved(
+    container: LockedHTMLElement,
+  ): void {
+    expect(rowDenominations(container)).toStrictEqual([
+      "BBBB",
+      "CCCC",
+      "AAAA",
+      "DDDD",
+      "EEEE",
+    ]);
+  },
+  expectBurstReorderCall =
+    async function expectBurstReorderCall(): Promise<void> {
       await waitForReorderCall([
         2,
         THIRD_NOTE_ID,
@@ -74,13 +66,38 @@ describe("notes table reorder queued saves", () => {
       ]);
 
       expect(reorderNotes).toHaveBeenCalledTimes(1);
+    },
+  burstKeyPressesSaves = async function burstKeyPressesSaves(): Promise<void> {
+    const { container } = renderTableWithNotes({
+      notes: sampleFiveNotes(),
     });
-  });
 
-  test("a move queued behind an in-flight save still lands", async () => {
-    expect.hasAssertions();
+    await screen.findByText("AAAA");
+    burstMoveDown(container);
+    expectBurstRowsMoved(container);
+    await expectBurstReorderCall();
+  },
+  finishQueuedMove = async function finishQueuedMove(
+    container: LockedHTMLElement,
+    resolvers: ReturnType<typeof setupQueuedReorder>["resolvers"],
+  ): Promise<void> {
+    await resolveQueuedReorderAndExpect(container, resolvers, [
+      2,
+      THIRD_NOTE_ID,
+      1,
+      FOURTH_NOTE_ID,
+    ]);
+    await finishQueuedReorder(container, resolvers, [
+      "BBBB",
+      "CCCC",
+      "AAAA",
+      "DDDD",
+    ]);
 
-    await runWithSetupModule(setupTest, async () => {
+    expect(reorderNotes).toHaveBeenCalledTimes(2);
+  },
+  moveQueuedBehindFlight =
+    async function moveQueuedBehindFlight(): Promise<void> {
       const user = userEvent.setup(),
         { container, resolvers } = setupQueuedReorder();
 
@@ -88,20 +105,19 @@ describe("notes table reorder queued saves", () => {
       await focusAndMoveDown(container, user);
       await waitForReorderCall([2, 1, THIRD_NOTE_ID, FOURTH_NOTE_ID]);
       await queueSecondMove(user, container);
-      await resolveQueuedReorderAndExpect(container, resolvers, [
-        2,
-        THIRD_NOTE_ID,
-        1,
-        FOURTH_NOTE_ID,
-      ]);
-      await finishQueuedReorder(container, resolvers, [
-        "BBBB",
-        "CCCC",
-        "AAAA",
-        "DDDD",
-      ]);
+      await finishQueuedMove(container, resolvers);
+    };
 
-      expect(reorderNotes).toHaveBeenCalledTimes(2);
-    });
+describe("notes table reorder queued saves", () => {
+  test("a burst of key presses saves once after the last move", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, burstKeyPressesSaves);
+  });
+
+  test("a move queued behind an in-flight save still lands", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, moveQueuedBehindFlight);
   });
 });

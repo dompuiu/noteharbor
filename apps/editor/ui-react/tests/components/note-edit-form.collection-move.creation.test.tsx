@@ -10,6 +10,16 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import selectFieldModule from "../support/select-field";
 
+interface CollectionsMockValue {
+  readonly collections: readonly {
+    readonly id: number;
+    readonly is_default: number;
+    readonly name: string;
+    readonly note_count: number;
+  }[];
+  readonly setCollectionNoteCount: Mock;
+}
+
 const { setCollectionNoteCount, INCREMENTED_DESTINATION_COUNT } = vi.hoisted(
     () => {
       const returnValue = {
@@ -68,38 +78,18 @@ vi.mock("../../src/lib/api", () => {
 
 vi.mock(
   "../../src/lib/collections",
-  (): {
-    default: {
-      useCollections: () => {
-        collections: {
-          id: number;
-          is_default: number;
-          name: string;
-          note_count: number;
-        }[];
-        setCollectionNoteCount: Mock;
-      };
-    };
-  } => {
+  (): { default: { useCollections: () => CollectionsMockValue } } => {
     const returnValue = {
       default: {
-        useCollections: (): {
-          collections: {
-            id: number;
-            is_default: number;
-            name: string;
-            note_count: number;
-          }[];
-          setCollectionNoteCount: Mock;
-        } => {
-          const returnValue = {
+        useCollections: (): CollectionsMockValue => {
+          const value = {
             collections: [
               { id: 1, is_default: 1, name: "Test", note_count: 3 },
               { id: 2, is_default: 0, name: "Other", note_count: 2 },
             ],
             setCollectionNoteCount,
           };
-          return returnValue;
+          return value;
         },
       },
     };
@@ -125,9 +115,7 @@ vi.mock(
       display_order: 1,
       id: 1,
     }),
-    setupTest = function setupTest(): void {
-      vi.clearAllMocks();
-      localStorage.clear();
+    setupReadMocks = function setupReadMocks(): void {
       vi.mocked(getNote).mockResolvedValue({ note: { ...noteOne } });
       vi.mocked(getNotes).mockImplementation(async (collectionId) => {
         await Promise.resolve();
@@ -135,12 +123,12 @@ vi.mock(
         if (collectionId === 1) {
           notesValue = [{ ...noteOne }];
         }
-        return {
-          notes: notesValue,
-        };
+        return { notes: notesValue };
       });
       vi.mocked(getTags).mockResolvedValue({ tags: [] });
       vi.mocked(updateNote).mockResolvedValue({ note: { ...noteOne } });
+    },
+    setupCreateNoteMock = function setupCreateNoteMock(): void {
       vi.mocked(createNote).mockImplementation(
         async (_payload, collectionId) => {
           await Promise.resolve();
@@ -150,6 +138,8 @@ vi.mock(
           return returnValue;
         },
       );
+    },
+    setupMoveNoteMock = function setupMoveNoteMock(): void {
       vi.mocked(moveNote).mockImplementation(async ({ targetCollectionId }) => {
         await Promise.resolve();
         const returnValue = {
@@ -157,20 +147,30 @@ vi.mock(
         };
         return returnValue;
       });
+    },
+    setupReorderNotesMock = function setupReorderNotesMock(): void {
       vi.mocked(reorderNotes).mockImplementation(async (ids, collectionId) => {
         await Promise.resolve();
         const returnValue = {
           notes: ids.map((id) => {
-            const returnValue = {
+            const mappedNote = {
               ...noteOne,
               collection_id: collectionId ?? 1,
               id,
             };
-            return returnValue;
+            return mappedNote;
           }),
         };
         return returnValue;
       });
+    },
+    setupTest = function setupTest(): void {
+      vi.clearAllMocks();
+      localStorage.clear();
+      setupReadMocks();
+      setupCreateNoteMock();
+      setupMoveNoteMock();
+      setupReorderNotesMock();
     },
     createNoteInOther = async function createNoteInOther(
       user: UserEvent,
@@ -191,13 +191,9 @@ vi.mock(
       await user.click(
         await screen.findByRole("button", { name: "Add & close" }),
       );
-    };
-
-  describe("changing a note's collection in the editor", () => {
-    test("creating into another collection names it in the redirect", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
+    },
+    runCreateIntoOtherRedirect =
+      async function runCreateIntoOtherRedirect(): Promise<void> {
         const user = userEvent.setup();
         renderEditor({ noteId: undefined });
         await createNoteInOther(user);
@@ -209,13 +205,9 @@ vi.mock(
         expect(vi.mocked(createNote).mock.calls[0][1]).toBe(2);
         expect(moveNote).not.toHaveBeenCalled();
         expect(route()).toContain('"toast":"Note added to Other."');
-      });
-    });
-
-    test("creating into another collection increments the destination rail count", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
+      },
+    runCreateIntoOtherIncrements =
+      async function runCreateIntoOtherIncrements(): Promise<void> {
         const user = userEvent.setup();
         renderEditor({ noteId: undefined });
         await createNoteInOther(user);
@@ -234,26 +226,43 @@ vi.mock(
           INCREMENTED_DESTINATION_COUNT,
         );
         expect(setCollectionNoteCount).toHaveBeenCalledTimes(1);
-      });
-    });
+      },
+    runCreateInCurrent = async function runCreateInCurrent(): Promise<void> {
+      const user = userEvent.setup(),
+        onSaveSuccess = vi.fn();
+      renderEditor({ noteId: undefined, onSaveSuccess });
+      await createNoteInCurrent(user);
 
+      await waitFor(() => {
+        expect(onSaveSuccess).toHaveBeenCalledTimes(1);
+      });
+
+      expect(vi.mocked(createNote).mock.calls[0][1]).toBe(1);
+      expect(onSaveSuccess.mock.calls[0]).toHaveLength(1);
+      expect(route()).toContain("/catalog/collections/1/view");
+    };
+
+  describe("note editor collection move create redirect", () => {
+    test("creating into another collection names it in the redirect", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runCreateIntoOtherRedirect);
+    });
+  });
+
+  describe("note editor collection move create counts", () => {
+    test("creating into another collection increments the destination rail count", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runCreateIntoOtherIncrements);
+    });
+  });
+
+  describe("note editor collection move create current", () => {
     test("creating in the current collection stays silent", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        const user = userEvent.setup(),
-          onSaveSuccess = vi.fn();
-        renderEditor({ noteId: undefined, onSaveSuccess });
-        await createNoteInCurrent(user);
-
-        await waitFor(() => {
-          expect(onSaveSuccess).toHaveBeenCalledTimes(1);
-        });
-
-        expect(vi.mocked(createNote).mock.calls[0][1]).toBe(1);
-        expect(onSaveSuccess.mock.calls[0]).toHaveLength(1);
-        expect(route()).toContain("/catalog/collections/1/view");
-      });
+      await runWithSetupModule(setupTest, runCreateInCurrent);
     });
   });
 }

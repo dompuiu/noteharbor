@@ -11,9 +11,21 @@ import { createRef } from "react";
 import userEvent from "@testing-library/user-event";
 
 const { Harness, mockRects, panel, requirePanel, trigger } =
-  anchoredPopoverSupport;
+    anchoredPopoverSupport,
+  openFromReference = function openFromReference(): {
+    readonly reveal: () => void;
+  } {
+    const popoverReference = createRef<{ readonly open: () => void }>(),
+      reveal = vi.fn<() => void>();
 
-describe("anchored popover", () => {
+    render(<Harness popoverRef={popoverReference} revealOnOpen />);
+    trigger().scrollIntoView = reveal;
+    act(() => popoverReference.current?.open());
+
+    return { reveal };
+  };
+
+describe("anchored popover focus leaving", () => {
   test("closes when focus leaves the trigger and panel", async () => {
     expect.hasAssertions();
 
@@ -27,7 +39,9 @@ describe("anchored popover", () => {
 
     expect(panel()).toBeNull();
   });
+});
 
+describe("anchored popover window events", () => {
   test("closes on a window scroll or resize", async () => {
     expect.hasAssertions();
 
@@ -46,7 +60,9 @@ describe("anchored popover", () => {
       expect(panel()).toBeNull();
     });
   });
+});
 
+describe("anchored popover default alignment", () => {
   test("aligns the panel's left edge with the trigger's by default", async () => {
     expect.hasAssertions();
 
@@ -58,7 +74,9 @@ describe("anchored popover", () => {
 
     expect(panel()).toHaveStyle({ left: "220px" });
   });
+});
 
+describe("anchored popover end alignment", () => {
   test("aligns the panel's right edge with the trigger's", async () => {
     expect.hasAssertions();
 
@@ -71,7 +89,9 @@ describe("anchored popover", () => {
     // The trigger's right edge is 320; the 160-wide panel starts at 160.
     expect(panel()).toHaveStyle({ left: "160px", top: "66px" });
   });
+});
 
+describe("anchored popover trigger blur", () => {
   test("closes when focus leaves the trigger with the panel open", async () => {
     expect.hasAssertions();
 
@@ -85,18 +105,14 @@ describe("anchored popover", () => {
 
     expect(panel()).toBeNull();
   });
+});
 
+describe("anchored popover imperative open", () => {
   test("opens from the ref and reveals the trigger first", async () => {
     expect.hasAssertions();
 
     const user = userEvent.setup(),
-      popoverReference = createRef<{ open: () => void }>(),
-      reveal = vi.fn<() => void>();
-    render(<Harness popoverRef={popoverReference} revealOnOpen />);
-
-    trigger().scrollIntoView = reveal;
-
-    act(() => popoverReference.current?.open());
+      { reveal } = openFromReference();
 
     expect(panel()).toBeInTheDocument();
     expect(trigger()).toHaveAttribute("aria-expanded", "true");
@@ -107,7 +123,9 @@ describe("anchored popover", () => {
 
     expect(panel()).toBeNull();
   });
+});
 
+describe("anchored popover route changes", () => {
   test("closes when navigation leaves the screen", async () => {
     expect.hasAssertions();
 

@@ -6,9 +6,21 @@ import useSidebarControllerSupport from "./use-sidebar-controller.support";
 type SidebarSetupResult = ReturnType<typeof useSidebarControllerSupport.setup>;
 type SidebarHookResult = SidebarSetupResult["result"];
 
+interface DuplicateMoveContext {
+  readonly collectionItem: SidebarItem;
+  readonly options: {
+    readonly reorderCollections: {
+      readonly mockImplementationOnce: (
+        implementation: () => Promise<void>,
+      ) => unknown;
+    };
+  };
+  readonly result: SidebarHookResult;
+}
+
 const { dragEvent, requirePendingValue, requireResolver, setup, sidebarItem } =
     useSidebarControllerSupport,
-  expectDragScopeAndDropTargets = function expectDragScopeAndDropTargets({
+  expectInitialDrag = function expectInitialDrag({
     result,
   }: {
     readonly result: SidebarHookResult;
@@ -17,7 +29,6 @@ const { dragEvent, requirePendingValue, requireResolver, setup, sidebarItem } =
       result.current.updateDropTarget("collection", 2, dragEvent());
       result.current.leaveDropTarget("collection", 2);
     });
-
     act(() => {
       result.current.startDrag("collection", 1, dragEvent());
     });
@@ -26,7 +37,24 @@ const { dragEvent, requirePendingValue, requireResolver, setup, sidebarItem } =
       id: 1,
       scope: "collection",
     });
+  },
+  expectDropTargetMoved = function expectDropTargetMoved({
+    result,
+  }: {
+    readonly result: SidebarHookResult;
+  }): void {
+    act(() => {
+      result.current.updateDropTarget("collection", 2, dragEvent());
+      result.current.leaveDropTarget("collection", 1);
+    });
 
+    expect(result.current.dropTarget?.id).toBe(2);
+  },
+  expectDropTargetUpdates = function expectDropTargetUpdates({
+    result,
+  }: {
+    readonly result: SidebarHookResult;
+  }): void {
     act(() => {
       result.current.updateDropTarget("showcase", 1, dragEvent());
     });
@@ -37,18 +65,45 @@ const { dragEvent, requirePendingValue, requireResolver, setup, sidebarItem } =
       scope: "collection",
     });
 
-    act(() => {
-      result.current.updateDropTarget("collection", 2, dragEvent());
-      result.current.leaveDropTarget("collection", 1);
-    });
-
-    expect(result.current.dropTarget?.id).toBe(2);
-
+    expectDropTargetMoved({ result });
+  },
+  expectDropTargetCleared = function expectDropTargetCleared({
+    result,
+  }: {
+    readonly result: SidebarHookResult;
+  }): void {
     act(() => {
       result.current.leaveDropTarget("collection", 2);
     });
 
     expect(result.current.dropTarget).toBeUndefined();
+  },
+  expectDragScopeAndDropTargets = function expectDragScopeAndDropTargets({
+    result,
+  }: {
+    readonly result: SidebarHookResult;
+  }): void {
+    expectInitialDrag({ result });
+    expectDropTargetUpdates({ result });
+    expectDropTargetCleared({ result });
+  },
+  runFirstInFlightDrop = async function runFirstInFlightDrop(
+    result: SidebarHookResult,
+  ): Promise<{ readonly first?: Promise<void> }> {
+    const pending: { first?: Promise<void> } = {};
+    act(() => {
+      result.current.startDrag("collection", 1, dragEvent());
+    });
+    act(() => {
+      pending.first = result.current.dropRow("collection", 2, "after");
+    });
+    act(() => {
+      result.current.startDrag("collection", 2, dragEvent());
+    });
+    await act(async () => {
+      await result.current.dropRow("collection", 1, "before");
+    });
+    return pending;
   },
   expectDropInFlightSkipped = async function expectDropInFlightSkipped({
     reorderCollections,
@@ -59,21 +114,7 @@ const { dragEvent, requirePendingValue, requireResolver, setup, sidebarItem } =
     readonly resolve: () => void;
     readonly result: SidebarHookResult;
   }): Promise<void> {
-    act(() => {
-      result.current.startDrag("collection", 1, dragEvent());
-    });
-
-    const pending: { first?: Promise<void> } = {};
-
-    act(() => {
-      pending.first = result.current.dropRow("collection", 2, "after");
-    });
-    act(() => {
-      result.current.startDrag("collection", 2, dragEvent());
-    });
-    await act(async () => {
-      await result.current.dropRow("collection", 1, "before");
-    });
+    const pending = await runFirstInFlightDrop(result);
 
     expect(reorderCollections).toHaveBeenCalledTimes(1);
 
@@ -95,29 +136,27 @@ const { dragEvent, requirePendingValue, requireResolver, setup, sidebarItem } =
 
     return { collectionItem, options, result };
   },
-  expectDuplicateMoveSkipped = async function expectDuplicateMoveSkipped({
-    collectionItem,
-    options,
-    result,
-  }: {
-    readonly collectionItem: SidebarItem;
-    readonly options: {
-      readonly reorderCollections: {
-        readonly mockImplementationOnce: (
-          implementation: () => Promise<void>,
-        ) => unknown;
-      };
-    };
-    readonly result: SidebarHookResult;
-  }): Promise<void> {
+  createPendingMove = function createPendingMove({
+    reorderCollections,
+  }: DuplicateMoveContext["options"]): {
+    first?: Promise<void>;
+    resolve?: () => void;
+  } {
     const pending: { first?: Promise<void>; resolve?: () => void } = {};
 
-    options.reorderCollections.mockImplementationOnce(async () => {
+    reorderCollections.mockImplementationOnce(async () => {
       const returnValue = new Promise<void>((resource) => {
         pending.resolve = resource;
       });
       return returnValue;
     });
+    return pending;
+  },
+  expectDuplicateMoveSkipped = async function expectDuplicateMoveSkipped(
+    context: DuplicateMoveContext,
+  ): Promise<void> {
+    const { collectionItem, options, result } = context,
+      pending = createPendingMove(options);
 
     act(() => {
       pending.first = result.current.moveRow(collectionItem, 1);

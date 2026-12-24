@@ -86,7 +86,9 @@ describe("updateNodeTree", () => {
     expect(findNodeById(after, NOTE_ID)).toBe(before[0].children.at(1));
     expect(after[1]).toBe(before[1]);
   });
+});
 
+describe("updateNodeTree part 2", () => {
   test("returns the same array when nothing changed", () => {
     expect.hasAssertions();
 

@@ -50,6 +50,18 @@ interface SetupPanZoomResult {
   readonly wrapper: LockedHTMLDivElement;
 }
 
+interface PanZoomProperties {
+  readonly displayedSrc: string | undefined;
+  readonly fullLoaded: boolean;
+  readonly hasImage: boolean;
+}
+
+interface RenderedPanZoom {
+  readonly rerender: (properties?: PanZoomProperties) => void;
+  readonly result: { readonly current: PanZoomView };
+  readonly unmount: () => void;
+}
+
 const IMAGE_FIT_WIDTH = 500,
   IMAGE_FIT_HEIGHT = 250,
   WRAPPER_WIDTH = 800,
@@ -70,10 +82,13 @@ const IMAGE_FIT_WIDTH = 500,
       y: 0,
     };
   },
-  setupPanZoom = function setupPanZoom(): SetupPanZoomResult {
-    const overlay = document.createElement("div"),
-      wrapper = document.createElement("div"),
-      image = document.createElement("img");
+  panZoomInitialProperties = {
+    displayedSrc: undefined as string | undefined,
+    fullLoaded: true,
+    hasImage: true,
+  },
+  makePanImage = function makePanImage(): LockedHTMLImageElement {
+    const image = document.createElement("img");
     Object.defineProperties(image, {
       naturalHeight: {
         configurable: true,
@@ -86,42 +101,45 @@ const IMAGE_FIT_WIDTH = 500,
     });
     image.getBoundingClientRect = (): DOMRect =>
       plate(IMAGE_FIT_WIDTH, IMAGE_FIT_HEIGHT);
+    return image;
+  },
+  makePanElements = function makePanElements(): {
+    readonly image: LockedHTMLImageElement;
+    readonly overlay: LockedHTMLDivElement;
+    readonly wrapper: LockedHTMLDivElement;
+  } {
+    const overlay = document.createElement("div"),
+      wrapper = document.createElement("div"),
+      image = makePanImage();
     wrapper.getBoundingClientRect = (): DOMRect =>
       plate(WRAPPER_WIDTH, WRAPPER_HEIGHT);
-    {
-      const overlayReference = { current: overlay },
-        rendered = renderHook(
-          ({
-            displayedSrc,
-            fullLoaded,
-            hasImage,
-          }: {
-            readonly displayedSrc: string | undefined;
-            readonly fullLoaded: boolean;
-            readonly hasImage: boolean;
-          }) => {
-            const returnValue = useImagePanZoom({
-              displayedSrc,
-              fullLoaded,
-              hasImage,
-              noteKey: 1,
-              overlayRef: overlayReference,
-              src: displayedSrc,
-              thumb: undefined,
-            });
-            return returnValue;
-          },
-          {
-            initialProps: {
-              displayedSrc: undefined as string | undefined,
-              fullLoaded: true,
-              hasImage: true,
-            },
-          },
-        );
+    return { image, overlay, wrapper };
+  },
+  renderPanZoom = function renderPanZoom(
+    overlay: LockedHTMLDivElement,
+  ): RenderedPanZoom {
+    const overlayReference = { current: overlay };
+    return renderHook(
+      (properties: PanZoomProperties): PanZoomView => {
+        const returnValue = useImagePanZoom({
+          displayedSrc: properties.displayedSrc,
+          fullLoaded: properties.fullLoaded,
+          hasImage: properties.hasImage,
+          noteKey: 1,
+          overlayRef: overlayReference,
+          src: properties.displayedSrc,
+          thumb: undefined,
+        });
+        return returnValue;
+      },
+      { initialProps: panZoomInitialProperties },
+    );
+  },
+  setupPanZoom = function setupPanZoom(): SetupPanZoomResult {
+    const { image, overlay, wrapper } = makePanElements(),
+      rendered = renderPanZoom(overlay);
 
-      return { ...rendered, image, wrapper };
-    }
+    return { ...rendered, image, wrapper };
   },
   attachAndLoad = function attachAndLoad(
     rendered: ReturnType<typeof setupPanZoom>,

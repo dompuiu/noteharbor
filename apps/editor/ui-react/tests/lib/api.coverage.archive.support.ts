@@ -51,14 +51,9 @@ const {
     ]);
     expect(xhr.send.mock.calls.length).toBeGreaterThan(0);
   },
-  reportArchiveUploadProgress = function reportArchiveUploadProgress(
-    xhr: FakeXhrView,
+  expectArchiveProgress = function expectArchiveProgress(
     progressEvents: readonly unknown[],
   ): void {
-    xhr.dispatchUploadProgress(UPLOAD_LOADED, UPLOAD_TOTAL, true);
-    xhr.dispatchUploadProgress(UPLOAD_PARTIAL, 0, false);
-    xhr.dispatchUploadLoad();
-
     expect(progressEvents).toStrictEqual([
       { loaded: 50, percent: 50, phase: "uploading", total: 100 },
       {
@@ -74,6 +69,15 @@ const {
         total: undefined,
       },
     ]);
+  },
+  reportArchiveUploadProgress = function reportArchiveUploadProgress(
+    xhr: FakeXhrView,
+    progressEvents: readonly unknown[],
+  ): void {
+    xhr.dispatchUploadProgress(UPLOAD_LOADED, UPLOAD_TOTAL, true);
+    xhr.dispatchUploadProgress(UPLOAD_PARTIAL, 0, false);
+    xhr.dispatchUploadLoad();
+    expectArchiveProgress(progressEvents);
   },
   completeArchiveUpload = function completeArchiveUpload(
     xhr: FakeXhrView,

@@ -2,6 +2,16 @@ import { describe, expect, test } from "vitest";
 import { act } from "@testing-library/react";
 import useImagePanZoomSupport from "./use-image-pan-zoom.support";
 
+interface PanSnapshot {
+  readonly beforePan: ReturnType<typeof translation>;
+  readonly initial: ReturnType<typeof translation>;
+}
+
+interface DragFixture {
+  readonly initial: ReturnType<typeof translation>;
+  readonly rendered: ReturnType<typeof setupPanZoom>;
+}
+
 const {
     DRAG_OFFSET_X,
     DRAG_OFFSET_Y,
@@ -12,12 +22,9 @@ const {
     setupPanZoom,
     translation,
   } = useImagePanZoomSupport,
-  panBeforeZoom = function panBeforeZoom(
+  expectPanBeforeZoomIgnored = function expectPanBeforeZoomIgnored(
     rendered: ReturnType<typeof setupPanZoom>,
-  ): {
-    beforePan: { x: number; y: number };
-    initial: { x: number; y: number };
-  } {
+  ): void {
     const { result } = rendered,
       beforeZoom = pointerTarget();
 
@@ -26,6 +33,11 @@ const {
     });
 
     expect(beforeZoom.setPointerCapture).not.toHaveBeenCalled();
+  },
+  zoomToPannable = function zoomToPannable(
+    rendered: ReturnType<typeof setupPanZoom>,
+  ): void {
+    const { result } = rendered;
 
     act(() => {
       result.current.panStep("left");
@@ -33,6 +45,14 @@ const {
     act(() => {
       result.current.zoomTo(1);
     });
+  },
+  panBeforeZoom = function panBeforeZoom(
+    rendered: ReturnType<typeof setupPanZoom>,
+  ): PanSnapshot {
+    expectPanBeforeZoomIgnored(rendered);
+    zoomToPannable(rendered);
+    const { result } = rendered;
+
     {
       const beforePan = translation(result.current.imageStyle);
       act(() => {
@@ -44,9 +64,8 @@ const {
       };
     }
   },
-  dragPlate = function dragPlate(
+  startDrag = function startDrag(
     rendered: ReturnType<typeof setupPanZoom>,
-    initial: { readonly x: number; readonly y: number },
   ): ReturnType<typeof pointerTarget> {
     const { result } = rendered,
       target = pointerTarget();
@@ -59,6 +78,15 @@ const {
     expect(result.current.imageWrapClassName).toContain(
       "image-popover-image-wrap--dragging",
     );
+
+    return target;
+  },
+  dragPlate = function dragPlate(
+    rendered: ReturnType<typeof setupPanZoom>,
+    initial: { readonly x: number; readonly y: number },
+  ): ReturnType<typeof pointerTarget> {
+    const { result } = rendered,
+      target = startDrag(rendered);
 
     act(() => {
       result.current.onImagePointerMove(
@@ -88,7 +116,7 @@ const {
       result.current.onImagePointerUp(pointerEvent(target, { pointerId: 2 }));
     });
   },
-  finishDrag = function finishDrag(
+  expectDragStillActive = function expectDragStillActive(
     rendered: ReturnType<typeof setupPanZoom>,
     target: ReturnType<typeof pointerTarget>,
     initial: { readonly x: number; readonly y: number },
@@ -104,6 +132,15 @@ const {
     expect(result.current.imageWrapClassName).toContain(
       "image-popover-image-wrap--dragging",
     );
+  },
+  finishDrag = function finishDrag(
+    rendered: ReturnType<typeof setupPanZoom>,
+    target: ReturnType<typeof pointerTarget>,
+    initial: { readonly x: number; readonly y: number },
+  ): void {
+    const { result } = rendered;
+
+    expectDragStillActive(rendered, target, initial);
 
     act(() => {
       result.current.onImagePointerUp(pointerEvent(target));
@@ -113,29 +150,35 @@ const {
     expect(result.current.imageWrapClassName).not.toContain(
       "image-popover-image-wrap--dragging",
     );
+  },
+  panForDrag = function panForDrag(
+    rendered: ReturnType<typeof setupPanZoom>,
+  ): ReturnType<typeof translation> {
+    attachAndLoad(rendered);
+    const { beforePan, initial } = panBeforeZoom(rendered);
+
+    expect(initial).toStrictEqual({
+      x: beforePan.x + PAN_STEP_PX,
+      y: beforePan.y,
+    });
+
+    return initial;
+  },
+  prepareDragFixture = function prepareDragFixture(): DragFixture {
+    const rendered = setupPanZoom(),
+      initial = panForDrag(rendered);
+    return { initial, rendered };
+  },
+  exerciseDragAndIgnore = function exerciseDragAndIgnore(): void {
+    const { initial, rendered } = prepareDragFixture(),
+      target = dragPlate(rendered, initial);
+    finishDrag(rendered, target, initial);
   };
 
 describe("useImagePanZoom dragging", () => {
   test("drags a pannable image and ignores other pointers", () => {
     expect.hasAssertions();
 
-    const rendered = setupPanZoom();
-
-    attachAndLoad(rendered);
-
-    {
-      const { beforePan, initial } = panBeforeZoom(rendered);
-
-      expect(initial).toStrictEqual({
-        x: beforePan.x + PAN_STEP_PX,
-        y: beforePan.y,
-      });
-
-      {
-        const target = dragPlate(rendered, initial);
-
-        finishDrag(rendered, target, initial);
-      }
-    }
+    exerciseDragAndIgnore();
   });
 });

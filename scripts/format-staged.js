@@ -33,7 +33,17 @@ const { isOxfmtMissing } = formatStagedFormat,
   { resolve } = nodePath,
   CHECK_STAGED = "--check-staged",
   repositoryRoot = resolve(import.meta.dirname, ".."),
-  { argumentError, dispatch, main, parseArguments, run, setExitCode } = {
+  {
+    argumentError,
+    collectFormatTargets,
+    dispatch,
+    dispatchAction,
+    finalizeFormatting,
+    main,
+    parseArguments,
+    run,
+    setExitCode,
+  } = {
     /**
     @param {ParsedArguments} parsed
     @param {Logger} log
@@ -51,31 +61,76 @@ const { isOxfmtMissing } = formatStagedFormat,
       return 0;
     },
     /**
+    @param {string} root
+    @param {readonly string[]} explicit
+    @param {Logger} log
+    @returns {Promise<{ readonly options: import("oxfmt").FormatConfig, readonly targets: readonly string[], readonly useIndex: boolean }>}
+    */
+    collectFormatTargets: async (root, explicit, log) => {
+      const isUseIndex = explicit.length === 0,
+        files = mainFiles(root, explicit),
+        { options, skipped, targets } = await oxfmtTargets(root, files, {
+          requireFiles: !isUseIndex,
+        });
+      if (!isUseIndex) {
+        logSkipped(log, skipped);
+      }
+      return { options, targets, useIndex: isUseIndex };
+    },
+    /**
     @param {DispatchContext} context
     @returns {Promise<number>}
     */
-    dispatch: async ({ check, explicit, log, root }) => {
-      const runCheckOrMain = async function runCheckOrMain() {
-        if (check) {
-          if (await hasStagedTargets({ root })) {
-            return 0;
-          }
-          return 1;
-        }
-        return main({ explicit, log, root });
-      };
-
+    dispatch: async (context) => {
       try {
-        return await runCheckOrMain();
+        return await dispatchAction(context);
       } catch (error) {
-        log.error(
+        context.log.error(
           `format-staged: ${formatStagedFormat.formatErrorMessage(error)}`,
         );
-        if (check) {
+        if (context.check) {
           return 2;
         }
         return 1;
       }
+    },
+    /**
+    @param {DispatchContext} context
+    @returns {Promise<number>}
+    */
+    dispatchAction: async ({ check, explicit, log, root }) => {
+      if (check) {
+        if (await hasStagedTargets({ root })) {
+          return 0;
+        }
+        return 1;
+      }
+      return main({ explicit, log, root });
+    },
+    /**
+    @param {readonly string[]} targets
+    @param {boolean} isUseIndex
+    @param {{ readonly getOptions: () => import("oxfmt").FormatConfig, readonly log: Logger, readonly root: string }} context
+    @returns {Promise<number>}
+    */
+    finalizeFormatting: async (
+      targets,
+      isUseIndex,
+      { getOptions, log, root },
+    ) => {
+      if (targets.length === 0) {
+        return 0;
+      }
+      if (isUseIndex && hasPartialChanges(root, targets, log)) {
+        return 1;
+      }
+      return applyFormatting({
+        getOptions,
+        log,
+        root,
+        targets,
+        useIndex: isUseIndex,
+      });
     },
     /**
     @param {{ readonly explicit?: readonly string[], readonly log?: Logger, readonly root?: string }} [options]
@@ -86,29 +141,15 @@ const { isOxfmtMissing } = formatStagedFormat,
       explicit = [],
       log = console,
     } = {}) => {
-      const isUseIndex = explicit.length === 0,
-        files = mainFiles(root, explicit),
-        { options, skipped, targets } = await oxfmtTargets(root, files, {
-          requireFiles: !isUseIndex,
-        });
-      if (!isUseIndex) {
-        logSkipped(log, skipped);
-      }
-
-      if (targets.length === 0) {
-        return 0;
-      }
-
-      if (isUseIndex && hasPartialChanges(root, targets, log)) {
-        return 1;
-      }
-
-      return applyFormatting({
+      const { options, targets, useIndex } = await collectFormatTargets(
+        root,
+        explicit,
+        log,
+      );
+      return finalizeFormatting(targets, useIndex, {
         getOptions: () => options,
         log,
         root,
-        targets,
-        useIndex: isUseIndex,
       });
     },
     /**

@@ -15,6 +15,17 @@ const { renderAllNotes } = renderSupportModule,
 
     return screen.findByText("Note editor screen");
   },
+  clickEditorButton = async function clickEditorButton(
+    user: UserEvent,
+    editor: LockedHTMLElement,
+    name: string,
+  ): Promise<void> {
+    await user.click(
+      within(domTypeGuards.requireHTMLElement(editor)).getByRole("button", {
+        name,
+      }),
+    );
+  },
   reopenEditorAndPressEscape = async function reopenEditorAndPressEscape(
     user: UserEvent,
   ): Promise<void> {
@@ -23,32 +34,28 @@ const { renderAllNotes } = renderSupportModule,
     within(reopened).getByRole("button", { name: "Close" }).focus();
     await user.keyboard("{Escape}");
   },
+  expectDirtyDialogShown = function expectDirtyDialogShown(
+    dialog: LockedHTMLElement,
+  ): void {
+    const content = within(domTypeGuards.requireHTMLElement(dialog));
+
+    expect(content.getByText("Your changes will be lost.")).toBeInTheDocument();
+    expect(screen.getByText("Note editor screen")).toHaveAttribute(
+      "data-shortcuts-disabled",
+      "true",
+    );
+  },
   openDirtyCloseDialogAndKeepEditing =
     async function openDirtyCloseDialogAndKeepEditing(
       user: UserEvent,
       editor: LockedHTMLElement,
     ): Promise<void> {
-      await user.click(
-        within(domTypeGuards.requireHTMLElement(editor)).getByRole("button", {
-          name: "Mark dirty",
-        }),
-      );
-      await user.click(
-        within(domTypeGuards.requireHTMLElement(editor)).getByRole("button", {
-          name: "Close",
-        }),
-      );
+      await clickEditorButton(user, editor, "Mark dirty");
+      await clickEditorButton(user, editor, "Close");
       const dialog = await screen.findByRole("dialog", {
         name: "Discard changes?",
       });
-
-      expect(
-        within(dialog).getByText("Your changes will be lost."),
-      ).toBeInTheDocument();
-      expect(screen.getByText("Note editor screen")).toHaveAttribute(
-        "data-shortcuts-disabled",
-        "true",
-      );
+      expectDirtyDialogShown(dialog);
 
       await user.click(
         within(dialog).getByRole("button", { name: "Keep editing" }),
@@ -74,11 +81,7 @@ const { renderAllNotes } = renderSupportModule,
       user: UserEvent,
       editor: LockedHTMLElement,
     ): Promise<void> {
-      await user.click(
-        within(domTypeGuards.requireHTMLElement(editor)).getByRole("button", {
-          name: "Preview open",
-        }),
-      );
+      await clickEditorButton(user, editor, "Preview open");
       await user.keyboard("{Escape}");
 
       expect(screen.getByText("Note editor screen")).toBeInTheDocument();
@@ -86,11 +89,7 @@ const { renderAllNotes } = renderSupportModule,
         screen.queryByRole("heading", { name: "Discard changes?" }),
       ).not.toBeInTheDocument();
 
-      await user.click(
-        within(domTypeGuards.requireHTMLElement(editor)).getByRole("button", {
-          name: "Preview close",
-        }),
-      );
+      await clickEditorButton(user, editor, "Preview close");
       await user.keyboard("{Escape}");
 
       expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();

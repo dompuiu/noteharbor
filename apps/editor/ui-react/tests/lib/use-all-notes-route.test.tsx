@@ -157,47 +157,10 @@ const { COLLECTION_ID, SORT_KEY, setup } = useAllNotesRouteSupport,
       sortDirection: "asc",
       sortKey: undefined,
     });
-  };
-
-describe("useAllNotesRoute filters and sort", () => {
-  test("reads collection, conditions, and route sort from the URL", () => {
-    expect.hasAssertions();
-
-    const { result } = setup({
-      initialEntry:
-        "/all-notes?collection=7&fc=denomination%3A20%20lei&sort=catalog_number&dir=desc",
-    });
-
-    expect(result.current.route.rawCollection).toBe(COLLECTION_ID);
-    expect(result.current.route.conditions).toHaveLength(1);
-    expect(result.current.route.conditions[0].value).toBe("20 lei");
-    expect(result.current.route.sortKey).toBe("catalog_number");
-    expect(result.current.route.sortDirection).toBe("desc");
-  });
-
-  test("falls back to saved sort when the URL has none", () => {
-    expect.hasAssertions();
-
-    const { result } = setup({
-      initialEntry: "/all-notes?collection=7",
-      savedSort: { sortDirection: "desc", sortKey: "owned" },
-    });
-
-    expect(result.current.route.sortKey).toBe("owned");
-    expect(result.current.route.sortDirection).toBe("desc");
-  });
-
-  test("normalizes an unknown route sort and clears collection when empty", () => {
-    expect.hasAssertions();
-
-    const { result } = setup({
-      initialEntry: "/all-notes?collection=7&sort=not-a-column",
-      savedSort: { sortDirection: "desc", sortKey: "owned" },
-    });
-
-    expect(result.current.route.sortKey).toBeUndefined();
-    expect(result.current.route.sortDirection).toBe("asc");
-
+  },
+  expectNormalizedSortRoute = function expectNormalizedSortRoute(
+    result: RouteResult,
+  ): void {
     changeCollectionAndExpectSearchIncludes(result, "", ["?sort=not-a-column"]);
     changeCollectionAndExpectSearchIncludes(result, "3", ["collection=3"]);
     sortRouteAndExpectSearchIncludes(result, [
@@ -206,24 +169,76 @@ describe("useAllNotesRoute filters and sort", () => {
     ]);
     sortRouteAndExpectSearchIncludes(result, ["dir=desc"]);
     sortRouteAndExpectSearchExcludes(result, ["sort=", "dir="]);
-  });
+  },
+  registerReadRouteTest = function registerReadRouteTest(): void {
+    test("reads collection, conditions, and route sort from the URL", () => {
+      expect.hasAssertions();
 
-  test("updates conditions, applies tag filters, clears and resets the view", () => {
-    expect.hasAssertions();
+      const { result } = setup({
+        initialEntry:
+          "/all-notes?collection=7&fc=denomination%3A20%20lei&sort=catalog_number&dir=desc",
+      });
 
-    const { result, setSavedSort } = setup({
-      initialEntry:
-        "/all-notes?collection=4&fc=denomination%3A20&sort=grade&dir=desc",
+      expect(result.current.route.rawCollection).toBe(COLLECTION_ID);
+      expect(result.current.route.conditions).toHaveLength(1);
+      expect(result.current.route.conditions[0].value).toBe("20 lei");
+      expect(result.current.route.sortKey).toBe("catalog_number");
+      expect(result.current.route.sortDirection).toBe("desc");
     });
+  },
+  registerSavedSortFallbackTest =
+    function registerSavedSortFallbackTest(): void {
+      test("falls back to saved sort when the URL has none", () => {
+        expect.hasAssertions();
 
-    replaceTagFilterAndExpectValues(result, "silver", ["20", "silver"]);
-    changeConditionsAndExpectFirstValue(result, "1");
-    appendTagFilterAndExpectValues(result, "proof", ["1", "proof"]);
-    clearConditionsAndExpectSearchExcluded(result, "fc=");
-    clearSortAndExpectSearchExcluded(result, "sort");
-    clearFiltersAndExpectSearchExcluded(result, "collection");
-    resetViewAndExpectSavedSort(result, setSavedSort);
+        const { result } = setup({
+          initialEntry: "/all-notes?collection=7",
+          savedSort: { sortDirection: "desc", sortKey: "owned" },
+        });
 
-    expect(result.current.location.search).toBe("");
-  });
+        expect(result.current.route.sortKey).toBe("owned");
+        expect(result.current.route.sortDirection).toBe("desc");
+      });
+    },
+  registerUnknownSortTest = function registerUnknownSortTest(): void {
+    test("normalizes an unknown route sort and clears collection when empty", () => {
+      expect.hasAssertions();
+
+      const { result } = setup({
+        initialEntry: "/all-notes?collection=7&sort=not-a-column",
+        savedSort: { sortDirection: "desc", sortKey: "owned" },
+      });
+
+      expect(result.current.route.sortKey).toBeUndefined();
+      expect(result.current.route.sortDirection).toBe("asc");
+
+      expectNormalizedSortRoute(result);
+    });
+  },
+  registerRouteMutationsTest = function registerRouteMutationsTest(): void {
+    test("updates conditions, applies tag filters, clears and resets the view", () => {
+      expect.hasAssertions();
+
+      const { result, setSavedSort } = setup({
+        initialEntry:
+          "/all-notes?collection=4&fc=denomination%3A20&sort=grade&dir=desc",
+      });
+
+      replaceTagFilterAndExpectValues(result, "silver", ["20", "silver"]);
+      changeConditionsAndExpectFirstValue(result, "1");
+      appendTagFilterAndExpectValues(result, "proof", ["1", "proof"]);
+      clearConditionsAndExpectSearchExcluded(result, "fc=");
+      clearSortAndExpectSearchExcluded(result, "sort");
+      clearFiltersAndExpectSearchExcluded(result, "collection");
+      resetViewAndExpectSavedSort(result, setSavedSort);
+
+      expect(result.current.location.search).toBe("");
+    });
+  };
+
+describe("useAllNotesRoute filters and sort", () => {
+  registerReadRouteTest();
+  registerSavedSortFallbackTest();
+  registerUnknownSortTest();
+  registerRouteMutationsTest();
 });

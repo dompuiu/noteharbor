@@ -11,6 +11,16 @@ type CollectionsContext = ReturnType<typeof useCollections> & {
   readonly setDefaultCollection?: unknown;
 };
 
+interface CollectionsProbeProperties {
+  readonly collections: CollectionsContext["collections"];
+}
+
+interface StatusProbeProperties {
+  readonly collectionsErrorReason: string;
+  readonly connectionLostReason: string;
+  readonly pendingName: string;
+}
+
 const contextState: { current: CollectionsContext | undefined } = {
     current: undefined,
   },
@@ -19,33 +29,54 @@ const contextState: { current: CollectionsContext | undefined } = {
   { makeCollection } = fixturesModule,
   LANDED_NOTE_COUNT = 5,
   UNKNOWN_COLLECTION_ID = 99,
-  Probe = function Probe(): JSX.Element {
-    const value = useCollections();
-    useEffect(() => {
-      contextState.current = value;
-    });
+  CollectionsProbe = function CollectionsProbe({
+    collections,
+  }: CollectionsProbeProperties): JSX.Element {
     return (
       <>
         <output data-testid="names">
-          {value.collections.map((collection) => collection.name).join(",")}
+          {collections.map((collection) => collection.name).join(",")}
         </output>
         <output data-testid="counts">
-          {value.collections
+          {collections
             .map(
               (collection) =>
                 `${collection.id}:${(collection.note_count as number | undefined) ?? ""}`,
             )
             .join(",")}
         </output>
-        <output data-testid="pending">
-          {value.pendingCollection?.name ?? ""}
-        </output>
+      </>
+    );
+  },
+  StatusProbe = function StatusProbe(
+    properties: StatusProbeProperties,
+  ): JSX.Element {
+    return (
+      <>
+        <output data-testid="pending">{properties.pendingName}</output>
         <output data-testid="reason">
-          {value.collectionsErrorReason ?? ""}
+          {properties.collectionsErrorReason}
         </output>
         <output data-testid="connection">
-          {value.connectionLostReason ?? ""}
+          {properties.connectionLostReason}
         </output>
+      </>
+    );
+  },
+  Probe = function Probe(): JSX.Element {
+    const value = useCollections();
+    useEffect(() => {
+      contextState.current = value;
+    });
+
+    return (
+      <>
+        <CollectionsProbe collections={value.collections} />
+        <StatusProbe
+          collectionsErrorReason={value.collectionsErrorReason ?? ""}
+          connectionLostReason={value.connectionLostReason ?? ""}
+          pendingName={value.pendingCollection?.name ?? ""}
+        />
       </>
     );
   },

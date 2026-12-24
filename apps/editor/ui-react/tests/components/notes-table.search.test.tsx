@@ -6,7 +6,6 @@ import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
 const { getNotes } = apiModule,
-  ROW_HEIGHT = 43,
   {
     editAllFieldsFilter,
     filterInput,
@@ -16,136 +15,43 @@ const { getNotes } = apiModule,
     requireElement,
     searchAllFields,
     setupTest,
-  } = notesTableSearchSupport;
-
-vi.mock("../../src/lib/api", () => {
-  const returnValue = {
-    default: {
-      deleteNote: vi.fn(),
-      getNotes: vi.fn(),
-      reorderNotes: vi.fn(),
-    },
-  };
-  return returnValue;
-});
-
-vi.mock(
-  "../../src/lib/use-virtualizer",
-  (): {
-    default: ({ count }: { readonly count: number }) => {
-      getTotalSize: () => number;
-      getVirtualItems: () => {
-        end: number;
-        index: number;
-        key: number;
-        size: number;
-        start: number;
-      }[];
-      measureElement: () => void;
-      scrollToIndex: () => void;
-      scrollToOffset: () => void;
-    };
-  } => {
-    const returnValue = {
-      default: ({
-        count,
-      }: {
-        readonly count: number;
-      }): {
-        getTotalSize: () => number;
-        getVirtualItems: () => {
-          end: number;
-          index: number;
-          key: number;
-          size: number;
-          start: number;
-        }[];
-        measureElement: () => void;
-        scrollToIndex: () => void;
-        scrollToOffset: () => void;
-      } => {
-        const returnValue = {
-          getTotalSize: (): number => count * ROW_HEIGHT,
-          getVirtualItems: (): {
-            end: number;
-            index: number;
-            key: number;
-            size: number;
-            start: number;
-          }[] => {
-            const returnValue = Array.from({ length: count }, (_, index) => {
-              const returnValue = {
-                end: (index + 1) * ROW_HEIGHT,
-                index,
-                key: index,
-                size: ROW_HEIGHT,
-                start: index * ROW_HEIGHT,
-              };
-              return returnValue;
-            });
-            return returnValue;
-          },
-          measureElement: (): void => {},
-          scrollToIndex: (): void => {},
-          scrollToOffset: (): void => {},
-        };
-        return returnValue;
-      },
-    };
-    return returnValue;
+  } = notesTableSearchSupport,
+  expectAaaaAndCcccVisible = function expectAaaaAndCcccVisible(): void {
+    expect(screen.getByText("AAAA")).toBeInTheDocument();
+    expect(screen.getByText("CCCC")).toBeInTheDocument();
   },
-);
+  allFieldsFindsSame = async function allFieldsFindsSame(): Promise<void> {
+    const user = await renderTableAndFind();
 
-describe("notes table search", () => {
-  test("all fields finds the same rows for 2300 and Fr. 2300", async () => {
-    expect.hasAssertions();
+    await searchAllFields(user, "2300");
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = await renderTableAndFind();
-
-      await searchAllFields(user, "2300");
-
-      await waitFor(() => {
-        expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
-      });
-
-      expect(screen.getByText("AAAA")).toBeInTheDocument();
-      expect(screen.getByText("CCCC")).toBeInTheDocument();
-
-      await editAllFieldsFilter(user, "Fr. 2300");
-
-      await waitFor(() => {
-        expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
-      });
-
-      expect(screen.getByText("AAAA")).toBeInTheDocument();
-      expect(screen.getByText("CCCC")).toBeInTheDocument();
-    });
-  });
-
-  test("all fields ANDs the words of one query", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      renderTable();
-
-      await screen.findByText("AAAA");
-      await searchAllFields(user, "2300 CCCC");
-
-      await waitFor(() => {
-        expect(screen.queryByText("AAAA")).not.toBeInTheDocument();
-      });
-
+    await waitFor(() => {
       expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
-      expect(screen.getByText("CCCC")).toBeInTheDocument();
     });
-  });
+    expectAaaaAndCcccVisible();
+    await editAllFieldsFilter(user, "Fr. 2300");
 
-  test("all fields normalises denominations: 1000 finds $1,000", async () => {
-    expect.hasAssertions();
+    await waitFor(() => {
+      expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
+    });
+    expectAaaaAndCcccVisible();
+  },
+  allFieldsANDsWords = async function allFieldsANDsWords(): Promise<void> {
+    const user = userEvent.setup();
+    renderTable();
 
-    await runWithSetupModule(setupTest, async () => {
+    await screen.findByText("AAAA");
+    await searchAllFields(user, "2300 CCCC");
+
+    await waitFor(() => {
+      expect(screen.queryByText("AAAA")).not.toBeInTheDocument();
+    });
+
+    expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
+    expect(screen.getByText("CCCC")).toBeInTheDocument();
+  },
+  allFieldsNormalisesDenominations =
+    async function allFieldsNormalisesDenominations(): Promise<void> {
       vi.mocked(getNotes).mockResolvedValue({
         notes: [
           note(1, { catalog_number: "Fr. 1", denomination: "$1,000" }),
@@ -163,13 +69,9 @@ describe("notes table search", () => {
       });
 
       expect(screen.getByText("$1,000")).toBeInTheDocument();
-    });
-  });
-
-  test("catalog scope matches a catalog prefix, not a substring", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  catalogScopeMatchesCatalog =
+    async function catalogScopeMatchesCatalog(): Promise<void> {
       const user = await renderTableAndFind();
 
       // "2300" is inside "Fr. 2300" but the catalog prefix is "fr. 2300".
@@ -188,13 +90,9 @@ describe("notes table search", () => {
 
       expect(screen.getByText("AAAA")).toBeInTheDocument();
       expect(screen.getByText("CCCC")).toBeInTheDocument();
-    });
-  });
-
-  test("matched text is marked in the cells", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  matchedTextMarkedCells =
+    async function matchedTextMarkedCells(): Promise<void> {
       const user = userEvent.setup();
       renderTable();
 
@@ -208,49 +106,46 @@ describe("notes table search", () => {
 
         expect(marks.length).toBeGreaterThan(0);
       }
+    },
+  expectSlashShortcutRow =
+    async function expectSlashShortcutRow(): Promise<void> {
+      const dialog = await screen.findByRole("dialog", {
+          name: "Keyboard shortcuts",
+        }),
+        row = requireElement(
+          within(dialog).getByText("Focus the filter field").closest("li"),
+        );
+
+      expect(
+        Array.from(
+          row.querySelectorAll("kbd"),
+          (key: LockedElement) => key.textContent,
+        ),
+      ).toStrictEqual(["/"]);
+    },
+  expectShortcutHelpListsSlash = async function expectShortcutHelpListsSlash(
+    user: ReturnType<typeof userEvent.setup>,
+  ): Promise<void> {
+    await user.keyboard("?");
+    await expectSlashShortcutRow();
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("dialog", { name: "Keyboard shortcuts" }),
+      ).not.toBeInTheDocument();
     });
-  });
-
-  test("the / key focuses the filter field and the dialog says so", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+  },
+  keyFocusesFilterField =
+    async function keyFocusesFilterField(): Promise<void> {
       const user = await renderTableAndFind();
 
-      await user.keyboard("?");
-      {
-        const dialog = await screen.findByRole("dialog", {
-            name: "Keyboard shortcuts",
-          }),
-          row = requireElement(
-            within(dialog).getByText("Focus the filter field").closest("li"),
-          );
-
-        expect(
-          Array.from(
-            row.querySelectorAll("kbd"),
-            (key: LockedElement) => key.textContent,
-          ),
-        ).toStrictEqual(["/"]);
-      }
-
-      await user.keyboard("{Escape}");
-      await waitFor(() => {
-        expect(
-          screen.queryByRole("dialog", { name: "Keyboard shortcuts" }),
-        ).not.toBeInTheDocument();
-      });
-
+      await expectShortcutHelpListsSlash(user);
       await user.keyboard("/");
 
       expect(filterInput()).toHaveFocus();
-    });
-  });
-
-  test("escape inside the field lands on the first row without clearing the draft", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  escapeInsideFieldLands =
+    async function escapeInsideFieldLands(): Promise<void> {
       const user = await renderTableAndFind();
       {
         const input = filterInput();
@@ -265,6 +160,72 @@ describe("notes table search", () => {
       }
 
       expect(document.querySelector("tbody tr.table-row-link")).toHaveFocus();
+    },
+  registerNotesTableSearchA = function registerNotesTableSearchA(): void {
+    test("all fields finds the same rows for 2300 and Fr. 2300", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, allFieldsFindsSame);
     });
-  });
+
+    test("all fields ANDs the words of one query", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, allFieldsANDsWords);
+    });
+
+    test("all fields normalises denominations: 1000 finds $1,000", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, allFieldsNormalisesDenominations);
+    });
+  },
+  registerNotesTableSearchB = function registerNotesTableSearchB(): void {
+    test("catalog scope matches a catalog prefix, not a substring", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, catalogScopeMatchesCatalog);
+    });
+
+    test("matched text is marked in the cells", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, matchedTextMarkedCells);
+    });
+
+    test("the / key focuses the filter field and the dialog says so", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, keyFocusesFilterField);
+    });
+  },
+  registerNotesTableSearchC = function registerNotesTableSearchC(): void {
+    test("escape inside the field lands on the first row without clearing the draft", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, escapeInsideFieldLands);
+    });
+  };
+
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      deleteNote: vi.fn(),
+      getNotes: vi.fn(),
+      reorderNotes: vi.fn(),
+    },
+  };
+  return returnValue;
+});
+
+vi.mock("../../src/lib/use-virtualizer", async () => {
+  const { default: virtualizerModule } =
+    await import("./notes-table.chrome.virtualizer");
+  return virtualizerModule;
+});
+
+describe("notes table search", () => {
+  registerNotesTableSearchA();
+  registerNotesTableSearchB();
+  registerNotesTableSearchC();
 });

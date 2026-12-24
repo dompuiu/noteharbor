@@ -10,6 +10,84 @@ import type { SaveSuccessResult } from "../../src/lib/note-form";
 import fixturesModule from "../support/fixtures";
 import useNoteEditorController from "../../src/lib/use-note-editor-controller";
 
+interface ControllerBaseOptions {
+  confirmOpenRef: { current: boolean };
+  currentRoute: TableRoute;
+  deferredRowFocusNoteIdRef: { current: undefined };
+  editorCloseFocusRef: { current: undefined };
+  editorOverlayRef: { current: HTMLElement };
+  handleDeleteNote: Mock<() => Promise<boolean>>;
+  isNewCollection: boolean;
+  lastRowFocusNoteIdRef: { current: undefined };
+  navigateToTableRoute: Mock;
+  notes: readonly DomainTypes.Note[];
+  orderedNotes: readonly DomainTypes.Note[];
+  requestConfirmation: Mock<() => Promise<boolean>>;
+}
+
+interface ControllerOptions extends ControllerBaseOptions {
+  setActionError: Mock;
+  setNotes: Mock;
+  setSelectedIds: Mock;
+  showToast: Mock;
+  slideshowNotes: never[];
+  slideshowRoute: Mock<
+    (
+      noteId: number | undefined,
+      overrides?: Readonly<Partial<TableRoute>>,
+    ) => TableRouteInput
+  >;
+  slideshowRouteActive: boolean;
+}
+
+interface ControllerResult {
+  current: {
+    closeEditor: () => void;
+    closeEditorRef: RefObject<(() => void) | undefined>;
+    createPositionMode: "before" | "end" | "after";
+    createPositionReferenceId: number | undefined;
+    creatingNote: boolean;
+    currentEditingNotePosition: number | undefined;
+    editingNoteId: number | undefined;
+    editorOverlayOpen: boolean;
+    guardEditorExit: (action: () => void) => void;
+    handleAddBeforeEditingNote: () => void;
+    handleDeleteEditingNote: () => Promise<void>;
+    handleEditorDirtyChange: (isDirty: boolean) => void;
+    handleEditorImagePreviewChange: (isOpen: boolean) => void;
+    handleSaveEditedNote: (result: SaveSuccessResult) => void;
+    jumpEditorToPosition: (position: number) => void;
+    navigateToAdjacentEdit: (nextNoteId?: number) => void;
+    nextEditingNoteId: number | undefined;
+    openCreateNote: () => void;
+    openCreateNoteAfter: (referenceNoteId: number) => void;
+    openCreateNoteBefore: (referenceNoteId: number) => void;
+    openCreateNoteOverSlideshow: (referenceNoteId: number) => void;
+    openEditor: (noteId: number) => void;
+    previousEditingNoteId: number | undefined;
+    resetEditorOverlayScroll: () => void;
+    totalNotesInEditorList: number;
+  };
+}
+
+interface ControllerSetup {
+  note: DomainTypes.Note;
+  options: ControllerOptions;
+  result: ControllerResult;
+  unmount: () => void;
+}
+
+interface SaveEditedNoteArguments {
+  readonly collection: DomainTypes.Collection | undefined;
+  readonly note: DomainTypes.Note;
+  readonly reordered: readonly DomainTypes.Note[] | undefined;
+  readonly result: {
+    readonly current: {
+      readonly handleSaveEditedNote: (result: SaveSuccessResult) => void;
+    };
+  };
+}
+
 const { makeCollection, makeNote } = fixturesModule,
   { emptyTableRoute } = tableRouteModule,
   OUT_OF_RANGE_EDITOR_POSITION = 99,
@@ -18,110 +96,68 @@ const { makeCollection, makeNote } = fixturesModule,
   ): TableRoute {
     return { ...emptyTableRoute(), ...overrides };
   },
+  makeTrueAsyncMock = function makeTrueAsyncMock(): Mock<
+    () => Promise<boolean>
+  > {
+    return vi.fn(async () => {
+      await Promise.resolve();
+      return true;
+    });
+  },
+  makeSlideshowRoute = function makeSlideshowRoute(
+    noteId: number | undefined,
+    overrides?: Readonly<Partial<TableRoute>>,
+  ): TableRouteInput {
+    const returnValue: TableRouteInput = {
+      kind: "slideshow",
+      noteId,
+      ...overrides,
+    };
+    return returnValue;
+  },
+  makeRouteOptions = function makeRouteOptions(
+    currentRoute: TableRoute,
+    notes: readonly DomainTypes.Note[],
+  ): ControllerBaseOptions {
+    return {
+      confirmOpenRef: { current: false },
+      currentRoute,
+      deferredRowFocusNoteIdRef: { current: undefined },
+      editorCloseFocusRef: { current: undefined },
+      editorOverlayRef: { current: document.createElement("section") },
+      handleDeleteNote: makeTrueAsyncMock(),
+      isNewCollection: false,
+      lastRowFocusNoteIdRef: { current: undefined },
+      navigateToTableRoute: vi.fn(),
+      notes,
+      orderedNotes: notes,
+      requestConfirmation: makeTrueAsyncMock(),
+    };
+  },
+  makeOptions = function makeOptions(
+    currentRoute: TableRoute,
+    notes: readonly DomainTypes.Note[],
+    overrides: Readonly<Record<string, unknown>>,
+  ): ControllerOptions {
+    return {
+      ...makeRouteOptions(currentRoute, notes),
+      setActionError: vi.fn(),
+      setNotes: vi.fn(),
+      setSelectedIds: vi.fn(),
+      showToast: vi.fn(),
+      slideshowNotes: [],
+      slideshowRoute: vi.fn(makeSlideshowRoute),
+      slideshowRouteActive: false,
+      ...overrides,
+    };
+  },
   setup = function setup(
     currentRoute: TableRoute,
     overrides: Readonly<Record<string, unknown>> = {},
-  ): {
-    note: DomainTypes.Note;
-    options: {
-      confirmOpenRef: { current: boolean };
-      currentRoute: TableRoute;
-      deferredRowFocusNoteIdRef: { current: undefined };
-      editorCloseFocusRef: { current: undefined };
-      editorOverlayRef: { current: HTMLElement };
-      handleDeleteNote: Mock<() => Promise<boolean>>;
-      isNewCollection: boolean;
-      lastRowFocusNoteIdRef: { current: undefined };
-      navigateToTableRoute: Mock;
-      notes: DomainTypes.Note[];
-      orderedNotes: DomainTypes.Note[];
-      requestConfirmation: Mock<() => Promise<boolean>>;
-      setActionError: Mock;
-      setNotes: Mock;
-      setSelectedIds: Mock;
-      showToast: Mock;
-      slideshowNotes: never[];
-      slideshowRoute: Mock<
-        (
-          noteId: number | undefined,
-          overrides?: Readonly<Partial<TableRoute>>,
-        ) => TableRouteInput
-      >;
-      slideshowRouteActive: boolean;
-    };
-    result: {
-      current: {
-        closeEditor: () => void;
-        closeEditorRef: RefObject<(() => void) | undefined>;
-        createPositionMode: "before" | "end" | "after";
-        createPositionReferenceId: number | undefined;
-        creatingNote: boolean;
-        currentEditingNotePosition: number | undefined;
-        editingNoteId: number | undefined;
-        editorOverlayOpen: boolean;
-        guardEditorExit: (action: () => void) => void;
-        handleAddBeforeEditingNote: () => void;
-        handleDeleteEditingNote: () => Promise<void>;
-        handleEditorDirtyChange: (isDirty: boolean) => void;
-        handleEditorImagePreviewChange: (isOpen: boolean) => void;
-        handleSaveEditedNote: (result: SaveSuccessResult) => void;
-        jumpEditorToPosition: (position: number) => void;
-        navigateToAdjacentEdit: (nextNoteId?: number) => void;
-        nextEditingNoteId: number | undefined;
-        openCreateNote: () => void;
-        openCreateNoteAfter: (referenceNoteId: number) => void;
-        openCreateNoteBefore: (referenceNoteId: number) => void;
-        openCreateNoteOverSlideshow: (referenceNoteId: number) => void;
-        openEditor: (noteId: number) => void;
-        previousEditingNoteId: number | undefined;
-        resetEditorOverlayScroll: () => void;
-        totalNotesInEditorList: number;
-      };
-    };
-    unmount: () => void;
-  } {
+  ): ControllerSetup {
     const note = makeNote({ collection_id: 1, id: 1 }),
       notes = [note],
-      options = {
-        confirmOpenRef: { current: false },
-        currentRoute,
-        deferredRowFocusNoteIdRef: { current: undefined },
-        editorCloseFocusRef: { current: undefined },
-        editorOverlayRef: { current: document.createElement("section") },
-        handleDeleteNote: vi.fn(async () => {
-          await Promise.resolve();
-          return true;
-        }),
-        isNewCollection: false,
-        lastRowFocusNoteIdRef: { current: undefined },
-        navigateToTableRoute: vi.fn(),
-        notes,
-        orderedNotes: notes,
-        requestConfirmation: vi.fn(async () => {
-          await Promise.resolve();
-          return true;
-        }),
-        setActionError: vi.fn(),
-        setNotes: vi.fn(),
-        setSelectedIds: vi.fn(),
-        showToast: vi.fn(),
-        slideshowNotes: [],
-        slideshowRoute: vi.fn(
-          (
-            noteId: number | undefined,
-            overrides?: Readonly<Partial<TableRoute>>,
-          ): TableRouteInput => {
-            const returnValue: TableRouteInput = {
-              kind: "slideshow",
-              noteId,
-              ...overrides,
-            };
-            return returnValue;
-          },
-        ),
-        slideshowRouteActive: false,
-        ...overrides,
-      },
+      options = makeOptions(currentRoute, notes, overrides),
       { result, unmount } = renderHook(() => useNoteEditorController(options));
     return { note, options, result, unmount };
   },
@@ -137,16 +173,7 @@ const { makeCollection, makeNote } = fixturesModule,
     note,
     reordered,
     result,
-  }: {
-    readonly collection: DomainTypes.Collection | undefined;
-    readonly note: DomainTypes.Note;
-    readonly reordered: readonly DomainTypes.Note[] | undefined;
-    readonly result: {
-      readonly current: {
-        readonly handleSaveEditedNote: (result: SaveSuccessResult) => void;
-      };
-    };
-  }): void {
+  }: SaveEditedNoteArguments): void {
     act(() => {
       result.current.handleSaveEditedNote({
         collection,

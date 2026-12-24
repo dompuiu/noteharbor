@@ -36,13 +36,9 @@ const {
     getSelectionBarControls,
     selectRowAndMoveCursorDown,
     tabThroughRemainingBarControls,
-  } = selectionSupportModule;
-
-describe("selection actions tab cycle", () => {
-  test("tab after a checkbox selection lands on the bar's first action", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+  } = selectionSupportModule,
+  tabAfterCheckboxSelection =
+    async function tabAfterCheckboxSelection(): Promise<void> {
       const user = setupTable(threeNotes);
 
       await clickRowCheckbox(user, "AAAA");
@@ -53,35 +49,26 @@ describe("selection actions tab cycle", () => {
 
         await tabToControl(user, moveDown);
       }
-    });
-  });
+    },
+  tabWalksMoveDown = async function tabWalksMoveDown(): Promise<void> {
+    const user = setupTable(threeNotes),
+      controls = await clickCheckboxAndLoadBar(user, "AAAA"),
+      moveDown = barControl(controls.bar, "Move 1 selected note down");
 
-  test("tab walks Move down, Tags, Ownership, Delete, Clear, then the last selected row's checkbox", async () => {
-    expect.hasAssertions();
+    await tabToControl(user, moveDown);
+    await tabToControl(user, controls.tagsButton);
+    await tabToControl(user, controls.ownershipButton);
+    await tabToControl(user, controls.deleteButton);
+    await tabToControl(user, controls.clearButton);
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = setupTable(threeNotes),
-        controls = await clickCheckboxAndLoadBar(user, "AAAA"),
-        moveDown = barControl(controls.bar, "Move 1 selected note down");
+    // A mouse selection leaves no live row cursor, so the exit targets the
+    // Row selected most recently.
+    await user.tab();
 
-      await tabToControl(user, moveDown);
-      await tabToControl(user, controls.tagsButton);
-      await tabToControl(user, controls.ownershipButton);
-      await tabToControl(user, controls.deleteButton);
-      await tabToControl(user, controls.clearButton);
-
-      // A mouse selection leaves no live row cursor, so the exit targets the
-      // Row selected most recently.
-      await user.tab();
-
-      expect(checkboxFor("AAAA")).toHaveFocus();
-    });
-  });
-
-  test("moving the row cursor while a selection exists re-arms the bar", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    expect(checkboxFor("AAAA")).toHaveFocus();
+  },
+  movingRowCursorSelection =
+    async function movingRowCursorSelection(): Promise<void> {
       const user = setupTable(threeNotes),
         firstRow = await rowWithText("AAAA"),
         secondRow = await rowWithText("BBBB");
@@ -99,65 +86,47 @@ describe("selection actions tab cycle", () => {
         await tabThroughRemainingBarControls(user, controls);
         await tabToControl(user, checkboxFor("BBBB"));
       }
-    });
-  });
+    },
+  selectAllAlsoPuts = async function selectAllAlsoPuts(): Promise<void> {
+    const user = setupTable(threeNotes);
 
-  test("select-all also puts the bar first in the tab cycle", async () => {
-    expect.hasAssertions();
+    await user.click(
+      await screen.findByRole("checkbox", {
+        name: "Select all visible rows",
+      }),
+    );
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = setupTable(threeNotes);
+    {
+      const controls = await getSelectionBarControls();
+      await tabThroughRemainingBarControls(user, controls);
 
-      await user.click(
-        await screen.findByRole("checkbox", {
-          name: "Select all visible rows",
-        }),
-      );
+      // With no cursor, the exit is the row selected most recently, which for
+      // Select-all is the last row in the current view.
+      await user.tab();
 
-      {
-        const controls = await getSelectionBarControls();
+      expect(checkboxFor("CCCC")).toHaveFocus();
+    }
+  },
+  shiftTabFirstBar = async function shiftTabFirstBar(): Promise<void> {
+    const user = setupTable(threeNotes),
+      firstRow = await rowWithText("AAAA");
 
-        await tabToControl(user, controls.tagsButton);
-        await tabToControl(user, controls.ownershipButton);
-        await tabToControl(user, controls.deleteButton);
-        await tabToControl(user, controls.clearButton);
+    firstRow.focus();
+    await user.keyboard(" ");
 
-        // With no cursor, the exit is the row selected most recently, which for
-        // Select-all is the last row in the current view.
-        await user.tab();
+    {
+      const controls = await getSelectionBarControls(),
+        moveDown = barControl(controls.bar, "Move 1 selected note down");
 
-        expect(checkboxFor("CCCC")).toHaveFocus();
-      }
-    });
-  });
+      await tabToControl(user, moveDown);
+      await user.tab({ shift: true });
 
-  test("shift+Tab from the first bar action goes to the cursor row's actions button", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = setupTable(threeNotes),
-        firstRow = await rowWithText("AAAA");
-
-      firstRow.focus();
-      await user.keyboard(" ");
-
-      {
-        const controls = await getSelectionBarControls(),
-          moveDown = barControl(controls.bar, "Move 1 selected note down");
-
-        await tabToControl(user, moveDown);
-        await user.tab({ shift: true });
-
-        expect(actionsButtonFor("AAAA")).toHaveFocus();
-        expect(screen.queryByRole("menu")).not.toBeInTheDocument();
-      }
-    });
-  });
-
-  test("focus moving outside the table disarms the jump to the bar", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+      expect(actionsButtonFor("AAAA")).toHaveFocus();
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    }
+  },
+  focusMovingOutsideTable =
+    async function focusMovingOutsideTable(): Promise<void> {
       const user = setupTable(threeNotes);
 
       await clickRowCheckbox(user, "AAAA");
@@ -174,6 +143,47 @@ describe("selection actions tab cycle", () => {
 
         expect(controls.deleteButton).not.toHaveFocus();
       }
+    },
+  registerSelectionActionsTabA = function registerSelectionActionsTabA(): void {
+    test("tab after a checkbox selection lands on the bar's first action", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, tabAfterCheckboxSelection);
     });
-  });
+
+    test("tab walks Move down, Tags, Ownership, Delete, Clear, then the last selected row's checkbox", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, tabWalksMoveDown);
+    });
+
+    test("moving the row cursor while a selection exists re-arms the bar", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, movingRowCursorSelection);
+    });
+  },
+  registerSelectionActionsTabB = function registerSelectionActionsTabB(): void {
+    test("select-all also puts the bar first in the tab cycle", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, selectAllAlsoPuts);
+    });
+
+    test("shift+Tab from the first bar action goes to the cursor row's actions button", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, shiftTabFirstBar);
+    });
+
+    test("focus moving outside the table disarms the jump to the bar", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, focusMovingOutsideTable);
+    });
+  };
+
+describe("selection actions tab cycle", () => {
+  registerSelectionActionsTabA();
+  registerSelectionActionsTabB();
 });

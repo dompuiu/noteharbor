@@ -38,40 +38,55 @@ const { closeSlideshow, closestRow, focusElementInAct, pressMouseOnRow } =
     setupTest,
   } = tableSupportModule,
   { openSlideshowOnFirstRow } = slideshowSupportModule,
-  { verifySidebarFocusKeepsHighlight } = shortcutsSupportModule;
+  { verifySidebarFocusKeepsHighlight } = shortcutsSupportModule,
+  moveToSecondNoteAndClose = async function moveToSecondNoteAndClose(
+    user: ReturnType<typeof userEvent.setup>,
+  ): Promise<void> {
+    await user.keyboard("{ArrowRight}");
 
-describe("active row highlight", () => {
-  test("close button highlights the returned row", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      {
-        const { firstRow } = await openSlideshowOnFirstRow(user);
-
-        {
-          const closeButton = await screen.findByRole("button", {
-            name: /close slideshow/i,
-          });
-          await user.click(closeButton);
-        }
-
-        await waitFor(() => {
-          expect(currentHash()).not.toContain("slideshow");
-        });
-        await waitFor(() => {
-          expect(firstRow).toHaveFocus();
-        });
-
-        expect(firstRow).toHaveClass("table-row-link--active");
-      }
+    await waitFor(() => {
+      expect(currentHash()).toContain("slideshow/2");
     });
-  });
 
-  test("escape highlights the returned row", async () => {
-    expect.hasAssertions();
+    await closeSlideshow(user);
 
-    await runWithSetupModule(setupTest, async () => {
+    await waitFor(() => {
+      expect(currentHash()).not.toContain("slideshow");
+    });
+  },
+  expectRestoredRowActive = async function expectRestoredRowActive(
+    rerender: ReturnType<typeof setupTableView>["view"]["rerender"],
+    index: number,
+    denomination: string,
+  ): Promise<void> {
+    const restoredRow = await returnRowAfterVirtualScroll(
+      rerender,
+      index,
+      denomination,
+    );
+
+    expect(restoredRow).toHaveClass("table-row-link--active");
+  },
+  closeButtonHighlightsReturned =
+    async function closeButtonHighlightsReturned(): Promise<void> {
+      const user = userEvent.setup(),
+        { firstRow } = await openSlideshowOnFirstRow(user),
+        closeButton = await screen.findByRole("button", {
+          name: /close slideshow/i,
+        });
+      await user.click(closeButton);
+
+      await waitFor(() => {
+        expect(currentHash()).not.toContain("slideshow");
+      });
+      await waitFor(() => {
+        expect(firstRow).toHaveFocus();
+      });
+
+      expect(firstRow).toHaveClass("table-row-link--active");
+    },
+  escapeHighlightsReturnedRow =
+    async function escapeHighlightsReturnedRow(): Promise<void> {
       const user = userEvent.setup();
       {
         const { firstRow } = await openSlideshowOnFirstRow(user);
@@ -87,13 +102,9 @@ describe("active row highlight", () => {
 
         expect(firstRow).toHaveClass("table-row-link--active");
       }
-    });
-  });
-
-  test("moving focus to another row moves the active highlight", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  movingFocusAnotherRow =
+    async function movingFocusAnotherRow(): Promise<void> {
       const user = userEvent.setup(),
         { firstRow } = await openSlideshowOnFirstRow(user);
 
@@ -108,13 +119,9 @@ describe("active row highlight", () => {
       await waitFor(() => {
         expect(firstRow).not.toHaveClass("table-row-link--active");
       });
-    });
-  });
-
-  test("focus entering the sidebar keeps the active highlight", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  focusEnteringSidebarActive =
+    async function focusEnteringSidebarActive(): Promise<void> {
       renderTable();
 
       const row = closestRow(await screen.findByText("ZZTEST"));
@@ -126,27 +133,13 @@ describe("active row highlight", () => {
       });
 
       await verifySidebarFocusKeepsHighlight(row);
-    });
-  });
-
-  test("moving to another note then closing highlights that note's row", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  movingAnotherNoteThen =
+    async function movingAnotherNoteThen(): Promise<void> {
       const user = userEvent.setup();
 
       await openSlideshowOnFirstRow(user);
-      await user.keyboard("{ArrowRight}");
-
-      await waitFor(() => {
-        expect(currentHash()).toContain("slideshow/2");
-      });
-
-      await closeSlideshow(user);
-
-      await waitFor(() => {
-        expect(currentHash()).not.toContain("slideshow");
-      });
+      await moveToSecondNoteAndClose(user);
 
       {
         const secondRow = await rowWithText("BBBB");
@@ -157,13 +150,9 @@ describe("active row highlight", () => {
 
         expect(secondRow).toHaveClass("table-row-link--active");
       }
-    });
-  });
-
-  test("scrolling the returned row out of view keeps the active highlight", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  scrollingReturnedRowOut =
+    async function scrollingReturnedRowOut(): Promise<void> {
       const user = userEvent.setup(),
         { firstRow, rerender } = await openSlideshowOnFirstRow(user);
 
@@ -182,13 +171,9 @@ describe("active row highlight", () => {
 
         expect(restoredRow).toHaveClass("table-row-link--active");
       }
-    });
-  });
-
-  test("focusing a filter clears the active row highlight", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  focusingFilterClearsActive =
+    async function focusingFilterClearsActive(): Promise<void> {
       setupTable([notePayload(1, "AAAA"), notePayload(2, "BBBB")]);
 
       const firstRow = await rowWithText("AAAA"),
@@ -207,13 +192,9 @@ describe("active row highlight", () => {
       await waitFor(() => {
         expect(firstRow).not.toHaveClass("table-row-link--active");
       });
-    });
-  });
-
-  test("mouse press does not paint the cursor; keyboard still claims it", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  mousePressPaintCursor =
+    async function mousePressPaintCursor(): Promise<void> {
       const user = setupTable([notePayload(1, "AAAA"), notePayload(2, "BBBB")]),
         firstRow = await rowWithText("AAAA"),
         secondRow = await rowWithText("BBBB");
@@ -230,13 +211,9 @@ describe("active row highlight", () => {
       });
 
       expect(secondRow).toHaveClass("table-row-link--active");
-    });
-  });
-
-  test("down arrow cursor survives scrolling out of view and back", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  downArrowCursorSurvives =
+    async function downArrowCursorSurvives(): Promise<void> {
       const { user, view } = setupTableView([
           notePayload(1, "AAAA"),
           notePayload(2, "BBBB"),
@@ -250,16 +227,68 @@ describe("active row highlight", () => {
       await waitFor(() => {
         expect(secondRow).toHaveFocus();
       });
+      await expectRestoredRowActive(view.rerender, 2, "BBBB");
+    },
+  registerActiveRowHighlightA = function registerActiveRowHighlightA(): void {
+    test("close button highlights the returned row", async () => {
+      expect.hasAssertions();
 
-      {
-        const restoredRow = await returnRowAfterVirtualScroll(
-          view.rerender,
-          2,
-          "BBBB",
-        );
-
-        expect(restoredRow).toHaveClass("table-row-link--active");
-      }
+      await runWithSetupModule(setupTest, closeButtonHighlightsReturned);
     });
-  });
+
+    test("escape highlights the returned row", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, escapeHighlightsReturnedRow);
+    });
+
+    test("moving focus to another row moves the active highlight", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, movingFocusAnotherRow);
+    });
+  },
+  registerActiveRowHighlightB = function registerActiveRowHighlightB(): void {
+    test("focus entering the sidebar keeps the active highlight", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, focusEnteringSidebarActive);
+    });
+
+    test("moving to another note then closing highlights that note's row", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, movingAnotherNoteThen);
+    });
+
+    test("scrolling the returned row out of view keeps the active highlight", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, scrollingReturnedRowOut);
+    });
+  },
+  registerActiveRowHighlightC = function registerActiveRowHighlightC(): void {
+    test("focusing a filter clears the active row highlight", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, focusingFilterClearsActive);
+    });
+
+    test("mouse press does not paint the cursor; keyboard still claims it", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, mousePressPaintCursor);
+    });
+
+    test("down arrow cursor survives scrolling out of view and back", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, downArrowCursorSurvives);
+    });
+  };
+
+describe("active row highlight", () => {
+  registerActiveRowHighlightA();
+  registerActiveRowHighlightB();
+  registerActiveRowHighlightC();
 });

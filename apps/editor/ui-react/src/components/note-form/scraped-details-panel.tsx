@@ -7,6 +7,15 @@ interface ScrapedDetailsPanelProperties {
   readonly scrapeDetails: DomainTypes.JsonValue | undefined;
 }
 
+interface ScrapedDetailRowProperties {
+  readonly detailKey: string;
+  readonly value: DomainTypes.JsonValue;
+}
+
+interface ScrapedDetailRowsProperties {
+  readonly entries: readonly (readonly [string, DomainTypes.JsonValue])[];
+}
+
 const { jsonObjectEntries } = noteFormModule,
   EMPTY_SCRAPED_DETAIL_VALUES: ReadonlySet<unknown> = new Set<unknown>([
     undefined,
@@ -14,57 +23,68 @@ const { jsonObjectEntries } = noteFormModule,
     0,
     "",
   ]),
-  ScrapedDetailRow = function ScrapedDetailRow({
-    detailKey,
-    value,
-  }: {
-    readonly detailKey: string;
-    readonly value: DomainTypes.JsonValue;
-  }): JSX.Element {
-    const content = (function resolveDetailContent(): JSX.Element | string {
-      if (detailKey === "source_url" && typeof value === "string") {
-        return (
-          <a href={value} rel="noreferrer" target="_blank">
-            {value}
-          </a>
-        );
-      }
-      return textValue(value);
-    })();
+  resolveDetailContent = function resolveDetailContent(
+    properties: ScrapedDetailRowProperties,
+  ): JSX.Element | string {
+    if (
+      properties.detailKey === "source_url" &&
+      typeof properties.value === "string"
+    ) {
+      return (
+        <a href={properties.value} rel="noreferrer" target="_blank">
+          {properties.value}
+        </a>
+      );
+    }
+    return textValue(properties.value);
+  },
+  ScrapedDetailRow = function ScrapedDetailRow(
+    properties: ScrapedDetailRowProperties,
+  ): JSX.Element {
     return (
       <div className="scraped-detail-row">
-        <dt>{detailKey.replaceAll("_", " ")}</dt>
-        <dd>{content}</dd>
+        <dt>{properties.detailKey.replaceAll("_", " ")}</dt>
+        <dd>{resolveDetailContent(properties)}</dd>
       </div>
     );
   },
-  ScrapedDetailsPanel = function ScrapedDetailsPanel({
-    scrapeDetails,
-  }: ScrapedDetailsPanelProperties): JSX.Element | undefined {
+  ScrapedDetailRows = function ScrapedDetailRows(
+    properties: ScrapedDetailRowsProperties,
+  ): JSX.Element {
+    return (
+      <>
+        {properties.entries.map(([key, value]) => {
+          const returnValue = (
+            <ScrapedDetailRow detailKey={key} key={key} value={value} />
+          );
+          return returnValue;
+        })}
+      </>
+    );
+  },
+  resolveScrapedDetailEntries = function resolveScrapedDetailEntries(
+    scrapeDetails: DomainTypes.JsonValue | undefined,
+  ): readonly (readonly [string, DomainTypes.JsonValue])[] {
+    return jsonObjectEntries(scrapeDetails).filter(
+      ([, value]: readonly [string, DomainTypes.JsonValue]) =>
+        value !== null && value !== "",
+    );
+  },
+  ScrapedDetailsPanel = function ScrapedDetailsPanel(
+    properties: ScrapedDetailsPanelProperties,
+  ): JSX.Element | undefined {
     if (
-      scrapeDetails === null ||
-      EMPTY_SCRAPED_DETAIL_VALUES.has(scrapeDetails)
+      properties.scrapeDetails === null ||
+      EMPTY_SCRAPED_DETAIL_VALUES.has(properties.scrapeDetails)
     ) {
       return undefined;
     }
-
-    const scrapedDetailEntries = jsonObjectEntries(scrapeDetails);
-
+    const entries = resolveScrapedDetailEntries(properties.scrapeDetails);
     return (
       <div className="scraped-details-panel scraped-details-panel--form">
         <h2 className="scraped-details-title">Scraped details</h2>
         <dl className="scraped-details-grid scraped-details-grid--form">
-          {scrapedDetailEntries
-            .filter(
-              ([, value]: readonly [string, DomainTypes.JsonValue]) =>
-                value !== null && value !== "",
-            )
-            .map(([key, value]: readonly [string, DomainTypes.JsonValue]) => {
-              const returnValue = (
-                <ScrapedDetailRow detailKey={key} key={key} value={value} />
-              );
-              return returnValue;
-            })}
+          <ScrapedDetailRows entries={entries} />
         </dl>
       </div>
     );

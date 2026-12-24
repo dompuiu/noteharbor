@@ -15,6 +15,8 @@ interface FilterNotesOptions {
   readonly searchColumns: readonly DomainTypes.TableColumn[];
 }
 
+type ScalarFilter = ReturnType<typeof parseScalarFilters>[number];
+
 // Filter matching helpers shared by the Table screen, the All notes screen,
 // And the Showcase note picker.
 const { parseFilterValue, parseScalarFilters, valueToString } =
@@ -74,6 +76,22 @@ const { parseFilterValue, parseScalarFilters, valueToString } =
     // eslint-disable-next-line react/function-component-definition -- lookup helper, not a component
     return (key) => byKey.get(key) ?? undefined;
   },
+  doesParsedFilterMatch = function doesParsedFilterMatch(
+    noteValue: string,
+    parsed: Readonly<ReturnType<typeof parseFilterValue>>,
+    column: Readonly<DomainTypes.TableColumn>,
+  ): boolean {
+    const hasMatch = doesMatchSingleFilterValue(
+      noteValue.toLowerCase(),
+      parsed.value,
+      column.matchMode,
+    );
+
+    if (parsed.negated) {
+      return !hasMatch;
+    }
+    return hasMatch;
+  },
   doesMatchColumnFilterValue = function doesMatchColumnFilterValue(
     noteValue: string,
     rawFilterValue: unknown,
@@ -84,18 +102,28 @@ const { parseFilterValue, parseScalarFilters, valueToString } =
     if (!parsed.value) {
       return true;
     }
+    return doesParsedFilterMatch(noteValue, parsed, column);
+  },
+  doesTagFilterMatch = function doesTagFilterMatch(
+    noteTagNames: readonly string[],
+    filter: ScalarFilter,
+  ): boolean {
+    const hasMatch = noteTagNames.some((tagName) =>
+      tagName.startsWith(filter.value),
+    );
 
-    {
-      const hasMatch = doesMatchSingleFilterValue(
-        noteValue.toLowerCase(),
-        parsed.value,
-        column.matchMode,
-      );
-      if (parsed.negated) {
-        return !hasMatch;
-      }
-      return hasMatch;
+    if (filter.negated) {
+      return !hasMatch;
     }
+    return hasMatch;
+  },
+  doesTagFiltersMatch = function doesTagFiltersMatch(
+    note: DomainTypes.Note,
+    filters: readonly ScalarFilter[],
+  ): boolean {
+    const noteTagNames = note.tags.map((tag) => tag.name.trim().toLowerCase());
+
+    return filters.every((filter) => doesTagFilterMatch(noteTagNames, filter));
   },
   doesMatchTagFilter = function doesMatchTagFilter(
     note: DomainTypes.Note,
@@ -106,21 +134,7 @@ const { parseFilterValue, parseScalarFilters, valueToString } =
     if (filters.length === 0) {
       return true;
     }
-
-    {
-      const noteTagNames = note.tags.map((tag) =>
-        tag.name.trim().toLowerCase(),
-      );
-      return filters.every(({ negated, value }) => {
-        const hasMatch = noteTagNames.some((tagName) =>
-          tagName.startsWith(value),
-        );
-        if (negated) {
-          return !hasMatch;
-        }
-        return hasMatch;
-      });
-    }
+    return doesTagFiltersMatch(note, filters);
   },
   // Filter chips: one field, one value, optionally negated. Values inside a
   // Field are ORed; different fields are ANDed; a negation must not match.
@@ -142,21 +156,16 @@ const { parseFilterValue, parseScalarFilters, valueToString } =
 
     return groups;
   },
-  doesConditionMatch = function doesConditionMatch(
+  doesConditionMatchColumn = function doesConditionMatchColumn(
     note: DomainTypes.Note,
     condition: DomainTypes.FilterCondition,
     context: ConditionMatchContext,
   ): boolean {
-    if (condition.field === "all") {
-      return matchesSearchQuery(note, condition.value, context.searchColumns);
-    }
-
     const column = context.getColumn(condition.field);
 
     if (!column) {
       return true;
     }
-
     if (column.isTags) {
       return doesMatchTagFilter(note, condition.value);
     }
@@ -166,6 +175,58 @@ const { parseFilterValue, parseScalarFilters, valueToString } =
       condition.value,
       column,
     );
+  },
+  doesConditionMatch = function doesConditionMatch(
+    note: DomainTypes.Note,
+    condition: DomainTypes.FilterCondition,
+    context: ConditionMatchContext,
+  ): boolean {
+    if (condition.field === "all") {
+      return matchesSearchQuery(note, condition.value, context.searchColumns);
+    }
+
+    return doesConditionMatchColumn(note, condition, context);
+  },
+  doesNegatedConditionBlock = function doesNegatedConditionBlock(
+    note: DomainTypes.Note,
+    list: readonly DomainTypes.FilterCondition[],
+    context: ConditionMatchContext,
+  ): boolean {
+    for (const condition of list) {
+      if (condition.negated && doesConditionMatch(note, condition, context)) {
+        return true;
+      }
+    }
+    return false;
+  },
+  doesConditionGroupMatch = function doesConditionGroupMatch(
+    note: DomainTypes.Note,
+    list: readonly DomainTypes.FilterCondition[],
+    context: ConditionMatchContext,
+  ): boolean {
+    const positives = list.filter((condition) => !condition.negated);
+
+    if (
+      positives.length > 0 &&
+      positives.every(
+        (condition) => !doesConditionMatch(note, condition, context),
+      )
+    ) {
+      return false;
+    }
+    return !doesNegatedConditionBlock(note, list, context);
+  },
+  doesNoteMatchConditions = function doesNoteMatchConditions(
+    note: DomainTypes.Note,
+    groupLists: readonly (readonly DomainTypes.FilterCondition[])[],
+    context: ConditionMatchContext,
+  ): boolean {
+    for (const list of groupLists) {
+      if (!doesConditionGroupMatch(note, list, context)) {
+        return false;
+      }
+    }
+    return true;
   },
   filterNotesByConditions = function filterNotesByConditions(
     noteList: readonly DomainTypes.Note[],
@@ -182,31 +243,9 @@ const { parseFilterValue, parseScalarFilters, valueToString } =
         searchColumns,
       };
 
-    return noteList.filter((note) => {
-      for (const list of groups.values()) {
-        const positives = list.filter((condition) => !condition.negated);
-
-        if (
-          positives.length > 0 &&
-          positives.every(
-            (condition) => !doesConditionMatch(note, condition, context),
-          )
-        ) {
-          return false;
-        }
-
-        for (const condition of list) {
-          if (
-            condition.negated &&
-            doesConditionMatch(note, condition, context)
-          ) {
-            return false;
-          }
-        }
-      }
-
-      return true;
-    });
+    return noteList.filter((note) =>
+      doesNoteMatchConditions(note, groups.values().toArray(), context),
+    );
   },
   noteViewFiltersModule = {
     doesConditionMatch,

@@ -5,13 +5,31 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 var {
-  flushFrame,
-  moveSelectedNotesToOtherCollection,
-  renderTableWithSourceMetrics,
-  setupTest,
-  waitForDestinationScroll,
-  waitForMovedRowFocus,
-} = moveRevealSupport;
+    flushFrame,
+    moveSelectedNotesToOtherCollection,
+    renderTableWithSourceMetrics,
+    setupTest,
+    waitForDestinationScroll,
+    waitForMovedRowFocus,
+  } = moveRevealSupport,
+  movedNotesScrolledView =
+    async function movedNotesScrolledView(): Promise<void> {
+      const user = userEvent.setup(),
+        container = await renderTableWithSourceMetrics();
+
+      // Move two neighbouring rows to the end of a list that is longer than the
+      // Window, so the reveal cannot be satisfied without scrolling.
+      await moveSelectedNotesToOtherCollection(user);
+
+      // The fresh table opened at the top, and the moved notes sit at the end
+      // Of the destination: the reveal has to scroll down to them (a real
+      // Browser clamps that request to the last screen of rows).
+      await waitForDestinationScroll(container);
+      await flushFrame();
+      await waitForMovedRowFocus();
+
+      expect(screen.getByText("NOTE-4")).toBeInTheDocument();
+    };
 
 const { rowHeight } = vi.hoisted(() => ({ rowHeight: 45 }));
 
@@ -49,22 +67,6 @@ describe("arriving in the destination collection after a move", () => {
   test("the moved notes are scrolled into view and the first one takes focus", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup(),
-        container = await renderTableWithSourceMetrics();
-
-      // Move two neighbouring rows to the end of a list that is longer than the
-      // Window, so the reveal cannot be satisfied without scrolling.
-      await moveSelectedNotesToOtherCollection(user);
-
-      // The fresh table opened at the top, and the moved notes sit at the end
-      // Of the destination: the reveal has to scroll down to them (a real
-      // Browser clamps that request to the last screen of rows).
-      await waitForDestinationScroll(container);
-      await flushFrame();
-      await waitForMovedRowFocus();
-
-      expect(screen.getByText("NOTE-4")).toBeInTheDocument();
-    });
+    await runWithSetupModule(setupTest, movedNotesScrolledView);
   });
 });

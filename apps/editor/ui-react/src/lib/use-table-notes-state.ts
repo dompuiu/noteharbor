@@ -3,6 +3,7 @@ import {
   type RefObject,
   type SetStateAction,
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
 } from "react";
@@ -14,6 +15,66 @@ import errorsModule from "./errors";
 interface UseNotesStateOptions {
   readonly collectionId: number | undefined;
   readonly loadingCollections: boolean;
+}
+
+interface NotesStateCore {
+  readonly notes: readonly DomainTypes.Note[];
+  readonly notesCollectionIdReference: LockedReferenceObject<
+    number | undefined
+  >;
+  readonly notesReference: LockedReferenceObject<readonly DomainTypes.Note[]>;
+  readonly setNotes: Dispatch<SetStateAction<readonly DomainTypes.Note[]>>;
+}
+
+interface NotesLoadFields {
+  readonly loadAttempt: number;
+  readonly loadError: string;
+  readonly loading: boolean;
+  readonly retryNotesLoad: () => void;
+  readonly setLoadError: Dispatch<SetStateAction<string>>;
+  readonly setLoading: Dispatch<SetStateAction<boolean>>;
+}
+
+interface NotesStateActions {
+  readonly loadNotes: () => Promise<readonly DomainTypes.Note[]>;
+  readonly showNotes: (
+    nextNotes: readonly DomainTypes.Note[],
+    ownerCollectionId?: number,
+  ) => void;
+}
+
+interface NotesLoadDependencies {
+  readonly actions: NotesStateActions;
+  readonly load: NotesLoadFields;
+}
+
+interface NotesStateResult {
+  readonly loadAttempt: number;
+  readonly loadError: string;
+  readonly loadNotes: () => Promise<readonly DomainTypes.Note[]>;
+  readonly loading: boolean;
+  readonly notes: readonly DomainTypes.Note[];
+  readonly notesCollectionIdRef: RefObject<number | undefined>;
+  readonly notesRef: RefObject<readonly DomainTypes.Note[]>;
+  readonly retryNotesLoad: () => void;
+  readonly setLoadError: Dispatch<SetStateAction<string>>;
+  readonly setLoading: Dispatch<SetStateAction<boolean>>;
+  readonly setNotes: Dispatch<SetStateAction<readonly DomainTypes.Note[]>>;
+  readonly showNotes: (
+    nextNotes: readonly DomainTypes.Note[],
+    ownerCollectionId?: number,
+  ) => void;
+}
+
+interface LoadCollectionNotesOptions {
+  readonly activeReference: LockedReferenceObject<boolean>;
+  readonly collectionId: number | undefined;
+  readonly setLoadError: Dispatch<SetStateAction<string>>;
+  readonly setLoading: Dispatch<SetStateAction<boolean>>;
+  readonly showNotes: (
+    nextNotes: readonly DomainTypes.Note[],
+    ownerCollectionId?: number,
+  ) => void;
 }
 
 const { errorMessage } = errorsModule,
@@ -43,128 +104,194 @@ const { errorMessage } = errorsModule,
 
     setLoadError(errorMessage(fetchError));
   },
-  useNotesState = function useNotesState({
-    collectionId,
-    loadingCollections,
-  }: UseNotesStateOptions): {
-    loadAttempt: number;
-    loadError: string;
-    loadNotes: () => Promise<readonly DomainTypes.Note[]>;
-    loading: boolean;
-    notes: readonly DomainTypes.Note[];
-    notesCollectionIdRef: RefObject<number | undefined>;
-    notesRef: RefObject<readonly DomainTypes.Note[]>;
-    retryNotesLoad: () => void;
-    setLoadError: Dispatch<SetStateAction<string>>;
-    setLoading: Dispatch<SetStateAction<boolean>>;
-    setNotes: Dispatch<SetStateAction<readonly DomainTypes.Note[]>>;
-    showNotes: (
-      nextNotes: readonly DomainTypes.Note[],
-      ownerCollectionId?: number,
-    ) => void;
-  } {
-    const [notes, setNotes] = useState<readonly DomainTypes.Note[]>([]),
-      // Synchronous mirror of the painted list for a key repeat that lands before
-      // The state update has committed.
-      notesReference: RefObject<readonly DomainTypes.Note[]> = useRef(notes),
-      // The collection the `notes` state belongs to. A route change renders once
-      // With the new id and the previous collection's rows still in state, so the
-      // Hand-off reveal waits for this to name the destination before it looks
-      // For the moved notes.
-      notesCollectionIdReference = useRef<number | undefined>(undefined),
-      [loading, setLoading] = useState(true),
-      [loadError, setLoadError] = useState(""),
-      // Bumped by the load-error panel's Try again. It is the effect's only
-      // Manual trigger: collection switches and the first mount change the other
-      // Dependencies.
-      [loadAttempt, setLoadAttempt] = useState(0),
-      // The one place notes state is committed, so the "which collection do these
-      // Rows belong to" marker can never drift from the rows themselves.
-      showNotes = function showNotes(
-        nextNotes: readonly DomainTypes.Note[],
-        ownerCollectionId?: number,
-      ): void {
-        notesCollectionIdReference.current = ownerCollectionId;
-        setNotes(nextNotes);
-      },
-      loadNotes = async function loadNotes(): Promise<
-        readonly DomainTypes.Note[]
-      > {
-        if (!Number.isInteger(collectionId)) {
-          showNotes([]);
-          return [];
-        }
+  applyLoadedNotes = function applyLoadedNotes(
+    options: LoadCollectionNotesOptions,
+    notes: readonly DomainTypes.Note[],
+  ): void {
+    if (options.activeReference.current) {
+      options.showNotes(notes, options.collectionId);
+    }
+  },
+  loadCollectionNotes = async function loadCollectionNotes(
+    options: LoadCollectionNotesOptions,
+  ): Promise<void> {
+    try {
+      const notesPayload = await getNotes(options.collectionId);
+      applyLoadedNotes(options, notesPayload.notes);
+    } catch (fetchError) {
+      handleNotesLoadFailure({
+        fetchError,
+        isActive: options.activeReference.current,
+        setLoadError: options.setLoadError,
+      });
+    } finally {
+      if (options.activeReference.current) {
+        options.setLoading(false);
+      }
+    }
+  },
+  startCollectionNotesLoad = function startCollectionNotesLoad(
+    dependencies: NotesLoadDependencies,
+    collectionId: number | undefined,
+    activeReference: LockedReferenceObject<boolean>,
+  ): void {
+    void loadCollectionNotes({
+      activeReference,
+      collectionId,
+      setLoadError: dependencies.load.setLoadError,
+      setLoading: dependencies.load.setLoading,
+      showNotes: dependencies.actions.showNotes,
+    });
+  },
+  prepareCollectionNotesLoad = function prepareCollectionNotesLoad(
+    options: UseNotesStateOptions,
+    core: NotesStateCore,
+  ): number | undefined {
+    if (options.loadingCollections) {
+      return undefined;
+    }
+    if (!Number.isInteger(options.collectionId)) {
+      Reflect.set(core.notesCollectionIdReference, "current", undefined);
+      return undefined;
+    }
+    return options.collectionId;
+  },
+  runNotesCollectionLoad = function runNotesCollectionLoad(
+    options: UseNotesStateOptions,
+    core: NotesStateCore,
+    dependencies: NotesLoadDependencies,
+  ): (() => void) | undefined {
+    const collectionId = prepareCollectionNotesLoad(options, core);
 
-        const payload = await getNotes(collectionId);
-        showNotes(payload.notes, collectionId);
-        return payload.notes;
-      },
+    if (collectionId === undefined) {
+      return undefined;
+    }
+    {
+      const activeReference = { current: true };
+
+      Reflect.set(core.notesCollectionIdReference, "current", undefined);
+      startCollectionNotesLoad(dependencies, collectionId, activeReference);
+      return (): void => {
+        Reflect.set(activeReference, "current", false);
+      };
+    }
+  },
+  useNotesCollectionLoad = function useNotesCollectionLoad(
+    options: UseNotesStateOptions,
+    core: NotesStateCore,
+    dependencies: NotesLoadDependencies,
+  ): void {
+    const runLoad = useEffectEvent(() => {
+      runNotesCollectionLoad(options, core, dependencies);
+    });
+    useEffect(() => {
+      runLoad();
+    }, [
+      options.collectionId,
+      options.loadingCollections,
+      dependencies.load.loadAttempt,
+    ]);
+  },
+  useNotesReferenceSync = function useNotesReferenceSync(
+    notes: readonly DomainTypes.Note[],
+    notesReference: LockedReferenceObject<readonly DomainTypes.Note[]>,
+  ): void {
+    useEffect(() => {
+      Reflect.set(notesReference, "current", notes);
+    }, [notes, notesReference]);
+  },
+  useNotesStateCore = function useNotesStateCore(): NotesStateCore {
+    const [notes, setNotes] = useState<readonly DomainTypes.Note[]>([]),
+      notesReference: RefObject<readonly DomainTypes.Note[]> = useRef(notes),
+      notesCollectionIdReference = useRef<number | undefined>(undefined);
+    return { notes, notesCollectionIdReference, notesReference, setNotes };
+  },
+  useNotesLoadFields = function useNotesLoadFields(): NotesLoadFields {
+    const [loading, setLoading] = useState(true),
+      [loadError, setLoadError] = useState(""),
+      [loadAttempt, setLoadAttempt] = useState(0),
       retryNotesLoad = function retryNotesLoad(): void {
         setLoadAttempt((attempt) => attempt + 1);
       };
-
-    useEffect(() => {
-      notesReference.current = notes;
-    }, [notes]);
-
-    useEffect((): (() => void) | undefined => {
-      if (loadingCollections) {
-        return undefined;
-      }
-
-      if (!Number.isInteger(collectionId)) {
-        notesCollectionIdReference.current = undefined;
-        return undefined;
-      }
-
-      let isActive = true;
-      // The new collection's list has not landed yet. A route change renders
-      // Once with the new id and the previous collection's notes, and a reveal
-      // Must not read that stale list as the destination's.
-      notesCollectionIdReference.current = undefined;
-
-      const applyNotes = function applyNotes(
-          notes: readonly DomainTypes.Note[],
-        ): void {
-          if (isActive) {
-            showNotes(notes, collectionId);
-          }
-        },
-        loadCollectionNotes =
-          async function loadCollectionNotes(): Promise<void> {
-            try {
-              const notesPayload = await getNotes(collectionId);
-              applyNotes(notesPayload.notes);
-            } catch (fetchError) {
-              handleNotesLoadFailure({ fetchError, isActive, setLoadError });
-            } finally {
-              if (isActive) {
-                setLoading(false);
-              }
-            }
-          };
-
-      void loadCollectionNotes();
-
-      return (): void => {
-        isActive = false;
-      };
-    }, [collectionId, loadingCollections, loadAttempt]);
-
     return {
       loadAttempt,
       loadError,
-      loadNotes,
       loading,
-      notes,
-      notesCollectionIdRef: notesCollectionIdReference,
-      notesRef: notesReference,
       retryNotesLoad,
       setLoadError,
       setLoading,
-      setNotes,
+    };
+  },
+  createShowNotes = function createShowNotes(
+    notesCollectionIdReference: LockedReferenceObject<number | undefined>,
+    setNotes: Dispatch<SetStateAction<readonly DomainTypes.Note[]>>,
+  ): NotesStateActions["showNotes"] {
+    return function showNotes(
+      nextNotes: readonly DomainTypes.Note[],
+      ownerCollectionId?: number,
+    ): void {
+      Reflect.set(notesCollectionIdReference, "current", ownerCollectionId);
+      setNotes(nextNotes);
+    };
+  },
+  createLoadNotes = function createLoadNotes(
+    collectionId: number | undefined,
+    showNotes: NotesStateActions["showNotes"],
+  ): NotesStateActions["loadNotes"] {
+    return async function loadNotes(): Promise<readonly DomainTypes.Note[]> {
+      if (!Number.isInteger(collectionId)) {
+        showNotes([]);
+        return [];
+      }
+      const payload = await getNotes(collectionId);
+      showNotes(payload.notes, collectionId);
+      return payload.notes;
+    };
+  },
+  createNotesStateActions = function createNotesStateActions(
+    collectionId: number | undefined,
+    core: NotesStateCore,
+  ): NotesStateActions {
+    const showNotes = createShowNotes(
+      core.notesCollectionIdReference,
+      core.setNotes,
+    );
+
+    return {
+      loadNotes: createLoadNotes(collectionId, showNotes),
       showNotes,
     };
+  },
+  createNotesStateResult = function createNotesStateResult(
+    core: NotesStateCore,
+    load: NotesLoadFields,
+    actions: NotesStateActions,
+  ): NotesStateResult {
+    return {
+      loadAttempt: load.loadAttempt,
+      loadError: load.loadError,
+      loadNotes: actions.loadNotes,
+      loading: load.loading,
+      notes: core.notes,
+      notesCollectionIdRef: core.notesCollectionIdReference,
+      notesRef: core.notesReference,
+      retryNotesLoad: load.retryNotesLoad,
+      setLoadError: load.setLoadError,
+      setLoading: load.setLoading,
+      setNotes: core.setNotes,
+      showNotes: actions.showNotes,
+    };
+  },
+  useNotesState = function useNotesState(
+    options: UseNotesStateOptions,
+  ): NotesStateResult {
+    const core = useNotesStateCore(),
+      load = useNotesLoadFields(),
+      actions = createNotesStateActions(options.collectionId, core);
+
+    useNotesReferenceSync(core.notes, core.notesReference);
+    useNotesCollectionLoad(options, core, { actions, load });
+    return createNotesStateResult(core, load, actions);
   },
   notesStateModule = {
     useNotesState,

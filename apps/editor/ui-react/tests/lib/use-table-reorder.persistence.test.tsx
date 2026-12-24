@@ -5,15 +5,21 @@ import runWithSetupModule from "../support/run-with-setup";
 import setupModule from "./use-table-reorder-harness";
 
 const { api, LAST_NOTE_ID, REORDER_SAVE_DEBOUNCE_MS } = vi.hoisted(() => {
-  const returnValue = {
-    LAST_NOTE_ID: 3,
-    REORDER_SAVE_DEBOUNCE_MS: 250,
-    api: {
-      reorderNotes: vi.fn(),
-    },
+    const returnValue = {
+      LAST_NOTE_ID: 3,
+      REORDER_SAVE_DEBOUNCE_MS: 250,
+      api: {
+        reorderNotes: vi.fn(),
+      },
+    };
+    return returnValue;
+  }),
+  advanceTimers = async function advanceTimers(): Promise<void> {
+    await act(async () => {
+      vi.advanceTimersByTime(REORDER_SAVE_DEBOUNCE_MS);
+      await Promise.resolve();
+    });
   };
-  return returnValue;
-});
 
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
@@ -37,46 +43,32 @@ vi.mock("../../src/lib/api", () => {
           ),
         };
       });
-    };
-
-  describe("useTableReorder persistence", () => {
-    test("saves a keyboard burst on unmount", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, () => {
-        vi.useFakeTimers();
-        const { result, unmount, notesRef } = setup();
-
-        act(() => {
-          result.current.handleKeyboardReorder(1);
-        });
-
-        expect(notesRef.current.map((note) => note.id)).toStrictEqual([
-          2,
-          1,
-          LAST_NOTE_ID,
-        ]);
-
-        unmount();
-
-        expect(api.reorderNotes).toHaveBeenCalledWith([2, 1, LAST_NOTE_ID], 1);
+    },
+    verifyKeyboardUnmount = function verifyKeyboardUnmount(): void {
+      vi.useFakeTimers();
+      const { result, unmount, notesRef } = setup();
+      act(() => {
+        result.current.handleKeyboardReorder(1);
       });
-    });
 
-    test("flushes a keyboard burst after the debounce and records undo", async () => {
-      expect.hasAssertions();
+      expect(notesRef.current.map((note) => note.id)).toStrictEqual([
+        2,
+        1,
+        LAST_NOTE_ID,
+      ]);
 
-      await runWithSetupModule(setupTest, async () => {
+      unmount();
+
+      expect(api.reorderNotes).toHaveBeenCalledWith([2, 1, LAST_NOTE_ID], 1);
+    },
+    verifyDebouncedBurst =
+      async function verifyDebouncedBurst(): Promise<void> {
         vi.useFakeTimers();
         const { result, options } = setup();
-
         act(() => {
           result.current.handleKeyboardReorder(1);
         });
-        await act(async () => {
-          vi.advanceTimersByTime(REORDER_SAVE_DEBOUNCE_MS);
-          await Promise.resolve();
-        });
+        await advanceTimers();
 
         expect(api.reorderNotes).toHaveBeenCalledWith([2, 1, LAST_NOTE_ID], 1);
         expect(options.setNotes).toHaveBeenCalled();
@@ -88,85 +80,96 @@ vi.mock("../../src/lib/api", () => {
         expect(result.current.reorderAnnouncement).toBe(
           "Moved to position 2 of 3",
         );
+      },
+    verifyRollbackBurst = async function verifyRollbackBurst(): Promise<void> {
+      vi.useFakeTimers();
+      const error = new Error("save failed");
+      api.reorderNotes.mockRejectedValueOnce(error);
+      {
+        const { result, options, notesRef } = setup();
+        act(() => {
+          result.current.handleKeyboardReorder(1);
+        });
+        await advanceTimers();
+
+        expect(notesRef.current.map((note) => note.id)).toStrictEqual([
+          1,
+          2,
+          LAST_NOTE_ID,
+        ]);
+
+        expect(options.setActionError).toHaveBeenCalledWith("save failed");
+      }
+    },
+    verifyDragCommit = async function verifyDragCommit(): Promise<void> {
+      const { result } = setup();
+      await act(async () => {
+        await result.current.handleReorder(1, LAST_NOTE_ID, "after");
       });
+
+      expect(api.reorderNotes).toHaveBeenCalledWith([2, LAST_NOTE_ID, 1], 1);
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+      await act(async () => {
+        await result.current.handleReorder(LAST_NOTE_ID, 1, "after");
+      });
+
+      expect(api.reorderNotes).toHaveBeenLastCalledWith(
+        [2, 1, LAST_NOTE_ID],
+        1,
+      );
+    },
+    verifySelectionReorder = function verifySelectionReorder(): void {
+      const { result, selectedIdsRef } = setup();
+      selectedIdsRef.current = [1, 2];
+      act(() => {
+        result.current.handleSelectionReorder(1);
+      });
+
+      expect(api.reorderNotes).toHaveBeenCalledWith([LAST_NOTE_ID, 1, 2], 1);
+
+      api.reorderNotes.mockClear();
+      selectedIdsRef.current = [1, 2, LAST_NOTE_ID];
+      act(() => {
+        result.current.handleSelectionReorder(-1);
+      });
+
+      expect(api.reorderNotes).not.toHaveBeenCalled();
+    };
+
+  describe("useTableReorder persistence 1", () => {
+    test("saves a keyboard burst on unmount", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, verifyKeyboardUnmount);
+    });
+
+    test("flushes a keyboard burst after the debounce and records undo", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, verifyDebouncedBurst);
     });
 
     test("rolls back a failed keyboard save and drops queued moves", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        vi.useFakeTimers();
-        const error = new Error("save failed");
-        api.reorderNotes.mockRejectedValueOnce(error);
-        {
-          const { result, options, notesRef } = setup();
-
-          act(() => {
-            result.current.handleKeyboardReorder(1);
-          });
-          await act(async () => {
-            vi.advanceTimersByTime(REORDER_SAVE_DEBOUNCE_MS);
-            await Promise.resolve();
-          });
-
-          expect(notesRef.current.map((note) => note.id)).toStrictEqual([
-            1,
-            2,
-            LAST_NOTE_ID,
-          ]);
-          expect(options.setActionError).toHaveBeenCalledWith("save failed");
-        }
-      });
+      await runWithSetupModule(setupTest, verifyRollbackBurst);
     });
+  });
 
+  describe("useTableReorder persistence 2", () => {
     test("commits a dragged order immediately", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        const { result } = setup();
-
-        await act(async () => {
-          await result.current.handleReorder(1, LAST_NOTE_ID, "after");
-        });
-
-        expect(api.reorderNotes).toHaveBeenCalledWith([2, LAST_NOTE_ID, 1], 1);
-
-        await act(async () => {
-          await Promise.resolve();
-        });
-
-        await act(async () => {
-          await result.current.handleReorder(LAST_NOTE_ID, 1, "after");
-        });
-
-        expect(api.reorderNotes).toHaveBeenLastCalledWith(
-          [2, 1, LAST_NOTE_ID],
-          1,
-        );
-      });
+      await runWithSetupModule(setupTest, verifyDragCommit);
     });
 
     test("moves selection runs and skips blocked runs", async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, () => {
-        const { result, selectedIdsRef } = setup();
-
-        selectedIdsRef.current = [1, 2];
-        act(() => {
-          result.current.handleSelectionReorder(1);
-        });
-
-        expect(api.reorderNotes).toHaveBeenCalledWith([LAST_NOTE_ID, 1, 2], 1);
-
-        api.reorderNotes.mockClear();
-        selectedIdsRef.current = [1, 2, LAST_NOTE_ID];
-        act(() => {
-          result.current.handleSelectionReorder(-1);
-        });
-
-        expect(api.reorderNotes).not.toHaveBeenCalled();
-      });
+      await runWithSetupModule(setupTest, verifySelectionReorder);
     });
   });
 }

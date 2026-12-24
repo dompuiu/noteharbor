@@ -15,6 +15,39 @@ import showcasePreviewModule from "./showcase-preview";
 import showcaseTreeModule from "./showcase-tree";
 import type { useNavigate } from "react-router-dom";
 
+interface PreviewDataDerived {
+  readonly activePreviewItem: ShowcasePreviewItem | undefined;
+  readonly neighbouringImages: readonly string[];
+  readonly previewIndex: number;
+  readonly previewOpen: boolean;
+}
+
+interface PresentationState {
+  readonly presentIndex: number | undefined;
+  readonly presentReturnNodeIdReference: LockedReferenceObject<
+    number | undefined
+  >;
+  readonly setPresentIndex: SetPresentIndexUpdater;
+}
+
+type PresentIndexUpdater = number | ((current: number) => number);
+type SetPresentIndexUpdater = ReturnType<
+  typeof useState<number | undefined>
+>[1];
+
+interface PresentationContext {
+  readonly presentationNotes: readonly PresentationNote[];
+  readonly presentReturnNodeIdReference: LockedReferenceObject<
+    number | undefined
+  >;
+  readonly setPresentIndex: SetPresentIndexUpdater;
+}
+
+interface PresentationActions {
+  readonly changePresentIndex: (updater: PresentIndexUpdater) => void;
+  readonly closePresentation: () => void;
+  readonly openPresentation: (nodeId?: number) => void;
+}
 const {
     findShowcasePreviewIndex,
     getShowcasePreviewContainingLevelId,
@@ -101,6 +134,36 @@ const {
       { replace: true },
     );
   },
+  resolvePreviewWindow = function resolvePreviewWindow(
+    previewItems: readonly ShowcasePreviewItem[],
+    previewRequest: PreviewRequest,
+  ): { readonly previewIndex: number; readonly previewOpen: boolean } {
+    const previewIndex = resolvePreviewIndex(previewItems, previewRequest);
+    return {
+      previewIndex,
+      previewOpen: previewRequest !== undefined && previewIndex >= 0,
+    };
+  },
+  derivePreviewData = function derivePreviewData(
+    previewItems: readonly ShowcasePreviewItem[],
+    previewRequest: PreviewRequest,
+  ): PreviewDataDerived {
+    const { previewIndex, previewOpen } = resolvePreviewWindow(
+        previewItems,
+        previewRequest,
+      ),
+      activePreviewItem = resolveActivePreviewItem(
+        previewItems,
+        previewIndex,
+        previewOpen,
+      ),
+      neighbouringImages = resolveNeighbouringPreviewImages(
+        previewOpen,
+        previewItems,
+        previewIndex,
+      );
+    return { activePreviewItem, neighbouringImages, previewIndex, previewOpen };
+  },
   useShowcasePreviewData = function useShowcasePreviewData(
     nodes: readonly DomainTypes.ShowcaseNode[],
     previewRequest: PreviewRequest,
@@ -109,24 +172,13 @@ const {
         () => getShowcasePreviewItems(nodes),
         [nodes],
       ),
-      previewIndex = resolvePreviewIndex(previewItems, previewRequest),
-      isPreviewOpen = previewRequest !== undefined && previewIndex >= 0,
-      activePreviewItem = resolveActivePreviewItem(
-        previewItems,
-        previewIndex,
-        isPreviewOpen,
-      ),
-      neighbouringPreviewImages = resolveNeighbouringPreviewImages(
-        isPreviewOpen,
-        previewItems,
-        previewIndex,
-      );
-    useImagePreload(neighbouringPreviewImages, { delay: 120 });
+      derived = derivePreviewData(previewItems, previewRequest);
+    useImagePreload(derived.neighbouringImages, { delay: 120 });
     return {
-      activePreviewItem,
-      previewIndex,
+      activePreviewItem: derived.activePreviewItem,
+      previewIndex: derived.previewIndex,
       previewItems,
-      previewOpen: isPreviewOpen,
+      previewOpen: derived.previewOpen,
     };
   },
   resolvePresentationIndex = function resolvePresentationIndex(
@@ -138,62 +190,101 @@ const {
     }
     return notes.findIndex((item) => item.nodeId === nodeId);
   },
-  useShowcasePresentation = function useShowcasePresentation(
-    nodes: readonly DomainTypes.ShowcaseNode[],
+  usePresentationState = function usePresentationState(): PresentationState {
+    const [presentIndex, setPresentIndex] = useState<number | undefined>(),
+      presentReturnNodeIdReference = useRef<number | undefined>(undefined);
+    return { presentIndex, presentReturnNodeIdReference, setPresentIndex };
+  },
+  openPresentationFor = function openPresentationFor(
+    context: PresentationContext,
+    nodeId?: number,
+  ): void {
+    if (context.presentationNotes.length === 0) {
+      return;
+    }
+    const index = resolvePresentationIndex(context.presentationNotes, nodeId),
+      resolved = Math.max(index, 0);
+    Reflect.set(
+      context.presentReturnNodeIdReference,
+      "current",
+      context.presentationNotes[resolved]?.nodeId,
+    );
+    context.setPresentIndex(resolved);
+  },
+  closePresentationFor = function closePresentationFor(
+    context: PresentationContext,
+  ): void {
+    context.setPresentIndex(undefined);
+  },
+  changePresentIndexFor = function changePresentIndexFor(
+    context: PresentationContext,
+    updater: PresentIndexUpdater,
+  ): void {
+    context.setPresentIndex((current) => {
+      if (typeof updater === "function") {
+        return updater(current ?? 0);
+      }
+      return updater;
+    });
+  },
+  createPresentationActions = function createPresentationActions(
+    context: PresentationContext,
+  ): PresentationActions {
+    return {
+      changePresentIndex: changePresentIndexFor.bind(undefined, context),
+      closePresentation: closePresentationFor.bind(undefined, context),
+      openPresentation: openPresentationFor.bind(undefined, context),
+    };
+  },
+  usePresentationFocusReturn = function usePresentationFocusReturn(
+    presentationState: PresentationState,
     sectionReference: LockedReferenceObject<LockedHTMLElement | null>,
-  ): ShowcasePresentationResult {
-    const presentationNotes: readonly PresentationNote[] =
-        catalogPresentationNotes(nodes),
-      [presentIndex, setPresentIndex] = useState<number | undefined>(),
-      presentReturnNodeIdReference = useRef<number | undefined>(undefined),
-      openPresentation = function openPresentation(nodeId?: number): void {
-        if (presentationNotes.length === 0) {
-          return;
-        }
-
-        const index = resolvePresentationIndex(presentationNotes, nodeId),
-          resolved = Math.max(index, 0);
-
-        presentReturnNodeIdReference.current =
-          presentationNotes[resolved]?.nodeId ?? undefined;
-        setPresentIndex(resolved);
-      },
-      closePresentation = function closePresentation(): void {
-        setPresentIndex(undefined);
-      },
-      changePresentIndex = function changePresentIndex(
-        updater: number | ((current: number) => number),
-      ): void {
-        setPresentIndex((current) => {
-          if (typeof updater === "function") {
-            return updater(current ?? 0);
-          }
-          return updater;
-        });
-      };
-
+  ): void {
+    const { presentIndex, presentReturnNodeIdReference } = presentationState;
     useEffect(() => {
       if (presentIndex !== undefined) {
         return;
       }
-
       const nodeId = presentReturnNodeIdReference.current;
-
       if (nodeId === undefined) {
         return;
       }
-
-      presentReturnNodeIdReference.current = undefined;
+      Reflect.set(presentReturnNodeIdReference, "current", undefined);
       focusShowcaseControl(sectionReference, showcaseCardSelector(nodeId));
-    }, [presentIndex, sectionReference]);
-
+    }, [presentIndex, presentReturnNodeIdReference, sectionReference]);
+  },
+  buildPresentationResult = function buildPresentationResult(
+    presentationNotes: readonly PresentationNote[],
+    presentationState: PresentationState,
+    actions: PresentationActions,
+  ): ShowcasePresentationResult {
     return {
-      changePresentIndex,
-      closePresentation,
-      openPresentation,
-      presentIndex,
+      changePresentIndex: actions.changePresentIndex,
+      closePresentation: actions.closePresentation,
+      openPresentation: actions.openPresentation,
+      presentIndex: presentationState.presentIndex,
       presentationNotes,
     };
+  },
+  useShowcasePresentation = function useShowcasePresentation(
+    nodes: readonly DomainTypes.ShowcaseNode[],
+    sectionReference: LockedReferenceObject<LockedHTMLElement | null>,
+  ): ShowcasePresentationResult {
+    const presentationNotes = catalogPresentationNotes(nodes),
+      presentationState = usePresentationState(),
+      context: PresentationContext = {
+        presentReturnNodeIdReference:
+          presentationState.presentReturnNodeIdReference,
+        presentationNotes,
+        setPresentIndex: presentationState.setPresentIndex,
+      },
+      actions = createPresentationActions(context);
+    usePresentationFocusReturn(presentationState, sectionReference);
+    return buildPresentationResult(
+      presentationNotes,
+      presentationState,
+      actions,
+    );
   },
   showcasePreviewDataModule = {
     clearPreviewParameter,

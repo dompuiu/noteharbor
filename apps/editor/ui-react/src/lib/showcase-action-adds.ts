@@ -16,133 +16,150 @@ interface ShowcaseAddsContext {
   readonly showcaseId: number;
 }
 
-const createShowcaseAddsActions = function createShowcaseAddsActions(
-  context: ShowcaseAddsContext,
-): {
-  handleAddGrouping: (name: string) => Promise<void>;
-  handleAddNotes: (
+interface ShowcaseAddsActions {
+  readonly handleAddGrouping: (name: string) => Promise<void>;
+  readonly handleAddNotes: (
     noteIds: readonly number[],
     allNotes: readonly DomainTypes.Note[],
   ) => Promise<void>;
-  handleAddShells: (
+  readonly handleAddShells: (
     entries: readonly DomainTypes.CatalogEntry[],
   ) => Promise<void>;
-} {
-  const {
-      addTarget,
-      placeCreated,
-      reportActionError,
-      setActionError,
-      showcaseId,
-    } = context,
-    {
-      isShowcaseNodePayload,
-      isShowcaseNodesPayload,
-      requireAddTargetParentId,
-      resolveAddNotes,
-    } = showcaseActionHelpersModule,
-    { createCatalogEntry, createShowcaseNode } = apiModule,
-    createAndPlaceNotes = async function createAndPlaceNotes(
-      orderedIds: readonly number[],
-      parentId: number,
-      afterId: number | undefined,
-    ): Promise<void> {
-      const result = await createShowcaseNode(showcaseId, {
-        note_ids: orderedIds,
-        parent_id: parentId,
-        type: "notes",
+}
+
+interface AddNotesPlacement {
+  readonly afterId: number | undefined;
+  readonly orderedIds: readonly number[];
+  readonly parentId: number;
+}
+
+const {
+    isShowcaseNodePayload,
+    isShowcaseNodesPayload,
+    requireAddTargetParentId,
+    resolveAddNotes,
+  } = showcaseActionHelpersModule,
+  { createCatalogEntry, createShowcaseNode } = apiModule,
+  createAndPlaceNotes = async function createAndPlaceNotes(
+    context: ShowcaseAddsContext,
+    placement: AddNotesPlacement,
+  ): Promise<void> {
+    const result = await createShowcaseNode(context.showcaseId, {
+      note_ids: placement.orderedIds,
+      parent_id: placement.parentId,
+      type: "notes",
+    });
+
+    if (!isShowcaseNodesPayload(result)) {
+      throw new Error("The notes response was not a node list.");
+    }
+    await context.placeCreated(
+      placement.parentId,
+      placement.afterId,
+      result.nodes,
+    );
+    context.setActionError("");
+  },
+  createdShellNodes = async function createdShellNodes(
+    context: ShowcaseAddsContext,
+    entries: readonly DomainTypes.CatalogEntry[],
+    parentId: number,
+  ): Promise<readonly DomainTypes.ShowcaseNode[]> {
+    const created: DomainTypes.ShowcaseNode[] = [];
+
+    for (const entry of entries) {
+      const result = await createCatalogEntry(context.showcaseId, {
+        entry,
+        parentId,
       });
 
-      if (!isShowcaseNodesPayload(result)) {
-        throw new Error("The notes response was not a node list.");
-      }
-
-      await placeCreated(parentId, afterId, result.nodes);
-      setActionError("");
-    },
-    createdShellNodes = async function createdShellNodes(
-      entries: readonly DomainTypes.CatalogEntry[],
-      parentId: number,
-    ): Promise<readonly DomainTypes.ShowcaseNode[]> {
-      const created: DomainTypes.ShowcaseNode[] = [];
-
-      for (const entry of entries) {
-        const result = await createCatalogEntry(showcaseId, {
-          entry,
-          parentId,
-        });
-
-        if (!isShowcaseNodePayload(result)) {
-          throw new Error("The placeholder response was not a node.");
-        }
-
-        created.push(result.node);
-      }
-
-      return created;
-    },
-    handleAddNotes = async function handleAddNotes(
-      noteIds: readonly number[],
-      allNotes: readonly DomainTypes.Note[],
-    ): Promise<void> {
-      const { afterId, orderedIds, parentId } = resolveAddNotes(
-        addTarget,
-        noteIds,
-        allNotes,
-      );
-
-      if (orderedIds.length === 0) {
-        return;
-      }
-
-      try {
-        await createAndPlaceNotes(orderedIds, parentId, afterId);
-      } catch (error) {
-        reportActionError(error, "Could not add the notes.");
-        throw error;
-      }
-    },
-    handleAddShells = async function handleAddShells(
-      entries: readonly DomainTypes.CatalogEntry[],
-    ): Promise<void> {
-      const parentId = requireAddTargetParentId(
-          addTarget,
-          "A placeholder needs a category or grouping.",
-        ),
-        afterId = addTarget?.afterId;
-
-      try {
-        const created = await createdShellNodes(entries, parentId);
-
-        await placeCreated(parentId, afterId, created);
-        setActionError("");
-      } catch (error) {
-        reportActionError(error, "Could not add the placeholders.");
-        throw error;
-      }
-    },
-    handleAddGrouping = async function handleAddGrouping(
-      name: string,
-    ): Promise<void> {
-      const parentId = requireAddTargetParentId(
-          addTarget,
-          "A grouping needs a category or grouping.",
-        ),
-        result = await createShowcaseNode(showcaseId, {
-          name,
-          parent_id: parentId,
-          type: "grouping",
-        });
-
       if (!isShowcaseNodePayload(result)) {
-        throw new Error("The grouping response was not a node.");
+        throw new Error("The placeholder response was not a node.");
       }
+      created.push(result.node);
+    }
+    return created;
+  },
+  addShowcaseNotes = async function addShowcaseNotes(
+    context: ShowcaseAddsContext,
+    noteIds: readonly number[],
+    allNotes: readonly DomainTypes.Note[],
+  ): Promise<void> {
+    const { afterId, orderedIds, parentId } = resolveAddNotes(
+      context.addTarget,
+      noteIds,
+      allNotes,
+    );
+    if (orderedIds.length === 0) {
+      return;
+    }
+    try {
+      await createAndPlaceNotes(context, { afterId, orderedIds, parentId });
+    } catch (error) {
+      context.reportActionError(error, "Could not add the notes.");
+      throw error;
+    }
+  },
+  addShowcaseShells = async function addShowcaseShells(
+    context: ShowcaseAddsContext,
+    entries: readonly DomainTypes.CatalogEntry[],
+  ): Promise<void> {
+    const parentId = requireAddTargetParentId(
+        context.addTarget,
+        "A placeholder needs a category or grouping.",
+      ),
+      afterId = context.addTarget?.afterId;
 
-      await placeCreated(parentId, addTarget?.afterId, [result.node]);
-      setActionError("");
+    try {
+      const created = await createdShellNodes(context, entries, parentId);
+
+      await context.placeCreated(parentId, afterId, created);
+      context.setActionError("");
+    } catch (error) {
+      context.reportActionError(error, "Could not add the placeholders.");
+      throw error;
+    }
+  },
+  createGroupingNode = async function createGroupingNode(
+    context: ShowcaseAddsContext,
+    name: string,
+    parentId: number,
+  ): Promise<DomainTypes.ShowcaseNode> {
+    const result = await createShowcaseNode(context.showcaseId, {
+      name,
+      parent_id: parentId,
+      type: "grouping",
+    });
+
+    if (!isShowcaseNodePayload(result)) {
+      throw new Error("The grouping response was not a node.");
+    }
+    return result.node;
+  },
+  addShowcaseGrouping = async function addShowcaseGrouping(
+    context: ShowcaseAddsContext,
+    name: string,
+  ): Promise<void> {
+    const parentId = requireAddTargetParentId(
+        context.addTarget,
+        "A grouping needs a category or grouping.",
+      ),
+      node = await createGroupingNode(context, name, parentId);
+
+    await context.placeCreated(parentId, context.addTarget?.afterId, [node]);
+    context.setActionError("");
+  },
+  createShowcaseAddsActions = function createShowcaseAddsActions(
+    context: ShowcaseAddsContext,
+  ): ShowcaseAddsActions {
+    return {
+      handleAddGrouping: async (name): Promise<void> =>
+        addShowcaseGrouping(context, name),
+      handleAddNotes: async (noteIds, allNotes): Promise<void> =>
+        addShowcaseNotes(context, noteIds, allNotes),
+      handleAddShells: async (entries): Promise<void> =>
+        addShowcaseShells(context, entries),
     };
-
-  return { handleAddGrouping, handleAddNotes, handleAddShells };
-};
+  };
 
 export default createShowcaseAddsActions;

@@ -1,10 +1,48 @@
-import type { JSX } from "react";
+import type { ComponentProps, JSX } from "react";
+import type SidebarRowTypes from "./sidebar-row-types";
 import collectionsModule from "../lib/collections";
 import showcasesModule from "../lib/showcases";
 import sidebarChromeModule from "./sidebar-chrome";
 import toastModule from "./toast";
 import { useLocation } from "react-router-dom";
 import useSidebarController from "../lib/use-sidebar-controller";
+
+type SidebarController = SidebarRowTypes["SidebarController"];
+type SidebarControllerOptions = Parameters<typeof useSidebarController>[0];
+type GroupsProperties = ComponentProps<
+  typeof sidebarChromeModule.SidebarGroups
+>;
+
+interface SidebarProperties {
+  readonly pageFocusRef?: LockedReferenceObject<LockedHTMLElement | null>;
+}
+
+interface SidebarStores {
+  readonly collectionState: Readonly<
+    ReturnType<typeof collectionsModule.useCollections>
+  >;
+  readonly location: Readonly<ReturnType<typeof useLocation>>;
+  readonly showcaseState: Readonly<
+    ReturnType<typeof showcasesModule.useShowcases>
+  >;
+  readonly toastHost: SidebarControllerOptions["toastHost"];
+}
+
+interface SidebarModel {
+  readonly controller: SidebarController;
+  readonly pathname: string;
+}
+
+interface SidebarSurfaceProperties {
+  readonly controller: SidebarController;
+  readonly dockClassName: string;
+  readonly pathname: string;
+}
+
+interface SidebarNavFrameProperties {
+  readonly children: LockedReactNode;
+  readonly controller: SidebarController;
+}
 
 // The Editor's persistent chrome. It renders on every route beside the main
 // Region: a 64px rail of destination icons that expands to 288px on hover or
@@ -46,11 +84,6 @@ import useSidebarController from "../lib/use-sidebar-controller";
 // The cursor, the drag state and both reorder requests live in
 // `useSidebarController`; this component paints the head, the groups and the
 // Footer.
-
-interface SidebarProperties {
-  readonly pageFocusRef?: LockedReferenceObject<LockedHTMLElement | null>;
-}
-
 const { useCollections } = collectionsModule,
   { useShowcases } = showcasesModule,
   { useToastHost } = toastModule,
@@ -68,85 +101,114 @@ const { useCollections } = collectionsModule,
     }
     return classes.join(" ");
   },
-  Sidebar = function Sidebar({ pageFocusRef }: SidebarProperties): JSX.Element {
-    const { pathname } = useLocation(),
-      { showcases, createShowcase, reorderShowcases } = useShowcases(),
-      {
-        collections,
-        pendingCollection,
-        beginPendingCollection,
-        discardPendingCollection,
-        reorderCollections,
-      } = useCollections(),
-      // The shell owns the one toast host; the rail only tells it when a reorder
-      // Failed. A rail rendered on its own (a test) raises no message rather than
-      // Mounting a second host.
+  useSidebarStores = function useSidebarStores(): SidebarStores {
+    const location = useLocation(),
+      showcaseState = useShowcases(),
+      collectionState = useCollections(),
+      toastHost = useToastHost();
+    return { collectionState, location, showcaseState, toastHost };
+  },
+  useSidebarModel = function useSidebarModel(
+    properties: SidebarProperties,
+  ): SidebarModel {
+    const stores = useSidebarStores(),
       controller = useSidebarController({
-        beginPendingCollection,
-        collections,
-        createShowcase,
-        discardPendingCollection,
-        pageFocusRef,
-        pendingCollection,
-        reorderCollections,
-        reorderShowcases,
-        showcases,
-        toastHost: useToastHost(),
-      }),
-      {
-        cursorIndex,
-        dragActive,
-        groups,
-        navRef,
-        pinned,
-        setCursorIndex,
-        stopIndexByKey,
-      } = controller;
+        beginPendingCollection: stores.collectionState.beginPendingCollection,
+        collections: stores.collectionState.collections,
+        createShowcase: stores.showcaseState.createShowcase,
+        discardPendingCollection:
+          stores.collectionState.discardPendingCollection,
+        pageFocusRef: properties.pageFocusRef,
+        pendingCollection: stores.collectionState.pendingCollection,
+        reorderCollections: stores.collectionState.reorderCollections,
+        reorderShowcases: stores.showcaseState.reorderShowcases,
+        showcases: stores.showcaseState.showcases,
+        toastHost: stores.toastHost,
+      });
+    return { controller, pathname: stores.location.pathname };
+  },
+  // Focus leaving the rail collapses the keyboard cursor. `relatedTarget` is
+  // The primary signal, but focus moved by a mouse click can arrive without
+  // One — fall back to the newly focused element, which is already current. A
+  // Drag survives blur: only drop, Escape, or a click-away ends it.
+  createNavReferenceSetter = function createNavReferenceSetter(
+    reference: LockedReferenceObject<LockedHTMLElement | null>,
+  ): (element: LockedHTMLElement | null) => void {
+    return (element): void => {
+      Reflect.set(reference, "current", element);
+    };
+  },
+  createNavBlurHandler = function createNavBlurHandler(
+    controller: SidebarController,
+  ): (event: LockedReactFocusEvent<LockedHTMLElement>) => void {
+    return (event): void => {
+      let next: unknown = document.activeElement;
+      if (event.relatedTarget instanceof Node) {
+        next = event.relatedTarget;
+      }
+      const isFocusLeft =
+        !(next instanceof Node) || !event.currentTarget.contains(next);
+      if (controller.cursorIndex !== undefined && isFocusLeft) {
+        controller.setCursorIndex(undefined);
+      }
+    };
+  },
+  SidebarNavFrame = function SidebarNavFrame({
+    children,
+    controller,
+  }: SidebarNavFrameProperties): JSX.Element {
     return (
-      <div
-        className={sidebarDockClassName(
-          pinned,
-          // The open layout is held for the whole drag so pointer-leave cannot
-          // Hide the grips and drop targets mid-gesture.
-          cursorIndex !== undefined || dragActive,
-        )}
+      <nav
+        aria-label="Sections"
+        className="sidebar"
+        id="app-sidebar"
+        onBlur={createNavBlurHandler(controller)}
+        ref={createNavReferenceSetter(controller.navRef)}
+        tabIndex={-1}
       >
-        <nav
-          aria-label="Sections"
-          className="sidebar"
-          id="app-sidebar"
-          onBlur={(event: LockedReactFocusEvent<LockedHTMLElement>) => {
-            // Focus leaving the rail collapses the keyboard cursor.
-            // `relatedTarget` is the primary signal, but focus moved by a
-            // Mouse click can arrive without one — fall back to the newly
-            // Focused element, which is already current. A drag survives
-            // Blur: only drop, Escape, or a click-away ends it.
-            let next: unknown = document.activeElement;
-            if (event.relatedTarget instanceof Node) {
-              next = event.relatedTarget;
-            }
-
-            const isFocusLeft =
-              !(next instanceof Node) || !event.currentTarget.contains(next);
-
-            if (cursorIndex !== undefined && isFocusLeft) {
-              setCursorIndex(undefined);
-            }
-          }}
-          ref={navRef}
-          tabIndex={-1}
-        >
+        {children}
+      </nav>
+    );
+  },
+  sidebarGroupsProperties = function sidebarGroupsProperties(
+    controller: SidebarController,
+    pathname: string,
+  ): GroupsProperties {
+    return {
+      controller,
+      groups: controller.groups,
+      pathname,
+      stopIndexByKey: controller.stopIndexByKey,
+    };
+  },
+  SidebarSurface = function SidebarSurface({
+    controller,
+    dockClassName,
+    pathname,
+  }: SidebarSurfaceProperties): JSX.Element {
+    return (
+      <div className={dockClassName}>
+        <SidebarNavFrame controller={controller}>
           <SidebarHead controller={controller} />
-
-          <SidebarGroups
-            controller={controller}
-            groups={groups}
-            pathname={pathname}
-            stopIndexByKey={stopIndexByKey}
-          />
+          <SidebarGroups {...sidebarGroupsProperties(controller, pathname)} />
           <SidebarFooter />
-        </nav>
+        </SidebarNavFrame>
       </div>
+    );
+  },
+  Sidebar = function Sidebar(properties: SidebarProperties): JSX.Element {
+    const model = useSidebarModel(properties),
+      dockClassName = sidebarDockClassName(
+        model.controller.pinned,
+        model.controller.cursorIndex !== undefined ||
+          model.controller.dragActive,
+      );
+    return (
+      <SidebarSurface
+        controller={model.controller}
+        dockClassName={dockClassName}
+        pathname={model.pathname}
+      />
     );
   };
 

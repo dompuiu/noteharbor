@@ -6,6 +6,15 @@ import tableCellsModule from "./table-cells";
 
 type ConfirmOptions = TableNoteDeletionTypes["confirmOptions"];
 
+interface ConfirmNoteListProperties {
+  readonly listedNotes: readonly DomainTypes.Note[];
+  readonly remainingCount: number;
+}
+
+interface DeleteNoteThumbnailProperties {
+  readonly thumbnail: string | undefined;
+}
+
 const { noteDisplayName, noteIdentityDetails } = noteRowsModule,
   { noteThumbnailPath } = tableCellsModule,
   ConfirmNoteListItem = function ConfirmNoteListItem({
@@ -20,23 +29,18 @@ const { noteDisplayName, noteIdentityDetails } = noteRowsModule,
       </li>
     );
   },
+  renderConfirmNoteItem = function renderConfirmNoteItem(
+    note: DomainTypes.Note,
+  ): JSX.Element {
+    return <ConfirmNoteListItem key={note.id} note={note} />;
+  },
   ConfirmNoteList = function ConfirmNoteList({
     listedNotes,
     remainingCount,
-  }: {
-    readonly listedNotes: readonly DomainTypes.Note[];
-    readonly remainingCount: number;
-  }): JSX.Element {
+  }: ConfirmNoteListProperties): JSX.Element {
     return (
       <div className="confirm-note-list">
-        <ul>
-          {listedNotes.map((note) => {
-            const returnValue = (
-              <ConfirmNoteListItem key={note.id} note={note} />
-            );
-            return returnValue;
-          })}
-        </ul>
+        <ul>{listedNotes.map((note) => renderConfirmNoteItem(note))}</ul>
         {remainingCount > 0 && (
           <p className="confirm-note-more">and {remainingCount} more</p>
         )}
@@ -58,30 +62,33 @@ const { noteDisplayName, noteIdentityDetails } = noteRowsModule,
     );
   },
   LISTED_DELETE_PREVIEW_COUNT = 3,
+  deleteConfirmationTitle = function deleteConfirmationTitle(
+    selectedCount: number,
+  ): string {
+    if (selectedCount === 1) {
+      return "Delete 1 selected note?";
+    }
+    return `Delete ${selectedCount} selected notes?`;
+  },
+  // Name the rows being destroyed, in the order they appear on screen.
+  // "Delete 3 selected notes?" asks the collector to trust a count; the
+  // First identities prove the selection is the one they meant.
   bulkDeleteConfirmationOptions = function bulkDeleteConfirmationOptions(
     selectedIds: readonly number[],
     orderedNotes: readonly DomainTypes.Note[],
     selectedIdSet: Readonly<Set<number>>,
   ): ConfirmOptions {
-    // Name the rows being destroyed, in the order they appear on screen.
-    // "Delete 3 selected notes?" asks the collector to trust a count; the
-    // First identities prove the selection is the one they meant.
     const selectedNotesToDelete = orderedNotes.filter((note) =>
         selectedIdSet.has(note.id),
       ),
       listedNotes = selectedNotesToDelete.slice(0, LISTED_DELETE_PREVIEW_COUNT),
-      remainingCount = selectedNotesToDelete.length - listedNotes.length,
-      childrenValue = deletePreviewList(listedNotes, remainingCount);
-    let titleText = "";
-    if (selectedIds.length !== 1) {
-      titleText = "s";
-    }
+      remainingCount = selectedNotesToDelete.length - listedNotes.length;
 
     return {
       body: "This cannot be undone.",
-      children: childrenValue,
+      children: deletePreviewList(listedNotes, remainingCount),
       confirmLabel: "Delete",
-      title: `Delete ${selectedIds.length} selected note${titleText}?`,
+      title: deleteConfirmationTitle(selectedIds.length),
     };
   },
   deleteNoteThumbnail = function deleteNoteThumbnail(
@@ -109,6 +116,26 @@ const { noteDisplayName, noteIdentityDetails } = noteRowsModule,
     }
     return `note ${noteId}`;
   },
+  // The note's picture is a convenience in a confirmation; a missing file
+  // Leaves the identity text alone rather than showing a broken-image glyph.
+  DeleteNoteThumbnail = function DeleteNoteThumbnail({
+    thumbnail,
+  }: DeleteNoteThumbnailProperties): JSX.Element | undefined {
+    if (thumbnail === undefined || thumbnail.length === 0) {
+      return undefined;
+    }
+
+    return (
+      <img
+        alt=""
+        className="confirm-note-thumb"
+        onError={(event: LockedReactSyntheticEvent<LockedHTMLImageElement>) => {
+          Reflect.set(event.currentTarget, "hidden", true);
+        }}
+        src={thumbnail}
+      />
+    );
+  },
   deleteNoteConfirmationChildren = function deleteNoteConfirmationChildren(
     note: DomainTypes.Note | undefined,
     thumbnail: string | undefined,
@@ -120,21 +147,7 @@ const { noteDisplayName, noteIdentityDetails } = noteRowsModule,
 
     return (
       <div className="confirm-note">
-        {thumbnail !== undefined && thumbnail.length > 0 && (
-          <img
-            alt=""
-            className="confirm-note-thumb"
-            // The note's picture is a convenience in a confirmation; a
-            // Missing file should leave the identity text alone rather than
-            // A broken-image glyph.
-            onError={(
-              event: LockedReactSyntheticEvent<LockedHTMLImageElement>,
-            ) => {
-              Reflect.set(event.currentTarget, "hidden", true);
-            }}
-            src={thumbnail}
-          />
-        )}
+        <DeleteNoteThumbnail thumbnail={thumbnail} />
         <span className="confirm-note-meta">
           {details || "No grade, serial or date recorded."}
         </span>

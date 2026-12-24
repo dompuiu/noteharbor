@@ -106,6 +106,13 @@ const { isCdpUnreachableError } = noteScrapeModule,
 
     return doesLaunchScrapeBrowser(options);
   },
+  resetScrapeBrowserState = function resetScrapeBrowserState(
+    options: ScrapeRecoveryOptions,
+  ): void {
+    Reflect.set(options.scrapeBrowserAvailable, "current", false);
+    Reflect.set(options.scrapeBrowserReadyPromise, "current", undefined);
+    options.clearScrapeBrowserPollTimer();
+  },
   recoverScrapeError = async function recoverScrapeError(
     url: string,
     scrapeError: unknown,
@@ -118,15 +125,12 @@ const { isCdpUnreachableError } = noteScrapeModule,
       throw scrapeError;
     }
 
-    Reflect.set(options.scrapeBrowserAvailable, "current", false);
-    Reflect.set(options.scrapeBrowserReadyPromise, "current", undefined);
-    options.clearScrapeBrowserPollTimer();
+    resetScrapeBrowserState(options);
     const relaunched = await options.ensureScrapeBrowserReady();
 
     if (!relaunched) {
       return undefined;
     }
-
     return scrapePreviewWithTimeout(url);
   },
   noteScrapeBrowserModule = {

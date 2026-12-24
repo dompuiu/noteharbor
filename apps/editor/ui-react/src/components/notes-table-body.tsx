@@ -5,11 +5,11 @@ import type DomainTypes from "../types/domain";
 import type { JSX } from "react";
 import type NotesTableBodyModels from "./notes-table-body-models";
 import NotesTableBodyOverlays from "./notes-table-body-overlays";
-import NotesTableView from "./notes-table-view";
 import type TableViewTypes from "../types/table-view";
 import type UiTypes from "../types/ui";
 import collectTagNames from "../lib/tag-names";
 import notesTableBodyPartsModule from "./notes-table-body-parts";
+import notesTableBodyViewModule from "./notes-table-body-view";
 import tableColumnsModule from "../lib/table-columns";
 
 type NotesTableBodyController = TableViewTypes.NotesTableViewTable;
@@ -91,6 +91,19 @@ interface NotesTableBodyProperties {
   readonly table: TableModel;
 }
 
+interface NotesTableBodyPage {
+  readonly cardBody: LockedReactNode;
+  readonly cardClassName: string;
+  readonly canResetView: boolean;
+  readonly emptyContent: LockedReactNode;
+  readonly isEmptyView: boolean;
+  readonly resolvedBulkBar: LockedReactNode;
+  readonly resolvedFooterSummary: string;
+  readonly sortLabel: string;
+  readonly sortWord: string;
+  readonly tagNames: readonly string[];
+}
+
 // The screen's body under the overlays: the card's errors, the Move dialog,
 // The bulk panels, the collection heading and the one table view. The screen
 // Owns the state; this file owns the arrangement.
@@ -104,114 +117,53 @@ const { defaultSortKey } = tableColumnsModule,
     resolveSortWord,
     tableCardBodyFor,
   } = notesTableBodyPartsModule,
-  NotesTableBody = function NotesTableBody({
-    actionError,
-    bulk,
-    collectionsError,
-    container,
-    handlers,
-    heading,
-    inert,
-    localToastRef,
-    move,
-    panels,
-    showLocalToastHost,
-    table,
-  }: Readonly<NotesTableBodyProperties>): JSX.Element {
-    const loadingNotes = container.loading || container.loadingCollections,
-      cardBody = tableCardBodyFor(container, loadingNotes),
-      cardClassName = resolveCardClassName(loadingNotes, container.loadError),
-      tagNames = collectTagNames(container.notes),
-      sortLabel = resolveSortLabel(table.sortKey),
-      sortWord = resolveSortWord(table.sortDirection),
-      isEmptyView = table.rowsCount === 0 && table.rows.length === 0,
-      canResetView =
-        container.hasActiveFilters ||
-        table.sortKey !== defaultSortKey ||
-        table.sortDirection !== "asc" ||
-        table.selectedIdSet.size > 0,
-      emptyContent = renderEmptyContent(table.rowsCount, container),
-      resolvedBulkBar = renderBulkBar(bulk, panels),
-      resolvedFooterSummary = resolveFooterSummary(container.notesCount);
-
+  { NotesTableBodyTableView } = notesTableBodyViewModule,
+  areNotesLoading = function areNotesLoading(
+    container: ContainerModel,
+  ): boolean {
+    return container.loading || container.loadingCollections;
+  },
+  canResetTableView = function canResetTableView(
+    container: ContainerModel,
+    table: TableModel,
+  ): boolean {
     return (
-      <div className="screen-body" inert={inert}>
-        <NotesTableBodyOverlays
-          actionError={actionError}
-          collectionsError={collectionsError}
-          localToastRef={localToastRef}
-          move={move}
-          panels={panels}
-          showLocalToastHost={showLocalToastHost}
-        />
-        <CollectionHeading {...heading} />
-        <NotesTableView
-          body={cardBody}
-          cardClassName={cardClassName}
-          bulkBar={resolvedBulkBar}
-          canResetView={canResetView}
-          columns={table.columns}
-          emptyContent={emptyContent}
-          emptyView={isEmptyView}
-          filterBar={{
-            conditions: table.conditions,
-            hasRows: table.rows.length > 0,
-            onConditionsChange: table.onConditionsChange,
-            searchColumns: table.searchColumns,
-            tagNames,
-          }}
-          filterBarRef={table.filterBarRef}
-          focusAnchorRef={table.focusAnchorRef}
-          footerAnnouncer={
-            <p
-              aria-atomic="true"
-              aria-live="polite"
-              className="table-announcer"
-            >
-              {table.reorderAnnouncement}
-            </p>
-          }
-          footerHint={table.footerHint}
-          footerSummary={
-            <>
-              Showing {table.rows.length} of {container.notesCount}{" "}
-              {resolvedFooterSummary} · sorted by {sortLabel} {sortWord}
-              {table.findStatus}
-              {table.selectedIdSet.size > 0 &&
-                ` · ${table.selectedIdSet.size} selected`}
-            </>
-          }
-          footerStatus={table.footerStatus}
-          handlers={handlers}
-          hideableColumns={table.hideableColumns}
-          lastVisibleDataColumnKey={table.lastVisibleDataColumnKey}
-          onCloseShortcuts={table.onCloseShortcuts}
-          onDragOver={table.onDragOver}
-          onResetView={table.onResetView}
-          onToggleColumn={table.onToggleColumn}
-          railStart={table.railStart}
-          rows={table.rows}
-          shellRef={table.shellRef}
-          showShortcutsHelp={table.showShortcutsHelp}
-          surface={{
-            allVisibleSelected: table.allVisibleSelected,
-            ariaBusy: table.rowsPending,
-            canMove: table.canMove,
-            canReorder: table.canReorder,
-            dragStateRef: table.dragStateRef,
-            loading: table.loading,
-            onReorder: table.onReorder,
-            reorderRail: table.reorderRail,
-            selectAllRef: table.selectAllRef,
-            selectedIdSet: table.selectedIdSet,
-            sortDirection: table.sortDirection,
-            sortKey: table.sortKey,
-            toggleAllVisible: table.toggleAllVisible,
-            toggleSort: table.toggleSort,
-          }}
-          table={table.table}
-          visibleColumnKeys={table.visibleColumnKeys}
-        />
+      container.hasActiveFilters ||
+      table.sortKey !== defaultSortKey ||
+      table.sortDirection !== "asc" ||
+      table.selectedIdSet.size > 0
+    );
+  },
+  isTableViewEmpty = function isTableViewEmpty(table: TableModel): boolean {
+    return table.rowsCount === 0 && table.rows.length === 0;
+  },
+  buildNotesTableBodyPage = function buildNotesTableBodyPage(
+    properties: NotesTableBodyProperties,
+  ): NotesTableBodyPage {
+    const isLoadingNotes = areNotesLoading(properties.container),
+      { container, table } = properties;
+    return {
+      canResetView: canResetTableView(container, table),
+      cardBody: tableCardBodyFor(container, isLoadingNotes),
+      cardClassName: resolveCardClassName(isLoadingNotes, container.loadError),
+      emptyContent: renderEmptyContent(table.rowsCount, container),
+      isEmptyView: isTableViewEmpty(table),
+      resolvedBulkBar: renderBulkBar(properties.bulk, properties.panels),
+      resolvedFooterSummary: resolveFooterSummary(container.notesCount),
+      sortLabel: resolveSortLabel(table.sortKey),
+      sortWord: resolveSortWord(table.sortDirection),
+      tagNames: collectTagNames(container.notes),
+    };
+  },
+  NotesTableBody = function NotesTableBody(
+    properties: NotesTableBodyProperties,
+  ): JSX.Element {
+    const page = buildNotesTableBodyPage(properties);
+    return (
+      <div className="screen-body" inert={properties.inert}>
+        <NotesTableBodyOverlays {...properties} />
+        <CollectionHeading {...properties.heading} />
+        <NotesTableBodyTableView {...properties} page={page} />
       </div>
     );
   };

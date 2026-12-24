@@ -18,15 +18,14 @@ const { makeCollection, makeNote } = fixturesModule,
   ): ReturnType<typeof makeNote> {
     return makeNote({ denomination, display_order: id, id });
   },
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  stubScrollTo = function stubScrollTo(): void {
     Object.defineProperty(HTMLElement.prototype, "scrollTo", {
       configurable: true,
       value: vi.fn(),
       writable: true,
     });
+  },
+  stubMatchMedia = function stubMatchMedia(): void {
     vi.stubGlobal(
       "matchMedia",
       vi.fn().mockReturnValue({
@@ -38,6 +37,13 @@ const { makeCollection, makeNote } = fixturesModule,
         toJSON: () => ({}),
       }),
     );
+  },
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    stubScrollTo();
+    stubMatchMedia();
     vi.mocked(getNotes).mockResolvedValue({
       notes: [note(1, "AAAA"), note(2, "BBBB")],
     });
@@ -123,6 +129,22 @@ const { makeCollection, makeNote } = fixturesModule,
         "A collection name is required.",
       );
     },
+  submitSavingRename = async function submitSavingRename(
+    user: ReturnType<typeof userEvent.setup>,
+    onRenameCollection: (name: string) => Promise<void>,
+    finish: () => void,
+  ): Promise<{ finish: () => void }> {
+    renderTable({ onRenameCollection });
+    await clickRenameCollection(user);
+    const field = collectionNameField();
+
+    await user.clear(field);
+    await user.type(field, "Renamed{Enter}");
+    await waitFor(() => {
+      expect(onRenameCollection).toHaveBeenCalledWith("Renamed");
+    });
+    return { finish };
+  },
   beginSavingRename = async function beginSavingRename(
     user: ReturnType<typeof userEvent.setup>,
   ): Promise<{ finish: () => void }> {
@@ -130,23 +152,13 @@ const { makeCollection, makeNote } = fixturesModule,
       onRenameCollection = vi.fn(async (_name: string) => {
         await Promise.resolve();
         await renameDeferred.promise;
-      });
+      }),
+      finish = (): void => {
+        renameDeferred.resolve(true);
+      },
+      returnValue = await submitSavingRename(user, onRenameCollection, finish);
 
-    renderTable({ onRenameCollection });
-    await clickRenameCollection(user);
-    {
-      const field = collectionNameField();
-      await user.clear(field);
-      await user.type(field, "Renamed{Enter}");
-      await waitFor(() => {
-        expect(onRenameCollection).toHaveBeenCalledWith("Renamed");
-      });
-      return {
-        finish: (): void => {
-          renameDeferred.resolve(true);
-        },
-      };
-    }
+    return returnValue;
   },
   expectRejectedRename = async function expectRejectedRename(
     user: ReturnType<typeof userEvent.setup>,

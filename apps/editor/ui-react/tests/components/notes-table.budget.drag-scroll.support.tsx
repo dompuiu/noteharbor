@@ -92,6 +92,21 @@ const {
         container.querySelectorAll(".table-drop-placeholder-row"),
       ).toHaveLength(1);
     },
+  dispatchDragLeaveForPlaceholder = function dispatchDragLeaveForPlaceholder(
+    container: LockedHTMLElement,
+    targetRow: LockedHTMLElement,
+    dataTransfer: ReturnType<typeof makeDataTransfer>,
+  ): void {
+    act(() => {
+      targetRow.dispatchEvent(
+        dragEvent("dragleave", {
+          clientY: 400,
+          dataTransfer,
+          relatedTarget: container.querySelector(".table-drop-placeholder-row"),
+        }),
+      );
+    });
+  },
   expectDragLeaveForPlaceholderKeepsRow =
     function expectDragLeaveForPlaceholderKeepsRow(
       container: LockedHTMLElement,
@@ -99,17 +114,7 @@ const {
       dataTransfer: ReturnType<typeof makeDataTransfer>,
     ): void {
       resetNoteRowRenders();
-      act(() => {
-        targetRow.dispatchEvent(
-          dragEvent("dragleave", {
-            clientY: 400,
-            dataTransfer,
-            relatedTarget: container.querySelector(
-              ".table-drop-placeholder-row",
-            ),
-          }),
-        );
-      });
+      dispatchDragLeaveForPlaceholder(container, targetRow, dataTransfer);
 
       expect(
         container.querySelectorAll(".table-drop-placeholder-row"),
@@ -213,6 +218,15 @@ const {
 
       unmount();
     },
+  expectScrollbarValue = async function expectScrollbarValue(
+    value: string,
+  ): Promise<void> {
+    const scrollbar = await screen.findByRole("scrollbar", {
+      name: "Scroll notes table vertically",
+    });
+
+    expect(scrollbar).toHaveAttribute("aria-valuenow", value);
+  },
   expectLongListTracksScrollbar =
     async function expectLongListTracksScrollbar(): Promise<void> {
       vi.mocked(getNotes).mockResolvedValue({
@@ -223,13 +237,8 @@ const {
       {
         const scroller = scrollerFor(long.container);
         await setLongListScrollMetrics(scroller);
-        {
-          const scrollbar = await screen.findByRole("scrollbar", {
-            name: "Scroll notes table vertically",
-          });
 
-          expect(scrollbar).toHaveAttribute("aria-valuenow", "0");
-        }
+        await expectScrollbarValue("0");
         await scrollBy(
           scroller,
           RENDER_BUDGET_ROWS * ROW_HEIGHT - VIEWPORT_HEIGHT,

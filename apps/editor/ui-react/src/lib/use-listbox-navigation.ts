@@ -25,6 +25,21 @@ interface UseListboxNavigationOptions {
   readonly onTab?: () => void;
 }
 
+interface ListboxNavigationState {
+  readonly closedArrow: "openAtValue" | "openAndMove" | "downOnly";
+  readonly highlighted: number;
+  readonly homeEnd: boolean;
+  readonly isOpen: boolean;
+  readonly onEscape?: (
+    event: LockedReactKeyboardEvent<LockedHTMLElement>,
+  ) => void;
+  readonly onOpen?: (key: ListboxArrowKey) => void;
+  readonly onPick?: (index: number) => void;
+  readonly onTab?: () => void;
+  readonly optionCount: number;
+  readonly setHighlighted: Dispatch<SetStateAction<number>>;
+}
+
 interface ListboxNavigation {
   readonly handleKeyDown: (
     event: LockedReactKeyboardEvent<LockedHTMLElement>,
@@ -44,143 +59,153 @@ const arrowStep = function arrowStep(key: string): -1 | 1 {
     }
     return -1;
   },
-  useListboxNavigation = function useListboxNavigation({
-    optionCount,
-    highlighted,
-    setHighlighted,
-    isOpen,
-    closedArrow = "openAtValue",
-    homeEnd = false,
-    onOpen,
-    onPick,
-    onEscape,
-    onTab,
-  }: UseListboxNavigationOptions): ListboxNavigation {
-    const doesOpenOn = function doesOpenOn(key: ListboxArrowKey): boolean {
-        return closedArrow !== "downOnly" || key === "ArrowDown";
-      },
-      move = function move(step: -1 | 1): void {
-        if (!optionCount) {
-          return;
-        }
-
-        setHighlighted((current) => {
-          if (current < 0) {
-            if (step > 0) {
-              return 0;
-            }
-            return optionCount - 1;
-          }
-
-          return (current + step + optionCount) % optionCount;
-        });
-      },
-      edgeHighlightIndex = function edgeHighlightIndex(key: string): number {
-        if (key === "Home") {
+  doesOpenOn = function doesOpenOn(
+    state: ListboxNavigationState,
+    key: ListboxArrowKey,
+  ): boolean {
+    return state.closedArrow !== "downOnly" || key === "ArrowDown";
+  },
+  moveListboxHighlight = function moveListboxHighlight(
+    state: ListboxNavigationState,
+    step: -1 | 1,
+  ): void {
+    if (!state.optionCount) {
+      return;
+    }
+    state.setHighlighted((current) => {
+      if (current < 0) {
+        if (step > 0) {
           return 0;
         }
-        return optionCount - 1;
-      },
-      doesHandleClosedArrow = function doesHandleClosedArrow(
-        key: ListboxArrowKey,
-        event: LockedReactKeyboardEvent<LockedHTMLElement>,
-      ): boolean {
-        if (!doesOpenOn(key)) {
-          return false;
-        }
-
-        event.preventDefault();
-        onOpen?.(key);
-
-        if (closedArrow === "openAndMove") {
-          move(arrowStep(key));
-        }
-
-        return true;
-      },
-      doesHandleArrowKey = function doesHandleArrowKey(
-        key: ListboxArrowKey,
-        event: LockedReactKeyboardEvent<LockedHTMLElement>,
-      ): boolean {
-        if (!isOpen) {
-          return doesHandleClosedArrow(key, event);
-        }
-
-        event.preventDefault();
-        move(arrowStep(key));
-        return true;
-      },
-      doesHandleHomeEndKey = function doesHandleHomeEndKey(
-        key: string,
-        event: LockedReactKeyboardEvent<LockedHTMLElement>,
-      ): boolean {
-        if (!homeEnd) {
-          return false;
-        }
-
-        event.preventDefault();
-
-        if (optionCount) {
-          setHighlighted(edgeHighlightIndex(key));
-        }
-
-        return true;
-      },
-      doesHandleEnterKey = function doesHandleEnterKey(
-        event: LockedReactKeyboardEvent<LockedHTMLElement>,
-      ): boolean {
-        if (highlighted < 0 || highlighted >= optionCount) {
-          return false;
-        }
-
-        event.preventDefault();
-        onPick?.(highlighted);
-        return true;
-      },
-      doesHandleEscapeOrTab = function doesHandleEscapeOrTab(
-        event: LockedReactKeyboardEvent<LockedHTMLElement>,
-      ): boolean {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          onEscape?.(event);
-          return true;
-        }
-
-        if (event.key === "Tab" && onTab) {
-          onTab();
-          return true;
-        }
-
-        return false;
-      },
-      doesHandleKeyDown = function doesHandleKeyDown(
-        event: LockedReactKeyboardEvent<LockedHTMLElement>,
-      ): boolean {
-        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-          return doesHandleArrowKey(event.key, event);
-        }
-
-        if ((event.key === "Home" || event.key === "End") && isOpen) {
-          return doesHandleHomeEndKey(event.key, event);
-        }
-
-        if (event.key === "Enter" && isOpen) {
-          return doesHandleEnterKey(event);
-        }
-
-        if (isOpen && (event.key === "Escape" || event.key === "Tab")) {
-          return doesHandleEscapeOrTab(event);
-        }
-
-        return false;
-      };
-
+        return state.optionCount - 1;
+      }
+      return (current + step + state.optionCount) % state.optionCount;
+    });
+  },
+  edgeHighlightIndex = function edgeHighlightIndex(
+    key: string,
+    optionCount: number,
+  ): number {
+    if (key === "Home") {
+      return 0;
+    }
+    return optionCount - 1;
+  },
+  doesHandleClosedArrow = function doesHandleClosedArrow(
+    state: ListboxNavigationState,
+    key: ListboxArrowKey,
+    event: LockedReactKeyboardEvent<LockedHTMLElement>,
+  ): boolean {
+    if (!doesOpenOn(state, key)) {
+      return false;
+    }
+    event.preventDefault();
+    state.onOpen?.(key);
+    if (state.closedArrow === "openAndMove") {
+      moveListboxHighlight(state, arrowStep(key));
+    }
+    return true;
+  },
+  doesHandleArrowKey = function doesHandleArrowKey(
+    state: ListboxNavigationState,
+    key: ListboxArrowKey,
+    event: LockedReactKeyboardEvent<LockedHTMLElement>,
+  ): boolean {
+    if (!state.isOpen) {
+      return doesHandleClosedArrow(state, key, event);
+    }
+    event.preventDefault();
+    moveListboxHighlight(state, arrowStep(key));
+    return true;
+  },
+  doesHandleHomeEndKey = function doesHandleHomeEndKey(
+    state: ListboxNavigationState,
+    key: string,
+    event: LockedReactKeyboardEvent<LockedHTMLElement>,
+  ): boolean {
+    if (!state.homeEnd) {
+      return false;
+    }
+    event.preventDefault();
+    if (state.optionCount) {
+      state.setHighlighted(edgeHighlightIndex(key, state.optionCount));
+    }
+    return true;
+  },
+  doesHandleEnterKey = function doesHandleEnterKey(
+    state: ListboxNavigationState,
+    event: LockedReactKeyboardEvent<LockedHTMLElement>,
+  ): boolean {
+    if (state.highlighted < 0 || state.highlighted >= state.optionCount) {
+      return false;
+    }
+    event.preventDefault();
+    state.onPick?.(state.highlighted);
+    return true;
+  },
+  doesHandleEscapeOrTab = function doesHandleEscapeOrTab(
+    state: ListboxNavigationState,
+    event: LockedReactKeyboardEvent<LockedHTMLElement>,
+  ): boolean {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      state.onEscape?.(event);
+      return true;
+    }
+    if (event.key === "Tab" && state.onTab) {
+      state.onTab();
+      return true;
+    }
+    return false;
+  },
+  doesHandleListboxKeyDown = function doesHandleListboxKeyDown(
+    state: ListboxNavigationState,
+    event: LockedReactKeyboardEvent<LockedHTMLElement>,
+  ): boolean {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      return doesHandleArrowKey(state, event.key, event);
+    }
+    if ((event.key === "Home" || event.key === "End") && state.isOpen) {
+      return doesHandleHomeEndKey(state, event.key, event);
+    }
+    if (event.key === "Enter" && state.isOpen) {
+      return doesHandleEnterKey(state, event);
+    }
+    if (state.isOpen && (event.key === "Escape" || event.key === "Tab")) {
+      return doesHandleEscapeOrTab(state, event);
+    }
+    return false;
+  },
+  makeListboxNavigationState = function makeListboxNavigationState(
+    options: UseListboxNavigationOptions,
+  ): ListboxNavigationState {
     return {
-      handleKeyDown: doesHandleKeyDown,
+      closedArrow: options.closedArrow ?? "openAtValue",
+      highlighted: options.highlighted,
+      homeEnd: options.homeEnd ?? false,
+      isOpen: options.isOpen,
+      onEscape: options.onEscape,
+      onOpen: options.onOpen,
+      onPick: options.onPick,
+      onTab: options.onTab,
+      optionCount: options.optionCount,
+      setHighlighted: options.setHighlighted,
+    };
+  },
+  createListboxNavigation = function createListboxNavigation(
+    state: ListboxNavigationState,
+  ): ListboxNavigation {
+    return {
+      handleKeyDown: (event): boolean => doesHandleListboxKeyDown(state, event),
       scrollOptionIntoView: (element): void => {
         scrollIntoViewIfSupported(element ?? undefined, { block: "nearest" });
       },
     };
+  },
+  useListboxNavigation = function useListboxNavigation(
+    options: UseListboxNavigationOptions,
+  ): ListboxNavigation {
+    return createListboxNavigation(makeListboxNavigationState(options));
   };
 
 export default useListboxNavigation;

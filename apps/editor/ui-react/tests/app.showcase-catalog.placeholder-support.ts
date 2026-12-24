@@ -5,6 +5,17 @@ import apiModule from "../src/lib/api";
 import catalogFixturesModule from "./app.showcase-catalog.fixtures";
 import domTypeGuards from "../src/lib/dom-guards";
 
+interface PlaceholderCreationPayload {
+  readonly entry: {
+    readonly catalog_number: string;
+    readonly denomination: string;
+    readonly issue_date: string;
+    readonly notes: string;
+    readonly source: string;
+  };
+  readonly parentId: number;
+}
+
 const { createCatalogEntry, getShowcaseTree } = apiModule,
   {
     FIRST_PLACEHOLDER_NODE_ID,
@@ -39,70 +50,64 @@ const { createCatalogEntry, getShowcaseTree } = apiModule,
     );
     return screen.findByRole("dialog", { name: "Add to “Summer”" });
   },
+  fillPlaceholderFields = async function fillPlaceholderFields(
+    user: UserEvent,
+    dialog: LockedHTMLElement,
+  ): Promise<void> {
+    const element = within(domTypeGuards.requireHTMLElement(dialog));
+    await user.click(element.getByRole("tab", { name: "Placeholder" }));
+    await user.type(element.getByLabelText("Catalog numbers"), "22a, 22b");
+    await user.type(element.getByLabelText("Denomination"), "20 lei");
+    await user.type(element.getByLabelText("Notes"), "Watch the overprint");
+
+    expect(element.getByTitle("Watch the overprint")).toHaveTextContent(
+      "Watch the overprint",
+    );
+  },
   fillPlaceholderBatch = async function fillPlaceholderBatch(
     user: UserEvent,
     dialog: LockedHTMLElement,
   ): Promise<void> {
-    await user.click(
-      within(domTypeGuards.requireHTMLElement(dialog)).getByRole("tab", {
-        name: "Placeholder",
-      }),
-    );
-    await user.type(
-      within(domTypeGuards.requireHTMLElement(dialog)).getByLabelText(
-        "Catalog numbers",
-      ),
-      "22a, 22b",
-    );
-    await user.type(
-      within(domTypeGuards.requireHTMLElement(dialog)).getByLabelText(
-        "Denomination",
-      ),
-      "20 lei",
-    );
-    await user.type(
-      within(domTypeGuards.requireHTMLElement(dialog)).getByLabelText("Notes"),
-      "Watch the overprint",
-    );
-
-    expect(
-      within(domTypeGuards.requireHTMLElement(dialog)).getByTitle(
-        "Watch the overprint",
-      ),
-    ).toHaveTextContent("Watch the overprint");
-
+    await fillPlaceholderFields(user, dialog);
     await user.click(
       within(domTypeGuards.requireHTMLElement(dialog)).getByRole("button", {
         name: "Add 2 placeholders",
       }),
     );
   },
-  expectPlaceholderCreationCalls =
-    async function expectPlaceholderCreationCalls(): Promise<void> {
+  placeholderCreationPayload = function placeholderCreationPayload(
+    catalogNumber: string,
+  ): PlaceholderCreationPayload {
+    return {
+      entry: {
+        catalog_number: catalogNumber,
+        denomination: "20 lei",
+        issue_date: "",
+        notes: "Watch the overprint",
+        source: "",
+      },
+      parentId: 10,
+    };
+  },
+  expectPlaceholderCreationCallsStarted =
+    async function expectPlaceholderCreationCallsStarted(): Promise<void> {
       await waitFor(() => {
         expect(createCatalogEntry).toHaveBeenCalledTimes(2);
       });
 
-      expect(createCatalogEntry).toHaveBeenNthCalledWith(1, 1, {
-        entry: {
-          catalog_number: "22a",
-          denomination: "20 lei",
-          issue_date: "",
-          notes: "Watch the overprint",
-          source: "",
-        },
-        parentId: 10,
-      });
-      expect(createCatalogEntry).toHaveBeenNthCalledWith(2, 1, {
-        entry: {
-          catalog_number: "22b",
-          denomination: "20 lei",
-          issue_date: "",
-          notes: "Watch the overprint",
-          source: "",
-        },
-        parentId: 10,
-      });
+      expect(createCatalogEntry).toHaveBeenNthCalledWith(
+        1,
+        1,
+        placeholderCreationPayload("22a"),
+      );
+      expect(createCatalogEntry).toHaveBeenNthCalledWith(
+        2,
+        1,
+        placeholderCreationPayload("22b"),
+      );
+    },
+  expectPlaceholderCards =
+    async function expectPlaceholderCards(): Promise<void> {
       await expect(
         screen.findByRole("button", {
           name: /Pick 22a · 1917 · 20 lei is unseen/,
@@ -113,6 +118,11 @@ const { createCatalogEntry, getShowcaseTree } = apiModule,
           name: /Pick 22b · 1917 · 20 lei is unseen/,
         }),
       ).toBeInTheDocument();
+    },
+  expectPlaceholderCreationCalls =
+    async function expectPlaceholderCreationCalls(): Promise<void> {
+      await expectPlaceholderCreationCallsStarted();
+      await expectPlaceholderCards();
     },
   openEditPlaceholderDialog = async function openEditPlaceholderDialog(
     user: UserEvent,
@@ -127,30 +137,12 @@ const { createCatalogEntry, getShowcaseTree } = apiModule,
     user: UserEvent,
     dialog: LockedHTMLElement,
   ): Promise<void> {
-    await user.clear(
-      within(domTypeGuards.requireHTMLElement(dialog)).getByLabelText(
-        "Denomination",
-      ),
-    );
-    await user.type(
-      within(domTypeGuards.requireHTMLElement(dialog)).getByLabelText(
-        "Denomination",
-      ),
-      "100 lei",
-    );
-    await user.type(
-      within(domTypeGuards.requireHTMLElement(dialog)).getByLabelText("Source"),
-      "Pick catalog",
-    );
-    await user.type(
-      within(domTypeGuards.requireHTMLElement(dialog)).getByLabelText("Notes"),
-      "Watch the overprint",
-    );
-    await user.click(
-      within(domTypeGuards.requireHTMLElement(dialog)).getByRole("button", {
-        name: "Save details",
-      }),
-    );
+    const element = within(domTypeGuards.requireHTMLElement(dialog));
+    await user.clear(element.getByLabelText("Denomination"));
+    await user.type(element.getByLabelText("Denomination"), "100 lei");
+    await user.type(element.getByLabelText("Source"), "Pick catalog");
+    await user.type(element.getByLabelText("Notes"), "Watch the overprint");
+    await user.click(element.getByRole("button", { name: "Save details" }));
   },
   removeShellFromMenu = async function removeShellFromMenu(
     user: UserEvent,

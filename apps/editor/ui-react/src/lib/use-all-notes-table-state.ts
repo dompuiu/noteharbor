@@ -12,6 +12,26 @@ interface SavedSort {
 // That carries it, but never overwrites it.
 const { loadAllNotesTableState, saveAllNotesTableState } =
     allNotesColumnsModule,
+  loadVisibleColumnKeys = function loadVisibleColumnKeys(): readonly string[] {
+    return loadAllNotesTableState().visibleColumnKeys;
+  },
+  loadSavedSort = function loadSavedSort(): SavedSort {
+    const tableState = loadAllNotesTableState();
+    return {
+      sortDirection: tableState.sortDirection,
+      sortKey: tableState.sortKey,
+    };
+  },
+  saveTableState = function saveTableState(
+    savedSort: SavedSort,
+    visibleColumnKeys: readonly string[],
+  ): void {
+    saveAllNotesTableState({
+      sortDirection: savedSort.sortDirection,
+      sortKey: savedSort.sortKey,
+      visibleColumnKeys,
+    });
+  },
   useAllNotesTableState = function useAllNotesTableState(): {
     savedSort: SavedSort;
     setSavedSort: Dispatch<SetStateAction<SavedSort>>;
@@ -20,21 +40,11 @@ const { loadAllNotesTableState, saveAllNotesTableState } =
   } {
     const [visibleColumnKeys, setVisibleColumnKeys] = useState<
         readonly string[]
-      >(() => loadAllNotesTableState().visibleColumnKeys),
-      [savedSort, setSavedSort] = useState<SavedSort>(() => {
-        const tableState = loadAllNotesTableState();
-        return {
-          sortDirection: tableState.sortDirection,
-          sortKey: tableState.sortKey,
-        };
-      });
+      >(loadVisibleColumnKeys),
+      [savedSort, setSavedSort] = useState<SavedSort>(loadSavedSort);
 
     useEffect(() => {
-      saveAllNotesTableState({
-        sortDirection: savedSort.sortDirection,
-        sortKey: savedSort.sortKey,
-        visibleColumnKeys,
-      });
+      saveTableState(savedSort, visibleColumnKeys);
     }, [savedSort, visibleColumnKeys]);
 
     return { savedSort, setSavedSort, setVisibleColumnKeys, visibleColumnKeys };

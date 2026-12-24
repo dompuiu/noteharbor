@@ -10,6 +10,15 @@ import stylesSourceModule from "./support/styles-source";
 // `header`, so a container query's contents can be asserted without trusting
 // Where the file happens to end it.
 const { styles } = stylesSourceModule,
+  braceDelta = function braceDelta(character: string | undefined): number {
+    if (character === "{") {
+      return 1;
+    }
+    if (character === "}") {
+      return -1;
+    }
+    return 0;
+  },
   matchingBraceEnd = function matchingBraceEnd(
     source: string,
     start: number,
@@ -21,14 +30,10 @@ const { styles } = stylesSourceModule,
       index < source.length;
       index += 1
     ) {
-      if (source[index] === "{") {
-        depth += 1;
-      } else if (source[index] === "}") {
-        depth -= 1;
+      depth += braceDelta(source[index]);
 
-        if (depth === 0) {
-          return source.slice(start, index + 1);
-        }
+      if (depth === 0) {
+        return source.slice(start, index + 1);
       }
     }
 
@@ -53,9 +58,27 @@ const { styles } = stylesSourceModule,
     }
 
     return match;
-  };
+  },
+  verifyNoViewportMediaQuerySizesThe =
+    function verifyNoViewportMediaQuerySizesThe(): void {
+      const mediaBlocks = styles
+        .matchAll(/@media[^{]*\{/g)
+        .map(
+          (match: { readonly 0: string; readonly index: number | undefined }) =>
+            atRule(styles.slice(match.index), match[0].replace(/\{$/, "")),
+        )
+        .toArray();
 
-describe("showcase toolbar styles", () => {
+      expect(mediaBlocks.length).toBeGreaterThan(0);
+
+      for (const block of mediaBlocks) {
+        expect(block).not.toMatch(
+          /\.showcase-filter-(?:bar|chips|progress|actions)/,
+        );
+      }
+    };
+
+describe("showcase toolbar styles 1", () => {
   test("the toolbar wraps whole clusters and spaces them by column", () => {
     expect.hasAssertions();
 
@@ -67,7 +90,9 @@ describe("showcase toolbar styles", () => {
     expect(bar[1]).toMatch(/flex-wrap:\s*wrap/);
     expect(bar[1]).toMatch(/gap:\s*8px 12px/);
   });
+});
 
+describe("showcase toolbar styles 2", () => {
   test("the view controls keep their own width and wrap inside it", () => {
     expect.hasAssertions();
 
@@ -82,7 +107,9 @@ describe("showcase toolbar styles", () => {
     expect(actions[1]).toMatch(/flex-wrap:\s*wrap/);
     expect(actions[1]).toMatch(/max-width:\s*100%/);
   });
+});
 
+describe("showcase toolbar styles 3", () => {
   test("the chips absorb the row's spare width", () => {
     expect.hasAssertions();
 
@@ -97,7 +124,9 @@ describe("showcase toolbar styles", () => {
     expect(chips[1]).toMatch(/flex-wrap:\s*wrap/);
     expect(chips[1]).toMatch(/max-width:\s*100%/);
   });
+});
 
+describe("showcase toolbar styles 4", () => {
   test("the owned reading wraps before it overflows", () => {
     expect.hasAssertions();
 
@@ -110,7 +139,9 @@ describe("showcase toolbar styles", () => {
     expect(progress[1]).toMatch(/min-width:\s*0/);
     expect(progress[1]).toMatch(/max-width:\s*100%/);
   });
+});
 
+describe("showcase toolbar styles 5", () => {
   test("the owned meter shrinks before it wraps", () => {
     expect.hasAssertions();
 
@@ -123,7 +154,9 @@ describe("showcase toolbar styles", () => {
     expect(meter[1]).toMatch(/width:\s*120px/);
     expect(meter[1]).toMatch(/min-width:\s*40px/);
   });
+});
 
+describe("showcase toolbar styles 6", () => {
   test("each labeled control can stack its caption over its pill", () => {
     expect.hasAssertions();
 
@@ -139,7 +172,9 @@ describe("showcase toolbar styles", () => {
       expect(rule[1]).toMatch(/flex-wrap:\s*wrap/);
     }
   });
+});
 
+describe("showcase toolbar styles 7", () => {
   test("a wrapped view-control row keeps the bar's right edge", () => {
     expect.hasAssertions();
 
@@ -153,7 +188,9 @@ describe("showcase toolbar styles", () => {
       /\.showcase-filter-actions\s*\{[^}]*margin-left:\s*auto/,
     );
   });
+});
 
+describe("showcase toolbar styles 8", () => {
   test("a phone-width canvas left-aligns every stacked row", () => {
     expect.hasAssertions();
 
@@ -167,28 +204,16 @@ describe("showcase toolbar styles", () => {
       /\.showcase-filter-progress,\s*\.showcase-filter-actions\s*\{[^}]*margin-left:\s*0/,
     );
   });
+});
 
-  // The toolbar follows the canvas (`showcase-shell`), not the window: a
-  // Pinned rail narrows it while the viewport stays wide. The old phone rule
-  // Lived on `@media (max-width: 560px)`, which measured the wrong box, so no
-  // Viewport media block may touch the toolbar.
+// The toolbar follows the canvas (`showcase-shell`), not the window: a
+// Pinned rail narrows it while the viewport stays wide. The old phone rule
+// Lived on `@media (max-width: 560px)`, which measured the wrong box, so no
+// Viewport media block may touch the toolbar.
+describe("showcase toolbar styles 9", () => {
   test("no viewport media query sizes the toolbar", () => {
     expect.hasAssertions();
 
-    const mediaBlocks = styles
-      .matchAll(/@media[^{]*\{/g)
-      .map(
-        (match: { readonly 0: string; readonly index: number | undefined }) =>
-          atRule(styles.slice(match.index), match[0].replace(/\{$/, "")),
-      )
-      .toArray();
-
-    expect(mediaBlocks.length).toBeGreaterThan(0);
-
-    for (const block of mediaBlocks) {
-      expect(block).not.toMatch(
-        /\.showcase-filter-(?:bar|chips|progress|actions)/,
-      );
-    }
+    verifyNoViewportMediaQuerySizesThe();
   });
 });

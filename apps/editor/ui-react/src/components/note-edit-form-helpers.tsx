@@ -4,6 +4,11 @@ import noteScrapeModule, {
 } from "../lib/note-scrape";
 import type { JSX } from "react";
 
+interface NoteEditorDangerZoneProperties {
+  readonly onDelete: (() => void) | undefined;
+  readonly saving: boolean;
+}
+
 const { formatScrapeSummary } = noteScrapeModule,
   resolveWrapperClassName = function resolveWrapperClassName(
     isOverlay: boolean,
@@ -71,20 +76,16 @@ const { formatScrapeSummary } = noteScrapeModule,
       </section>
     );
   },
-  NoteEditorDangerZone = function NoteEditorDangerZone({
-    onDelete,
-    saving,
-  }: {
-    readonly onDelete: (() => void) | undefined;
-    readonly saving: boolean;
-  }): JSX.Element {
+  NoteEditorDangerZone = function NoteEditorDangerZone(
+    properties: NoteEditorDangerZoneProperties,
+  ): JSX.Element {
     return (
       <div className="note-editor-danger-zone">
         <button
           className="button button-danger-soft"
           data-shortcut="Ctrl+D"
-          disabled={saving}
-          onClick={onDelete}
+          disabled={properties.saving}
+          onClick={properties.onDelete}
           type="button"
         >
           Delete note

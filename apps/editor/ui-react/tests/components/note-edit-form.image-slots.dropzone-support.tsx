@@ -1,6 +1,7 @@
 import { type Mock, expect, vi } from "vitest";
 import { fireEvent, screen, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
+import domTypeGuards from "../../src/lib/dom-guards";
 
 interface ClickRecorder {
   readonly mockClear: () => void;
@@ -11,6 +12,13 @@ const mockImageClick = function mockImageClick(): Mock<() => void> {
       .spyOn(HTMLInputElement.prototype, "click")
       .mockImplementation(() => {});
   },
+  expectSinglePickerClick = function expectSinglePickerClick(
+    click: ClickRecorder,
+  ): void {
+    expect(click).toHaveBeenCalledTimes(1);
+
+    click.mockClear();
+  },
   assertEnterAndSpaceOpenPicker = async function assertEnterAndSpaceOpenPicker(
     user: UserEvent,
     click: ClickRecorder,
@@ -20,15 +28,11 @@ const mockImageClick = function mockImageClick(): Mock<() => void> {
     });
     dropzone.focus();
     await user.keyboard("{Enter}");
+    expectSinglePickerClick(click);
 
-    expect(click).toHaveBeenCalledTimes(1);
-
-    click.mockClear();
     await user.keyboard(" ");
+    expectSinglePickerClick(click);
 
-    expect(click).toHaveBeenCalledTimes(1);
-
-    click.mockClear();
     await user.click(dropzone);
 
     expect(click).toHaveBeenCalledTimes(1);
@@ -46,6 +50,26 @@ const mockImageClick = function mockImageClick(): Mock<() => void> {
       ),
     ).toBeInTheDocument();
   },
+  expectNewImageReady = async function expectNewImageReady(): Promise<void> {
+    await expect(
+      screen.findByText("New image ready"),
+    ).resolves.toBeInTheDocument();
+  },
+  pasteFrontImage = function pasteFrontImage(
+    dropzone: LockedHTMLElement,
+  ): void {
+    fireEvent.paste(domTypeGuards.requireElement(dropzone), {
+      clipboardData: {
+        items: [
+          {
+            getAsFile: (): File =>
+              new File(["bytes"], "front.jpg", { type: "image/jpeg" }),
+            type: "image/jpeg",
+          },
+        ],
+      },
+    });
+  },
   assertDropzoneSelectionAndPaste =
     async function assertDropzoneSelectionAndPaste(
       user: UserEvent,
@@ -58,21 +82,8 @@ const mockImageClick = function mockImageClick(): Mock<() => void> {
 
       expectDropzoneArmedForPaste(dropzone, click);
 
-      fireEvent.paste(dropzone, {
-        clipboardData: {
-          items: [
-            {
-              getAsFile: (): File =>
-                new File(["bytes"], "front.jpg", { type: "image/jpeg" }),
-              type: "image/jpeg",
-            },
-          ],
-        },
-      });
-
-      await expect(
-        screen.findByText("New image ready"),
-      ).resolves.toBeInTheDocument();
+      pasteFrontImage(dropzone);
+      await expectNewImageReady();
 
       await user.click(dropzone);
 
@@ -140,7 +151,9 @@ const mockImageClick = function mockImageClick(): Mock<() => void> {
     assertLeavingDropzoneDropsSelection,
     assertSecondSlotSelectsWithoutPicker,
     expectDropzoneArmedForPaste,
+    expectNewImageReady,
     mockImageClick,
+    pasteFrontImage,
   };
 
 export default dropzoneSupport;

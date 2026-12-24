@@ -46,65 +46,44 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock(
-  "../../src/lib/collections",
-  (): {
-    default: {
-      useCollections: () => {
-        collections: { id: number; is_default: number; name: string }[];
-      };
-    };
-  } => {
-    const returnValue = {
-      default: {
-        useCollections: (): {
-          collections: { id: number; is_default: number; name: string }[];
-        } => {
-          const returnValue = {
-            collections: [
-              { id: 1, is_default: 1, name: "Test" },
-              { id: 2, is_default: 0, name: "Other" },
-            ],
-          };
-          return returnValue;
-        },
-      },
-    };
-    return returnValue;
-  },
-);
+vi.mock("../../src/lib/collections", async () => {
+  const { default: collectionsModule } =
+    await import("./notes-table.collections-mock");
+  return collectionsModule;
+});
 
 const {
-  expectMovedToast,
-  expectToastDismissalLeavesTableQuiet,
-  openNoteMoveEditor,
-  renderTable,
-  resetTableRenderBudget,
-  selectOtherCollection,
-  settleTable,
-  setupTest,
-} = moveToastSupport;
+    expectMovedToast,
+    expectToastDismissalLeavesTableQuiet,
+    openNoteMoveEditor,
+    renderTable,
+    resetTableRenderBudget,
+    selectOtherCollection,
+    settleTable,
+    setupTest,
+  } = moveToastSupport,
+  underShellSHost = async function underShellSHost(): Promise<void> {
+    const user = userEvent.setup(),
+      { container } = renderTable({ shellHost: true });
+
+    await openNoteMoveEditor(user, container);
+    await selectOtherCollection(user);
+
+    // One card: findByRole refuses a second. The shell's host replaced the
+    // Table's local one.
+    await expectMovedToast();
+
+    // The production path keeps the same promise as the local host: showing
+    // And dismissing the message never commits the table.
+    await settleTable();
+    resetTableRenderBudget();
+    expectToastDismissalLeavesTableQuiet();
+  };
 
 describe("moving a note to another collection", () => {
   test("under the shell's host the table raises no second toast", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup(),
-        { container } = renderTable({ shellHost: true });
-
-      await openNoteMoveEditor(user, container);
-      await selectOtherCollection(user);
-
-      // One card: findByRole refuses a second. The shell's host replaced the
-      // Table's local one.
-      await expectMovedToast();
-
-      // The production path keeps the same promise as the local host: showing
-      // And dismissing the message never commits the table.
-      await settleTable();
-      resetTableRenderBudget();
-      expectToastDismissalLeavesTableQuiet();
-    });
+    await runWithSetupModule(setupTest, underShellSHost);
   });
 });

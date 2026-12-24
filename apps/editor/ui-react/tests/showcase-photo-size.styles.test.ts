@@ -9,6 +9,15 @@ import stylesSourceModule from "./support/styles-source";
 // `header`, so the rail's container query contents can be asserted without
 // Trusting where the file happens to end them.
 const { styles } = stylesSourceModule,
+  braceDelta = function braceDelta(character: string | undefined): number {
+    if (character === "{") {
+      return 1;
+    }
+    if (character === "}") {
+      return -1;
+    }
+    return 0;
+  },
   closingBraceIndex = function closingBraceIndex(
     source: string,
     start: number,
@@ -20,14 +29,10 @@ const { styles } = stylesSourceModule,
       index < source.length;
       index += 1
     ) {
-      if (source[index] === "{") {
-        depth += 1;
-      } else if (source[index] === "}") {
-        depth -= 1;
+      depth += braceDelta(source[index]);
 
-        if (depth === 0) {
-          return index;
-        }
+      if (depth === 0) {
+        return index;
       }
     }
 
@@ -68,9 +73,53 @@ const { styles } = stylesSourceModule,
     for (const pattern of patterns) {
       expect(value).toMatch(pattern);
     }
-  };
+  },
+  verifyAuctionSingleColumn = function verifyAuctionSingleColumn(): void {
+    const singleColumn = requireMatch(
+      /\.showcase-grid\[data-catalog-layout="rail"\]\[data-photo-size="medium"\],\s*\.showcase-grid\[data-catalog-layout="rail"\]\[data-photo-size="large"\]\s*\{(?<declarations>[^}]*)\}/,
+    );
 
-describe("showcase photo size styles", () => {
+    expect(singleColumn).not.toBeNull();
+    expect(singleColumn[1]).toMatch(
+      /grid-template-columns:\s*minmax\(0,\s*1fr\)/,
+    );
+  },
+  verifyTheAuctionRailFillsItsRow =
+    function verifyTheAuctionRailFillsItsRow(): void {
+      const small = requireMatch(
+        /\.showcase-grid\[data-catalog-layout="rail"\]\[data-photo-size="small"\]\s*\{(?<declarations>[^}]*)\}/,
+      );
+
+      expect(small).not.toBeNull();
+      expect(small[1]).toMatch(
+        /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/,
+      );
+
+      verifyAuctionSingleColumn();
+    },
+  verifyWidestRailCountsStep = function verifyWidestRailCountsStep(): void {
+    const widest = atRule("@container showcase-shell (min-width: 1720px)");
+
+    expectMatchesAll(widest, [
+      /\[data-photo-size="small"\]\s*\{[^}]*repeat\(5,\s*minmax\(0,\s*1fr\)\)/,
+      /\[data-photo-size="medium"\]\s*\{[^}]*repeat\(4,\s*minmax\(0,\s*1fr\)\)/,
+      /\[data-photo-size="large"\]\s*\{[^}]*repeat\(3,\s*minmax\(0,\s*1fr\)\)/,
+    ]);
+  },
+  verifyTheRailSColumnCountsStep =
+    function verifyTheRailSColumnCountsStep(): void {
+      const wide = atRule("@container showcase-shell (min-width: 1320px)");
+
+      expectMatchesAll(wide, [
+        /\[data-photo-size="small"\]\s*\{[^}]*repeat\(4,\s*minmax\(0,\s*1fr\)\)/,
+        /\[data-photo-size="medium"\]\s*\{[^}]*repeat\(3,\s*minmax\(0,\s*1fr\)\)/,
+        /\[data-photo-size="large"\]\s*\{[^}]*repeat\(2,\s*minmax\(0,\s*1fr\)\)/,
+      ]);
+
+      verifyWidestRailCountsStep();
+    };
+
+describe("showcase photo size styles 1", () => {
   test("the grid auto-fills from the photo-size custom property with a 16px gap", () => {
     expect.hasAssertions();
 
@@ -83,59 +132,31 @@ describe("showcase photo size styles", () => {
     );
     expect(rule[1]).toMatch(/gap:\s*16px/);
   });
+});
 
-  // Auto-fill picks the same column count for two rail minimums at many
-  // Widths, so the rail names a count per size: the row fills, and each size
-  // Keeps a width of its own.
+// Auto-fill picks the same column count for two rail minimums at many
+// Widths, so the rail names a count per size: the row fills, and each size
+// Keeps a width of its own.
+describe("showcase photo size styles 2", () => {
   test("the Auction rail fills its row with a column count per size", () => {
     expect.hasAssertions();
 
-    const small = requireMatch(
-      /\.showcase-grid\[data-catalog-layout="rail"\]\[data-photo-size="small"\]\s*\{(?<declarations>[^}]*)\}/,
-    );
-
-    expect(small).not.toBeNull();
-    expect(small[1]).toMatch(
-      /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/,
-    );
-
-    {
-      const singleColumn = requireMatch(
-        /\.showcase-grid\[data-catalog-layout="rail"\]\[data-photo-size="medium"\],\s*\.showcase-grid\[data-catalog-layout="rail"\]\[data-photo-size="large"\]\s*\{(?<declarations>[^}]*)\}/,
-      );
-
-      expect(singleColumn).not.toBeNull();
-      expect(singleColumn[1]).toMatch(
-        /grid-template-columns:\s*minmax\(0,\s*1fr\)/,
-      );
-    }
+    verifyTheAuctionRailFillsItsRow();
   });
+});
 
+describe("showcase photo size styles 3", () => {
   test("the rail's column counts step up with the canvas width", () => {
     expect.hasAssertions();
 
-    const wide = atRule("@container showcase-shell (min-width: 1320px)");
-
-    expectMatchesAll(wide, [
-      /\[data-photo-size="small"\]\s*\{[^}]*repeat\(4,\s*minmax\(0,\s*1fr\)\)/,
-      /\[data-photo-size="medium"\]\s*\{[^}]*repeat\(3,\s*minmax\(0,\s*1fr\)\)/,
-      /\[data-photo-size="large"\]\s*\{[^}]*repeat\(2,\s*minmax\(0,\s*1fr\)\)/,
-    ]);
-
-    {
-      const widest = atRule("@container showcase-shell (min-width: 1720px)");
-
-      expectMatchesAll(widest, [
-        /\[data-photo-size="small"\]\s*\{[^}]*repeat\(5,\s*minmax\(0,\s*1fr\)\)/,
-        /\[data-photo-size="medium"\]\s*\{[^}]*repeat\(4,\s*minmax\(0,\s*1fr\)\)/,
-        /\[data-photo-size="large"\]\s*\{[^}]*repeat\(3,\s*minmax\(0,\s*1fr\)\)/,
-      ]);
-    }
+    verifyTheRailSColumnCountsStep();
   });
+});
 
-  // The photo well sets the card's height from its width, exactly like the
-  // Library label, so a wider rail card also gives the plate more room. The
-  // Centring is shared with the placeholder's plate.
+// The photo well sets the card's height from its width, exactly like the
+// Library label, so a wider rail card also gives the plate more room. The
+// Centring is shared with the placeholder's plate.
+describe("showcase photo size styles 4", () => {
   test("the rail photo sets the card height from its own width", () => {
     expect.hasAssertions();
 
@@ -152,36 +173,40 @@ describe("showcase photo size styles", () => {
     expect(rule[1]).toMatch(/aspect-ratio:\s*2\s*\/\s*1/);
     expect(rule[1]).toMatch(/height:\s*auto/);
   });
+});
 
-  // An unseen placeholder has no photo to size the card, so its well takes the
-  // Photo's 2/1 plate instead of filling the body's 148px floor. In the rail it
-  // Then stands exactly as tall as the note cards.
-  describe("the rail placeholder well keeps the photo's shape", () => {
-    test("the rail placeholder plate stays centred at its own width", () => {
-      expect.hasAssertions();
+// An unseen placeholder has no photo to size the card, so its well takes the
+// Photo's 2/1 plate instead of filling the body's 148px floor. In the rail it
+// Then stands exactly as tall as the note cards.
+describe("showcase photo size styles 5", () => {
+  test("the rail placeholder plate stays centred at its own width", () => {
+    expect.hasAssertions();
 
-      const plates = requireMatch(
-        /\.showcase-card--rail \.showcase-catalog-photo,\s*\.showcase-card--rail \.showcase-catalog-wellshot\s*\{(?<declarations>[^}]*)\}/,
-      );
+    const plates = requireMatch(
+      /\.showcase-card--rail \.showcase-catalog-photo,\s*\.showcase-card--rail \.showcase-catalog-wellshot\s*\{(?<declarations>[^}]*)\}/,
+    );
 
-      expect(plates).not.toBeNull();
-      expect(plates[1]).toMatch(/align-self:\s*center/);
-      expect(plates[1]).toMatch(/width:\s*auto/);
-    });
-
-    test("the rail placeholder well keeps the photo's 2/1 shape", () => {
-      expect.hasAssertions();
-
-      const well = requireMatch(
-        /\.showcase-card--rail \.showcase-catalog-wellshot \.showcase-catalog-well\s*\{(?<declarations>[^}]*)\}/,
-      );
-
-      expect(well).not.toBeNull();
-      expect(well[1]).toMatch(/aspect-ratio:\s*2\s*\/\s*1/);
-      expect(well[1]).not.toMatch(/height:\s*100%/);
-    });
+    expect(plates).not.toBeNull();
+    expect(plates[1]).toMatch(/align-self:\s*center/);
+    expect(plates[1]).toMatch(/width:\s*auto/);
   });
+});
 
+describe("showcase photo size styles 6", () => {
+  test("the rail placeholder well keeps the photo's 2/1 shape", () => {
+    expect.hasAssertions();
+
+    const well = requireMatch(
+      /\.showcase-card--rail \.showcase-catalog-wellshot \.showcase-catalog-well\s*\{(?<declarations>[^}]*)\}/,
+    );
+
+    expect(well).not.toBeNull();
+    expect(well[1]).toMatch(/aspect-ratio:\s*2\s*\/\s*1/);
+    expect(well[1]).not.toMatch(/height:\s*100%/);
+  });
+});
+
+describe("showcase photo size styles 7", () => {
   test("the rail's column queries measure the canvas, not the viewport", () => {
     expect.hasAssertions();
 
@@ -193,10 +218,12 @@ describe("showcase photo size styles", () => {
     expect(body[1]).toMatch(/container-type:\s*inline-size/);
     expect(body[1]).toMatch(/container-name:\s*showcase-shell/);
   });
+});
 
-  // Below 560px of canvas there is no room for a photo and an identity rail
-  // Side by side: the rail card becomes one column with the scan on top, and
-  // Its catalog line wraps instead of clipping to a fragment.
+// Below 560px of canvas there is no room for a photo and an identity rail
+// Side by side: the rail card becomes one column with the scan on top, and
+// Its catalog line wraps instead of clipping to a fragment.
+describe("showcase photo size styles 8", () => {
   test("a narrow canvas stacks the Auction rail under the photo", () => {
     expect.hasAssertions();
 
@@ -213,7 +240,9 @@ describe("showcase photo size styles", () => {
       /\.showcase-card--rail \.showcase-catalog-code,[\s\S]*?white-space:\s*normal/,
     );
   });
+});
 
+describe("showcase photo size styles 9", () => {
   test("marks the chosen size with the surface disc and its own ring", () => {
     expect.hasAssertions();
 
@@ -227,7 +256,9 @@ describe("showcase photo size styles", () => {
       /box-shadow:\s*inset 0 0 0 1px var\(--border-control\)/,
     );
   });
+});
 
+describe("showcase photo size styles 10", () => {
   test("draws each option as a pill-sized disc in one pill", () => {
     expect.hasAssertions();
 
@@ -240,9 +271,11 @@ describe("showcase photo size styles", () => {
     expect(rule[1]).toMatch(/height:\s*32px/);
     expect(rule[1]).toMatch(/border-radius:\s*var\(--radius-pill\)/);
   });
+});
 
-  // A Small card is 200px wide at its narrowest, so its title bar has to give
-  // The caption more of that width or the denomination falls off the end.
+// A Small card is 200px wide at its narrowest, so its title bar has to give
+// The caption more of that width or the denomination falls off the end.
+describe("showcase photo size styles 11", () => {
   test("tightens the card title's inset on a Small grid", () => {
     expect.hasAssertions();
 

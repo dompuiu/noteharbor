@@ -18,17 +18,15 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
   { virtualizerStats } = windowedVirtualizerModule,
   { getNotes } = apiModule,
   VIEWPORT_HEIGHT = 600,
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    localStorage.clear();
-    virtualizerStats.renders = 0;
-    resetNoteRowRenders();
+  removeDragPreviews = function removeDragPreviews(): void {
     // A drag preview is a clone appended to the document body, outside React's
     // Tree, so it outlives the table that made it. Drop any before the next
     // Render so queries only ever see the mounted table.
     for (const preview of document.querySelectorAll(".table-drag-preview")) {
       preview.remove();
     }
+  },
+  setupViewport = function setupViewport(): void {
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
       bottom: VIEWPORT_HEIGHT,
@@ -41,6 +39,14 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
       x: 0,
       y: 0,
     });
+  },
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    virtualizerStats.renders = 0;
+    resetNoteRowRenders();
+    removeDragPreviews();
+    setupViewport();
   },
   ROW_HEIGHT = 45,
   RENDER_BUDGET_ROWS = 60,

@@ -22,48 +22,53 @@ vi.mock("../../src/lib/api", () => {
 });
 
 const { expectFindCount, findInput, openFind, renderTable, rowFor, setupTest } =
-  findSupportModule;
-
-describe("notes table find", () => {
-  test("a row menu keeps ctrl/cmd+F to the browser", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      {
-        const { container } = renderTable();
-
-        await screen.findByText("Fr. 2,300 Alpha");
-        await user.click(
-          within(rowFor(container, "Fr. 2,300 Alpha")).getByRole("button", {
-            name: "Actions for Fr. 2,300 Alpha",
-          }),
-        );
-      }
-
-      await user.keyboard("{Control>}f{/Control}");
-
-      expect(
-        screen.queryByRole("search", { name: "Find in this view" }),
-      ).not.toBeInTheDocument();
-    });
-  });
-
-  test("never writes find state to saved table state", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      renderTable();
+    findSupportModule,
+  runRowMenuFindTest = async function runRowMenuFindTest(): Promise<void> {
+    const user = userEvent.setup();
+    {
+      const { container } = renderTable();
 
       await screen.findByText("Fr. 2,300 Alpha");
-      await openFind(user);
-      await user.type(findInput(), "2300");
-      await expectFindCount("1 of 3");
+      await user.click(
+        within(rowFor(container, "Fr. 2,300 Alpha")).getByRole("button", {
+          name: "Actions for Fr. 2,300 Alpha",
+        }),
+      );
+    }
 
-      await user.type(findInput(), "{Escape}");
+    await user.keyboard("{Control>}f{/Control}");
 
-      expect(localStorage.getItem("noteharbor.notesTableState.1")).toBeNull();
+    expect(
+      screen.queryByRole("search", { name: "Find in this view" }),
+    ).not.toBeInTheDocument();
+  },
+  runNoSavedFindTest = async function runNoSavedFindTest(): Promise<void> {
+    const user = userEvent.setup();
+    renderTable();
+
+    await screen.findByText("Fr. 2,300 Alpha");
+    await openFind(user);
+    await user.type(findInput(), "2300");
+    await expectFindCount("1 of 3");
+
+    await user.type(findInput(), "{Escape}");
+
+    expect(localStorage.getItem("noteharbor.notesTableState.1")).toBeNull();
+  },
+  registerFindKeyTests = function registerFindKeyTests(): void {
+    test("a row menu keeps ctrl/cmd+F to the browser", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runRowMenuFindTest);
     });
-  });
+
+    test("never writes find state to saved table state", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runNoSavedFindTest);
+    });
+  };
+
+describe("notes table find", () => {
+  registerFindKeyTests();
 });

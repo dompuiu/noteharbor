@@ -36,6 +36,15 @@ const {
   } = nestingSupportModule,
   { getShowcaseTree, moveNode } = apiModule,
   { SHOWCASE_ROUTES } = routesModule,
+  dispatchDragEvent = function dispatchDragEvent(
+    element: LockedElement,
+    type: string,
+    properties: Readonly<Record<string, unknown>>,
+  ): void {
+    act(() => {
+      element.dispatchEvent(dragEvent(type, properties));
+    });
+  },
   renderShowcaseWithGrouping = async function renderShowcaseWithGrouping(
     groupingName: string,
   ): Promise<void> {
@@ -102,17 +111,12 @@ const {
     const row = requireElement(drawer.querySelector(".showcase-spring-row"));
 
     mockRect(row, DRAWER_WIDTH, DRAWER_ROW_HEIGHT);
-
-    act(() => {
-      row.dispatchEvent(
-        dragEvent("dragover", { clientX: 100, clientY: 10, dataTransfer }),
-      );
+    dispatchDragEvent(row, "dragover", {
+      clientX: 100,
+      clientY: 10,
+      dataTransfer,
     });
-    act(() => {
-      row.dispatchEvent(
-        dragEvent("drop", { clientX: 100, clientY: 10, dataTransfer }),
-      );
-    });
+    dispatchDragEvent(row, "drop", { clientX: 100, clientY: 10, dataTransfer });
     return;
   },
   dropOnDrawerSurface = async function dropOnDrawerSurface(
@@ -121,16 +125,15 @@ const {
   ): Promise<void> {
     await Promise.resolve();
     mockRect(drawer, DRAWER_WIDTH, DRAWER_HEIGHT);
-
-    act(() => {
-      drawer.dispatchEvent(
-        dragEvent("dragover", { clientX: 100, clientY: 10, dataTransfer }),
-      );
+    dispatchDragEvent(drawer, "dragover", {
+      clientX: 100,
+      clientY: 10,
+      dataTransfer,
     });
-    act(() => {
-      drawer.dispatchEvent(
-        dragEvent("drop", { clientX: 100, clientY: 10, dataTransfer }),
-      );
+    dispatchDragEvent(drawer, "drop", {
+      clientX: 100,
+      clientY: 10,
+      dataTransfer,
     });
     return;
   },
@@ -140,11 +143,10 @@ const {
     const other = cellFor("Open grouping Empty");
 
     mockRect(other);
-
-    act(() => {
-      other.dispatchEvent(
-        dragEvent("dragover", { clientX: 100, clientY: 50, dataTransfer }),
-      );
+    dispatchDragEvent(other, "dragover", {
+      clientX: 100,
+      clientY: 50,
+      dataTransfer,
     });
   },
   setupDeepGroupingTree = function setupDeepGroupingTree(): void {
@@ -176,17 +178,12 @@ const {
     expect(into).not.toBeNull();
 
     mockRect(into, INTO_ROW_WIDTH, INTO_ROW_HEIGHT);
-
-    act(() => {
-      into.dispatchEvent(
-        dragEvent("dragover", { clientX: 20, clientY: 10, dataTransfer }),
-      );
+    dispatchDragEvent(into, "dragover", {
+      clientX: 20,
+      clientY: 10,
+      dataTransfer,
     });
-    act(() => {
-      into.dispatchEvent(
-        dragEvent("drop", { clientX: 20, clientY: 10, dataTransfer }),
-      );
-    });
+    dispatchDragEvent(into, "drop", { clientX: 20, clientY: 10, dataTransfer });
     return;
   },
   showcaseNestingDrawerSupport = {

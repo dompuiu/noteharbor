@@ -23,146 +23,159 @@ interface TagsFieldKeyboardOptions {
   readonly value: readonly string[];
 }
 
-const useTagsFieldKeyboard = function useTagsFieldKeyboard({
-  closeSuggestions,
-  commitRaw,
-  highlighted,
-  input,
-  isOpen,
-  navList,
-  onArrowDown,
-  pick,
-  removeTag,
-  setHighlighted,
-  setIsOpen,
-  value,
-}: TagsFieldKeyboardOptions): {
+interface TagsFieldKeyboardState {
   readonly handleKeyDown: (
     event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
   ) => void;
   readonly handlePaste: (event: TagsClipboardEvent) => void;
-  readonly navigation: {
-    readonly handleKeyDown: (
-      event: LockedReactKeyboardEvent<LockedHTMLElement>,
-    ) => boolean;
-    readonly scrollOptionIntoView: (element?: LockedHTMLElement | null) => void;
-  };
-} {
-  const navigation = useListboxNavigation({
+  readonly navigation: ReturnType<typeof useListboxNavigation>;
+}
+
+const doesHandleBackspaceKey = function doesHandleBackspaceKey(
+    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+    options: TagsFieldKeyboardOptions,
+  ): boolean {
+    if (
+      event.key !== "Backspace" ||
+      options.input ||
+      options.value.length === 0
+    ) {
+      return false;
+    }
+    event.preventDefault();
+    options.removeTag(options.value.at(-1) ?? "");
+    return true;
+  },
+  doesHandleArrowDownKey = function doesHandleArrowDownKey(
+    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+    options: TagsFieldKeyboardOptions,
+  ): boolean {
+    if (
+      event.key !== "ArrowDown" ||
+      !options.onArrowDown ||
+      (options.isOpen && options.navList.length > 0)
+    ) {
+      return false;
+    }
+    // Suggestion dropdown is closed (or has nothing to suggest): let the
+    // Parent move focus elsewhere (e.g. into table rows) instead of
+    // Opening the dropdown. While open with suggestions, ArrowDown keeps
+    // Navigating them (handled below).
+    options.onArrowDown(event);
+    return true;
+  },
+  doesHandleEscapeKey = function doesHandleEscapeKey(
+    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+    options: TagsFieldKeyboardOptions,
+  ): boolean {
+    if (event.key !== "Escape" || !options.isOpen) {
+      return false;
+    }
+    // Escape dismisses the list first and must not reach the surface
+    // Around the field (the bulk Tag panel), or one key would close both.
+    options.closeSuggestions();
+    event.stopPropagation();
+    return true;
+  },
+  doesHandleDismissedEnterKey = function doesHandleDismissedEnterKey(
+    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+    options: TagsFieldKeyboardOptions,
+  ): boolean {
+    const highlightedSuggestion = options.navList[options.highlighted];
+    if (
+      event.key !== "Enter" ||
+      options.isOpen ||
+      options.highlighted < 0 ||
+      !highlightedSuggestion
+    ) {
+      return false;
+    }
+    // A dismissed list can leave a highlight on the suggestion the user
+    // Walked to; Enter commits that, not the raw draft.
+    event.preventDefault();
+    options.pick(highlightedSuggestion);
+    return true;
+  },
+  doesHandleCommitKey = function doesHandleCommitKey(
+    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+    options: TagsFieldKeyboardOptions,
+  ): boolean {
+    if (event.key !== "Enter" && event.key !== ",") {
+      return false;
+    }
+    event.preventDefault();
+    options.pick();
+    return true;
+  },
+  doesHandleTagsEditKey = function doesHandleTagsEditKey(
+    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+    options: TagsFieldKeyboardOptions,
+  ): boolean {
+    return (
+      doesHandleBackspaceKey(event, options) ||
+      doesHandleArrowDownKey(event, options) ||
+      doesHandleEscapeKey(event, options) ||
+      doesHandleDismissedEnterKey(event, options)
+    );
+  },
+  handleKeys = function handleKeys(
+    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+    options: TagsFieldKeyboardOptions,
+    navigation: ReturnType<typeof useListboxNavigation>,
+  ): void {
+    if (
+      doesHandleTagsEditKey(event, options) ||
+      navigation.handleKeyDown(event) ||
+      doesHandleCommitKey(event, options)
+    ) {
+      return;
+    }
+    // Tab is intentionally not intercepted: it moves focus to the next
+    // Element, and the blur handler below closes the dropdown.
+  },
+  handlePasteEvent = function handlePasteEvent(
+    event: TagsClipboardEvent,
+    options: TagsFieldKeyboardOptions,
+  ): void {
+    const text = event.clipboardData.getData("text");
+    if (!text.includes(",")) {
+      return;
+    }
+
+    event.preventDefault();
+    options.commitRaw(options.input + text);
+    options.setIsOpen(false);
+  },
+  useKeyboardNavigation = function useKeyboardNavigation(
+    options: TagsFieldKeyboardOptions,
+  ): ReturnType<typeof useListboxNavigation> {
+    return useListboxNavigation({
       closedArrow: "openAndMove",
-      highlighted,
-      isOpen,
-      onOpen: () => {
-        setIsOpen(true);
+      highlighted: options.highlighted,
+      isOpen: options.isOpen,
+      onOpen: (): void => {
+        options.setIsOpen(true);
       },
-      onPick: (index) => {
-        pick(navList[index]);
+      onPick: (index): void => {
+        options.pick(options.navList[index]);
       },
-      optionCount: navList.length,
-      setHighlighted,
-    }),
-    doesHandleBackspaceKey = function doesHandleBackspaceKey(
-      event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
-    ): boolean {
-      if (event.key !== "Backspace" || input || value.length === 0) {
-        return false;
-      }
-      event.preventDefault();
-      removeTag(value.at(-1) ?? "");
-      return true;
-    },
-    doesHandleArrowDownKey = function doesHandleArrowDownKey(
-      event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
-    ): boolean {
-      if (
-        event.key !== "ArrowDown" ||
-        !onArrowDown ||
-        (isOpen && navList.length > 0)
-      ) {
-        return false;
-      }
-      // Suggestion dropdown is closed (or has nothing to suggest): let the
-      // Parent move focus elsewhere (e.g. into table rows) instead of
-      // Opening the dropdown. While open with suggestions, ArrowDown keeps
-      // Navigating them (handled below).
-      onArrowDown(event);
-      return true;
-    },
-    doesHandleEscapeKey = function doesHandleEscapeKey(
-      event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
-    ): boolean {
-      if (event.key !== "Escape" || !isOpen) {
-        return false;
-      }
-      // Escape dismisses the list first and must not reach the surface
-      // Around the field (the bulk Tag panel), or one key would close both.
-      closeSuggestions();
-      event.stopPropagation();
-      return true;
-    },
-    doesHandleDismissedEnterKey = function doesHandleDismissedEnterKey(
-      event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
-    ): boolean {
-      const highlightedSuggestion = navList[highlighted];
-      if (
-        event.key !== "Enter" ||
-        isOpen ||
-        highlighted < 0 ||
-        !highlightedSuggestion
-      ) {
-        return false;
-      }
-      // A dismissed list can leave a highlight on the suggestion the user
-      // Walked to; Enter commits that, not the raw draft.
-      event.preventDefault();
-      pick(highlightedSuggestion);
-      return true;
-    },
-    doesHandleCommitKey = function doesHandleCommitKey(
-      event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
-    ): boolean {
-      if (event.key !== "Enter" && event.key !== ",") {
-        return false;
-      }
-      event.preventDefault();
-      pick();
-      return true;
-    },
-    doesHandleTagsEditKey = function doesHandleTagsEditKey(
-      event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
-    ): boolean {
-      return (
-        doesHandleBackspaceKey(event) ||
-        doesHandleArrowDownKey(event) ||
-        doesHandleEscapeKey(event) ||
-        doesHandleDismissedEnterKey(event)
-      );
-    },
-    handleKeyDown = function handleKeyDown(
-      event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
-    ): void {
-      if (
-        doesHandleTagsEditKey(event) ||
-        navigation.handleKeyDown(event) ||
-        doesHandleCommitKey(event)
-      ) {
-        return;
-      }
-      // Tab is intentionally not intercepted: it moves focus to the next
-      // Element, and the blur handler below closes the dropdown.
-    },
-    handlePaste = function handlePaste(event: TagsClipboardEvent): void {
-      const text = event.clipboardData.getData("text");
-      if (!text.includes(",")) {
-        return;
-      }
-
-      event.preventDefault();
-      commitRaw(input + text);
-      setIsOpen(false);
+      optionCount: options.navList.length,
+      setHighlighted: options.setHighlighted,
+    });
+  },
+  useTagsFieldKeyboard = function useTagsFieldKeyboard(
+    options: TagsFieldKeyboardOptions,
+  ): TagsFieldKeyboardState {
+    const navigation = useKeyboardNavigation(options);
+    return {
+      handleKeyDown: (event): void => {
+        handleKeys(event, options, navigation);
+      },
+      handlePaste: (event): void => {
+        handlePasteEvent(event, options);
+      },
+      navigation,
     };
-
-  return { handleKeyDown, handlePaste, navigation };
-};
+  };
 
 export default useTagsFieldKeyboard;

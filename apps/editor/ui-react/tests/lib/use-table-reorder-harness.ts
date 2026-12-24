@@ -1,9 +1,42 @@
 import { type Mock, vi } from "vitest";
 import type DomainTypes from "../../src/types/domain";
-import type { RefObject } from "react";
 import fixturesModule from "../support/fixtures";
 import { renderHook } from "@testing-library/react";
 import useTableReorder from "../../src/lib/use-table-reorder";
+
+type ReorderNext =
+  | readonly DomainTypes.Note[]
+  | ((current: readonly DomainTypes.Note[]) => readonly DomainTypes.Note[]);
+
+interface PanelReferences {
+  readonly focusedRowIdRef: { current: number | undefined };
+  readonly notesCollectionIdRef: { current: number | undefined };
+  readonly notesRef: { current: readonly DomainTypes.Note[] };
+  readonly selectedIdsRef: { current: number[] };
+}
+
+interface ReorderOptionsFixture {
+  collectionId: number | undefined;
+  focusRowByNoteId: Mock;
+  focusedRowIdRef: { current: number | undefined };
+  notes: readonly DomainTypes.Note[];
+  notesCollectionIdRef: { current: number | undefined };
+  notesRef: { current: readonly DomainTypes.Note[] };
+  reorderRail: boolean;
+  selectedIdsRef: { current: number[] };
+  setActionError: Mock;
+  setNotes: Mock<(next: ReorderNext) => void>;
+}
+
+interface ReorderOptionsBundle extends PanelReferences {
+  options: ReorderOptionsFixture;
+}
+
+interface ReorderSetupResult extends PanelReferences {
+  options: ReorderOptionsFixture;
+  result: { readonly current: ReturnType<typeof useTableReorder> };
+  unmount: () => void;
+}
 
 const { makeNote } = fixturesModule,
   notes = function notes(): DomainTypes.Note[] {
@@ -15,12 +48,7 @@ const { makeNote } = fixturesModule,
   },
   createPanelReferences = function createPanelReferences(
     initial: readonly DomainTypes.Note[],
-  ): {
-    focusedRowIdRef: { current: number | undefined };
-    notesCollectionIdRef: { current: number | undefined };
-    notesRef: { current: readonly DomainTypes.Note[] };
-    selectedIdsRef: { current: number[] };
-  } {
+  ): PanelReferences {
     return {
       focusedRowIdRef: { current: 1 },
       notesCollectionIdRef: { current: 1 },
@@ -28,146 +56,44 @@ const { makeNote } = fixturesModule,
       selectedIdsRef: { current: [] as number[] },
     };
   },
+  createNotesSetter = function createNotesSetter(
+    notesReference: Readonly<{ current: readonly DomainTypes.Note[] }>,
+  ): Mock<(next: ReorderNext) => void> {
+    return vi.fn((next: ReorderNext) => {
+      if (typeof next === "function") {
+        Reflect.set(notesReference, "current", next(notesReference.current));
+      } else {
+        Reflect.set(notesReference, "current", next);
+      }
+    });
+  },
   createReorderOptions = function createReorderOptions(
     initial: readonly DomainTypes.Note[],
     overrides: Readonly<Record<string, unknown>>,
-  ): {
-    focusedRowIdRef: { current: number | undefined };
-    notesCollectionIdRef: { current: number | undefined };
-    notesRef: { current: readonly DomainTypes.Note[] };
-    options: {
-      collectionId: number | undefined;
-      focusRowByNoteId: Mock;
-      focusedRowIdRef: { current: number | undefined };
-      notes: readonly DomainTypes.Note[];
-      notesCollectionIdRef: { current: number | undefined };
-      notesRef: { current: readonly DomainTypes.Note[] };
-      reorderRail: boolean;
-      selectedIdsRef: { current: number[] };
-      setActionError: Mock;
-      setNotes: Mock<
-        (
-          next:
-            | readonly DomainTypes.Note[]
-            | ((
-                current: readonly DomainTypes.Note[],
-              ) => readonly DomainTypes.Note[]),
-        ) => void
-      >;
-    };
-    selectedIdsRef: { current: number[] };
-  } {
-    const { focusedRowIdRef, notesCollectionIdRef, notesRef, selectedIdsRef } =
-        createPanelReferences(initial),
-      options = {
-        collectionId: 1 as number | undefined,
+  ): ReorderOptionsBundle {
+    const references = createPanelReferences(initial),
+      options: ReorderOptionsFixture = {
+        collectionId: 1,
         focusRowByNoteId: vi.fn(),
-        focusedRowIdRef,
+        focusedRowIdRef: references.focusedRowIdRef,
         notes: initial,
-        notesCollectionIdRef,
-        notesRef,
+        notesCollectionIdRef: references.notesCollectionIdRef,
+        notesRef: references.notesRef,
         reorderRail: true,
-        selectedIdsRef,
+        selectedIdsRef: references.selectedIdsRef,
         setActionError: vi.fn(),
-        setNotes: vi.fn(
-          (
-            next:
-              | readonly DomainTypes.Note[]
-              | ((
-                  current: readonly DomainTypes.Note[],
-                ) => readonly DomainTypes.Note[]),
-          ) => {
-            if (typeof next === "function") {
-              notesRef.current = next(notesRef.current);
-            } else {
-              notesRef.current = next;
-            }
-          },
-        ),
+        setNotes: createNotesSetter(references.notesRef),
         ...overrides,
       };
-
-    return {
-      focusedRowIdRef,
-      notesCollectionIdRef,
-      notesRef,
-      options,
-      selectedIdsRef,
-    };
+    return { ...references, options };
   },
-  setup = function setup(overrides: Readonly<Record<string, unknown>> = {}): {
-    focusedRowIdRef: { current: number | undefined };
-    notesCollectionIdRef: { current: number | undefined };
-    notesRef: { current: readonly DomainTypes.Note[] };
-    options: {
-      collectionId: number | undefined;
-      focusRowByNoteId: Mock;
-      focusedRowIdRef: { current: number | undefined };
-      notes: readonly DomainTypes.Note[];
-      notesCollectionIdRef: { current: number | undefined };
-      notesRef: { current: readonly DomainTypes.Note[] };
-      reorderRail: boolean;
-      selectedIdsRef: { current: number[] };
-      setActionError: Mock;
-      setNotes: Mock<
-        (
-          next:
-            | readonly DomainTypes.Note[]
-            | ((
-                current: readonly DomainTypes.Note[],
-              ) => readonly DomainTypes.Note[]),
-        ) => void
-      >;
-    };
-    result: {
-      current: {
-        announceReorderBlock: (message: string | undefined) => void;
-        canReorder: boolean;
-        handleKeyboardReorder: (direction: number) => void;
-        handleReorder: (
-          draggedNoteId: number | undefined,
-          targetNoteId: number | undefined,
-          placement: "before" | "after",
-        ) => Promise<void>;
-        handleRowReorder: (noteId: number, direction: number) => void;
-        handleSelectionReorder: (direction: number) => void;
-        handleUndoReorder: () => void;
-        reorderAnnouncement: string;
-        reorderLoading: boolean;
-        reorderSaveInFlightRef: RefObject<boolean>;
-        reorderUndo:
-          | {
-              readonly committedIds: readonly number[];
-              readonly noteId: number;
-              readonly position: number;
-              readonly previousNotes: readonly DomainTypes.Note[];
-            }
-          | undefined;
-        reorderUndoAvailable: boolean;
-      };
-    };
-    selectedIdsRef: { current: number[] };
-    unmount: () => void;
-  } {
+  setup = function setup(
+    overrides: Readonly<Record<string, unknown>> = {},
+  ): ReorderSetupResult {
     const initial = notes(),
-      {
-        focusedRowIdRef,
-        notesCollectionIdRef,
-        notesRef,
-        options,
-        selectedIdsRef,
-      } = createReorderOptions(initial, overrides),
+      { options, ...references } = createReorderOptions(initial, overrides),
       { result, unmount } = renderHook(() => useTableReorder(options));
-
-    return {
-      focusedRowIdRef,
-      notesCollectionIdRef,
-      notesRef,
-      options,
-      result,
-      selectedIdsRef,
-      unmount,
-    };
+    return { ...references, options, result, unmount };
   },
   harness = { setup };
 

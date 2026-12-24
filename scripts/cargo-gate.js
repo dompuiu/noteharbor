@@ -38,6 +38,7 @@ const {
     prepareGate,
     runCargo,
     runInstall,
+    runMainGate,
     runSetupSccache,
     setExitCode,
     usableSccache,
@@ -118,28 +119,20 @@ const {
     @param {MainOptions} [options]
     @returns {number}
     */
-    main: (
-      arguments_,
-      {
-        env: environment = process.env,
-        spawn = defaultSpawn,
-        members,
-        install,
-      } = {},
-    ) => {
+    main: (arguments_, options = {}) => {
       if (arguments_.length === 0) {
         console.error(
           "cargo-gate: pass cargo arguments, e.g. test --workspace.",
         );
         return 2;
       }
-      const installFunction = install ?? runSetupSccache,
-        prepared = gateEnvironment(environment, spawn, installFunction),
-        cleaned = prepareGate(prepared, spawn, members);
-      if (cleaned !== 0) {
-        return cleaned;
-      }
-      return runCargo(arguments_, prepared.gate, spawn);
+      const {
+        env: environment = process.env,
+        spawn = defaultSpawn,
+        members,
+        install,
+      } = options;
+      return runMainGate(arguments_, { environment, install, members, spawn });
     },
     /**
     @param {{ readonly command: string | undefined, readonly gate: Readonly<NodeJS.ProcessEnv> }} prepared
@@ -195,6 +188,20 @@ const {
         console.error(`cargo-gate: sccache setup failed: ${message}`);
         return void 0;
       }
+    },
+    /**
+    @param {readonly string[]} arguments_
+    @param {{ readonly environment: Readonly<NodeJS.ProcessEnv>, readonly install: ((environment: Readonly<NodeJS.ProcessEnv>) => string | undefined) | undefined, readonly members: readonly string[] | undefined, readonly spawn: Spawn }} context
+    @returns {number}
+    */
+    runMainGate: (arguments_, { environment, install, members, spawn }) => {
+      const installFunction = install ?? runSetupSccache,
+        prepared = gateEnvironment(environment, spawn, installFunction),
+        cleaned = prepareGate(prepared, spawn, members);
+      if (cleaned !== 0) {
+        return cleaned;
+      }
+      return runCargo(arguments_, prepared.gate, spawn);
     },
     /**
     @param {Readonly<NodeJS.ProcessEnv>} environment

@@ -17,6 +17,12 @@ interface SortNotesOptions {
   readonly key: string;
 }
 
+interface SortEntriesOptions {
+  readonly getColumn: ColumnLookup;
+  readonly sortDirection: DomainTypes.SortDirection;
+  readonly sortKey: string;
+}
+
 // One shared collator: same result as String.localeCompare with these
 // Options, without rebuilding the collator on every comparison.
 const { valueToString } = noteViewValuesModule,
@@ -158,30 +164,64 @@ const { valueToString } = noteViewValuesModule,
     }
     return -result;
   },
-  compareSortEntries = function compareSortEntries(
+  // Both unreadable values fall back to the printed text, in the same
+  // Direction, so a column of free-form values still reverses. An unreadable
+  // Value is an absence, not a smallest value: it sits at the end in both
+  // Directions instead of leading "sorted by date".
+  compareMissingSortValues = function compareMissingSortValues(
     left: SortEntry,
     right: SortEntry,
     sortDirection: DomainTypes.SortDirection,
-  ): number {
+  ): number | undefined {
     const isLeftMissing = isMissingSortValue(left.value),
       isRightMissing = isMissingSortValue(right.value);
 
     if (isLeftMissing && isRightMissing) {
-      // Both unreadable: fall back to the printed text, in the same
-      // Direction, so a column of free-form values still reverses.
       return compareTextDirection(left.text, right.text, sortDirection);
     }
-
-    // An unreadable value is an absence, not a smallest value: it sits at
-    // The end in both directions instead of leading "sorted by date".
     if (isLeftMissing) {
       return 1;
     }
     if (isRightMissing) {
       return -1;
     }
+    return undefined;
+  },
+  compareSortEntries = function compareSortEntries(
+    left: SortEntry,
+    right: SortEntry,
+    sortDirection: DomainTypes.SortDirection,
+  ): number {
+    const missingResult = compareMissingSortValues(left, right, sortDirection);
 
+    if (missingResult !== undefined) {
+      return missingResult;
+    }
     return compareResolvedSortValues(left, right, sortDirection);
+  },
+  sortDefaultNotes = function sortDefaultNotes(
+    noteList: readonly DomainTypes.Note[],
+    sortDirection: DomainTypes.SortDirection,
+  ): readonly DomainTypes.Note[] {
+    const sortedNotes = [...noteList];
+    sortedNotes.sort((left, right) =>
+      compareDefaultSort(left, right, sortDirection),
+    );
+    return sortedNotes;
+  },
+  sortDecoratedEntries = function sortDecoratedEntries(
+    noteList: readonly DomainTypes.Note[],
+    { getColumn, sortDirection, sortKey }: SortEntriesOptions,
+  ): readonly SortEntry[] {
+    const sortValue = getColumn(sortKey)?.sortValue ?? undefined,
+      decorated = noteList.map((note) =>
+        decorateSortEntry({ getColumn, note, sortKey, sortValue }),
+      );
+
+    decorated.sort((left, right) =>
+      compareSortEntries(left, right, sortDirection),
+    );
+    return decorated;
   },
   sortNotesBySort = function sortNotesBySort(
     noteList: readonly DomainTypes.Note[],
@@ -192,30 +232,14 @@ const { valueToString } = noteViewValuesModule,
       sortDirection = resolveSortDirection(direction);
 
     if (sortKey === defaultSortKey) {
-      const sortedNotes = [...noteList];
-      sortedNotes.sort((left, right) =>
-        compareDefaultSort(left, right, sortDirection),
-      );
-      return sortedNotes;
+      return sortDefaultNotes(noteList, sortDirection);
     }
 
-    {
-      // Ordering on the printed text is wrong the moment a column carries a
-      // Number or a date (`1917` vs `01/01/1917`, `1,000 Lei` vs `100 Lei`), so
-      // A column that can be read declares its own comparable value. Read both
-      // Once per note: a comparator would run the column's parser O(n log n)
-      // Times instead of n.
-      const sortValue = getColumn(sortKey)?.sortValue ?? undefined,
-        decorated = noteList.map((note) =>
-          decorateSortEntry({ getColumn, note, sortKey, sortValue }),
-        );
-
-      decorated.sort((left, right) =>
-        compareSortEntries(left, right, sortDirection),
-      );
-
-      return decorated.map((entry) => entry.note);
-    }
+    return sortDecoratedEntries(noteList, {
+      getColumn,
+      sortDirection,
+      sortKey,
+    }).map((entry) => entry.note);
   },
   noteViewSortModule = {
     noteOrderValue,

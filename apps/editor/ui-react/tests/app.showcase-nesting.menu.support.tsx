@@ -49,6 +49,15 @@ const {
         ),
     );
   },
+  dispatchDragEvent = function dispatchDragEvent(
+    element: LockedElement,
+    type: string,
+    properties: Readonly<Record<string, unknown>>,
+  ): void {
+    act(() => {
+      element.dispatchEvent(dragEvent(type, properties));
+    });
+  },
   dragNestedNoteToAncestorRail = function dragNestedNoteToAncestorRail(): {
     dataTransfer: TestDataTransfer;
     rail: HTMLElement;
@@ -75,17 +84,12 @@ const {
     );
 
     mockRect(chip, LEVEL_CHIP_WIDTH, LEVEL_CHIP_HEIGHT);
-
-    act(() => {
-      chip.dispatchEvent(
-        dragEvent("dragover", { clientX: 60, clientY: 12, dataTransfer }),
-      );
+    dispatchDragEvent(chip, "dragover", {
+      clientX: 60,
+      clientY: 12,
+      dataTransfer,
     });
-    act(() => {
-      chip.dispatchEvent(
-        dragEvent("drop", { clientX: 60, clientY: 12, dataTransfer }),
-      );
-    });
+    dispatchDragEvent(chip, "drop", { clientX: 60, clientY: 12, dataTransfer });
   },
   showcaseNestingMenuSupport = {
     dragNestedNoteToAncestorRail,

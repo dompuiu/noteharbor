@@ -6,6 +6,22 @@ type FilterChipUnit = Parameters<
   typeof tableFilterChipsMeasureModule.unitWidth
 >[0];
 
+interface ChipPlan {
+  readonly hiddenCount: number;
+  readonly visibleCount: number;
+}
+
+interface ChipBudget {
+  readonly availableWidth: number | undefined;
+  readonly ownLine: boolean;
+}
+
+interface FilterChipBudgetOptions {
+  readonly actionsWidth?: number;
+  readonly railWidth?: number;
+  readonly units: readonly FilterChipUnit[];
+}
+
 // The conditions as the chip line reads them: one unit per chip, in table
 // Order, carrying the connector it follows ("and" for a new field, "or" for
 // The next value of the same one). The rail and the budget plan the same list,
@@ -22,9 +38,6 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
     unitGap,
     unitWidth,
   } = tableFilterChipsMeasureModule,
-  // Returns how many units stay on the line. One unit is always visible, even
-  // When its chip is wider than the budget: the chip truncates, and a lone
-  // Condition hidden behind `+1` would say less than the value it names.
   totalChipWidth = function totalChipWidth(widths: readonly number[]): number {
     let fullWidth = 0;
 
@@ -51,10 +64,12 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
 
     return width;
   },
+  // One chip always stays on the line: the chip itself truncates, and a lone
+  // Condition hidden behind `+1` would say less than the value it names.
   fitChipPlan = function fitChipPlan(
     widths: readonly number[],
     budget: number,
-  ): { hiddenCount: number; visibleCount: number } {
+  ): ChipPlan {
     for (
       let visibleCount = widths.length - 1;
       visibleCount >= 1;
@@ -67,38 +82,35 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
         };
       }
     }
-
-    // One chip always stays on the line: the chip itself truncates, and a lone
-    // Condition hidden behind `+1` would say less than the value it names.
     return { hiddenCount: widths.length - 1, visibleCount: 1 };
+  },
+  chipUnitsForGroup = function chipUnitsForGroup(
+    field: DomainTypes.FilterField,
+    items: readonly DomainTypes.FilterCondition[],
+    groupIndex: number,
+  ): readonly FilterChipUnit[] {
+    return items.map((condition, index) => {
+      const unit: FilterChipUnit = {
+        condition,
+        field,
+        groupIndex,
+        index,
+        label: filterFieldLabel(field),
+      };
+      return unit;
+    });
   },
   filterChipUnits = function filterChipUnits(
     conditions: readonly DomainTypes.FilterCondition[],
   ): readonly FilterChipUnit[] {
-    return groupConditions(conditions).flatMap(
-      (
-        {
-          field,
-          items,
-        }: {
-          readonly field: DomainTypes.FilterField;
-          readonly items: readonly DomainTypes.FilterCondition[];
-        },
-        groupIndex: number,
-      ) => {
-        const returnValue = items.map((condition, index) => {
-          const returnValue = {
-            condition,
-            field,
-            groupIndex,
-            index,
-            label: filterFieldLabel(field),
-          };
-          return returnValue;
-        });
-        return returnValue;
-      },
-    );
+    const units: FilterChipUnit[] = [];
+    let groupIndex = 0;
+
+    for (const { field, items } of groupConditions(conditions)) {
+      units.push(...chipUnitsForGroup(field, items, groupIndex));
+      groupIndex += 1;
+    }
+    return units;
   },
   // Decides how much width the chips may use and whether they can stay beside
   // The field at all. They leave the field's line the moment the inline plan
@@ -111,29 +123,26 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
   computeFilterChipPlan = function computeFilterChipPlan(
     units: readonly FilterChipUnit[],
     availableWidth: number,
-  ): { hiddenCount: number; visibleCount: number } {
+  ): ChipPlan {
     if (units.length === 0) {
       return { hiddenCount: 0, visibleCount: 0 };
     }
-
     if (!Number.isFinite(availableWidth) || availableWidth <= 0) {
       return { hiddenCount: 0, visibleCount: units.length };
     }
-
     const widths = units.map((unit) => unitWidth(unit)),
       budget = availableWidth - clearAllReserve - lineSafety;
 
     if (totalChipWidth(widths) <= budget) {
       return { hiddenCount: 0, visibleCount: units.length };
     }
-
     return fitChipPlan(widths, budget);
   },
   budgetForInlineWidth = function budgetForInlineWidth(
     units: readonly FilterChipUnit[],
     innerWidth: number,
     inlineWidth: number,
-  ): { availableWidth: number | undefined; ownLine: boolean } {
+  ): ChipBudget {
     if (
       inlineWidth <= 0 ||
       computeFilterChipPlan(units, inlineWidth).hiddenCount > 0
@@ -147,18 +156,13 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
     actionsWidth,
     railWidth,
     units,
-  }: {
-    readonly actionsWidth?: number;
-    readonly railWidth?: number;
-    readonly units: readonly FilterChipUnit[];
-  }): { availableWidth: number | undefined; ownLine: boolean } {
+  }: FilterChipBudgetOptions): ChipBudget {
     const validRailWidth = positiveWidth(railWidth),
       validActionsWidth = positiveWidth(actionsWidth);
 
     if (validRailWidth === undefined || validActionsWidth === undefined) {
       return { availableWidth: undefined, ownLine: false };
     }
-
     {
       const innerWidth = validRailWidth - railChipPadding,
         inlineWidth =

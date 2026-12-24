@@ -17,7 +17,81 @@ const {
     assertStickyBodyCell,
     assertStickyHeaderCell,
     verifyNarrowViewMenu,
-  } = columnPanAssertions;
+  } = columnPanAssertions,
+  runStickyCellsTest = async function runStickyCellsTest(): Promise<void> {
+    const { container } = renderTable();
+
+    await screen.findByText("ZZTEST");
+
+    assertStickyHeaderCell(container);
+    assertStickyBodyCell(container);
+  },
+  runRightPinShadowTest =
+    async function runRightPinShadowTest(): Promise<void> {
+      const { container } = renderTable();
+
+      await screen.findByText("ZZTEST");
+
+      assertRightPinShadow(container);
+    },
+  expectBulkBar = function expectBulkBar(
+    container: LockedHTMLElement,
+    hasBulkBar: boolean,
+  ): void {
+    const content = requireElement(
+      container.querySelector(".table-scroll-content"),
+      "scroll content",
+    );
+
+    expect(content.classList.contains("has-bulk-bar")).toBe(hasBulkBar);
+  },
+  runBulkPillRangeTest = async function runBulkPillRangeTest(): Promise<void> {
+    const user = userEvent.setup(),
+      { container } = renderTable();
+
+    await screen.findByText("ZZTEST");
+
+    expectBulkBar(container, false);
+
+    await user.click(screen.getByRole("checkbox", { name: "Select ZZTEST" }));
+
+    expectBulkBar(container, true);
+  },
+  runNarrowMenuTest = async function runNarrowMenuTest(): Promise<void> {
+    stubWindowWidth(OVERFLOW_WINDOW_WIDTH);
+    const user = userEvent.setup(),
+      { container } = renderTable();
+
+    await screen.findByText("ZZTEST");
+
+    await verifyNarrowViewMenu(container, user);
+  },
+  registerColumnPanTestsOne = function registerColumnPanTestsOne(): void {
+    test("pins the row actions to the right edge, header and body", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runStickyCellsTest);
+    });
+
+    test("shows the right pin's shadow only while content is panned under it", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runRightPinShadowTest);
+    });
+  },
+  registerColumnPanTestsTwo = function registerColumnPanTestsTwo(): void {
+    test("reserves the bulk pill's height in the scroll range", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runBulkPillRangeTest);
+    });
+
+    test("folds the view controls into one menu on a narrow card", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runNarrowMenuTest);
+    });
+  };
 
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
@@ -37,70 +111,6 @@ vi.mock("../../src/lib/use-virtualizer", async () => {
 });
 
 describe("notes table column panning", () => {
-  test("pins the row actions to the right edge, header and body", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const { container } = renderTable();
-
-      await screen.findByText("ZZTEST");
-
-      assertStickyHeaderCell(container);
-      assertStickyBodyCell(container);
-    });
-  });
-
-  test("shows the right pin's shadow only while content is panned under it", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const { container } = renderTable();
-
-      await screen.findByText("ZZTEST");
-
-      assertRightPinShadow(container);
-    });
-  });
-
-  test("reserves the bulk pill's height in the scroll range", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup(),
-        { container } = renderTable();
-
-      await screen.findByText("ZZTEST");
-
-      {
-        const content = requireElement(
-          container.querySelector(".table-scroll-content"),
-          "scroll content",
-        );
-
-        expect(content.classList.contains("has-bulk-bar")).toBe(false);
-      }
-
-      await user.click(screen.getByRole("checkbox", { name: "Select ZZTEST" }));
-
-      expect(
-        container
-          .querySelector(".table-scroll-content")
-          ?.classList.contains("has-bulk-bar"),
-      ).toBe(true);
-    });
-  });
-
-  test("folds the view controls into one menu on a narrow card", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      stubWindowWidth(OVERFLOW_WINDOW_WIDTH);
-      const user = userEvent.setup(),
-        { container } = renderTable();
-
-      await screen.findByText("ZZTEST");
-
-      await verifyNarrowViewMenu(container, user);
-    });
-  });
+  registerColumnPanTestsOne();
+  registerColumnPanTestsTwo();
 });

@@ -106,15 +106,14 @@ const NEW_NOTE_ID = 99,
       expect(currentHash()).toContain("slideshow");
     });
   },
-  setupTest = function setupTest(): void {
-    localStorage.clear();
+  seedEditorFlowNotes = function seedEditorFlowNotes(): void {
     notesState.notes = [
       note(1, "AAAA"),
       note(2, "BBBB"),
       note(THIRD_NOTE_ID, "CCCC"),
     ];
-
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  },
+  stubBoundingRect = function stubBoundingRect(): void {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
       bottom: 600,
       height: 600,
@@ -126,7 +125,14 @@ const NEW_NOTE_ID = 99,
       x: 0,
       y: 0,
     });
-
+  },
+  storedNote = function storedNote(id: number): DomainTypes.Note {
+    return requireElement(
+      notesState.notes.find((entry) => entry.id === id),
+      `note ${id}`,
+    );
+  },
+  stubGetNotes = function stubGetNotes(): void {
     vi.mocked(getNotes).mockImplementation(async () => {
       await Promise.resolve();
       const returnValue = {
@@ -134,17 +140,17 @@ const NEW_NOTE_ID = 99,
       };
       return returnValue;
     });
+  },
+  stubGetNote = function stubGetNote(): void {
     vi.mocked(getNote).mockImplementation(async (id: number) => {
       await Promise.resolve();
       const returnValue = {
-        note: requireElement(
-          notesState.notes.find((entry) => entry.id === id),
-          `note ${id}`,
-        ),
+        note: storedNote(id),
       };
       return returnValue;
     });
-    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+  },
+  stubCreateNote = function stubCreateNote(): void {
     vi.mocked(createNote).mockImplementation(
       async (payload: ApiTypes.NoteInput) => {
         await Promise.resolve();
@@ -153,38 +159,57 @@ const NEW_NOTE_ID = 99,
         return { note: created };
       },
     );
+  },
+  updatedNoteTags = function updatedNoteTags(
+    id: number,
+    names: readonly string[],
+  ): ReturnType<typeof makeTag>[] {
+    return names.map((name, index) =>
+      makeTag({ id: id * TAG_ID_STRIDE + index, name }),
+    );
+  },
+  buildUpdatedNote = function buildUpdatedNote(
+    id: number,
+    payload: ApiTypes.NoteInput,
+  ): DomainTypes.Note {
+    return makeNote({
+      ...storedNote(id),
+      catalog_number: payload.catalog_number,
+      denomination: payload.denomination,
+      grade: payload.grade,
+      grading_company: payload.grading_company,
+      issue_date: payload.issue_date,
+      notes: payload.notes,
+      owned: payload.owned,
+      serial: payload.serial,
+      tags: updatedNoteTags(id, payload.tags),
+      url: payload.url,
+      watermark: payload.watermark,
+    });
+  },
+  updateStoredNote = function updateStoredNote(
+    id: number,
+    payload: ApiTypes.NoteInput,
+  ): DomainTypes.Note {
+    const updated = buildUpdatedNote(id, payload);
+    notesState.notes = notesState.notes.map((entry) => {
+      if (entry.id === id) {
+        return updated;
+      }
+      return entry;
+    });
+    return updated;
+  },
+  stubUpdateNote = function stubUpdateNote(): void {
     vi.mocked(updateNote).mockImplementation(
       async (id: number, payload: ApiTypes.NoteInput) => {
         await Promise.resolve();
-        const existing = requireElement(
-            notesState.notes.find((entry) => entry.id === id),
-            `note ${id}`,
-          ),
-          updated: DomainTypes.Note = makeNote({
-            ...existing,
-            catalog_number: payload.catalog_number,
-            denomination: payload.denomination,
-            grade: payload.grade,
-            grading_company: payload.grading_company,
-            issue_date: payload.issue_date,
-            notes: payload.notes,
-            owned: payload.owned,
-            serial: payload.serial,
-            tags: payload.tags.map((name, index) =>
-              makeTag({ id: id * TAG_ID_STRIDE + index, name }),
-            ),
-            url: payload.url,
-            watermark: payload.watermark,
-          });
-        notesState.notes = notesState.notes.map((entry) => {
-          if (entry.id === id) {
-            return updated;
-          }
-          return entry;
-        });
+        const updated = updateStoredNote(id, payload);
         return { note: updated };
       },
     );
+  },
+  stubReorderNotes = function stubReorderNotes(): void {
     vi.mocked(reorderNotes).mockImplementation(
       async (order: readonly number[]) => {
         await Promise.resolve();
@@ -194,6 +219,18 @@ const NEW_NOTE_ID = 99,
         return { notes: notesState.notes.map((entry) => ({ ...entry })) };
       },
     );
+  },
+  setupTest = function setupTest(): void {
+    localStorage.clear();
+    seedEditorFlowNotes();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    stubBoundingRect();
+    stubGetNotes();
+    stubGetNote();
+    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+    stubCreateNote();
+    stubUpdateNote();
+    stubReorderNotes();
   },
   openChangedEditor = async function openChangedEditor(
     user: UserEvent,

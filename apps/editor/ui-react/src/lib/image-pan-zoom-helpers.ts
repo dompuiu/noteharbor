@@ -1,6 +1,12 @@
 import imagePanZoomLayoutModule, { type Size } from "./image-pan-zoom-layout";
 import domTypeGuards from "./dom-guards";
 
+interface PlateResizeOptions {
+  readonly imageWrap: LockedHTMLDivElement;
+  readonly measurePlate: (isIncludeImage: boolean) => void;
+  readonly overlayRef: LockedReferenceObject<LockedHTMLElement | null>;
+}
+
 const { ZOOM_EPSILON } = imagePanZoomLayoutModule,
   noopCleanup = function noopCleanup(): void {},
   measureBoxRect = function measureBoxRect(
@@ -31,11 +37,7 @@ const { ZOOM_EPSILON } = imagePanZoomLayoutModule,
     imageWrap,
     measurePlate,
     overlayRef,
-  }: {
-    readonly imageWrap: LockedHTMLDivElement;
-    readonly measurePlate: (isIncludeImage: boolean) => void;
-    readonly overlayRef: LockedReferenceObject<LockedHTMLElement | null>;
-  }): () => void {
+  }: PlateResizeOptions): () => void {
     if (typeof ResizeObserver === "undefined") {
       return noopCleanup;
     }

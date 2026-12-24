@@ -36,6 +36,20 @@ const { SHOWCASE_ROUTES } = routesModule,
 
     expect(grid()).toHaveAttribute("data-catalog-layout", layout);
   },
+  expectSmallRailView = function expectSmallRailView(view: RenderView): void {
+    // The rail sizes its cards by column count; the photo size still feeds
+    // The labels grid and the grid's data attribute.
+    expect(grid()).toHaveAttribute("data-photo-size", "small");
+    expect(grid().style.getPropertyValue("--showcase-card-min")).toBe("200px");
+    expect(
+      view.container.querySelector(
+        ":scope .showcase-catalog-cell .showcase-card--rail",
+      ),
+    ).not.toBeNull();
+    expect(localStorage.getItem("noteharbor.showcaseCatalogLayout")).toBe(
+      "rail",
+    );
+  },
   chooseRailLayoutAndExpectSmall =
     async function chooseRailLayoutAndExpectSmall(
       user: UserEvent,
@@ -46,20 +60,7 @@ const { SHOWCASE_ROUTES } = routesModule,
         name: "Auction rail",
       });
 
-      // The rail sizes its cards by column count; the photo size still feeds
-      // The labels grid and the grid's data attribute.
-      expect(grid()).toHaveAttribute("data-photo-size", "small");
-      expect(grid().style.getPropertyValue("--showcase-card-min")).toBe(
-        "200px",
-      );
-      expect(
-        view.container.querySelector(
-          ":scope .showcase-catalog-cell .showcase-card--rail",
-        ),
-      ).not.toBeNull();
-      expect(localStorage.getItem("noteharbor.showcaseCatalogLayout")).toBe(
-        "rail",
-      );
+      expectSmallRailView(view);
     },
   expectReloadedLayoutLabels = async function expectReloadedLayoutLabels(
     view: RenderView,

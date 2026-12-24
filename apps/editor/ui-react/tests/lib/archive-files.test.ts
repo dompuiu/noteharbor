@@ -25,6 +25,11 @@ const {
     return {
       dataTransfer: { files },
     };
+  },
+  runWholeKilobytes = function runWholeKilobytes(): void {
+    expect(formatFileSize(SUB_KILOBYTE_SAMPLE_BYTES)).toBe("1 KB");
+    expect(formatFileSize(TWO_KILOBYTE_SAMPLE_BYTES)).toBe("2 KB");
+    expect(formatFileSize(LARGE_KILOBYTE_SAMPLE_BYTES)).toBe("900 KB");
   };
 
 describe("isArchiveFile", () => {
@@ -82,9 +87,8 @@ describe("formatOperationLabel", () => {
 describe("formatFileSize", () => {
   test("reads whole kilobytes under a megabyte, with a 1 KB floor", () => {
     expect.hasAssertions();
-    expect(formatFileSize(SUB_KILOBYTE_SAMPLE_BYTES)).toBe("1 KB");
-    expect(formatFileSize(TWO_KILOBYTE_SAMPLE_BYTES)).toBe("2 KB");
-    expect(formatFileSize(LARGE_KILOBYTE_SAMPLE_BYTES)).toBe("900 KB");
+
+    runWholeKilobytes();
   });
 
   test("reads megabytes to one decimal", () => {

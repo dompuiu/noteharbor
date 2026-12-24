@@ -21,9 +21,18 @@ const { ConfirmDialog } = confirmDialogModule,
       />,
     );
     return { onCancel, onConfirm };
+  },
+  tabAndExpectButton = async function tabAndExpectButton(
+    user: ReturnType<typeof userEvent.setup>,
+    name: string,
+    isShift: boolean,
+  ): Promise<void> {
+    await user.tab({ shift: isShift });
+
+    expect(screen.getByRole("button", { name })).toHaveFocus();
   };
 
-describe("confirm dialog", () => {
+describe("confirm dialog content", () => {
   test("renders the title, body, and both labels", () => {
     expect.hasAssertions();
 
@@ -38,7 +47,9 @@ describe("confirm dialog", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Discard" })).toBeInTheDocument();
   });
+});
 
+describe("confirm dialog safe focus", () => {
   test("the safe choice is focused by default", () => {
     expect.hasAssertions();
 
@@ -46,7 +57,9 @@ describe("confirm dialog", () => {
 
     expect(screen.getByRole("button", { name: "Keep editing" })).toHaveFocus();
   });
+});
 
+describe("confirm dialog confirm choice", () => {
   test("confirm reports the confirm choice", async () => {
     expect.hasAssertions();
 
@@ -58,7 +71,9 @@ describe("confirm dialog", () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onCancel).not.toHaveBeenCalled();
   });
+});
 
+describe("confirm dialog cancel choice", () => {
   test("cancel reports the cancel choice", async () => {
     expect.hasAssertions();
 
@@ -70,7 +85,9 @@ describe("confirm dialog", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onConfirm).not.toHaveBeenCalled();
   });
+});
 
+describe("confirm dialog escape choice", () => {
   test("escape abandons without confirming", async () => {
     expect.hasAssertions();
 
@@ -82,25 +99,17 @@ describe("confirm dialog", () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onConfirm).not.toHaveBeenCalled();
   });
+});
 
+describe("confirm dialog focus trap", () => {
   test("tab keeps focus inside the dialog", async () => {
     expect.hasAssertions();
 
     renderDialog();
-    const user = userEvent.setup(),
-      cancel = screen.getByRole("button", { name: "Keep editing" }),
-      confirm = screen.getByRole("button", { name: "Discard" });
+    const user = userEvent.setup();
 
-    await user.tab();
-
-    expect(confirm).toHaveFocus();
-
-    await user.tab();
-
-    expect(cancel).toHaveFocus();
-
-    await user.tab({ shift: true });
-
-    expect(confirm).toHaveFocus();
+    await tabAndExpectButton(user, "Discard", false);
+    await tabAndExpectButton(user, "Keep editing", false);
+    await tabAndExpectButton(user, "Discard", true);
   });
 });

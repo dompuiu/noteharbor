@@ -121,6 +121,29 @@ const { tagsColumnKey } = tableColumnsModule,
   },
   // Clicking a tag in either table applies it as a Tags chip. A plain click adds
   // To the current Tags chips; Shift replaces them.
+  removeTagConditions = function removeTagConditions(
+    conditions: readonly DomainTypes.FilterCondition[],
+  ): readonly DomainTypes.FilterCondition[] {
+    return conditions.filter((condition) => condition.field !== tagsColumnKey);
+  },
+  doesMatchTagCondition = function doesMatchTagCondition(
+    condition: DomainTypes.FilterCondition,
+    tagName: string,
+  ): boolean {
+    return (
+      condition.field === tagsColumnKey &&
+      !condition.negated &&
+      condition.value.toLowerCase() === tagName.toLowerCase()
+    );
+  },
+  hasTagCondition = function hasTagCondition(
+    conditions: readonly DomainTypes.FilterCondition[],
+    tagName: string,
+  ): boolean {
+    return conditions.some((condition) =>
+      doesMatchTagCondition(condition, tagName),
+    );
+  },
   addTagCondition = function addTagCondition(
     conditions: readonly DomainTypes.FilterCondition[],
     tagName: string,
@@ -128,23 +151,12 @@ const { tagsColumnKey } = tableColumnsModule,
   ): readonly DomainTypes.FilterCondition[] {
     let others = conditions;
     if (replace) {
-      others = conditions.filter(
-        (condition) => condition.field !== tagsColumnKey,
-      );
+      others = removeTagConditions(conditions);
     }
 
-    if (
-      others.some((condition) => {
-        const isReturnValue =
-          condition.field === tagsColumnKey &&
-          !condition.negated &&
-          condition.value.toLowerCase() === tagName.toLowerCase();
-        return isReturnValue;
-      })
-    ) {
+    if (hasTagCondition(others, tagName)) {
       return others;
     }
-
     if (!isFilterField(tagsColumnKey)) {
       throw new Error("The tags column key is not a filter field.");
     }

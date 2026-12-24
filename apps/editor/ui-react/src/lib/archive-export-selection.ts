@@ -85,35 +85,35 @@ const retainIds = function retainIds(
       context.requiredCollectionIdsByShowcaseId.get(showcaseId) ?? []
     ).filter((id) => !context.selectedExportCollectionIds.includes(id));
   },
+  formatMissingCollectionNames = function formatMissingCollectionNames(
+    context: ExportSelectionContext,
+    missingIds: readonly number[],
+  ): string {
+    const names = missingIds
+      .map((id) => context.collectionNameById.get(id) ?? `#${id}`)
+      .map((name) => `"${name}"`);
+    return names.join(", ");
+  },
   showcaseBlockedMessage = function showcaseBlockedMessage(
     context: ExportSelectionContext,
     showcase: DomainTypes.Showcase,
   ): string | undefined {
-    const showcaseId = showcase.id;
+    const showcaseId = showcase.id,
+      missing = missingCollections(context, showcaseId),
+      missingNames = formatMissingCollectionNames(context, missing);
 
-    if (!context.selectedExportShowcaseIds.includes(showcaseId)) {
+    if (
+      missing.length === 0 ||
+      !context.selectedExportShowcaseIds.includes(showcaseId)
+    ) {
       return undefined;
     }
 
-    {
-      const missing = missingCollections(context, showcaseId);
-
-      if (missing.length === 0) {
-        return undefined;
-      }
-
-      {
-        const missingNames = missing
-          .map((id) => context.collectionNameById.get(id) ?? `#${id}`)
-          .map((name) => `"${name}"`);
-
-        return `Showcase "${showcase.name}" needs ${missingNames.join(", ")}`;
-      }
-    }
+    return `Showcase "${showcase.name}" needs ${missingNames}`;
   },
-  blockedExportState = function blockedExportState(
+  collectBlockedMessages = function collectBlockedMessages(
     context: ExportSelectionContext,
-  ): ExportBlockState {
+  ): string[] {
     const blockedMessages: string[] = [];
 
     for (const showcase of context.showcases) {
@@ -123,6 +123,13 @@ const retainIds = function retainIds(
         blockedMessages.push(message);
       }
     }
+
+    return blockedMessages;
+  },
+  blockedExportState = function blockedExportState(
+    context: ExportSelectionContext,
+  ): ExportBlockState {
+    const blockedMessages = collectBlockedMessages(context);
 
     if (blockedMessages.length === 0) {
       return { blockedExportMessage: "", isExportBlocked: false };

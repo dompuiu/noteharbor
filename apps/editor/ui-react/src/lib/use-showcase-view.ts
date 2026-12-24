@@ -4,13 +4,12 @@ import showcaseScreenModule, {
   type MeterAria,
 } from "./showcase-screen";
 import showcaseTreeModule, { type CatalogCounts } from "./showcase-tree";
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type DomainTypes from "../types/domain";
-import PERCENT_SCALE from "./percent";
-import chooseLazy from "./choose-lazy";
 import routesModule from "./routes";
 import showcaseViewHelpersModule from "./showcase-view-helpers";
+import showcaseViewState from "./use-showcase-view-state";
 
 interface UseShowcaseViewOptions {
   readonly nodes: readonly DomainTypes.ShowcaseNode[];
@@ -22,228 +21,278 @@ interface UseShowcaseViewOptions {
   readonly setAnnouncement: (message: string) => void;
 }
 
+interface ShowcaseLocationView {
+  readonly hash: string;
+  readonly pathname: string;
+  readonly search: string;
+}
+
+interface ShowcaseViewDisplayFields {
+  readonly activeFilter: CardFilterOption;
+  readonly announcedCount: number;
+  readonly displayNode: DomainTypes.ShowcaseNode | undefined;
+  readonly displayPath: readonly DomainTypes.ShowcaseNode[];
+  readonly filterActive: boolean;
+  readonly filterEmpty: boolean;
+  readonly filteredDisplayChildren: readonly DomainTypes.ShowcaseNode[];
+  readonly isRootExpanded: boolean;
+}
+
+interface ShowcaseViewMetricFields {
+  readonly levelTotals: CatalogCounts;
+  readonly meterAria: MeterAria;
+  readonly navigateTo: (targetIndex: number) => void;
+  readonly openNode: (node: DomainTypes.ShowcaseNode | undefined) => void;
+  readonly ownedPercent: number;
+  readonly urlDrillIds: readonly number[];
+}
+
+interface UseShowcaseViewResult
+  extends ShowcaseViewDisplayFields, ShowcaseViewMetricFields {}
+
+interface ShowcaseViewContext {
+  readonly derived: ShowcaseViewDerived;
+  readonly drillKey: string;
+  readonly location: ShowcaseLocationView;
+  readonly navigate: ReturnType<typeof useNavigate>;
+  readonly options: Readonly<UseShowcaseViewOptions>;
+  readonly restoreFocusReference: LockedReferenceObject<number | undefined>;
+}
+
+type ShowcaseViewDerived = ReturnType<typeof resolveViewDerived>;
+
 // What the URL and the filter make of the tree: the drilled level, its cards,
 // The counts and meter, and the live-region sentence. The keyboard hand-off
 // After a level jump lives here too, because both read the same path.
-const { CARD_FILTERS, showcaseCardSelector, showcaseMeterAria } =
-    showcaseScreenModule,
+const { showcaseCardSelector } = showcaseScreenModule,
   { SHOWCASE_ROUTES, showcaseNodeSearch } = routesModule,
-  { catalogCounts, filterCatalogTree, findNodeIdPath, findNodePath } =
-    showcaseTreeModule,
   { resolveNavigateTargetId, searchWithoutNode, showcaseAnnouncement } =
     showcaseViewHelpersModule,
-  useShowcaseView = function useShowcaseView({
-    nodes,
-    loading,
-    cardFilter,
-    showcaseId,
-    showcaseName,
-    sectionRef,
-    setAnnouncement,
-  }: UseShowcaseViewOptions): {
-    activeFilter: CardFilterOption;
-    announcedCount: number;
-    displayNode: DomainTypes.ShowcaseNode | undefined;
-    displayPath: readonly DomainTypes.ShowcaseNode[];
-    filterActive: boolean;
-    filterEmpty: boolean;
-    filteredDisplayChildren: readonly DomainTypes.ShowcaseNode[];
-    isRootExpanded: boolean;
-    levelTotals: CatalogCounts;
-    meterAria: MeterAria;
-    navigateTo: (targetIndex: number) => void;
-    openNode: (node: DomainTypes.ShowcaseNode | undefined) => void;
-    ownedPercent: number;
-    urlDrillIds: readonly number[];
-  } {
-    const location = useLocation(),
-      navigate = useNavigate(),
-      searchParameters = new URLSearchParams(location.search),
-      entryNode = searchParameters.get("node"),
-      urlDrillIds: readonly number[] = chooseLazy(
-        entryNode,
-        () => findNodeIdPath(nodes, Number(entryNode)),
-        () => [],
-      ),
-      currentPath: readonly DomainTypes.ShowcaseNode[] = findNodePath(
-        nodes,
-        urlDrillIds,
-      ),
-      currentNode: DomainTypes.ShowcaseNode | undefined =
-        currentPath.at(-1) ?? undefined,
-      displayNode = chooseLazy(
-        currentNode?.node_type === "category",
-        (): undefined => {},
-        () => currentNode,
-      ),
-      displayPath: readonly DomainTypes.ShowcaseNode[] = chooseLazy(
-        displayNode,
-        () => currentPath,
-        () => [],
-      ),
-      displayChildren: readonly DomainTypes.ShowcaseNode[] =
-        displayNode?.children ?? nodes,
-      isFilterActive = cardFilter !== "all",
-      filteredDisplayChildren: readonly DomainTypes.ShowcaseNode[] = chooseLazy(
-        isFilterActive,
-        () => filterCatalogTree(displayChildren, cardFilter),
-        () => displayChildren,
-      ),
-      isRootExpanded = displayNode === undefined,
-      // An empty Showcase already has its own invitation; a filter on it must not
-      // Stack a second empty box on top.
-      isFilterEmpty =
-        isFilterActive &&
-        filteredDisplayChildren.length === 0 &&
-        displayChildren.length > 0,
-      activeFilter: CardFilterOption =
-        CARD_FILTERS.find((filter) => filter.value === cardFilter) ??
-        CARD_FILTERS[0],
-      // One slide per owned card: a catalog entry uses its primary, a note leaf
-      // Its own Note. Seen and unseen cards are skipped. A presentation-only
-      // Showcase reads note leaves through the same owned flag.
-      levelTotals = catalogCounts(displayChildren),
-      meterAria = showcaseMeterAria(levelTotals),
-      // The chips and the meter describe the level on screen, never the whole
-      // Showcase: drilled into a Grouping, "All 3" has to agree with the three
-      // Cards beneath it. At the root the two readings are the same.
-      announcedCount = chooseLazy(
-        isFilterActive,
-        () => catalogCounts(filteredDisplayChildren).total,
-        () => levelTotals.total,
-      ),
-      // Card to refocus after a drill or a level jump.
-      restoreFocusNodeIdReference = useRef<number | undefined>(undefined),
-      drillKey = urlDrillIds.join("/"),
-      openNode = function openNode(
-        node: DomainTypes.ShowcaseNode | undefined,
-      ): void {
-        if (!node || node.node_type === "category") {
-          return;
-        }
-
-        restoreFocusNodeIdReference.current = node.id;
-        void navigate({ search: showcaseNodeSearch(node.id) });
+  { calculateOwnedPercent, isFilterEmptyState, resolveViewDerived } =
+    showcaseViewState,
+  openShowcaseNode = function openShowcaseNode(
+    context: Readonly<ShowcaseViewContext>,
+    node: DomainTypes.ShowcaseNode | undefined,
+  ): void {
+    if (!node || node.node_type === "category") {
+      return;
+    }
+    Reflect.set(context.restoreFocusReference, "current", node.id);
+    void context.navigate({ search: showcaseNodeSearch(node.id) });
+  },
+  navigateToShowcaseIndex = function navigateToShowcaseIndex(
+    context: Readonly<ShowcaseViewContext>,
+    targetIndex: number,
+  ): void {
+    Reflect.set(
+      context.restoreFocusReference,
+      "current",
+      context.derived.drill.displayNode?.id ?? undefined,
+    );
+    const targetId = resolveNavigateTargetId(
+      context.options.nodes,
+      context.derived.drill.urlDrillIds,
+      targetIndex,
+    );
+    void context.navigate({ search: showcaseNodeSearch(targetId) });
+  },
+  isStaleNodeEntry = function isStaleNodeEntry(
+    context: Readonly<ShowcaseViewContext>,
+  ): boolean {
+    if (
+      context.options.loading ||
+      context.derived.entryNode === null ||
+      context.derived.entryNode === ""
+    ) {
+      return false;
+    }
+    return (
+      showcaseTreeModule.findNodeIdPath(
+        context.options.nodes,
+        Number(context.derived.entryNode),
+      ).length === 0
+    );
+  },
+  clearStaleNodeParameter = function clearStaleNodeParameter(
+    context: Readonly<ShowcaseViewContext>,
+  ): void {
+    if (!isStaleNodeEntry(context)) {
+      return;
+    }
+    const searchValue = searchWithoutNode(context.location.search);
+    void context.navigate(
+      {
+        hash: context.location.hash,
+        pathname: context.location.pathname,
+        search: searchValue,
       },
-      navigateTo = function navigateTo(targetIndex: number): void {
-        restoreFocusNodeIdReference.current = displayNode?.id ?? undefined;
-        const targetId = resolveNavigateTargetId(
-          nodes,
-          urlDrillIds,
-          targetIndex,
-        );
-        void navigate({ search: showcaseNodeSearch(targetId) });
-      };
-
-    // The hub-owned `new` draft route is retired: a showcase row exists before
-    // Its view opens, so a non-numeric id can only be a stale bookmark.
+      { replace: true },
+    );
+  },
+  announceShowcaseLevel = function announceShowcaseLevel(
+    context: Readonly<ShowcaseViewContext>,
+  ): void {
+    // A filter change re-announces on purpose: the count is the answer to the
+    // Filter, so the live region names the filter it counted.
+    context.options.setAnnouncement(
+      showcaseAnnouncement({
+        activeFilter: context.derived.filter.activeFilter,
+        announcedCount: context.derived.metrics.announcedCount,
+        cardFilter: context.options.cardFilter,
+        displayNode: context.derived.drill.displayNode,
+        showcaseName: context.options.showcaseName,
+      }),
+    );
+  },
+  restoreShowcaseCardFocus = function restoreShowcaseCardFocus(
+    sectionReference: Readonly<LockedReferenceObject<LockedHTMLElement | null>>,
+    nodeId: number,
+  ): void {
+    const card = sectionReference.current?.querySelector<HTMLElement>(
+      showcaseCardSelector(nodeId),
+    );
+    card?.focus();
+  },
+  restorePendingCardFocus = function restorePendingCardFocus(
+    context: Readonly<ShowcaseViewContext>,
+  ): void {
+    const nodeId = context.restoreFocusReference.current;
+    if (nodeId === undefined) {
+      return;
+    }
+    Reflect.set(context.restoreFocusReference, "current", undefined);
+    restoreShowcaseCardFocus(context.options.sectionRef, nodeId);
+  },
+  useShowcaseIdRouteGuard = function useShowcaseIdRouteGuard(
+    context: Readonly<ShowcaseViewContext>,
+  ): void {
+    const { navigate } = context,
+      { showcaseId } = context.options;
     useEffect(() => {
       if (!Number.isInteger(showcaseId) || showcaseId <= 0) {
         void navigate(SHOWCASE_ROUTES.showcases, { replace: true });
       }
     }, [navigate, showcaseId]);
-
-    // A `?node=` that no longer resolves falls back to the root, keeping the
-    // Editor hash beside it.
+  },
+  // A `?node=` that no longer resolves falls back to the root, keeping the
+  // Editor hash beside it.
+  useShowcaseStaleNodeEffect = function useShowcaseStaleNodeEffect(
+    context: Readonly<ShowcaseViewContext>,
+  ): void {
+    const clearStale = useEffectEvent(() => {
+      clearStaleNodeParameter(context);
+    });
     useEffect(() => {
-      if (
-        loading ||
-        entryNode === null ||
-        entryNode === "" ||
-        findNodeIdPath(nodes, Number(entryNode)).length > 0
-      ) {
-        return;
-      }
-
-      const searchValue = searchWithoutNode(location.search);
-      void navigate(
-        {
-          hash: location.hash,
-          pathname: location.pathname,
-          search: searchValue,
-        },
-        { replace: true },
-      );
+      clearStale();
     }, [
-      entryNode,
-      loading,
-      location.hash,
-      location.pathname,
-      location.search,
-      navigate,
-      nodes,
+      context.derived.entryNode,
+      context.options.loading,
+      context.location.hash,
+      context.location.pathname,
+      context.location.search,
+      context.navigate,
+      context.options.nodes,
     ]);
-
+  },
+  useShowcaseAnnouncementEffect = function useShowcaseAnnouncementEffect(
+    context: Readonly<ShowcaseViewContext>,
+  ): void {
+    const announce = useEffectEvent(() => {
+      announceShowcaseLevel(context);
+    });
     useEffect(() => {
-      if (loading) {
-        return;
+      if (!context.options.loading) {
+        announce();
       }
-
-      // A filter change re-announces on purpose: the count is the answer to the
-      // Filter, so the live region names the filter it counted.
-      setAnnouncement(
-        showcaseAnnouncement({
-          activeFilter,
-          announcedCount,
-          cardFilter,
-          displayNode,
-          showcaseName,
-        }),
-      );
     }, [
-      activeFilter,
-      announcedCount,
-      cardFilter,
-      displayNode,
-      loading,
-      setAnnouncement,
-      showcaseName,
+      context.derived.filter.activeFilter,
+      context.derived.metrics.announcedCount,
+      context.options.cardFilter,
+      context.derived.drill.displayNode,
+      context.options.loading,
+      context.options.setAnnouncement,
+      context.options.showcaseName,
     ]);
-
+  },
+  useShowcaseFocusRestoreEffect = function useShowcaseFocusRestoreEffect(
+    context: Readonly<ShowcaseViewContext>,
+  ): void {
+    const restorePending = useEffectEvent(() => {
+      restorePendingCardFocus(context);
+    });
     useEffect(() => {
-      if (loading) {
-        return;
+      if (!context.options.loading) {
+        restorePending();
       }
-
-      const nodeId = restoreFocusNodeIdReference.current;
-
-      if (nodeId === undefined) {
-        return;
-      }
-
-      restoreFocusNodeIdReference.current = undefined;
-
-      {
-        const card = sectionRef.current?.querySelector<HTMLElement>(
-          showcaseCardSelector(nodeId),
-        );
-
-        card?.focus();
-      }
-    }, [drillKey, loading, sectionRef]);
-
-    let ownedPercentValue = 0;
-    if (levelTotals.total) {
-      ownedPercentValue = Math.round(
-        (levelTotals.owned / levelTotals.total) * PERCENT_SCALE,
-      );
-    }
+    }, [context.drillKey, context.options.loading, context.options.sectionRef]);
+  },
+  useShowcaseViewEffects = function useShowcaseViewEffects(
+    context: Readonly<ShowcaseViewContext>,
+  ): void {
+    useShowcaseIdRouteGuard(context);
+    useShowcaseStaleNodeEffect(context);
+    useShowcaseAnnouncementEffect(context);
+    useShowcaseFocusRestoreEffect(context);
+  },
+  buildViewDisplayResult = function buildViewDisplayResult(
+    context: Readonly<ShowcaseViewContext>,
+  ): ShowcaseViewDisplayFields {
     return {
-      activeFilter,
-      announcedCount,
-      displayNode,
-      displayPath,
-      filterActive: isFilterActive,
-      filterEmpty: isFilterEmpty,
-      filteredDisplayChildren,
-      isRootExpanded,
-      levelTotals,
-      meterAria,
-      navigateTo,
-      openNode,
-      ownedPercent: ownedPercentValue,
-      urlDrillIds,
+      activeFilter: context.derived.filter.activeFilter,
+      announcedCount: context.derived.metrics.announcedCount,
+      displayNode: context.derived.drill.displayNode,
+      displayPath: context.derived.drill.displayPath,
+      filterActive: context.derived.filter.isFilterActive,
+      filterEmpty: isFilterEmptyState(
+        context.derived.drill.displayNode?.children ?? context.options.nodes,
+        context.derived.filter.filteredDisplayChildren,
+        context.derived.filter.isFilterActive,
+      ),
+      filteredDisplayChildren: context.derived.filter.filteredDisplayChildren,
+      isRootExpanded: context.derived.drill.displayNode === undefined,
     };
+  },
+  buildViewMetricResult = function buildViewMetricResult(
+    context: Readonly<ShowcaseViewContext>,
+  ): ShowcaseViewMetricFields {
+    return {
+      levelTotals: context.derived.metrics.levelTotals,
+      meterAria: context.derived.metrics.meterAria,
+      navigateTo: (targetIndex): void => {
+        navigateToShowcaseIndex(context, targetIndex);
+      },
+      openNode: (node): void => {
+        openShowcaseNode(context, node);
+      },
+      ownedPercent: calculateOwnedPercent(context.derived.metrics.levelTotals),
+      urlDrillIds: context.derived.drill.urlDrillIds,
+    };
+  },
+  useShowcaseViewResult = function useShowcaseViewResult(
+    context: Readonly<ShowcaseViewContext>,
+  ): UseShowcaseViewResult {
+    return {
+      ...buildViewDisplayResult(context),
+      ...buildViewMetricResult(context),
+    };
+  },
+  useShowcaseView = function useShowcaseView(
+    options: Readonly<UseShowcaseViewOptions>,
+  ): UseShowcaseViewResult {
+    const location = useLocation(),
+      navigate = useNavigate(),
+      restoreFocusReference = useRef<number | undefined>(undefined),
+      derived = resolveViewDerived(options, location),
+      context: ShowcaseViewContext = {
+        derived,
+        drillKey: derived.drill.urlDrillIds.join("/"),
+        location,
+        navigate,
+        options,
+        restoreFocusReference,
+      };
+    useShowcaseViewEffects(context);
+    return useShowcaseViewResult(context);
   };
 
 export default useShowcaseView;

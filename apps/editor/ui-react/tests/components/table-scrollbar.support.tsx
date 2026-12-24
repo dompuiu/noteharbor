@@ -4,6 +4,24 @@ import FakeResizeObserver from "../support/fake-resize-observer";
 import TableScrollbar from "../../src/components/table-scrollbar";
 import domTypeGuards from "../../src/lib/dom-guards";
 
+type ScrollbarProperties = Parameters<typeof TableScrollbar>[0];
+
+interface ScrollerOptions {
+  readonly clientHeight?: number;
+  readonly scrollHeight?: number;
+}
+
+interface RenderScrollbarOptions {
+  readonly overrides?: Readonly<Partial<ScrollbarProperties>>;
+  readonly scroller?: LockedHTMLDivElement;
+}
+
+type RenderScrollbarResult = ReturnType<typeof render> & {
+  readonly onVisibleChange: Mock<() => void>;
+  readonly props: ScrollbarProperties;
+  readonly scrollRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+};
+
 const DEFAULT_CLIENT_HEIGHT = 400,
   DEFAULT_HEADER_HEIGHT = 40,
   DEFAULT_SCROLL_HEIGHT = 1000,
@@ -23,10 +41,24 @@ const DEFAULT_CLIENT_HEIGHT = 400,
       value,
     });
   },
+  setScrollerHeaderLookup = function setScrollerHeaderLookup(
+    scroller: LockedHTMLDivElement,
+    header: LockedHTMLTableSectionElement,
+  ): void {
+    const querySelector = vi.fn(
+      (selector: string): LockedHTMLElement | undefined => {
+        if (selector === "thead") {
+          return header;
+        }
+        return undefined;
+      },
+    );
+    Reflect.set(scroller, "querySelector", querySelector);
+  },
   makeScroller = function makeScroller({
     clientHeight = DEFAULT_CLIENT_HEIGHT,
     scrollHeight = DEFAULT_SCROLL_HEIGHT,
-  }: { readonly clientHeight?: number; readonly scrollHeight?: number } = {}): {
+  }: ScrollerOptions = {}): {
     header: HTMLTableSectionElement;
     scroller: HTMLDivElement;
   } {
@@ -37,46 +69,40 @@ const DEFAULT_CLIENT_HEIGHT = 400,
     defineScrollerProperty(scroller, "clientHeight", clientHeight);
     defineScrollerProperty(scroller, "scrollHeight", scrollHeight);
     scroller.scrollTop = 0;
-    {
-      const querySelector = vi.fn(
-        (selector: string): HTMLElement | undefined => {
-          if (selector === "thead") {
-            return header;
-          }
-          return undefined;
-        },
-      );
-      Reflect.set(scroller, "querySelector", querySelector);
-      return { header, scroller };
-    }
+    setScrollerHeaderLookup(scroller, header);
+    return { header, scroller };
+  },
+  createScrollReference = function createScrollReference(
+    scroller?: LockedHTMLDivElement,
+  ): LockedReferenceObject<LockedHTMLDivElement | null> {
+    return { current: scroller ?? document.documentElement.parentElement };
+  },
+  createScrollbarProperties = function createScrollbarProperties(
+    scrollReference: LockedReferenceObject<LockedHTMLDivElement | null>,
+    onVisibleChange: () => void,
+    overrides: NonNullable<RenderScrollbarOptions["overrides"]>,
+  ): ScrollbarProperties {
+    return {
+      ariaControls: "notes-table",
+      loading: false,
+      onVisibleChange,
+      rowCount: 20,
+      rowHeight: DEFAULT_ROW_HEIGHT,
+      scrollRef: scrollReference,
+      ...overrides,
+    };
   },
   renderScrollbar = function renderScrollbar({
     overrides = {},
     scroller,
-  }: {
-    readonly overrides?: Readonly<
-      Partial<Parameters<typeof TableScrollbar>[0]>
-    >;
-    readonly scroller?: LockedHTMLDivElement;
-  } = {}): ReturnType<typeof render> & {
-    readonly onVisibleChange: Mock;
-    readonly props: Parameters<typeof TableScrollbar>[0];
-    readonly scrollRef: LockedReferenceObject<LockedHTMLDivElement | null>;
-  } {
-    const scrollReference: LockedReferenceObject<LockedHTMLDivElement | null> =
-        {
-          current: scroller ?? document.documentElement.parentElement,
-        },
-      onVisibleChange = vi.fn(),
-      properties = {
-        ariaControls: "notes-table",
-        loading: false,
+  }: RenderScrollbarOptions = {}): RenderScrollbarResult {
+    const scrollReference = createScrollReference(scroller),
+      onVisibleChange = vi.fn<() => void>(),
+      properties = createScrollbarProperties(
+        scrollReference,
         onVisibleChange,
-        rowCount: 20,
-        rowHeight: DEFAULT_ROW_HEIGHT,
-        scrollRef: scrollReference,
-        ...overrides,
-      },
+        overrides,
+      ),
       view = render(<TableScrollbar {...properties} />);
     return {
       ...view,

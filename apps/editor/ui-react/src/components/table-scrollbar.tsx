@@ -1,174 +1,98 @@
-import { type JSX, useEffect, useRef, useState } from "react";
-import tableScrollbarHelpersModule from "./table-scrollbar-helpers";
+import { type JSX, useEffect } from "react";
+import tableScrollbarStateModule from "./table-scrollbar-state";
 
-const {
-    doesHandleThumbArrowKey,
-    doesHandleThumbEdgeKey,
-    doesHandleThumbPageKey,
-    hiddenScroll,
-    subscribeScrollbar,
-  } = tableScrollbarHelpersModule,
-  TableScrollbar = function TableScrollbar({
-    ariaControls,
-    loading,
-    onFirstRow,
-    onLastRow,
-    onPage,
-    onVisibleChange,
-    rowCount,
-    rowHeight,
-    scrollRef,
-  }: TableScrollbarProperties): JSX.Element | undefined {
-    const [scroll, setScroll] = useState(hiddenScroll),
-      metricsReference = useRef({ max: 0, range: 0, thumbHeight: 0 }),
-      thumbDragReference = useRef<
-        | {
-            startScrollTop: number;
-            startY: number;
-          }
-        | undefined
-      >(undefined);
+type ScrollbarState = ReturnType<
+  typeof tableScrollbarStateModule.useScrollbarState
+>;
+type ScrollbarHandlers = ReturnType<
+  typeof tableScrollbarStateModule.createScrollbarHandlers
+>;
 
-    useEffect((): (() => void) | undefined => {
-      const scroller = scrollRef.current;
-
-      if (!scroller) {
-        return undefined;
-      }
-
-      return subscribeScrollbar(scroller, {
-        metricsRef: metricsReference,
-        setScroll,
-      });
-    }, [loading, rowCount, scrollRef]);
-
-    {
-      const { visible } = scroll;
-
-      useEffect(() => {
-        onVisibleChange(visible);
-      }, [onVisibleChange, visible]);
-
-      if (!visible) {
-        return undefined;
-      }
-
-      {
-        const handleThumbPointerDown = function handleThumbPointerDown(
-            event: LockedReactPointerEvent<LockedHTMLButtonElement>,
-          ): void {
-            event.preventDefault();
-            event.stopPropagation();
-
-            const scroller = scrollRef.current;
-
-            if (!scroller) {
-              return;
-            }
-
-            thumbDragReference.current = {
-              startScrollTop: scroller.scrollTop,
-              startY: event.clientY,
-            };
-            event.currentTarget.setPointerCapture(event.pointerId);
-          },
-          handleThumbPointerMove = function handleThumbPointerMove(
-            event: LockedReactPointerEvent<LockedHTMLButtonElement>,
-          ): void {
-            const drag = thumbDragReference.current,
-              scroller = scrollRef.current,
-              metrics = metricsReference.current;
-
-            if (!drag || !scroller || metrics.max <= 0 || metrics.range <= 0) {
-              return;
-            }
-
-            Reflect.set(
-              scroller,
-              "scrollTop",
-              drag.startScrollTop +
-                ((event.clientY - drag.startY) * metrics.max) / metrics.range,
-            );
-          },
-          handleThumbPointerEnd = function handleThumbPointerEnd(): void {
-            thumbDragReference.current = undefined;
-          },
-          handleTrackPointerDown = function handleTrackPointerDown(
-            event: LockedReactPointerEvent<LockedHTMLDivElement>,
-          ): void {
-            if (event.target !== event.currentTarget) {
-              return;
-            }
-
-            const scroller = scrollRef.current,
-              metrics = metricsReference.current;
-
-            if (!scroller || metrics.max <= 0 || metrics.range <= 0) {
-              return;
-            }
-
-            {
-              const trackBounds = event.currentTarget.getBoundingClientRect(),
-                ratio = Math.min(
-                  1,
-                  Math.max(
-                    0,
-                    (event.clientY -
-                      trackBounds.top -
-                      metrics.thumbHeight / 2) /
-                      metrics.range,
-                  ),
-                );
-              Reflect.set(scroller, "scrollTop", ratio * metrics.max);
-            }
-          },
-          handleThumbKeyDown = function handleThumbKeyDown(
-            event: LockedReactKeyboardEvent<LockedHTMLButtonElement>,
-          ): void {
-            const scroller = scrollRef.current;
-
-            if (
-              !scroller ||
-              doesHandleThumbArrowKey(event, scroller, rowHeight) ||
-              doesHandleThumbPageKey(event, onPage)
-            ) {
-              return;
-            }
-
-            doesHandleThumbEdgeKey(event, { onFirstRow, onLastRow });
-          };
-
-        return (
-          <div
-            className="table-vtrack"
-            onPointerDown={handleTrackPointerDown}
-            style={{ bottom: scroll.bottom, top: scroll.top }}
-          >
-            <button
-              aria-label="Scroll notes table vertically"
-              aria-orientation="vertical"
-              aria-valuemax={100}
-              aria-controls={ariaControls}
-              aria-valuemin={0}
-              aria-valuenow={scroll.valueNow}
-              className="table-vthumb"
-              onKeyDown={handleThumbKeyDown}
-              onPointerCancel={handleThumbPointerEnd}
-              onPointerDown={handleThumbPointerDown}
-              onPointerMove={handleThumbPointerMove}
-              onPointerUp={handleThumbPointerEnd}
-              role="scrollbar"
-              style={{
-                height: scroll.thumbHeight,
-                transform: `translateY(${scroll.thumbTop}px)`,
-              }}
-              type="button"
-            />
-          </div>
-        );
-      }
+const { createScrollbarHandlers, useScrollbarState } =
+    tableScrollbarStateModule,
+  thumbAccessibilityProperties = function thumbAccessibilityProperties(): {
+    readonly "aria-label": string;
+    readonly "aria-orientation": "vertical";
+    readonly "aria-valuemax": number;
+    readonly "aria-valuemin": number;
+  } {
+    return {
+      "aria-label": "Scroll notes table vertically",
+      "aria-orientation": "vertical",
+      "aria-valuemax": 100,
+      "aria-valuemin": 0,
+    };
+  },
+  thumbHandlerProperties = function thumbHandlerProperties(
+    handlers: ScrollbarHandlers,
+  ): {
+    readonly onKeyDown: ScrollbarHandlers["onKeyDown"];
+    readonly onPointerCancel: ScrollbarHandlers["onPointerCancel"];
+    readonly onPointerDown: ScrollbarHandlers["onPointerDown"];
+    readonly onPointerMove: ScrollbarHandlers["onPointerMove"];
+    readonly onPointerUp: ScrollbarHandlers["onPointerUp"];
+  } {
+    return {
+      onKeyDown: handlers.onKeyDown,
+      onPointerCancel: handlers.onPointerCancel,
+      onPointerDown: handlers.onPointerDown,
+      onPointerMove: handlers.onPointerMove,
+      onPointerUp: handlers.onPointerUp,
+    };
+  },
+  ScrollbarThumb = function ScrollbarThumb(
+    properties: ScrollbarThumbProperties,
+  ): JSX.Element {
+    const style = {
+      height: properties.state.scroll.thumbHeight,
+      transform: `translateY(${properties.state.scroll.thumbTop}px)`,
+    };
+    return (
+      <button
+        {...thumbAccessibilityProperties()}
+        {...thumbHandlerProperties(properties.handlers)}
+        aria-controls={properties.options.ariaControls}
+        aria-valuenow={properties.state.scroll.valueNow}
+        className="table-vthumb"
+        role="scrollbar"
+        style={style}
+        type="button"
+      />
+    );
+  },
+  ScrollbarTrack = function ScrollbarTrack(
+    properties: ScrollbarTrackProperties,
+  ): JSX.Element {
+    const handlers = createScrollbarHandlers(properties),
+      thumbProperties = { ...properties, handlers };
+    return (
+      <div
+        className="table-vtrack"
+        onPointerDown={handlers.onTrackPointerDown}
+        style={{
+          bottom: properties.state.scroll.bottom,
+          top: properties.state.scroll.top,
+        }}
+      >
+        <ScrollbarThumb {...thumbProperties} />
+      </div>
+    );
+  },
+  TableScrollbar = function TableScrollbar(
+    properties: TableScrollbarProperties,
+  ): JSX.Element | undefined {
+    const state = useScrollbarState(properties),
+      { onVisibleChange } = properties,
+      { visible } = state.scroll;
+    useEffect(() => {
+      onVisibleChange(visible);
+    }, [onVisibleChange, visible]);
+    if (!visible) {
+      return undefined;
     }
+    return <ScrollbarTrack options={properties} state={state} />;
   };
+
 // The vertical scrollbar is custom-drawn so its track spans only the rows
 // Area below the sticky header (a native scrollbar would always run the full
 // Height of the scroll container, header included). It owns its metrics and
@@ -184,6 +108,15 @@ interface TableScrollbarProperties {
   readonly rowCount: number;
   readonly rowHeight: number;
   readonly scrollRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+}
+
+interface ScrollbarTrackProperties {
+  readonly options: TableScrollbarProperties;
+  readonly state: ScrollbarState;
+}
+
+interface ScrollbarThumbProperties extends ScrollbarTrackProperties {
+  readonly handlers: ScrollbarHandlers;
 }
 
 export default TableScrollbar;

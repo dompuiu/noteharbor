@@ -26,11 +26,33 @@ const { run } = formatStaged,
       Reflect.deleteProperty(process.env, key);
     }
   },
+  stagedFormatCases =
+    /** @type {readonly { readonly file: string, readonly formatted: string, readonly name: string, readonly source: string }[]} */ ([
+      {
+        file: "a.ts",
+        formatted: "const value = { a: 1 };\n",
+        name: "formats a staged TypeScript file and re-stages the formatted bytes",
+        source: "const value = {a:1};\n",
+      },
+      {
+        file: "a.css",
+        formatted: "a {\n  color: red;\n}\n",
+        name: "formats a staged stylesheet and re-stages the formatted bytes",
+        source: "a{color:red}\n",
+      },
+      {
+        file: "Cargo.toml",
+        formatted: 'licenses = ["MIT"]\n',
+        name: "formats a staged TOML file and re-stages the formatted bytes",
+        source: 'licenses = [\n    "MIT",\n]\n',
+      },
+    ]),
   {
     checkStaged,
     git,
     index,
     logger,
+    makeOxfmtOptionsRepository,
     makeRepository,
     read,
     repositoryWithFile,
@@ -76,6 +98,23 @@ const { run } = formatStaged,
         },
       };
     },
+    /** @returns {string} */
+    makeOxfmtOptionsRepository: () => {
+      const directory = makeRepository();
+      write(
+        directory,
+        ".oxfmtrc.json",
+        '{"printWidth": 20, "sortPackageJson": false}\n',
+      );
+      write(directory, "a.ts", "const value = { alpha: 1, beta: 2 };\n");
+      write(
+        directory,
+        "package.json",
+        '{\n  "version": "1.0.0",\n  "name": "x",\n  "private": true\n}\n',
+      );
+      git(directory, ["add", "a.ts", "package.json"]);
+      return directory;
+    },
     makeRepository: () => {
       const directory = mkdtempSync(join(tmpdir(), "format-staged-"));
       onTestFinished(() => {
@@ -120,9 +159,11 @@ const { run } = formatStaged,
     git,
     index,
     logger,
+    makeOxfmtOptionsRepository,
     makeRepository,
     read,
     repositoryWithFile,
+    stagedFormatCases,
     write,
   };
 

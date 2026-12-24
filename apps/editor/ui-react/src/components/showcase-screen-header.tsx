@@ -32,6 +32,29 @@ interface TitleRowProperties {
   readonly onStartRename: () => void;
 }
 
+interface RenameTitleButtonProperties {
+  readonly nameTitleButtonRef: LockedReferenceObject<LockedHTMLButtonElement | null>;
+  readonly showcaseName: string;
+  readonly onStartRename: () => void;
+}
+
+interface ShowcaseActionsMenuProperties {
+  readonly actionItems: readonly ActionMenuItem[];
+}
+
+interface RenameCancelButtonProperties {
+  readonly isSavingName: boolean;
+  readonly onCancelRename: () => void;
+}
+
+interface RenameSaveButtonProperties {
+  readonly isSavingName: boolean;
+}
+
+interface HeaderNameErrorProperties {
+  readonly nameError: string;
+}
+
 // The Showcase title. The title becomes a field while renaming, matching the
 // Collection table header: Rename in the actions menu opens it, Save/Cancel
 // Close it.
@@ -42,113 +65,174 @@ const saveLabel = function saveLabel(isSavingName: boolean): string {
 
     return "Save";
   },
-  renderTitleRow = function renderTitleRow({
-    actionItems,
+  createTitleButtonReferenceSetter = function createTitleButtonReferenceSetter(
+    reference: LockedReferenceObject<LockedHTMLButtonElement | null>,
+  ): (element: LockedHTMLButtonElement | null) => void {
+    return (element): void => {
+      Reflect.set(reference, "current", element);
+    };
+  },
+  createInputReferenceSetter = function createInputReferenceSetter(
+    reference: LockedReferenceObject<LockedHTMLInputElement | null>,
+  ): (element: LockedHTMLInputElement | null) => void {
+    return (element): void => {
+      Reflect.set(reference, "current", element);
+    };
+  },
+  createNameDraftChange = function createNameDraftChange(
+    onDraftChange: (value: string) => void,
+  ): (event: LockedReactChangeEvent<LockedHTMLInputElement>) => void {
+    return (event): void => {
+      onDraftChange(event.target.value);
+    };
+  },
+  RenameTitleButton = function RenameTitleButton({
     nameTitleButtonRef,
-    showcase,
     showcaseName,
     onStartRename,
-  }: TitleRowProperties): JSX.Element {
-    let content = <h1>{showcaseName}</h1>;
-    if (showcase) {
-      content = (
-        <h1 aria-label={showcaseName}>
-          <button
-            aria-label={`Rename showcase: ${showcaseName}`}
-            className="collection-title-button"
-            onClick={onStartRename}
-            ref={(element: LockedHTMLButtonElement | null): void => {
-              Reflect.set(nameTitleButtonRef, "current", element);
-            }}
-            title="Rename showcase"
-            type="button"
-          >
-            {showcaseName}
-          </button>
-        </h1>
-      );
+  }: RenameTitleButtonProperties): JSX.Element {
+    return (
+      <button
+        aria-label={`Rename showcase: ${showcaseName}`}
+        className="collection-title-button"
+        onClick={onStartRename}
+        ref={createTitleButtonReferenceSetter(nameTitleButtonRef)}
+        title="Rename showcase"
+        type="button"
+      >
+        {showcaseName}
+      </button>
+    );
+  },
+  TitleHeading = function TitleHeading(
+    properties: TitleRowProperties,
+  ): JSX.Element {
+    if (!properties.showcase) {
+      return <h1>{properties.showcaseName}</h1>;
     }
-
+    return (
+      <h1 aria-label={properties.showcaseName}>
+        <RenameTitleButton
+          nameTitleButtonRef={properties.nameTitleButtonRef}
+          showcaseName={properties.showcaseName}
+          onStartRename={properties.onStartRename}
+        />
+      </h1>
+    );
+  },
+  ShowcaseActionsMenu = function ShowcaseActionsMenu({
+    actionItems,
+  }: ShowcaseActionsMenuProperties): JSX.Element {
+    return <ActionsMenu items={actionItems} label="Showcase actions" />;
+  },
+  renderTitleRow = function renderTitleRow(
+    properties: TitleRowProperties,
+  ): JSX.Element {
     return (
       <div className="collection-title-row">
-        {content}
-        {Boolean(showcase) && (
-          <ActionsMenu items={actionItems} label="Showcase actions" />
+        <TitleHeading {...properties} />
+        {Boolean(properties.showcase) && (
+          <ShowcaseActionsMenu actionItems={properties.actionItems} />
         )}
       </div>
     );
   },
-  ShowcaseScreenHeader = function ShowcaseScreenHeader({
-    actionItems,
-    nameDraft,
-    nameError,
-    nameFieldRef,
-    nameTitleButtonRef,
-    renamingName,
-    savingName,
-    showcase,
-    showcaseName,
+  RenameFormInput = function RenameFormInput(
+    properties: ShowcaseScreenHeaderProperties,
+  ): JSX.Element {
+    return (
+      <input
+        aria-label="Showcase name"
+        className="showcase-name-field"
+        disabled={properties.savingName}
+        onChange={createNameDraftChange(properties.onDraftChange)}
+        onKeyDown={properties.onNameKeyDown}
+        ref={createInputReferenceSetter(properties.nameFieldRef)}
+        value={properties.nameDraft}
+      />
+    );
+  },
+  RenameSaveButton = function RenameSaveButton({
+    isSavingName,
+  }: RenameSaveButtonProperties): JSX.Element {
+    return (
+      <button
+        className="button button-primary"
+        disabled={isSavingName}
+        title="Save (Enter)"
+        type="submit"
+      >
+        {saveLabel(isSavingName)}
+      </button>
+    );
+  },
+  RenameCancelButton = function RenameCancelButton({
+    isSavingName,
     onCancelRename,
-    onDraftChange,
-    onNameKeyDown,
-    onStartRename,
-    onSubmitName,
-  }: ShowcaseScreenHeaderProperties): JSX.Element {
-    let content = renderTitleRow({
-      actionItems,
-      nameTitleButtonRef,
-      onStartRename,
-      showcase,
-      showcaseName,
-    });
-    if (renamingName) {
-      content = (
-        <form className="collection-rename-form" onSubmit={onSubmitName}>
-          <input
-            aria-label="Showcase name"
-            className="showcase-name-field"
-            disabled={savingName}
-            onChange={(
-              event: LockedReactChangeEvent<LockedHTMLInputElement>,
-            ) => {
-              onDraftChange(event.target.value);
-            }}
-            onKeyDown={onNameKeyDown}
-            ref={(element: LockedHTMLInputElement | null): void => {
-              Reflect.set(nameFieldRef, "current", element);
-            }}
-            value={nameDraft}
-          />
-          <button
-            className="button button-primary"
-            disabled={savingName}
-            title="Save (Enter)"
-            type="submit"
-          >
-            {saveLabel(savingName)}
-          </button>
-          <button
-            className="button"
-            disabled={savingName}
-            onClick={onCancelRename}
-            title="Cancel (Esc)"
-            type="button"
-          >
-            Cancel
-          </button>
-        </form>
-      );
+  }: RenameCancelButtonProperties): JSX.Element {
+    return (
+      <button
+        className="button"
+        disabled={isSavingName}
+        onClick={onCancelRename}
+        title="Cancel (Esc)"
+        type="button"
+      >
+        Cancel
+      </button>
+    );
+  },
+  RenameForm = function RenameForm(
+    properties: ShowcaseScreenHeaderProperties,
+  ): JSX.Element {
+    return (
+      <form
+        className="collection-rename-form"
+        onSubmit={properties.onSubmitName}
+      >
+        <RenameFormInput {...properties} />
+        <RenameSaveButton isSavingName={properties.savingName} />
+        <RenameCancelButton
+          isSavingName={properties.savingName}
+          onCancelRename={properties.onCancelRename}
+        />
+      </form>
+    );
+  },
+  headerContent = function headerContent(
+    properties: ShowcaseScreenHeaderProperties,
+  ): JSX.Element {
+    if (properties.renamingName) {
+      return <RenameForm {...properties} />;
     }
-
+    return renderTitleRow({
+      actionItems: properties.actionItems,
+      nameTitleButtonRef: properties.nameTitleButtonRef,
+      onStartRename: properties.onStartRename,
+      showcase: properties.showcase,
+      showcaseName: properties.showcaseName,
+    });
+  },
+  HeaderNameError = function HeaderNameError({
+    nameError,
+  }: HeaderNameErrorProperties): JSX.Element | undefined {
+    if (nameError === "") {
+      return undefined;
+    }
+    return (
+      <p className="error-text" role="alert">
+        {nameError}
+      </p>
+    );
+  },
+  ShowcaseScreenHeader = function ShowcaseScreenHeader(
+    properties: ShowcaseScreenHeaderProperties,
+  ): JSX.Element {
     return (
       <div className="panel-heading">
         <div className="panel-heading-copy">
-          {content}
-          {Boolean(nameError) && (
-            <p className="error-text" role="alert">
-              {nameError}
-            </p>
-          )}
+          {headerContent(properties)}
+          <HeaderNameError nameError={properties.nameError} />
         </div>
       </div>
     );

@@ -1,4 +1,3 @@
-import type { Dispatch, RefObject, SetStateAction } from "react";
 import { type Mock, expect, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type DomainTypes from "../../src/types/domain";
@@ -7,6 +6,26 @@ import tableColumnsModule from "../../src/lib/table-columns";
 import useTableFind from "../../src/lib/use-table-find";
 
 // The third row is the only one whose denomination contains "alpha".
+type FindOptions = Parameters<typeof useTableFind>[0];
+
+interface FindPropertiesFixture {
+  readonly onCloseFocus: Mock;
+  readonly onRevealMatch: Mock;
+  readonly onSearchAll: Mock;
+  readonly props: FindOptions;
+}
+
+interface FindHarnessSetup {
+  readonly input: HTMLInputElement;
+  readonly onCloseFocus: Mock;
+  readonly onRevealMatch: Mock;
+  readonly onSearchAll: Mock;
+  readonly props: FindOptions;
+  readonly rerender: (properties_?: FindOptions) => void;
+  readonly result: { readonly current: ReturnType<typeof useTableFind> };
+  readonly unmount: () => void;
+}
+
 const { dataColumns } = tableColumnsModule,
   { makeNote } = fixturesModule,
   setupTest = function setupTest(): void {
@@ -30,6 +49,33 @@ const { dataColumns } = tableColumnsModule,
       ...overrides,
     });
   },
+  findRows = function findRows(): DomainTypes.Note[] {
+    const returnValue = [
+      note(1, { denomination: "alpha" }),
+      note(2, { denomination: "beta" }),
+      note(ALPHABET_NOTE_ID, { denomination: "alphabet" }),
+    ];
+    return returnValue;
+  },
+  createFindProperties = function createFindProperties(
+    overrides: Readonly<Partial<FindOptions>>,
+  ): FindPropertiesFixture {
+    const rows = findRows(),
+      onCloseFocus = vi.fn<(noteId: number | undefined) => void>(),
+      onRevealMatch = vi.fn<(noteId: number) => void>(),
+      onSearchAll = vi.fn<() => void>(),
+      properties: FindOptions = {
+        allRows: rows,
+        hasActiveFilters: false,
+        onCloseFocus,
+        onRevealMatch,
+        onSearchAll,
+        rows,
+        searchColumns: dataColumns,
+        ...overrides,
+      };
+    return { onCloseFocus, onRevealMatch, onSearchAll, props: properties };
+  },
   // The pressed key and its `preventDefault` spy kept apart, so an assertion
   // Names the mock instead of reaching it through the KeyboardEvent method.
   shortcut = function shortcut(
@@ -52,100 +98,27 @@ const { dataColumns } = tableColumnsModule,
       preventDefault: vi.spyOn(event, "preventDefault"),
     };
   },
-  setup = function setup(overrides: Readonly<Partial<FindOptions>> = {}): {
-    input: HTMLInputElement;
-    onCloseFocus: Mock;
-    onRevealMatch: Mock;
-    onSearchAll: Mock;
-    props: {
-      readonly allRows: readonly DomainTypes.Note[];
-      readonly hasActiveFilters?: boolean;
-      readonly onCloseFocus?: (noteId: number | undefined) => void;
-      readonly onRevealMatch?: (noteId: number) => void;
-      readonly onSearchAll?: () => void;
-      readonly resetKey?: unknown;
-      readonly rows: readonly DomainTypes.Note[];
-      readonly searchColumns: readonly DomainTypes.TableColumn[];
-    };
-    rerender: (properties_?: {
-      readonly allRows: readonly DomainTypes.Note[];
-      readonly hasActiveFilters?: boolean;
-      readonly onCloseFocus?: (noteId: number | undefined) => void;
-      readonly onRevealMatch?: (noteId: number) => void;
-      readonly onSearchAll?: () => void;
-      readonly resetKey?: unknown;
-      readonly rows: readonly DomainTypes.Note[];
-      readonly searchColumns: readonly DomainTypes.TableColumn[];
-    }) => void;
-    result: {
-      current: {
-        barProps: {
-          canSearchAll: boolean;
-          currentIndex: number;
-          filtersActive: boolean;
-          inputRef: RefObject<HTMLInputElement | null>;
-          matchCount: number;
-          onClose: () => void;
-          onQueryChange: Dispatch<SetStateAction<string>>;
-          onSearchAll: () => void;
-          onStep: (direction: number) => void;
-          pending: boolean;
-          query: string;
-        };
-        canSearchAll: boolean;
-        close: () => void;
-        currentIndex: number;
-        currentMatchId: number | undefined;
-        handleShortcut: (event: LockedDOMKeyboardEvent) => boolean;
-        inputRef: RefObject<HTMLInputElement | null>;
-        isOpen: boolean;
-        marksByNoteId: Map<number, Record<string, readonly string[]>>;
-        matches: readonly DomainTypes.Note[];
-        open: () => void;
-        pending: boolean;
-        query: string;
-        queryActive: boolean;
-        searchAll: () => void;
-        setQuery: Dispatch<SetStateAction<string>>;
-        status: string;
-        step: (direction: number) => void;
-      };
-    };
-    unmount: () => void;
-  } {
-    const rows = [
-        note(1, { denomination: "alpha" }),
-        note(2, { denomination: "beta" }),
-        note(ALPHABET_NOTE_ID, { denomination: "alphabet" }),
-      ],
-      onCloseFocus = vi.fn<(noteId: number | undefined) => void>(),
-      onRevealMatch = vi.fn<(noteId: number) => void>(),
-      onSearchAll = vi.fn<() => void>(),
-      properties: FindOptions = {
-        allRows: rows,
-        hasActiveFilters: false,
-        onCloseFocus,
-        onRevealMatch,
-        onSearchAll,
-        rows,
-        searchColumns: dataColumns,
-        ...overrides,
-      },
-      view = renderHook((next) => useTableFind(next), {
-        initialProps: properties,
-      }),
-      input = document.createElement("input");
-
+  createFindInput = function createFindInput(): HTMLInputElement {
+    const input = document.createElement("input");
     document.body.append(input);
-    view.result.current.inputRef.current = input;
-
+    return input;
+  },
+  setup = function setup(
+    overrides: Readonly<Partial<FindOptions>> = {},
+  ): FindHarnessSetup {
+    const properties = createFindProperties(overrides),
+      view = renderHook((next) => useTableFind(next), {
+        initialProps: properties.props,
+      }),
+      input = createFindInput();
+    Reflect.set(view.result.current.inputRef, "current", input);
     return {
       ...view,
       input,
-      onCloseFocus,
-      onRevealMatch,
-      onSearchAll,
-      props: properties,
+      onCloseFocus: properties.onCloseFocus,
+      onRevealMatch: properties.onRevealMatch,
+      onSearchAll: properties.onSearchAll,
+      props: properties.props,
     };
   },
   expectAlphaSearchState = function expectAlphaSearchState(
@@ -194,8 +167,6 @@ const { dataColumns } = tableColumnsModule,
     setupTest,
     shortcut,
   };
-
-type FindOptions = Parameters<typeof useTableFind>[0];
 
 interface FindSearchResultView {
   readonly current: {

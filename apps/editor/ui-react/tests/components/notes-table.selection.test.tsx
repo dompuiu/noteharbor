@@ -22,60 +22,61 @@ vi.mock("../../src/lib/use-virtualizer", async () => {
   return virtualizerModule;
 });
 
-const { focusRow, renderTable, rowFor, setupTest } = selectionSupportModule;
+const { focusRow, renderTable, rowFor, setupTest } = selectionSupportModule,
+  expectRowSelected = function expectRowSelected(
+    container: LockedHTMLElement,
+    label: string,
+  ): void {
+    expect(rowFor(container, label)).toHaveClass("table-row-link--selected");
+  },
+  expectRowUnselected = function expectRowUnselected(
+    container: LockedHTMLElement,
+    label: string,
+  ): void {
+    expect(rowFor(container, label)).not.toHaveClass(
+      "table-row-link--selected",
+    );
+  },
+  toggleSelectionTint = async function toggleSelectionTint(): Promise<void> {
+    const { container } = renderTable(),
+      user = userEvent.setup();
+    await screen.findByText("AAAA");
+    expectRowUnselected(container, "AAAA");
+    await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
+    await waitFor(() => {
+      expectRowSelected(container, "AAAA");
+    });
+    expectRowUnselected(container, "BBBB");
+    await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
+    await waitFor(() => {
+      expectRowUnselected(container, "AAAA");
+    });
+  },
+  keepCursorHighlight = async function keepCursorHighlight(): Promise<void> {
+    const { container } = renderTable(),
+      user = userEvent.setup();
+    await screen.findByText("AAAA");
+    await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
+    focusRow(rowFor(container, "BBBB"));
+
+    expect(rowFor(container, "BBBB")).toHaveClass("table-row-link--active");
+    expect(rowFor(container, "BBBB")).not.toHaveClass(
+      "table-row-link--selected",
+    );
+    expect(rowFor(container, "AAAA")).toHaveClass("table-row-link--selected");
+    expect(rowFor(container, "AAAA")).not.toHaveClass("table-row-link--active");
+  };
 
 describe("notes table selection tint", () => {
   test("ticking a row tints it and unticking clears the tint", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const { container } = renderTable(),
-        user = userEvent.setup();
-      await screen.findByText("AAAA");
-
-      expect(rowFor(container, "AAAA")).not.toHaveClass(
-        "table-row-link--selected",
-      );
-
-      await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
-      await waitFor(() => {
-        expect(rowFor(container, "AAAA")).toHaveClass(
-          "table-row-link--selected",
-        );
-      });
-
-      expect(rowFor(container, "BBBB")).not.toHaveClass(
-        "table-row-link--selected",
-      );
-
-      await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
-      await waitFor(() => {
-        expect(rowFor(container, "AAAA")).not.toHaveClass(
-          "table-row-link--selected",
-        );
-      });
-    });
+    await runWithSetupModule(setupTest, toggleSelectionTint);
   });
 
   test("the keyboard cursor keeps its own highlight on a row that is not selected", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const { container } = renderTable(),
-        user = userEvent.setup();
-      await screen.findByText("AAAA");
-
-      await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
-      focusRow(rowFor(container, "BBBB"));
-
-      expect(rowFor(container, "BBBB")).toHaveClass("table-row-link--active");
-      expect(rowFor(container, "BBBB")).not.toHaveClass(
-        "table-row-link--selected",
-      );
-      expect(rowFor(container, "AAAA")).toHaveClass("table-row-link--selected");
-      expect(rowFor(container, "AAAA")).not.toHaveClass(
-        "table-row-link--active",
-      );
-    });
+    await runWithSetupModule(setupTest, keepCursorHighlight);
   });
 });

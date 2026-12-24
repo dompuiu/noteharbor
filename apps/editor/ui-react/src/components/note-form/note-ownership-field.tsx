@@ -6,36 +6,65 @@ interface NoteOwnershipFieldProperties {
   readonly onChange: (isOwned: boolean) => void;
 }
 
+interface OwnershipInputProperties {
+  readonly hintId: string;
+  readonly inputId: string;
+  readonly onChange: (isOwned: boolean) => void;
+  readonly owned: boolean;
+}
+
 const { fieldInputId } = noteFormModule,
-  NoteOwnershipField = function NoteOwnershipField({
-    owned,
-    onChange,
-  }: NoteOwnershipFieldProperties): JSX.Element {
+  createOwnershipChangeHandler = function createOwnershipChangeHandler(
+    onChange: (isOwned: boolean) => void,
+  ): (event: LockedReactChangeEvent<LockedHTMLInputElement>) => void {
+    return function handleOwnershipChange(
+      event: LockedReactChangeEvent<LockedHTMLInputElement>,
+    ): void {
+      onChange(event.target.checked);
+    };
+  },
+  OwnershipInput = function OwnershipInput(
+    properties: OwnershipInputProperties,
+  ): JSX.Element {
+    return (
+      <input
+        aria-describedby={properties.hintId}
+        checked={properties.owned}
+        id={properties.inputId}
+        name="owned"
+        onChange={createOwnershipChangeHandler(properties.onChange)}
+        type="checkbox"
+      />
+    );
+  },
+  OwnershipHint = function OwnershipHint({
+    hintId,
+  }: {
+    readonly hintId: string;
+  }): JSX.Element {
+    return (
+      <p className="muted field-checkbox-hint" id={hintId}>
+        Ownership applies to the note across the library.
+      </p>
+    );
+  },
+  NoteOwnershipField = function NoteOwnershipField(
+    properties: NoteOwnershipFieldProperties,
+  ): JSX.Element {
     const ownedInputId = fieldInputId("owned"),
       ownedHintId = `${ownedInputId}-hint`;
-
     return (
       <div className="field-block full-span">
-        {/* Ownership belongs to the Note itself, not to any one Showcase,
-          so the label says nothing about where it appears. */}
         <label className="field-checkbox" htmlFor={ownedInputId}>
-          <input
-            aria-describedby={ownedHintId}
-            checked={owned}
-            id={ownedInputId}
-            name="owned"
-            onChange={(
-              event: LockedReactChangeEvent<LockedHTMLInputElement>,
-            ) => {
-              onChange(event.target.checked);
-            }}
-            type="checkbox"
+          <OwnershipInput
+            hintId={ownedHintId}
+            inputId={ownedInputId}
+            onChange={properties.onChange}
+            owned={properties.owned}
           />
           <span>I own this note</span>
         </label>
-        <p className="muted field-checkbox-hint" id={ownedHintId}>
-          Ownership applies to the note across the library.
-        </p>
+        <OwnershipHint hintId={ownedHintId} />
       </div>
     );
   };

@@ -1,5 +1,5 @@
+import type { ComponentProps, JSX } from "react";
 import type DomainTypes from "../types/domain";
-import type { JSX } from "react";
 import NoteCounter from "./note-counter";
 import tableFiltersModule from "../lib/table-filters";
 
@@ -31,11 +31,19 @@ interface SlideshowHeadingProperties {
   readonly walkingCopy: string;
 }
 
+interface SlideshowFilterChipProperties {
+  readonly condition: DomainTypes.FilterCondition;
+}
+
 interface SlideshowProgressProperties {
   readonly currentIndex: number;
   readonly notesLength: number;
   readonly onJump: ((position: number) => void) | undefined;
   readonly progressPercent: number;
+}
+
+interface TopbarProperties {
+  readonly properties: SlideshowTopbarProperties;
 }
 
 const { filterFieldLabel } = tableFiltersModule,
@@ -51,151 +59,189 @@ const { filterFieldLabel } = tableFiltersModule,
       </span>
     );
   },
-  SlideshowHeading = function SlideshowHeading({
-    content,
-    filterConditions,
-    walkingCopy,
-  }: SlideshowHeadingProperties): JSX.Element {
+  SlideshowFilterChip = function SlideshowFilterChip({
+    condition,
+  }: SlideshowFilterChipProperties): JSX.Element {
+    const fieldLabel = filterFieldLabel(condition.field);
+    let text = "",
+      resolvedClassName = "";
+    if (condition.negated) {
+      text = "not ";
+      resolvedClassName = " table-filter-chip--negated";
+    }
+    return (
+      <span
+        className={`table-filter-chip slideshow-filter-chip${resolvedClassName}`}
+        title={`Filter ${fieldLabel} ${text}${condition.value}`}
+      >
+        {fieldLabel} {text}
+        {condition.value}
+      </span>
+    );
+  },
+  SlideshowHeading = function SlideshowHeading(
+    properties: SlideshowHeadingProperties,
+  ): JSX.Element {
     return (
       <div className="slideshow-heading">
-        <p className="eyebrow">{walkingCopy}</p>
+        <p className="eyebrow">{properties.walkingCopy}</p>
         <div className="slideshow-set">
-          <p className="slideshow-collection-name">{content}</p>
-          {filterConditions.map((condition) => {
-            const fieldLabel = filterFieldLabel(condition.field);
-            let text = "",
-              resolvedClassName = "";
-
-            if (condition.negated) {
-              text = "not ";
-              resolvedClassName = " table-filter-chip--negated";
-            }
-            return (
-              <span
-                className={`table-filter-chip slideshow-filter-chip${
-                  resolvedClassName
-                }`}
-                key={condition.id}
-                title={`Filter ${fieldLabel} ${text}${condition.value}`}
-              >
-                {fieldLabel} {text}
-                {condition.value}
-              </span>
+          <p className="slideshow-collection-name">{properties.content}</p>
+          {properties.filterConditions.map((condition) => {
+            const returnValue = (
+              <SlideshowFilterChip condition={condition} key={condition.id} />
             );
+            return returnValue;
           })}
         </div>
       </div>
     );
   },
-  SlideshowProgress = function SlideshowProgress({
-    currentIndex,
-    notesLength,
-    onJump,
-    progressPercent,
-  }: SlideshowProgressProperties): JSX.Element {
+  createCounterJumpHandler = function createCounterJumpHandler(
+    onJump: ((position: number) => void) | undefined,
+  ): (position: number | undefined) => void {
+    return (position): void => {
+      if (position !== undefined) {
+        onJump?.(position);
+      }
+    };
+  },
+  SlideshowProgress = function SlideshowProgress(
+    properties: SlideshowProgressProperties,
+  ): JSX.Element {
     return (
       <div className="slideshow-progress">
         <NoteCounter
           jumpLabel="Note position"
-          onJump={(position) => {
-            if (position === undefined) {
-              return;
-            }
-
-            onJump?.(position);
-          }}
-          position={currentIndex + 1}
+          onJump={createCounterJumpHandler(properties.onJump)}
+          position={properties.currentIndex + 1}
           separator=" of "
           showArrows={false}
-          total={notesLength}
+          total={properties.notesLength}
           variant="dark"
         />
-        <SlideshowProgressRail progressPercent={progressPercent} />
+        <SlideshowProgressRail progressPercent={properties.progressPercent} />
       </div>
     );
   },
-  SlideshowTopbar = function SlideshowTopbar({
-    collectionName,
-    currentIndex,
-    filterConditions,
-    note,
-    noteCollectionName,
-    notesLength,
-    onAdd,
-    onClose,
-    onCopy,
-    onEdit,
-    onJump,
-    perNoteCollection,
-    progressPercent,
-    readOnly,
-    walkingCopy,
-  }: SlideshowTopbarProperties): JSX.Element {
-    let content = collectionName;
-    if (perNoteCollection) {
-      content = noteCollectionName;
+  slideshowProgressProperties = function slideshowProgressProperties(
+    properties: SlideshowTopbarProperties,
+  ): ComponentProps<typeof SlideshowProgress> {
+    return {
+      currentIndex: properties.currentIndex,
+      notesLength: properties.notesLength,
+      onJump: properties.onJump,
+      progressPercent: properties.progressPercent,
+    };
+  },
+  CopyFieldsButton = function CopyFieldsButton({
+    properties,
+  }: TopbarProperties): JSX.Element {
+    return (
+      <button
+        aria-label="Copy fields"
+        className="button"
+        onClick={properties.onCopy}
+        title="Copy fields"
+        type="button"
+      >
+        Copy fields
+      </button>
+    );
+  },
+  createNoteActionHandler = function createNoteActionHandler(
+    action: ((noteId: number) => void) | undefined,
+    noteId: number,
+  ): () => void {
+    return (): void => {
+      action?.(noteId);
+    };
+  },
+  AddBeforeButton = function AddBeforeButton({
+    properties,
+  }: TopbarProperties): JSX.Element | undefined {
+    if (properties.readOnly || !properties.onAdd) {
+      return undefined;
     }
+    return (
+      <button
+        aria-label="Add before this note"
+        className="button"
+        onClick={createNoteActionHandler(properties.onAdd, properties.note.id)}
+        title="Add note before this one (a)"
+        type="button"
+      >
+        Add before
+      </button>
+    );
+  },
+  EditNoteButton = function EditNoteButton({
+    properties,
+  }: TopbarProperties): JSX.Element | undefined {
+    if (properties.readOnly || !properties.onEdit) {
+      return undefined;
+    }
+    return (
+      <button
+        aria-label="Edit note"
+        className="button button-primary"
+        onClick={createNoteActionHandler(properties.onEdit, properties.note.id)}
+        title="Edit note (e)"
+        type="button"
+      >
+        Edit
+      </button>
+    );
+  },
+  CloseSlideshowButton = function CloseSlideshowButton({
+    properties,
+  }: TopbarProperties): JSX.Element {
+    return (
+      <button
+        aria-label="Close slideshow"
+        className="button slideshow-close"
+        data-shortcut="Esc"
+        onClick={properties.onClose}
+        title="Close slideshow"
+        type="button"
+      >
+        Close
+      </button>
+    );
+  },
+  SlideshowTopbarActions = function SlideshowTopbarActions({
+    properties,
+  }: TopbarProperties): JSX.Element {
+    return (
+      <div className="slideshow-topbar-actions">
+        <SlideshowProgress {...slideshowProgressProperties(properties)} />
+        <CopyFieldsButton properties={properties} />
+        <AddBeforeButton properties={properties} />
+        <EditNoteButton properties={properties} />
+        <span aria-hidden="true" className="slideshow-topbar-divider" />
+        <CloseSlideshowButton properties={properties} />
+      </div>
+    );
+  },
+  slideshowTopbarContent = function slideshowTopbarContent(
+    properties: SlideshowTopbarProperties,
+  ): string {
+    if (properties.perNoteCollection) {
+      return properties.noteCollectionName;
+    }
+    return properties.collectionName;
+  },
+  SlideshowTopbar = function SlideshowTopbar(
+    properties: SlideshowTopbarProperties,
+  ): JSX.Element {
     return (
       <header className="slideshow-topbar">
         <SlideshowHeading
-          content={content}
-          filterConditions={filterConditions}
-          walkingCopy={walkingCopy}
+          content={slideshowTopbarContent(properties)}
+          filterConditions={properties.filterConditions}
+          walkingCopy={properties.walkingCopy}
         />
-        <div className="slideshow-topbar-actions">
-          <SlideshowProgress
-            currentIndex={currentIndex}
-            notesLength={notesLength}
-            onJump={onJump}
-            progressPercent={progressPercent}
-          />
-          <button
-            aria-label="Copy fields"
-            className="button"
-            onClick={onCopy}
-            title="Copy fields"
-            type="button"
-          >
-            Copy fields
-          </button>
-          {!(readOnly || !onAdd) && (
-            <button
-              aria-label="Add before this note"
-              className="button"
-              onClick={() => {
-                onAdd(note.id);
-              }}
-              title="Add note before this one (a)"
-              type="button"
-            >
-              Add before
-            </button>
-          )}
-          {!(readOnly || !onEdit) && (
-            <button
-              aria-label="Edit note"
-              className="button button-primary"
-              onClick={() => {
-                onEdit(note.id);
-              }}
-              title="Edit note (e)"
-              type="button"
-            >
-              Edit
-            </button>
-          )}
-          <span aria-hidden="true" className="slideshow-topbar-divider" />
-          <button
-            aria-label="Close slideshow"
-            className="button slideshow-close"
-            data-shortcut="Esc"
-            onClick={onClose}
-            title="Close slideshow"
-            type="button"
-          >
-            Close
-          </button>
-        </div>
+        <SlideshowTopbarActions properties={properties} />
       </header>
     );
   };

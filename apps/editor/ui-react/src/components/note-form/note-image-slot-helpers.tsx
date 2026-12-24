@@ -1,28 +1,12 @@
-import noteFormModule, { type ImageSlot } from "../../lib/note-form";
 import ActionsMenu from "../actions-menu";
+import type { ImageSlot } from "../../lib/note-form";
 import type { JSX } from "react";
 import type ReadonlyNoteImages from "./note-image-slot-types";
+import noteImageSlotActionsModule from "./note-image-slot-actions";
 
-interface SlotActionItem {
-  readonly danger?: boolean;
-  readonly disabled?: boolean;
-  readonly icon: string;
-  readonly key: string;
-  readonly label: string;
-  readonly onSelect: () => void;
-  readonly separated?: boolean;
-}
-
-interface BuildSlotActionsOptions {
-  readonly hasExistingImage: boolean;
-  readonly hasPendingFile: boolean;
-  readonly hasPendingImage: boolean;
-  readonly images: ReadonlyNoteImages;
-  readonly isDeleted: boolean;
-  readonly scrapedImageUrl: string | undefined;
-  readonly slot: ImageSlot;
-  readonly slotName: string;
-}
+type SlotActionItem = ReturnType<
+  typeof noteImageSlotActionsModule.buildSlotActions
+>[number];
 
 interface ImageSlotHeaderMetaProperties {
   readonly hasSlotAction: boolean;
@@ -41,101 +25,11 @@ interface SlotContentOptions {
   readonly slotName: string;
 }
 
-const { slotOriginLabel } = noteFormModule,
-  slotMetaText = function slotMetaText({
-    hasExistingImage,
-    hasPendingImage,
-    isDeleted,
-    origin,
-  }: {
-    readonly hasExistingImage: boolean;
-    readonly hasPendingImage: boolean;
-    readonly isDeleted: boolean;
-    readonly origin: string | undefined;
-  }): string {
-    if (isDeleted) {
-      return "Will delete";
-    }
+interface ImageSlotMetaTextProperties {
+  readonly metaText: string;
+}
 
-    if (hasPendingImage) {
-      return "New image ready";
-    }
-
-    if (hasExistingImage) {
-      return slotOriginLabel(origin);
-    }
-    return "";
-  },
-  scrapedActionItems = function scrapedActionItems({
-    hasPendingFile,
-    images,
-    scrapedImageUrl,
-    slot,
-    slotName,
-  }: BuildSlotActionsOptions): readonly SlotActionItem[] {
-    if (
-      scrapedImageUrl !== undefined &&
-      scrapedImageUrl !== "" &&
-      !hasPendingFile
-    ) {
-      return [
-        {
-          icon: "",
-          key: "discard-scraped",
-          label: `Discard scraped file for ${slotName}`,
-          onSelect: (): void => {
-            images.clearScrapedImage(slot.key);
-          },
-        },
-      ];
-    }
-    return [];
-  },
-  buildSlotActions = function buildSlotActions(
-    options: BuildSlotActionsOptions,
-  ): readonly SlotActionItem[] {
-    const {
-      hasExistingImage,
-      hasPendingFile,
-      hasPendingImage,
-      images,
-      isDeleted,
-      slot,
-      slotName,
-    } = options;
-    return [
-      {
-        disabled: !hasPendingFile,
-        icon: "",
-        key: "clear",
-        label: `Clear new file for ${slotName}`,
-        onSelect: (): void => {
-          images.clearSlotFile(slot);
-        },
-      },
-      ...scrapedActionItems(options),
-      {
-        danger: true,
-        disabled: !hasExistingImage && !hasPendingImage,
-        icon: "",
-        key: "delete",
-        label: `Delete ${slotName}`,
-        onSelect: (): void => {
-          images.markSlotDeleted(slot);
-        },
-        separated: true,
-      },
-      {
-        disabled: !isDeleted,
-        icon: "",
-        key: "undo",
-        label: `Undo delete of ${slotName}`,
-        onSelect: (): void => {
-          images.undoSlotDelete(slot);
-        },
-      },
-    ];
-  },
+const { buildSlotActions, slotMetaText } = noteImageSlotActionsModule,
   slotDropzoneClassName = function slotDropzoneClassName(
     isPasteTarget: boolean,
   ): string {
@@ -156,57 +50,78 @@ const { slotOriginLabel } = noteFormModule,
     }
     return "Choose, drop, or paste an image";
   },
-  slotContent = function slotContent({
-    isDeleted,
-    isPasteTarget,
-    previewSrc,
-    slotName,
-  }: SlotContentOptions): JSX.Element {
-    if (previewSrc !== undefined && previewSrc !== "") {
-      return (
-        <img
-          alt={`${slotName} preview`}
-          className="image-dropzone-preview"
-          src={previewSrc}
-        />
-      );
+  ImageSlotPreview = function ImageSlotPreview(
+    properties: SlotContentOptions,
+  ): JSX.Element {
+    return (
+      <img
+        alt={`${properties.slotName} preview`}
+        className="image-dropzone-preview"
+        src={properties.previewSrc}
+      />
+    );
+  },
+  slotContent = function slotContent(options: SlotContentOptions): JSX.Element {
+    if (options.previewSrc !== undefined && options.previewSrc !== "") {
+      return <ImageSlotPreview {...options} />;
     }
     return (
       <div className="image-dropzone-empty">
-        {emptySlotMessage(isDeleted, isPasteTarget)}
+        {emptySlotMessage(options.isDeleted, options.isPasteTarget)}
       </div>
     );
   },
-  ImageSlotHeaderMeta = function ImageSlotHeaderMeta({
-    hasSlotAction,
-    images,
-    metaText,
-    previewSrc,
-    slot,
-    slotActions,
-    slotName,
-  }: ImageSlotHeaderMetaProperties): JSX.Element {
+  createViewButtonClickHandler = function createViewButtonClickHandler(
+    properties: ImageSlotHeaderMetaProperties,
+  ): (event: LockedReactMouseEvent<LockedHTMLButtonElement>) => void {
+    return function handleViewClick(event): void {
+      properties.images.openImagePreview(properties.slot, event.currentTarget);
+    };
+  },
+  ImageSlotViewButton = function ImageSlotViewButton(
+    properties: ImageSlotHeaderMetaProperties,
+  ): JSX.Element {
+    return (
+      <button
+        aria-haspopup="dialog"
+        aria-label={`View ${properties.slotName}`}
+        className="button image-slot-view"
+        onClick={createViewButtonClickHandler(properties)}
+        title="Enlarge this scan in the Image popover, then step to 1:1"
+        type="button"
+      >
+        View
+      </button>
+    );
+  },
+  ImageSlotMetaText = function ImageSlotMetaText(
+    properties: ImageSlotMetaTextProperties,
+  ): JSX.Element {
+    return <p className="image-slot-meta">{properties.metaText}</p>;
+  },
+  hasFullPreview = function hasFullPreview(
+    properties: ImageSlotHeaderMetaProperties,
+  ): boolean {
+    return (
+      properties.slot.variant === "full" &&
+      properties.previewSrc !== undefined &&
+      properties.previewSrc.length > 0
+    );
+  },
+  ImageSlotHeaderMeta = function ImageSlotHeaderMeta(
+    properties: ImageSlotHeaderMetaProperties,
+  ): JSX.Element {
     return (
       <div className="image-slot-header-meta">
-        {Boolean(metaText) && <p className="image-slot-meta">{metaText}</p>}
-        {Boolean(slot.variant === "full" && previewSrc) && (
-          <button
-            aria-haspopup="dialog"
-            aria-label={`View ${slotName}`}
-            className="button image-slot-view"
-            onClick={(
-              event: LockedReactMouseEvent<LockedHTMLButtonElement>,
-            ) => {
-              images.openImagePreview(slot, event.currentTarget);
-            }}
-            title="Enlarge this scan in the Image popover, then step to 1:1"
-            type="button"
-          >
-            View
-          </button>
+        {properties.metaText.length > 0 && (
+          <ImageSlotMetaText metaText={properties.metaText} />
         )}
-        {hasSlotAction && (
-          <ActionsMenu items={slotActions} label={`${slotName} actions`} />
+        {hasFullPreview(properties) && <ImageSlotViewButton {...properties} />}
+        {properties.hasSlotAction && (
+          <ActionsMenu
+            items={properties.slotActions}
+            label={`${properties.slotName} actions`}
+          />
         )}
       </div>
     );

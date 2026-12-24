@@ -7,6 +7,13 @@ import type ApiTypes from "../types/api";
 import type DomainTypes from "../types/domain";
 import noteFormModelModule from "./note-form-model";
 
+type BuildNotePayloadInput = Readonly<
+  Omit<NoteDraftImages, "currentImages">
+> & {
+  readonly form: NoteFormState;
+  readonly scrapeDetails: DomainTypes.JsonValue | undefined;
+};
+
 const { deleteFieldForSlot, generateFieldForType, imageSlots, isCollectionId } =
     noteFormModelModule,
   applyDeletedSlotFields = function applyDeletedSlotFields(
@@ -44,30 +51,22 @@ const { deleteFieldForSlot, generateFieldForType, imageSlots, isCollectionId } =
       }
     }
   },
-  buildNotePayload = function buildNotePayload({
-    deletedSlots,
-    form,
-    generatedThumbnails,
-    pendingImages,
-    pendingScrapedImages,
-    scrapeDetails,
-  }: Readonly<Omit<NoteDraftImages, "currentImages">> & {
-    readonly form: NoteFormState;
-    readonly scrapeDetails: DomainTypes.JsonValue | undefined;
-  }): ApiTypes.NoteInput {
+  buildNotePayload = function buildNotePayload(
+    input: BuildNotePayloadInput,
+  ): ApiTypes.NoteInput {
     const payload: ApiTypes.NoteInput = {
-      ...form,
-      ...pendingImages,
-      scraped_data: scrapeDetails,
+      ...input.form,
+      ...input.pendingImages,
+      scraped_data: input.scrapeDetails,
     };
 
-    applyDeletedSlotFields(payload, deletedSlots);
+    applyDeletedSlotFields(payload, input.deletedSlots);
     applyPendingScrapedImageFields(
       payload,
-      pendingImages,
-      pendingScrapedImages,
+      input.pendingImages,
+      input.pendingScrapedImages,
     );
-    applyGeneratedThumbnailFields(payload, generatedThumbnails);
+    applyGeneratedThumbnailFields(payload, input.generatedThumbnails);
 
     return payload;
   },

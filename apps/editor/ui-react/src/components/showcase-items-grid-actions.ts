@@ -26,6 +26,22 @@ interface NoteActionsOptions {
   readonly ownershipNote: DomainTypes.ShowcaseNode["note"];
 }
 
+interface ReorderActionHandlers {
+  readonly onMoveDown: (() => void) | undefined;
+  readonly onMoveInto: (() => void) | undefined;
+  readonly onMoveOut: (() => void) | undefined;
+  readonly onMoveUp: (() => void) | undefined;
+}
+
+interface NoteActionHandlers {
+  readonly onDuplicate: (() => void) | undefined;
+  readonly onEditNote: (() => void) | undefined;
+  readonly onOpenSiblings: (() => void) | undefined;
+  readonly onReplaceNote: (() => void) | undefined;
+  readonly onToggleOwned: (() => void) | undefined;
+  readonly owned: boolean | undefined;
+}
+
 const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
     showcaseTreeModule,
   isContainer = function isContainer(node: DomainTypes.ShowcaseNode): boolean {
@@ -92,64 +108,81 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
     }
     return undefined;
   },
-  resolveReorderActions = function resolveReorderActions({
-    isGroupingParent,
-    moveNode,
-    node,
-    onMoveInto,
-    onMoveOut,
-    reorderEnabled,
-  }: ReorderActionsOptions): {
-    onMoveDown: (() => void) | undefined;
-    onMoveInto: (() => void) | undefined;
-    onMoveOut: (() => void) | undefined;
-    onMoveUp: (() => void) | undefined;
-  } {
+  createReorderMoveAction = function createReorderMoveAction(
+    options: ReorderActionsOptions,
+    direction: number,
+  ): (() => void) | undefined {
+    return optionalAction(options.reorderEnabled, () => {
+      options.moveNode(options.node, direction);
+    });
+  },
+  createReorderMoveIntoAction = function createReorderMoveIntoAction(
+    options: ReorderActionsOptions,
+  ): (() => void) | undefined {
+    return optionalAction(
+      options.reorderEnabled && Boolean(options.onMoveInto),
+      () => {
+        options.onMoveInto?.(options.node);
+      },
+    );
+  },
+  createReorderMoveOutAction = function createReorderMoveOutAction(
+    options: ReorderActionsOptions,
+  ): (() => void) | undefined {
+    return optionalAction(
+      options.reorderEnabled &&
+        options.isGroupingParent &&
+        Boolean(options.onMoveOut),
+      () => {
+        options.onMoveOut?.(options.node);
+      },
+    );
+  },
+  resolveReorderActions = function resolveReorderActions(
+    options: ReorderActionsOptions,
+  ): ReorderActionHandlers {
     return {
-      onMoveDown: optionalAction(reorderEnabled, () => {
-        moveNode(node, 1);
-      }),
-      onMoveInto: optionalAction(reorderEnabled && Boolean(onMoveInto), () =>
-        onMoveInto?.(node),
-      ),
-      onMoveOut: optionalAction(
-        reorderEnabled && isGroupingParent && Boolean(onMoveOut),
-        () => onMoveOut?.(node),
-      ),
-      onMoveUp: optionalAction(reorderEnabled, () => {
-        moveNode(node, -1);
-      }),
+      onMoveDown: createReorderMoveAction(options, 1),
+      onMoveInto: createReorderMoveIntoAction(options),
+      onMoveOut: createReorderMoveOutAction(options),
+      onMoveUp: createReorderMoveAction(options, -1),
     };
   },
-  resolveNoteActions = function resolveNoteActions({
-    catalogState,
-    isNote,
-    node,
-    onDuplicate,
-    onEditNote,
-    onOpenSiblings,
-    onOwnershipToggle,
-    onReplaceNote,
-    ownershipNote,
-  }: NoteActionsOptions): {
-    onDuplicate: (() => void) | undefined;
-    onEditNote: (() => void) | undefined;
-    onOpenSiblings: (() => void) | undefined;
-    onReplaceNote: (() => void) | undefined;
-    onToggleOwned: (() => void) | undefined;
-    owned: boolean | undefined;
-  } {
+  createNoteSiblingsAction = function createNoteSiblingsAction(
+    options: NoteActionsOptions,
+  ): (() => void) | undefined {
+    return optionalAction(
+      options.isNote && Boolean(options.onOpenSiblings),
+      () => {
+        options.onOpenSiblings?.(options.node);
+      },
+    );
+  },
+  createOwnershipToggleAction = function createOwnershipToggleAction(
+    options: NoteActionsOptions,
+  ): (() => void) | undefined {
+    return optionalAction(Boolean(options.catalogState), () => {
+      options.onOwnershipToggle?.(
+        options.ownershipNote,
+        options.catalogState !== "owned",
+        options.node.id,
+      );
+    });
+  },
+  resolveNoteActions = function resolveNoteActions(
+    options: NoteActionsOptions,
+  ): NoteActionHandlers {
     return {
-      onDuplicate: nodeAction(onDuplicate, node),
-      onEditNote: noteEditAction(ownershipNote, onEditNote, node.id),
-      onOpenSiblings: optionalAction(isNote && Boolean(onOpenSiblings), () =>
-        onOpenSiblings?.(node),
+      onDuplicate: nodeAction(options.onDuplicate, options.node),
+      onEditNote: noteEditAction(
+        options.ownershipNote,
+        options.onEditNote,
+        options.node.id,
       ),
-      onReplaceNote: nodeAction(onReplaceNote, node),
-      onToggleOwned: optionalAction(Boolean(catalogState), () =>
-        onOwnershipToggle?.(ownershipNote, catalogState !== "owned", node.id),
-      ),
-      owned: ownedState(catalogState),
+      onOpenSiblings: createNoteSiblingsAction(options),
+      onReplaceNote: nodeAction(options.onReplaceNote, options.node),
+      onToggleOwned: createOwnershipToggleAction(options),
+      owned: ownedState(options.catalogState),
     };
   },
   showcaseItemsGridActionsModule = {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type Dispatch, type SetStateAction, useEffect, useState } from "react";
 import type ApiTypes from "../types/api";
 import apiModule from "./api";
 
@@ -30,39 +30,43 @@ const { getOperationStatus } = apiModule,
     }
     return IDLE_POLL_INTERVAL_MS;
   },
+  loadOperationStatus = async function loadOperationStatus(
+    setOperationStatus: Dispatch<SetStateAction<ApiTypes.OperationStatus>>,
+    isActive: () => boolean,
+  ): Promise<void> {
+    const payload = await fetchOperationStatus();
+    if (payload === undefined) {
+      // Keep the last known status; the next poll tries again.
+      return;
+    }
+    if (isActive()) {
+      setOperationStatus(payload);
+    }
+  },
+  useOperationStatusPolling = function useOperationStatusPolling(
+    isTransferring: boolean,
+    setOperationStatus: Dispatch<SetStateAction<ApiTypes.OperationStatus>>,
+  ): void {
+    useEffect(() => {
+      let isActive = true;
+      const interval = pollIntervalFor(isTransferring),
+        timer = setInterval(
+          () => void loadOperationStatus(setOperationStatus, () => isActive),
+          interval,
+        );
+      void loadOperationStatus(setOperationStatus, () => isActive);
+      return (): void => {
+        isActive = false;
+        clearInterval(timer);
+      };
+    }, [isTransferring, setOperationStatus]);
+  },
   useOperationStatus = function useOperationStatus(
     isTransferring: boolean,
   ): ApiTypes.OperationStatus {
     const [operationStatus, setOperationStatus] =
       useState<ApiTypes.OperationStatus>(IDLE_STATUS);
-
-    useEffect(() => {
-      let isActive = true;
-      const loadStatus = async function loadStatus(): Promise<void> {
-          const payload = await fetchOperationStatus();
-          if (payload === undefined) {
-            // Keep the last known status; the next poll tries again.
-            return;
-          }
-
-          if (isActive) {
-            setOperationStatus(payload);
-          }
-        },
-        interval = pollIntervalFor(isTransferring);
-
-      void loadStatus();
-
-      {
-        const timer = setInterval(() => void loadStatus(), interval);
-
-        return (): void => {
-          isActive = false;
-          clearInterval(timer);
-        };
-      }
-    }, [isTransferring]);
-
+    useOperationStatusPolling(isTransferring, setOperationStatus);
     return operationStatus;
   };
 

@@ -4,116 +4,145 @@ import type DomainTypes from "../types/domain";
 import sidebarCursorStopsModule from "./sidebar-cursor-stops";
 import sidebarKeysModule from "./sidebar-keys";
 
+interface SidebarCursorEffectsOptions {
+  readonly cursorIndex: number | undefined;
+  readonly cursorStops: readonly CursorStop[];
+  readonly linksRef: {
+    readonly current: readonly (LockedHTMLElement | null)[];
+  };
+  readonly setCursorIndex: (value: number | undefined) => void;
+}
+
+interface LandPendingMoveFocusOptions {
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly focusRowAfterMove: (
+    scope: RowScope,
+    rowId: number | string | undefined,
+  ) => void;
+  readonly pendingMoveFocusRef: { readonly current: RowTarget | undefined };
+  readonly showcases: readonly DomainTypes.Showcase[];
+}
+
+interface SidebarKeyDownOptions {
+  readonly handleCursorKey: (
+    event: LockedDOMKeyboardEvent,
+    isInSidebar: boolean,
+  ) => void;
+  readonly handleEscape: (
+    event: LockedDOMKeyboardEvent,
+    isInSidebar: boolean,
+  ) => void;
+  readonly handleJump: (direction: number) => boolean;
+  readonly navRef: { readonly current: LockedHTMLElement | null };
+}
+
+interface SidebarDragCleanupOptions {
+  readonly clearDrag: () => void;
+  readonly isDragActive: boolean;
+  readonly navRef: { readonly current: LockedHTMLElement | null };
+}
+
 const { shouldIgnoreSidebarKey } = sidebarKeysModule,
   { doesHandleSidebarArrow } = sidebarCursorStopsModule,
-  useSidebarCursorEffects = function useSidebarCursorEffects({
-    cursorIndex,
-    cursorStops,
-    linksRef,
-    setCursorIndex,
-  }: {
-    readonly cursorIndex: number | undefined;
-    readonly cursorStops: readonly CursorStop[];
-    readonly linksRef: {
-      readonly current: readonly (LockedHTMLElement | null)[];
-    };
-    readonly setCursorIndex: (value: number | undefined) => void;
-  }): void {
+  landPendingMoveFocus = function landPendingMoveFocus(
+    options: LandPendingMoveFocusOptions,
+  ): void {
+    if (options.pendingMoveFocusRef.current === undefined) {
+      return;
+    }
+    const moved = options.pendingMoveFocusRef.current;
+
+    Reflect.set(options.pendingMoveFocusRef, "current", undefined);
+    options.focusRowAfterMove(moved.scope, moved.id);
+  },
+  isSidebarEventTarget = function isSidebarEventTarget(
+    event: LockedDOMKeyboardEvent,
+    navReference: { readonly current: LockedHTMLElement | null },
+  ): boolean {
+    return (
+      event.target instanceof Node &&
+      Boolean(navReference.current?.contains(event.target))
+    );
+  },
+  doesHandleSidebarArrowKey = function doesHandleSidebarArrowKey(
+    options: SidebarKeyDownOptions,
+    event: LockedDOMKeyboardEvent,
+    isInSidebar: boolean,
+  ): boolean {
+    return doesHandleSidebarArrow({
+      event,
+      handleJump: options.handleJump,
+      inSidebar: isInSidebar,
+    });
+  },
+  handleSidebarKeyDownEvent = function handleSidebarKeyDownEvent(
+    options: SidebarKeyDownOptions,
+    event: LockedDOMKeyboardEvent,
+  ): void {
+    if (shouldIgnoreSidebarKey(event)) {
+      return;
+    }
+    const isInSidebar = isSidebarEventTarget(event, options.navRef);
+
+    if (event.key === "Escape") {
+      options.handleEscape(event, isInSidebar);
+      return;
+    }
+    if (doesHandleSidebarArrowKey(options, event, isInSidebar)) {
+      return;
+    }
+    options.handleCursorKey(event, isInSidebar);
+  },
+  // Move DOM focus with the cursor so Tab/Escape and screen readers track it.
+  // `preventScroll` matches every other focus call in the rail: without it
+  // Each arrow press can scroll the navigating list, visibly shifting every
+  // Row's text. The stops rebuild when the order reconciles. Clamp a cursor left
+  // Past the end so it never points at a stop that no longer exists.
+  useSidebarCursorEffects = function useSidebarCursorEffects(
+    options: SidebarCursorEffectsOptions,
+  ): void {
+    const { cursorIndex, cursorStops, linksRef, setCursorIndex } = options;
+
     useEffect(() => {
       Reflect.set(linksRef.current, "length", cursorStops.length);
     }, [cursorStops.length, linksRef]);
-    // Move DOM focus with the cursor so Tab/Escape and screen readers track it.
-    // `preventScroll` matches every other focus call in the rail: without it
-    // Each arrow press can scroll the navigating list, visibly shifting every
-    // Row's text.
     useEffect(() => {
       if (cursorIndex === undefined) {
         return;
       }
-
       linksRef.current[cursorIndex]?.focus({ preventScroll: true });
     }, [cursorIndex, cursorStops.length, linksRef]);
-    // The stops rebuild when the order reconciles. Clamp a cursor left past the
-    // End so it never points at a stop that no longer exists.
     if (cursorIndex !== undefined && cursorIndex >= cursorStops.length) {
       setCursorIndex(cursorStops.length - 1);
     }
   },
-  useLandPendingMoveFocus = function useLandPendingMoveFocus({
-    collections,
-    focusRowAfterMove,
-    pendingMoveFocusRef,
-    showcases,
-  }: {
-    readonly collections: readonly DomainTypes.Collection[];
-    readonly focusRowAfterMove: (
-      scope: RowScope,
-      rowId: number | string | undefined,
-    ) => void;
-    readonly pendingMoveFocusRef: { readonly current: RowTarget | undefined };
-    readonly showcases: readonly DomainTypes.Showcase[];
-  }): void {
-    const landPendingMoveFocus = useEffectEvent(() => {
-      if (pendingMoveFocusRef.current === undefined) {
-        return;
-      }
-
-      const moved = pendingMoveFocusRef.current;
-      Reflect.set(pendingMoveFocusRef, "current", undefined);
-      focusRowAfterMove(moved.scope, moved.id);
+  // After a move lands, focus follows the moved row's link in its new place.
+  // The effect runs when the provider's order reconciles; a failure clears
+  // The parked row and reports instead.
+  useLandPendingMoveFocus = function useLandPendingMoveFocus(
+    options: LandPendingMoveFocusOptions,
+  ): void {
+    const applyPendingMoveFocus = useEffectEvent(() => {
+      landPendingMoveFocus(options);
     });
 
-    // After a move lands, focus follows the moved row's link in its new place.
-    // The effect runs when the provider's order reconciles; a failure clears
-    // The parked row and reports instead.
     useEffect(() => {
-      landPendingMoveFocus();
-    }, [collections, showcases]);
+      applyPendingMoveFocus();
+    }, [options.collections, options.showcases]);
   },
-  useSidebarKeyDown = function useSidebarKeyDown({
-    handleCursorKey,
-    handleEscape,
-    handleJump,
-    navRef,
-  }: {
-    readonly handleCursorKey: (
-      event: LockedDOMKeyboardEvent,
-      isInSidebar: boolean,
-    ) => void;
-    readonly handleEscape: (
-      event: LockedDOMKeyboardEvent,
-      isInSidebar: boolean,
-    ) => void;
-    readonly handleJump: (direction: number) => boolean;
-    readonly navRef: { readonly current: LockedHTMLElement | null };
-  }): void {
-    const handleSidebarKeyDown = useEffectEvent(
-      (event: LockedDOMKeyboardEvent) => {
-        if (shouldIgnoreSidebarKey(event)) {
-          return;
-        }
-
-        const { target } = event,
-          inSidebar =
-            target instanceof Node && Boolean(navRef.current?.contains(target));
-
-        if (event.key === "Escape") {
-          handleEscape(event, inSidebar);
-          return;
-        }
-
-        if (doesHandleSidebarArrow({ event, handleJump, inSidebar })) {
-          return;
-        }
-
-        handleCursorKey(event, inSidebar);
+  useSidebarKeyDown = function useSidebarKeyDown(
+    options: SidebarKeyDownOptions,
+  ): void {
+    const handleKeyDown = useEffectEvent(
+      (event: LockedDOMKeyboardEvent): void => {
+        handleSidebarKeyDownEvent(options, event);
       },
     );
 
     useEffect(() => {
-      addEventListener("keydown", handleSidebarKeyDown);
+      addEventListener("keydown", handleKeyDown);
       return (): void => {
-        removeEventListener("keydown", handleSidebarKeyDown);
+        removeEventListener("keydown", handleKeyDown);
       };
     }, []);
   },
@@ -136,35 +165,42 @@ const { shouldIgnoreSidebarKey } = sidebarKeysModule,
       discardPendingOnRoute(pathname);
     }, [pathname]);
   },
-  useSidebarDragCleanup = function useSidebarDragCleanup({
-    clearDrag,
-    isDragActive,
-    navRef,
-  }: {
-    readonly clearDrag: () => void;
-    readonly isDragActive: boolean;
-    readonly navRef: { readonly current: LockedHTMLElement | null };
-  }): void {
-    // A click outside the rail ends a drag that is still in flight (for example
-    // After the gesture was cancelled by the browser, or after a pointer left
-    // And clicked back on the page). A drop or Escape clear it too; hovering out
-    // Never does.
-    const handlePointerDown = useEffectEvent((event: LockedDOMPointerEvent) => {
-      if (
-        !(event.target instanceof Node) ||
-        navRef.current?.contains(event.target) !== true
-      ) {
-        clearDrag();
-      }
-    });
-
+  doesPointerMissRail = function doesPointerMissRail(
+    options: SidebarDragCleanupOptions,
+    event: LockedDOMPointerEvent,
+  ): boolean {
+    if (!(event.target instanceof Node)) {
+      return true;
+    }
+    return options.navRef.current?.contains(event.target) !== true;
+  },
+  // A click outside the rail ends a drag that is still in flight (for example
+  // After the gesture was cancelled by the browser, or after a pointer left
+  // And clicked back on the page). A drop or Escape clear it too; hovering out
+  // Never does.
+  handleDragCleanupPointerDown = function handleDragCleanupPointerDown(
+    options: SidebarDragCleanupOptions,
+    event: LockedDOMPointerEvent,
+  ): void {
+    if (doesPointerMissRail(options, event)) {
+      options.clearDrag();
+    }
+  },
+  useSidebarDragCleanup = function useSidebarDragCleanup(
+    options: SidebarDragCleanupOptions,
+  ): void {
+    const { isDragActive } = options,
+      handlePointerDown = useEffectEvent(
+        (event: LockedDOMPointerEvent): void => {
+          handleDragCleanupPointerDown(options, event);
+        },
+      );
     useEffect(() => {
       if (isDragActive) {
         document.addEventListener("pointerdown", handlePointerDown, {
           capture: true,
         });
       }
-
       return (): void => {
         document.removeEventListener("pointerdown", handlePointerDown, true);
       };

@@ -18,36 +18,55 @@ interface NoteTagsSectionProperties {
   readonly tagsFieldRef: LockedReferenceObject<TagsFieldHandle | null>;
 }
 
+interface NoteTagSuggestionsProperties {
+  readonly onSelectSuggestion: (tag: string) => void;
+  readonly selected: readonly string[];
+  readonly suggestions: readonly string[];
+  readonly tagCloudQuery: string;
+}
+
 const { TagsField } = tagsFieldModule,
-  NoteTagsSection = function NoteTagsSection({
-    inputProps,
-    onChange,
-    onSearch,
-    onSelectSuggestion,
-    selected,
-    suggestions,
-    tagCloudQuery,
-    tagsFieldRef,
-  }: NoteTagsSectionProperties): JSX.Element {
+  createTagsFieldReferenceSetter = function createTagsFieldReferenceSetter(
+    reference: LockedReferenceObject<TagsFieldHandle | null>,
+  ): (element: TagsFieldHandle | null) => void {
+    return function setTagsFieldElement(element: TagsFieldHandle | null): void {
+      Reflect.set(reference, "current", element);
+    };
+  },
+  NoteTagsField = function NoteTagsField(
+    properties: NoteTagsSectionProperties,
+  ): JSX.Element {
+    return (
+      <TagsField
+        inputProps={properties.inputProps}
+        label="Tags"
+        onChange={properties.onChange}
+        onSearch={properties.onSearch}
+        ref={createTagsFieldReferenceSetter(properties.tagsFieldRef)}
+        value={properties.selected}
+        vocabulary={properties.suggestions}
+      />
+    );
+  },
+  NoteTagSuggestions = function NoteTagSuggestions(
+    properties: NoteTagSuggestionsProperties,
+  ): JSX.Element {
+    return (
+      <TagSuggestionCloud
+        onSelect={properties.onSelectSuggestion}
+        query={properties.tagCloudQuery}
+        selected={properties.selected}
+        vocabulary={properties.suggestions}
+      />
+    );
+  },
+  NoteTagsSection = function NoteTagsSection(
+    properties: NoteTagsSectionProperties,
+  ): JSX.Element {
     return (
       <div className="field-block full-span">
-        <TagsField
-          ref={(element: TagsFieldHandle | null): void => {
-            Reflect.set(tagsFieldRef, "current", element);
-          }}
-          value={selected}
-          vocabulary={suggestions}
-          onChange={onChange}
-          onSearch={onSearch}
-          label="Tags"
-          inputProps={inputProps}
-        />
-        <TagSuggestionCloud
-          vocabulary={suggestions}
-          selected={selected}
-          query={tagCloudQuery}
-          onSelect={onSelectSuggestion}
-        />
+        <NoteTagsField {...properties} />
+        <NoteTagSuggestions {...properties} />
       </div>
     );
   };

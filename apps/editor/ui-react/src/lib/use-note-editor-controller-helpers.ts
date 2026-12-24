@@ -19,6 +19,11 @@ interface FinishedNoteSaveInput {
   readonly updatedNote: DomainTypes.Note;
 }
 
+interface EditorNeighbours {
+  readonly next: number | undefined;
+  readonly previous: number | undefined;
+}
+
 interface SaveNoteContext {
   readonly currentRoute: TableRoute;
   readonly deferredRowFocusNoteIdRef: LockedReferenceObject<number | undefined>;
@@ -79,34 +84,32 @@ const { emptyTableRoute } = tableRouteModule,
     const { length } = list;
     return list[((index % length) + length) % length];
   },
+  neighbourIds = function neighbourIds(
+    list: readonly DomainTypes.Note[],
+    nextIndex: number,
+    previousIndex: number,
+  ): EditorNeighbours {
+    return {
+      next: noteAtWrappedIndex(list, nextIndex).id,
+      previous: noteAtWrappedIndex(list, previousIndex).id,
+    };
+  },
+  // The incoming Note would sit at `createSlotIndex`; "next" is the note
+  // It lands before, or the first Note when it lands at the end.
   editorNeighbours = function editorNeighbours(
     list: readonly DomainTypes.Note[],
     createSlotIndex: number,
     editingIndex: number,
-  ): {
-    readonly next: number | undefined;
-    readonly previous: number | undefined;
-  } {
+  ): EditorNeighbours {
     if (createSlotIndex >= 0) {
       if (list.length === 0) {
         return { next: undefined, previous: undefined };
       }
-
-      // The incoming Note would sit at `createSlotIndex`; "next" is the note
-      // It lands before, or the first Note when it lands at the end.
-      return {
-        next: noteAtWrappedIndex(list, createSlotIndex).id,
-        previous: noteAtWrappedIndex(list, createSlotIndex - 1).id,
-      };
+      return neighbourIds(list, createSlotIndex, createSlotIndex - 1);
     }
-
     if (editingIndex >= 0 && list.length > 1) {
-      return {
-        next: noteAtWrappedIndex(list, editingIndex + 1).id,
-        previous: noteAtWrappedIndex(list, editingIndex - 1).id,
-      };
+      return neighbourIds(list, editingIndex + 1, editingIndex - 1);
     }
-
     return { next: undefined, previous: undefined };
   },
   discardPromptText = function discardPromptText(isCreate: boolean): {
@@ -136,20 +139,28 @@ const { emptyTableRoute } = tableRouteModule,
     }
     return [...current, updatedNote];
   },
+  applyMovedNoteSave = function applyMovedNoteSave(
+    input: SavedNoteListsInput,
+    context: SaveNoteContext,
+    movedToCollection: DomainTypes.Collection,
+  ): void {
+    context.setNotes((current) =>
+      dropNoteAndRenumber(current, input.updatedNote.id),
+    );
+    context.setSelectedIds((current) =>
+      current.filter((id) => id !== input.updatedNote.id),
+    );
+    context.showToast(
+      input.toastMessage ?? `Moved to ${movedToCollection.name}.`,
+    );
+  },
   applySavedNoteLists = function applySavedNoteLists(
     input: SavedNoteListsInput,
     context: SaveNoteContext,
   ): void {
-    const { movedToCollection, reorderedNotes, toastMessage, updatedNote } =
-      input;
+    const { movedToCollection, reorderedNotes, updatedNote } = input;
     if (movedToCollection) {
-      context.setNotes((current) =>
-        dropNoteAndRenumber(current, updatedNote.id),
-      );
-      context.setSelectedIds((current) =>
-        current.filter((id) => id !== updatedNote.id),
-      );
-      context.showToast(toastMessage ?? `Moved to ${movedToCollection.name}.`);
+      applyMovedNoteSave(input, context, movedToCollection);
       return;
     }
     if (reorderedNotes) {

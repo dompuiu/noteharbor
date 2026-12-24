@@ -77,31 +77,17 @@ const { filterFieldButton } = filterBarModule,
   assertShortcutDialogContent = function assertShortcutDialogContent(
     dialog: LockedHTMLElement,
   ): void {
+    const content = within(domTypeGuards.requireHTMLElement(dialog));
+
+    expect(content.getByText("Focus the filter field")).toBeInTheDocument();
     expect(
-      within(domTypeGuards.requireHTMLElement(dialog)).getByText(
-        "Focus the filter field",
-      ),
-    ).toBeInTheDocument();
-    expect(
-      within(domTypeGuards.requireHTMLElement(dialog)).getAllByText(
-        /Move focus between rows/,
-      ).length,
+      content.getAllByText(/Move focus between rows/).length,
     ).toBeGreaterThan(0);
+    expect(content.getByText(/Pan the columns to reveal/)).toBeInTheDocument();
     expect(
-      within(domTypeGuards.requireHTMLElement(dialog)).getByText(
-        /Pan the columns to reveal/,
-      ),
+      content.getByText(/Move the focused row \(or selected run\)/),
     ).toBeInTheDocument();
-    expect(
-      within(domTypeGuards.requireHTMLElement(dialog)).getByText(
-        /Move the focused row \(or selected run\)/,
-      ),
-    ).toBeInTheDocument();
-    expect(
-      within(domTypeGuards.requireHTMLElement(dialog)).getAllByText(
-        "Toggle this help",
-      ).length,
-    ).toBeGreaterThan(0);
+    expect(content.getAllByText("Toggle this help").length).toBeGreaterThan(0);
   },
   assertShortcutDialogColumns = function assertShortcutDialogColumns(
     dialog: LockedHTMLElement,
@@ -147,6 +133,12 @@ const { filterFieldButton } = filterBarModule,
     expect(screen.queryByText("SER-1")).not.toBeInTheDocument();
     expect(resetViewButton()).not.toBeInTheDocument();
   },
+  loadingPanelHeading = function loadingPanelHeading(): HTMLElement {
+    return requireElement(
+      document.querySelector<HTMLElement>(".panel-heading"),
+      "panel heading",
+    );
+  },
   assertLoadingTableChrome = function assertLoadingTableChrome(
     card: LockedHTMLElement,
   ): void {
@@ -154,14 +146,8 @@ const { filterFieldButton } = filterBarModule,
       within(domTypeGuards.requireHTMLElement(card)).getByRole("status"),
     ).toHaveTextContent("Loading notes…");
     expect(card.querySelector(".table-rail")).toBeNull();
-
-    const panelHeading = requireElement(
-      document.querySelector<HTMLElement>(".panel-heading"),
-      "panel heading",
-    );
-
     expect(
-      within(panelHeading).getByRole("heading", {
+      within(loadingPanelHeading()).getByRole("heading", {
         name: "Test",
       }),
     ).toBeInTheDocument();

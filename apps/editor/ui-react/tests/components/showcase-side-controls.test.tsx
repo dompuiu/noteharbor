@@ -15,46 +15,53 @@ interface ControlCase {
 }
 
 const cases: readonly ControlCase[] = [
-  {
-    Control: ShowcasePhotoSizeControl,
-    changedValue: "large",
-    groupName: "Photo size",
-    name: "ShowcasePhotoSizeControl",
-    optionLabel: "Large",
-    value: "medium",
-  },
-  {
-    Control: ShowcaseLayoutControl,
-    changedValue: "rail",
-    groupName: "Card layout",
-    name: "ShowcaseLayoutControl",
-    optionLabel: "Auction rail",
-    value: "labels",
-  },
-];
+    {
+      Control: ShowcasePhotoSizeControl,
+      changedValue: "large",
+      groupName: "Photo size",
+      name: "ShowcasePhotoSizeControl",
+      optionLabel: "Large",
+      value: "medium",
+    },
+    {
+      Control: ShowcaseLayoutControl,
+      changedValue: "rail",
+      groupName: "Card layout",
+      name: "ShowcaseLayoutControl",
+      optionLabel: "Auction rail",
+      value: "labels",
+    },
+  ],
+  runControlCase = function runControlCase(controlCase: ControlCase): void {
+    const { changedValue, Control, groupName, optionLabel, value } =
+        controlCase,
+      onChange = vi.fn<(value: string) => void>(),
+      onArrowDown = vi.fn<() => void>();
+    render(
+      <Control onChange={onChange} onArrowDown={onArrowDown} value={value} />,
+    );
+    {
+      const group = screen.getByRole("group", { name: groupName });
 
-describe.each(cases)(
-  "$name",
-  ({ changedValue, Control, groupName, optionLabel, value }: ControlCase) => {
+      fireEvent.click(screen.getByRole("radio", { name: optionLabel }));
+
+      expect(onChange).toHaveBeenCalledWith(changedValue);
+
+      expect(fireEvent.keyDown(group, { key: "ArrowDown" })).toBe(false);
+      expect(onArrowDown).toHaveBeenCalled();
+      expect(fireEvent.keyDown(group, { key: "ArrowUp" })).toBe(false);
+    }
+  },
+  registerControlCase = function registerControlCase(
+    controlCase: ControlCase,
+  ): void {
     test("changes on radio selection and handles ArrowDown and ArrowUp", () => {
       expect.hasAssertions();
 
-      const onChange = vi.fn<(value: string) => void>(),
-        onArrowDown = vi.fn<() => void>();
-      render(
-        <Control onChange={onChange} onArrowDown={onArrowDown} value={value} />,
-      );
-      {
-        const group = screen.getByRole("group", { name: groupName });
-
-        fireEvent.click(screen.getByRole("radio", { name: optionLabel }));
-
-        expect(onChange).toHaveBeenCalledWith(changedValue);
-
-        expect(fireEvent.keyDown(group, { key: "ArrowDown" })).toBe(false);
-        expect(onArrowDown).toHaveBeenCalled();
-        expect(fireEvent.keyDown(group, { key: "ArrowUp" })).toBe(false);
-      }
+      runControlCase(controlCase);
     });
-  },
-);
+  };
+
+describe.each(cases)("$name", (controlCase: ControlCase) => {
+  registerControlCase(controlCase);
+});

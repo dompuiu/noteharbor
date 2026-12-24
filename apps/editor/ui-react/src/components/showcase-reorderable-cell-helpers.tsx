@@ -8,6 +8,56 @@ type ReorderableCellRender =
   ShowcaseReorderableCellTypes["reorderableCellRender"];
 type ShowcaseReorderHandle =
   ShowcaseReorderableCellTypes["showcaseReorderHandle"];
+type ReorderDragHandlers = Pick<
+  ReorderCellHandlers,
+  "onDragEnd" | "onDragLeave" | "onDragOver"
+>;
+type ReorderDropHandlers = Pick<ReorderCellHandlers, "onDragStart" | "onDrop">;
+
+interface ReorderCellClassNameOptions {
+  readonly draggedId: number | undefined;
+  readonly drawerId: number | undefined;
+  readonly embedded: boolean;
+  readonly enabled: boolean;
+  readonly nodeId: number;
+  readonly placement: ReorderDropTarget["placement"] | undefined;
+  readonly springing: boolean;
+}
+
+interface ReorderCellGripProperties {
+  readonly container: boolean;
+  readonly label: string | undefined;
+}
+
+interface ReorderCellHandlersOptions {
+  readonly clear: (() => void) | undefined;
+  readonly container: boolean;
+  readonly enabled: boolean;
+  readonly handleDragLeave:
+    | ShowcaseReorderHandle["handleDragLeave"]
+    | undefined;
+  readonly handleDragOver: ShowcaseReorderHandle["handleDragOver"] | undefined;
+  readonly handleDragStart:
+    | ShowcaseReorderHandle["handleDragStart"]
+    | undefined;
+  readonly handleDrop: ShowcaseReorderHandle["handleDrop"] | undefined;
+  readonly nodeId: number;
+  readonly targetChildren: readonly DomainTypes.ShowcaseNode[];
+}
+
+interface ReorderCellContentOptions {
+  readonly children:
+    | LockedReactNode
+    | ((render: ReorderableCellRender) => LockedReactNode);
+  readonly embedded: boolean;
+  readonly grip: LockedReactNode;
+  readonly menu: LockedReactNode | undefined;
+  readonly title: string | undefined;
+}
+
+interface ReorderCellTitleProperties {
+  readonly title: string | undefined;
+}
 
 const reorderDropPlacement = function reorderDropPlacement(
     isEnabled: boolean,
@@ -28,25 +78,11 @@ const reorderDropPlacement = function reorderDropPlacement(
     }
     return "";
   },
-  reorderCellClassName = function reorderCellClassName({
-    draggedId,
-    drawerId,
-    embedded,
-    enabled,
-    nodeId,
-    placement,
-    springing,
-  }: {
-    readonly draggedId: number | undefined;
-    readonly drawerId: number | undefined;
-    readonly embedded: boolean;
-    readonly enabled: boolean;
-    readonly nodeId: number;
-    readonly placement: ReorderDropTarget["placement"] | undefined;
-    readonly springing: boolean;
-  }): string {
+  reorderCellInteractionClass = function reorderCellInteractionClass(
+    options: ReorderCellClassNameOptions,
+  ): string {
+    const { draggedId, enabled, nodeId, placement } = options;
     return [
-      "showcase-reorder-cell",
       reorderClassFlag(enabled, "showcase-reorder-cell--draggable"),
       reorderClassFlag(
         enabled && draggedId === nodeId,
@@ -56,12 +92,28 @@ const reorderDropPlacement = function reorderDropPlacement(
         Boolean(placement),
         `showcase-reorder-cell--drop-${placement}`,
       ),
+    ].join("");
+  },
+  reorderCellStateClass = function reorderCellStateClass(
+    options: ReorderCellClassNameOptions,
+  ): string {
+    const { drawerId, embedded, enabled, nodeId, springing } = options;
+    return [
       reorderClassFlag(
         enabled && drawerId === nodeId,
         "showcase-reorder-cell--nest-open",
       ),
       reorderClassFlag(springing, "showcase-reorder-cell--springing"),
       reorderClassFlag(embedded, "showcase-reorder-cell--embedded"),
+    ].join("");
+  },
+  reorderCellClassName = function reorderCellClassName(
+    options: ReorderCellClassNameOptions,
+  ): string {
+    return [
+      "showcase-reorder-cell",
+      reorderCellInteractionClass(options),
+      reorderCellStateClass(options),
     ].join("");
   },
   gripTitle = function gripTitle(
@@ -85,29 +137,31 @@ const reorderDropPlacement = function reorderDropPlacement(
       </g>
     );
   },
+  ReorderCellGripSvg = function ReorderCellGripSvg(): JSX.Element {
+    return (
+      <svg
+        aria-hidden="true"
+        className="showcase-reorder-grip"
+        focusable="false"
+        height="12"
+        viewBox="0 0 12 12"
+        width="12"
+      >
+        <ReorderCellGripDots />
+      </svg>
+    );
+  },
   ReorderCellGrip = function ReorderCellGrip({
     container,
     label,
-  }: {
-    readonly container: boolean;
-    readonly label: string | undefined;
-  }): ReactNode {
+  }: ReorderCellGripProperties): ReactNode {
     return (
       <span
         aria-hidden="true"
         className="showcase-reorder-handle"
         title={gripTitle(container, label)}
       >
-        <svg
-          aria-hidden="true"
-          className="showcase-reorder-grip"
-          focusable="false"
-          height="12"
-          viewBox="0 0 12 12"
-          width="12"
-        >
-          <ReorderCellGripDots />
-        </svg>
+        <ReorderCellGripSvg />
       </span>
     );
   },
@@ -121,34 +175,8 @@ const reorderDropPlacement = function reorderDropPlacement(
     }
     return <ReorderCellGrip container={isContainer} label={label} />;
   },
-  reorderCellHandlers = function reorderCellHandlers({
-    clear,
-    container,
-    enabled,
-    handleDragLeave,
-    handleDragOver,
-    handleDragStart,
-    handleDrop,
-    nodeId,
-    targetChildren,
-  }: {
-    readonly clear: (() => void) | undefined;
-    readonly container: boolean;
-    readonly enabled: boolean;
-    readonly handleDragLeave:
-      | ShowcaseReorderHandle["handleDragLeave"]
-      | undefined;
-    readonly handleDragOver:
-      | ShowcaseReorderHandle["handleDragOver"]
-      | undefined;
-    readonly handleDragStart:
-      | ShowcaseReorderHandle["handleDragStart"]
-      | undefined;
-    readonly handleDrop: ShowcaseReorderHandle["handleDrop"] | undefined;
-    readonly nodeId: number;
-    readonly targetChildren: readonly DomainTypes.ShowcaseNode[];
-  }): ReorderCellHandlers {
-    if (!enabled) {
+  emptyReorderCellHandlers =
+    function emptyReorderCellHandlers(): ReorderCellHandlers {
       return {
         onDragEnd: undefined,
         onDragLeave: undefined,
@@ -156,53 +184,83 @@ const reorderDropPlacement = function reorderDropPlacement(
         onDragStart: undefined,
         onDrop: undefined,
       };
-    }
+    },
+  reorderDragHandlers = function reorderDragHandlers(
+    options: ReorderCellHandlersOptions,
+  ): ReorderDragHandlers {
     return {
-      onDragEnd: clear,
-      onDragLeave: (event) => handleDragLeave?.(event, nodeId),
-      onDragOver: (event) => handleDragOver?.(event, nodeId, { container }),
-      onDragStart: (event) => handleDragStart?.(event, nodeId),
-      onDrop: (event) =>
-        handleDrop?.(event, nodeId, { children: targetChildren }),
+      onDragEnd: options.clear,
+      onDragLeave: (event): void => {
+        options.handleDragLeave?.(event, options.nodeId);
+      },
+      onDragOver: (event): void => {
+        options.handleDragOver?.(event, options.nodeId, {
+          container: options.container,
+        });
+      },
     };
   },
-  reorderCellContent = function reorderCellContent({
+  reorderDropHandlers = function reorderDropHandlers(
+    options: ReorderCellHandlersOptions,
+  ): ReorderDropHandlers {
+    return {
+      onDragStart: (event): void => {
+        options.handleDragStart?.(event, options.nodeId);
+      },
+      onDrop: (event): void => {
+        options.handleDrop?.(event, options.nodeId, {
+          children: options.targetChildren,
+        });
+      },
+    };
+  },
+  reorderCellHandlers = function reorderCellHandlers(
+    options: ReorderCellHandlersOptions,
+  ): ReorderCellHandlers {
+    if (!options.enabled) {
+      return emptyReorderCellHandlers();
+    }
+    return {
+      ...reorderDragHandlers(options),
+      ...reorderDropHandlers(options),
+    };
+  },
+  reorderCellEmbeddedContent = function reorderCellEmbeddedContent({
     children,
-    embedded,
     grip,
     menu,
+  }: ReorderCellContentOptions): ReactNode {
+    if (typeof children === "function") {
+      return children({ grip, menu });
+    }
+    return children;
+  },
+  ReorderCellTitle = function ReorderCellTitle({
     title,
-  }: {
-    readonly children:
-      | LockedReactNode
-      | ((render: ReorderableCellRender) => LockedReactNode);
-    readonly embedded: boolean;
-    readonly grip: LockedReactNode;
-    readonly menu: LockedReactNode | undefined;
-    readonly title: string | undefined;
-  }): ReactNode {
-    if (embedded) {
-      if (typeof children === "function") {
-        return children({ grip, menu });
-      }
-      return children;
+  }: ReorderCellTitleProperties): JSX.Element | undefined {
+    if (title === undefined || title.length === 0) {
+      return undefined;
+    }
+    return (
+      <span aria-hidden="true" className="showcase-reorder-title" title={title}>
+        {title}
+      </span>
+    );
+  },
+  reorderCellContent = function reorderCellContent(
+    options: ReorderCellContentOptions,
+  ): ReactNode {
+    if (options.embedded) {
+      return reorderCellEmbeddedContent(options);
     }
     return (
       <>
         <div className="showcase-reorder-bar">
-          {grip}
-          {title !== undefined && title.length > 0 && (
-            <span
-              aria-hidden="true"
-              className="showcase-reorder-title"
-              title={title}
-            >
-              {title}
-            </span>
-          )}
-          {menu}
+          {options.grip}
+          <ReorderCellTitle title={options.title} />
+          {options.menu}
         </div>
-        {children}
+        {options.children}
       </>
     );
   },

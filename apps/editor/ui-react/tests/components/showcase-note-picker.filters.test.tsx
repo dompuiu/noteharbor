@@ -146,145 +146,155 @@ const note = function note(
       });
 
       expect(suggestions).toHaveClass("showcase-picker-popover");
-    };
+    },
+  clickSortButton = async function clickSortButton(
+    user: UserEvent,
+    name: string,
+  ): Promise<void> {
+    await user.click(screen.getByRole("button", { name }));
+  },
+  checkRowLabels = function checkRowLabels(
+    dialog: LockedHTMLElement,
+    labels: readonly string[],
+  ): void {
+    expect(rowLabels(dialog)).toStrictEqual(labels);
+  },
+  CATALOG_FILTERED = ["1 leu · 1917 22 Kingdom", "2 lei · 1950 22a Kingdom"],
+  DENOMINATION_FILTERED = [
+    "1 leu · 1917 22 Kingdom",
+    "1 leu · 1920 220 Inflation",
+  ],
+  NEGATED_FILTERED = [
+    "1 leu · 1917 22 Kingdom",
+    "1 leu · 1920 220 Inflation",
+    "5 lei · 1943 M1 Inflation",
+  ],
+  NOTE_SORTED_ORDER = [
+    "1 leu · 1917 22 Kingdom",
+    "1 leu · 1920 220 Inflation",
+    "2 lei · 1950 22a Kingdom",
+    "5 lei · 1943 M1 Inflation",
+  ],
+  NOTE_REVERSED_ORDER = [
+    "5 lei · 1943 M1 Inflation",
+    "2 lei · 1950 22a Kingdom",
+    "1 leu · 1917 22 Kingdom",
+    "1 leu · 1920 220 Inflation",
+  ],
+  raisedLayerScenario = async function raisedLayerScenario(): Promise<void> {
+    const user = userEvent.setup();
 
-describe("showcase note picker filter bar", () => {
-  // The picker opens inside the Add dialog's scrim. Its filter surfaces are
-  // Portalled to <body>, so each one carries the raised layer class that keeps
-  // It clickable above that scrim.
-  test("its filter menus carry the raised layer class", async () => {
-    expect.hasAssertions();
+    await openPicker();
+    await expectFieldMenuRaised(user);
+    await user.keyboard("{Escape}");
+    await chooseFilterField(user, "Tags");
+    await user.type(filterInput("Tags"), "R");
+    await expectTagSuggestionsRaised();
+  },
+  replaceChipsScenario = async function replaceChipsScenario(): Promise<void> {
+    const user = userEvent.setup(),
+      dialog = await openPicker();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
+    await commitChip(user, "Catalog", "22");
+    checkRowLabels(dialog, CATALOG_FILTERED);
 
-      await openPicker();
-      await expectFieldMenuRaised(user);
-      await user.keyboard("{Escape}");
-      await chooseFilterField(user, "Tags");
-      await user.type(filterInput("Tags"), "R");
-      await expectTagSuggestionsRaised();
-    });
-  });
+    // Replace clears the catalog chip instead of joining it.
+    await commitChip(user, "Denomination", "1 leu");
 
-  test("commits chips with Replace and clears another field's chips", async () => {
-    expect.hasAssertions();
+    expect(dialog.querySelector(".table-filter-chips")).not.toHaveTextContent(
+      "Catalog22",
+    );
+    expect(dialog.querySelector(".table-filter-chips")).toHaveTextContent(
+      "Denomination1 leu",
+    );
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup(),
-        dialog = await openPicker();
+    checkRowLabels(dialog, DENOMINATION_FILTERED);
+  },
+  addModeScenario = async function addModeScenario(): Promise<void> {
+    const user = userEvent.setup();
+
+    renderPicker();
+    {
+      const dialog = await screen.findByRole("dialog", { name: "Add notes" });
 
       await commitChip(user, "Catalog", "22");
-
-      expect(rowLabels(dialog)).toStrictEqual([
-        "1 leu · 1917 22 Kingdom",
-        "2 lei · 1950 22a Kingdom",
-      ]);
-
-      // Replace is the default: the new field's chip clears the catalog chip
-      // Instead of joining it.
+      // Replace clears the rail, so keep the first chip with Add before the
+      // Second field joins it.
+      await user.click(filterModeButton());
       await commitChip(user, "Denomination", "1 leu");
+      await commitChip(user, "Catalog", "220");
 
-      expect(dialog.querySelector(".table-filter-chips")).not.toHaveTextContent(
-        "Catalog22",
-      );
-      expect(dialog.querySelector(".table-filter-chips")).toHaveTextContent(
-        "Denomination1 leu",
-      );
-      expect(rowLabels(dialog)).toStrictEqual([
-        "1 leu · 1917 22 Kingdom",
-        "1 leu · 1920 220 Inflation",
-      ]);
+      checkRowLabels(dialog, DENOMINATION_FILTERED);
+    }
+  },
+  rangeScenario = async function rangeScenario(): Promise<void> {
+    const user = userEvent.setup();
+
+    renderPicker();
+    {
+      const dialog = await screen.findByRole("dialog", { name: "Add notes" });
+
+      await user.type(filterInput("Catalog"), "22-25{Enter}");
+      checkRowLabels(dialog, CATALOG_FILTERED);
+
+      await commitChip(user, "Denomination", "!2 lei");
+
+      checkRowLabels(dialog, NEGATED_FILTERED);
+    }
+  },
+  sortScenario = async function sortScenario(): Promise<void> {
+    const user = userEvent.setup();
+
+    renderPicker();
+    {
+      const dialog = await screen.findByRole("dialog", { name: "Add notes" });
+
+      await chooseSortHeader(user, "Note");
+      checkRowLabels(dialog, NOTE_SORTED_ORDER);
+
+      await clickSortButton(user, "Sort by Note, ascending");
+      checkRowLabels(dialog, NOTE_REVERSED_ORDER);
+    }
+
+    expect(
+      screen.getByRole("button", { name: "Sort by Note, descending" }),
+    ).toBeInTheDocument();
+  },
+  registerFilterTests = function registerFilterTests(): void {
+    test("its filter menus carry the raised layer class", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, raisedLayerScenario);
     });
-  });
 
-  test("add mode widens the same field's OR run", async () => {
-    expect.hasAssertions();
+    test("commits chips with Replace and clears another field's chips", async () => {
+      expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-
-      renderPicker();
-      {
-        const dialog = await screen.findByRole("dialog", { name: "Add notes" });
-
-        await commitChip(user, "Catalog", "22");
-        // Replace clears the rail, so keep the first chip with Add before the
-        // Second field joins it.
-        await user.click(filterModeButton());
-        await commitChip(user, "Denomination", "1 leu");
-        await commitChip(user, "Catalog", "220");
-
-        expect(rowLabels(dialog)).toStrictEqual([
-          "1 leu · 1917 22 Kingdom",
-          "1 leu · 1920 220 Inflation",
-        ]);
-      }
+      await runWithSetupModule(setupTest, replaceChipsScenario);
     });
-  });
 
-  test("ranges and negation reach the picker like the Table", async () => {
-    expect.hasAssertions();
+    test("add mode widens the same field's OR run", async () => {
+      expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-
-      renderPicker();
-      {
-        const dialog = await screen.findByRole("dialog", { name: "Add notes" });
-
-        await user.type(filterInput("Catalog"), "22-25{Enter}");
-
-        expect(rowLabels(dialog)).toStrictEqual([
-          "1 leu · 1917 22 Kingdom",
-          "2 lei · 1950 22a Kingdom",
-        ]);
-
-        await commitChip(user, "Denomination", "!2 lei");
-
-        expect(rowLabels(dialog)).toStrictEqual([
-          "1 leu · 1917 22 Kingdom",
-          "1 leu · 1920 220 Inflation",
-          "5 lei · 1943 M1 Inflation",
-        ]);
-      }
+      await runWithSetupModule(setupTest, addModeScenario);
     });
-  });
+  },
+  registerRangeAndSortTests = function registerRangeAndSortTests(): void {
+    test("ranges and negation reach the picker like the Table", async () => {
+      expect.hasAssertions();
 
-  test("sorts from the header and reverses the direction", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-
-      renderPicker();
-      {
-        const dialog = await screen.findByRole("dialog", { name: "Add notes" });
-
-        await chooseSortHeader(user, "Note");
-
-        expect(rowLabels(dialog)).toStrictEqual([
-          "1 leu · 1917 22 Kingdom",
-          "1 leu · 1920 220 Inflation",
-          "2 lei · 1950 22a Kingdom",
-          "5 lei · 1943 M1 Inflation",
-        ]);
-
-        await user.click(
-          screen.getByRole("button", { name: "Sort by Note, ascending" }),
-        );
-
-        expect(rowLabels(dialog)).toStrictEqual([
-          "5 lei · 1943 M1 Inflation",
-          "2 lei · 1950 22a Kingdom",
-          "1 leu · 1917 22 Kingdom",
-          "1 leu · 1920 220 Inflation",
-        ]);
-      }
-
-      expect(
-        screen.getByRole("button", { name: "Sort by Note, descending" }),
-      ).toBeInTheDocument();
+      await runWithSetupModule(setupTest, rangeScenario);
     });
-  });
+
+    test("sorts from the header and reverses the direction", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, sortScenario);
+    });
+  };
+
+describe("showcase note picker filter bar", () => {
+  // Filter surfaces are portalled above the Add dialog's scrim.
+  registerFilterTests();
+  registerRangeAndSortTests();
 });

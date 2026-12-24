@@ -50,42 +50,41 @@ const {
       denomination: "CCCC",
       grading_company: "PMG",
     }),
-  ];
+  ],
+  expectCatalogChipReplaced = function expectCatalogChipReplaced(
+    oldValue: string,
+    nextValue: string,
+  ): void {
+    expect(
+      screen.queryByRole("button", {
+        name: `Edit Catalog filter ${oldValue}`,
+      }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: `Edit Catalog filter ${nextValue}` }),
+    ).toBeInTheDocument();
+  },
+  runReplaceSwapsTest = async function runReplaceSwapsTest(): Promise<void> {
+    vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
+    const user = await setupFiltersTable();
+    await commitChip(user, "Catalog", "22");
 
-describe("notes table filter commit mode", () => {
-  test("replace swaps the field's earlier chip", async () => {
-    expect.hasAssertions();
+    expect(
+      screen.getByRole("button", { name: "Edit Catalog filter 22" }),
+    ).toBeInTheDocument();
 
-    await runWithSetupModule(setupTest, async () => {
-      vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
-      const user = await setupFiltersTable();
-      await commitChip(user, "Catalog", "22");
+    await commitChip(user, "Catalog", "23");
 
-      expect(
-        screen.getByRole("button", { name: "Edit Catalog filter 22" }),
-      ).toBeInTheDocument();
+    expectCatalogChipReplaced("22", "23");
 
-      await commitChip(user, "Catalog", "23");
-
-      expect(
-        screen.queryByRole("button", { name: "Edit Catalog filter 22" }),
-      ).toBeNull();
-      expect(
-        screen.getByRole("button", { name: "Edit Catalog filter 23" }),
-      ).toBeInTheDocument();
-
-      await waitFor(() => {
-        expect(screen.queryByText("AAAA")).not.toBeInTheDocument();
-      });
-
-      expect(screen.getByText("BBBB")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByText("AAAA")).not.toBeInTheDocument();
     });
-  });
 
-  test("replace clears another field's chips too", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    expect(screen.getByText("BBBB")).toBeInTheDocument();
+  },
+  runReplaceClearsOtherTest =
+    async function runReplaceClearsOtherTest(): Promise<void> {
       vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
       const user = await setupFiltersTable();
       await commitChip(user, "Company", "PMG");
@@ -102,35 +101,26 @@ describe("notes table filter commit mode", () => {
         screen.getByRole("button", { name: "Edit Catalog filter 23" }),
       ).toBeInTheDocument();
       expect(screen.queryByText("and")).toBeNull();
-    });
-  });
+    },
+  runReplaceOrRunTest = async function runReplaceOrRunTest(): Promise<void> {
+    vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
+    const user = await setupFiltersTable();
+    await commitChip(user, "Catalog", "22");
+    await commitChip(user, "Catalog", "23,24");
 
-  test("one Replace commit may still carry an OR run", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
-      const user = await setupFiltersTable();
-      await commitChip(user, "Catalog", "22");
-      await commitChip(user, "Catalog", "23,24");
-
-      expect(
-        screen.queryByRole("button", { name: "Edit Catalog filter 22" }),
-      ).toBeNull();
-      expect(
-        screen.getByRole("button", { name: "Edit Catalog filter 23" }),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole("button", { name: "Edit Catalog filter 24" }),
-      ).toBeInTheDocument();
-      expect(screen.getByText("or")).toBeInTheDocument();
-    });
-  });
-
-  test("a later value replaces an expanded range", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    expect(
+      screen.queryByRole("button", { name: "Edit Catalog filter 22" }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Edit Catalog filter 23" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Edit Catalog filter 24" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("or")).toBeInTheDocument();
+  },
+  runLaterValueReplacesRangeTest =
+    async function runLaterValueReplacesRangeTest(): Promise<void> {
       vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
       const user = await setupFiltersTable();
       await commitChip(user, "Catalog", "22-24");
@@ -145,13 +135,9 @@ describe("notes table filter commit mode", () => {
       expect(
         screen.queryByRole("button", { name: "Edit Catalog filter 24" }),
       ).toBeNull();
-    });
-  });
-
-  test("a negated value replaces the earlier chip", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  runNegatedReplacesTest =
+    async function runNegatedReplacesTest(): Promise<void> {
       vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
       const user = await setupFiltersTable();
       await commitChip(user, "Company", "PMG");
@@ -165,13 +151,18 @@ describe("notes table filter commit mode", () => {
           .getByRole("button", { name: "Edit Company filter PCGS" })
           .closest(".table-filter-chip"),
       ).toHaveClass("table-filter-chip--negated");
-    });
-  });
-
-  test("shift+Enter flips to Add, keeps the draft and does not commit", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  expectCatalogChipsPresent = function expectCatalogChipsPresent(): void {
+    // Add was latched: the first chip survives the second commit.
+    expect(
+      screen.getByRole("button", { name: "Edit Catalog filter 22" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Edit Catalog filter 23" }),
+    ).toBeInTheDocument();
+  },
+  runShiftEnterFlipsTest =
+    async function runShiftEnterFlipsTest(): Promise<void> {
       vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
       const user = await setupFiltersTable();
       await commitChip(user, "Catalog", "22");
@@ -182,21 +173,10 @@ describe("notes table filter commit mode", () => {
       // Nothing committed: the draft is intact and the hint names Add now.
       expectCatalogDraftFlippedToAdd();
       await user.keyboard("{Enter}");
-
-      // Add was latched: the first chip survives the second commit.
-      expect(
-        screen.getByRole("button", { name: "Edit Catalog filter 22" }),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole("button", { name: "Edit Catalog filter 23" }),
-      ).toBeInTheDocument();
-    });
-  });
-
-  test("shift+Enter with the tag list open flips instead of committing", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+      expectCatalogChipsPresent();
+    },
+  runShiftEnterTagListTest =
+    async function runShiftEnterTagListTest(): Promise<void> {
       vi.mocked(getNotes).mockResolvedValue({ notes: tagNotes });
       const user = await setupFiltersTable();
       await typeFilterDraft(user, "Tags", "2");
@@ -208,13 +188,9 @@ describe("notes table filter commit mode", () => {
       expect(filterInput("Tags")).toHaveValue("2");
 
       expectTagListFlippedToAdd();
-    });
-  });
-
-  test("a click on the mode control keeps the tag list open", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  runModeClickKeepsTagListTest =
+    async function runModeClickKeepsTagListTest(): Promise<void> {
       vi.mocked(getNotes).mockResolvedValue({ notes: tagNotes });
       const user = await setupFiltersTable();
       await typeFilterDraft(user, "Tags", "2");
@@ -231,6 +207,62 @@ describe("notes table filter commit mode", () => {
       expect(filterInput("Tags")).toHaveValue("2");
       expect(filterInput("Tags")).toHaveFocus();
       expect(filterModeButton("Replace")).toBeInTheDocument();
+    },
+  registerReplaceModeTestsOne = function registerReplaceModeTestsOne(): void {
+    test("replace swaps the field's earlier chip", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runReplaceSwapsTest);
     });
-  });
+
+    test("replace clears another field's chips too", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runReplaceClearsOtherTest);
+    });
+
+    test("one Replace commit may still carry an OR run", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runReplaceOrRunTest);
+    });
+  },
+  registerReplaceModeTestsTwo = function registerReplaceModeTestsTwo(): void {
+    test("a later value replaces an expanded range", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runLaterValueReplacesRangeTest);
+    });
+
+    test("a negated value replaces the earlier chip", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runNegatedReplacesTest);
+    });
+
+    test("shift+Enter flips to Add, keeps the draft and does not commit", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runShiftEnterFlipsTest);
+    });
+  },
+  registerReplaceModeTestsThree =
+    function registerReplaceModeTestsThree(): void {
+      test("shift+Enter with the tag list open flips instead of committing", async () => {
+        expect.hasAssertions();
+
+        await runWithSetupModule(setupTest, runShiftEnterTagListTest);
+      });
+
+      test("a click on the mode control keeps the tag list open", async () => {
+        expect.hasAssertions();
+
+        await runWithSetupModule(setupTest, runModeClickKeepsTagListTest);
+      });
+    };
+
+describe("notes table filter commit mode", () => {
+  registerReplaceModeTestsOne();
+  registerReplaceModeTestsTwo();
+  registerReplaceModeTestsThree();
 });

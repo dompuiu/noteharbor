@@ -6,210 +6,242 @@ import {
   useRef,
   useState,
 } from "react";
-import apiModule from "./api";
+import bulkNoteEditingHelpersModule from "./bulk-note-editing-helpers";
 import chooseLazy from "./choose-lazy";
-import errorsModule from "./errors";
 
 interface UseBulkNoteEditingStateOptions {
   readonly collectionId: number | undefined;
   readonly selectedIds: readonly number[];
 }
 
-interface BulkPanelSetters {
-  readonly setOwnershipError: Dispatch<SetStateAction<string>>;
-  readonly setOwnershipOpen: Dispatch<SetStateAction<boolean>>;
+interface BulkNoteEditingState {
+  bulkOwnershipButtonRef: RefObject<HTMLButtonElement | null>;
+  bulkTagsButtonRef: RefObject<HTMLButtonElement | null>;
+  moveRequest: { noteIds: readonly number[] } | undefined;
+  ownershipError: string;
+  ownershipOpen: boolean;
+  ownershipSaving: boolean;
+  setMoveRequest: Dispatch<
+    SetStateAction<{ noteIds: readonly number[] } | undefined>
+  >;
+  setOwnershipError: Dispatch<SetStateAction<string>>;
+  setOwnershipOpen: Dispatch<SetStateAction<boolean>>;
+  setOwnershipSaving: Dispatch<SetStateAction<boolean>>;
+  setTagVocabulary: Dispatch<SetStateAction<readonly string[]>>;
+  setTagVocabularyError: Dispatch<SetStateAction<string>>;
+  setTagVocabularyLoading: Dispatch<SetStateAction<boolean>>;
+  setTagsError: Dispatch<SetStateAction<string>>;
+  setTagsOpen: Dispatch<SetStateAction<boolean>>;
+  setTagsSaving: Dispatch<SetStateAction<boolean>>;
+  tagVocabulary: readonly string[];
+  tagVocabularyError: string;
+  tagVocabularyLoading: boolean;
+  tagsError: string;
+  tagsOpen: boolean;
+  tagsSaving: boolean;
+}
+
+interface MoveRequestState {
+  readonly moveRequest: { noteIds: readonly number[] } | undefined;
+  readonly setMoveRequest: Dispatch<
+    SetStateAction<{ noteIds: readonly number[] } | undefined>
+  >;
+}
+
+interface TagsPanelSetters {
   readonly setTagsError: Dispatch<SetStateAction<string>>;
   readonly setTagsOpen: Dispatch<SetStateAction<boolean>>;
 }
 
-interface TagFetchKeySetters {
-  readonly setPreviousTagFetchKey: Dispatch<SetStateAction<string | undefined>>;
+interface OwnershipPanelSetters {
+  readonly setOwnershipError: Dispatch<SetStateAction<string>>;
+  readonly setOwnershipOpen: Dispatch<SetStateAction<boolean>>;
+}
+
+interface TagsPanelState extends TagsPanelSetters {
+  readonly bulkTagsButtonRef: RefObject<HTMLButtonElement | null>;
+  readonly setTagsSaving: Dispatch<SetStateAction<boolean>>;
+  readonly tagsError: string;
+  readonly tagsOpen: boolean;
+  readonly tagsSaving: boolean;
+}
+
+interface OwnershipPanelState extends OwnershipPanelSetters {
+  readonly bulkOwnershipButtonRef: RefObject<HTMLButtonElement | null>;
+  readonly ownershipError: string;
+  readonly ownershipOpen: boolean;
+  readonly ownershipSaving: boolean;
+  readonly setOwnershipSaving: Dispatch<SetStateAction<boolean>>;
+}
+
+interface TagVocabularySetters {
+  readonly setTagVocabulary: Dispatch<SetStateAction<readonly string[]>>;
   readonly setTagVocabularyError: Dispatch<SetStateAction<string>>;
   readonly setTagVocabularyLoading: Dispatch<SetStateAction<boolean>>;
 }
 
+interface TagVocabularyState extends TagVocabularySetters {
+  readonly tagVocabulary: readonly string[];
+  readonly tagVocabularyError: string;
+  readonly tagVocabularyLoading: boolean;
+}
+
 // The bulk surfaces above the rows: the Move dialog and the Tag and Ownership
 // Panels. Each one stages a change against the selection and makes one write.
-const { getTags } = apiModule,
-  { errorMessage } = errorsModule,
-  resetPanelsForSelectionChange = function resetPanelsForSelectionChange({
-    setOwnershipError,
-    setOwnershipOpen,
-    setTagsError,
-    setTagsOpen,
-  }: BulkPanelSetters): void {
-    setTagsOpen(false);
-    setTagsError("");
-    setOwnershipOpen(false);
-    setOwnershipError("");
+const {
+    resetPanelsForSelectionChange,
+    startTagVocabularyFetch,
+    syncTagFetchKey,
+  } = bulkNoteEditingHelpersModule,
+  useMoveRequestState = function useMoveRequestState(): MoveRequestState {
+    const [moveRequest, setMoveRequest] = useState<
+      { noteIds: readonly number[] } | undefined
+    >();
+    return { moveRequest, setMoveRequest };
   },
-  syncTagFetchKey = function syncTagFetchKey(
-    {
-      setPreviousTagFetchKey,
+  useTagsPanelState = function useTagsPanelState(): TagsPanelState {
+    const [tagsOpen, setTagsOpen] = useState(false),
+      [tagsSaving, setTagsSaving] = useState(false),
+      [tagsError, setTagsError] = useState(""),
+      bulkTagsButtonReference = useRef<HTMLButtonElement | null>(null);
+    return {
+      bulkTagsButtonRef: bulkTagsButtonReference,
+      setTagsError,
+      setTagsOpen,
+      setTagsSaving,
+      tagsError,
+      tagsOpen,
+      tagsSaving,
+    };
+  },
+  useOwnershipPanelState =
+    function useOwnershipPanelState(): OwnershipPanelState {
+      const [ownershipOpen, setOwnershipOpen] = useState(false),
+        [ownershipSaving, setOwnershipSaving] = useState(false),
+        [ownershipError, setOwnershipError] = useState(""),
+        bulkOwnershipButtonReference = useRef<HTMLButtonElement | null>(null);
+      return {
+        bulkOwnershipButtonRef: bulkOwnershipButtonReference,
+        ownershipError,
+        ownershipOpen,
+        ownershipSaving,
+        setOwnershipError,
+        setOwnershipOpen,
+        setOwnershipSaving,
+      };
+    },
+  useTagVocabularyState = function useTagVocabularyState(): TagVocabularyState {
+    const [tagVocabulary, setTagVocabulary] = useState<readonly string[]>([]),
+      [tagVocabularyLoading, setTagVocabularyLoading] = useState(false),
+      [tagVocabularyError, setTagVocabularyError] = useState("");
+    return {
+      setTagVocabulary,
       setTagVocabularyError,
       setTagVocabularyLoading,
-    }: TagFetchKeySetters,
-    tagFetchKey: string | undefined,
+      tagVocabulary,
+      tagVocabularyError,
+      tagVocabularyLoading,
+    };
+  },
+  createTagVocabularySetters = function createTagVocabularySetters(
+    setTagVocabulary: TagVocabularySetters["setTagVocabulary"],
+    setTagVocabularyError: TagVocabularySetters["setTagVocabularyError"],
+    setTagVocabularyLoading: TagVocabularySetters["setTagVocabularyLoading"],
+  ): TagVocabularySetters {
+    return {
+      setTagVocabulary,
+      setTagVocabularyError,
+      setTagVocabularyLoading,
+    };
+  },
+  createTagFetchKey = function createTagFetchKey(
+    isTagsOpen: boolean,
+    collectionId: number | undefined,
+  ): string | undefined {
+    return chooseLazy(
+      isTagsOpen &&
+        collectionId !== undefined &&
+        Number.isInteger(collectionId),
+      () => `${collectionId}`,
+      (): undefined => {},
+    );
+  },
+  usePanelSelectionReset = function usePanelSelectionReset(
+    selectedIds: readonly number[],
+    tagsPanel: Readonly<TagsPanelSetters>,
+    ownershipPanel: Readonly<OwnershipPanelSetters>,
   ): void {
-    setPreviousTagFetchKey(tagFetchKey);
-    if (tagFetchKey === undefined) {
+    const [previousSelectedIds, setPreviousSelectedIds] = useState(selectedIds);
+    if (previousSelectedIds === selectedIds) {
       return;
     }
 
-    setTagVocabularyLoading(true);
-    setTagVocabularyError("");
+    setPreviousSelectedIds(selectedIds);
+    resetPanelsForSelectionChange({
+      setOwnershipError: ownershipPanel.setOwnershipError,
+      setOwnershipOpen: ownershipPanel.setOwnershipOpen,
+      setTagsError: tagsPanel.setTagsError,
+      setTagsOpen: tagsPanel.setTagsOpen,
+    });
+  },
+  useTagFetchKeySync = function useTagFetchKeySync(
+    isTagsOpen: boolean,
+    collectionId: number | undefined,
+    vocabularyState: Readonly<TagVocabularyState>,
+  ): string | undefined {
+    const tagFetchKey = createTagFetchKey(isTagsOpen, collectionId),
+      [previousTagFetchKey, setPreviousTagFetchKey] = useState<
+        string | undefined
+      >();
+    if (previousTagFetchKey !== tagFetchKey) {
+      syncTagFetchKey(vocabularyState, setPreviousTagFetchKey, tagFetchKey);
+    }
+    return tagFetchKey;
+  },
+  useTagVocabularyRequest = function useTagVocabularyRequest(
+    collectionId: number | undefined,
+    tagFetchKey: string | undefined,
+    vocabularyState: Readonly<TagVocabularyState>,
+  ): void {
+    const {
+      setTagVocabulary: setTags,
+      setTagVocabularyError: setError,
+      setTagVocabularyLoading: setLoading,
+    } = vocabularyState;
+    useEffect(() => {
+      const setters = createTagVocabularySetters(setTags, setError, setLoading);
+      return startTagVocabularyFetch(collectionId, tagFetchKey, setters);
+    }, [collectionId, tagFetchKey, setTags, setError, setLoading]);
+  },
+  useTagVocabularySync = function useTagVocabularySync(
+    isTagsOpen: boolean,
+    collectionId: number | undefined,
+    vocabularyState: Readonly<TagVocabularyState>,
+  ): void {
+    const tagFetchKey = useTagFetchKeySync(
+      isTagsOpen,
+      collectionId,
+      vocabularyState,
+    );
+    useTagVocabularyRequest(collectionId, tagFetchKey, vocabularyState);
   },
   useBulkNoteEditingState = function useBulkNoteEditingState({
     collectionId,
     selectedIds,
-  }: UseBulkNoteEditingStateOptions): {
-    bulkOwnershipButtonRef: RefObject<HTMLButtonElement | null>;
-    bulkTagsButtonRef: RefObject<HTMLButtonElement | null>;
-    moveRequest: { noteIds: readonly number[] } | undefined;
-    ownershipError: string;
-    ownershipOpen: boolean;
-    ownershipSaving: boolean;
-    setMoveRequest: Dispatch<
-      SetStateAction<{ noteIds: readonly number[] } | undefined>
-    >;
-    setOwnershipError: Dispatch<SetStateAction<string>>;
-    setOwnershipOpen: Dispatch<SetStateAction<boolean>>;
-    setOwnershipSaving: Dispatch<SetStateAction<boolean>>;
-    setTagVocabulary: Dispatch<SetStateAction<readonly string[]>>;
-    setTagVocabularyError: Dispatch<SetStateAction<string>>;
-    setTagVocabularyLoading: Dispatch<SetStateAction<boolean>>;
-    setTagsError: Dispatch<SetStateAction<string>>;
-    setTagsOpen: Dispatch<SetStateAction<boolean>>;
-    setTagsSaving: Dispatch<SetStateAction<boolean>>;
-    tagVocabulary: readonly string[];
-    tagVocabularyError: string;
-    tagVocabularyLoading: boolean;
-    tagsError: string;
-    tagsOpen: boolean;
-    tagsSaving: boolean;
-  } {
-    // The one Move dialog, opened by the bulk bar or a row menu. It holds the
-    // Notes as an ordered list, because a bulk move keeps the order the
-    // Collector sees in the table.
-    const [moveRequest, setMoveRequest] = useState<
-        { noteIds: readonly number[] } | undefined
-      >(),
-      // The bulk Tag panel. The Table owns the open state, the vocabulary fetch and
-      // The write; the panel only stages an add/remove set against the selection.
-      [tagsOpen, setTagsOpen] = useState(false),
-      [tagVocabulary, setTagVocabulary] = useState<readonly string[]>([]),
-      [tagVocabularyLoading, setTagVocabularyLoading] = useState(false),
-      [tagVocabularyError, setTagVocabularyError] = useState(""),
-      [tagsSaving, setTagsSaving] = useState(false),
-      [tagsError, setTagsError] = useState(""),
-      bulkTagsButtonReference = useRef<HTMLButtonElement | null>(null),
-      // The bulk Ownership panel follows the same shape: one panel, one staged
-      // Choice, one write. It replaces the old Mark owned / Mark unowned pair.
-      [ownershipOpen, setOwnershipOpen] = useState(false),
-      [ownershipSaving, setOwnershipSaving] = useState(false),
-      [ownershipError, setOwnershipError] = useState(""),
-      bulkOwnershipButtonReference = useRef<HTMLButtonElement | null>(null),
-      // A staged change belongs to the selection it was built against: any row
-      // Checkbox or Select all change closes the open panel and discards it.
-      [previousSelectedIds, setPreviousSelectedIds] = useState(selectedIds),
-      tagFetchKey = chooseLazy(
-        tagsOpen &&
-          collectionId !== undefined &&
-          Number.isInteger(collectionId),
-        () => `${collectionId}`,
-        (): undefined => {},
-      ),
-      [previousTagFetchKey, setPreviousTagFetchKey] = useState<
-        string | undefined
-      >();
+  }: UseBulkNoteEditingStateOptions): BulkNoteEditingState {
+    const moveState = useMoveRequestState(),
+      tagsPanel = useTagsPanelState(),
+      ownershipPanel = useOwnershipPanelState(),
+      vocabularyState = useTagVocabularyState();
 
-    if (previousSelectedIds !== selectedIds) {
-      setPreviousSelectedIds(selectedIds);
-      resetPanelsForSelectionChange({
-        setOwnershipError,
-        setOwnershipOpen,
-        setTagsError,
-        setTagsOpen,
-      });
-    }
-
-    if (previousTagFetchKey !== tagFetchKey) {
-      syncTagFetchKey(
-        {
-          setPreviousTagFetchKey,
-          setTagVocabularyError,
-          setTagVocabularyLoading,
-        },
-        tagFetchKey,
-      );
-    }
-
-    useEffect(() => {
-      if (tagFetchKey === undefined || collectionId === undefined) {
-        return (): void => {};
-      }
-
-      let isActive = true;
-
-      const applyVocabulary = function applyVocabulary(
-          tags: readonly string[],
-        ): void {
-          if (isActive) {
-            setTagVocabulary(tags);
-          }
-        },
-        loadTagVocabulary = async function loadTagVocabulary(): Promise<void> {
-          try {
-            const payload = await getTags(collectionId);
-            applyVocabulary(
-              payload.tags.map((tag) => tag.name).filter(Boolean),
-            );
-          } catch (fetchError) {
-            if (!isActive) {
-              return;
-            }
-
-            // The panel merges the selection's own Tags in, so a failed fetch
-            // Degrades the suggestions instead of blocking the edit.
-            setTagVocabulary([]);
-            setTagVocabularyError(errorMessage(fetchError));
-          } finally {
-            if (isActive) {
-              setTagVocabularyLoading(false);
-            }
-          }
-        };
-
-      void loadTagVocabulary();
-
-      return (): void => {
-        isActive = false;
-      };
-    }, [collectionId, tagFetchKey]);
+    usePanelSelectionReset(selectedIds, tagsPanel, ownershipPanel);
+    useTagVocabularySync(tagsPanel.tagsOpen, collectionId, vocabularyState);
 
     return {
-      bulkOwnershipButtonRef: bulkOwnershipButtonReference,
-      bulkTagsButtonRef: bulkTagsButtonReference,
-      moveRequest,
-      ownershipError,
-      ownershipOpen,
-      ownershipSaving,
-      setMoveRequest,
-      setOwnershipError,
-      setOwnershipOpen,
-      setOwnershipSaving,
-      setTagVocabulary,
-      setTagVocabularyError,
-      setTagVocabularyLoading,
-      setTagsError,
-      setTagsOpen,
-      setTagsSaving,
-      tagVocabulary,
-      tagVocabularyError,
-      tagVocabularyLoading,
-      tagsError,
-      tagsOpen,
-      tagsSaving,
+      ...moveState,
+      ...ownershipPanel,
+      ...tagsPanel,
+      ...vocabularyState,
     };
   },
   bulkNoteEditingStateModule = {

@@ -29,9 +29,7 @@ const INITIAL_NOTE_COUNT = 3,
     }
     return found;
   },
-  setupTest = function setupTest(): void {
-    localStorage.clear();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  stubBoundingRect = function stubBoundingRect(): void {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
       bottom: 600,
       height: 600,
@@ -43,6 +41,8 @@ const INITIAL_NOTE_COUNT = 3,
       x: 0,
       y: 0,
     });
+  },
+  seedNotes = function seedNotes(): void {
     notesState.notes = [
       note(1, "AAAA", {
         catalog_number: "Fr. 1",
@@ -51,6 +51,8 @@ const INITIAL_NOTE_COUNT = 3,
       note(2, "BBBB"),
       note(THIRD_NOTE_ID, "CCCC"),
     ];
+  },
+  mockGetNotes = function mockGetNotes(): void {
     vi.mocked(getNotes).mockImplementation(async () => {
       await Promise.resolve();
       const returnValue = {
@@ -58,6 +60,8 @@ const INITIAL_NOTE_COUNT = 3,
       };
       return returnValue;
     });
+  },
+  mockGetNote = function mockGetNote(): void {
     vi.mocked(getNote).mockImplementation(async (id) => {
       await Promise.resolve();
       const returnValue = {
@@ -65,12 +69,23 @@ const INITIAL_NOTE_COUNT = 3,
       };
       return returnValue;
     });
+  },
+  mockDeleteNote = function mockDeleteNote(): void {
     vi.mocked(deleteNote).mockImplementation(async (id) => {
       await Promise.resolve();
       const removed = requireNotesNote(id);
       notesState.notes = notesState.notes.filter((entry) => entry.id !== id);
       return { note: removed };
     });
+  },
+  setupTest = function setupTest(): void {
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    stubBoundingRect();
+    seedNotes();
+    mockGetNotes();
+    mockGetNote();
+    mockDeleteNote();
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
   },
   requireElement = function requireElement<T extends Element>(
@@ -107,6 +122,19 @@ const INITIAL_NOTE_COUNT = 3,
       screen.getByText(denomination).closest<HTMLTableRowElement>("tr"),
     );
   },
+  preventNextNavigation = function preventNextNavigation(
+    link: LockedHTMLElement,
+  ): void {
+    link.addEventListener(
+      "click",
+      (event: LockedDOMEvent) => {
+        event.preventDefault();
+      },
+      {
+        once: true,
+      },
+    );
+  },
   openSourceLink = async function openSourceLink(
     user: UserEvent,
   ): Promise<HTMLElement> {
@@ -118,15 +146,7 @@ const INITIAL_NOTE_COUNT = 3,
 
     // Stop `jsdom` from attempting the new-tab navigation; the click must still
     // Bubble so this proves the row's slideshow handler is suppressed.
-    link.addEventListener(
-      "click",
-      (event: LockedDOMEvent) => {
-        event.preventDefault();
-      },
-      {
-        once: true,
-      },
-    );
+    preventNextNavigation(link);
     await user.click(link);
     return link;
   },

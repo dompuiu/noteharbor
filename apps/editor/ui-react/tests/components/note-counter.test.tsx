@@ -35,9 +35,35 @@ const ENTERED_POSITION = 7,
       await user.click(field);
     }
     return { onJump, user };
-  };
+  },
+  clickNamedButton = async function clickNamedButton(
+    user: UserEvent,
+    name: string,
+  ): Promise<void> {
+    await user.click(screen.getByRole("button", { name }));
+  },
+  runNavigationCallbacks =
+    async function runNavigationCallbacks(): Promise<void> {
+      const onPrevious = vi.fn(),
+        onNext = vi.fn(),
+        user = userEvent.setup();
+      renderCounter({
+        onNext: () => {
+          onNext();
+        },
+        onPrevious: () => {
+          onPrevious();
+        },
+      });
 
-describe("note counter", () => {
+      await clickNamedButton(user, "Edit previous note");
+      await clickNamedButton(user, "Edit next note");
+
+      expect(onPrevious).toHaveBeenCalledTimes(1);
+      expect(onNext).toHaveBeenCalledTimes(1);
+    };
+
+describe("note counter display", () => {
   test("renders the position and total as visible text", () => {
     expect.hasAssertions();
 
@@ -45,7 +71,9 @@ describe("note counter", () => {
 
     expect(renderedValue(container)).toHaveTextContent("3 / 9");
   });
+});
 
+describe("note counter separator", () => {
   test("the separator joins the two numbers as a caller spells it", () => {
     expect.hasAssertions();
 
@@ -53,31 +81,17 @@ describe("note counter", () => {
 
     expect(renderedValue(container)).toHaveTextContent("3 of 9");
   });
+});
 
+describe("note counter navigation", () => {
   test("the previous and next controls fire their callbacks", async () => {
     expect.hasAssertions();
 
-    const onPrevious = vi.fn(),
-      onNext = vi.fn(),
-      user = userEvent.setup();
-    renderCounter({
-      onNext: () => {
-        onNext();
-      },
-      onPrevious: () => {
-        onPrevious();
-      },
-    });
-
-    await user.click(
-      screen.getByRole("button", { name: "Edit previous note" }),
-    );
-    await user.click(screen.getByRole("button", { name: "Edit next note" }));
-
-    expect(onPrevious).toHaveBeenCalledTimes(1);
-    expect(onNext).toHaveBeenCalledTimes(1);
+    await runNavigationCallbacks();
   });
+});
 
+describe("note counter labels", () => {
   test("the arrow controls use the supplied accessible names", () => {
     expect.hasAssertions();
 
@@ -93,7 +107,9 @@ describe("note counter", () => {
       screen.getByRole("button", { name: "Next slide" }),
     ).toBeInTheDocument();
   });
+});
 
+describe("note counter empty", () => {
   test("an empty list drops the arrows", () => {
     expect.hasAssertions();
 
@@ -101,7 +117,9 @@ describe("note counter", () => {
 
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
+});
 
+describe("note counter noun", () => {
   test("an optional count noun names what the numbers count", () => {
     expect.hasAssertions();
 
@@ -114,7 +132,9 @@ describe("note counter", () => {
     // Runs together and still reads "Image 3 / 9".
     expect(renderedValue(container)).toHaveTextContent("Image3 / 9");
   });
+});
 
+describe("note counter default noun", () => {
   test("no count noun is rendered by default", () => {
     expect.hasAssertions();
 
@@ -124,7 +144,9 @@ describe("note counter", () => {
       container.querySelector(".note-counter-label"),
     ).not.toBeInTheDocument();
   });
+});
 
+describe("note counter add variant", () => {
   test("the add variant renders ? / N and never a number", () => {
     expect.hasAssertions();
 
@@ -141,7 +163,7 @@ describe("note counter", () => {
   });
 });
 
-describe("note counter's editable number", () => {
+describe("note counter editing enter", () => {
   test("enter jumps to the typed position", async () => {
     expect.hasAssertions();
 
@@ -153,7 +175,9 @@ describe("note counter's editable number", () => {
 
     expect(onJump).toHaveBeenCalledWith(ENTERED_POSITION);
   });
+});
 
+describe("note counter editing digits", () => {
   test("only digits can be typed", async () => {
     expect.hasAssertions();
 
@@ -165,7 +189,9 @@ describe("note counter's editable number", () => {
 
     expect(onJump).toHaveBeenCalledWith(DIGITS_ONLY_POSITION);
   });
+});
 
+describe("note counter editing textbox", () => {
   test("the textbox exposes the number alone, not the total", () => {
     expect.hasAssertions();
 
@@ -179,7 +205,9 @@ describe("note counter's editable number", () => {
     expect(field).toHaveTextContent(/^3$/);
     expect(field).not.toHaveTextContent("/");
   });
+});
 
+describe("note counter editing clamp", () => {
   test("an out-of-range value clamps to the nearest position", async () => {
     expect.hasAssertions();
 
@@ -191,7 +219,9 @@ describe("note counter's editable number", () => {
 
     expect(onJump).toHaveBeenCalledWith(SHORT_TOTAL);
   });
+});
 
+describe("note counter editing escape", () => {
   test("escape restores the current number and blurs without jumping", async () => {
     expect.hasAssertions();
 
@@ -210,7 +240,9 @@ describe("note counter's editable number", () => {
     ).toHaveTextContent("3 / 20");
     expect(document.activeElement).toBe(document.body);
   });
+});
 
+describe("note counter editing disallow question", () => {
   test("? cannot be typed", async () => {
     expect.hasAssertions();
 
@@ -229,7 +261,9 @@ describe("note counter's editable number", () => {
 
     expect(onJump).not.toHaveBeenCalled();
   });
+});
 
+describe("note counter editing caret", () => {
   test("left/right arrows move the caret instead of committing", async () => {
     expect.hasAssertions();
 

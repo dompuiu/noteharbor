@@ -1,6 +1,6 @@
+import type { ComponentProps, JSX } from "react";
 import type DomainTypes from "../types/domain";
 import FilterChipUnitView from "./table-filter-bar-chips";
-import type { JSX } from "react";
 import type TableFilterBarTypes from "./table-filter-bar.types";
 import handleSearchKeyInput from "./table-filter-bar-keyboard";
 import tableColumnsModule from "../lib/table-columns";
@@ -22,119 +22,200 @@ interface CreateFilterBarActionsOptions {
   readonly tagNavigation: TagNavigation;
 }
 
+interface FilterBarActions {
+  readonly clearAllFilters: () => void;
+  readonly handleSearchKeyDown: (
+    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+  ) => void;
+  readonly renderChipUnit: (chip: FilterChipUnit) => JSX.Element;
+}
+
+interface ChipEditHandlers {
+  readonly cancelConditionEdit: () => void;
+  readonly commitConditionEdit: () => void;
+  readonly onRemove: (id: string) => void;
+  readonly startConditionEdit: (condition: DomainTypes.FilterCondition) => void;
+}
+
+type SearchKeyOptions = Parameters<typeof handleSearchKeyInput>[1];
+type ChipUnitViewProperties = ComponentProps<typeof FilterChipUnitView>;
+
 const { tagsColumnKey } = tableColumnsModule,
   { negatedPrefix, parseEditedConditionDraft } = tableFilterBarHelpersModule,
-  createFilterBarActions = function createFilterBarActions({
-    basicActions,
-    hasRows,
-    onConditionsChange,
-    onEscape,
-    onFirstRow,
-    state,
-    tagNavigation,
-  }: CreateFilterBarActionsOptions): {
-    clearAllFilters: () => void;
-    handleSearchKeyDown: (
+  removeConditionHandler = function removeConditionHandler(
+    onConditionsChange: (updater: ConditionsUpdater) => void,
+  ): (id: string) => void {
+    return (id): void => {
+      onConditionsChange((current) =>
+        current.filter((condition) => condition.id !== id),
+      );
+    };
+  },
+  startConditionEditHandler = function startConditionEditHandler(
+    state: FilterBarState,
+  ): (condition: DomainTypes.FilterCondition) => void {
+    return (condition): void => {
+      state.setEditingConditionId(condition.id);
+      state.setConditionDraft(
+        `${negatedPrefix(condition.negated)}${condition.value}`,
+      );
+    };
+  },
+  cancelConditionEditHandler = function cancelConditionEditHandler(
+    state: FilterBarState,
+  ): () => void {
+    return (): void => {
+      state.setEditingConditionId(undefined);
+      state.setConditionDraft("");
+    };
+  },
+  applyConditionEdit = function applyConditionEdit(
+    current: readonly DomainTypes.FilterCondition[],
+    id: string,
+    raw: string,
+  ): readonly DomainTypes.FilterCondition[] {
+    const { negated, value } = parseEditedConditionDraft(raw);
+    if (!value) {
+      return current.filter((condition) => condition.id !== id);
+    }
+    return current.map((condition) => {
+      if (condition.id === id) {
+        return { ...condition, negated, value };
+      }
+      return condition;
+    });
+  },
+  applyCommitEdit = function applyCommitEdit(
+    options: CreateFilterBarActionsOptions,
+    id: string,
+  ): void {
+    const raw = options.state.conditionDraft.trim();
+    options.state.setEditingConditionId(undefined);
+    options.state.setConditionDraft("");
+    options.onConditionsChange((current) =>
+      applyConditionEdit(current, id, raw),
+    );
+  },
+  commitConditionEditHandler = function commitConditionEditHandler(
+    options: CreateFilterBarActionsOptions,
+  ): () => void {
+    return (): void => {
+      const id = options.state.editingConditionId;
+      if (id !== undefined) {
+        applyCommitEdit(options, id);
+      }
+    };
+  },
+  handOffToRowsHandler = function handOffToRowsHandler(
+    hasRows: boolean,
+    onFirstRow: (() => void) | undefined,
+  ): (event: LockedReactKeyboardEvent<LockedHTMLInputElement>) => void {
+    return (event): void => {
+      event.preventDefault();
+      if (hasRows) {
+        onFirstRow?.();
+      } else {
+        event.currentTarget.blur();
+      }
+    };
+  },
+  isTagListOpenFor = function isTagListOpenFor(
+    options: CreateFilterBarActionsOptions,
+  ): boolean {
+    return (
+      options.state.filterField === tagsColumnKey &&
+      options.state.tagSuggestionOpen &&
+      options.state.tagMatches.length > 0
+    );
+  },
+  searchKeyInputOptions = function searchKeyInputOptions(
+    options: CreateFilterBarActionsOptions,
+    handOffToRows: (
       event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
-    ) => void;
-    renderChipUnit: (chip: FilterChipUnit) => JSX.Element;
-  } {
-    const removeCondition = function removeCondition(id: string): void {
-        onConditionsChange((current) =>
-          current.filter((condition) => condition.id !== id),
-        );
-      },
-      clearAllFilters = function clearAllFilters(): void {
-        onConditionsChange([]);
-      },
-      startConditionEdit = function startConditionEdit(
-        condition: DomainTypes.FilterCondition,
-      ): void {
-        state.setEditingConditionId(condition.id);
-        state.setConditionDraft(
-          `${negatedPrefix(condition.negated)}${condition.value}`,
-        );
-      },
-      cancelConditionEdit = function cancelConditionEdit(): void {
-        state.setEditingConditionId(undefined);
-        state.setConditionDraft("");
-      },
-      commitConditionEdit = function commitConditionEdit(): void {
-        if (state.editingConditionId === undefined) {
-          return;
-        }
-
-        const id = state.editingConditionId,
-          raw = state.conditionDraft.trim();
-        state.setEditingConditionId(undefined);
-        state.setConditionDraft("");
-
-        onConditionsChange((current) => {
-          const { negated, value } = parseEditedConditionDraft(raw);
-
-          if (!value) {
-            return current.filter((condition) => condition.id !== id);
-          }
-
-          return current.map((condition) => {
-            if (condition.id === id) {
-              return { ...condition, negated, value };
-            }
-            return condition;
-          });
-        });
-      },
-      handOffToRows = function handOffToRows(
-        event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
-      ): void {
-        event.preventDefault();
-
-        if (hasRows) {
-          onFirstRow?.();
-        } else {
-          event.currentTarget.blur();
-        }
-      },
-      handleSearchKeyDown = function handleSearchKeyDown(
-        event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
-      ): void {
-        const isTagsField = state.filterField === tagsColumnKey;
-
-        handleSearchKeyInput(event, {
-          commitFilterDraft: basicActions.commitFilterDraft,
-          handOffToRows,
-          onEscape,
-          // The tags list opens on demand: typing opens it, and so does a plain
-          // Down. The other fields keep handing a plain Down to the first row.
-          tagListOpen:
-            isTagsField &&
-            state.tagSuggestionOpen &&
-            state.tagMatches.length > 0,
-          tagNavigation,
-          tagsField: isTagsField,
-          toggleCommitMode: basicActions.toggleCommitMode,
-        });
-      },
-      renderChipUnit = function renderChipUnit(
-        chip: FilterChipUnit,
-      ): JSX.Element {
-        return (
-          <FilterChipUnitView
-            chip={chip}
-            conditionDraft={state.conditionDraft}
-            editingConditionId={state.editingConditionId}
-            filterInputId={state.filterInputId}
-            key={chip.condition.id}
-            onCancelEdit={cancelConditionEdit}
-            onChangeDraft={state.setConditionDraft}
-            onCommitEdit={commitConditionEdit}
-            onRemove={removeCondition}
-            onStartEdit={startConditionEdit}
-          />
-        );
-      };
-
-    return { clearAllFilters, handleSearchKeyDown, renderChipUnit };
+    ) => void,
+  ): SearchKeyOptions {
+    return {
+      commitFilterDraft: options.basicActions.commitFilterDraft,
+      handOffToRows,
+      onEscape: options.onEscape,
+      tagListOpen: isTagListOpenFor(options),
+      tagNavigation: options.tagNavigation,
+      tagsField: options.state.filterField === tagsColumnKey,
+      toggleCommitMode: options.basicActions.toggleCommitMode,
+    };
+  },
+  createSearchKeyHandler = function createSearchKeyHandler(
+    options: CreateFilterBarActionsOptions,
+  ): (event: LockedReactKeyboardEvent<LockedHTMLInputElement>) => void {
+    const handOffToRows = handOffToRowsHandler(
+      options.hasRows,
+      options.onFirstRow,
+    );
+    return (event): void => {
+      handleSearchKeyInput(
+        event,
+        searchKeyInputOptions(options, handOffToRows),
+      );
+    };
+  },
+  chipUnitViewProperties = function chipUnitViewProperties(
+    options: CreateFilterBarActionsOptions,
+    chip: FilterChipUnit,
+    handlers: ChipEditHandlers,
+  ): ChipUnitViewProperties {
+    return {
+      chip,
+      conditionDraft: options.state.conditionDraft,
+      editingConditionId: options.state.editingConditionId,
+      filterInputId: options.state.filterInputId,
+      onCancelEdit: handlers.cancelConditionEdit,
+      onChangeDraft: options.state.setConditionDraft,
+      onCommitEdit: handlers.commitConditionEdit,
+      onRemove: handlers.onRemove,
+      onStartEdit: handlers.startConditionEdit,
+    };
+  },
+  createChipUnitRenderer = function createChipUnitRenderer(
+    options: CreateFilterBarActionsOptions,
+    handlers: ChipEditHandlers,
+  ): (chip: FilterChipUnit) => JSX.Element {
+    return function renderChipUnit(chip: FilterChipUnit): JSX.Element {
+      return (
+        <FilterChipUnitView
+          {...chipUnitViewProperties(options, chip, handlers)}
+          key={chip.condition.id}
+        />
+      );
+    };
+  },
+  createChipEditHandlers = function createChipEditHandlers(
+    options: CreateFilterBarActionsOptions,
+  ): ChipEditHandlers {
+    return {
+      cancelConditionEdit: cancelConditionEditHandler(options.state),
+      commitConditionEdit: commitConditionEditHandler(options),
+      onRemove: removeConditionHandler(options.onConditionsChange),
+      startConditionEdit: startConditionEditHandler(options.state),
+    };
+  },
+  createClearAllHandler = function createClearAllHandler(
+    onConditionsChange: (updater: ConditionsUpdater) => void,
+  ): () => void {
+    return (): void => {
+      onConditionsChange([]);
+    };
+  },
+  createFilterBarActions = function createFilterBarActions(
+    options: CreateFilterBarActionsOptions,
+  ): FilterBarActions {
+    const handlers = createChipEditHandlers(options),
+      handleSearchKeyDown = createSearchKeyHandler(options),
+      renderChipUnit = createChipUnitRenderer(options, handlers);
+    return {
+      clearAllFilters: createClearAllHandler(options.onConditionsChange),
+      handleSearchKeyDown,
+      renderChipUnit,
+    };
   };
 
 export default createFilterBarActions;

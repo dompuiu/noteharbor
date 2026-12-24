@@ -23,6 +23,7 @@ const { join, resolve } = nodePath,
     finishLint,
     git,
     gitText,
+    hasStylelintErrors,
     lintStaged,
     lintStyles,
     lintTracked,
@@ -102,6 +103,18 @@ const { join, resolve } = nodePath,
       return output;
     },
     /**
+    @param {readonly { readonly errored?: boolean }[]} results
+    @returns {boolean}
+    */
+    hasStylelintErrors: (results) => {
+      for (const result of results) {
+        if (result.errored === true) {
+          return true;
+        }
+      }
+      return false;
+    },
+    /**
     @param {{ readonly configFile: string, readonly files: readonly string[], readonly root: string }} context
     @returns {Promise<import("stylelint").LintResult[]>}
     */
@@ -157,26 +170,20 @@ const { join, resolve } = nodePath,
     reportResults: async (getResults) => {
       const results = getResults(),
         stylelintModule = await import("stylelint"),
-        formatter = await stylelintModule.default.formatters.string;
-      let hasErrors = false,
-        report = "";
-      for (const result of results) {
-        if (result.errored === true) {
-          hasErrors = true;
-        }
-      }
-      report = formatter(results, {
-        color: false,
-        cwd: repositoryRoot,
-        descriptionlessDisables: [],
-        errored: hasErrors,
-        invalidScopeDisables: [],
-        needlessDisables: [],
-        report: "",
-        reportedDisables: [],
-        results,
-        ruleMetadata: {},
-      });
+        formatter = await stylelintModule.default.formatters.string,
+        hasErrors = hasStylelintErrors(results),
+        report = formatter(results, {
+          color: false,
+          cwd: repositoryRoot,
+          descriptionlessDisables: [],
+          errored: hasErrors,
+          invalidScopeDisables: [],
+          needlessDisables: [],
+          report: "",
+          reportedDisables: [],
+          results,
+          ruleMetadata: {},
+        });
       finishLint(report, hasErrors);
     },
     /** @returns {string[]} */

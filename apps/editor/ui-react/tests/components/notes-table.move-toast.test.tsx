@@ -50,50 +50,24 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock(
-  "../../src/lib/collections",
-  (): {
-    default: {
-      useCollections: () => {
-        collections: { id: number; is_default: number; name: string }[];
-      };
-    };
-  } => {
-    const returnValue = {
-      default: {
-        useCollections: (): {
-          collections: { id: number; is_default: number; name: string }[];
-        } => {
-          const returnValue = {
-            collections: [
-              { id: 1, is_default: 1, name: "Test" },
-              { id: 2, is_default: 0, name: "Other" },
-            ],
-          };
-          return returnValue;
-        },
-      },
-    };
-    return returnValue;
-  },
-);
+vi.mock("../../src/lib/collections", async () => {
+  const { default: collectionsModule } =
+    await import("./notes-table.collections-mock");
+  return collectionsModule;
+});
 
 const {
-  expectMovedToast,
-  expectToastDismissalLeavesTableQuiet,
-  openNoteMoveEditor,
-  renderTable,
-  resetTableRenderBudget,
-  selectOtherCollection,
-  settleTable,
-  setupTest,
-} = moveToastSupport;
-
-describe("moving a note to another collection", () => {
-  test("the toast shows the destination and dismisses without touching the table", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    expectMovedToast,
+    expectToastDismissalLeavesTableQuiet,
+    openNoteMoveEditor,
+    renderTable,
+    resetTableRenderBudget,
+    selectOtherCollection,
+    settleTable,
+    setupTest,
+  } = moveToastSupport,
+  toastShowsDestinationDismisses =
+    async function toastShowsDestinationDismisses(): Promise<void> {
       const user = userEvent.setup(),
         { container } = renderTable();
 
@@ -107,6 +81,12 @@ describe("moving a note to another collection", () => {
       await settleTable();
       resetTableRenderBudget();
       expectToastDismissalLeavesTableQuiet();
-    });
+    };
+
+describe("moving a note to another collection", () => {
+  test("the toast shows the destination and dismisses without touching the table", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, toastShowsDestinationDismisses);
   });
 });

@@ -30,132 +30,108 @@ const {
     showcaseAddButton,
     showcaseLabels,
   } = sidebarSupport,
-  { dragEvent, makeDataTransfer } = sidebarDomSupport;
+  { dragEvent, makeDataTransfer } = sidebarDomSupport,
+  REORDERED_LABELS = ["Vienna", "Summer", "New showcase"],
+  ORIGINAL_LABELS = ["Summer", "Vienna", "New showcase"],
+  MIDPOINT_Y = 400,
+  ABOVE_MIDPOINT_Y = -5,
+  mockReorderedShowcases = function mockReorderedShowcases(): void {
+    vi.mocked(reorderShowcases).mockResolvedValue({
+      showcases: [
+        makeShowcase({ id: 2, name: "Vienna" }),
+        makeShowcase({ id: 1, name: "Summer" }),
+      ],
+    });
+  },
+  getSidebarRow = function getSidebarRow(label: string): Element {
+    return requireElement(
+      screen.getByRole("link", { name: label }).closest(".sidebar-row"),
+    );
+  },
+  clickMoveButton = async function clickMoveButton(
+    user: ReturnType<typeof userEvent.setup>,
+    name: string,
+  ): Promise<void> {
+    await user.click(screen.getByRole("button", { name }));
+  },
+  dispatchDragStart = function dispatchDragStart(
+    row: LockedElement,
+    dataTransfer: ReturnType<typeof makeDataTransfer>,
+  ): void {
+    act(() => {
+      row.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
+    });
+  },
+  dispatchDragEvent = function dispatchDragEvent(
+    row: LockedElement,
+    dataTransfer: ReturnType<typeof makeDataTransfer>,
+    eventOptions: { readonly clientY: number; readonly type: string },
+  ): void {
+    act(() => {
+      row.dispatchEvent(
+        dragEvent(eventOptions.type, {
+          clientY: eventOptions.clientY,
+          dataTransfer,
+        }),
+      );
+    });
+  },
+  dragBetweenShowcases = async function dragBetweenShowcases(
+    clientY: number,
+  ): Promise<{ readonly container: HTMLElement }> {
+    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      summerRow = getSidebarRow("Summer"),
+      viennaRow = getSidebarRow("Vienna"),
+      dataTransfer = makeDataTransfer();
 
-describe("sidebar showcase reordering", () => {
-  test("dropping one showcase onto another hands the provider the new order", async () => {
-    expect.hasAssertions();
+    dispatchDragStart(summerRow, dataTransfer);
+    dispatchDragEvent(viennaRow, dataTransfer, {
+      clientY,
+      type: "dragover",
+    });
+    dispatchDragEvent(viennaRow, dataTransfer, { clientY, type: "drop" });
+    return { container };
+  },
+  dropReorderScenario = async function dropReorderScenario(): Promise<void> {
+    mockReorderedShowcases();
+    const { container } = await dragBetweenShowcases(MIDPOINT_Y);
 
-    await runWithSetupModule(setupTest, async () => {
-      vi.mocked(reorderShowcases).mockResolvedValue({
-        showcases: [
-          makeShowcase({ id: 2, name: "Vienna" }),
-          makeShowcase({ id: 1, name: "Summer" }),
-        ],
-      });
-      const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
-        summerRow = requireElement(
-          screen.getByRole("link", { name: "Summer" }).closest(".sidebar-row"),
-        ),
-        viennaRow = requireElement(
-          screen.getByRole("link", { name: "Vienna" }).closest(".sidebar-row"),
-        ),
-        dataTransfer = makeDataTransfer();
+    await waitFor(() => {
+      expect(reorderShowcases).toHaveBeenCalledWith([2, 1]);
+    });
+    await waitFor(() => {
+      expect(showcaseLabels(container)).toStrictEqual(REORDERED_LABELS);
+    });
+  },
+  moveButtonScenario = async function moveButtonScenario(): Promise<void> {
+    const user = userEvent.setup();
+    mockReorderedShowcases();
+    {
+      const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
-      act(() => {
-        summerRow.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
-      });
-      act(() => {
-        viennaRow.dispatchEvent(
-          dragEvent("dragover", { clientY: 400, dataTransfer }),
-        );
-      });
-      act(() => {
-        viennaRow.dispatchEvent(
-          dragEvent("drop", { clientY: 400, dataTransfer }),
-        );
-      });
+      await clickMoveButton(user, "Move Vienna up");
 
       await waitFor(() => {
         expect(reorderShowcases).toHaveBeenCalledWith([2, 1]);
       });
       await waitFor(() => {
-        expect(showcaseLabels(container)).toStrictEqual([
-          "Vienna",
-          "Summer",
-          "New showcase",
-        ]);
+        expect(showcaseLabels(container)).toStrictEqual(REORDERED_LABELS);
       });
-    });
-  });
+    }
+  },
+  samePlaceScenario = async function samePlaceScenario(): Promise<void> {
+    const { container } = await dragBetweenShowcases(ABOVE_MIDPOINT_Y);
 
-  test("the move buttons hand the provider the swapped order", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      vi.mocked(reorderShowcases).mockResolvedValue({
-        showcases: [
-          makeShowcase({ id: 2, name: "Vienna" }),
-          makeShowcase({ id: 1, name: "Summer" }),
-        ],
-      });
-      {
-        const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-
-        await user.click(
-          screen.getByRole("button", { name: "Move Vienna up" }),
-        );
-
-        await waitFor(() => {
-          expect(reorderShowcases).toHaveBeenCalledWith([2, 1]);
-        });
-        await waitFor(() => {
-          expect(showcaseLabels(container)).toStrictEqual([
-            "Vienna",
-            "Summer",
-            "New showcase",
-          ]);
-        });
-      }
-    });
-  });
-
-  test("a drop that lands a showcase back where it started persists nothing", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
-        summerRow = requireElement(
-          screen.getByRole("link", { name: "Summer" }).closest(".sidebar-row"),
-        ),
-        viennaRow = requireElement(
-          screen.getByRole("link", { name: "Vienna" }).closest(".sidebar-row"),
-        ),
-        dataTransfer = makeDataTransfer();
-
-      act(() => {
-        summerRow.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
-      });
-      act(() => {
-        // A negative clientY is above the (all-zero) rect midpoint, so the
-        // Placement is "before" — Summer stays immediately ahead of Vienna.
-        viennaRow.dispatchEvent(
-          dragEvent("dragover", { clientY: -5, dataTransfer }),
-        );
-      });
-      act(() => {
-        viennaRow.dispatchEvent(
-          dragEvent("drop", { clientY: -5, dataTransfer }),
-        );
-      });
-
-      expect(reorderShowcases).not.toHaveBeenCalled();
-      expect(showcaseLabels(container)).toStrictEqual([
-        "Summer",
-        "Vienna",
-        "New showcase",
-      ]);
-      // Nothing was asked of the server, so nothing is reported.
-      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-      expect(container.querySelector(".toast")).toBeNull();
-    });
-  });
-
-  test("a newly created showcase appears as a normal draggable row", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    // A negative clientY is above the (all-zero) rect midpoint, so the
+    // Placement is "before" — Summer stays immediately ahead of Vienna.
+    expect(reorderShowcases).not.toHaveBeenCalled();
+    expect(showcaseLabels(container)).toStrictEqual(ORIGINAL_LABELS);
+    // Nothing was asked of the server, so nothing is reported.
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(container.querySelector(".toast")).toBeNull();
+  },
+  createdShowcaseScenario =
+    async function createdShowcaseScenario(): Promise<void> {
       const user = userEvent.setup();
       await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -166,6 +142,35 @@ describe("sidebar showcase reordering", () => {
         expect(row.closest(".sidebar-row")).not.toBeNull();
         expect(row).not.toHaveClass("sidebar-link--pending");
       }
+    },
+  registerDropTests = function registerDropTests(): void {
+    test("dropping one showcase onto another hands the provider the new order", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, dropReorderScenario);
     });
-  });
+
+    test("the move buttons hand the provider the swapped order", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, moveButtonScenario);
+    });
+  },
+  registerEdgeTests = function registerEdgeTests(): void {
+    test("a drop that lands a showcase back where it started persists nothing", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, samePlaceScenario);
+    });
+
+    test("a newly created showcase appears as a normal draggable row", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, createdShowcaseScenario);
+    });
+  };
+
+describe("sidebar showcase reordering", () => {
+  registerDropTests();
+  registerEdgeTests();
 });

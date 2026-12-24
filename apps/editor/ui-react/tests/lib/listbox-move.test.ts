@@ -2,15 +2,12 @@ import { describe, expect, test } from "vitest";
 import resolveListboxMove from "../../src/lib/listbox-move";
 
 const key = function key(
-  name: string,
-  isShiftKey = false,
-): { key: string; shiftKey: boolean } {
-  return { key: name, shiftKey: isShiftKey };
-};
-
-describe("resolveListboxMove", () => {
-  test("maps arrows and their letter aliases to one step", () => {
-    expect.hasAssertions();
+    name: string,
+    isShiftKey = false,
+  ): { key: string; shiftKey: boolean } {
+    return { key: name, shiftKey: isShiftKey };
+  },
+  runMapsArrows = function runMapsArrows(): void {
     expect(resolveListboxMove(key("ArrowDown"))).toStrictEqual({
       delta: 1,
       type: "step",
@@ -27,8 +24,35 @@ describe("resolveListboxMove", () => {
       delta: -1,
       type: "step",
     });
-  });
+  },
+  runShiftArrows = function runShiftArrows(): void {
+    expect(resolveListboxMove(key("ArrowDown", true))).toStrictEqual({
+      delta: 1,
+      type: "step",
+    });
+    expect(
+      resolveListboxMove(key("ArrowDown", true), { shiftSteps: false }),
+    ).toBeUndefined();
+    expect(
+      resolveListboxMove(key("Home", true), { shiftSteps: false }),
+    ).toStrictEqual({ edge: "start", type: "edge" });
+    expect(
+      resolveListboxMove(key("PageDown", true), {
+        page: true,
+        shiftSteps: false,
+      }),
+    ).toStrictEqual({ delta: 1, type: "page" });
+  };
 
+describe("resolveListboxMove", () => {
+  test("maps arrows and their letter aliases to one step", () => {
+    expect.hasAssertions();
+
+    runMapsArrows();
+  });
+});
+
+describe("resolveListboxMove part 2", () => {
   test("leaves the horizontal aliases to lists that opt in", () => {
     expect.hasAssertions();
     expect(resolveListboxMove(key("ArrowRight"))).toBeUndefined();
@@ -41,7 +65,9 @@ describe("resolveListboxMove", () => {
       type: "step",
     });
   });
+});
 
+describe("resolveListboxMove part 3", () => {
   test("jumps to an edge on Home and End", () => {
     expect.hasAssertions();
     expect(resolveListboxMove(key("Home"))).toStrictEqual({
@@ -59,7 +85,9 @@ describe("resolveListboxMove", () => {
       },
     );
   });
+});
 
+describe("resolveListboxMove part 4", () => {
   test("pages only when the list asks for it", () => {
     expect.hasAssertions();
     expect(resolveListboxMove(key("PageDown"))).toBeUndefined();
@@ -72,34 +100,26 @@ describe("resolveListboxMove", () => {
       type: "page",
     });
   });
+});
 
+describe("resolveListboxMove part 5", () => {
   test("keeps shift+Arrow for a caller that uses it, but still pages", () => {
     expect.hasAssertions();
-    expect(resolveListboxMove(key("ArrowDown", true))).toStrictEqual({
-      delta: 1,
-      type: "step",
-    });
-    expect(
-      resolveListboxMove(key("ArrowDown", true), { shiftSteps: false }),
-    ).toBeUndefined();
-    expect(
-      resolveListboxMove(key("Home", true), { shiftSteps: false }),
-    ).toStrictEqual({ edge: "start", type: "edge" });
-    expect(
-      resolveListboxMove(key("PageDown", true), {
-        page: true,
-        shiftSteps: false,
-      }),
-    ).toStrictEqual({ delta: 1, type: "page" });
-  });
 
+    runShiftArrows();
+  });
+});
+
+describe("resolveListboxMove part 6", () => {
   test("ignores every other key", () => {
     expect.hasAssertions();
     expect(resolveListboxMove(key("Enter"))).toBeUndefined();
     expect(resolveListboxMove(key("Tab"))).toBeUndefined();
     expect(resolveListboxMove(key("a"))).toBeUndefined();
   });
+});
 
+describe("resolveListboxMove part 7", () => {
   test("reads only the lowercase letter as its alias", () => {
     expect.hasAssertions();
     expect(resolveListboxMove(key("J", true))).toBeUndefined();

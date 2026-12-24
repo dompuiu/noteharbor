@@ -36,7 +36,9 @@ describe("getCollections connection reason", () => {
 
     await expect(getCollections()).rejects.toMatchObject({ reason: "server" });
   });
+});
 
+describe("getCollections connection reason part 2", () => {
   test("flags a database outage from a 503", async () => {
     expect.hasAssertions();
 
@@ -52,7 +54,9 @@ describe("getCollections connection reason", () => {
       reason: "database",
     });
   });
+});
 
+describe("getCollections connection reason part 3", () => {
   test("flags any other failure as generic", async () => {
     expect.hasAssertions();
 
@@ -63,7 +67,9 @@ describe("getCollections connection reason", () => {
 
     await expect(getCollections()).rejects.toMatchObject({ reason: "generic" });
   });
+});
 
+describe("getCollections connection reason part 4", () => {
   test("resolves the payload on success", async () => {
     expect.hasAssertions();
 

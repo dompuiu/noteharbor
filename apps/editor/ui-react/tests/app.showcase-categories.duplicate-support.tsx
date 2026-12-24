@@ -18,37 +18,42 @@ const { SUMMER_NODE, requireHTMLElement } = categoriesSupport,
     );
     return screen.findByRole("dialog");
   },
+  expectDialogFocusInside = async function expectDialogFocusInside(
+    dialog: LockedHTMLElement,
+  ): Promise<void> {
+    await waitFor(() => {
+      expect(dialog).toContainElement(
+        requireHTMLElement(document.activeElement),
+      );
+    });
+  },
+  expectDuplicateCategoryRadioState =
+    function expectDuplicateCategoryRadioState(
+      dialog: LockedHTMLElement,
+    ): void {
+      const element = within(domTypeGuards.requireHTMLElement(dialog));
+
+      expect(element.getByRole("radio", { name: /Third/ })).toBeDisabled();
+      expect(element.getByRole("radio", { name: /Second/ })).toBeChecked();
+    },
+  expectDuplicateCategoryText = async function expectDuplicateCategoryText(
+    dialog: LockedHTMLElement,
+  ): Promise<void> {
+    const element = within(domTypeGuards.requireHTMLElement(dialog));
+
+    await expect(
+      element.findByText("Already in this showcase"),
+    ).resolves.toBeInTheDocument();
+    expect(element.getByText("0 entries")).toBeInTheDocument();
+    expect(element.getByText("2 entries")).toBeInTheDocument();
+  },
   expectDuplicateCategoryDialogOptions =
     async function expectDuplicateCategoryDialogOptions(
       dialog: LockedHTMLElement,
     ): Promise<void> {
-      await waitFor(() => {
-        expect(dialog).toContainElement(
-          requireHTMLElement(document.activeElement),
-        );
-      });
-
-      await expect(
-        within(domTypeGuards.requireHTMLElement(dialog)).findByText(
-          "Already in this showcase",
-        ),
-      ).resolves.toBeInTheDocument();
-      expect(
-        within(domTypeGuards.requireHTMLElement(dialog)).getByRole("radio", {
-          name: /Third/,
-        }),
-      ).toBeDisabled();
-      expect(
-        within(domTypeGuards.requireHTMLElement(dialog)).getByRole("radio", {
-          name: /Second/,
-        }),
-      ).toBeChecked();
-      expect(
-        within(domTypeGuards.requireHTMLElement(dialog)).getByText("0 entries"),
-      ).toBeInTheDocument();
-      expect(
-        within(domTypeGuards.requireHTMLElement(dialog)).getByText("2 entries"),
-      ).toBeInTheDocument();
+      await expectDialogFocusInside(dialog);
+      await expectDuplicateCategoryText(dialog);
+      expectDuplicateCategoryRadioState(dialog);
     },
   confirmDuplicateCategory = async function confirmDuplicateCategory(
     user: UserEvent,
@@ -65,8 +70,8 @@ const { SUMMER_NODE, requireHTMLElement } = categoriesSupport,
     });
     await user.click(duplicateButton);
   },
-  expectCategoryDuplicateCompleted =
-    async function expectCategoryDuplicateCompleted(): Promise<void> {
+  expectDuplicateNodeRequested =
+    async function expectDuplicateNodeRequested(): Promise<void> {
       await waitFor(() => {
         expect(duplicateNode).toHaveBeenCalledWith(
           SUMMER_NODE.id,
@@ -74,15 +79,23 @@ const { SUMMER_NODE, requireHTMLElement } = categoriesSupport,
           undefined,
         );
       });
+    },
+  expectDuplicateListsReloaded =
+    async function expectDuplicateListsReloaded(): Promise<void> {
+      await waitFor(() => {
+        expect(getShowcases).toHaveBeenCalledTimes(2);
+        expect(getCategories).toHaveBeenCalledTimes(2);
+      });
+    },
+  expectCategoryDuplicateCompleted =
+    async function expectCategoryDuplicateCompleted(): Promise<void> {
+      await expectDuplicateNodeRequested();
 
       await expect(
         screen.findByText("Duplicated Summer to Second"),
       ).resolves.toBeInTheDocument();
 
-      await waitFor(() => {
-        expect(getShowcases).toHaveBeenCalledTimes(2);
-        expect(getCategories).toHaveBeenCalledTimes(2);
-      });
+      await expectDuplicateListsReloaded();
 
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       expect(

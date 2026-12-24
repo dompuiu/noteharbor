@@ -59,53 +59,86 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
       variant: "full",
     });
   },
-  buildNodes = function buildNodes(): readonly DomainTypes.ShowcaseNode[] {
-    const first = makeNote({
-        denomination: "20 lei",
-        id: 100,
-        images: [image("front"), image("back")],
-        owned: true,
-      }),
-      second = makeNote({
+  firstNote = function firstNote(): DomainTypes.Note {
+    return makeNote({
+      denomination: "20 lei",
+      id: 100,
+      images: [image("front"), image("back")],
+      owned: true,
+    });
+  },
+  groupNode = function groupNode(): DomainTypes.ShowcaseNode {
+    const returnValue = makeShowcaseNode({
+      children: [
+        makeShowcaseNode({
+          id: 10,
+          node_type: "note",
+          note: firstNote(),
+          note_id: 100,
+        }),
+      ],
+      id: 5,
+      name: "Group",
+      node_type: "grouping",
+    });
+    return returnValue;
+  },
+  secondNode = function secondNode(): DomainTypes.ShowcaseNode {
+    return makeShowcaseNode({
+      id: 11,
+      node_type: "note",
+      note: makeNote({
         denomination: "5 lei",
         id: 101,
         images: [image("front")],
         owned: true,
       }),
-      seen = makeNote({
+      note_id: 101,
+    });
+  },
+  seenNode = function seenNode(): DomainTypes.ShowcaseNode {
+    return makeShowcaseNode({
+      id: 12,
+      node_type: "note",
+      note: makeNote({
         denomination: "Seen",
         id: 102,
         images: [image("front")],
         owned: false,
-      });
-
-    return [
-      makeShowcaseNode({
-        children: [
-          makeShowcaseNode({
-            id: 10,
-            node_type: "note",
-            note: first,
-            note_id: 100,
-          }),
-        ],
-        id: 5,
-        name: "Group",
-        node_type: "grouping",
       }),
-      makeShowcaseNode({
-        id: 11,
-        node_type: "note",
-        note: second,
-        note_id: 101,
+      note_id: 102,
+    });
+  },
+  buildNodes = function buildNodes(): readonly DomainTypes.ShowcaseNode[] {
+    return [groupNode(), secondNode(), seenNode()];
+  },
+  previewWrapper = function previewWrapper(
+    initialEntry: string,
+  ): ({ children }: { readonly children: LockedReactNode }) => JSX.Element {
+    return function previewWrapperComponent({
+      children,
+    }: {
+      readonly children: LockedReactNode;
+    }): JSX.Element {
+      const returnValue = (
+        <MemoryRouter initialEntries={[initialEntry]}>{children}</MemoryRouter>
+      );
+      return returnValue;
+    };
+  },
+  usePreviewResult = function usePreviewResult(
+    nodes: readonly DomainTypes.ShowcaseNode[],
+    sectionReference: { readonly current: LockedHTMLElement },
+  ): PreviewResult["current"] {
+    return {
+      location: useLocation(),
+      preview: useShowcasePreview({
+        loading: false,
+        nodes,
+        sectionRef: sectionReference,
+        siblingTrayNodeId: undefined,
       }),
-      makeShowcaseNode({
-        id: 12,
-        node_type: "note",
-        note: seen,
-        note_id: 102,
-      }),
-    ];
+    };
   },
   setup = function setup({
     initialEntry = "/showcases/1",
@@ -116,32 +149,9 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
   } = {}): PreviewSetup {
     const section = document.createElement("section"),
       sectionReference = { current: section },
-      wrapper = ({
-        children,
-      }: {
-        readonly children: LockedReactNode;
-      }): JSX.Element => {
-        const returnValue = (
-          <MemoryRouter initialEntries={[initialEntry]}>
-            {children}
-          </MemoryRouter>
-        );
-        return returnValue;
-      },
       { result, unmount } = renderHook(
-        () => {
-          const returnValue = {
-            location: useLocation(),
-            preview: useShowcasePreview({
-              loading: false,
-              nodes,
-              sectionRef: sectionReference,
-              siblingTrayNodeId: undefined,
-            }),
-          };
-          return returnValue;
-        },
-        { wrapper },
+        () => usePreviewResult(nodes, sectionReference),
+        { wrapper: previewWrapper(initialEntry) },
       );
     return { result, section, unmount };
   },

@@ -71,63 +71,76 @@ const { normalizeTag } = tagsModule,
       recordTag(byKey, seen, tag.name);
     }
   },
+  compareTagRows = function compareTagRows(
+    left: TagUnionRow,
+    right: TagUnionRow,
+  ): number {
+    const returnValue =
+      right.count - left.count ||
+      left.name.localeCompare(right.name, undefined, {
+        sensitivity: "base",
+      });
+    return returnValue;
+  },
+  collectTagRows = function collectTagRows(
+    byKey: Readonly<Map<string, TagUnionRow>>,
+  ): TagUnionRow[] {
+    const rows: TagUnionRow[] = [];
+    for (const row of byKey.values()) {
+      rows.push(row);
+    }
+    return rows;
+  },
   tagUnion = function tagUnion(
     notes: readonly DomainTypes.Note[],
   ): readonly TagUnionRow[] {
     const byKey = new Map<string, TagUnionRow>();
-
     for (const note of notes) {
       addNoteTags(byKey, note);
     }
-
     {
-      const rows: TagUnionRow[] = [];
-
-      for (const row of byKey.values()) {
-        rows.push(row);
-      }
-
-      rows.sort((left, right) => {
-        const returnValue =
-          right.count - left.count ||
-          left.name.localeCompare(right.name, undefined, {
-            sensitivity: "base",
-          });
-        return returnValue;
-      });
+      const rows = collectTagRows(byKey);
+      rows.sort(compareTagRows);
       return rows;
     }
+  },
+  collectEveryNoteTagKeys = function collectEveryNoteTagKeys(
+    union: readonly TagUnionRow[],
+    selectedCount: number,
+  ): ReadonlySet<string> {
+    return new Set(
+      union.filter((row) => row.count === selectedCount).map((row) => row.key),
+    );
+  },
+  collectTagSuggestions = function collectTagSuggestions(
+    union: readonly TagUnionRow[],
+    selectedCount: number,
+    vocabulary: readonly string[],
+  ): readonly string[] {
+    const everyNoteKeys = collectEveryNoteTagKeys(union, selectedCount),
+      byKey = new Map<string, string>(),
+      candidateNames = [...vocabulary, ...union.map((row) => row.name)];
+
+    for (const name of candidateNames) {
+      const normalized = normalizeTag(name),
+        key = normalized.toLowerCase();
+
+      if (key && !everyNoteKeys.has(key) && !byKey.has(key)) {
+        byKey.set(key, normalized);
+      }
+    }
+
+    return byKey.values().toArray();
   },
   useTagSuggestions = function useTagSuggestions(
     union: readonly TagUnionRow[],
     selectedCount: number,
     vocabulary: readonly string[],
   ): readonly string[] {
-    return useMemo(() => {
-      const everyNoteKeys = new Set(
-          union
-            .filter((row) => row.count === selectedCount)
-            .map((row) => row.key),
-        ),
-        byKey = new Map<string, string>(),
-        candidateNames = [...vocabulary, ...union.map((row) => row.name)],
-        uniqueTags: string[] = [];
-
-      for (const name of candidateNames) {
-        const normalized = normalizeTag(name),
-          key = normalized.toLowerCase();
-
-        if (key && !everyNoteKeys.has(key) && !byKey.has(key)) {
-          byKey.set(key, normalized);
-        }
-      }
-
-      for (const tag of byKey.values()) {
-        uniqueTags.push(tag);
-      }
-
-      return uniqueTags;
-    }, [selectedCount, union, vocabulary]);
+    return useMemo(
+      () => collectTagSuggestions(union, selectedCount, vocabulary),
+      [selectedCount, union, vocabulary],
+    );
   },
   useTagSuggestionCounts = function useTagSuggestionCounts(
     union: readonly TagUnionRow[],

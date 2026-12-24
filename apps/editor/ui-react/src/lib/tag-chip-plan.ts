@@ -129,6 +129,8 @@ const tableTagClass = "tag table-tag",
 
     return width;
   },
+  // At visibleCount 0 we always accept, so the "+N" counter is never
+  // Itself pushed out of view with no indicator left behind.
   findVisibleTagCount = function findVisibleTagCount(
     chipWidths: readonly number[],
     availableWidth: number,
@@ -138,8 +140,6 @@ const tableTagClass = "tag table-tag",
       visibleCount >= 0;
       visibleCount -= 1
     ) {
-      // At visibleCount 0 we always accept, so the "+N" counter is never
-      // Itself pushed out of view with no indicator left behind.
       if (
         rowWidthForVisibleCount(chipWidths, visibleCount) <= availableWidth ||
         visibleCount === 0
@@ -148,36 +148,35 @@ const tableTagClass = "tag table-tag",
       }
     }
 
-    // Unreachable: the loop always returns at visibleCount 0.
     return 0;
+  },
+  visibleTagPlan = function visibleTagPlan(
+    tags: readonly DomainTypes.Tag[],
+    visibleCount: number,
+  ): VisibleTagPlan {
+    return {
+      hiddenTags: tags.slice(visibleCount),
+      visibleTags: tags.slice(0, visibleCount),
+    };
   },
   computeVisibleTagPlan = function computeVisibleTagPlan(
     tags: readonly DomainTypes.Tag[],
     availableWidth: number,
-  ): {
-    visibleTags: readonly DomainTypes.Tag[];
-    hiddenTags: readonly DomainTypes.Tag[];
-  } {
+  ): VisibleTagPlan {
     if (tags.length === 0) {
-      return { hiddenTags: [], visibleTags: [] };
+      return visibleTagPlan(tags, 0);
     }
-
     if (!Number.isFinite(availableWidth) || availableWidth <= 0) {
-      return { hiddenTags: [], visibleTags: [...tags] };
+      return visibleTagPlan(tags, tags.length);
     }
-
     const chipWidths = tags.map((tag) => measureTagChipWidth(tag.name));
     if (totalChipRowWidth(chipWidths) <= availableWidth) {
-      return { hiddenTags: [], visibleTags: [...tags] };
+      return visibleTagPlan(tags, tags.length);
     }
-
-    {
-      const visibleCount = findVisibleTagCount(chipWidths, availableWidth);
-      return {
-        hiddenTags: tags.slice(visibleCount),
-        visibleTags: tags.slice(0, visibleCount),
-      };
-    }
+    return visibleTagPlan(
+      tags,
+      findVisibleTagCount(chipWidths, availableWidth),
+    );
   },
   tagChipPlanModule = {
     computeVisibleTagPlan,

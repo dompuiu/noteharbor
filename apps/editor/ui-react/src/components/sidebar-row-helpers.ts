@@ -4,19 +4,16 @@ import type SidebarRowTypes from "./sidebar-row-types";
 type SidebarController = SidebarRowTypes["SidebarController"];
 
 const { dropPlacementFor } = sidebarModelModule,
-  linkClass = function linkClass(
+  linkStateClass = function linkStateClass(
     item: SidebarItem,
     isActive: boolean,
-    {
-      cursorIndex,
-      stopIndex,
-    }: { readonly cursorIndex: number | undefined; readonly stopIndex: number },
+    isCursor: boolean,
   ): string {
     let text = "sidebar-link";
     if (isActive) {
       text += " sidebar-link--active";
     }
-    if (cursorIndex === stopIndex) {
+    if (isCursor) {
       text += " sidebar-link--cursor";
     }
     if (item.type === "action") {
@@ -26,6 +23,20 @@ const { dropPlacementFor } = sidebarModelModule,
       text += " sidebar-link--pending";
     }
     return text;
+  },
+  linkClass = function linkClass(
+    item: SidebarItem,
+    isActive: boolean,
+    options: {
+      readonly cursorIndex: number | undefined;
+      readonly stopIndex: number;
+    },
+  ): string {
+    return linkStateClass(
+      item,
+      isActive,
+      options.cursorIndex === options.stopIndex,
+    );
   },
   ariaCurrentFor = function ariaCurrentFor(
     isActive: boolean,

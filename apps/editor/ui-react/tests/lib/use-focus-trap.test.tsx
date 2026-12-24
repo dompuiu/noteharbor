@@ -39,135 +39,157 @@ const panel = function panel(): {
       hook = trapFor(container, options);
 
     return { ...hook, first, last };
+  },
+  emptyPanelTrap = function emptyPanelTrap(): RenderHookResult<
+    WindowKeyHandler,
+    unknown
+  > {
+    const container = document.createElement("div");
+    document.body.append(container);
+    return trapFor(container);
+  },
+  hiddenControlPanel = function hiddenControlPanel(): {
+    readonly container: HTMLDivElement;
+    readonly first: HTMLButtonElement;
+    readonly last: HTMLButtonElement;
+  } {
+    const { container, first, last } = panel(),
+      hidden = document.createElement("button");
+    hidden.setAttribute("aria-hidden", "true");
+    first.before(hidden);
+    return { container, first, last };
+  },
+  registerForwardTabTest = function registerForwardTabTest(): void {
+    test("wraps Tab from the last control to the first", () => {
+      expect.hasAssertions();
+
+      const trap = setup();
+
+      trap.last.focus();
+
+      act(() => {
+        trap.result.current(new KeyboardEvent("keydown", { key: "Tab" }));
+      });
+
+      expect(document.activeElement).toBe(trap.first);
+    });
+  },
+  registerBackwardTabTest = function registerBackwardTabTest(): void {
+    test("wraps shift+Tab from the first control to the last", () => {
+      expect.hasAssertions();
+
+      const trap = setup();
+
+      trap.first.focus();
+
+      act(() => {
+        trap.result.current(
+          new KeyboardEvent("keydown", { key: "Tab", shiftKey: true }),
+        );
+      });
+
+      expect(document.activeElement).toBe(trap.last);
+    });
+  },
+  registerEscapeDismissTest = function registerEscapeDismissTest(): void {
+    test("dismisses on Escape and keeps the press off the surface", () => {
+      expect.hasAssertions();
+
+      const onDismiss = vi.fn<() => void>(),
+        trap = setup({ onDismiss }),
+        event = new KeyboardEvent("keydown", {
+          cancelable: true,
+          key: "Escape",
+        });
+
+      act(() => {
+        trap.result.current(event);
+      });
+
+      expect(onDismiss).toHaveBeenCalledTimes(1);
+      expect(event.defaultPrevented).toBe(true);
+    });
+  },
+  registerNonDismissibleTest = function registerNonDismissibleTest(): void {
+    test("holds Escape back while the dialog is not dismissible", () => {
+      expect.hasAssertions();
+
+      const onDismiss = vi.fn<() => void>(),
+        trap = setup({ dismissible: false, onDismiss }),
+        event = new KeyboardEvent("keydown", {
+          cancelable: true,
+          key: "Escape",
+        });
+
+      act(() => {
+        trap.result.current(event);
+      });
+
+      expect(onDismiss).not.toHaveBeenCalled();
+      expect(event.defaultPrevented).toBe(false);
+    });
+  },
+  registerHiddenControlTest = function registerHiddenControlTest(): void {
+    test("skips controls hidden from the accessibility tree", () => {
+      expect.hasAssertions();
+
+      const { container, first, last } = hiddenControlPanel();
+
+      {
+        const { result } = trapFor(container);
+
+        last.focus();
+
+        act(() => {
+          result.current(new KeyboardEvent("keydown", { key: "Tab" }));
+        });
+      }
+
+      expect(document.activeElement).toBe(first);
+    });
+  },
+  registerEmptyPanelTest = function registerEmptyPanelTest(): void {
+    test("keeps Tab on a panel with no focusable control", () => {
+      expect.hasAssertions();
+
+      const { result } = emptyPanelTrap(),
+        event = new KeyboardEvent("keydown", {
+          cancelable: true,
+          key: "Tab",
+        });
+
+      act(() => {
+        result.current(event);
+      });
+
+      expect(event.defaultPrevented).toBe(true);
+    });
+  },
+  registerDisabledTest = function registerDisabledTest(): void {
+    test("does nothing while disabled", () => {
+      expect.hasAssertions();
+
+      const onDismiss = vi.fn<() => void>(),
+        trap = setup({ enabled: false, onDismiss });
+
+      trap.first.focus();
+
+      act(() => {
+        trap.result.current(new KeyboardEvent("keydown", { key: "Escape" }));
+        trap.result.current(new KeyboardEvent("keydown", { key: "Tab" }));
+      });
+
+      expect(onDismiss).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(trap.first);
+    });
   };
 
 describe("useFocusTrap", () => {
-  test("wraps Tab from the last control to the first", () => {
-    expect.hasAssertions();
-
-    const trap = setup();
-
-    trap.last.focus();
-
-    act(() => {
-      trap.result.current(new KeyboardEvent("keydown", { key: "Tab" }));
-    });
-
-    expect(document.activeElement).toBe(trap.first);
-  });
-
-  test("wraps shift+Tab from the first control to the last", () => {
-    expect.hasAssertions();
-
-    const trap = setup();
-
-    trap.first.focus();
-
-    act(() => {
-      trap.result.current(
-        new KeyboardEvent("keydown", { key: "Tab", shiftKey: true }),
-      );
-    });
-
-    expect(document.activeElement).toBe(trap.last);
-  });
-
-  test("dismisses on Escape and keeps the press off the surface", () => {
-    expect.hasAssertions();
-
-    const onDismiss = vi.fn<() => void>(),
-      trap = setup({ onDismiss }),
-      event = new KeyboardEvent("keydown", {
-        cancelable: true,
-        key: "Escape",
-      });
-
-    act(() => {
-      trap.result.current(event);
-    });
-
-    expect(onDismiss).toHaveBeenCalledTimes(1);
-    expect(event.defaultPrevented).toBe(true);
-  });
-
-  test("holds Escape back while the dialog is not dismissible", () => {
-    expect.hasAssertions();
-
-    const onDismiss = vi.fn<() => void>(),
-      trap = setup({ dismissible: false, onDismiss }),
-      event = new KeyboardEvent("keydown", {
-        cancelable: true,
-        key: "Escape",
-      });
-
-    act(() => {
-      trap.result.current(event);
-    });
-
-    expect(onDismiss).not.toHaveBeenCalled();
-    expect(event.defaultPrevented).toBe(false);
-  });
-
-  test("skips controls hidden from the accessibility tree", () => {
-    expect.hasAssertions();
-
-    const { container, first, last } = panel(),
-      hidden = document.createElement("button");
-
-    hidden.setAttribute("aria-hidden", "true");
-    first.before(hidden);
-
-    {
-      const { result } = trapFor(container);
-
-      last.focus();
-
-      act(() => {
-        result.current(new KeyboardEvent("keydown", { key: "Tab" }));
-      });
-    }
-
-    expect(document.activeElement).toBe(first);
-  });
-
-  test("keeps Tab on a panel with no focusable control", () => {
-    expect.hasAssertions();
-
-    const container = document.createElement("div");
-    document.body.append(container);
-    {
-      const reference = createRef<HTMLElement>();
-      reference.current = domTypeGuards.requireHTMLElement(container);
-      {
-        const { result } = renderHook(() => useFocusTrap(reference)),
-          event = new KeyboardEvent("keydown", {
-            cancelable: true,
-            key: "Tab",
-          });
-
-        act(() => {
-          result.current(event);
-        });
-
-        expect(event.defaultPrevented).toBe(true);
-      }
-    }
-  });
-
-  test("does nothing while disabled", () => {
-    expect.hasAssertions();
-
-    const onDismiss = vi.fn<() => void>(),
-      trap = setup({ enabled: false, onDismiss });
-
-    trap.first.focus();
-
-    act(() => {
-      trap.result.current(new KeyboardEvent("keydown", { key: "Escape" }));
-      trap.result.current(new KeyboardEvent("keydown", { key: "Tab" }));
-    });
-
-    expect(onDismiss).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(trap.first);
-  });
+  registerForwardTabTest();
+  registerBackwardTabTest();
+  registerEscapeDismissTest();
+  registerNonDismissibleTest();
+  registerHiddenControlTest();
+  registerEmptyPanelTest();
+  registerDisabledTest();
 });

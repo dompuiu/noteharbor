@@ -6,6 +6,18 @@ interface KeyboardRunTarget {
   readonly run: NoteRun;
 }
 
+interface ReorderForManualDropOptions {
+  readonly currentNotes: readonly DomainTypes.Note[];
+  readonly draggedNoteId: number;
+  readonly placement: "before" | "after";
+  readonly targetNoteId: number | undefined;
+}
+
+interface ManualDropPosition {
+  readonly insertIndex: number;
+  readonly startIndex: number;
+}
+
 interface ResolveKeyboardRunOptions {
   readonly announceReorderBlock: (message: string | undefined) => void;
   readonly currentNotes: readonly DomainTypes.Note[];
@@ -57,24 +69,22 @@ const { rowRunAt, selectedRunFor } = noteRunsModule,
     }
     return currentNotes[run.start].id;
   },
-  resolveSelectedKeyboardRun = function resolveSelectedKeyboardRun({
-    announceReorderBlock,
-    currentNotes,
-    focusedRowIdRef: focusedRowIdReference,
-    selectedIds,
-  }: ResolveKeyboardRunOptions): KeyboardRunTarget | undefined {
-    const run = selectedRunFor(currentNotes, new Set(selectedIds));
-
+  resolveSelectedKeyboardRun = function resolveSelectedKeyboardRun(
+    options: ResolveKeyboardRunOptions,
+  ): KeyboardRunTarget | undefined {
+    const run = selectedRunFor(
+      options.currentNotes,
+      new Set(options.selectedIds),
+    );
     if (!run) {
-      announceReorderBlock("Select a continuous range to reorder");
+      options.announceReorderBlock("Select a continuous range to reorder");
       return undefined;
     }
-
     return {
       focusNoteId: selectionFocusNoteId(
-        currentNotes,
+        options.currentNotes,
         run,
-        focusedRowIdReference,
+        options.focusedRowIdRef,
       ),
       run,
     };
@@ -122,37 +132,52 @@ const { rowRunAt, selectedRunFor } = noteRunsModule,
     }
     return rawInsertIndex;
   },
-  reorderForManualDrop = function reorderForManualDrop({
-    currentNotes,
-    draggedNoteId,
-    placement,
-    targetNoteId,
-  }: {
-    readonly currentNotes: readonly DomainTypes.Note[];
-    readonly draggedNoteId: number;
-    readonly placement: "before" | "after";
-    readonly targetNoteId: number | undefined;
-  }): readonly DomainTypes.Note[] | undefined {
-    const startIndex = currentNotes.findIndex(
-        (note) => note.id === draggedNoteId,
-      ),
-      targetIndex = currentNotes.findIndex((note) => note.id === targetNoteId);
-
-    if (startIndex === -1 || targetIndex === -1) {
-      return undefined;
-    }
-
-    if (
+  findNoteIndex = function findNoteIndex(
+    notes: readonly DomainTypes.Note[],
+    noteId: number | undefined,
+  ): number {
+    return notes.findIndex((note) => note.id === noteId);
+  },
+  isSameManualDropEdge = function isSameManualDropEdge(
+    startIndex: number,
+    targetIndex: number,
+    placement: "before" | "after",
+  ): boolean {
+    return (
       (placement === "before" && startIndex === targetIndex) ||
       (placement === "after" && startIndex === targetIndex + 1)
+    );
+  },
+  resolveManualDropPosition = function resolveManualDropPosition(
+    options: ReorderForManualDropOptions,
+  ): ManualDropPosition | undefined {
+    const { currentNotes, draggedNoteId, placement, targetNoteId } = options,
+      startIndex = findNoteIndex(currentNotes, draggedNoteId),
+      targetIndex = findNoteIndex(currentNotes, targetNoteId);
+
+    if (
+      startIndex === -1 ||
+      targetIndex === -1 ||
+      isSameManualDropEdge(startIndex, targetIndex, placement)
     ) {
       return undefined;
     }
-
-    return moveNoteInList(
-      currentNotes,
+    return {
+      insertIndex: manualDropInsertIndex(startIndex, targetIndex, placement),
       startIndex,
-      manualDropInsertIndex(startIndex, targetIndex, placement),
+    };
+  },
+  reorderForManualDrop = function reorderForManualDrop(
+    options: ReorderForManualDropOptions,
+  ): readonly DomainTypes.Note[] | undefined {
+    const position = resolveManualDropPosition(options);
+    if (!position) {
+      return undefined;
+    }
+    return moveNoteInList(
+      options.currentNotes,
+      position.startIndex,
+      position.insertIndex,
     );
   },
   tableReorderHelpersModule = {

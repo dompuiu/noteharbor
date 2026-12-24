@@ -1,7 +1,7 @@
+import { useDeferredValue, useMemo } from "react";
 import type DomainTypes from "../types/domain";
 import noteViewModule from "./note-view";
 import tableColumnsModule from "./table-columns";
-import { useDeferredValue } from "react";
 
 interface FindCondition {
   readonly field: "all";
@@ -26,11 +26,23 @@ interface ResolveCanSearchAllOptions {
   readonly searchColumns: readonly DomainTypes.TableColumn[];
 }
 
-interface UseFindMatchesOptions {
+interface FindQueryState {
+  readonly condition: FindCondition;
+  readonly pending: boolean;
+  readonly queryActive: boolean;
+}
+
+interface FindMatchesResult {
+  readonly canSearchAll: boolean;
+  readonly marksByNoteId: Map<number, Record<string, readonly string[]>>;
+  readonly matches: readonly DomainTypes.Note[];
+  readonly pending: boolean;
+  readonly queryActive: boolean;
+}
+
+interface FindMatchOptions {
   readonly allRows: readonly DomainTypes.Note[];
   readonly hasActiveFilters: boolean;
-  readonly isOpen: boolean;
-  readonly query: string;
   readonly rows: readonly DomainTypes.Note[];
   readonly searchColumns: readonly DomainTypes.TableColumn[];
 }
@@ -103,46 +115,93 @@ const { marksForNote } = noteViewModule,
       matchesSearchQuery(note, condition.value, searchColumns),
     );
   },
-  useFindMatches = function useFindMatches({
-    allRows,
-    hasActiveFilters,
-    isOpen,
-    query,
-    rows,
-    searchColumns,
-  }: UseFindMatchesOptions): {
-    canSearchAll: boolean;
-    marksByNoteId: Map<number, Record<string, readonly string[]>>;
-    matches: readonly DomainTypes.Note[];
-    pending: boolean;
-    queryActive: boolean;
-  } {
-    const deferredQuery = useDeferredValue(query),
-      queryActive = isOpen && deferredQuery.trim().length > 0,
-      pending = isOpen && query.trim() !== deferredQuery.trim(),
-      condition: FindCondition = {
-        field: "all" as const,
+  resolveDeferredQueryState = function resolveDeferredQueryState(
+    isOpen: boolean,
+    deferredQuery: string,
+  ): FindQueryState {
+    const isQueryActive = isOpen && deferredQuery.trim().length > 0;
+
+    return {
+      condition: {
+        field: "all",
         id: "find",
         negated: false,
         value: deferredQuery,
       },
-      matches = filterMatches({
-        query: condition.value,
-        queryActive,
-        rows,
-        searchColumns,
-      }),
-      marksByNoteId = collectFindMarks(matches, condition, searchColumns),
-      canSearchAll = canSearchAllNotes({
-        allRows,
-        condition,
-        hasActiveFilters,
+      pending: false,
+      queryActive: isQueryActive,
+    };
+  },
+  filterMatchesForState = function filterMatchesForState(
+    options: FindMatchOptions,
+    queryState: FindQueryState,
+  ): readonly DomainTypes.Note[] {
+    return filterMatches({
+      query: queryState.condition.value,
+      queryActive: queryState.queryActive,
+      rows: options.rows,
+      searchColumns: options.searchColumns,
+    });
+  },
+  canSearchAllNotesFor = function canSearchAllNotesFor(
+    options: FindMatchOptions,
+    queryState: FindQueryState,
+    matches: readonly DomainTypes.Note[],
+  ): boolean {
+    return canSearchAllNotes({
+      allRows: options.allRows,
+      condition: queryState.condition,
+      hasActiveFilters: options.hasActiveFilters,
+      matches,
+      queryActive: queryState.queryActive,
+      searchColumns: options.searchColumns,
+    });
+  },
+  resolveFindMatches = function resolveFindMatches(
+    options: FindMatchOptions,
+    queryState: FindQueryState,
+  ): FindMatchesResult {
+    const matches = filterMatchesForState(options, queryState),
+      marksByNoteId = collectFindMarks(
         matches,
-        queryActive,
-        searchColumns,
-      });
+        queryState.condition,
+        options.searchColumns,
+      ),
+      canSearchAll = canSearchAllNotesFor(options, queryState, matches);
 
-    return { canSearchAll, marksByNoteId, matches, pending, queryActive };
+    return {
+      canSearchAll,
+      marksByNoteId,
+      matches,
+      pending: queryState.pending,
+      queryActive: queryState.queryActive,
+    };
+  },
+  resolveDeferredMatches = function resolveDeferredMatches(
+    options: FindMatchOptions,
+    isOpen: boolean,
+    deferredQuery: string,
+  ): FindMatchesResult {
+    return resolveFindMatches(
+      options,
+      resolveDeferredQueryState(isOpen, deferredQuery),
+    );
+  },
+  useFindMatches = function useFindMatches(
+    options: FindMatchOptions,
+    isOpen: boolean,
+    query: string,
+  ): FindMatchesResult {
+    const deferredQuery = useDeferredValue(query),
+      result = useMemo(
+        (): FindMatchesResult =>
+          resolveDeferredMatches(options, isOpen, deferredQuery),
+        [deferredQuery, isOpen, options],
+      );
+    return {
+      ...result,
+      pending: isOpen && query.trim() !== deferredQuery.trim(),
+    };
   },
   tableFindMatchesModule = {
     resolveCurrentIndex,

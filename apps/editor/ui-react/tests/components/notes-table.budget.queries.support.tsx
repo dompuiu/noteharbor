@@ -182,22 +182,27 @@ const {
     expect(rows).toBeGreaterThanOrEqual(MIN_VISIBLE_ROWS);
     expect(rows).toBeLessThanOrEqual(MAX_WINDOW_ROWS);
   },
+  findAddedTableRows = function findAddedTableRows(
+    records: readonly ReadonlyMutationRecord[],
+  ): HTMLElement[] {
+    const rows: HTMLElement[] = [];
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node instanceof HTMLElement && node.matches("tr.table-row-link")) {
+          rows.push(node);
+        }
+      }
+    }
+    return rows;
+  },
   observeAddedTableRows = function observeAddedTableRows(
     container: LockedHTMLElement,
   ): { addedRows: HTMLElement[]; observer: MutationObserver } {
     const addedRows: HTMLElement[] = [],
       observer = new MutationObserver(
         (records: readonly ReadonlyMutationRecord[]) => {
-          for (const record of records) {
-            for (const node of record.addedNodes) {
-              if (
-                node instanceof HTMLElement &&
-                node.matches("tr.table-row-link")
-              ) {
-                addedRows.push(node);
-              }
-            }
-          }
+          const rows = findAddedTableRows(records);
+          addedRows.push(...rows);
         },
       );
     observer.observe(

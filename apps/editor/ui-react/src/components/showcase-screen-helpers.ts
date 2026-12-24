@@ -1,38 +1,47 @@
 import type { ActionMenuItem } from "../lib/showcase-screen";
 import type DomainTypes from "../types/domain";
 
-const showcaseActionItemsFor = function showcaseActionItemsFor({
+interface ShowcaseActionItemsOptions {
+  readonly deleting: boolean;
+  readonly onDelete: () => void;
+  readonly onRename: () => void;
+  readonly showcase: DomainTypes.Showcase | undefined;
+}
+
+const renameActionItem = function renameActionItem(
+    onRename: () => void,
+  ): ActionMenuItem {
+    return {
+      icon: "edit",
+      key: "rename",
+      label: "Rename",
+      onSelect: onRename,
+    };
+  },
+  deleteActionItem = function deleteActionItem(
+    isDeleting: boolean,
+    onDelete: () => void,
+  ): ActionMenuItem {
+    return {
+      danger: true,
+      disabled: isDeleting,
+      icon: "delete",
+      key: "delete",
+      label: "Delete showcase…",
+      onSelect: onDelete,
+      separated: true,
+    };
+  },
+  showcaseActionItemsFor = function showcaseActionItemsFor({
     deleting,
     onDelete,
     onRename,
     showcase,
-  }: {
-    readonly deleting: boolean;
-    readonly onDelete: () => void;
-    readonly onRename: () => void;
-    readonly showcase: DomainTypes.Showcase | undefined;
-  }): readonly ActionMenuItem[] {
+  }: ShowcaseActionItemsOptions): readonly ActionMenuItem[] {
     if (!showcase) {
       return [];
     }
-
-    return [
-      {
-        icon: "edit",
-        key: "rename",
-        label: "Rename",
-        onSelect: onRename,
-      },
-      {
-        danger: true,
-        disabled: deleting,
-        icon: "delete",
-        key: "delete",
-        label: "Delete showcase…",
-        onSelect: onDelete,
-        separated: true,
-      },
-    ];
+    return [renameActionItem(onRename), deleteActionItem(deleting, onDelete)];
   },
   slideshowTitleFor = function slideshowTitleFor(
     isSlideshowReady: boolean,

@@ -42,6 +42,7 @@ const TAR_BLOCK_SIZE = 512,
     writeTarChecksum,
     writeTarField,
     writeTarHeaderFields,
+    writeTarHeaderOwnership,
     writeTarMeta,
   } = {
     /**
@@ -172,6 +173,26 @@ const TAR_BLOCK_SIZE = 512,
     @returns {void}
     */
     writeTarHeaderFields: (header, contents) => {
+      writeTarHeaderOwnership(header);
+      writeTarField(
+        header,
+        { length: TAR_NUMERIC_FIELD_LENGTH, offset: TAR_SIZE_OFFSET },
+        `${contents.length.toString(TAR_OCTAL_RADIX).padStart(TAR_SIZE_DIGITS, "0")}\0`,
+      );
+      writeTarField(
+        header,
+        { length: TAR_NUMERIC_FIELD_LENGTH, offset: TAR_MTIME_OFFSET },
+        "00000000000\0",
+      );
+      const spaces = " ".repeat(TAR_TYPE_OFFSET - TAR_CHECKSUM_OFFSET);
+      header.write(spaces, TAR_CHECKSUM_OFFSET, spaces.length, "utf8");
+      writeTarField(header, { length: 1, offset: TAR_TYPE_OFFSET }, "0");
+    },
+    /**
+    @param {MutableBuffer} header
+    @returns {void}
+    */
+    writeTarHeaderOwnership: (header) => {
       writeTarField(
         header,
         { length: TAR_OCTAL_FIELD_LENGTH, offset: TAR_PERMISSION_OFFSET },
@@ -187,19 +208,6 @@ const TAR_BLOCK_SIZE = 512,
         { length: TAR_OCTAL_FIELD_LENGTH, offset: TAR_GID_OFFSET },
         "0000000\0",
       );
-      writeTarField(
-        header,
-        { length: TAR_NUMERIC_FIELD_LENGTH, offset: TAR_SIZE_OFFSET },
-        `${contents.length.toString(TAR_OCTAL_RADIX).padStart(TAR_SIZE_DIGITS, "0")}\0`,
-      );
-      writeTarField(
-        header,
-        { length: TAR_NUMERIC_FIELD_LENGTH, offset: TAR_MTIME_OFFSET },
-        "00000000000\0",
-      );
-      const spaces = " ".repeat(TAR_TYPE_OFFSET - TAR_CHECKSUM_OFFSET);
-      header.write(spaces, TAR_CHECKSUM_OFFSET, spaces.length, "utf8");
-      writeTarField(header, { length: 1, offset: TAR_TYPE_OFFSET }, "0");
     },
     /**
     @param {MutableBuffer} header

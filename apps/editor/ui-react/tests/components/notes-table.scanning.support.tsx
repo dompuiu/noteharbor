@@ -31,10 +31,7 @@ const { makeCollection, makeNote } = fixturesModule,
       ...overrides,
     });
   },
-  setupTest = function setupTest(): void {
-    localStorage.clear();
-    vi.clearAllMocks();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  stubScanningGeometry = function stubScanningGeometry(): void {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
       bottom: 600,
       height: 600,
@@ -46,36 +43,44 @@ const { makeCollection, makeNote } = fixturesModule,
       x: 0,
       y: 0,
     });
+  },
+  thirdScanningNote = function thirdScanningNote(): DomainTypes.Note {
+    return note({
+      denomination: "CCCC",
+      displayOrder: THIRD_DISPLAY_ORDER,
+      id: 1,
+      overrides: { catalog_number: "Fr. 3", serial: "SER-3" },
+    });
+  },
+  firstScanningNote = function firstScanningNote(): DomainTypes.Note {
+    return note({
+      denomination: "AAAA",
+      displayOrder: 1,
+      id: 2,
+      overrides: { catalog_number: "Fr. 1", serial: "SER-1" },
+    });
+  },
+  secondScanningNote = function secondScanningNote(): DomainTypes.Note {
+    return note({
+      denomination: "BBBB",
+      displayOrder: 2,
+      id: THIRD_NOTE_ID,
+      overrides: { catalog_number: "Fr. 2", serial: "SER-2" },
+    });
+  },
+  stubScanningNotesApi = function stubScanningNotesApi(): void {
     // `display_order` deliberately differs from id, so sorting by `#` can only
     // Pass if the table sorts by display order rather than by id.
     vi.mocked(getNotes).mockResolvedValue({
-      notes: [
-        note({
-          denomination: "CCCC",
-          displayOrder: THIRD_DISPLAY_ORDER,
-          id: 1,
-          overrides: {
-            catalog_number: "Fr. 3",
-            serial: "SER-3",
-          },
-        }),
-        note({
-          denomination: "AAAA",
-          displayOrder: 1,
-          id: 2,
-          overrides: { catalog_number: "Fr. 1", serial: "SER-1" },
-        }),
-        note({
-          denomination: "BBBB",
-          displayOrder: 2,
-          id: THIRD_NOTE_ID,
-          overrides: {
-            catalog_number: "Fr. 2",
-            serial: "SER-2",
-          },
-        }),
-      ],
+      notes: [thirdScanningNote(), firstScanningNote(), secondScanningNote()],
     });
+  },
+  setupTest = function setupTest(): void {
+    localStorage.clear();
+    vi.clearAllMocks();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    stubScanningGeometry();
+    stubScanningNotesApi();
   },
   requireElement = function requireElement<T extends Element>(
     element: T | null | undefined,

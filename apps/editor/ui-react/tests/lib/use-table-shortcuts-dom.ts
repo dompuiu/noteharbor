@@ -50,16 +50,8 @@ const { MISSING_NOTE_ID, key, makeOptions } = shortcutsHarnessModule,
     document.body.append(row);
     return row;
   },
-  verifyRowDeleteAndCopyShortcuts = function verifyRowDeleteAndCopyShortcuts(
-    {
-      handleCopyNoteDetails,
-      handleDeleteNote,
-      openSlideshow,
-    }: {
-      readonly handleCopyNoteDetails: (note: DomainTypes.Note) => void;
-      readonly handleDeleteNote: (noteId: number) => Promise<boolean>;
-      readonly openSlideshow: (noteId?: number) => void;
-    },
+  primeRowShortcuts = function primeRowShortcuts(
+    openSlideshow: (noteId?: number) => void,
     row: LockedHTMLTableRowElement,
   ): void {
     row.focus();
@@ -73,6 +65,20 @@ const { MISSING_NOTE_ID, key, makeOptions } = shortcutsHarnessModule,
       key("d", row);
       key("c", row);
     });
+  },
+  verifyRowDeleteAndCopyShortcuts = function verifyRowDeleteAndCopyShortcuts(
+    {
+      handleCopyNoteDetails,
+      handleDeleteNote,
+      openSlideshow,
+    }: {
+      readonly handleCopyNoteDetails: (note: DomainTypes.Note) => void;
+      readonly handleDeleteNote: (noteId: number) => Promise<boolean>;
+      readonly openSlideshow: (noteId?: number) => void;
+    },
+    row: LockedHTMLTableRowElement,
+  ): void {
+    primeRowShortcuts(openSlideshow, row);
 
     expect(handleDeleteNote).toHaveBeenCalledWith(1);
     expect(handleCopyNoteDetails).toHaveBeenCalledWith(makeNote({ id: 1 }));

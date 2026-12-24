@@ -2,16 +2,57 @@ import type ImportArchivePanelTypes from "./import-archive-panel-types";
 import type { JSX } from "react";
 import archiveFilesModule from "../lib/archive-files";
 import archiveGlyphsModule from "./archive-glyphs";
+import importModeFieldModule from "./import-mode-field";
 
 type ImportActionsTransfer = ImportArchivePanelTypes["importActionsTransfer"];
 type ImportDropzoneTransfer = ImportArchivePanelTypes["importDropzoneTransfer"];
-type ImportPanelTransfer = ImportArchivePanelTypes["importPanelTransfer"];
+
+interface ImportDropzoneProperties {
+  readonly transfer: ImportDropzoneTransfer;
+}
+
+interface ImportDropzoneDivProperties {
+  readonly onBlur: () => void;
+  readonly onClick: () => void;
+  readonly onDragEnter: (
+    event: LockedReactDragEvent<LockedHTMLDivElement>,
+  ) => void;
+  readonly onDragLeave: (
+    event: LockedReactDragEvent<LockedHTMLDivElement>,
+  ) => void;
+  readonly onDragOver: (
+    event: LockedReactDragEvent<LockedHTMLDivElement>,
+  ) => void;
+  readonly onDrop: (event: LockedReactDragEvent<LockedHTMLDivElement>) => void;
+  readonly onFocus: () => void;
+  readonly onKeyDown: (
+    event: LockedReactKeyboardEvent<LockedHTMLDivElement>,
+  ) => void;
+  readonly role: "button";
+  readonly tabIndex: number;
+}
+
+interface ImportActionsProperties {
+  readonly busy: boolean;
+  readonly transfer: ImportActionsTransfer;
+}
+
+interface ImportActionsButtonProperties {
+  readonly busy: boolean;
+  readonly onAction: () => void;
+}
+
+interface ImportArchiveInputProperties {
+  readonly onPickerChange: ImportActionsTransfer["handlePickerChange"];
+  readonly reference: LockedReferenceObject<LockedHTMLInputElement | null>;
+}
 
 // The import card: the mode choice, the drop zone and the archive picker.
 // `busy` is the server's own operation state, which freezes every control;
 // The panel's own `submittingArchive` freezes the same controls during the
 // Upload.
 const { ArchiveGlyph, ImportGlyph } = archiveGlyphsModule,
+  { ImportModeField } = importModeFieldModule,
   { formatFileSize } = archiveFilesModule,
   resolveDropzoneClassName = function resolveDropzoneClassName(
     isArchiveDropActive: boolean,
@@ -66,38 +107,18 @@ const { ArchiveGlyph, ImportGlyph } = archiveGlyphsModule,
       }
     };
   },
-  ImportModeOption = function ImportModeOption({
-    checked,
-    description,
-    disabled,
-    label,
-    onChange,
-    value,
-  }: {
-    readonly checked: boolean;
-    readonly description: string;
-    readonly disabled: boolean;
-    readonly label: string;
-    readonly onChange: () => void;
-    readonly value: string;
-  }): JSX.Element {
-    return (
-      <label className="import-mode-option">
-        <input
-          aria-label={label}
-          checked={checked}
-          disabled={disabled}
-          name="import-mode"
-          onChange={onChange}
-          type="radio"
-          value={value}
-        />
-        <span className="import-mode-copy">
-          <strong>{label}</strong>
-          <span>{description}</span>
-        </span>
-      </label>
-    );
+  createDropzoneKeyDownHandler = function createDropzoneKeyDownHandler(
+    openFilePicker: () => void,
+  ): (event: LockedReactKeyboardEvent<LockedHTMLDivElement>) => void {
+    return function handleDropzoneKeyDown(
+      event: LockedReactKeyboardEvent<LockedHTMLDivElement>,
+    ): void {
+      if (!(event.key === "Enter" || event.key === " ")) {
+        return;
+      }
+      event.preventDefault();
+      openFilePicker();
+    };
   },
   ImportDropzoneContent = function ImportDropzoneContent({
     fileName,
@@ -130,128 +151,132 @@ const { ArchiveGlyph, ImportGlyph } = archiveGlyphsModule,
       </div>
     );
   },
-  ImportModeField = function ImportModeField({
-    frozen,
-    importMode,
-    setImportMode,
-  }: {
-    readonly frozen: boolean;
-    readonly importMode: string;
-    readonly setImportMode: ImportPanelTransfer["setImportMode"];
-  }): JSX.Element {
-    return (
-      <div className="field-block">
-        <span>How to apply it</span>
-        <div
-          className="import-mode-grid"
-          role="radiogroup"
-          aria-label="Import mode"
-        >
-          <ImportModeOption
-            checked={importMode === "replace"}
-            description="The archive becomes the catalog. Whatever it does not contain is deleted."
-            disabled={frozen}
-            label="Replace everything"
-            onChange={() => {
-              setImportMode("replace");
-            }}
-            value="replace"
-          />
-          <ImportModeOption
-            checked={importMode === "merge"}
-            description="Collections named in the archive are rebuilt; everything else stays as it is."
-            disabled={frozen}
-            label="Merge by name"
-            onChange={() => {
-              setImportMode("merge");
-            }}
-            value="merge"
-          />
-        </div>
-      </div>
-    );
+  dropzoneClassNameFor = function dropzoneClassNameFor(
+    transfer: ImportDropzoneTransfer,
+  ): string {
+    return `image-dropzone import-dropzone${resolveDropzoneClassName(
+      transfer.archiveDropActive,
+      transfer.archiveSource,
+    )}`;
   },
-  ImportDropzone = function ImportDropzone({
-    transfer,
-  }: {
-    readonly transfer: ImportDropzoneTransfer;
-  }): JSX.Element {
-    const { archiveDropActive, archiveSource, dropHandlers, openFilePicker } =
-        transfer,
-      archiveSize = formatFileSize(archiveSource?.size),
-      dropzoneClassName = resolveDropzoneClassName(
-        archiveDropActive,
-        archiveSource,
-      ),
-      dropzoneHelp = resolveDropzoneHelp(archiveSource, archiveSize);
+  buildImportDropzoneProperties = function buildImportDropzoneProperties(
+    transfer: ImportDropzoneTransfer,
+  ): ImportDropzoneDivProperties {
+    const { dropHandlers, openFilePicker } = transfer;
+    return {
+      onBlur: dropHandlers.onBlur,
+      onClick: openFilePicker,
+      onDragEnter: toDragHandler(dropHandlers.onDragEnter),
+      onDragLeave: toDragHandler(dropHandlers.onDragLeave),
+      onDragOver: toDragHandler(dropHandlers.onDragOver),
+      onDrop: toDragHandler(dropHandlers.onDrop),
+      onFocus: dropHandlers.onFocus,
+      onKeyDown: createDropzoneKeyDownHandler(openFilePicker),
+      role: "button",
+      tabIndex: 0,
+    };
+  },
+  ImportDropzone = function ImportDropzone(
+    properties: ImportDropzoneProperties,
+  ): JSX.Element {
+    const { archiveSource } = properties.transfer;
     return (
       <div
-        className={`image-dropzone import-dropzone${dropzoneClassName}`}
-        onClick={openFilePicker}
-        onDragEnter={toDragHandler(dropHandlers.onDragEnter)}
-        onDragLeave={toDragHandler(dropHandlers.onDragLeave)}
-        onDragOver={toDragHandler(dropHandlers.onDragOver)}
-        onDrop={toDragHandler(dropHandlers.onDrop)}
-        onFocus={dropHandlers.onFocus}
-        onBlur={dropHandlers.onBlur}
-        onKeyDown={(event: LockedReactKeyboardEvent<LockedHTMLDivElement>) => {
-          if (!(event.key === "Enter" || event.key === " ")) {
-            return;
-          }
-
-          event.preventDefault();
-          openFilePicker();
-        }}
-        role="button"
-        tabIndex={0}
+        className={dropzoneClassNameFor(properties.transfer)}
+        {...buildImportDropzoneProperties(properties.transfer)}
       >
         <ImportDropzoneContent
           fileName={archiveSource?.name}
-          help={dropzoneHelp}
+          help={resolveDropzoneHelp(
+            archiveSource,
+            formatFileSize(archiveSource?.size),
+          )}
         />
       </div>
     );
   },
-  ImportActions = function ImportActions({
-    busy,
-    transfer,
-  }: {
-    readonly busy: boolean;
-    readonly transfer: ImportActionsTransfer;
-  }): JSX.Element {
-    const {
-      archiveInputRef,
-      archiveSource,
-      clearArchive,
-      handlePickerChange,
-      openFilePicker,
-    } = transfer;
+  ImportChooseArchiveButton = function ImportChooseArchiveButton(
+    properties: ImportActionsButtonProperties,
+  ): JSX.Element {
+    return (
+      <button
+        className="button"
+        disabled={properties.busy}
+        onClick={properties.onAction}
+        type="button"
+      >
+        Choose archive
+      </button>
+    );
+  },
+  ImportClearArchiveButton = function ImportClearArchiveButton(
+    properties: ImportActionsButtonProperties,
+  ): JSX.Element {
+    return (
+      <button
+        className="import-clear"
+        disabled={properties.busy}
+        onClick={properties.onAction}
+        type="button"
+      >
+        Clear file
+      </button>
+    );
+  },
+  createArchiveInputReferenceSetter =
+    function createArchiveInputReferenceSetter(
+      reference: LockedReferenceObject<LockedHTMLInputElement | null>,
+    ): (element: LockedHTMLInputElement | null) => void {
+      return function setArchiveInput(
+        element: LockedHTMLInputElement | null,
+      ): void {
+        Reflect.set(reference, "current", element);
+      };
+    },
+  ImportArchiveInput = function ImportArchiveInput(
+    properties: ImportArchiveInputProperties,
+  ): JSX.Element {
+    return (
+      <input
+        accept=".zip,application/zip"
+        className="image-slot-input"
+        onChange={properties.onPickerChange}
+        ref={createArchiveInputReferenceSetter(properties.reference)}
+        type="file"
+      />
+    );
+  },
+  buildChooseArchiveProperties = function buildChooseArchiveProperties(
+    properties: ImportActionsProperties,
+  ): ImportActionsButtonProperties {
+    return {
+      busy: properties.busy,
+      onAction: properties.transfer.openFilePicker,
+    };
+  },
+  buildClearArchiveProperties = function buildClearArchiveProperties(
+    properties: ImportActionsProperties,
+  ): ImportActionsButtonProperties {
+    return {
+      busy: properties.busy || !properties.transfer.archiveSource,
+      onAction: properties.transfer.clearArchive,
+    };
+  },
+  ImportActions = function ImportActions(
+    properties: ImportActionsProperties,
+  ): JSX.Element {
+    const { archiveInputRef, handlePickerChange } = properties.transfer;
     return (
       <div className="import-actions">
-        <button
-          className="button"
-          disabled={busy}
-          onClick={openFilePicker}
-          type="button"
-        >
-          Choose archive
-        </button>
-        <button
-          className="import-clear"
-          disabled={!archiveSource || busy}
-          onClick={clearArchive}
-          type="button"
-        >
-          Clear file
-        </button>
-        <input
-          accept=".zip,application/zip"
-          className="image-slot-input"
-          onChange={handlePickerChange}
-          ref={(element: LockedHTMLInputElement | null): void => {
-            Reflect.set(archiveInputRef, "current", element);
-          }}
-          type="file"
+        <ImportChooseArchiveButton
+          {...buildChooseArchiveProperties(properties)}
+        />
+        <ImportClearArchiveButton
+          {...buildClearArchiveProperties(properties)}
+        />
+        <ImportArchiveInput
+          onPickerChange={handlePickerChange}
+          reference={archiveInputRef}
         />
       </div>
     );

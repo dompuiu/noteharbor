@@ -148,6 +148,8 @@ const KEY_SCROLL_STEP = 80,
 
     return true;
   },
+  // A focused control owns Enter/Space: the browser activates it instead of
+  // The slideshow opening the preview.
   shouldHandleOpenPreviewRule = function shouldHandleOpenPreviewRule(
     event: LockedDOMKeyboardEvent,
     _direction: Direction | undefined,
@@ -156,19 +158,13 @@ const KEY_SCROLL_STEP = 80,
     if (event.key !== "Enter" && event.key !== " ") {
       return false;
     }
-
-    // A focused control owns Enter/Space: the browser activates it instead of
-    // The slideshow opening the preview.
     if (isNativeControl(event.target ?? undefined) || !options.note) {
       return true;
     }
-
     const openableItem = findOpenablePreviewItem(options);
-
     if (!openableItem) {
       return true;
     }
-
     preparePreviewOpen(event, options);
     options.onOpenPreview?.(options.note.id, openableItem.kind);
     return true;
@@ -181,61 +177,58 @@ const KEY_SCROLL_STEP = 80,
     shouldHandleScrollRule,
     shouldHandleOpenPreviewRule,
   ],
+  // A modified arrow (or `h/j/k/l` alias) is inert and left for the platform.
+  // Only the arrows are affected: a bare Shift must not swallow
+  // Shift+Enter/Space/Home/End, which keep their own meaning.
   runSlideshowKey = function runSlideshowKey(
     event: LockedDOMKeyboardEvent,
     options: SlideshowKeyOptions,
   ): void {
     const direction = directionOf(event);
-
-    // A modified arrow (or `h/j/k/l` alias) is inert and left for the
-    // Platform. Only the arrows are affected: a bare Shift must not swallow
-    // Shift+Enter/Space/Home/End, which keep their own meaning.
     if (direction && (hasModifierPressed(event) || event.shiftKey)) {
       return;
     }
-
     if (hasModifierPressed(event)) {
       return;
     }
-
     for (const rule of slideshowRules) {
       if (rule(event, direction, options)) {
         return;
       }
     }
   },
+  handleSlideshowKeyDown = function handleSlideshowKeyDown(
+    event: LockedDOMKeyboardEvent,
+    optionsReference: LockedReferenceObject<SlideshowKeyOptions>,
+  ): void {
+    const { current } = optionsReference;
+    if (
+      !current.enabled ||
+      current.previewOpen ||
+      event.defaultPrevented ||
+      trapTabKey(event, current.screenRef.current ?? undefined) ||
+      isEditableElement(event.target)
+    ) {
+      return;
+    }
+    runSlideshowKey(event, current);
+  },
+  // The listener subscribes once and reads the latest options through a ref,
+  // So a note move or a pan re-render does not tear down the window handler.
   useSlideshowKeys = function useSlideshowKeys(
     options: SlideshowKeyOptions,
   ): void {
-    // The listener subscribes once and reads the latest options through a ref,
-    // So a note move or a pan re-render does not tear down the window handler.
     const optionsReference = useRef(options);
-
     useLayoutEffect(() => {
       optionsReference.current = options;
     });
-
     useEffect(() => {
       const onKeyDown = function onKeyDown(
         event: LockedDOMKeyboardEvent,
       ): void {
-        const { current } = optionsReference;
-
-        if (
-          !current.enabled ||
-          current.previewOpen ||
-          event.defaultPrevented ||
-          trapTabKey(event, current.screenRef.current ?? undefined) ||
-          isEditableElement(event.target)
-        ) {
-          return;
-        }
-
-        runSlideshowKey(event, current);
+        handleSlideshowKeyDown(event, optionsReference);
       };
-
       addEventListener("keydown", onKeyDown);
-
       return (): void => {
         removeEventListener("keydown", onKeyDown);
       };

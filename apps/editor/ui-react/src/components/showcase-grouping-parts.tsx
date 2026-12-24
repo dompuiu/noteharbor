@@ -90,6 +90,17 @@ const { isCatalogEntry } = showcaseTreeModule,
 
     return parts.filter(Boolean).join(" · ");
   },
+  FolderIconPath = function FolderIconPath(): JSX.Element {
+    return (
+      <path
+        d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6Z"
+        fill="none"
+        stroke="currentColor"
+        strokeLinejoin="round"
+        strokeWidth="2"
+      />
+    );
+  },
   FolderIcon = function FolderIcon({
     elementClass,
   }: {
@@ -104,13 +115,7 @@ const { isCatalogEntry } = showcaseTreeModule,
         viewBox="0 0 24 24"
         width="14"
       >
-        <path
-          d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6Z"
-          fill="none"
-          stroke="currentColor"
-          strokeLinejoin="round"
-          strokeWidth="2"
-        />
+        <FolderIconPath />
       </svg>
     );
   },
@@ -182,47 +187,43 @@ const { isCatalogEntry } = showcaseTreeModule,
       </span>
     );
   },
-  GroupingRailContent = function GroupingRailContent({
-    action,
-    cover,
-    nodeName,
-    springing,
-    summary,
-    total,
-  }: GroupingContentProperties): JSX.Element {
+  GroupingRailContent = function GroupingRailContent(
+    properties: GroupingContentProperties,
+  ): JSX.Element {
     return (
       <>
         <span className="showcase-grouping-rail-main">
-          <GroupingRailWell cover={cover} springing={springing} />
+          <GroupingRailWell
+            cover={properties.cover}
+            springing={properties.springing}
+          />
           <GroupingRailBody
-            nodeName={nodeName}
-            summary={summary}
-            total={total}
+            nodeName={properties.nodeName}
+            summary={properties.summary}
+            total={properties.total}
           />
         </span>
-        {action}
+        {properties.action}
       </>
     );
   },
-  GroupingLabelsContent = function GroupingLabelsContent({
-    action,
-    cover,
-    nodeName,
-    springing,
-    summary,
-  }: GroupingContentProperties): JSX.Element {
+  GroupingLabelsContent = function GroupingLabelsContent(
+    properties: GroupingContentProperties,
+  ): JSX.Element {
     return (
       <>
         <span className="showcase-grouping-head">
           <FolderIcon elementClass="showcase-grouping-head-icon" />
-          <span className="showcase-grouping-name-text">{nodeName}</span>
+          <span className="showcase-grouping-name-text">
+            {properties.nodeName}
+          </span>
         </span>
         <span className="showcase-grouping-well">
-          {cover}
-          {springing && <SpringMeter />}
+          {properties.cover}
+          {properties.springing && <SpringMeter />}
         </span>
-        <span className="showcase-grouping-meta">{summary}</span>
-        {action}
+        <span className="showcase-grouping-meta">{properties.summary}</span>
+        {properties.action}
       </>
     );
   },

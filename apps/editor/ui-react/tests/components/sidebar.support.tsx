@@ -103,11 +103,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
   },
   // Mirrors App's shell: the sidebar sits beside a main region whose first
   // Child is the inert focus anchor that Escape hands focus to.
-  renderSidebar = async function renderSidebar(path: string): Promise<
-    ReturnType<typeof render> & {
-      readonly pageFocusRef: RefObject<HTMLSpanElement | null>;
-    }
-  > {
+  renderSidebarView = function renderSidebarView(path: string): SidebarView {
     const pageFocusReference = createRef<HTMLSpanElement>(),
       view = render(
         <MemoryRouter initialEntries={[path]}>
@@ -125,11 +121,17 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
           </main>
         </MemoryRouter>,
       );
+    return { ...view, pageFocusRef: pageFocusReference };
+  },
+  renderSidebar = async function renderSidebar(
+    path: string,
+  ): Promise<SidebarView> {
+    const view = renderSidebarView(path);
 
     // Wait for the data-driven rows before interacting.
     await screen.findByRole("link", { name: "Summer" });
     await screen.findByRole("link", { name: "Default" });
-    return { ...view, pageFocusRef: pageFocusReference };
+    return view;
   },
   showcaseAddButton = function showcaseAddButton(): HTMLElement {
     return screen.getByRole("button", { name: "New showcase" });
@@ -167,13 +169,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
       view = await renderSidebar(CATALOG_ROUTES.collection(1));
     return { ...view, user };
   },
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    // `clearAllMocks` keeps implementations; a rejected reorder set by one test
-    // Must not outlive it.
-    vi.mocked(reorderCollections).mockReset();
-    vi.mocked(reorderShowcases).mockReset();
-    localStorage.clear();
+  mockSidebarData = function mockSidebarData(): void {
     vi.mocked(getShowcases).mockResolvedValue({
       showcases: [
         makeShowcase({ id: 1, name: "Summer", note_count: 7 }),
@@ -192,6 +188,15 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
     vi.mocked(createCollection).mockResolvedValue({
       collection: makeCollection({ id: 9, name: "Collection" }),
     });
+  },
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    // `clearAllMocks` keeps implementations; a rejected reorder set by one test
+    // Must not outlive it.
+    vi.mocked(reorderCollections).mockReset();
+    vi.mocked(reorderShowcases).mockReset();
+    localStorage.clear();
+    mockSidebarData();
   },
   sidebarSupport = {
     CATALOG_ROUTES,
@@ -232,5 +237,9 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
     withCollectionNoteCount,
     withShowcaseNoteCount,
   };
+
+type SidebarView = ReturnType<typeof render> & {
+  readonly pageFocusRef: RefObject<HTMLSpanElement | null>;
+};
 
 export default sidebarSupport;

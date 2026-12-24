@@ -1,4 +1,14 @@
 import textValue from "./text";
+
+interface ParsedPmgIssueDate {
+  readonly denominationSource: string;
+  readonly issueDate: string | undefined;
+}
+
+interface PmgDescriptionFields {
+  readonly denomination?: string;
+  readonly issueDate?: string;
+}
 // Parses the PMG note description (e.g. "Romania, Banca Nationala,
 // 500,000 Lei 2000-04 - Wmk: A. Vlaicu") into denomination and issue date.
 const normalizePmgDescription = function normalizePmgDescription(
@@ -8,32 +18,29 @@ const normalizePmgDescription = function normalizePmgDescription(
       .replaceAll(/\s+/g, " ")
       .trim();
   },
+  // Multiples are listed after the date ("10,000 Lei 2000 - Sheet of 4"):
+  // Strip the qualifier so the trailing date/denomination anchors match.
+  // Other descriptions end with a free-form qualifier ("- Navrom",
+  // "- Harare"): drop trailing dash segments when the date sits before
+  // Them. A dash followed by digits stays, as it continues a date range.
   cleanPmgDescription = function cleanPmgDescription(
     normalized: string,
   ): string {
-    return (
-      normalized
-        .replaceAll(/\s*"SPECIMEN"\s*/gi, " ")
-        .replace(/\s+-\s+Wmk:\s*.+$/i, "")
-        .replace(/\s+-\s*Printer:\s*.+$/i, "")
-        // Multiples are listed after the date ("10,000 Lei 2000 - Sheet of 4"):
-        // Strip the qualifier so the trailing date/denomination anchors match.
-        .replace(/\s+-\s*(?:Uncut\s+)?Sheets?\s+of\s+\d+.*$/i, "")
-        .replace(/\s+(?:Uncut\s+)?Sheets?\s+of\s+\d+\s*$/i, "")
-        // Other descriptions end with a free-form qualifier ("- Navrom",
-        // "- Harare"): drop trailing dash segments when the date sits before
-        // Them. A dash followed by digits stays, as it continues a date range.
-        .replace(
-          /(?<date>\b(?:\d{3,4}|ND\s*\([^)]*\)))\s+-\s+(?!\d).+$/i,
-          "$<date>",
-        )
-        .trim()
-    );
+    return normalized
+      .replaceAll(/\s*"SPECIMEN"\s*/gi, " ")
+      .replace(/\s+-\s+Wmk:\s*.+$/i, "")
+      .replace(/\s+-\s*Printer:\s*.+$/i, "")
+      .replace(/\s+-\s*(?:Uncut\s+)?Sheets?\s+of\s+\d+.*$/i, "")
+      .replace(/\s+(?:Uncut\s+)?Sheets?\s+of\s+\d+\s*$/i, "")
+      .replace(
+        /(?<date>\b(?:\d{3,4}|ND\s*\([^)]*\)))\s+-\s+(?!\d).+$/i,
+        "$<date>",
+      )
+      .trim();
   },
-  parsePmgIssueDate = function parsePmgIssueDate(cleaned: string): {
-    denominationSource: string;
-    issueDate: string | undefined;
-  } {
+  parsePmgIssueDate = function parsePmgIssueDate(
+    cleaned: string,
+  ): ParsedPmgIssueDate {
     const ndMatch = /\bND\s*\((?<date>[^)]+)\)\s*$/i.exec(cleaned),
       trailingDateMatch = /(?<date>\d{4}(?:\s*-\s*\d{1,4})?)\s*$/.exec(cleaned);
 
@@ -43,14 +50,12 @@ const normalizePmgDescription = function normalizePmgDescription(
         issueDate: ndMatch[1].trim(),
       };
     }
-
     if (trailingDateMatch) {
       return {
         denominationSource: cleaned.slice(0, trailingDateMatch.index).trim(),
         issueDate: trailingDateMatch[1].replaceAll(/\s+/g, ""),
       };
     }
-
     return { denominationSource: cleaned, issueDate: undefined };
   },
   stripPmgCatalogReferences = function stripPmgCatalogReferences(
@@ -86,10 +91,7 @@ const normalizePmgDescription = function normalizePmgDescription(
   },
   extractPmgDescriptionFields = function extractPmgDescriptionFields(
     value?: unknown,
-  ): {
-    denomination?: string;
-    issueDate?: string;
-  } {
+  ): PmgDescriptionFields {
     const normalized = normalizePmgDescription(value),
       cleaned = cleanPmgDescription(normalized),
       { denominationSource, issueDate } = parsePmgIssueDate(cleaned);

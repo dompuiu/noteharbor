@@ -13,6 +13,14 @@ interface UseAllNotesRouteOptions {
   readonly setSavedSort: (sort: SavedSort) => void;
 }
 
+type AllNotesRouteQuery = ReturnType<typeof useAllNotesRouteQuery>;
+type AllNotesRouteSlideshow = ReturnType<typeof useAllNotesRouteSlideshow>;
+type RouteQueryResult = Pick<
+  AllNotesRouteResult,
+  Exclude<keyof AllNotesRouteResult, keyof AllNotesRouteSlideshow>
+>;
+type SlideshowResult = Pick<AllNotesRouteResult, keyof AllNotesRouteSlideshow>;
+
 interface AllNotesRouteResult {
   readonly clearSortParam: () => void;
   readonly conditions: readonly DomainTypes.FilterCondition[];
@@ -62,42 +70,56 @@ interface AllNotesRouteResult {
 // The All notes screen's URL: the filter chips, the collection scope, the sort
 // And the slideshow hash. Every control writes here and the view is read back
 // From it, so a reload or a shared link opens the same screen.
-const useAllNotesRoute = function useAllNotesRoute({
-  previewKinds,
-  savedSort,
-  setSavedSort,
-}: UseAllNotesRouteOptions): AllNotesRouteResult {
-  const route = useAllNotesRouteQuery({ savedSort, setSavedSort }),
-    slideshow = useAllNotesRouteSlideshow({
-      allNotesUrl: route.allNotesUrl,
-      hash: route.locationHash,
-      previewKinds,
-    });
+const routeQueryResult = function routeQueryResult(
+    route: AllNotesRouteQuery,
+  ): RouteQueryResult {
+    return {
+      clearSortParam: route.clearSortParam,
+      conditions: route.conditions,
+      handleApplyTagFilter: route.handleApplyTagFilter,
+      handleClearFilters: route.handleClearFilters,
+      handleCollectionChange: route.handleCollectionChange,
+      handleConditionsChange: route.handleConditionsChange,
+      handleResetView: route.handleResetView,
+      handleSort: route.handleSort,
+      rawCollection: route.rawCollection,
+      sortDirection: route.sortDirection,
+      sortKey: route.sortKey,
+    };
+  },
+  slideshowResult = function slideshowResult(
+    slideshow: AllNotesRouteSlideshow,
+  ): SlideshowResult {
+    return {
+      handleChangeSlideshowIndex: slideshow.handleChangeSlideshowIndex,
+      handleClosePreview: slideshow.handleClosePreview,
+      handleCloseSlideshow: slideshow.handleCloseSlideshow,
+      handleOpenPreview: slideshow.handleOpenPreview,
+      jumpPreview: slideshow.jumpPreview,
+      jumpToPreview: slideshow.jumpToPreview,
+      movePreview: slideshow.movePreview,
+      openSlideshow: slideshow.openSlideshow,
+      previewKind: slideshow.previewKind,
+      slideshowActive: slideshow.slideshowActive,
+      slideshowNoteId: slideshow.slideshowNoteId,
+    };
+  },
+  useAllNotesRoute = function useAllNotesRoute({
+    previewKinds,
+    savedSort,
+    setSavedSort,
+  }: UseAllNotesRouteOptions): AllNotesRouteResult {
+    const route = useAllNotesRouteQuery({ savedSort, setSavedSort }),
+      slideshow = useAllNotesRouteSlideshow({
+        allNotesUrl: route.allNotesUrl,
+        hash: route.locationHash,
+        previewKinds,
+      });
 
-  return {
-    clearSortParam: route.clearSortParam,
-    conditions: route.conditions,
-    handleApplyTagFilter: route.handleApplyTagFilter,
-    handleChangeSlideshowIndex: slideshow.handleChangeSlideshowIndex,
-    handleClearFilters: route.handleClearFilters,
-    handleClosePreview: slideshow.handleClosePreview,
-    handleCloseSlideshow: slideshow.handleCloseSlideshow,
-    handleCollectionChange: route.handleCollectionChange,
-    handleConditionsChange: route.handleConditionsChange,
-    handleOpenPreview: slideshow.handleOpenPreview,
-    handleResetView: route.handleResetView,
-    handleSort: route.handleSort,
-    jumpPreview: slideshow.jumpPreview,
-    jumpToPreview: slideshow.jumpToPreview,
-    movePreview: slideshow.movePreview,
-    openSlideshow: slideshow.openSlideshow,
-    previewKind: slideshow.previewKind,
-    rawCollection: route.rawCollection,
-    slideshowActive: slideshow.slideshowActive,
-    slideshowNoteId: slideshow.slideshowNoteId,
-    sortDirection: route.sortDirection,
-    sortKey: route.sortKey,
+    return {
+      ...routeQueryResult(route),
+      ...slideshowResult(slideshow),
+    };
   };
-};
 
 export default useAllNotesRoute;

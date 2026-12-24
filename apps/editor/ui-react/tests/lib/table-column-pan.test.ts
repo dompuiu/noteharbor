@@ -45,139 +45,203 @@ const {
         hosts.pop()?.remove();
       }
     });
-  };
+  },
+  withinRangeArguments = {
+    current: START_SCROLL_LEFT,
+    delta: COLUMN_SCROLL_STEP,
+    max: TABLE_MAX_SCROLL,
+  },
+  lowClampArguments = {
+    current: START_SCROLL_LEFT,
+    delta: LOW_CLAMP_DELTA,
+    max: TABLE_MAX_SCROLL,
+  },
+  highClampArguments = {
+    current: DEEP_SCROLL_LEFT,
+    delta: HIGH_CLAMP_DELTA,
+    max: TABLE_MAX_SCROLL,
+  },
+  rowPanHtml =
+    '<table><tbody><tr class="table-row-link"><td>note</td>' +
+    '<td><button class="sort-button">sort</button></td>' +
+    '<td><a href="#">link</a></td></tr></tbody></table>',
+  filterPanHtml =
+    '<div><input class="filter-input" />' +
+    "<textarea></textarea>" +
+    '<button class="drag-handle" draggable="true"></button>' +
+    '<span contenteditable="true"></span></div>',
+  expectClampResult = function expectClampResult(
+    clampArguments: Readonly<{
+      current: number;
+      delta: number;
+      max: number;
+    }>,
+    expected: number,
+  ): void {
+    expect(
+      clampColumnScrollLeft(
+        clampArguments.current,
+        clampArguments.delta,
+        clampArguments.max,
+      ),
+    ).toBe(expected);
+  },
+  registerPanRowTargetTest = function registerPanRowTargetTest(): void {
+    test("lets rows, sort buttons and links start a pan", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, () => {
+        const host = mount(rowPanHtml);
+
+        expect(isColumnPanTarget(host.querySelector("td"))).toBe(true);
+        expect(isColumnPanTarget(host.querySelector(".sort-button"))).toBe(
+          true,
+        );
+        expect(isColumnPanTarget(host.querySelector("a"))).toBe(true);
+      });
+    });
+  },
+  registerPanExclusionTest = function registerPanExclusionTest(): void {
+    test("keeps filter fields and the reorder handle out of the pan", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, () => {
+        const host = mount(filterPanHtml);
+
+        expect(isColumnPanTarget(host.querySelector("input"))).toBe(false);
+        expect(isColumnPanTarget(host.querySelector("textarea"))).toBe(false);
+        expect(isColumnPanTarget(host.querySelector(".drag-handle"))).toBe(
+          false,
+        );
+        expect(isColumnPanTarget(host.querySelector("[contenteditable]"))).toBe(
+          false,
+        );
+      });
+    });
+  },
+  registerClampWithinRangeTest = function registerClampWithinRangeTest(): void {
+    test("pans within the scrollable range", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, () => {
+        expectClampResult(withinRangeArguments, PAN_RESULT_SCROLL_LEFT);
+      });
+    });
+  },
+  registerClampBothEndsTest = function registerClampBothEndsTest(): void {
+    test("clamps at both ends", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, () => {
+        expectClampResult(lowClampArguments, 0);
+        expectClampResult(highClampArguments, TABLE_MAX_SCROLL);
+      });
+    });
+  },
+  registerNonPositiveRangeTest = function registerNonPositiveRangeTest(): void {
+    test("treats a non-positive range as no movement", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, () => {
+        expect(clampColumnScrollLeft(0, COLUMN_SCROLL_STEP, 0)).toBe(0);
+        expect(
+          clampColumnScrollLeft(0, -COLUMN_SCROLL_STEP, NEGATIVE_SCROLL_RANGE),
+        ).toBe(0);
+      });
+    });
+  },
+  registerDragLeftTest = function registerDragLeftTest(): void {
+    test("dragging left advances the scroll offset", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, () => {
+        expect(
+          columnPanScrollLeft({
+            clientX: DRAG_LEFT_X,
+            max: TABLE_MAX_SCROLL,
+            startScrollLeft: START_SCROLL_LEFT,
+            startX: DRAG_START_X,
+          }),
+        ).toBe(EXPECTED_DRAG_SCROLL_LEFT);
+      });
+    });
+  },
+  registerDragRightTest = function registerDragRightTest(): void {
+    test("dragging right pulls the offset back and clamps at zero", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, () => {
+        expect(
+          columnPanScrollLeft({
+            clientX: DRAG_RIGHT_X,
+            max: TABLE_MAX_SCROLL,
+            startScrollLeft: START_SCROLL_LEFT,
+            startX: DRAG_START_X,
+          }),
+        ).toBe(0);
+      });
+    });
+  },
+  registerDragMaximumTest = function registerDragMaximumTest(): void {
+    test("never scrolls past the table's maximum", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, () => {
+        expect(
+          columnPanScrollLeft({
+            clientX: 0,
+            max: TABLE_MAX_SCROLL,
+            startScrollLeft: NEAR_MAX_SCROLL_LEFT,
+            startX: DRAG_RIGHT_X,
+          }),
+        ).toBe(TABLE_MAX_SCROLL);
+      });
+    });
+  },
+  registerShadowStartTests = function registerShadowStartTests(): void {
+    test("draws nothing at the start of the table", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, () => {
+        expect(isColumnPanShadowVisible(0)).toBe(false);
+        expect(isColumnPanShadowVisible(1)).toBe(false);
+      });
+    });
+
+    test("draws the pinned block's shadow once the columns have moved", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, () => {
+        expect(isColumnPanShadowVisible(SHADOW_SCROLL_OFFSET)).toBe(true);
+      });
+    });
+  },
+  registerMissingShadowOffsetTest =
+    function registerMissingShadowOffsetTest(): void {
+      test("treats a missing offset as not scrolled", async () => {
+        expect.hasAssertions();
+
+        await runWithSetupModule(setupTest, () => {
+          expect(isColumnPanShadowVisible()).toBe(false);
+        });
+      });
+    };
 
 describe("isColumnPanTarget", () => {
-  test("lets rows, sort buttons and links start a pan", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
-      const host = mount(
-        '<table><tbody><tr class="table-row-link"><td>note</td>' +
-          '<td><button class="sort-button">sort</button></td>' +
-          '<td><a href="#">link</a></td></tr></tbody></table>',
-      );
-
-      expect(isColumnPanTarget(host.querySelector("td"))).toBe(true);
-      expect(isColumnPanTarget(host.querySelector(".sort-button"))).toBe(true);
-      expect(isColumnPanTarget(host.querySelector("a"))).toBe(true);
-    });
-  });
-
-  test("keeps filter fields and the reorder handle out of the pan", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
-      const host = mount(
-        '<div><input class="filter-input" />' +
-          "<textarea></textarea>" +
-          '<button class="drag-handle" draggable="true"></button>' +
-          '<span contenteditable="true"></span></div>',
-      );
-
-      expect(isColumnPanTarget(host.querySelector("input"))).toBe(false);
-      expect(isColumnPanTarget(host.querySelector("textarea"))).toBe(false);
-      expect(isColumnPanTarget(host.querySelector(".drag-handle"))).toBe(false);
-      expect(isColumnPanTarget(host.querySelector("[contenteditable]"))).toBe(
-        false,
-      );
-    });
-  });
+  registerPanRowTargetTest();
+  registerPanExclusionTest();
 });
 
 describe("clampColumnScrollLeft", () => {
-  test("pans within the scrollable range", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
-      expect(
-        clampColumnScrollLeft(
-          START_SCROLL_LEFT,
-          COLUMN_SCROLL_STEP,
-          TABLE_MAX_SCROLL,
-        ),
-      ).toBe(PAN_RESULT_SCROLL_LEFT);
-    });
-  });
-
-  test("clamps at both ends", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
-      expect(
-        clampColumnScrollLeft(
-          START_SCROLL_LEFT,
-          LOW_CLAMP_DELTA,
-          TABLE_MAX_SCROLL,
-        ),
-      ).toBe(0);
-      expect(
-        clampColumnScrollLeft(
-          DEEP_SCROLL_LEFT,
-          HIGH_CLAMP_DELTA,
-          TABLE_MAX_SCROLL,
-        ),
-      ).toBe(TABLE_MAX_SCROLL);
-    });
-  });
-
-  test("treats a non-positive range as no movement", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
-      expect(clampColumnScrollLeft(0, COLUMN_SCROLL_STEP, 0)).toBe(0);
-      expect(
-        clampColumnScrollLeft(0, -COLUMN_SCROLL_STEP, NEGATIVE_SCROLL_RANGE),
-      ).toBe(0);
-    });
-  });
+  registerClampWithinRangeTest();
+  registerClampBothEndsTest();
+  registerNonPositiveRangeTest();
 });
 
 describe("columnPanScrollLeft", () => {
-  test("dragging left advances the scroll offset", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
-      expect(
-        columnPanScrollLeft({
-          clientX: DRAG_LEFT_X,
-          max: TABLE_MAX_SCROLL,
-          startScrollLeft: START_SCROLL_LEFT,
-          startX: DRAG_START_X,
-        }),
-      ).toBe(EXPECTED_DRAG_SCROLL_LEFT);
-    });
-  });
-
-  test("dragging right pulls the offset back and clamps at zero", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
-      expect(
-        columnPanScrollLeft({
-          clientX: DRAG_RIGHT_X,
-          max: TABLE_MAX_SCROLL,
-          startScrollLeft: START_SCROLL_LEFT,
-          startX: DRAG_START_X,
-        }),
-      ).toBe(0);
-    });
-  });
-
-  test("never scrolls past the table's maximum", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
-      expect(
-        columnPanScrollLeft({
-          clientX: 0,
-          max: TABLE_MAX_SCROLL,
-          startScrollLeft: NEAR_MAX_SCROLL_LEFT,
-          startX: DRAG_RIGHT_X,
-        }),
-      ).toBe(TABLE_MAX_SCROLL);
-    });
-  });
+  registerDragLeftTest();
+  registerDragRightTest();
+  registerDragMaximumTest();
 });
 
 describe("table column pan constants", () => {
@@ -192,28 +256,6 @@ describe("table column pan constants", () => {
 });
 
 describe("isColumnPanShadowVisible", () => {
-  test("draws nothing at the start of the table", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
-      expect(isColumnPanShadowVisible(0)).toBe(false);
-      expect(isColumnPanShadowVisible(1)).toBe(false);
-    });
-  });
-
-  test("draws the pinned block's shadow once the columns have moved", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
-      expect(isColumnPanShadowVisible(SHADOW_SCROLL_OFFSET)).toBe(true);
-    });
-  });
-
-  test("treats a missing offset as not scrolled", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
-      expect(isColumnPanShadowVisible()).toBe(false);
-    });
-  });
+  registerShadowStartTests();
+  registerMissingShadowOffsetTest();
 });

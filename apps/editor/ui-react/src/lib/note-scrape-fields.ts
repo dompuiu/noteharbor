@@ -4,6 +4,11 @@ import noteScrapeFieldPickersModule from "./note-scrape-field-pickers";
 
 type GradingCompany = NoteScrapeTypes["GradingCompany"];
 
+interface ScrapedPickerData {
+  readonly company: GradingCompany;
+  readonly data: Readonly<Record<string, unknown>>;
+}
+
 const {
     pickCatalogNumber,
     pickDenomination,
@@ -55,54 +60,50 @@ const {
     }
     return {};
   },
+  populateBasicScrapedFields = function populateBasicScrapedFields(
+    updates: Readonly<Record<string, unknown>>,
+    pickerData: ScrapedPickerData,
+  ): void {
+    const { company, data } = pickerData;
+
+    addScrapedValue(updates, "grade", pickGrade(pickerData));
+    addScrapedValue(updates, "serial", pickSerial(pickerData));
+    addScrapedValue(updates, "catalog_number", pickCatalogNumber(pickerData));
+    addScrapedValue(updates, "watermark", pickWatermark(data));
+    addScrapedValue(updates, "notes", pickNotes(pickerData));
+    addScrapedValue(updates, "grading_company", company);
+  },
+  populatePmgScrapedFields = function populatePmgScrapedFields(
+    updates: Readonly<Record<string, unknown>>,
+    pickerData: ScrapedPickerData,
+    pmgDescriptionFields: Readonly<
+      ReturnType<typeof extractPmgDescriptionFields>
+    >,
+  ): void {
+    const { company, data } = pickerData;
+
+    addScrapedValue(
+      updates,
+      "denomination",
+      pickDenomination({ company, data, pmgDescriptionFields }),
+    );
+    addScrapedValue(
+      updates,
+      "issue_date",
+      pickIssueDate({ company, data, pmgDescriptionFields }),
+    );
+  },
   mapScrapedFields = function mapScrapedFields(
     scrapedData: Readonly<Record<string, unknown>>,
     url: string,
   ): Record<string, unknown> {
     const updates: Record<string, unknown> = {},
       company = inferGradingCompany(url),
+      pickerData = { company, data: scrapedData },
       pmgDescriptionFields = extractScrapedPmgFields(company, scrapedData);
 
-    addScrapedValue(
-      updates,
-      "grade",
-      pickGrade({ company, data: scrapedData }),
-    );
-    addScrapedValue(
-      updates,
-      "serial",
-      pickSerial({ company, data: scrapedData }),
-    );
-    addScrapedValue(
-      updates,
-      "catalog_number",
-      pickCatalogNumber({ company, data: scrapedData }),
-    );
-    addScrapedValue(
-      updates,
-      "denomination",
-      pickDenomination({
-        company,
-        data: scrapedData,
-        pmgDescriptionFields,
-      }),
-    );
-    addScrapedValue(
-      updates,
-      "issue_date",
-      pickIssueDate({
-        company,
-        data: scrapedData,
-        pmgDescriptionFields,
-      }),
-    );
-    addScrapedValue(updates, "watermark", pickWatermark(scrapedData));
-    addScrapedValue(
-      updates,
-      "notes",
-      pickNotes({ company, data: scrapedData }),
-    );
-    addScrapedValue(updates, "grading_company", company);
+    populateBasicScrapedFields(updates, pickerData);
+    populatePmgScrapedFields(updates, pickerData, pmgDescriptionFields);
 
     return updates;
   },

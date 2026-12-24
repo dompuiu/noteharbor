@@ -39,107 +39,116 @@ interface PanActions {
 }
 
 const PAN_OVERFLOW_FRACTION = 0.05,
-  usePanActions = function usePanActions({
-    clampOffset,
-    dragReference,
-    effectiveOffset,
-    overflowX,
-    overflowY,
-    pannable,
-    setOffset,
-    setIsDragging,
-  }: PanActionsDependencies): PanActions {
-    const panBy = function panBy(deltaX: number, deltaY: number): void {
-        if (!pannable) {
-          return;
-        }
+  panOffsetBy = function panOffsetBy(
+    dependencies: PanActionsDependencies,
+    deltaX: number,
+    deltaY: number,
+  ): void {
+    if (!dependencies.pannable) {
+      return;
+    }
 
-        setOffset((currentOffset) => {
-          const base = clampOffset(currentOffset);
-          return clampOffset({
-            x: base.x + deltaX,
-            y: base.y + deltaY,
-          });
-        });
-      },
-      // A modified arrow moves the plate by a fraction of the overflow on that
-      // Axis, so the step gets shorter near an edge.
-      panStep = function panStep(direction: Direction): void {
-        switch (direction) {
-          case "left": {
-            panBy(overflowX * PAN_OVERFLOW_FRACTION, 0);
+    dependencies.setOffset((currentOffset) => {
+      const base = dependencies.clampOffset(currentOffset);
+      return dependencies.clampOffset({
+        x: base.x + deltaX,
+        y: base.y + deltaY,
+      });
+    });
+  },
+  panDirection = function panDirection(direction: Direction): Offset {
+    if (direction === "left") {
+      return { x: 1, y: 0 };
+    }
+    if (direction === "right") {
+      return { x: -1, y: 0 };
+    }
+    if (direction === "up") {
+      return { x: 0, y: 1 };
+    }
+    return { x: 0, y: -1 };
+  },
+  // A modified arrow moves the plate by a fraction of the overflow on that
+  // Axis, so the step gets shorter near an edge.
+  panStepBy = function panStepBy(
+    dependencies: PanActionsDependencies,
+    direction: Direction,
+  ): void {
+    const vector = panDirection(direction);
 
-            break;
-          }
-          case "right": {
-            panBy(-overflowX * PAN_OVERFLOW_FRACTION, 0);
+    panOffsetBy(
+      dependencies,
+      vector.x * dependencies.overflowX * PAN_OVERFLOW_FRACTION,
+      vector.y * dependencies.overflowY * PAN_OVERFLOW_FRACTION,
+    );
+  },
+  handlePointerDown = function handlePointerDown(
+    dependencies: PanActionsDependencies,
+    event: LockedReactPointerEvent<LockedHTMLImageElement>,
+  ): void {
+    if (!dependencies.pannable) {
+      return;
+    }
 
-            break;
-          }
-          case "up": {
-            panBy(0, overflowY * PAN_OVERFLOW_FRACTION);
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    Reflect.set(dependencies.dragReference, "current", {
+      offset: dependencies.effectiveOffset,
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+    });
+    dependencies.setIsDragging(true);
+  },
+  handlePointerMove = function handlePointerMove(
+    dependencies: PanActionsDependencies,
+    event: LockedReactPointerEvent<LockedHTMLImageElement>,
+  ): void {
+    const drag = dependencies.dragReference.current;
 
-            break;
-          }
-          default: {
-            panBy(0, -overflowY * PAN_OVERFLOW_FRACTION);
-          }
-        }
-      },
-      onImagePointerDown = function onImagePointerDown(
-        event: LockedReactPointerEvent<LockedHTMLImageElement>,
-      ): void {
-        if (!pannable) {
-          return;
-        }
+    if (!drag || drag.pointerId !== event.pointerId) {
+      return;
+    }
 
-        event.preventDefault();
-        event.currentTarget.setPointerCapture(event.pointerId);
-        Reflect.set(dragReference, "current", {
-          offset: effectiveOffset,
-          pointerId: event.pointerId,
-          x: event.clientX,
-          y: event.clientY,
-        });
-        setIsDragging(true);
-      },
-      onImagePointerMove = function onImagePointerMove(
-        event: LockedReactPointerEvent<LockedHTMLImageElement>,
-      ): void {
-        const drag = dragReference.current;
+    dependencies.setOffset(
+      dependencies.clampOffset({
+        x: drag.offset.x + event.clientX - drag.x,
+        y: drag.offset.y + event.clientY - drag.y,
+      }),
+    );
+  },
+  handlePointerUp = function handlePointerUp(
+    dependencies: PanActionsDependencies,
+    event: LockedReactPointerEvent<LockedHTMLImageElement>,
+  ): void {
+    const drag = dependencies.dragReference.current;
 
-        if (!drag || drag.pointerId !== event.pointerId) {
-          return;
-        }
+    if (!drag || drag.pointerId !== event.pointerId) {
+      return;
+    }
 
-        setOffset(
-          clampOffset({
-            x: drag.offset.x + event.clientX - drag.x,
-            y: drag.offset.y + event.clientY - drag.y,
-          }),
-        );
-      },
-      onImagePointerUp = function onImagePointerUp(
-        event: LockedReactPointerEvent<LockedHTMLImageElement>,
-      ): void {
-        const drag = dragReference.current;
-
-        if (!drag || drag.pointerId !== event.pointerId) {
-          return;
-        }
-
-        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-          event.currentTarget.releasePointerCapture(event.pointerId);
-        }
-        Reflect.set(dragReference, "current", undefined);
-        setIsDragging(false);
-      };
-
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    Reflect.set(dependencies.dragReference, "current", undefined);
+    dependencies.setIsDragging(false);
+  },
+  usePanActions = function usePanActions(
+    dependencies: PanActionsDependencies,
+  ): PanActions {
     return {
-      onImagePointerDown,
-      onImagePointerMove,
-      onImagePointerUp,
-      panStep,
+      onImagePointerDown: (event): void => {
+        handlePointerDown(dependencies, event);
+      },
+      onImagePointerMove: (event): void => {
+        handlePointerMove(dependencies, event);
+      },
+      onImagePointerUp: (event): void => {
+        handlePointerUp(dependencies, event);
+      },
+      panStep: (direction): void => {
+        panStepBy(dependencies, direction);
+      },
     };
   },
   imagePanZoomPanActionsModule = {

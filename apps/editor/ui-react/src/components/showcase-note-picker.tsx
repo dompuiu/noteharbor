@@ -1,18 +1,12 @@
-import { type JSX, useRef, useState } from "react";
-
-import type DomainTypes from "../types/domain";
+import type { JSX } from "react";
 import ShowcaseNotePickerBody from "./showcase-note-picker-body";
+import type ShowcaseNotePickerTypes from "./showcase-note-picker-types";
 import ShowcasePickerFrame from "./showcase-note-picker-frame";
-import type { TableFilterBarHandle } from "./table-filter-bar";
-import apiModule from "../lib/api";
-import collectTagNames from "../lib/tag-names";
-import noteFieldsModule from "../lib/note-fields";
-import showcaseNotePickerHelpers from "./showcase-note-picker-helpers";
-import showcasePickerViewModule from "../lib/showcase-picker-view";
-import useAsyncResource from "../lib/use-async-resource";
-import useShowcasePickerList from "../lib/use-showcase-picker-list";
-import useShowcasePickerMount from "./showcase-note-picker-mount";
-import useShowcasePickerSelection from "../lib/use-showcase-picker-selection";
+import showcaseNotePickerPropertiesModule from "./showcase-note-picker-properties";
+import useShowcaseNotePickerModel from "./showcase-note-picker-hooks";
+
+type ShowcaseNotePickerProperties =
+  ShowcaseNotePickerTypes["ShowcaseNotePickerProperties"];
 
 // One picker surface for every "pick a library note" task: the Add dialog's
 // Notes tab, the standalone finder a catalog entry opens, and the Replace
@@ -54,233 +48,25 @@ import useShowcasePickerSelection from "../lib/use-showcase-picker-selection";
 // Entries switch and the inline skipped-notes line; `onAdd` then receives the
 // Active mode as its third argument. The Add dialog's Notes tab leaves all
 // Three out.
-
-interface ShowcaseNotePickerProperties {
-  readonly node: DomainTypes.ShowcaseNode | undefined;
-  readonly collections?: readonly DomainTypes.Collection[];
-  readonly embedded?: boolean;
-  readonly excludeNoteIds?: readonly number[];
-  readonly mode?: string;
-  readonly notice?: string;
-  readonly singleSelect?: boolean;
-  readonly onAdd: (
-    ids: readonly number[],
-    notes: readonly DomainTypes.Note[],
-    mode: string,
-  ) => Promise<void> | void;
-  readonly onClose: () => void;
-  readonly onModeChange?: (mode: string) => void;
-}
-
-const { applyPickerView, defaultPickerSortKey } = showcasePickerViewModule,
-  { getAllNotes } = apiModule,
-  { showcasePickerFields } = noteFieldsModule,
-  {
-    beginPickerAdd,
-    failPickerAdd,
-    finishPickerAdd,
-    pickerAriaLabel,
-    pickerCatalogRule,
-    pickerSortDirection,
-    pickerSubtitleText,
-    pickerTitleText,
-  } = showcaseNotePickerHelpers,
-  ShowcaseNotePicker = function ShowcaseNotePicker({
-    node,
-    collections = [],
-    embedded = false,
-    excludeNoteIds,
-    mode = "notes",
-    notice = "",
-    singleSelect = false,
-    onAdd,
-    onClose,
-    onModeChange,
-  }: ShowcaseNotePickerProperties): JSX.Element {
-    const [conditions, setConditions] = useState<
-        readonly DomainTypes.FilterCondition[]
-      >([]),
-      [sortKey, setSortKey] = useState(defaultPickerSortKey),
-      [sortDirection, setSortDirection] =
-        useState<DomainTypes.SortDirection>("asc"),
-      [busy, setBusy] = useState(false),
-      [addError, setAddError] = useState(""),
-      filterBarReference = useRef<TableFilterBarHandle | null>(null),
-      listReference = useRef<HTMLDivElement | null>(null),
-      panelReference = useRef<HTMLDivElement | null>(null),
-      selectAllReference = useRef<HTMLInputElement | null>(null),
-      collectionKey = collections.map((collection) => collection.id).join(","),
-      loadNotes = async function loadNotes(): Promise<
-        readonly DomainTypes.Note[]
-      > {
-        const payload = await getAllNotes(collections, showcasePickerFields);
-        return payload.notes;
-      },
-      {
-        data: notes,
-        loading,
-        error: loadError,
-      } = useAsyncResource<readonly DomainTypes.Note[]>(
-        async (): Promise<readonly DomainTypes.Note[] | undefined> => {
-          if (collections.length > 0) {
-            const loadedNotes = await loadNotes();
-            return loadedNotes;
-          }
-          return undefined;
-        },
-        [collectionKey],
-        {
-          errorFallback: "Could not load notes.",
-          initial: [],
-        },
-      ),
-      addedIds = new Set(
-        (node?.children ?? [])
-          .filter((child) => child.node_type === "note")
-          .map((child) => child.note_id)
-          .filter((noteId): noteId is number => noteId !== undefined),
-      );
-
-    useShowcasePickerMount({
-      embedded,
-      filterBarRef: filterBarReference,
-      onClose,
-      panelRef: panelReference,
-    });
-
-    // The replacement finder hides the note the card already presents instead of
-    // Showing it disabled: there is nothing to pick on a note already attached.
-    // A missing list keeps the standalone finder unchanged.
-    {
-      const excludedIds = new Set(excludeNoteIds);
-      {
-        const availableNotes: DomainTypes.Note[] = notes.filter(
-            (note) => !excludedIds.has(note.id),
-          ),
-          // Tag names offered as suggestions by the filter bar. The picker only
-          // Suggests tags that some note already carries, exactly like the Table.
-          tagNames = collectTagNames(notes),
-          // The catalog finder (the Add dialog and a replacement finder) treats owned
-          // Records as the likely pick: their rows chip Owned/Seen and owned matches
-          // Lead. The batch add finder keeps its plain collection order.
-          catalogFinder =
-            embedded || singleSelect || node?.node_type === "catalog_entry";
-        // Filter chips use the Table's condition model; the sort control replaces
-        // The picker's default collection order once a field is chosen. Owned-first
-        // Stays a default-order affordance, not a competing sort.
-        {
-          const visible: readonly DomainTypes.Note[] = applyPickerView(
-              availableNotes,
-              {
-                conditions,
-                ownedFirst: catalogFinder,
-                sortDirection,
-                sortKey,
-              },
-            ),
-            selection = useShowcasePickerSelection({
-              addedIds,
-              selectAllRef: selectAllReference,
-              singleSelect,
-              visible,
-            }),
-            resetKey = `${sortKey}|${sortDirection}|${JSON.stringify(conditions)}`,
-            list = useShowcasePickerList({
-              addedIds,
-              filterBarRef: filterBarReference,
-              listRef: listReference,
-              resetKey,
-              visible,
-            }),
-            // A header click cycles the column: ascending, descending, then back to the
-            // Picker's default collection order. The chevron disappears in the last
-            // State, so "no arrow" always means "default order".
-            toggleSort = function toggleSort(key: string): void {
-              if (sortKey !== key) {
-                setSortKey(key);
-                setSortDirection("asc");
-                return;
-              }
-
-              if (sortDirection === "asc") {
-                setSortDirection("desc");
-                return;
-              }
-
-              setSortKey(defaultPickerSortKey);
-              setSortDirection("asc");
-            },
-            add = async function add(isCloseAfter: boolean): Promise<void> {
-              const ids = [...selection.selectedIds];
-
-              if (ids.length === 0 || busy) {
-                return;
-              }
-
-              beginPickerAdd(setBusy, setAddError);
-              try {
-                await onAdd(ids, notes, mode);
-                finishPickerAdd({
-                  closeAfter: isCloseAfter,
-                  onClose,
-                  selection,
-                  setBusy,
-                });
-              } catch (error) {
-                failPickerAdd(error, setBusy, setAddError);
-              }
-            },
-            nodeLabel = node?.name ?? "this node",
-            pickerTitle = pickerTitleText(singleSelect, nodeLabel),
-            pickerSubtitle = pickerSubtitleText(singleSelect),
-            catalogRule = pickerCatalogRule(mode, conditions),
-            resolvedSortDirection = pickerSortDirection(sortDirection),
-            resolvedAriaLabel = pickerAriaLabel(singleSelect);
-
-          return (
-            <ShowcasePickerFrame
-              ariaLabel={resolvedAriaLabel}
-              embedded={embedded}
-              onClose={onClose}
-              panelRef={panelReference}
-              subtitle={pickerSubtitle}
-              title={pickerTitle}
-            >
-              <ShowcaseNotePickerBody
-                add={add}
-                addError={addError}
-                addedIds={addedIds}
-                availableNotes={availableNotes}
-                busy={busy}
-                catalogFinder={catalogFinder}
-                catalogRule={catalogRule}
-                conditions={conditions}
-                embedded={embedded}
-                filterBarRef={filterBarReference}
-                list={list}
-                listRef={listReference}
-                loadError={loadError}
-                loading={loading}
-                mode={mode}
-                notice={notice}
-                notes={notes}
-                selectAllRef={selectAllReference}
-                selection={selection}
-                singleSelect={singleSelect}
-                sortDirection={resolvedSortDirection}
-                sortKey={sortKey}
-                tagNames={tagNames}
-                visible={visible}
-                onClose={onClose}
-                onConditionsChange={setConditions}
-                onModeChange={onModeChange}
-                onToggleSort={toggleSort}
-              />
-            </ShowcasePickerFrame>
-          );
-        }
-      }
-    }
+const {
+    pickerBodyDataProperties,
+    pickerBodyHandlerProperties,
+    pickerBodyUiProperties,
+    pickerFrameProperties,
+  } = showcaseNotePickerPropertiesModule,
+  ShowcaseNotePicker = function ShowcaseNotePicker(
+    properties: ShowcaseNotePickerProperties,
+  ): JSX.Element {
+    const model = useShowcaseNotePickerModel(properties);
+    return (
+      <ShowcasePickerFrame {...pickerFrameProperties(properties, model)}>
+        <ShowcaseNotePickerBody
+          {...pickerBodyDataProperties(model)}
+          {...pickerBodyHandlerProperties(properties, model)}
+          {...pickerBodyUiProperties(properties, model)}
+        />
+      </ShowcasePickerFrame>
+    );
   };
 
 export default ShowcaseNotePicker;

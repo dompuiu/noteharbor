@@ -67,6 +67,20 @@ const summaryValue = function summaryValue(
     }
     return "";
   },
+  ImportFactRow = function ImportFactRow({
+    label,
+    value,
+  }: {
+    readonly label: string;
+    readonly value: LockedReactNode;
+  }): JSX.Element {
+    return (
+      <div className="import-fact">
+        <dt>{label}</dt>
+        <dd>{value}</dd>
+      </div>
+    );
+  },
   // The header summary: how many collections and showcases the catalog holds.
   // Also names the archive format.
   ImportFacts = function ImportFacts({
@@ -75,19 +89,23 @@ const summaryValue = function summaryValue(
   }: ImportFactsProperties): JSX.Element {
     return (
       <dl className="import-facts" aria-label="Current catalog">
-        <div className="import-fact">
-          <dt>Collections</dt>
-          <dd>{collectionsValue}</dd>
-        </div>
-        <div className="import-fact">
-          <dt>Showcases</dt>
-          <dd>{showcasesValue}</dd>
-        </div>
-        <div className="import-fact">
-          <dt>Archive</dt>
-          <dd>.zip</dd>
-        </div>
+        <ImportFactRow label="Collections" value={collectionsValue} />
+        <ImportFactRow label="Showcases" value={showcasesValue} />
+        <ImportFactRow label="Archive" value=".zip" />
       </dl>
+    );
+  },
+  ImportHeaderCopy = function ImportHeaderCopy(): JSX.Element {
+    return (
+      <div className="import-head-copy">
+        <p className="eyebrow">Archive Import and Export</p>
+        <h1>Move your archive in and out</h1>
+        <p className="import-lede">
+          One .zip carries your collections, your showcases, and only the
+          pictures they reference. An import can replace data, so export a copy
+          first if you need one.
+        </p>
+      </div>
     );
   },
   ImportHeader = function ImportHeader({
@@ -96,15 +114,7 @@ const summaryValue = function summaryValue(
   }: ImportHeaderProperties): JSX.Element {
     return (
       <header className="import-head">
-        <div className="import-head-copy">
-          <p className="eyebrow">Archive Import and Export</p>
-          <h1>Move your archive in and out</h1>
-          <p className="import-lede">
-            One .zip carries your collections, your showcases, and only the
-            pictures they reference. An import can replace data, so export a
-            copy first if you need one.
-          </p>
-        </div>
+        <ImportHeaderCopy />
         <ImportFacts
           collectionsValue={collectionsSummary}
           showcasesValue={showcasesSummary}
@@ -131,29 +141,31 @@ const summaryValue = function summaryValue(
       </div>
     );
   },
-  ImportDangerCard = function ImportDangerCard({
-    buttonLabel,
-    clearingData,
-    isBusy,
-    onClearData,
-  }: ImportDangerCardProperties): JSX.Element {
+  ImportDangerCopy = function ImportDangerCopy(): JSX.Element {
+    return (
+      <div className="import-danger-copy">
+        <p className="eyebrow">Danger zone</p>
+        <h2>Start over with an empty catalog</h2>
+        <p>
+          Deletes every collection, showcase, and picture stored in this app.
+          Export an archive first if you may want them back.
+        </p>
+      </div>
+    );
+  },
+  ImportDangerCard = function ImportDangerCard(
+    properties: ImportDangerCardProperties,
+  ): JSX.Element {
     return (
       <section className="import-danger-card">
-        <div className="import-danger-copy">
-          <p className="eyebrow">Danger zone</p>
-          <h2>Start over with an empty catalog</h2>
-          <p>
-            Deletes every collection, showcase, and picture stored in this app.
-            Export an archive first if you may want them back.
-          </p>
-        </div>
+        <ImportDangerCopy />
         <button
           className="button button-danger-soft"
-          disabled={clearingData || isBusy}
-          onClick={onClearData}
+          disabled={properties.clearingData || properties.isBusy}
+          onClick={properties.onClearData}
           type="button"
         >
-          {buttonLabel}
+          {properties.buttonLabel}
         </button>
       </section>
     );

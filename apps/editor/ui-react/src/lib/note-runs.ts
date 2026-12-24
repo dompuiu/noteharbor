@@ -61,6 +61,36 @@ const rowRunAt = function rowRunAt(
       start: first,
     };
   },
+  moveNotesRunUp = function moveNotesRunUp(
+    notes: readonly DomainTypes.Note[],
+    run: NoteRun,
+  ): readonly DomainTypes.Note[] | undefined {
+    if (!run.canMoveUp) {
+      return undefined;
+    }
+
+    return [
+      ...notes.slice(0, run.start - 1),
+      ...notes.slice(run.start, run.end + 1),
+      notes[run.start - 1],
+      ...notes.slice(run.end + 1),
+    ];
+  },
+  moveNotesRunDown = function moveNotesRunDown(
+    notes: readonly DomainTypes.Note[],
+    run: NoteRun,
+  ): readonly DomainTypes.Note[] | undefined {
+    if (!run.canMoveDown) {
+      return undefined;
+    }
+
+    return [
+      ...notes.slice(0, run.start),
+      notes[run.end + 1],
+      ...notes.slice(run.start, run.end + 1),
+      ...notes.slice(run.end + 2),
+    ];
+  },
   // One step of a run: past its predecessor for up, past its successor for down.
   // A run at the boundary has nowhere to go and returns undefined, which the callers
   // Read as a no-op (no save, no request).
@@ -74,28 +104,10 @@ const rowRunAt = function rowRunAt(
     }
 
     if (direction < 0) {
-      if (!run.canMoveUp) {
-        return undefined;
-      }
-
-      return [
-        ...notes.slice(0, run.start - 1),
-        ...notes.slice(run.start, run.end + 1),
-        notes[run.start - 1],
-        ...notes.slice(run.end + 1),
-      ];
+      return moveNotesRunUp(notes, run);
     }
 
-    if (!run.canMoveDown) {
-      return undefined;
-    }
-
-    return [
-      ...notes.slice(0, run.start),
-      notes[run.end + 1],
-      ...notes.slice(run.start, run.end + 1),
-      ...notes.slice(run.end + 2),
-    ];
+    return moveNotesRunDown(notes, run);
   },
   // The display order follows the painted row order, and the backend closes the
   // Gap the same way after a delete or a move.

@@ -3,6 +3,7 @@ import {
   type Dispatch,
   type SetStateAction,
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
 } from "react";
@@ -44,6 +45,30 @@ interface ResourceRuntime<T> extends UseAsyncResourceOptions<T> {
   readonly load: () => Promise<T | undefined> | undefined;
 }
 
+interface ResourceStateController<T> {
+  readonly data: T;
+  readonly error: string;
+  readonly loading: boolean;
+  readonly reloadToken: number;
+  readonly setData: Dispatch<SetStateAction<T>>;
+  readonly setError: Dispatch<SetStateAction<string>>;
+  readonly setLoading: Dispatch<SetStateAction<boolean>>;
+  readonly setReloadToken: Dispatch<SetStateAction<number>>;
+}
+
+interface ResourceRequestEffectOptions {
+  readonly dependencyVersion: number;
+  readonly ready: boolean;
+  readonly reloadToken: number;
+}
+
+interface ResourceWatchOptions<T> {
+  readonly activeReference: LockedReferenceObject<boolean>;
+  readonly request: Readonly<Promise<T | undefined>>;
+  readonly runtime: ResourceRuntime<T>;
+  readonly state: ResourceState<T>;
+}
+
 interface ResourceState<T> {
   readonly setData: Dispatch<SetStateAction<T>>;
   readonly setError: Dispatch<SetStateAction<string>>;
@@ -81,44 +106,51 @@ const { errorDetail } = errorsModule,
 
     state.setError(resourceFailureMessage(error_, runtime));
   },
+  applyResourceData = function applyResourceData<T>(
+    next: T | undefined,
+    options: ResourceWatchOptions<T>,
+  ): void {
+    if (!options.activeReference.current) {
+      return;
+    }
+    if (next === undefined) {
+      options.state.setData(options.runtime.initial);
+    } else {
+      options.state.setData(next);
+    }
+  },
+  watchResourceRequestAsync = async function watchResourceRequestAsync<T>(
+    options: ResourceWatchOptions<T>,
+  ): Promise<void> {
+    try {
+      applyResourceData(await options.request, options);
+    } catch (error_) {
+      if (!options.activeReference.current) {
+        return;
+      }
+      handleResourceFailure(error_, options.runtime, options.state);
+    } finally {
+      if (options.activeReference.current) {
+        options.state.setLoading(false);
+      }
+    }
+  },
   watchResourceRequest = function watchResourceRequest<T>(
     request: Readonly<Promise<T | undefined>>,
     runtime: ResourceRuntime<T>,
     state: ResourceState<T>,
   ): () => void {
-    let isActive = true;
-
-    const applyData = function applyData(next: T | undefined): void {
-        if (!isActive) {
-          return;
-        }
-
-        if (next === undefined) {
-          state.setData(runtime.initial);
-        } else {
-          state.setData(next);
-        }
-      },
-      watchRequest = async function watchRequest(): Promise<void> {
-        try {
-          applyData(await request);
-        } catch (error_) {
-          if (!isActive) {
-            return;
-          }
-
-          handleResourceFailure(error_, runtime, state);
-        } finally {
-          if (isActive) {
-            state.setLoading(false);
-          }
-        }
+    const activeReference: LockedReferenceObject<boolean> = { current: true },
+      options: ResourceWatchOptions<T> = {
+        activeReference,
+        request,
+        runtime,
+        state,
       };
 
-    void watchRequest();
-
-    return () => {
-      isActive = false;
+    void watchResourceRequestAsync(options);
+    return (): void => {
+      Reflect.set(activeReference, "current", false);
     };
   },
   startResourceRequest = function startResourceRequest<T>(
@@ -139,45 +171,84 @@ const { errorDetail } = errorsModule,
     state.setError("");
     return watchResourceRequest(request, runtime, state);
   },
+  useResourceState = function useResourceState<T>(
+    initial: T,
+  ): ResourceStateController<T> {
+    const [data, setData] = useState<T>(initial),
+      [error, setError] = useState(""),
+      [loading, setLoading] = useState(true),
+      [reloadToken, setReloadToken] = useState(0);
+
+    return {
+      data,
+      error,
+      loading,
+      reloadToken,
+      setData,
+      setError,
+      setLoading,
+      setReloadToken,
+    };
+  },
+  useLatestResourceRuntime = function useLatestResourceRuntime<T>(
+    load: () => Promise<T | undefined> | undefined,
+    options: UseAsyncResourceOptions<T>,
+  ): LockedReferenceObject<ResourceRuntime<T>> {
+    const latest = useRef({ ...options, load });
+
+    useEffect(() => {
+      latest.current = { ...options, load };
+    });
+    return latest;
+  },
+  useResourceRequestEffect = function useResourceRequestEffect<T>(
+    state: ResourceStateController<T>,
+    latest: LockedReferenceObject<ResourceRuntime<T>>,
+    options: ResourceRequestEffectOptions,
+  ): void {
+    const { dependencyVersion, ready, reloadToken } = options,
+      startRequest = useEffectEvent((): (() => void) | undefined => {
+        if (!ready) {
+          return undefined;
+        }
+        return startResourceRequest(latest.current, {
+          setData: state.setData,
+          setError: state.setError,
+          setLoading: state.setLoading,
+        });
+      });
+
+    useEffect(() => startRequest(), [dependencyVersion, ready, reloadToken]);
+  },
+  resourceResult = function resourceResult<T>(
+    state: ResourceStateController<T>,
+  ): AsyncResource<T> {
+    return {
+      data: state.data,
+      error: state.error,
+      loading: state.loading,
+      reload: (): void => {
+        state.setReloadToken((current): number => current + 1);
+      },
+      reloadToken: state.reloadToken,
+    };
+  },
   useAsyncResource = function useAsyncResource<T>(
     load: () => Promise<T | undefined> | undefined,
     dependencies: DependencyList,
     options: UseAsyncResourceOptions<T>,
   ): AsyncResource<T> {
     const { initial, ready = true } = options,
-      [data, setData] = useState<T>(initial),
-      [error, setError] = useState(""),
-      [loading, setLoading] = useState(true),
-      [reloadToken, setReloadToken] = useState(0),
+      state = useResourceState(initial),
       dependencyVersion = useDependencyVersion(dependencies),
-      latest = useRef({ ...options, load });
-    useEffect(() => {
-      latest.current = { ...options, load };
+      latest = useLatestResourceRuntime(load, options);
+
+    useResourceRequestEffect(state, latest, {
+      dependencyVersion,
+      ready,
+      reloadToken: state.reloadToken,
     });
-
-    useEffect((): (() => void) | undefined => {
-      if (!ready) {
-        return undefined;
-      }
-
-      return startResourceRequest(latest.current, {
-        setData,
-        setError,
-        setLoading,
-      });
-      // The caller names the values its request depends on; the options ref
-      // Keeps the callbacks out of the re-run decision.
-    }, [dependencyVersion, ready, reloadToken]);
-
-    return {
-      data,
-      error,
-      loading,
-      reload: (): void => {
-        setReloadToken((current): number => current + 1);
-      },
-      reloadToken,
-    };
+    return resourceResult(state);
   };
 
 export default useAsyncResource;

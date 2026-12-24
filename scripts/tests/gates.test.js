@@ -20,10 +20,13 @@ const { GATES, SCRIPT_EXEMPTIONS, TOOL_KINDS } = gates,
     assertGateFailure,
     assertGateFields,
     assertGateProbe,
+    coveredScripts,
     hasText,
+    isPackageWithScripts,
     leafScripts,
     prePushScripts,
     readScripts,
+    recordScripts,
     requireGate,
   } = {
     /**
@@ -80,11 +83,32 @@ const { GATES, SCRIPT_EXEMPTIONS, TOOL_KINDS } = gates,
       expect(gate.probe.skipStatus).toBeTypeOf("number");
       expect(Boolean(gate.probe.failure.message)).toBe(true);
     },
+    /** @returns {Set<string>} */
+    coveredScripts: () => {
+      const names = new Set(GATES.map((gate) => gate.script));
+      for (const name of prePushScripts()) {
+        names.add(name);
+      }
+      return names;
+    },
     /**
     @param {unknown} value
     @returns {boolean}
     */
     hasText: (value) => typeof value === "string" && value.trim().length > 0,
+    /**
+    @param {unknown} value
+    @returns {value is { readonly scripts: Record<string, unknown> }}
+    */
+    isPackageWithScripts: (value) => {
+      const hasScripts =
+        typeof value === "object" &&
+        value !== null &&
+        "scripts" in value &&
+        typeof value.scripts === "object" &&
+        value.scripts !== null;
+      return hasScripts;
+    },
     /** @returns {string[]} */
     leafScripts: () => {
       const scripts = readScripts(),
@@ -114,26 +138,25 @@ const { GATES, SCRIPT_EXEMPTIONS, TOOL_KINDS } = gates,
       const parsed = /** @type {unknown} */ (
         JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8"))
       );
-      if (
-        typeof parsed !== "object" ||
-        parsed === null ||
-        !("scripts" in parsed) ||
-        typeof parsed.scripts !== "object" ||
-        parsed.scripts === null
-      ) {
+      if (!isPackageWithScripts(parsed)) {
         throw new TypeError("package.json has no scripts object");
       }
-      {
-        /** @type {Record<string, string>} */
-        const scripts = {};
-        for (const [name, command] of Object.entries(parsed.scripts)) {
-          if (typeof command !== "string") {
-            throw new TypeError(`package.json script ${name} is not a string`);
-          }
-          scripts[name] = command;
+      return recordScripts(parsed.scripts);
+    },
+    /**
+    @param {Readonly<Record<string, unknown>>} entries
+    @returns {Record<string, string>}
+    */
+    recordScripts: (entries) => {
+      /** @type {Record<string, string>} */
+      const scripts = {};
+      for (const [name, command] of Object.entries(entries)) {
+        if (typeof command !== "string") {
+          throw new TypeError(`package.json script ${name} is not a string`);
         }
-        return scripts;
+        scripts[name] = command;
       }
+      return scripts;
     },
     /**
     @param {{ readonly get: (key: string) => import("../gates.js").Gate | undefined }} gates
@@ -150,7 +173,7 @@ const { GATES, SCRIPT_EXEMPTIONS, TOOL_KINDS } = gates,
     },
   };
 
-describe("gate manifest", () => {
+describe("gate manifest entries", () => {
   test("gate manifest entries have the fields the runner needs", () => {
     expect.hasAssertions();
 
@@ -163,7 +186,9 @@ describe("gate manifest", () => {
       assertGateFields(gate);
     }
   });
+});
 
+describe("gate manifest scripts", () => {
   test("every script referenced by a gate exists in package.json", () => {
     expect.hasAssertions();
 
@@ -172,27 +197,26 @@ describe("gate manifest", () => {
       expect(Object.hasOwn(scripts, gate.script)).toBe(true);
     }
   });
+});
 
+describe("gate manifest coverage", () => {
   test("every leaf lint, test, or gate script is covered or exempt", () => {
     expect.hasAssertions();
 
-    const covered = new Set(GATES.map((gate) => gate.script));
-    for (const name of prePushScripts()) {
-      covered.add(name);
-    }
-    {
-      const exempt = new Set(SCRIPT_EXEMPTIONS.map(({ script }) => script)),
-        uncovered = leafScripts()
-          .filter((name) => !covered.has(name))
-          .filter((name) => !exempt.has(name));
+    const covered = coveredScripts(),
+      exempt = new Set(SCRIPT_EXEMPTIONS.map(({ script }) => script)),
+      uncovered = leafScripts()
+        .filter((name) => !covered.has(name))
+        .filter((name) => !exempt.has(name));
 
-      expect(
-        uncovered,
-        `uncovered lint/test/gate scripts: ${uncovered.join(", ")}`,
-      ).toStrictEqual([]);
-    }
+    expect(
+      uncovered,
+      `uncovered lint/test/gate scripts: ${uncovered.join(", ")}`,
+    ).toStrictEqual([]);
   });
+});
 
+describe("gate manifest exemptions", () => {
   test("every script exemption names a script and a reason", () => {
     expect.hasAssertions();
 
@@ -204,30 +228,29 @@ describe("gate manifest", () => {
       expect(hasText(reason)).toBe(true);
     }
   });
+});
 
+describe("gate manifest drill cases", () => {
   test("every commit gate has a gate-drill case", () => {
     expect.hasAssertions();
 
     const gates = new Map(GATES.map((gate) => [gate.id, gate])),
-      covered = new Set();
+      missing = gates
+        .keys()
+        .filter((id) => CASES.every((item) => item.gate !== id))
+        .toArray();
     for (const item of CASES) {
       expect(gates.has(item.gate)).toBe(true);
-
-      covered.add(item.gate);
     }
-    {
-      const missing = gates
-        .keys()
-        .filter((id) => !covered.has(id))
-        .toArray();
 
-      expect(
-        missing,
-        `commit gates without a gate-drill case: ${missing.join(", ")}`,
-      ).toStrictEqual([]);
-    }
+    expect(
+      missing,
+      `commit gates without a gate-drill case: ${missing.join(", ")}`,
+    ).toStrictEqual([]);
   });
+});
 
+describe("gate manifest refusal cases", () => {
   test("gate-drill refusal cases name their gate failure message", () => {
     expect.hasAssertions();
 

@@ -25,6 +25,14 @@ interface ShowcaseSiblingTrayBodyProperties {
   ) => void;
 }
 
+interface BodyPartProperties {
+  readonly properties: ShowcaseSiblingTrayBodyProperties;
+}
+
+interface SiblingTrayItemProperties extends BodyPartProperties {
+  readonly sibling: DomainTypes.Note;
+}
+
 // The pinned current Note and the filmstrip of its siblings, with the tray's
 // Three quiet states.
 const { TrayNoteCard } = showcaseTrayNoteCardModule,
@@ -44,56 +52,73 @@ const { TrayNoteCard } = showcaseTrayNoteCardModule,
       </div>
     );
   },
-  ShowcaseSiblingTrayBody = function ShowcaseSiblingTrayBody({
-    collections,
-    error,
-    inShowcase,
-    loading,
-    note,
-    selectedId,
-    siblings,
-    onOpenCurrentImage,
-    onOpenSiblingPhoto,
-    onRetry,
-    onSelect,
-  }: ShowcaseSiblingTrayBodyProperties): JSX.Element {
+  TrayListState = function TrayListState({
+    properties,
+  }: BodyPartProperties): JSX.Element | undefined {
+    if (properties.loading) {
+      return <p className="showcase-tray-state">Loading siblings…</p>;
+    }
+    if (properties.error !== "") {
+      return (
+        <ShowcaseTrayError
+          error={properties.error}
+          onRetry={properties.onRetry}
+        />
+      );
+    }
+    if (properties.siblings.length === 0) {
+      return <p className="showcase-tray-state">No siblings found.</p>;
+    }
+    return undefined;
+  },
+  SiblingTrayItem = function SiblingTrayItem({
+    properties,
+    sibling,
+  }: SiblingTrayItemProperties): JSX.Element {
+    return (
+      <TrayNoteCard
+        collections={properties.collections}
+        inShowcase={properties.inShowcase.has(sibling.id)}
+        note={sibling}
+        onOpenPhoto={(trigger, image): void => {
+          properties.onOpenSiblingPhoto(sibling, trigger, image);
+        }}
+        onSelect={properties.onSelect}
+        selected={sibling.id === properties.selectedId}
+      />
+    );
+  },
+  SiblingTrayList = function SiblingTrayList({
+    properties,
+  }: BodyPartProperties): JSX.Element {
+    return (
+      <div className="showcase-tray-list">
+        <TrayListState properties={properties} />
+        {properties.siblings.map((sibling) => {
+          const returnValue = (
+            <SiblingTrayItem
+              key={sibling.id}
+              properties={properties}
+              sibling={sibling}
+            />
+          );
+          return returnValue;
+        })}
+      </div>
+    );
+  },
+  ShowcaseSiblingTrayBody = function ShowcaseSiblingTrayBody(
+    properties: ShowcaseSiblingTrayBodyProperties,
+  ): JSX.Element {
     return (
       <div className="showcase-tray-body">
         <TrayNoteCard
-          collections={collections}
+          collections={properties.collections}
           current
-          note={note}
-          onOpenPhoto={onOpenCurrentImage}
+          note={properties.note}
+          onOpenPhoto={properties.onOpenCurrentImage}
         />
-
-        <div className="showcase-tray-list">
-          {loading && <p className="showcase-tray-state">Loading siblings…</p>}
-          {Boolean(!loading && error) && (
-            <ShowcaseTrayError error={error} onRetry={onRetry} />
-          )}
-          {!loading && !error && siblings.length === 0 && (
-            <p className="showcase-tray-state">No siblings found.</p>
-          )}
-          {!loading &&
-            !error &&
-            siblings.map((sibling) => {
-              const isHere = inShowcase.has(sibling.id);
-
-              return (
-                <TrayNoteCard
-                  collections={collections}
-                  inShowcase={isHere}
-                  key={sibling.id}
-                  note={sibling}
-                  onOpenPhoto={(trigger, image) => {
-                    onOpenSiblingPhoto(sibling, trigger, image);
-                  }}
-                  onSelect={onSelect}
-                  selected={sibling.id === selectedId}
-                />
-              );
-            })}
-        </div>
+        <SiblingTrayList properties={properties} />
       </div>
     );
   };

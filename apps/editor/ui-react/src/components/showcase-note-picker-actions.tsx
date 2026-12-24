@@ -12,6 +12,15 @@ interface ShowcaseNotePickerActionsProperties {
   readonly onAdd: (isCloseAfter: boolean) => void;
 }
 
+interface PickerAddButtonProperties {
+  readonly isCloseAfter: boolean;
+  readonly properties: ShowcaseNotePickerActionsProperties;
+}
+
+interface PickerProperties {
+  readonly properties: ShowcaseNotePickerActionsProperties;
+}
+
 // The picker footer: the count (with the selection carried across filters)
 // And the add buttons.
 const pickerCountText = function pickerCountText(
@@ -41,67 +50,86 @@ const pickerCountText = function pickerCountText(
     }
     return "";
   },
-  ShowcaseNotePickerActions = function ShowcaseNotePickerActions({
-    addError,
-    availableCount,
-    busy,
-    embedded,
-    ready,
-    selectedCount,
-    singleSelect,
-    visibleCount,
-    onAdd,
-  }: ShowcaseNotePickerActionsProperties): JSX.Element {
-    const count = pickerCountText(visibleCount, availableCount),
-      resolvedClassName = pickerButtonClassName(singleSelect, embedded),
-      content2 = pickerAddLabel(singleSelect, selectedCount);
-
-    let content = <span />;
-    if (ready) {
-      content = (
-        <p
-          className="muted showcase-picker-count"
-          title="The selection carries across filter changes, so you can pick notes from several collections."
-        >
-          {count}
-          {Boolean(selectedCount) && ` · ${selectedCount} selected`}
-        </p>
-      );
+  actionButtonLabel = function actionButtonLabel(
+    isCloseAfter: boolean,
+    properties: ShowcaseNotePickerActionsProperties,
+  ): string {
+    if (isCloseAfter) {
+      return "Add & close";
     }
-
+    return pickerAddLabel(properties.singleSelect, properties.selectedCount);
+  },
+  actionButtonClassName = function actionButtonClassName(
+    isCloseAfter: boolean,
+    properties: ShowcaseNotePickerActionsProperties,
+  ): string {
+    if (isCloseAfter) {
+      return "button button-primary";
+    }
+    return `button${pickerButtonClassName(
+      properties.singleSelect,
+      properties.embedded,
+    )}`;
+  },
+  PickerCount = function PickerCount({
+    properties,
+  }: PickerProperties): JSX.Element {
+    if (!properties.ready) {
+      return <span />;
+    }
+    return (
+      <p
+        className="muted showcase-picker-count"
+        title="The selection carries across filter changes, so you can pick notes from several collections."
+      >
+        {pickerCountText(properties.visibleCount, properties.availableCount)}
+        {Boolean(properties.selectedCount) &&
+          ` · ${properties.selectedCount} selected`}
+      </p>
+    );
+  },
+  PickerAddButton = function PickerAddButton({
+    isCloseAfter,
+    properties,
+  }: PickerAddButtonProperties): JSX.Element {
+    return (
+      <button
+        className={actionButtonClassName(isCloseAfter, properties)}
+        disabled={!properties.selectedCount || properties.busy}
+        onClick={() => {
+          properties.onAdd(isCloseAfter);
+        }}
+        type="button"
+      >
+        {actionButtonLabel(isCloseAfter, properties)}
+      </button>
+    );
+  },
+  PickerAddError = function PickerAddError({
+    properties,
+  }: PickerProperties): JSX.Element | undefined {
+    if (properties.addError === "") {
+      return undefined;
+    }
+    return (
+      <p className="showcase-error" role="alert">
+        {properties.addError}
+      </p>
+    );
+  },
+  ShowcaseNotePickerActions = function ShowcaseNotePickerActions(
+    properties: ShowcaseNotePickerActionsProperties,
+  ): JSX.Element {
     return (
       <div className="showcase-picker-actions">
-        {content}
+        <PickerCount properties={properties} />
         <div className="showcase-picker-action-buttons">
-          <button
-            className={`button${resolvedClassName}`}
-            disabled={!selectedCount || busy}
-            onClick={() => {
-              onAdd(false);
-            }}
-            type="button"
-          >
-            {content2}
-          </button>
-          {!(embedded || singleSelect) && (
-            <button
-              className="button button-primary"
-              disabled={!selectedCount || busy}
-              onClick={() => {
-                onAdd(true);
-              }}
-              type="button"
-            >
-              Add &amp; close
-            </button>
+          <PickerAddButton isCloseAfter={false} properties={properties} />
+          {!(properties.embedded || properties.singleSelect) && (
+            <PickerAddButton isCloseAfter properties={properties} />
           )}
         </div>
-
-        {Boolean(addError) && (
-          <p className="showcase-error" role="alert">
-            {addError}
-          </p>
-        )}
+        <PickerAddError properties={properties} />
       </div>
     );
   };

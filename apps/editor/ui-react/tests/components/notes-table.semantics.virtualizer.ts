@@ -15,26 +15,31 @@ interface Virtualizer {
 }
 
 const ROW_HEIGHT = 43,
+  makeVirtualItem = function makeVirtualItem(index: number): VirtualItem {
+    return {
+      end: (index + 1) * ROW_HEIGHT,
+      index,
+      key: index,
+      size: ROW_HEIGHT,
+      start: index * ROW_HEIGHT,
+    };
+  },
+  makeVirtualItemAt = function makeVirtualItemAt(
+    _value: unknown,
+    index: number,
+  ): VirtualItem {
+    return makeVirtualItem(index);
+  },
+  makeVirtualItems = function makeVirtualItems(
+    count: number,
+  ): readonly VirtualItem[] {
+    return Array.from({ length: count }, makeVirtualItemAt);
+  },
   virtualizerModule = {
     default: ({ count }: { readonly count: number }): Virtualizer => {
       const returnValue = {
         getTotalSize: (): number => count * ROW_HEIGHT,
-        getVirtualItems: (): readonly VirtualItem[] => {
-          const returnValue = Array.from(
-            { length: count },
-            (_, index): VirtualItem => {
-              const returnValue = {
-                end: (index + 1) * ROW_HEIGHT,
-                index,
-                key: index,
-                size: ROW_HEIGHT,
-                start: index * ROW_HEIGHT,
-              };
-              return returnValue;
-            },
-          );
-          return returnValue;
-        },
+        getVirtualItems: (): readonly VirtualItem[] => makeVirtualItems(count),
         measureElement: (): void => {},
         scrollToIndex: (): void => {},
         scrollToOffset: (): void => {},

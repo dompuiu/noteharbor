@@ -5,6 +5,73 @@ import type { JSX } from "react";
 import { renderHook } from "@testing-library/react";
 import useAllNotesRoute from "../../src/lib/use-all-notes-route";
 
+interface SavedSort {
+  readonly sortDirection: "asc" | "desc";
+  readonly sortKey: string | undefined;
+}
+
+interface RouteSetupOptions {
+  readonly initialEntry?: string;
+  readonly previewKinds?: readonly string[];
+  readonly savedSort?: SavedSort;
+}
+
+interface RouteResult {
+  readonly current: {
+    readonly location: Location;
+    readonly route: {
+      readonly clearSortParam: () => void;
+      readonly conditions: readonly DomainTypes.FilterCondition[];
+      readonly handleApplyTagFilter: (
+        tagName: string,
+        options?: { readonly replace?: boolean },
+      ) => void;
+      readonly handleChangeSlideshowIndex: (
+        updater: number | ((current: number) => number),
+        visibleNotes: readonly { readonly id: number }[],
+      ) => void;
+      readonly handleClearFilters: () => void;
+      readonly handleClosePreview: (noteId: number) => void;
+      readonly handleCloseSlideshow: () => void;
+      readonly handleCollectionChange: (value: string) => void;
+      readonly handleConditionsChange: (
+        updater:
+          | readonly DomainTypes.FilterCondition[]
+          | ((
+              current: readonly DomainTypes.FilterCondition[],
+            ) => readonly DomainTypes.FilterCondition[]),
+      ) => void;
+      readonly handleOpenPreview: (noteId: number, kind: string) => void;
+      readonly handleResetView: () => void;
+      readonly handleSort: (key: string) => void;
+      readonly jumpPreview: (
+        edge: "start" | "end",
+        visibleNotes: readonly { readonly id: number }[],
+      ) => boolean;
+      readonly jumpToPreview: (
+        position: number,
+        visibleNotes: readonly { readonly id: number }[],
+      ) => void;
+      readonly movePreview: (
+        offset: number,
+        visibleNotes: readonly { readonly id: number }[],
+      ) => void;
+      readonly openSlideshow: (noteId: number) => void;
+      readonly previewKind: string | undefined;
+      readonly rawCollection: number;
+      readonly slideshowActive: boolean;
+      readonly slideshowNoteId: number | undefined;
+      readonly sortDirection: DomainTypes.SortDirection;
+      readonly sortKey: string | undefined;
+    };
+  };
+}
+
+interface SetupResult {
+  result: RouteResult;
+  setSavedSort: Mock;
+}
+
 const FIRST_NOTE_ID = 10,
   SECOND_NOTE_ID = 20,
   THIRD_NOTE_ID = 30,
@@ -19,89 +86,40 @@ const FIRST_NOTE_ID = 10,
     { id: SECOND_NOTE_ID },
     { id: THIRD_NOTE_ID },
   ],
-  setup = function setup({
-    initialEntry = "/all-notes",
-    previewKinds = ["front", "back"],
-    savedSort = { sortDirection: "asc" as const, sortKey: undefined },
-  }: {
-    readonly initialEntry?: string;
-    readonly previewKinds?: readonly string[];
-    readonly savedSort?: {
-      readonly sortKey: string | undefined;
-      readonly sortDirection: "asc" | "desc";
+  makeSavedSortMock = function makeSavedSortMock(): Mock<
+    (value: SavedSort) => void
+  > {
+    return vi.fn<(value: SavedSort) => void>();
+  },
+  makeWrapper = function makeWrapper(
+    initialEntry: string,
+  ): ({ children }: { readonly children: LockedReactNode }) => JSX.Element {
+    return function wrapper({
+      children,
+    }: {
+      readonly children: LockedReactNode;
+    }): JSX.Element {
+      return (
+        <MemoryRouter initialEntries={[initialEntry]}>{children}</MemoryRouter>
+      );
     };
-  } = {}): {
-    result: {
-      current: {
-        location: Location;
-        route: {
-          clearSortParam: () => void;
-          conditions: readonly DomainTypes.FilterCondition[];
-          handleApplyTagFilter: (
-            tagName: string,
-            options?: { readonly replace?: boolean },
-          ) => void;
-          handleChangeSlideshowIndex: (
-            updater: number | ((current: number) => number),
-            visibleNotes: readonly { readonly id: number }[],
-          ) => void;
-          handleClearFilters: () => void;
-          handleClosePreview: (noteId: number) => void;
-          handleCloseSlideshow: () => void;
-          handleCollectionChange: (value: string) => void;
-          handleConditionsChange: (
-            updater:
-              | readonly DomainTypes.FilterCondition[]
-              | ((
-                  current: readonly DomainTypes.FilterCondition[],
-                ) => readonly DomainTypes.FilterCondition[]),
-          ) => void;
-          handleOpenPreview: (noteId: number, kind: string) => void;
-          handleResetView: () => void;
-          handleSort: (key: string) => void;
-          jumpPreview: (
-            edge: "start" | "end",
-            visibleNotes: readonly { readonly id: number }[],
-          ) => boolean;
-          jumpToPreview: (
-            position: number,
-            visibleNotes: readonly { readonly id: number }[],
-          ) => void;
-          movePreview: (
-            offset: number,
-            visibleNotes: readonly { readonly id: number }[],
-          ) => void;
-          openSlideshow: (noteId: number) => void;
-          previewKind: string | undefined;
-          rawCollection: number;
-          slideshowActive: boolean;
-          slideshowNoteId: number | undefined;
-          sortDirection: DomainTypes.SortDirection;
-          sortKey: string | undefined;
-        };
-      };
-    };
-    setSavedSort: Mock;
-  } {
-    const setSavedSort =
-        vi.fn<
-          (value: {
-            readonly sortDirection: "asc" | "desc";
-            readonly sortKey: string | undefined;
-          }) => void
-        >(),
-      wrapper = ({
-        children,
-      }: {
-        readonly children: LockedReactNode;
-      }): JSX.Element => {
-        const returnValue = (
-          <MemoryRouter initialEntries={[initialEntry]}>
-            {children}
-          </MemoryRouter>
-        );
-        return returnValue;
+  },
+  defaultSetupOptions: {
+    readonly initialEntry: string;
+    readonly previewKinds: readonly string[];
+    readonly savedSort: SavedSort;
+  } = {
+    initialEntry: "/all-notes",
+    previewKinds: ["front", "back"],
+    savedSort: { sortDirection: "asc", sortKey: undefined },
+  },
+  setup = function setup(options: RouteSetupOptions = {}): SetupResult {
+    const { initialEntry, previewKinds, savedSort } = {
+        ...defaultSetupOptions,
+        ...options,
       },
+      setSavedSort = makeSavedSortMock(),
+      wrapper = makeWrapper(initialEntry),
       { result } = renderHook(
         () => {
           const returnValue = {
@@ -112,6 +130,7 @@ const FIRST_NOTE_ID = 10,
         },
         { wrapper },
       );
+
     return { result, setSavedSort };
   },
   useAllNotesRouteSupport = {

@@ -22,81 +22,133 @@ interface NamedRecordsAddActionsProperties {
   readonly saving: boolean;
 }
 
-/* The row a new record is typed into: the same cells as a saved row, with the
-   name field in place and Add/Cancel in the actions cell. */
-const NamedRecordsAddActions = function NamedRecordsAddActions({
-    onCancel,
-    onSave,
-    saving,
-  }: NamedRecordsAddActionsProperties): JSX.Element {
+interface AddActionButtonProperties {
+  readonly buttonClassName: string;
+  readonly disabled: boolean;
+  readonly label: string;
+  readonly onClick: () => void;
+}
+
+interface NamedRecordsAddInputProperties {
+  readonly draftName: string;
+  readonly inputRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+  readonly itemLabel: string;
+  readonly onDraftNameChange: (name: string) => void;
+  readonly onKeyDown: (
+    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
+  ) => void;
+  readonly saving: boolean;
+}
+
+const AddActionButton = function AddActionButton(
+    properties: AddActionButtonProperties,
+  ): JSX.Element {
+    return (
+      <button
+        className={properties.buttonClassName}
+        disabled={properties.disabled}
+        onClick={properties.onClick}
+        type="button"
+      >
+        {properties.label}
+      </button>
+    );
+  },
+  /* The row a new record is typed into: the same cells as a saved row, with the
+     name field in place and Add/Cancel in the actions cell. */
+  NamedRecordsAddActions = function NamedRecordsAddActions(
+    properties: NamedRecordsAddActionsProperties,
+  ): JSX.Element {
     return (
       <div className="inline-actions">
-        <button
-          className="button button-primary"
-          disabled={saving}
-          onClick={onSave}
-          type="button"
-        >
-          Add
-        </button>
-        <button
-          className="button"
-          disabled={saving}
-          onClick={onCancel}
-          type="button"
-        >
-          Cancel
-        </button>
+        <AddActionButton
+          buttonClassName="button button-primary"
+          disabled={properties.saving}
+          label="Add"
+          onClick={properties.onSave}
+        />
+        <AddActionButton
+          buttonClassName="button"
+          disabled={properties.saving}
+          label="Cancel"
+          onClick={properties.onCancel}
+        />
       </div>
     );
   },
-  NamedRecordsAddRow = function NamedRecordsAddRow<T extends NamedRecord>({
-    canReorder,
-    draftName,
-    extraColumns,
-    inputRef,
-    itemLabel,
-    onCancel,
-    onDraftNameChange,
-    onKeyDown,
-    onSave,
-    saving,
-  }: NamedRecordsAddRowProperties<T>): JSX.Element {
+  createAddInputReferenceSetter = function createAddInputReferenceSetter(
+    reference: LockedReferenceObject<LockedHTMLInputElement | null>,
+  ): (element: LockedHTMLInputElement | null) => void {
+    return function setAddInputElement(
+      element: LockedHTMLInputElement | null,
+    ): void {
+      Reflect.set(reference, "current", element);
+    };
+  },
+  createAddNameChangeHandler = function createAddNameChangeHandler(
+    onDraftNameChange: (name: string) => void,
+  ): (event: LockedReactChangeEvent<LockedHTMLInputElement>) => void {
+    return function handleAddNameChange(
+      event: LockedReactChangeEvent<LockedHTMLInputElement>,
+    ): void {
+      onDraftNameChange(event.target.value);
+    };
+  },
+  NamedRecordsAddInput = function NamedRecordsAddInput(
+    properties: NamedRecordsAddInputProperties,
+  ): JSX.Element {
     return (
-      <tr className="named-record-row named-record-row--editing">
-        {canReorder && <td className="named-records-drag-cell" />}
-        <td className="named-records-name-cell">
-          <input
-            aria-label={`New ${itemLabel} name`}
-            className="named-records-name-input"
-            disabled={saving}
-            onChange={(
-              event: LockedReactChangeEvent<LockedHTMLInputElement>,
-            ) => {
-              onDraftNameChange(event.target.value);
-            }}
-            onKeyDown={onKeyDown}
-            placeholder={`New ${itemLabel} name`}
-            ref={(element: LockedHTMLInputElement | null): void => {
-              Reflect.set(inputRef, "current", element);
-            }}
-            value={draftName}
-          />
-        </td>
-        {extraColumns.map((column) => {
+      <input
+        aria-label={`New ${properties.itemLabel} name`}
+        className="named-records-name-input"
+        disabled={properties.saving}
+        onChange={createAddNameChangeHandler(properties.onDraftNameChange)}
+        onKeyDown={properties.onKeyDown}
+        placeholder={`New ${properties.itemLabel} name`}
+        ref={createAddInputReferenceSetter(properties.inputRef)}
+        value={properties.draftName}
+      />
+    );
+  },
+  NamedRecordsAddExtraCells = function NamedRecordsAddExtraCells<
+    T extends NamedRecord,
+  >(properties: NamedRecordsAddRowProperties<T>): JSX.Element {
+    return (
+      <>
+        {properties.extraColumns.map((column) => {
           const returnValue = (
             <td className={column.elementClass} key={column.key} />
           );
           return returnValue;
         })}
-        <td className="named-records-default-cell" />
-        <td className="named-records-actions-cell">
-          <NamedRecordsAddActions
-            onCancel={onCancel}
-            onSave={onSave}
-            saving={saving}
-          />
+      </>
+    );
+  },
+  NamedRecordsAddActionsCell = function NamedRecordsAddActionsCell<
+    T extends NamedRecord,
+  >(properties: NamedRecordsAddRowProperties<T>): JSX.Element {
+    return (
+      <td className="named-records-actions-cell">
+        <NamedRecordsAddActions
+          onCancel={properties.onCancel}
+          onSave={properties.onSave}
+          saving={properties.saving}
+        />
+      </td>
+    );
+  },
+  NamedRecordsAddRow = function NamedRecordsAddRow<T extends NamedRecord>(
+    properties: NamedRecordsAddRowProperties<T>,
+  ): JSX.Element {
+    return (
+      <tr className="named-record-row named-record-row--editing">
+        {properties.canReorder && <td className="named-records-drag-cell" />}
+        <td className="named-records-name-cell">
+          <NamedRecordsAddInput {...properties} />
         </td>
+        <NamedRecordsAddExtraCells {...properties} />
+        <td className="named-records-default-cell" />
+        <NamedRecordsAddActionsCell {...properties} />
       </tr>
     );
   };

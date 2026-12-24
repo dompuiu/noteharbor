@@ -1,16 +1,18 @@
-import {
-  type Dispatch,
-  type SetStateAction,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import type { Dispatch, SetStateAction } from "react";
 import type DesktopTypes from "../types/desktop";
+import type PhotoSizeTypes from "./photo-size-types";
+import photoSizeHooksModule from "./photo-size-hooks";
+
+type PhotoSize = PhotoSizeTypes["PhotoSize"];
+type PhotoSizeBridge = PhotoSizeTypes["PhotoSizeBridge"];
+type PhotoSizeHookDependencies = PhotoSizeTypes["PhotoSizeHookDependencies"];
+type PhotoSizeOption = PhotoSizeTypes["PhotoSizeOption"];
 
 // The per-browser note photo size. It is a display preference only: it sets the
 // Grid's minimum card width and never touches the stored Showcase, mirroring the
 // Banknotes table state and the active collection id.
-const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
+const { usePhotoSize: usePhotoSizeHook } = photoSizeHooksModule,
+  SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
   // Small is the default; the pixel values are the grid's minmax() minimum.
   PHOTO_SIZE_OPTIONS: PhotoSizeOption[] = [
     { label: "Small", letter: "S", minWidth: 200, value: "small" },
@@ -80,94 +82,17 @@ const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
 
     return bridge;
   },
-  // Read the remembered size once, then persist every change, so the choice
-  // Survives a reload and applies in both view and edit mode.
+  photoSizeDependencies: PhotoSizeHookDependencies = {
+    getDesktopPhotoSizeBridge,
+    normalizePhotoSize,
+    readStoredPhotoSize,
+    writeStoredPhotoSize,
+  },
   usePhotoSize = function usePhotoSize(): readonly [
     PhotoSize,
     Dispatch<SetStateAction<PhotoSize>>,
   ] {
-    const [photoSize, setPhotoSize] = useState<PhotoSize>(readStoredPhotoSize),
-      // The desktop app serves the web UI from an embedded server on a random
-      // Port, so each launch is a fresh `localStorage` origin. Hydrate from the
-      // File-backed desktop preference so the choice survives restarts.
-      desktopReadyReference = useRef(false),
-      initialPhotoSizeReference = useRef(photoSize),
-      photoSizeReference = useRef(photoSize);
-
-    useEffect(() => {
-      photoSizeReference.current = photoSize;
-    });
-
-    useEffect(() => {
-      const bridge = getDesktopPhotoSizeBridge();
-      if (!bridge) {
-        return (): void => {};
-      }
-
-      let isCancelled = false;
-      {
-        const applyHydratedPhotoSize = function applyHydratedPhotoSize(
-            value: string | undefined,
-          ): void {
-            if (isCancelled || value === undefined) {
-              return;
-            }
-
-            // A change made before hydration finished wins over the stored value.
-            const normalized = normalizePhotoSize(value);
-
-            if (
-              photoSizeReference.current ===
-                initialPhotoSizeReference.current &&
-              normalized !== photoSizeReference.current
-            ) {
-              setPhotoSize(normalized);
-            }
-          },
-          hydratePhotoSize = async function hydratePhotoSize(): Promise<void> {
-            try {
-              applyHydratedPhotoSize(await bridge.getShowcasePhotoSize());
-            } catch {
-              // A missing bridge or failed read leaves the local size in place.
-            } finally {
-              if (!isCancelled) {
-                desktopReadyReference.current = true;
-              }
-            }
-          };
-        void hydratePhotoSize();
-      }
-
-      return (): void => {
-        isCancelled = true;
-      };
-    }, []);
-
-    useEffect(() => {
-      writeStoredPhotoSize(photoSize);
-      if (!desktopReadyReference.current) {
-        return;
-      }
-
-      const bridge = getDesktopPhotoSizeBridge();
-      if (!bridge) {
-        return;
-      }
-
-      {
-        const persistPhotoSize =
-          async function persistPhotoSize(): Promise<void> {
-            try {
-              await bridge.setShowcasePhotoSize(photoSize);
-            } catch {
-              // A missing bridge or failed write leaves the stored size unchanged.
-            }
-          };
-        void persistPhotoSize();
-      }
-    }, [photoSize]);
-
-    return [photoSize, setPhotoSize];
+    return usePhotoSizeHook(photoSizeDependencies);
   },
   photoSizeModule = {
     PHOTO_SIZE_OPTIONS,
@@ -176,23 +101,5 @@ const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
     normalizePhotoSize,
     usePhotoSize,
   };
-
-type PhotoSize = "small" | "medium" | "large";
-
-interface PhotoSizeOption {
-  readonly value: PhotoSize;
-  readonly label: string;
-  readonly letter: string;
-  readonly minWidth: number;
-}
-
-type PhotoSizeBridge = DesktopTypes.NoteHarborDesktop & {
-  readonly getShowcasePhotoSize: NonNullable<
-    DesktopTypes.NoteHarborDesktop["getShowcasePhotoSize"]
-  >;
-  readonly setShowcasePhotoSize: NonNullable<
-    DesktopTypes.NoteHarborDesktop["setShowcasePhotoSize"]
-  >;
-};
 
 export default photoSizeModule;

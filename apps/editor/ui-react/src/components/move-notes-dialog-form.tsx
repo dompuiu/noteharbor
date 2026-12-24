@@ -1,7 +1,31 @@
+import type { ComponentProps, JSX } from "react";
 import type DomainTypes from "../types/domain";
-import type { JSX } from "react";
 import type { PositionMode } from "../lib/note-form";
 import collectionPositionFieldsModule from "./collection-position-fields";
+
+type PositionFieldsComponentProperties = ComponentProps<
+  typeof CollectionPositionFields
+>;
+
+type MovePositionDisplayProperties = Pick<
+  PositionFieldsComponentProperties,
+  | "collections"
+  | "currentCollectionId"
+  | "emptyPositionMessage"
+  | "positionMode"
+  | "positionNotes"
+  | "positionReferenceId"
+  | "selectedCollectionId"
+  | "showAfterAction"
+  | "showCollectionAfter"
+>;
+type MovePositionHandlerProperties = Pick<
+  PositionFieldsComponentProperties,
+  | "onCollectionChange"
+  | "onPositionModeChange"
+  | "onPositionReferenceChange"
+  | "onShowCollectionAfterChange"
+>;
 
 interface MoveNotesDialogFormProperties {
   readonly cancelRef: LockedReferenceObject<LockedHTMLButtonElement | null>;
@@ -24,6 +48,17 @@ interface MoveNotesDialogFormProperties {
   readonly showCollectionAfter: boolean;
 }
 
+interface MoveNotesCancelButtonProperties {
+  readonly cancelRef: LockedReferenceObject<LockedHTMLButtonElement | null>;
+  readonly disabled: boolean;
+  readonly onClose: () => void;
+}
+
+interface MoveNotesSubmitButtonProperties {
+  readonly disabled: boolean;
+  readonly saving: boolean;
+}
+
 const { CollectionPositionFields } = collectionPositionFieldsModule,
   resolveSubmitLabel = function resolveSubmitLabel(isSaving: boolean): string {
     if (isSaving) {
@@ -31,90 +66,119 @@ const { CollectionPositionFields } = collectionPositionFieldsModule,
     }
     return "Move";
   },
-  MoveNotesDialogActions = function MoveNotesDialogActions({
-    cancelRef,
-    onClose,
-    positionInvalid,
-    saving,
-  }: {
-    readonly cancelRef: LockedReferenceObject<LockedHTMLButtonElement | null>;
-    readonly onClose: () => void;
-    readonly positionInvalid: boolean;
-    readonly saving: boolean;
-  }): JSX.Element {
+  createCancelReferenceSetter = function createCancelReferenceSetter(
+    reference: LockedReferenceObject<LockedHTMLButtonElement | null>,
+  ): (element: LockedHTMLButtonElement | null) => void {
+    return function setCancelElement(
+      element: LockedHTMLButtonElement | null,
+    ): void {
+      Reflect.set(reference, "current", element);
+    };
+  },
+  MoveNotesCancelButton = function MoveNotesCancelButton(
+    properties: MoveNotesCancelButtonProperties,
+  ): JSX.Element {
+    return (
+      <button
+        className="button"
+        disabled={properties.disabled}
+        onClick={properties.onClose}
+        ref={createCancelReferenceSetter(properties.cancelRef)}
+        type="button"
+      >
+        Cancel
+      </button>
+    );
+  },
+  MoveNotesSubmitButton = function MoveNotesSubmitButton(
+    properties: MoveNotesSubmitButtonProperties,
+  ): JSX.Element {
+    return (
+      <button
+        className="button button-primary"
+        disabled={properties.disabled}
+        type="submit"
+      >
+        {resolveSubmitLabel(properties.saving)}
+      </button>
+    );
+  },
+  MoveNotesDialogActions = function MoveNotesDialogActions(
+    properties: MoveNotesDialogFormProperties,
+  ): JSX.Element {
     return (
       <div className="confirm-dialog-actions">
-        <button
-          className="button"
-          disabled={saving}
-          onClick={onClose}
-          ref={(element: LockedHTMLButtonElement | null): void => {
-            Reflect.set(cancelRef, "current", element);
-          }}
-          type="button"
-        >
-          Cancel
-        </button>
-        <button
-          className="button button-primary"
-          disabled={saving || positionInvalid}
-          type="submit"
-        >
-          {resolveSubmitLabel(saving)}
-        </button>
+        <MoveNotesCancelButton
+          cancelRef={properties.cancelRef}
+          disabled={properties.saving}
+          onClose={properties.onClose}
+        />
+        <MoveNotesSubmitButton
+          disabled={properties.saving || properties.positionInvalid}
+          saving={properties.saving}
+        />
       </div>
     );
   },
-  MoveNotesDialogForm = function MoveNotesDialogForm({
-    cancelRef,
-    collections,
-    currentCollectionId,
-    emptyPositionMessage,
-    error,
-    onCollectionChange,
-    onClose,
-    onMove,
-    onPositionModeChange,
-    onPositionReferenceChange,
-    onShowCollectionAfterChange,
-    positionInvalid,
-    positionMode,
-    positionNotes,
-    positionReferenceId,
-    saving,
-    selectedCollectionId,
-    showCollectionAfter,
-  }: MoveNotesDialogFormProperties): JSX.Element {
+  buildMovePositionDisplayProperties =
+    function buildMovePositionDisplayProperties(
+      properties: MoveNotesDialogFormProperties,
+    ): MovePositionDisplayProperties {
+      return {
+        collections: properties.collections,
+        currentCollectionId: properties.currentCollectionId,
+        emptyPositionMessage: properties.emptyPositionMessage,
+        positionMode: properties.positionMode,
+        positionNotes: properties.positionNotes,
+        positionReferenceId: properties.positionReferenceId,
+        selectedCollectionId: properties.selectedCollectionId,
+        showAfterAction: "moving",
+        showCollectionAfter: properties.showCollectionAfter,
+      };
+    },
+  buildMovePositionHandlerProperties =
+    function buildMovePositionHandlerProperties(
+      properties: MoveNotesDialogFormProperties,
+    ): MovePositionHandlerProperties {
+      return {
+        onCollectionChange: properties.onCollectionChange,
+        onPositionModeChange: properties.onPositionModeChange,
+        onPositionReferenceChange: properties.onPositionReferenceChange,
+        onShowCollectionAfterChange: properties.onShowCollectionAfterChange,
+      };
+    },
+  MovePositionFields = function MovePositionFields(
+    properties: MoveNotesDialogFormProperties,
+  ): JSX.Element {
+    const positionProperties = {
+      ...buildMovePositionDisplayProperties(properties),
+      ...buildMovePositionHandlerProperties(properties),
+    };
+    return <CollectionPositionFields {...positionProperties} />;
+  },
+  createMoveSubmitHandler = function createMoveSubmitHandler(
+    onMove: () => Promise<void>,
+  ): (event: LockedReactFormEvent<LockedHTMLFormElement>) => void {
+    return function handleMoveSubmit(
+      event: LockedReactFormEvent<LockedHTMLFormElement>,
+    ): void {
+      event.preventDefault();
+      void onMove();
+    };
+  },
+  MoveNotesDialogForm = function MoveNotesDialogForm(
+    properties: MoveNotesDialogFormProperties,
+  ): JSX.Element {
     return (
       <form
         className="move-dialog-form"
-        onSubmit={(event: LockedReactFormEvent<LockedHTMLFormElement>) => {
-          event.preventDefault();
-          void onMove();
-        }}
+        onSubmit={createMoveSubmitHandler(properties.onMove)}
       >
-        <CollectionPositionFields
-          collections={collections}
-          currentCollectionId={currentCollectionId}
-          emptyPositionMessage={emptyPositionMessage}
-          onCollectionChange={onCollectionChange}
-          onPositionModeChange={onPositionModeChange}
-          onPositionReferenceChange={onPositionReferenceChange}
-          onShowCollectionAfterChange={onShowCollectionAfterChange}
-          positionMode={positionMode}
-          positionNotes={positionNotes}
-          positionReferenceId={positionReferenceId}
-          selectedCollectionId={selectedCollectionId}
-          showAfterAction="moving"
-          showCollectionAfter={showCollectionAfter}
-        />
-        {Boolean(error) && <p className="error-text">{error}</p>}
-        <MoveNotesDialogActions
-          cancelRef={cancelRef}
-          onClose={onClose}
-          positionInvalid={positionInvalid}
-          saving={saving}
-        />
+        <MovePositionFields {...properties} />
+        {Boolean(properties.error) && (
+          <p className="error-text">{properties.error}</p>
+        )}
+        <MoveNotesDialogActions {...properties} />
       </form>
     );
   };

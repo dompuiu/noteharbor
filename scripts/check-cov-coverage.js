@@ -20,6 +20,7 @@ const { cargoEnvironment, cleanWorkspaceMembers } = cargoCache,
     coverageEnvironment,
     coverageFile,
     coverageFiles,
+    isLineSummary,
     measureReport,
     readCoverageReport,
     reportFiles,
@@ -92,10 +93,7 @@ const { cargoEnvironment, cleanWorkspaceMembers } = cargoCache,
         return void 0;
       }
       const { lines } = value.summary;
-      if (
-        typeof lines.count !== "number" ||
-        typeof lines.covered !== "number"
-      ) {
+      if (!isLineSummary(lines)) {
         return void 0;
       }
       return {
@@ -114,6 +112,17 @@ const { cargoEnvironment, cleanWorkspaceMembers } = cargoCache,
         return [];
       }
       return collectCoverageFiles(rawFiles);
+    },
+    /**
+    @param {unknown} lines
+    @returns {lines is { readonly count: number, readonly covered: number }}
+    */
+    isLineSummary: (lines) => {
+      const hasCounts =
+        isRecord(lines) &&
+        typeof lines.count === "number" &&
+        typeof lines.covered === "number";
+      return hasCounts;
     },
     /** @returns {string} */
     measureReport: () => {

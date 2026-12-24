@@ -1,4 +1,5 @@
 import { fireEvent, screen } from "@testing-library/react";
+import domTypeGuards from "../../src/lib/dom-guards";
 import { expect } from "vitest";
 import imagePopoverSupport from "./image-popover.support";
 import testWindow from "../support/window";
@@ -12,6 +13,26 @@ const {
     zoomButton,
     zoomLevel,
   } = imagePopoverSupport,
+  expectCloseShortcut = function expectCloseShortcut(shortcut: string): void {
+    expect(
+      screen.getByRole("button", { name: "Close preview" }),
+    ).toHaveAttribute("data-shortcut", shortcut);
+  },
+  expectImageZoom = function expectImageZoom(
+    image: LockedHTMLImageElement,
+    width: string,
+    level: string,
+  ): void {
+    expect(image.style.width).toBe(width);
+    expect(zoomLevel()).toHaveTextContent(level);
+  },
+  wheelZoom = function wheelZoom(image: LockedHTMLImageElement): void {
+    fireEvent.wheel(domTypeGuards.requireElement(image), {
+      clientX: 400,
+      clientY: 300,
+      deltaY: -100,
+    });
+  },
   exerciseZoomInAndFit = function exerciseZoomInAndFit(): HTMLImageElement {
     const image = fullImage();
     measureStandardPlate(image);
@@ -134,22 +155,13 @@ const {
     measureStandardPlate(image);
 
     // The Close hint must not promise a single Escape while zoomed.
-    expect(
-      screen.getByRole("button", { name: "Close preview" }),
-    ).toHaveAttribute("data-shortcut", "Esc");
+    expectCloseShortcut("Esc");
 
     // A plain wheel over the plate zooms; no modifier is asked for.
-    fireEvent.wheel(image, {
-      clientX: 400,
-      clientY: 300,
-      deltaY: -100,
-    });
+    wheelZoom(image);
 
-    expect(image.style.width).toBe("625px");
-    expect(zoomLevel()).toHaveTextContent("31%");
-    expect(
-      screen.getByRole("button", { name: "Close preview" }),
-    ).toHaveAttribute("data-shortcut", "Esc ×2");
+    expectImageZoom(image, "625px", "31%");
+    expectCloseShortcut("Esc ×2");
 
     fireEvent.keyDown(testWindow, { key: "Escape" });
 

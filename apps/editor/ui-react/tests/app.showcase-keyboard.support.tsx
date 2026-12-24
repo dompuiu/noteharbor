@@ -128,35 +128,34 @@ const {
       position,
     });
   },
-  summerTree = function summerTree(): readonly DomainTypes.ShowcaseNode[] {
-    const subNote = note(SUB_NOTE_ID, {
-        denomination: "10 lei",
-        issue_date: "1930",
-      }),
-      subCard = noteNode(SUB_CARD_NODE_ID, subNote),
-      deepNote = note(DEEP_NOTE_ID, {
-        denomination: "20 lei",
-        issue_date: "1940",
-      }),
-      deepCard = noteNode(DEEP_CARD_NODE_ID, deepNote);
+  deepGrouping = function deepGrouping(): DomainTypes.ShowcaseNode {
+    const deepNote = note(DEEP_NOTE_ID, {
+      denomination: "20 lei",
+      issue_date: "1940",
+    });
 
+    return groupingNode({
+      children: [noteNode(DEEP_CARD_NODE_ID, deepNote)],
+      id: 30,
+      name: "Deep",
+    });
+  },
+  subGrouping = function subGrouping(): DomainTypes.ShowcaseNode {
+    const subNote = note(SUB_NOTE_ID, {
+      denomination: "10 lei",
+      issue_date: "1930",
+    });
+
+    return groupingNode({
+      children: [noteNode(SUB_CARD_NODE_ID, subNote), deepGrouping()],
+      id: 20,
+      name: "Sub",
+    });
+  },
+  summerTree = function summerTree(): readonly DomainTypes.ShowcaseNode[] {
     return [
       categoryNode({
-        children: [
-          noteNode(FIRST_CARD_NODE_ID, NOTE_WITH_BACK),
-          groupingNode({
-            children: [
-              subCard,
-              groupingNode({
-                children: [deepCard],
-                id: 30,
-                name: "Deep",
-              }),
-            ],
-            id: 20,
-            name: "Sub",
-          }),
-        ],
+        children: [noteNode(FIRST_CARD_NODE_ID, NOTE_WITH_BACK), subGrouping()],
         id: 10,
         name: "Summer",
       }),

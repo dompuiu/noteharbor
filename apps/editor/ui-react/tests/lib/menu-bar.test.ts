@@ -29,6 +29,31 @@ const {
   setupTest = function setupTest(): void {
     delete globalThis.noteHarborDesktop;
     vi.restoreAllMocks();
+  },
+  pressAltPresses = function pressAltPresses(): void {
+    dispatchEvent(keyEvent("Alt"));
+    dispatchEvent(keyEvent("x"));
+    dispatchEvent(keyEvent("Alt", {}, "keyup"));
+  },
+  runSolitaryAlt = function runSolitaryAlt(): void {
+    const bridge = { toggleMenuBar: vi.fn().mockResolvedValue(true) },
+      detach = attachMenuBarToggle(globalThis, {
+        bridge,
+        platformLabel: "Windows",
+      });
+
+    pressAlt();
+
+    expect(bridge.toggleMenuBar).toHaveBeenCalledTimes(1);
+
+    pressAltPresses();
+
+    expect(bridge.toggleMenuBar).toHaveBeenCalledTimes(1);
+
+    detach();
+    pressAlt();
+
+    expect(bridge.toggleMenuBar).toHaveBeenCalledTimes(1);
   };
 
 type KeyEventOverrides = Readonly<
@@ -53,7 +78,9 @@ describe("createMenuBarToggle", () => {
       expect(toggle.keyUp(keyEvent("Alt"))).toBe(true);
     });
   });
+});
 
+describe("createMenuBarToggle part 2", () => {
   test("alt plus another key never toggles", async () => {
     expect.hasAssertions();
 
@@ -66,7 +93,9 @@ describe("createMenuBarToggle", () => {
       expect(toggle.keyUp(keyEvent("Alt"))).toBe(false);
     });
   });
+});
 
+describe("createMenuBarToggle part 3", () => {
   test("key repeat does not arm the toggle", async () => {
     expect.hasAssertions();
 
@@ -77,7 +106,9 @@ describe("createMenuBarToggle", () => {
       expect(toggle.keyUp(keyEvent("Alt"))).toBe(false);
     });
   });
+});
 
+describe("createMenuBarToggle part 4", () => {
   test("alt with a modifier held does not arm the toggle", async () => {
     expect.hasAssertions();
 
@@ -88,7 +119,9 @@ describe("createMenuBarToggle", () => {
       expect(toggle.keyUp(keyEvent("Alt"))).toBe(false);
     });
   });
+});
 
+describe("createMenuBarToggle part 5", () => {
   test("losing focus disarms a held alt", async () => {
     expect.hasAssertions();
 
@@ -100,7 +133,9 @@ describe("createMenuBarToggle", () => {
       expect(toggle.keyUp(keyEvent("Alt"))).toBe(false);
     });
   });
+});
 
+describe("createMenuBarToggle part 6", () => {
   test("a second solitary press toggles again", async () => {
     expect.hasAssertions();
 
@@ -128,7 +163,9 @@ describe("menuToggleSupportedOnPlatform", () => {
       expect(menuToggleSupportedOnPlatform("Linux")).toBe(true);
     });
   });
+});
 
+describe("menuToggleSupportedOnPlatform part 2", () => {
   test("macOS and unknown labels are not supported", async () => {
     expect.hasAssertions();
 
@@ -152,7 +189,9 @@ describe("getMenuBarToggleBridge", () => {
       expect(getMenuBarToggleBridge()).toBeUndefined();
     });
   });
+});
 
+describe("getMenuBarToggleBridge part 2", () => {
   test("returns undefined when the bridge has no toggle", async () => {
     expect.hasAssertions();
 
@@ -162,7 +201,9 @@ describe("getMenuBarToggleBridge", () => {
       expect(getMenuBarToggleBridge()).toBeUndefined();
     });
   });
+});
 
+describe("getMenuBarToggleBridge part 3", () => {
   test("returns the bridge when it can toggle", async () => {
     expect.hasAssertions();
 
@@ -191,7 +232,9 @@ describe("attachMenuBarToggle", () => {
       detach();
     });
   });
+});
 
+describe("attachMenuBarToggle part 2", () => {
   test("does nothing on macOS", async () => {
     expect.hasAssertions();
 
@@ -210,32 +253,12 @@ describe("attachMenuBarToggle", () => {
       detach();
     });
   });
+});
 
+describe("attachMenuBarToggle part 3", () => {
   test("a solitary alt press invokes the toggle and detach removes listeners", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, () => {
-      const bridge = { toggleMenuBar: vi.fn().mockResolvedValue(true) },
-        detach = attachMenuBarToggle(globalThis, {
-          bridge,
-          platformLabel: "Windows",
-        });
-
-      pressAlt();
-
-      expect(bridge.toggleMenuBar).toHaveBeenCalledTimes(1);
-
-      dispatchEvent(keyEvent("Alt"));
-      dispatchEvent(keyEvent("x"));
-      dispatchEvent(keyEvent("Alt", {}, "keyup"));
-
-      expect(bridge.toggleMenuBar).toHaveBeenCalledTimes(1);
-
-      detach();
-
-      pressAlt();
-
-      expect(bridge.toggleMenuBar).toHaveBeenCalledTimes(1);
-    });
+    await runWithSetupModule(setupTest, runSolitaryAlt);
   });
 });

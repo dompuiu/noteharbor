@@ -1,5 +1,5 @@
+import type { ComponentProps, JSX } from "react";
 import type DomainTypes from "../../types/domain";
-import type { JSX } from "react";
 import { Link } from "react-router-dom";
 import NoteCounter from "../note-counter";
 
@@ -15,6 +15,28 @@ interface PositionContextProperties {
   readonly saving: boolean;
   readonly showCounter: boolean;
   readonly totalNotesInView: number;
+}
+
+interface CancelActionProperties {
+  readonly cancelHref: string;
+  readonly cancelLabel: string;
+  readonly onCancel?: () => void;
+}
+
+interface PositionAddButtonProperties {
+  readonly onAddBefore: () => void;
+  readonly saving: boolean;
+}
+
+interface StrokePathProperties {
+  readonly linecap?: "round" | undefined;
+  readonly linejoin?: "round" | undefined;
+  readonly pathData: string;
+}
+
+interface CopyDetailsRectProperties {
+  readonly x: string;
+  readonly y: string;
 }
 
 const resolveCounterTitle = function resolveCounterTitle(
@@ -48,143 +70,144 @@ const resolveCounterTitle = function resolveCounterTitle(
     }
     return "Save";
   },
-  CancelAction = function CancelAction({
-    cancelHref,
-    cancelLabel,
-    onCancel,
-  }: {
-    readonly cancelHref: string;
-    readonly cancelLabel: string;
-    readonly onCancel?: () => void;
-  }): JSX.Element {
-    if (onCancel) {
-      return (
-        <button
-          className="button"
-          data-shortcut="Esc"
-          onClick={onCancel}
-          type="button"
-        >
-          {cancelLabel}
-        </button>
-      );
-    }
+  createPositionJumpHandler = function createPositionJumpHandler(
+    onJumpToPosition: ((position: number) => void) | undefined,
+  ): (position: number | undefined) => void {
+    return function handlePositionJump(position: number | undefined): void {
+      if (position !== undefined) {
+        onJumpToPosition?.(position);
+      }
+    };
+  },
+  buildPositionCounterProperties = function buildPositionCounterProperties(
+    properties: PositionContextProperties,
+  ): ComponentProps<typeof NoteCounter> {
+    const { isCreateMode } = properties;
+    return {
+      addMode: isCreateMode,
+      canGoNext: properties.canNavigateNext,
+      canGoPrevious: properties.canNavigatePrevious,
+      counterTitle: resolveCounterTitle(isCreateMode),
+      jumpLabel: "Current note position",
+      onJump: createPositionJumpHandler(properties.onJumpToPosition),
+      onNext: properties.onNavigateNext,
+      onPrevious: properties.onNavigatePrevious,
+      position: properties.currentNotePosition,
+      total: properties.totalNotesInView,
+    };
+  },
+  CancelLinkAction = function CancelLinkAction(
+    properties: CancelActionProperties,
+  ): JSX.Element {
     return (
-      <Link className="button" title={cancelLabel} to={cancelHref}>
-        {cancelLabel}
+      <Link
+        className="button"
+        title={properties.cancelLabel}
+        to={properties.cancelHref}
+      >
+        {properties.cancelLabel}
       </Link>
     );
   },
-  PositionContext = function PositionContext({
-    canNavigateNext,
-    canNavigatePrevious,
-    currentNotePosition,
-    isCreateMode,
-    onAddBefore,
-    onJumpToPosition,
-    onNavigateNext,
-    onNavigatePrevious,
-    saving,
-    showCounter,
-    totalNotesInView,
-  }: PositionContextProperties): JSX.Element {
+  CancelAction = function CancelAction(
+    properties: CancelActionProperties,
+  ): JSX.Element {
+    if (!properties.onCancel) {
+      return <CancelLinkAction {...properties} />;
+    }
+    return (
+      <button
+        className="button"
+        data-shortcut="Esc"
+        onClick={properties.onCancel}
+        type="button"
+      >
+        {properties.cancelLabel}
+      </button>
+    );
+  },
+  PositionAddButton = function PositionAddButton(
+    properties: PositionAddButtonProperties,
+  ): JSX.Element {
+    return (
+      <button
+        className="button"
+        data-shortcut="Ctrl+A"
+        disabled={properties.saving}
+        onClick={properties.onAddBefore}
+        type="button"
+      >
+        Add before
+      </button>
+    );
+  },
+  PositionContext = function PositionContext(
+    properties: PositionContextProperties,
+  ): JSX.Element {
     return (
       <div className="note-editor-position">
-        {showCounter && (
-          <NoteCounter
-            addMode={isCreateMode}
-            canGoNext={canNavigateNext}
-            canGoPrevious={canNavigatePrevious}
-            counterTitle={resolveCounterTitle(isCreateMode)}
-            jumpLabel="Current note position"
-            onJump={(position) => {
-              if (position !== undefined) {
-                onJumpToPosition?.(position);
-              }
-            }}
-            onNext={onNavigateNext}
-            onPrevious={onNavigatePrevious}
-            position={currentNotePosition}
-            total={totalNotesInView}
+        {properties.showCounter && (
+          <NoteCounter {...buildPositionCounterProperties(properties)} />
+        )}
+        {!properties.isCreateMode && properties.onAddBefore !== undefined && (
+          <PositionAddButton
+            onAddBefore={properties.onAddBefore}
+            saving={properties.saving}
           />
         )}
-        {Boolean(!isCreateMode && onAddBefore) && (
-          <button
-            className="button"
-            data-shortcut="Ctrl+A"
-            disabled={saving}
-            onClick={onAddBefore}
-            type="button"
-          >
-            Add before
-          </button>
-        )}
       </div>
+    );
+  },
+  StrokePath = function StrokePath(
+    properties: StrokePathProperties,
+  ): JSX.Element {
+    return (
+      <path
+        d={properties.pathData}
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap={properties.linecap}
+        strokeLinejoin={properties.linejoin}
+        strokeWidth="2"
+      />
     );
   },
   PasteDetailsIcon = function PasteDetailsIcon(): JSX.Element {
     return (
       <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
-        <path
-          d="M9 5h6"
-          fill="none"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeWidth="2"
-        />
-        <path
-          d="M9 3h6a2 2 0 012 2v1H7V5a2 2 0 012-2z"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-        />
-        <path
-          d="M8 6H6a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V8a2 2 0 00-2-2h-2"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-        />
-        <path
-          d="M12 10v6"
-          fill="none"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeWidth="2"
-        />
-        <path
-          d="M9.5 13.5L12 16l2.5-2.5"
-          fill="none"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="2"
+        <StrokePath pathData="M9 5h6" linecap="round" />
+        <StrokePath pathData="M9 3h6a2 2 0 012 2v1H7V5a2 2 0 012-2z" />
+        <StrokePath pathData="M8 6H6a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V8a2 2 0 00-2-2h-2" />
+        <StrokePath pathData="M12 10v6" linecap="round" />
+        <StrokePath
+          pathData="M9.5 13.5L12 16l2.5-2.5"
+          linecap="round"
+          linejoin="round"
         />
       </svg>
+    );
+  },
+  CopyDetailsRect = function CopyDetailsRect(
+    properties: CopyDetailsRectProperties,
+  ): JSX.Element {
+    return (
+      <rect
+        fill="none"
+        height="10"
+        rx="2"
+        stroke="currentColor"
+        strokeWidth="2"
+        width="10"
+        x={properties.x}
+        y={properties.y}
+      />
     );
   },
   CopyDetailsIcon = function CopyDetailsIcon(): JSX.Element {
     return (
       <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
-        <rect
-          fill="none"
-          height="10"
-          rx="2"
-          stroke="currentColor"
-          strokeWidth="2"
-          width="10"
-          x="9"
-          y="9"
-        />
-        <rect
-          fill="none"
-          height="10"
-          rx="2"
-          stroke="currentColor"
-          strokeWidth="2"
-          width="10"
-          x="5"
-          y="5"
-        />
+        <CopyDetailsRect x="9" y="9" />
+        <CopyDetailsRect x="5" y="5" />
       </svg>
     );
   },

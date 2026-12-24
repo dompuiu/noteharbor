@@ -11,6 +11,16 @@ interface TagSuggestionsToggleProperties {
   readonly strokeWidth?: number;
 }
 
+interface ToggleButtonAttributes {
+  readonly "aria-controls": string | undefined;
+  readonly "aria-expanded": boolean;
+  readonly "aria-haspopup": "listbox";
+  readonly "aria-label": string;
+  readonly onClick: MouseEventHandler<LockedHTMLButtonElement>;
+  readonly onMouseDown: MouseEventHandler<LockedHTMLButtonElement>;
+  readonly tabIndex: number;
+}
+
 const resolveAriaControls = function resolveAriaControls(
     isExpanded: boolean,
     controlsId: string,
@@ -35,44 +45,60 @@ const resolveAriaControls = function resolveAriaControls(
     }
     return `tag-suggestions-toggle${openClass}${extraClass}`;
   },
-  TagSuggestionsToggle = function TagSuggestionsToggle({
-    extraClass = "",
-    controlsId,
-    expanded,
-    label = "Show tag suggestions",
-    onClick,
-    strokeWidth = 2,
-  }: TagSuggestionsToggleProperties): JSX.Element {
-    const resolvedAriaControls = resolveAriaControls(expanded, controlsId),
-      resolvedClassName = resolveToggleClassName(expanded, extraClass);
+  preventPointerFocus = function preventPointerFocus(
+    event: LockedReactMouseEvent<LockedHTMLButtonElement>,
+  ): void {
+    event.preventDefault();
+  },
+  toggleButtonProperties = function toggleButtonProperties(
+    properties: TagSuggestionsToggleProperties,
+  ): ToggleButtonAttributes {
+    const label = properties.label ?? "Show tag suggestions";
+    return {
+      "aria-controls": resolveAriaControls(
+        properties.expanded,
+        properties.controlsId,
+      ),
+      "aria-expanded": properties.expanded,
+      "aria-haspopup": "listbox",
+      "aria-label": label,
+      onClick: properties.onClick,
+      onMouseDown: preventPointerFocus,
+      tabIndex: -1,
+    };
+  },
+  ToggleChevron = function ToggleChevron({
+    strokeWidth,
+  }: {
+    readonly strokeWidth: number;
+  }): JSX.Element {
+    return (
+      <svg
+        aria-hidden="true"
+        fill="none"
+        focusable="false"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={strokeWidth}
+        viewBox="0 0 24 24"
+      >
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    );
+  },
+  TagSuggestionsToggle = function TagSuggestionsToggle(
+    properties: TagSuggestionsToggleProperties,
+  ): JSX.Element {
+    const extraClass = properties.extraClass ?? "",
+      strokeWidth = properties.strokeWidth ?? 2;
     return (
       <button
-        aria-controls={resolvedAriaControls}
-        aria-expanded={expanded}
-        aria-haspopup="listbox"
-        aria-label={label}
-        className={resolvedClassName}
-        onClick={onClick}
-        onMouseDown={(
-          event: LockedReactMouseEvent<LockedHTMLButtonElement>,
-        ) => {
-          event.preventDefault();
-        }}
-        tabIndex={-1}
+        {...toggleButtonProperties(properties)}
+        className={resolveToggleClassName(properties.expanded, extraClass)}
         type="button"
       >
-        <svg
-          aria-hidden="true"
-          fill="none"
-          focusable="false"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={strokeWidth}
-          viewBox="0 0 24 24"
-        >
-          <path d="m6 9 6 6 6-6" />
-        </svg>
+        <ToggleChevron strokeWidth={strokeWidth} />
       </button>
     );
   };

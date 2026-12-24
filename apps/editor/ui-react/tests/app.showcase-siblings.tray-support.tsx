@@ -51,6 +51,14 @@ const { getShowcaseTree } = apiModule,
       user,
     };
   },
+  siblingButton = function siblingButton(
+    tray: LockedHTMLElement,
+    name: string,
+  ): HTMLElement {
+    return within(domTypeGuards.requireHTMLElement(tray)).getByRole("button", {
+      name,
+    });
+  },
   firstAvailableSibling = function firstAvailableSibling(
     tray: LockedHTMLElement,
   ): HTMLElement {
@@ -78,21 +86,14 @@ const { getShowcaseTree } = apiModule,
     tray: LockedHTMLElement,
     user: ReturnType<typeof userEvent.setup>,
   ): Promise<void> {
-    const picked = within(domTypeGuards.requireHTMLElement(tray)).getByRole(
-      "button",
-      {
-        name: "Pick 23b · 1919 · 2 lei selected",
-      },
-    );
+    const picked = siblingButton(tray, "Pick 23b · 1919 · 2 lei selected");
 
     expect(picked).toHaveFocus();
 
     await user.keyboard("{ArrowRight}");
 
     expect(
-      within(domTypeGuards.requireHTMLElement(tray)).getByRole("button", {
-        name: "Select Pick 25d · 1921 · 10 lei",
-      }),
+      siblingButton(tray, "Select Pick 25d · 1921 · 10 lei"),
     ).toHaveFocus();
 
     await user.keyboard("{ArrowLeft}");
@@ -104,12 +105,7 @@ const { getShowcaseTree } = apiModule,
       tray: LockedHTMLElement,
       user: ReturnType<typeof userEvent.setup>,
     ): Promise<HTMLElement> {
-      const replace = within(domTypeGuards.requireHTMLElement(tray)).getByRole(
-        "button",
-        {
-          name: "Replace note",
-        },
-      );
+      const replace = siblingButton(tray, "Replace note");
 
       await waitForFirstSiblingFocus(tray);
 

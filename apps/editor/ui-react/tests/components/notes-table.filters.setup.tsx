@@ -163,13 +163,7 @@ const { THIRD_NOTE_ID, filterInput, latchAdd, requireElement } = supportModule,
       serial: "SER-3",
     }),
   ],
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    localStorage.clear();
-    // The table reads a cold-open slideshow route from the real hash, not the
-    // MemoryRouter's entry, so each test starts without one.
-    history.replaceState(undefined, "", "/");
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  stubBoundingRect = function stubBoundingRect(): void {
     rectMockReference.current = vi
       .spyOn(HTMLElement.prototype, "getBoundingClientRect")
       .mockReturnValue({
@@ -183,6 +177,15 @@ const { THIRD_NOTE_ID, filterInput, latchAdd, requireElement } = supportModule,
         x: 0,
         y: 0,
       });
+  },
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    // The table reads a cold-open slideshow route from the real hash, not the
+    // MemoryRouter's entry, so each test starts without one.
+    history.replaceState(undefined, "", "/");
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    stubBoundingRect();
     vi.mocked(getNotes).mockResolvedValue({ notes: collectionNotes });
   },
   tagNotes = [

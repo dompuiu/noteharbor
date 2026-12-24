@@ -3,6 +3,20 @@ import { act, fireEvent } from "@testing-library/react";
 import ImagePopover from "../../src/components/image-popover";
 import domTypeGuards from "../../src/lib/dom-guards";
 
+type ImagePopoverProperties = ComponentProps<typeof ImagePopover>;
+
+interface ImageBoxMeasurements {
+  readonly fitHeight: number;
+  readonly fitWidth: number;
+  readonly naturalHeight: number;
+  readonly naturalWidth: number;
+}
+
+interface ImageDimensions {
+  readonly height: number;
+  readonly width: number;
+}
+
 const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
   THUMB_1 = "/api/images/notes/1/front-thumbnail.jpg?v=1",
   BACK_1 = "/api/images/notes/1/back-full.jpg?v=1",
@@ -13,31 +27,33 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
   THUMB_3 = "/api/images/notes/3/front-thumbnail.jpg?v=1",
   CACHED_IMAGE_WIDTH = 800,
   pendingDecodeState = { bySource: new Map<string | null, () => void>() },
+  popoverDefaults: ImagePopoverProperties = {
+    alt: "1 leu - 100, Front",
+    availableSides: ["front", "back"],
+    canGoNext: true,
+    canGoPrevious: true,
+    counterPosition: 1,
+    counterTotal: 3,
+    noteKey: 1,
+    noteLabel: "1 leu - 100",
+    onClose: () => {},
+    onJump: () => {},
+    onNext: () => {},
+    onPrevious: () => {},
+    onSelectSide: () => {},
+    placeholderText: "No image yet.",
+    side: "front",
+    src: FRONT_1,
+    thumb: THUMB_1,
+  },
   popover = function popover(
-    overrides: Readonly<Partial<ComponentProps<typeof ImagePopover>>> = {},
+    overrides: Readonly<Partial<ImagePopoverProperties>> = {},
   ): JSX.Element {
-    return (
-      <ImagePopover
-        alt="1 leu - 100, Front"
-        availableSides={["front", "back"]}
-        canGoNext
-        canGoPrevious
-        counterPosition={1}
-        counterTotal={3}
-        noteKey={1}
-        noteLabel="1 leu - 100"
-        onClose={() => {}}
-        onJump={() => {}}
-        onNext={() => {}}
-        onPrevious={() => {}}
-        onSelectSide={() => {}}
-        placeholderText="No image yet."
-        side="front"
-        src={FRONT_1}
-        thumb={THUMB_1}
-        {...overrides}
-      />
-    );
+    const properties: ImagePopoverProperties = {
+      ...popoverDefaults,
+      ...overrides,
+    };
+    return <ImagePopover {...properties} />;
   },
   finishDecode = async function finishDecode(source: string): Promise<void> {
     await act(async () => {
@@ -108,32 +124,31 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
       y: 0,
     };
   },
-  measureImageBox = function measureImageBox(
+  defineNaturalDimensions = function defineNaturalDimensions(
     image: LockedHTMLImageElement,
-    {
-      naturalWidth,
-      naturalHeight,
-      fitWidth,
-      fitHeight,
-    }: {
-      readonly naturalWidth: number;
-      readonly naturalHeight: number;
-      readonly fitWidth: number;
-      readonly fitHeight: number;
-    },
+    dimensions: ImageDimensions,
   ): void {
     Object.defineProperties(image, {
       naturalHeight: {
         configurable: true,
-        value: naturalHeight,
+        value: dimensions.height,
       },
       naturalWidth: {
         configurable: true,
-        value: naturalWidth,
+        value: dimensions.width,
       },
     });
+  },
+  measureImageBox = function measureImageBox(
+    image: LockedHTMLImageElement,
+    measurements: ImageBoxMeasurements,
+  ): void {
+    defineNaturalDimensions(image, {
+      height: measurements.naturalHeight,
+      width: measurements.naturalWidth,
+    });
     Reflect.set(image, "getBoundingClientRect", () =>
-      box({ height: fitHeight, width: fitWidth }),
+      box({ height: measurements.fitHeight, width: measurements.fitWidth }),
     );
     fireEvent.load(domTypeGuards.requireElement(image));
   },

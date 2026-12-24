@@ -15,65 +15,86 @@ interface UseShowcaseDialogDerivedOptions {
   readonly siblingTrayNodeId: number | undefined;
 }
 
+interface ShowcaseDialogDerived {
+  readonly duplicateSourceNode: DomainTypes.ShowcaseNode | undefined;
+  readonly editShellNode: DomainTypes.ShowcaseNode | undefined;
+  readonly moveTargetNode: DomainTypes.ShowcaseNode | undefined;
+  readonly nameDialogSuggestions: readonly DomainTypes.Category[];
+  readonly otherShowcases: DomainTypes.Showcase[];
+  readonly replaceNode: DomainTypes.ShowcaseNode | undefined;
+  readonly siblingTrayNode: DomainTypes.ShowcaseNode | undefined;
+}
+
+interface PlacedCategoryFilters {
+  readonly hasId: (categoryId: number) => boolean;
+  readonly hasName: (categoryName: string) => boolean;
+}
+
 const { findNodeForDialog, resolveNameDialogSuggestions } =
     showcaseDialogHelpersModule,
-  showcaseDialogDerived = function showcaseDialogDerived({
-    categories,
-    duplicateSourceId,
-    editShellId,
-    moveTargetId,
-    nameDialog,
-    nodes,
-    replaceNodeId,
-    showcaseId,
-    showcases,
-    siblingTrayNodeId,
-  }: UseShowcaseDialogDerivedOptions): {
-    duplicateSourceNode: DomainTypes.ShowcaseNode | undefined;
-    editShellNode: DomainTypes.ShowcaseNode | undefined;
-    moveTargetNode: DomainTypes.ShowcaseNode | undefined;
-    nameDialogSuggestions: readonly DomainTypes.Category[];
-    otherShowcases: DomainTypes.Showcase[];
-    replaceNode: DomainTypes.ShowcaseNode | undefined;
-    siblingTrayNode: DomainTypes.ShowcaseNode | undefined;
-  } {
-    const replaceNode = findNodeForDialog(nodes, replaceNodeId),
-      siblingTrayNode = findNodeForDialog(nodes, siblingTrayNodeId),
-      editShellNode = findNodeForDialog(nodes, editShellId),
-      moveTargetNode = findNodeForDialog(nodes, moveTargetId),
-      duplicateSourceNode = findNodeForDialog(nodes, duplicateSourceId),
-      otherShowcases = showcases.filter((entry) => entry.id !== showcaseId),
-      placedCategoryIds = new Set(
+  placedCategoryFilters = function placedCategoryFilters(
+    nodes: readonly DomainTypes.ShowcaseNode[],
+  ): PlacedCategoryFilters {
+    const ids = new Set(
         nodes
           .map((node) => node.category_id)
           .filter((categoryId) => categoryId !== undefined),
       ),
-      placedCategoryNames = new Set(
+      names = new Set(
         nodes
           .filter((node) => node.node_type === "category")
           .map((node) => (node.name ?? "").toLowerCase()),
-      ),
-      availableCategories = categories.filter((category) => {
-        const isReturnValue =
-          !placedCategoryIds.has(category.id) &&
-          !placedCategoryNames.has(category.name.toLowerCase());
-        return isReturnValue;
-      }),
-      // A category name field is a pool picker, whether it creates or renames; a
-      // Grouping name field has no pool. Read live so the delete action updates it.
-      nameDialogSuggestions = resolveNameDialogSuggestions(
-        nameDialog,
-        availableCategories,
       );
+    return {
+      hasId: (categoryId): boolean => ids.has(categoryId),
+      hasName: (categoryName): boolean => names.has(categoryName),
+    };
+  },
+  isAvailableShowcaseCategory = function isAvailableShowcaseCategory(
+    category: DomainTypes.Category,
+    { hasId, hasName }: PlacedCategoryFilters,
+  ): boolean {
+    return !hasId(category.id) && !hasName(category.name.toLowerCase());
+  },
+  availableShowcaseCategories = function availableShowcaseCategories(
+    options: UseShowcaseDialogDerivedOptions,
+  ): readonly DomainTypes.Category[] {
+    const filters = placedCategoryFilters(options.nodes),
+      available: DomainTypes.Category[] = [];
+
+    for (const category of options.categories) {
+      if (isAvailableShowcaseCategory(category, filters)) {
+        available.push(category);
+      }
+    }
+    return available;
+  },
+  dialogNode = function dialogNode(
+    options: UseShowcaseDialogDerivedOptions,
+    nodeId: number | undefined,
+  ): DomainTypes.ShowcaseNode | undefined {
+    return findNodeForDialog(options.nodes, nodeId);
+  },
+  // A category name field is a pool picker, whether it creates or renames; a
+  // Grouping name field has no pool. Read live so the delete action updates it.
+  showcaseDialogDerived = function showcaseDialogDerived(
+    options: UseShowcaseDialogDerivedOptions,
+  ): ShowcaseDialogDerived {
+    const availableCategories = availableShowcaseCategories(options);
 
     return {
-      duplicateSourceNode,
-      editShellNode,
-      moveTargetNode,
-      nameDialogSuggestions,
-      otherShowcases,
-      replaceNode,
-      siblingTrayNode,
+      duplicateSourceNode: dialogNode(options, options.duplicateSourceId),
+      editShellNode: dialogNode(options, options.editShellId),
+      moveTargetNode: dialogNode(options, options.moveTargetId),
+      nameDialogSuggestions: resolveNameDialogSuggestions(
+        options.nameDialog,
+        availableCategories,
+      ),
+      otherShowcases: options.showcases.filter(
+        (entry) => entry.id !== options.showcaseId,
+      ),
+      replaceNode: dialogNode(options, options.replaceNodeId),
+      siblingTrayNode: dialogNode(options, options.siblingTrayNodeId),
     };
   },
   showcaseDialogDerivedModule = {

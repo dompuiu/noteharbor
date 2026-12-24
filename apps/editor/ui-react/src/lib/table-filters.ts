@@ -1,6 +1,16 @@
 import type DomainTypes from "../types/domain";
 import textValue from "./text";
 
+interface FilterConditionGroup {
+  readonly field: DomainTypes.FilterField;
+  readonly items: readonly DomainTypes.FilterCondition[];
+}
+
+interface ParsedRange {
+  readonly left: readonly string[];
+  readonly right: readonly string[];
+}
+
 // The filter bar's chip model, shared by the Table screen and the filter bar
 // Component. A condition is one chip: a field, a value, and an optional
 // Negation. The bar only ever hands the table committed conditions.
@@ -82,6 +92,32 @@ const defaultFilterField: DomainTypes.FilterField = "catalog_number",
     }
   },
   // Returns the values a token expands to, or undefined when its range is too wide.
+  rangeValuesFor = function rangeValuesFor(
+    range: ParsedRange,
+    low: number,
+    count: number,
+  ): readonly string[] {
+    // One zero-padded side pads both, to the wider digit count.
+    const width = rangeWidth(range.left[2], range.right[2]);
+
+    return Array.from(
+      { length: count },
+      (_, index) =>
+        `${range.left[1]}${String(low + index).padStart(width, "0")}`,
+    );
+  },
+  expandParsedRange = function expandParsedRange(
+    range: ParsedRange,
+  ): readonly string[] | undefined {
+    const low = Math.min(Number(range.left[2]), Number(range.right[2])),
+      high = Math.max(Number(range.left[2]), Number(range.right[2])),
+      count = high - low + 1;
+
+    if (count > maxRangeValues) {
+      return undefined;
+    }
+    return rangeValuesFor(range, low, count);
+  },
   expandRangeValue = function expandRangeValue(
     value: string,
   ): readonly string[] | undefined {
@@ -89,27 +125,7 @@ const defaultFilterField: DomainTypes.FilterField = "catalog_number",
     if (!range) {
       return [value];
     }
-
-    {
-      const low = Math.min(Number(range.left[2]), Number(range.right[2])),
-        high = Math.max(Number(range.left[2]), Number(range.right[2])),
-        count = high - low + 1;
-
-      if (count > maxRangeValues) {
-        return undefined;
-      }
-
-      {
-        // One zero-padded side pads both, to the wider digit count.
-        const width = rangeWidth(range.left[2], range.right[2]);
-
-        return Array.from(
-          { length: count },
-          (_, index) =>
-            `${range.left[1]}${String(low + index).padStart(width, "0")}`,
-        );
-      }
-    }
+    return expandParsedRange(range);
   },
   // Chips already present win: identity is per chip and case-insensitive, so
   // `M1-M3, M2` adds no second M2.
@@ -207,31 +223,22 @@ const defaultFilterField: DomainTypes.FilterField = "catalog_number",
   // Chips grouped by field: same-field values OR, different fields AND.
   groupConditions = function groupConditions(
     conditions: readonly DomainTypes.FilterCondition[],
-  ): readonly {
-    field: DomainTypes.FilterField;
-    items: readonly DomainTypes.FilterCondition[];
-  }[] {
+  ): readonly FilterConditionGroup[] {
     const groups = new Map<
-      DomainTypes.FilterField,
-      DomainTypes.FilterCondition[]
-    >();
-
+        DomainTypes.FilterField,
+        DomainTypes.FilterCondition[]
+      >(),
+      groupList: FilterConditionGroup[] = [];
     for (const condition of conditions) {
       if (!groups.has(condition.field)) {
         groups.set(condition.field, []);
       }
       groups.get(condition.field)?.push(condition);
     }
-
-    return Array.from(
-      groups,
-      (
-        pair: readonly [
-          DomainTypes.FilterField,
-          readonly DomainTypes.FilterCondition[],
-        ],
-      ) => ({ field: pair[0], items: pair[1] }),
-    );
+    for (const [field, items] of groups) {
+      groupList.push({ field, items });
+    }
+    return groupList;
   },
   tableFiltersModule = {
     appendConditions,

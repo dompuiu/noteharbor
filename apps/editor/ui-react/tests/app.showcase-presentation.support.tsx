@@ -25,6 +25,26 @@ var {
   { ShellContent } = appModule,
   { ShowcasesProvider } = showcasesModule;
 
+interface NoteOptions {
+  readonly denomination: string;
+  readonly issue_date: string;
+  readonly images?: readonly DomainTypes.ImageRecord[];
+}
+
+interface GroupingNodeOptions {
+  readonly id: number;
+  readonly name: string;
+  readonly children?: readonly DomainTypes.ShowcaseNode[];
+  readonly position?: number;
+}
+
+interface CategoryNodeOptions {
+  readonly id: number;
+  readonly name: string;
+  readonly children?: readonly DomainTypes.ShowcaseNode[];
+  readonly position?: number;
+}
+
 const required = function required<T>(value: T | null | undefined): T {
     if (value === null || value === undefined) {
       throw new Error("Expected element to be present");
@@ -88,15 +108,7 @@ const required = function required<T>(value: T | null | undefined): T {
   },
   note = function note(
     id: number,
-    {
-      denomination,
-      issue_date,
-      images,
-    }: {
-      readonly denomination: string;
-      readonly issue_date: string;
-      readonly images?: readonly DomainTypes.ImageRecord[];
-    },
+    { denomination, issue_date, images }: NoteOptions,
   ): DomainTypes.Note {
     return makeNote({
       collection_id: 1,
@@ -143,12 +155,7 @@ const required = function required<T>(value: T | null | undefined): T {
     name,
     children = [],
     position = 1,
-  }: {
-    readonly id: number;
-    readonly name: string;
-    readonly children?: readonly DomainTypes.ShowcaseNode[];
-    readonly position?: number;
-  }): DomainTypes.ShowcaseNode {
+  }: GroupingNodeOptions): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       category_id: undefined,
       children,
@@ -168,12 +175,7 @@ const required = function required<T>(value: T | null | undefined): T {
     name,
     children = [],
     position = 1,
-  }: {
-    readonly id: number;
-    readonly name: string;
-    readonly children?: readonly DomainTypes.ShowcaseNode[];
-    readonly position?: number;
-  }): DomainTypes.ShowcaseNode {
+  }: CategoryNodeOptions): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       category_id: id,
       children,
@@ -188,18 +190,21 @@ const required = function required<T>(value: T | null | undefined): T {
       position,
     });
   },
+  subGrouping = function subGrouping(): DomainTypes.ShowcaseNode {
+    return groupingNode({
+      children: [noteNode(SUB_NOTE_NODE_ID, SUB_NOTE)],
+      id: 20,
+      name: "Sub",
+      position: 2,
+    });
+  },
   presentationTree =
     function presentationTree(): readonly DomainTypes.ShowcaseNode[] {
       return [
         categoryNode({
           children: [
             noteNode(NOTE_WITH_BACK_NODE_ID, NOTE_WITH_BACK),
-            groupingNode({
-              children: [noteNode(SUB_NOTE_NODE_ID, SUB_NOTE)],
-              id: 20,
-              name: "Sub",
-              position: 2,
-            }),
+            subGrouping(),
           ],
           id: 10,
           name: "Summer",

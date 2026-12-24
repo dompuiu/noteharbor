@@ -49,6 +49,12 @@ const { directionOf } = keyboardModule,
 
     return undefined;
   },
+  hasUppercaseKey = function hasUppercaseKey(key: string): boolean {
+    // A shifted letter is not one of the aliases here: the sites that accept
+    // `h/j/k/l` bind the unshifted key, and Shift+J was never a step. Caps Lock
+    // Spells the same key uppercase, and that was never a step either.
+    return key.length === 1 && key !== key.toLowerCase();
+  },
   stepMove = function stepMove(
     event: { readonly key: string; readonly shiftKey: boolean },
     isHorizontal: boolean,
@@ -75,19 +81,12 @@ const { directionOf } = keyboardModule,
   ): ListboxMove | undefined {
     const specialMove = edgeMove(event.key) ?? pageMove(event.key, page);
 
-    if (specialMove) {
+    if (
+      specialMove ||
+      (event.shiftKey && !shiftSteps) ||
+      hasUppercaseKey(event.key)
+    ) {
       return specialMove;
-    }
-
-    if (event.shiftKey && !shiftSteps) {
-      return undefined;
-    }
-
-    // A shifted letter is not one of the aliases here: the sites that accept
-    // `h/j/k/l` bind the unshifted key, and Shift+J was never a step. Caps Lock
-    // Spells the same key uppercase, and that was never a step either.
-    if (event.key.length === 1 && event.key !== event.key.toLowerCase()) {
-      return undefined;
     }
 
     return stepMove(event, horizontal);

@@ -9,130 +9,13 @@
 // Callers can defer expensive work (large image scans). A single tap settles
 // Quickly; a burst of presses keeps it true for longer, because that is when
 // The next key is likely to arrive and throw the work away.
-import { useEffect, useRef, useState } from "react";
-
-const clearMoveTimer = function clearMoveTimer(timerReference: {
-    readonly current: Readonly<ReturnType<typeof setTimeout>> | undefined;
-  }): void {
-    if (!timerReference.current) {
-      return;
-    }
-
-    clearTimeout(timerReference.current);
-    Reflect.set(timerReference, "current", undefined);
-  },
-  flushPendingMove = function flushPendingMove(
-    moveTimerReference: {
-      readonly current: Readonly<ReturnType<typeof setTimeout>> | undefined;
-    },
-    pendingMoveReference: { readonly current: PendingMove | undefined },
-    runMove: (move: () => void, isContinuous: boolean) => void,
-  ): void {
-    Reflect.set(moveTimerReference, "current", undefined);
-    const pending = pendingMoveReference.current;
-
-    Reflect.set(pendingMoveReference, "current", undefined);
-
-    if (pending) {
-      runMove(pending.move, pending.continuous);
-    }
-  },
-  DEFAULT_INTERVAL_MS = 200,
-  DEFAULT_SETTLE_MS = 300,
-  DEFAULT_DISCRETE_SETTLE_MS = 120,
-  DEFAULT_CONTINUOUS_WINDOW_MS = 250,
-  usePacedMove = function usePacedMove({
-    intervalMs = DEFAULT_INTERVAL_MS,
-    settleMs = DEFAULT_SETTLE_MS,
-    discreteSettleMs = DEFAULT_DISCRETE_SETTLE_MS,
-    continuousWindowMs = DEFAULT_CONTINUOUS_WINDOW_MS,
-  }: UsePacedMoveOptions = {}): UsePacedMoveResult {
-    const lastMoveAtReference = useRef<number>(Number.NEGATIVE_INFINITY),
-      lastRequestAtReference = useRef<number>(Number.NEGATIVE_INFINITY),
-      pendingMoveReference = useRef<PendingMove | undefined>(undefined),
-      moveTimerReference = useRef<ReturnType<typeof setTimeout> | undefined>(
-        undefined,
-      ),
-      settleTimerReference = useRef<ReturnType<typeof setTimeout> | undefined>(
-        undefined,
-      ),
-      [walking, setWalking] = useState<boolean>(false);
-    {
-      const runMove = function runMove(
-        move: () => void,
-        isContinuous: boolean,
-      ): void {
-        lastMoveAtReference.current = Date.now();
-        move();
-        setWalking(true);
-
-        if (settleTimerReference.current) {
-          clearTimeout(settleTimerReference.current);
-        }
-
-        let value = discreteSettleMs;
-        if (isContinuous) {
-          value = settleMs;
-        }
-        settleTimerReference.current = setTimeout(() => {
-          settleTimerReference.current = undefined;
-          setWalking(false);
-        }, value);
-      };
-      {
-        const requestMove = function requestMove(move: () => void): void {
-          const now = Date.now(),
-            isContinuous =
-              now - lastRequestAtReference.current <= continuousWindowMs,
-            remaining = intervalMs - (now - lastMoveAtReference.current);
-
-          lastRequestAtReference.current = now;
-
-          if (remaining <= 0) {
-            pendingMoveReference.current = undefined;
-            clearMoveTimer(moveTimerReference);
-            runMove(move, isContinuous);
-            return;
-          }
-
-          // Only the newest press in this window matters; earlier ones would move
-          // Through notes the collector never sees.
-          pendingMoveReference.current = { continuous: isContinuous, move };
-
-          moveTimerReference.current ??= setTimeout(() => {
-            flushPendingMove(moveTimerReference, pendingMoveReference, runMove);
-          }, remaining);
-        };
-        {
-          const cancelPendingMove = function cancelPendingMove(): void {
-            pendingMoveReference.current = undefined;
-
-            if (!moveTimerReference.current) {
-              return;
-            }
-
-            clearTimeout(moveTimerReference.current);
-            moveTimerReference.current = undefined;
-          };
-
-          useEffect(() => {
-            const returnValue = (): void => {
-              if (moveTimerReference.current) {
-                clearTimeout(moveTimerReference.current);
-              }
-
-              if (settleTimerReference.current) {
-                clearTimeout(settleTimerReference.current);
-              }
-            };
-            return returnValue;
-          }, []);
-
-          return { cancelPendingMove, requestMove, walking };
-        }
-      }
-    }
-  };
+import {
+  type Dispatch,
+  type SetStateAction,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 interface UsePacedMoveOptions {
   readonly continuousWindowMs?: number;
@@ -151,5 +34,219 @@ interface UsePacedMoveResult {
   readonly requestMove: (move: () => void) => void;
   readonly walking: boolean;
 }
+
+interface PacedMoveTimeReferences {
+  readonly lastMoveAtReference: LockedReferenceObject<number>;
+  readonly lastRequestAtReference: LockedReferenceObject<number>;
+  readonly pendingMoveReference: LockedReferenceObject<PendingMove | undefined>;
+}
+
+interface PacedMoveTimerReferences {
+  readonly moveTimerReference: MoveTimerReference;
+  readonly settleTimerReference: MoveTimerReference;
+}
+
+interface WalkingState {
+  readonly setWalking: Dispatch<SetStateAction<boolean>>;
+  readonly walking: boolean;
+}
+
+interface ResolvedPacedMoveOptions {
+  readonly continuousWindowMs: number;
+  readonly discreteSettleMs: number;
+  readonly intervalMs: number;
+  readonly settleMs: number;
+}
+
+interface PacedMoveContext extends ResolvedPacedMoveOptions {
+  readonly lastMoveAtReference: LockedReferenceObject<number>;
+  readonly lastRequestAtReference: LockedReferenceObject<number>;
+  readonly moveTimerReference: MoveTimerReference;
+  readonly pendingMoveReference: LockedReferenceObject<PendingMove | undefined>;
+  readonly setWalking: Dispatch<SetStateAction<boolean>>;
+  readonly settleTimerReference: MoveTimerReference;
+}
+
+type MoveTimerReference = LockedReferenceObject<
+  Readonly<ReturnType<typeof setTimeout>> | undefined
+>;
+
+const DEFAULT_INTERVAL_MS = 200,
+  DEFAULT_SETTLE_MS = 300,
+  DEFAULT_DISCRETE_SETTLE_MS = 120,
+  DEFAULT_CONTINUOUS_WINDOW_MS = 250,
+  clearMoveTimer = function clearMoveTimer(
+    timerReference: MoveTimerReference,
+  ): void {
+    if (!timerReference.current) {
+      return;
+    }
+    clearTimeout(timerReference.current);
+    Reflect.set(timerReference, "current", undefined);
+  },
+  scheduleSettleTimeout = function scheduleSettleTimeout(
+    context: PacedMoveContext,
+    isContinuous: boolean,
+  ): void {
+    if (context.settleTimerReference.current) {
+      clearTimeout(context.settleTimerReference.current);
+    }
+    let value = context.discreteSettleMs;
+    if (isContinuous) {
+      value = context.settleMs;
+    }
+    const timer = setTimeout(() => {
+      Reflect.set(context.settleTimerReference, "current", undefined);
+      context.setWalking(false);
+    }, value);
+    Reflect.set(context.settleTimerReference, "current", timer);
+  },
+  runPacedMove = function runPacedMove(
+    context: PacedMoveContext,
+    move: () => void,
+    isContinuous: boolean,
+  ): void {
+    Reflect.set(context.lastMoveAtReference, "current", Date.now());
+    move();
+    context.setWalking(true);
+    scheduleSettleTimeout(context, isContinuous);
+  },
+  flushPendingPacedMove = function flushPendingPacedMove(
+    context: PacedMoveContext,
+  ): void {
+    Reflect.set(context.moveTimerReference, "current", undefined);
+    const pending = context.pendingMoveReference.current;
+    Reflect.set(context.pendingMoveReference, "current", undefined);
+    if (pending) {
+      runPacedMove(context, pending.move, pending.continuous);
+    }
+  },
+  schedulePendingMove = function schedulePendingMove(
+    context: PacedMoveContext,
+    remaining: number,
+  ): void {
+    if (context.moveTimerReference.current) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      flushPendingPacedMove(context);
+    }, remaining);
+    Reflect.set(context.moveTimerReference, "current", timer);
+  },
+  isWithinContinuousWindow = function isWithinContinuousWindow(
+    context: PacedMoveContext,
+    now: number,
+  ): boolean {
+    return (
+      now - context.lastRequestAtReference.current <= context.continuousWindowMs
+    );
+  },
+  remainingPacedInterval = function remainingPacedInterval(
+    context: PacedMoveContext,
+    now: number,
+  ): number {
+    return context.intervalMs - (now - context.lastMoveAtReference.current);
+  },
+  runImmediatePacedMove = function runImmediatePacedMove(
+    context: PacedMoveContext,
+    move: () => void,
+    isContinuous: boolean,
+  ): void {
+    Reflect.set(context.pendingMoveReference, "current", undefined);
+    clearMoveTimer(context.moveTimerReference);
+    runPacedMove(context, move, isContinuous);
+  },
+  // Only the newest press in this window matters; earlier ones would move
+  // Through notes the collector never sees.
+  requestPacedMove = function requestPacedMove(
+    context: PacedMoveContext,
+    move: () => void,
+  ): void {
+    const now = Date.now(),
+      isContinuous = isWithinContinuousWindow(context, now),
+      remaining = remainingPacedInterval(context, now);
+    Reflect.set(context.lastRequestAtReference, "current", now);
+    if (remaining <= 0) {
+      runImmediatePacedMove(context, move, isContinuous);
+      return;
+    }
+    Reflect.set(context.pendingMoveReference, "current", {
+      continuous: isContinuous,
+      move,
+    });
+    schedulePendingMove(context, remaining);
+  },
+  cancelPacedMove = function cancelPacedMove(context: PacedMoveContext): void {
+    Reflect.set(context.pendingMoveReference, "current", undefined);
+    if (!context.moveTimerReference.current) {
+      return;
+    }
+    clearMoveTimer(context.moveTimerReference);
+  },
+  resolvePacedMoveOptions = function resolvePacedMoveOptions(
+    options: UsePacedMoveOptions = {},
+  ): ResolvedPacedMoveOptions {
+    return {
+      continuousWindowMs:
+        options.continuousWindowMs ?? DEFAULT_CONTINUOUS_WINDOW_MS,
+      discreteSettleMs: options.discreteSettleMs ?? DEFAULT_DISCRETE_SETTLE_MS,
+      intervalMs: options.intervalMs ?? DEFAULT_INTERVAL_MS,
+      settleMs: options.settleMs ?? DEFAULT_SETTLE_MS,
+    };
+  },
+  usePacedMoveTimeReferences =
+    function usePacedMoveTimeReferences(): PacedMoveTimeReferences {
+      const lastMoveAtReference = useRef<number>(Number.NEGATIVE_INFINITY),
+        lastRequestAtReference = useRef<number>(Number.NEGATIVE_INFINITY),
+        pendingMoveReference = useRef<PendingMove | undefined>(undefined);
+      return {
+        lastMoveAtReference,
+        lastRequestAtReference,
+        pendingMoveReference,
+      };
+    },
+  usePacedMoveTimerReferences =
+    function usePacedMoveTimerReferences(): PacedMoveTimerReferences {
+      const moveTimerReference = useRef<
+          ReturnType<typeof setTimeout> | undefined
+        >(undefined),
+        settleTimerReference = useRef<
+          ReturnType<typeof setTimeout> | undefined
+        >(undefined);
+      return { moveTimerReference, settleTimerReference };
+    },
+  useWalkingState = function useWalkingState(): WalkingState {
+    const [walking, setWalking] = useState<boolean>(false);
+    return { setWalking, walking };
+  },
+  usePacedMoveCleanup = function usePacedMoveCleanup(
+    timerReferences: PacedMoveTimerReferences,
+  ): void {
+    const { moveTimerReference, settleTimerReference } = timerReferences;
+    useEffect(() => {
+      const returnValue = (): void => {
+        clearMoveTimer(moveTimerReference);
+        clearMoveTimer(settleTimerReference);
+      };
+      return returnValue;
+    }, [moveTimerReference, settleTimerReference]);
+  },
+  usePacedMove = function usePacedMove(
+    options: UsePacedMoveOptions = {},
+  ): UsePacedMoveResult {
+    const timeReferences = usePacedMoveTimeReferences(),
+      timerReferences = usePacedMoveTimerReferences(),
+      walkingState = useWalkingState(),
+      context: PacedMoveContext = {
+        ...resolvePacedMoveOptions(options),
+        ...timeReferences,
+        ...timerReferences,
+        ...walkingState,
+      },
+      cancelPendingMove = cancelPacedMove.bind(undefined, context),
+      requestMove = requestPacedMove.bind(undefined, context);
+    usePacedMoveCleanup(timerReferences);
+    return { cancelPendingMove, requestMove, walking: walkingState.walking };
+  };
 
 export default usePacedMove;

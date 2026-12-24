@@ -46,76 +46,54 @@ const { getAllNotes, setupTest } = fixturesModule,
     openSlideshowEditor,
     reopenAndAssertMenuConsumesEscape,
     reopenEditorAndPressEscape,
-  } = editorSupportModule;
+  } = editorSupportModule,
+  runPristineCloseTest = async function runPristineCloseTest(): Promise<void> {
+    const user = userEvent.setup(),
+      editor = await openSlideshowEditor(user);
 
-describe("all notes slideshow editor", () => {
-  test("closing a pristine editor closes immediately, by button or Escape", async () => {
-    expect.hasAssertions();
+    await user.click(within(editor).getByRole("button", { name: "Close" }));
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup(),
-        editor = await openSlideshowEditor(user);
+    expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
 
-      await user.click(within(editor).getByRole("button", { name: "Close" }));
+    await reopenEditorAndPressEscape(user);
 
+    expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Discard changes?" }),
+    ).not.toBeInTheDocument();
+  },
+  runDirtyCloseTest = async function runDirtyCloseTest(): Promise<void> {
+    const user = userEvent.setup(),
+      editor = await openSlideshowEditor(user);
+
+    await openDirtyCloseDialogAndKeepEditing(user, editor);
+
+    expect(
+      screen.queryByRole("heading", { name: "Discard changes?" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("Note editor screen")).toBeInTheDocument();
+
+    await closeDirtyEditorAndDiscard(user);
+    await waitFor(() => {
       expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
-
-      await reopenEditorAndPressEscape(user);
-
-      expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("heading", { name: "Discard changes?" }),
-      ).not.toBeInTheDocument();
     });
-  });
+  },
+  runEscapeDirtyTest = async function runEscapeDirtyTest(): Promise<void> {
+    const user = userEvent.setup(),
+      editor = await openSlideshowEditor(user);
 
-  test("closing a dirty editor asks before discarding, and Keep editing keeps it open", async () => {
-    expect.hasAssertions();
+    await user.click(
+      within(editor).getByRole("button", { name: "Mark dirty" }),
+    );
+    await user.keyboard("{Escape}");
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup(),
-        editor = await openSlideshowEditor(user);
-
-      await openDirtyCloseDialogAndKeepEditing(user, editor);
-
-      expect(
-        screen.queryByRole("heading", { name: "Discard changes?" }),
-      ).not.toBeInTheDocument();
-      expect(screen.getByText("Note editor screen")).toBeInTheDocument();
-
-      await closeDirtyEditorAndDiscard(user);
-
-      await waitFor(() => {
-        expect(
-          screen.queryByText("Note editor screen"),
-        ).not.toBeInTheDocument();
-      });
-    });
-  });
-
-  test("escape guards a dirty editor before closing", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup(),
-        editor = await openSlideshowEditor(user);
-
-      await user.click(
-        within(editor).getByRole("button", { name: "Mark dirty" }),
-      );
-      await user.keyboard("{Escape}");
-
-      await expect(
-        screen.findByRole("heading", { name: "Discard changes?" }),
-      ).resolves.toBeInTheDocument();
-      expect(screen.getByText("Note editor screen")).toBeInTheDocument();
-    });
-  });
-
-  test("the image preview, menus, and focused fields consume Escape first", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    await expect(
+      screen.findByRole("heading", { name: "Discard changes?" }),
+    ).resolves.toBeInTheDocument();
+    expect(screen.getByText("Note editor screen")).toBeInTheDocument();
+  },
+  runEscapeConsumersTest =
+    async function runEscapeConsumersTest(): Promise<void> {
       const user = userEvent.setup(),
         editor = await openSlideshowEditor(user);
 
@@ -126,69 +104,102 @@ describe("all notes slideshow editor", () => {
       }
 
       expect(screen.getByText("Note editor screen")).toBeInTheDocument();
+    },
+  runKeyboardOffTest = async function runKeyboardOffTest(): Promise<void> {
+    const user = userEvent.setup();
+    await openSlideshowEditor(user);
+
+    await user.keyboard("{ArrowRight}e");
+
+    expect(screen.getByText("Note editor screen")).toHaveAttribute(
+      "data-note-id",
+      "1",
+    );
+    expect(screen.getByTestId("pathname")).toHaveTextContent(
+      "/catalog/all-notes#slideshow/1",
+    );
+  },
+  runSaveReturnTest = async function runSaveReturnTest(): Promise<void> {
+    const user = userEvent.setup(),
+      editor = await openSlideshowEditor(user);
+
+    await user.click(
+      within(editor).getByRole("button", { name: "Save and return" }),
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
     });
-  });
 
-  test("the slideshow keyboard handler stays off while the editor is open", async () => {
-    expect.hasAssertions();
+    await expect(screen.findByText("Note saved")).resolves.toBeInTheDocument();
+    expect(getAllNotes).toHaveBeenCalledTimes(2);
+  },
+  runSaveStayTest = async function runSaveStayTest(): Promise<void> {
+    const user = userEvent.setup(),
+      editor = await openSlideshowEditor(user);
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      await openSlideshowEditor(user);
+    await user.click(
+      within(editor).getByRole("button", { name: "Save and stay" }),
+    );
 
-      await user.keyboard("{ArrowRight}e");
-
-      expect(screen.getByText("Note editor screen")).toHaveAttribute(
-        "data-note-id",
-        "1",
-      );
-      expect(screen.getByTestId("pathname")).toHaveTextContent(
-        "/catalog/all-notes#slideshow/1",
-      );
-    });
-  });
-
-  test("saving with return closes the editor, reloads, and shows the saved toast", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup(),
-        editor = await openSlideshowEditor(user);
-
-      await user.click(
-        within(editor).getByRole("button", { name: "Save and return" }),
-      );
-
-      await waitFor(() => {
-        expect(
-          screen.queryByText("Note editor screen"),
-        ).not.toBeInTheDocument();
-      });
-
-      await expect(
-        screen.findByText("Note saved"),
-      ).resolves.toBeInTheDocument();
+    await waitFor(() => {
       expect(getAllNotes).toHaveBeenCalledTimes(2);
     });
-  });
 
-  test("saving with stay keeps the editor open, reloads, and skips the toast", async () => {
-    expect.hasAssertions();
+    expect(screen.getByText("Note editor screen")).toBeInTheDocument();
+    expect(screen.queryByText("Note saved")).not.toBeInTheDocument();
+  },
+  registerSlideshowEditorTestsOne =
+    function registerSlideshowEditorTestsOne(): void {
+      test("closing a pristine editor closes immediately, by button or Escape", async () => {
+        expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup(),
-        editor = await openSlideshowEditor(user);
-
-      await user.click(
-        within(editor).getByRole("button", { name: "Save and stay" }),
-      );
-
-      await waitFor(() => {
-        expect(getAllNotes).toHaveBeenCalledTimes(2);
+        await runWithSetupModule(setupTest, runPristineCloseTest);
       });
 
-      expect(screen.getByText("Note editor screen")).toBeInTheDocument();
-      expect(screen.queryByText("Note saved")).not.toBeInTheDocument();
-    });
-  });
+      test("closing a dirty editor asks before discarding, and Keep editing keeps it open", async () => {
+        expect.hasAssertions();
+
+        await runWithSetupModule(setupTest, runDirtyCloseTest);
+      });
+
+      test("escape guards a dirty editor before closing", async () => {
+        expect.hasAssertions();
+
+        await runWithSetupModule(setupTest, runEscapeDirtyTest);
+      });
+    },
+  registerSlideshowEditorTestsTwo =
+    function registerSlideshowEditorTestsTwo(): void {
+      test("the image preview, menus, and focused fields consume Escape first", async () => {
+        expect.hasAssertions();
+
+        await runWithSetupModule(setupTest, runEscapeConsumersTest);
+      });
+
+      test("the slideshow keyboard handler stays off while the editor is open", async () => {
+        expect.hasAssertions();
+
+        await runWithSetupModule(setupTest, runKeyboardOffTest);
+      });
+    },
+  registerSlideshowEditorTestsThree =
+    function registerSlideshowEditorTestsThree(): void {
+      test("saving with return closes the editor, reloads, and shows the saved toast", async () => {
+        expect.hasAssertions();
+
+        await runWithSetupModule(setupTest, runSaveReturnTest);
+      });
+
+      test("saving with stay keeps the editor open, reloads, and skips the toast", async () => {
+        expect.hasAssertions();
+
+        await runWithSetupModule(setupTest, runSaveStayTest);
+      });
+    };
+
+describe("all notes slideshow editor", () => {
+  registerSlideshowEditorTestsOne();
+  registerSlideshowEditorTestsTwo();
+  registerSlideshowEditorTestsThree();
 });

@@ -23,123 +23,59 @@ const { assertResetKeepsColumnChoice } = columnsAssertionsSupport,
     renderTable,
     setupTest,
     tableScreen,
-  } = columnsSupport;
-
-vi.mock("../../src/lib/api", () => {
-  const returnValue = {
-    default: {
-      deleteNote: vi.fn(),
-      getNotes: vi.fn(),
-      reorderNotes: vi.fn(),
-    },
-  };
-  return returnValue;
-});
-
-vi.mock(
-  "../../src/lib/use-virtualizer",
-  (): {
-    default: ({ count }: { readonly count: number }) => {
-      getTotalSize: () => number;
-      getVirtualItems: () => {
-        end: number;
-        index: number;
-        key: number;
-        size: number;
-        start: number;
-      }[];
-      measureElement: () => void;
-      scrollToIndex: () => void;
-      scrollToOffset: () => void;
-    };
-  } => {
-    const ROW_HEIGHT = 43,
-      returnValue = {
-        default: ({
-          count,
-        }: {
-          readonly count: number;
-        }): {
-          getTotalSize: () => number;
-          getVirtualItems: () => {
-            end: number;
-            index: number;
-            key: number;
-            size: number;
-            start: number;
-          }[];
-          measureElement: () => void;
-          scrollToIndex: () => void;
-          scrollToOffset: () => void;
-        } => {
-          const returnValue = {
-            getTotalSize: (): number => count * ROW_HEIGHT,
-            getVirtualItems: (): {
-              end: number;
-              index: number;
-              key: number;
-              size: number;
-              start: number;
-            }[] => {
-              const returnValue = Array.from({ length: count }, (_, index) => {
-                const returnValue = {
-                  end: (index + 1) * ROW_HEIGHT,
-                  index,
-                  key: index,
-                  size: ROW_HEIGHT,
-                  start: index * ROW_HEIGHT,
-                };
-                return returnValue;
-              });
-              return returnValue;
-            },
-            measureElement: (): void => {},
-            scrollToIndex: (): void => {},
-            scrollToOffset: (): void => {},
-          };
-          return returnValue;
-        },
-      };
-    return returnValue;
-  },
-);
-
-describe("notes table columns persistence", () => {
-  test("the choice is saved per collection and survives a reload", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const { unmount } = renderTable();
-
-      await screen.findByText("AAAA");
-
-      await hideSerialInPickerAndWait(1);
-
-      assertSavedColumnPayloadShape();
-
-      unmount();
-      renderTable();
-
-      await screen.findByText("AAAA");
-
+  } = columnsSupport,
+  expectSerialHiddenAndReloaded =
+    function expectSerialHiddenAndReloaded(): void {
       expect(
         screen.queryByRole("columnheader", { name: "Serial" }),
       ).not.toBeInTheDocument();
       expect(screen.queryByText("SER-1")).not.toBeInTheDocument();
+    },
+  runSavedChoiceTest = async function runSavedChoiceTest(): Promise<void> {
+    const { unmount } = renderTable();
+
+    await screen.findByText("AAAA");
+
+    await hideSerialInPickerAndWait(1);
+
+    assertSavedColumnPayloadShape();
+
+    unmount();
+    renderTable();
+
+    await screen.findByText("AAAA");
+
+    expectSerialHiddenAndReloaded();
+  },
+  expectCollectionTwoSerial = async function expectCollectionTwoSerial(
+    rerender: ReturnType<typeof renderTable>["rerender"],
+  ): Promise<void> {
+    rerender(tableScreen(2));
+
+    await expect(
+      screen.findByRole("columnheader", { name: "Serial" }),
+    ).resolves.toBeInTheDocument();
+  },
+  expectCollectionOneRestored = async function expectCollectionOneRestored(
+    rerender: ReturnType<typeof renderTable>["rerender"],
+  ): Promise<void> {
+    rerender(tableScreen());
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("columnheader", { name: "Serial" }),
+      ).not.toBeInTheDocument();
     });
-  });
 
-  test("each collection keeps its own column choice", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    expect(
+      screen.getByRole("columnheader", { name: "Date" }),
+    ).toBeInTheDocument();
+  },
+  runCollectionChoiceTest =
+    async function runCollectionChoiceTest(): Promise<void> {
       const { rerender, user } = await hideSerialInFirstCollection();
 
-      rerender(tableScreen(2));
-
-      await expect(
-        screen.findByRole("columnheader", { name: "Serial" }),
-      ).resolves.toBeInTheDocument();
+      await expectCollectionTwoSerial(rerender);
 
       await hideColumnsFromPicker(user, ["Date"]);
       await waitForCollectionColumnState(2, {
@@ -149,24 +85,10 @@ describe("notes table columns persistence", () => {
 
       expect(readSavedTableState(1).visibleColumnKeys).not.toContain("serial");
 
-      rerender(tableScreen());
-
-      await waitFor(() => {
-        expect(
-          screen.queryByRole("columnheader", { name: "Serial" }),
-        ).not.toBeInTheDocument();
-      });
-
-      expect(
-        screen.getByRole("columnheader", { name: "Date" }),
-      ).toBeInTheDocument();
-    });
-  });
-
-  test("sort is saved per collection", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+      await expectCollectionOneRestored(rerender);
+    },
+  runSortPerCollectionTest =
+    async function runSortPerCollectionTest(): Promise<void> {
       const { rerender } = renderTable();
 
       await screen.findByText("AAAA");
@@ -175,13 +97,9 @@ describe("notes table columns persistence", () => {
 
         await verifySortPerCollection(rerender, user);
       }
-    });
-  });
-
-  test("clicking outside or scrolling closes the picker", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  openPickerThenDismissByClick =
+    async function openPickerThenDismissByClick(): Promise<void> {
       renderTable();
 
       await screen.findByText("AAAA");
@@ -198,47 +116,49 @@ describe("notes table columns persistence", () => {
       ).not.toBeInTheDocument();
 
       await openPicker();
-      dispatchEvent(new Event("scroll"));
-      await waitFor(() => {
-        expect(
-          screen.queryByRole("dialog", { name: "Visible columns" }),
-        ).not.toBeInTheDocument();
-      });
-    });
-  });
+    },
+  runPickerCloseTest = async function runPickerCloseTest(): Promise<void> {
+    await openPickerThenDismissByClick();
 
-  test("escape closes the picker and returns focus to Columns", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      renderTable();
-
-      await screen.findByText("AAAA");
-      const user = userEvent.setup(),
-        { button, dialog } = await openPickerFromButton(user);
-
-      expect(within(dialog).getAllByRole("checkbox")[0]).toHaveFocus();
-
-      await user.keyboard("{Escape}");
-
+    dispatchEvent(new Event("scroll"));
+    await waitFor(() => {
       expect(
         screen.queryByRole("dialog", { name: "Visible columns" }),
       ).not.toBeInTheDocument();
-      expect(button).toHaveFocus();
-      expect(button).toHaveAttribute("aria-expanded", "false");
     });
-  });
+  },
+  runPickerEscapeTest = async function runPickerEscapeTest(): Promise<void> {
+    renderTable();
 
-  test("reset view leaves the column choice alone", async () => {
-    expect.hasAssertions();
+    await screen.findByText("AAAA");
+    const user = userEvent.setup(),
+      { button, dialog } = await openPickerFromButton(user);
 
-    await runWithSetupModule(setupTest, async () => {
+    expect(within(dialog).getAllByRole("checkbox")[0]).toHaveFocus();
+
+    await user.keyboard("{Escape}");
+
+    expect(
+      screen.queryByRole("dialog", { name: "Visible columns" }),
+    ).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+    expect(button).toHaveAttribute("aria-expanded", "false");
+  },
+  hideSerialFromFreshPicker =
+    async function hideSerialFromFreshPicker(): Promise<
+      ReturnType<typeof userEvent.setup>
+    > {
       renderTable();
 
       await screen.findByText("AAAA");
       const { user } = await openPicker();
 
       await hideSerialAndClosePicker(user);
+      return user;
+    },
+  runResetKeepsColumnsTest =
+    async function runResetKeepsColumnsTest(): Promise<void> {
+      const user = await hideSerialFromFreshPicker();
 
       // Columns are structure, so hiding one is not a view reset on its own.
       expect(
@@ -251,6 +171,67 @@ describe("notes table columns persistence", () => {
       );
 
       assertResetKeepsColumnChoice();
+    },
+  registerPersistenceTestsOne = function registerPersistenceTestsOne(): void {
+    test("the choice is saved per collection and survives a reload", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runSavedChoiceTest);
     });
-  });
+
+    test("each collection keeps its own column choice", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runCollectionChoiceTest);
+    });
+  },
+  registerPersistenceTestsTwo = function registerPersistenceTestsTwo(): void {
+    test("sort is saved per collection", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runSortPerCollectionTest);
+    });
+
+    test("clicking outside or scrolling closes the picker", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runPickerCloseTest);
+    });
+  },
+  registerPersistenceTestsThree =
+    function registerPersistenceTestsThree(): void {
+      test("escape closes the picker and returns focus to Columns", async () => {
+        expect.hasAssertions();
+
+        await runWithSetupModule(setupTest, runPickerEscapeTest);
+      });
+
+      test("reset view leaves the column choice alone", async () => {
+        expect.hasAssertions();
+
+        await runWithSetupModule(setupTest, runResetKeepsColumnsTest);
+      });
+    };
+
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      deleteNote: vi.fn(),
+      getNotes: vi.fn(),
+      reorderNotes: vi.fn(),
+    },
+  };
+  return returnValue;
+});
+
+vi.mock("../../src/lib/use-virtualizer", async () => {
+  const { default: virtualizerModule } =
+    await import("./notes-table.chrome.virtualizer");
+  return virtualizerModule;
+});
+
+describe("notes table columns persistence", () => {
+  registerPersistenceTestsOne();
+  registerPersistenceTestsTwo();
+  registerPersistenceTestsThree();
 });

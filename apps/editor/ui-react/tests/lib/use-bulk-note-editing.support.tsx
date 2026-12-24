@@ -1,4 +1,4 @@
-import type { Dispatch, RefObject, SetStateAction } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { expect, vi } from "vitest";
 import type DomainTypes from "../../src/types/domain";
@@ -6,21 +6,55 @@ import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
 import useBulkNoteEditing from "../../src/lib/use-bulk-note-editing";
 
-interface BulkSetupOptions {
-  readonly clearSelection: unknown;
-  readonly collectionId: number | undefined;
-  readonly loadNotes: unknown;
-  readonly onNotesRemoved?: unknown;
-  readonly orderedNotes: readonly DomainTypes.Note[];
-  readonly requestConfirmation: unknown;
-  readonly selectedIds: readonly number[];
-  readonly selectedIdsRef: { readonly current: readonly number[] };
-  readonly selectedNotes: readonly DomainTypes.Note[];
-  readonly setActionError: unknown;
-  readonly setNotes: unknown;
-  readonly showToast: unknown;
+type BulkSetupOptions = Parameters<typeof useBulkNoteEditing>[0];
+interface BulkSetupResult {
+  readonly options: BulkSetupOptions;
+  readonly result: {
+    readonly current: {
+      readonly applyOwnership: (isOwned: boolean) => Promise<void>;
+      readonly applyTags: (change: {
+        readonly add: readonly string[];
+        readonly remove: readonly string[];
+      }) => Promise<void>;
+      readonly bulkOwnershipButtonRef: LockedReferenceObject<LockedHTMLButtonElement | null>;
+      readonly bulkTagsButtonRef: LockedReferenceObject<LockedHTMLButtonElement | null>;
+      readonly closeOwnershipPanel: () => void;
+      readonly closeTagsPanel: () => void;
+      readonly handleClearAllTags: (
+        tagNames: readonly string[],
+      ) => Promise<void>;
+      readonly handleMoveStayed: (
+        message?: LockedReactNode,
+        movedIds?: readonly number[],
+      ) => void;
+      readonly moveRequest: { noteIds: readonly number[] } | undefined;
+      readonly openMoveForNote: (noteId: number) => void;
+      readonly openMoveForSelection: () => void;
+      readonly openOwnershipPanel: () => void;
+      readonly openTagsPanel: () => void;
+      readonly ownershipError: string;
+      readonly ownershipOpen: boolean;
+      readonly ownershipSaving: boolean;
+      readonly setMoveRequest: Dispatch<
+        SetStateAction<{ noteIds: readonly number[] } | undefined>
+      >;
+      readonly tagVocabulary: readonly string[];
+      readonly tagVocabularyError: string;
+      readonly tagVocabularyLoading: boolean;
+      readonly tagsError: string;
+      readonly tagsOpen: boolean;
+      readonly tagsSaving: boolean;
+      readonly toggleOwnershipPanel: () => void;
+      readonly toggleTagsPanel: () => void;
+    };
+  };
+  readonly selectedIdsRef: { current: number[] };
+  readonly unmount: () => void;
 }
-
+interface TagsPanelVocabularyResult {
+  readonly options: BulkSetupOptions;
+  readonly result: BulkSetupResult["result"];
+}
 const api = {
     getTags: vi.mocked(apiModule.getTags),
     updateNotesOwned: vi.mocked(apiModule.updateNotesOwned),
@@ -38,86 +72,61 @@ const api = {
       return 1;
     });
   },
+  tagsVocabularyFixture = [
+    { id: 1, name: "silver" },
+    { id: 2, name: "" },
+  ],
+  makeLoadNotesMock = function makeLoadNotesMock(): () => Promise<
+    readonly DomainTypes.Note[]
+  > {
+    return vi.fn(async () => {
+      await Promise.resolve();
+      return selectedNotes;
+    });
+  },
+  makeConfirmMock = function makeConfirmMock(): () => Promise<boolean> {
+    return vi.fn(async () => {
+      await Promise.resolve();
+      return true;
+    });
+  },
+  makeBaseOptions = function makeBaseOptions(selectedIdsReference: {
+    readonly current: readonly number[];
+  }): BulkSetupOptions {
+    return {
+      canMoveNotes: true,
+      clearSelection: vi.fn<() => void>(),
+      collectionId: 1,
+      loadNotes: makeLoadNotesMock(),
+      onNotesRemoved: vi.fn<(noteIds: readonly number[]) => void>(),
+      orderedNotes: selectedNotes,
+      requestConfirmation: makeConfirmMock(),
+      selectedIds: [1, 2],
+      selectedIdsRef: selectedIdsReference,
+      selectedNotes,
+      setActionError: vi.fn<(message: string) => void>(),
+      setNotes: vi.fn<BulkSetupOptions["setNotes"]>(),
+      showToast: vi.fn<BulkSetupOptions["showToast"]>(),
+    };
+  },
+  makeOptions = function makeOptions(
+    overrides: Readonly<Partial<Parameters<typeof useBulkNoteEditing>[0]>>,
+    selectedIdsReference: { readonly current: readonly number[] },
+  ): BulkSetupOptions {
+    return { ...makeBaseOptions(selectedIdsReference), ...overrides };
+  },
   setup = function setup(
     overrides: Readonly<Partial<Parameters<typeof useBulkNoteEditing>[0]>> = {},
-  ): {
-    options: BulkSetupOptions;
-    result: {
-      current: {
-        applyOwnership: (isOwned: boolean) => Promise<void>;
-        applyTags: (change: {
-          readonly add: readonly string[];
-          readonly remove: readonly string[];
-        }) => Promise<void>;
-        bulkOwnershipButtonRef: RefObject<HTMLButtonElement | null>;
-        bulkTagsButtonRef: RefObject<HTMLButtonElement | null>;
-        closeOwnershipPanel: () => void;
-        closeTagsPanel: () => void;
-        handleClearAllTags: (tagNames: readonly string[]) => Promise<void>;
-        handleMoveStayed: (
-          message?: LockedReactNode,
-          movedIds?: readonly number[],
-        ) => void;
-        moveRequest: { noteIds: readonly number[] } | undefined;
-        openMoveForNote: (noteId: number) => void;
-        openMoveForSelection: () => void;
-        openOwnershipPanel: () => void;
-        openTagsPanel: () => void;
-        ownershipError: string;
-        ownershipOpen: boolean;
-        ownershipSaving: boolean;
-        setMoveRequest: Dispatch<
-          SetStateAction<{ noteIds: readonly number[] } | undefined>
-        >;
-        tagVocabulary: readonly string[];
-        tagVocabularyError: string;
-        tagVocabularyLoading: boolean;
-        tagsError: string;
-        tagsOpen: boolean;
-        tagsSaving: boolean;
-        toggleOwnershipPanel: () => void;
-        toggleTagsPanel: () => void;
-      };
+  ): BulkSetupResult {
+    const selectedIdsReference = { current: [1, 2] as number[] },
+      options = makeOptions(overrides, selectedIdsReference),
+      { result, unmount } = renderHook(() => useBulkNoteEditing(options));
+    return {
+      options,
+      result,
+      selectedIdsRef: selectedIdsReference,
+      unmount,
     };
-    selectedIdsRef: { current: number[] };
-    unmount: () => void;
-  } {
-    const selectedIdsReference = { current: [1, 2] as number[] };
-    {
-      const options = {
-        canMoveNotes: true,
-        clearSelection: vi.fn(),
-        collectionId: 1 as number | undefined,
-        loadNotes: vi.fn(async () => {
-          await Promise.resolve();
-          return selectedNotes;
-        }),
-        onNotesRemoved: vi.fn(),
-        orderedNotes: selectedNotes,
-        requestConfirmation: vi.fn(async () => {
-          await Promise.resolve();
-          return true;
-        }),
-        selectedIds: [1, 2],
-        selectedIdsRef: selectedIdsReference,
-        selectedNotes,
-        setActionError: vi.fn(),
-        setNotes: vi.fn(),
-        showToast: vi.fn(),
-        ...overrides,
-      };
-      {
-        const { result, unmount } = renderHook(() =>
-          useBulkNoteEditing(options),
-        );
-        return {
-          options,
-          result,
-          selectedIdsRef: selectedIdsReference,
-          unmount,
-        };
-      }
-    }
   },
   expectMoveDialogRejectsBlockedOpening =
     function expectMoveDialogRejectsBlockedOpening(): void {
@@ -147,16 +156,8 @@ const api = {
       expect(result.current.moveRequest).toStrictEqual({ noteIds: [1, 2] });
     },
   openTagsPanelWithVocabulary =
-    async function openTagsPanelWithVocabulary(): Promise<{
-      options: BulkSetupOptions;
-      result: ReturnType<typeof setup>["result"];
-    }> {
-      api.getTags.mockResolvedValueOnce({
-        tags: [
-          { id: 1, name: "silver" },
-          { id: 2, name: "" },
-        ],
-      });
+    async function openTagsPanelWithVocabulary(): Promise<TagsPanelVocabularyResult> {
+      api.getTags.mockResolvedValueOnce({ tags: tagsVocabularyFixture });
       const { result, options } = setup();
 
       act(() => {
@@ -197,14 +198,17 @@ const api = {
 
       emptySelection.unmount();
     },
+  failingLoadNotesMock = function failingLoadNotesMock(): () => Promise<
+    readonly DomainTypes.Note[]
+  > {
+    return vi
+      .fn()
+      .mockRejectedValueOnce(new Error("tags repaint failed"))
+      .mockRejectedValueOnce(new Error("ownership repaint failed"));
+  },
   expectRefreshFailuresReported =
     async function expectRefreshFailuresReported(): Promise<void> {
-      const { result, options } = setup({
-        loadNotes: vi
-          .fn()
-          .mockRejectedValueOnce(new Error("tags repaint failed"))
-          .mockRejectedValueOnce(new Error("ownership repaint failed")),
-      });
+      const { result, options } = setup({ loadNotes: failingLoadNotesMock() });
       await act(async () => {
         await result.current.applyTags({ add: ["a"], remove: [] });
       });

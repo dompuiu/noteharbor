@@ -36,97 +36,99 @@ interface EditorActionsHandlers {
   readonly handleSaveEditedNote: (result: SaveSuccessResult) => void;
 }
 
+interface EditorSaveContext {
+  readonly currentRoute: TableRoute;
+  readonly deferredRowFocusNoteIdRef: LockedReferenceObject<number | undefined>;
+  readonly navigateToTableRoute: EditorActionsContext["navigateToTableRoute"];
+  readonly setNotes: EditorActionsContext["setNotes"];
+  readonly setSelectedIds: EditorActionsContext["setSelectedIds"];
+  readonly showToast: EditorActionsContext["showToast"];
+  readonly slideshowRoute: EditorActionsContext["slideshowRoute"];
+  readonly slideshowRouteActive: boolean;
+}
+
 const { applySavedNoteLists, finishNoteSave } = editorControllerHelpers,
+  saveContextFor = function saveContextFor(
+    context: EditorActionsContext,
+  ): EditorSaveContext {
+    return {
+      currentRoute: context.currentRoute,
+      deferredRowFocusNoteIdRef: context.deferredRowFocusNoteIdRef,
+      navigateToTableRoute: context.navigateToTableRoute,
+      setNotes: context.setNotes,
+      setSelectedIds: context.setSelectedIds,
+      showToast: context.showToast,
+      slideshowRoute: context.slideshowRoute,
+      slideshowRouteActive: context.slideshowRouteActive,
+    };
+  },
+  saveEditedNote = function saveEditedNote(
+    context: EditorActionsContext,
+    {
+      collection: movedToCollection,
+      intent,
+      message: toastMessage,
+      note: updatedNote,
+      reorderedNotes,
+    }: SaveSuccessResult,
+  ): void {
+    const saveContext = saveContextFor(context);
+    Reflect.set(context.editorDirtyReference, "current", false);
+    applySavedNoteLists(
+      { movedToCollection, reorderedNotes, toastMessage, updatedNote },
+      saveContext,
+    );
+    finishNoteSave({ intent, movedToCollection, updatedNote }, saveContext);
+  },
+  deleteEditingNote = async function deleteEditingNote(
+    context: EditorActionsContext,
+  ): Promise<void> {
+    if (context.editingNoteId === undefined) {
+      return;
+    }
+    // Clear the dirty flag for the hand-off so closing the editor cannot trip
+    // The discard guard; restore it if the delete is cancelled or fails.
+    const { current: wasDirty } = context.editorDirtyReference;
+    Reflect.set(context.editorDirtyReference, "current", false);
+    if (
+      !(await context.handleDeleteNote(context.editingNoteId, {
+        fromSlideshow: context.slideshowRouteActive,
+      }))
+    ) {
+      Reflect.set(context.editorDirtyReference, "current", wasDirty);
+    }
+  },
+  addBeforeEditingNote = function addBeforeEditingNote(
+    context: EditorActionsContext,
+  ): void {
+    const { editingNoteId } = context;
+    if (editingNoteId === undefined) {
+      return;
+    }
+    context.guardEditorExit(() => {
+      if (context.slideshowRouteActive) {
+        context.openCreateNoteOverSlideshow(editingNoteId);
+        return;
+      }
+      context.openCreateNoteBefore(editingNoteId);
+    });
+  },
+  // The editor's Delete removes the note it is showing. The landing is owned by
+  // `handleDeleteNote`: it records the intended slide and lets the route-sync
+  // Effect move there, so the delete never races the effect with a second
+  // Route write.
   useEditorActions = function useEditorActions(
     context: EditorActionsContext,
   ): EditorActionsHandlers {
-    const {
-        currentRoute,
-        deferredRowFocusNoteIdRef,
-        editingNoteId,
-        editorDirtyReference,
-        guardEditorExit,
-        handleDeleteNote,
-        navigateToTableRoute,
-        openCreateNoteBefore,
-        openCreateNoteOverSlideshow,
-        setNotes,
-        setSelectedIds,
-        showToast,
-        slideshowRoute,
-        slideshowRouteActive,
-      } = context,
-      handleSaveEditedNote = function handleSaveEditedNote({
-        collection: movedToCollection,
-        intent,
-        message: toastMessage,
-        note: updatedNote,
-        reorderedNotes,
-      }: SaveSuccessResult): void {
-        const saveContext = {
-          currentRoute,
-          deferredRowFocusNoteIdRef,
-          navigateToTableRoute,
-          setNotes,
-          setSelectedIds,
-          showToast,
-          slideshowRoute,
-          slideshowRouteActive,
-        };
-        Reflect.set(editorDirtyReference, "current", false);
-        applySavedNoteLists(
-          { movedToCollection, reorderedNotes, toastMessage, updatedNote },
-          saveContext,
-        );
-        finishNoteSave({ intent, movedToCollection, updatedNote }, saveContext);
-      },
-      // The editor's Delete removes the note it is showing. The landing is owned by
-      // `handleDeleteNote`: it records the intended slide and lets the route-sync
-      // Effect move there, so the delete never races the effect with a second
-      // Route write.
-      handleDeleteEditingNote =
-        async function handleDeleteEditingNote(): Promise<void> {
-          if (editingNoteId === undefined) {
-            return;
-          }
-
-          // Clear the dirty flag for the hand-off so closing the editor cannot trip
-          // The discard guard; restore it if the delete is cancelled or fails.
-          const wasDirty = editorDirtyReference.current;
-          Reflect.set(editorDirtyReference, "current", false);
-
-          {
-            const deleted = await handleDeleteNote(editingNoteId, {
-              fromSlideshow: slideshowRouteActive,
-            });
-
-            if (!deleted) {
-              Reflect.set(editorDirtyReference, "current", wasDirty);
-            }
-          }
-        },
-      // The editor's Add before opens create mode positioned ahead of the note
-      // Being edited, in whichever screen the editor was opened over. Opening the
-      // Form discards unsaved changes, so it goes through the same guard as the
-      // Other exits.
-      handleAddBeforeEditingNote = function handleAddBeforeEditingNote(): void {
-        if (editingNoteId === undefined) {
-          return;
-        }
-
-        guardEditorExit(() => {
-          if (slideshowRouteActive) {
-            openCreateNoteOverSlideshow(editingNoteId);
-            return;
-          }
-
-          openCreateNoteBefore(editingNoteId);
-        });
-      };
     return {
-      handleAddBeforeEditingNote,
-      handleDeleteEditingNote,
-      handleSaveEditedNote,
+      handleAddBeforeEditingNote: (): void => {
+        addBeforeEditingNote(context);
+      },
+      handleDeleteEditingNote: async (): Promise<void> =>
+        deleteEditingNote(context),
+      handleSaveEditedNote: (result): void => {
+        saveEditedNote(context, result);
+      },
     };
   },
   editorActionsModule = {

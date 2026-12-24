@@ -49,13 +49,17 @@ const {
     waitForLastReorder,
     waitForRowDenominations,
     waitForUndoHidden,
-  } = feedbackSupportModule;
-
-describe("notes table reorder undo controls", () => {
-  test("a committed drag announces its landed position and offers undo", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+  } = feedbackSupportModule,
+  moveFirstNoteAndAwaitUndo = async function moveFirstNoteAndAwaitUndo(
+    user: ReturnType<typeof userEvent.setup>,
+    container: LockedHTMLElement,
+  ): Promise<void> {
+    await screen.findByText("AAAA");
+    await focusAndMoveDown(container, user);
+    await screen.findByRole("button", { name: "Undo" });
+  },
+  committedDragAnnouncesLanded =
+    async function committedDragAnnouncesLanded(): Promise<void> {
       const user = userEvent.setup(),
         { container } = renderTableWithNotes({ notes: sampleNotes() });
 
@@ -72,13 +76,9 @@ describe("notes table reorder undo controls", () => {
       ]);
 
       await waitForUndoHidden();
-    });
-  });
-
-  test("a committed keyboard move announces the same position and offers undo", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  committedKeyboardMoveAnnounces =
+    async function committedKeyboardMoveAnnounces(): Promise<void> {
       const user = userEvent.setup(),
         { container } = renderTableWithNotes();
 
@@ -91,13 +91,9 @@ describe("notes table reorder undo controls", () => {
       );
 
       expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
-    });
-  });
-
-  test("a second reorder replaces the one undo target", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  secondReorderReplacesOne =
+    async function secondReorderReplacesOne(): Promise<void> {
       const user = userEvent.setup(),
         { container } = renderTableWithNotes();
 
@@ -115,23 +111,16 @@ describe("notes table reorder undo controls", () => {
         "AAAA",
         "CCCC",
       ]);
-    });
-  });
-
-  test("a failed save leaves the previous undo offer alone", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  failedSavePreviousUndo =
+    async function failedSavePreviousUndo(): Promise<void> {
       const user = userEvent.setup(),
         { container } = renderTableWithNotes({
           failOnCall: 2,
           notes: sampleNotes(),
         });
 
-      await screen.findByText("AAAA");
-      await focusAndMoveDown(container, user);
-      await screen.findByRole("button", { name: "Undo" });
-
+      await moveFirstNoteAndAwaitUndo(user, container);
       await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
       await expectSaveErrorShown();
       await waitForRowDenominations(container, ["BBBB", "AAAA", "CCCC"]);
@@ -141,13 +130,9 @@ describe("notes table reorder undo controls", () => {
       );
 
       await clickUndoAndExpectOrder(user, [1, 2, THIRD_NOTE_ID]);
-    });
-  });
-
-  test("changing the sort hides undo instead of saving an order it cannot show", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  changingSortHidesUndo =
+    async function changingSortHidesUndo(): Promise<void> {
       const user = userEvent.setup(),
         { container } = renderTableWithNotes();
 
@@ -159,23 +144,16 @@ describe("notes table reorder undo controls", () => {
       await waitForUndoHidden();
 
       expect(reorderNotes).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  test("a failed undo keeps the offer and restores the committed order", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  failedUndoOfferRestores =
+    async function failedUndoOfferRestores(): Promise<void> {
       const user = userEvent.setup(),
         { container } = renderTableWithNotes({
           failOnCall: 2,
           notes: sampleNotes(),
         });
 
-      await screen.findByText("AAAA");
-      await focusAndMoveDown(container, user);
-      await screen.findByRole("button", { name: "Undo" });
-
+      await moveFirstNoteAndAwaitUndo(user, container);
       await user.click(screen.getByRole("button", { name: "Undo" }));
       await expectSaveErrorShown();
       await waitForRowDenominations(container, ["BBBB", "AAAA", "CCCC"]);
@@ -186,13 +164,9 @@ describe("notes table reorder undo controls", () => {
       );
 
       expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
-    });
-  });
-
-  test("deleting a row withdraws the undo offer", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  deletingRowWithdrawsUndo =
+    async function deletingRowWithdrawsUndo(): Promise<void> {
       const user = userEvent.setup(),
         { container } = renderTableWithNotes();
 
@@ -207,32 +181,79 @@ describe("notes table reorder undo controls", () => {
       await waitForUndoHidden();
 
       expect(reorderNotes).toHaveBeenCalledTimes(1);
+    },
+  undoOfferedOrderSave = async function undoOfferedOrderSave(): Promise<void> {
+    const user = userEvent.setup(),
+      { resolveNextSave } = mockSequentialReorderSaves(sampleNotes()),
+      { container } = renderTable();
+
+    await moveFirstNoteAndAwaitUndo(user, container);
+    await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    await waitFor(() => {
+      expect(reorderNotes).toHaveBeenCalledTimes(2);
     });
-  });
 
-  test("undo is not offered while an order save is in flight", async () => {
-    expect.hasAssertions();
+    expectSavingWithoutUndo();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup(),
-        { resolveNextSave } = mockSequentialReorderSaves(sampleNotes()),
-        { container } = renderTable();
-
-      await screen.findByText("AAAA");
-      await focusAndMoveDown(container, user);
-      await screen.findByRole("button", { name: "Undo" });
-
-      await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
-      await waitFor(() => {
-        expect(reorderNotes).toHaveBeenCalledTimes(2);
-      });
-
-      expectSavingWithoutUndo();
-
-      act(() => {
-        resolveNextSave();
-      });
-      await screen.findByRole("button", { name: "Undo" });
+    act(() => {
+      resolveNextSave();
     });
-  });
+    await screen.findByRole("button", { name: "Undo" });
+  },
+  registerNotesTableReorderA = function registerNotesTableReorderA(): void {
+    test("a committed drag announces its landed position and offers undo", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, committedDragAnnouncesLanded);
+    });
+
+    test("a committed keyboard move announces the same position and offers undo", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, committedKeyboardMoveAnnounces);
+    });
+
+    test("a second reorder replaces the one undo target", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, secondReorderReplacesOne);
+    });
+  },
+  registerNotesTableReorderB = function registerNotesTableReorderB(): void {
+    test("a failed save leaves the previous undo offer alone", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, failedSavePreviousUndo);
+    });
+
+    test("changing the sort hides undo instead of saving an order it cannot show", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, changingSortHidesUndo);
+    });
+
+    test("a failed undo keeps the offer and restores the committed order", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, failedUndoOfferRestores);
+    });
+  },
+  registerNotesTableReorderC = function registerNotesTableReorderC(): void {
+    test("deleting a row withdraws the undo offer", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, deletingRowWithdrawsUndo);
+    });
+
+    test("undo is not offered while an order save is in flight", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, undoOfferedOrderSave);
+    });
+  };
+
+describe("notes table reorder undo controls", () => {
+  registerNotesTableReorderA();
+  registerNotesTableReorderB();
+  registerNotesTableReorderC();
 });

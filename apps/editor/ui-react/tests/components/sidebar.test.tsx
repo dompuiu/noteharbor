@@ -31,47 +31,33 @@ const {
     setupTest,
     showcaseAddButton,
   } = sidebarSupport,
-  { expectGroupMarker, expectPinnedVersionFooter } = sidebarAssertionsSupport;
+  { expectGroupMarker, expectPinnedVersionFooter } = sidebarAssertionsSupport,
+  landmarkScenario = async function landmarkScenario(): Promise<void> {
+    await renderSidebar(CATALOG_ROUTES.collection(1));
 
-describe("sidebar navigation groups", () => {
-  test("exposes a labelled navigation landmark", async () => {
-    expect.hasAssertions();
+    expect(
+      screen.getByRole("navigation", { name: "Sections" }),
+    ).toBeInTheDocument();
+  },
+  linksIconsScenario = async function linksIconsScenario(): Promise<void> {
+    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
-    await runWithSetupModule(setupTest, async () => {
-      await renderSidebar(CATALOG_ROUTES.collection(1));
+    for (const label of LINKS) {
+      expect(screen.getAllByRole("link", { name: label })).toHaveLength(1);
+    }
 
-      expect(
-        screen.getByRole("navigation", { name: "Sections" }),
-      ).toBeInTheDocument();
-    });
-  });
-
-  test("renders one link and one icon per destination", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-
-      for (const label of LINKS) {
-        expect(screen.getAllByRole("link", { name: label })).toHaveLength(1);
-      }
-
-      // Every destination and create action carries its own icon; the grip is
-      // An extra icon in reorderable rows, not a replacement.
-      expect(
-        container.querySelectorAll(
-          ":scope .sidebar-link .sidebar-ic:not(.sidebar-ic--grip) svg",
-        ),
-      ).toHaveLength(LINKS.length + 2);
-      expect(collectionAddButton()).toBeInTheDocument();
-      expect(showcaseAddButton()).toBeInTheDocument();
-    });
-  });
-
-  test("gives each category a marker icon beside its name", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    // Every destination and create action carries its own icon; the grip is
+    // An extra icon in reorderable rows, not a replacement.
+    expect(
+      container.querySelectorAll(
+        ":scope .sidebar-link .sidebar-ic:not(.sidebar-ic--grip) svg",
+      ),
+    ).toHaveLength(LINKS.length + 2);
+    expect(collectionAddButton()).toBeInTheDocument();
+    expect(showcaseAddButton()).toBeInTheDocument();
+  },
+  categoryMarkerScenario =
+    async function categoryMarkerScenario(): Promise<void> {
       const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
       expect(
@@ -85,13 +71,9 @@ describe("sidebar navigation groups", () => {
 
       expectGroupMarker(container, "sidebar-group-catalog", "Catalog");
       expectGroupMarker(container, "sidebar-group-showcases", "Showcases");
-    });
-  });
-
-  test("links navigate to the prefixed destinations", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  linksNavigateScenario =
+    async function linksNavigateScenario(): Promise<void> {
       const user = userEvent.setup();
       await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -100,26 +82,27 @@ describe("sidebar navigation groups", () => {
       expect(screen.getByTestId("pathname")).toHaveTextContent(
         CATALOG_ROUTES.importExport,
       );
+    },
+  createShowcaseFromSidebar = async function createShowcaseFromSidebar(
+    user: ReturnType<typeof userEvent.setup>,
+  ): Promise<void> {
+    await user.click(showcaseAddButton());
+
+    await waitFor(() => {
+      expect(createShowcase).toHaveBeenCalledTimes(1);
     });
-  });
-
-  test("`+ New showcase` creates the showcase and opens its view", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    await waitFor(() => {
+      expect(screen.getByTestId("pathname")).toHaveTextContent(
+        SHOWCASE_ROUTES.showcase(CREATED_SHOWCASE_ID),
+      );
+    });
+  },
+  showcaseCreateScenario =
+    async function showcaseCreateScenario(): Promise<void> {
       const user = userEvent.setup();
       await renderSidebar(CATALOG_ROUTES.collection(1));
 
-      await user.click(showcaseAddButton());
-
-      await waitFor(() => {
-        expect(createShowcase).toHaveBeenCalledTimes(1);
-      });
-      await waitFor(() => {
-        expect(screen.getByTestId("pathname")).toHaveTextContent(
-          SHOWCASE_ROUTES.showcase(CREATED_SHOWCASE_ID),
-        );
-      });
+      await createShowcaseFromSidebar(user);
 
       expect(
         screen.getByRole("link", { name: "Showcase" }),
@@ -127,59 +110,41 @@ describe("sidebar navigation groups", () => {
       expect(
         screen.queryByRole("link", { name: /Unsaved showcase/ }),
       ).not.toBeInTheDocument();
-    });
-  });
+    },
+  failedCreateScenario = async function failedCreateScenario(): Promise<void> {
+    const user = userEvent.setup();
+    vi.mocked(createShowcase).mockRejectedValue(
+      new Error("The server is unreachable."),
+    );
+    await renderSidebar(CATALOG_ROUTES.collection(1));
 
-  test("a failed showcase create reports it without leaving the rail", async () => {
-    expect.hasAssertions();
+    await user.click(showcaseAddButton());
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      vi.mocked(createShowcase).mockRejectedValue(
-        new Error("The server is unreachable."),
-      );
-      await renderSidebar(CATALOG_ROUTES.collection(1));
+    await expect(
+      screen.findByText("The server is unreachable."),
+    ).resolves.toBeInTheDocument();
+    expect(screen.getByTestId("pathname")).toHaveTextContent(
+      CATALOG_ROUTES.collection(1),
+    );
+  },
+  linkFocusScenario = async function linkFocusScenario(): Promise<void> {
+    const user = userEvent.setup(),
+      { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
-      await user.click(showcaseAddButton());
+    await user.click(screen.getByRole("link", { name: "Archive" }));
 
-      await expect(
-        screen.findByText("The server is unreachable."),
-      ).resolves.toBeInTheDocument();
-      expect(screen.getByTestId("pathname")).toHaveTextContent(
-        CATALOG_ROUTES.collection(1),
-      );
-    });
-  });
-
-  test("a link click moves focus into the page, off the rail", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup(),
-        { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-
-      await user.click(screen.getByRole("link", { name: "Archive" }));
-
-      // The rail is collapsed after the click, so focus belongs in the page.
-      expect(document.activeElement).toBe(screen.getByTestId("page-anchor"));
-      expect(container.querySelector(".sidebar-link--cursor")).toBeNull();
-    });
-  });
-
-  test("renders the app version pinned at the bottom of the sidebar", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    // The rail is collapsed after the click, so focus belongs in the page.
+    expect(document.activeElement).toBe(screen.getByTestId("page-anchor"));
+    expect(container.querySelector(".sidebar-link--cursor")).toBeNull();
+  },
+  versionFooterScenario =
+    async function versionFooterScenario(): Promise<void> {
       const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
       expectPinnedVersionFooter(container);
-    });
-  });
-
-  test("after a link click, an arrow key does not reopen the rail", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  arrowAfterClickScenario =
+    async function arrowAfterClickScenario(): Promise<void> {
       const user = userEvent.setup(),
         { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -190,6 +155,67 @@ describe("sidebar navigation groups", () => {
 
       expect(container.querySelector(".sidebar-link--cursor")).toBeNull();
       expect(document.activeElement).toBe(screen.getByTestId("page-anchor"));
+    },
+  registerLandmarkTests = function registerLandmarkTests(): void {
+    test("exposes a labelled navigation landmark", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, landmarkScenario);
     });
-  });
+
+    test("renders one link and one icon per destination", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, linksIconsScenario);
+    });
+
+    test("gives each category a marker icon beside its name", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, categoryMarkerScenario);
+    });
+  },
+  registerNavigationTests = function registerNavigationTests(): void {
+    test("links navigate to the prefixed destinations", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, linksNavigateScenario);
+    });
+
+    test("`+ New showcase` creates the showcase and opens its view", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, showcaseCreateScenario);
+    });
+
+    test("a failed showcase create reports it without leaving the rail", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, failedCreateScenario);
+    });
+  },
+  registerFocusTests = function registerFocusTests(): void {
+    test("a link click moves focus into the page, off the rail", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, linkFocusScenario);
+    });
+
+    test("renders the app version pinned at the bottom of the sidebar", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, versionFooterScenario);
+    });
+
+    test("after a link click, an arrow key does not reopen the rail", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, arrowAfterClickScenario);
+    });
+  };
+
+describe("sidebar navigation groups", () => {
+  registerLandmarkTests();
+  registerNavigationTests();
+  registerFocusTests();
 });

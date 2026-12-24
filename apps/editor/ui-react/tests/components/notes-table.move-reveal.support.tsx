@@ -95,10 +95,7 @@ const notesState: {
       id,
     });
   },
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  stubViewportGeometry = function stubViewportGeometry(): void {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
       bottom: viewportHeight,
       height: viewportHeight,
@@ -110,7 +107,8 @@ const notesState: {
       x: 0,
       y: 0,
     });
-
+  },
+  seedCollectionNotes = function seedCollectionNotes(): void {
     notesState.byCollection = {
       1: Array.from({ length: 40 }, (_, index) =>
         note(index + 1, 1, index + 1),
@@ -119,7 +117,8 @@ const notesState: {
         note(FIRST_DESTINATION_NOTE_ID + index, 2, index + 1),
       ),
     };
-
+  },
+  stubGetNotesApi = function stubGetNotesApi(): void {
     vi.mocked(getNotes).mockImplementation(async (collectionId) => {
       await Promise.resolve();
       let id = 0;
@@ -131,59 +130,80 @@ const notesState: {
         notes: [...(notesState.byCollection[id] ?? [])],
       };
     });
-
+  },
+  movedNoteForDestination = function movedNoteForDestination(
+    note: DomainTypes.Note,
+    to: number,
+    index: number,
+  ): DomainTypes.Note {
+    const returnValue = {
+      ...note,
+      collection_id: to,
+      display_order: notesState.byCollection[to].length + index + 1,
+    };
+    return returnValue;
+  },
+  moveNotesBetweenCollections = function moveNotesBetweenCollections(
+    ids: readonly number[],
+    from: number,
+    to: number,
+  ): DomainTypes.Note[] {
+    const moving = notesState.byCollection[from].filter((note) =>
+      ids.includes(note.id),
+    );
+    notesState.byCollection[from] = notesState.byCollection[from].filter(
+      (note) => !ids.includes(note.id),
+    );
+    notesState.byCollection[to] = [
+      ...notesState.byCollection[to],
+      ...moving.map((note, index) => movedNoteForDestination(note, to, index)),
+    ];
+    return moving;
+  },
+  stubMoveNotesApi = function stubMoveNotesApi(): void {
     // A move keeps the ids and appends the group to the destination, so the
     // Redirected table really has to travel to the bottom to show it.
     vi.mocked(moveNotes).mockImplementation(
       async ({ ids, sourceCollectionId: from, targetCollectionId: to }) => {
         await Promise.resolve();
-        const moving = notesState.byCollection[from].filter((note) =>
-          ids.includes(note.id),
-        );
-
-        notesState.byCollection[from] = notesState.byCollection[from].filter(
-          (note) => !ids.includes(note.id),
-        );
-        notesState.byCollection[to] = [
-          ...notesState.byCollection[to],
-          ...moving.map((note, index) => {
-            const returnValue = {
-              ...note,
-              collection_id: to,
-              display_order: notesState.byCollection[to].length + index + 1,
-            };
-            return returnValue;
-          }),
-        ];
-
+        const moving = moveNotesBetweenCollections(ids, from, to);
         return { notes: moving };
       },
+    );
+  },
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    stubViewportGeometry();
+    seedCollectionNotes();
+    stubGetNotesApi();
+    stubMoveNotesApi();
+  },
+  collectionForPathname = function collectionForPathname(
+    pathname: string,
+  ): (typeof collections)[number] {
+    const collectionId = Number(
+      pathname.split("/")[COLLECTION_ID_SEGMENT_INDEX],
+    );
+    return (
+      collections.find((entry) => entry.id === collectionId) ?? collections[0]
     );
   },
   // The table reads its collection from the route, as CollectionScreen does,
   // So a redirect really swaps the notes load the way the app does.
   RoutedTable = function RoutedTable(): JSX.Element {
-    const location = useLocation();
-    {
-      const collectionId = Number(
-        location.pathname.split("/")[COLLECTION_ID_SEGMENT_INDEX],
-      );
-      {
-        const collection =
-          collections.find((entry) => entry.id === collectionId) ??
-          collections[0];
-
-        return (
-          <NotesTable
-            collection={collection}
-            collectionId={collection.id}
-            collections={collections}
-            collectionsError=""
-            loadingCollections={false}
-          />
-        );
-      }
-    }
+    const location = useLocation(),
+      collection = collectionForPathname(location.pathname);
+    return (
+      <NotesTable
+        collection={collection}
+        collectionId={collection.id}
+        collections={collections}
+        collectionsError=""
+        loadingCollections={false}
+      />
+    );
   },
   renderTable = function renderTable(): ReturnType<typeof render> {
     const Table = RoutedTable;

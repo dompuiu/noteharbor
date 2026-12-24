@@ -3,40 +3,61 @@ import imagePreloadSupport from "./image-preload.support";
 import runWithSetupModule from "../support/run-with-setup";
 
 const {
-  FakeImage,
-  NON_STRING_SOURCE,
-  requireImage,
-  requireImageModule,
-  setupImagePreloadModule,
-} = imagePreloadSupport;
+    FakeImage,
+    NON_STRING_SOURCE,
+    requireImage,
+    requireImageModule,
+    setupImagePreloadModule,
+  } = imagePreloadSupport,
+  preloadDuplicateSources = function preloadDuplicateSources(): void {
+    requireImageModule().preloadImage({
+      source: "/api/images/notes/1/front-full.jpg?v=1",
+    });
+    requireImageModule().preloadImage({
+      source: "/api/images/notes/1/front-full.jpg?v=1",
+    });
+    requireImageModule().preloadImage({
+      source: "/api/images/notes/2/front-full.jpg?v=1",
+    });
+  },
+  runPreloadDuplicates = function runPreloadDuplicates(): void {
+    preloadDuplicateSources();
+
+    expect(FakeImage.createdImages).toHaveLength(2);
+    expect(
+      FakeImage.createdImages.map(
+        (image: Readonly<InstanceType<typeof FakeImage>>) => image.src,
+      ),
+    ).toStrictEqual([
+      "/api/images/notes/1/front-full.jpg?v=1",
+      "/api/images/notes/2/front-full.jpg?v=1",
+    ]);
+  },
+  runDecodeWarm = function runDecodeWarm(): void {
+    const source = "/api/images/notes/1/front-full.jpg?v=1",
+      image = requireImage(
+        requireImageModule().preloadImage({
+          decode: true,
+          source,
+        }),
+      );
+
+    expect(image.decodeCalls).toBe(1);
+
+    requireImageModule().preloadImage({ decode: true, source });
+
+    expect(image.decodeCalls).toBe(2);
+  };
 
 describe("preloadImage", () => {
   test("starts one speculative load per URL and dedupes repeats", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupImagePreloadModule, () => {
-      requireImageModule().preloadImage({
-        source: "/api/images/notes/1/front-full.jpg?v=1",
-      });
-      requireImageModule().preloadImage({
-        source: "/api/images/notes/1/front-full.jpg?v=1",
-      });
-      requireImageModule().preloadImage({
-        source: "/api/images/notes/2/front-full.jpg?v=1",
-      });
-
-      expect(FakeImage.createdImages).toHaveLength(2);
-      expect(
-        FakeImage.createdImages.map(
-          (image: Readonly<InstanceType<typeof FakeImage>>) => image.src,
-        ),
-      ).toStrictEqual([
-        "/api/images/notes/1/front-full.jpg?v=1",
-        "/api/images/notes/2/front-full.jpg?v=1",
-      ]);
-    });
+    await runWithSetupModule(setupImagePreloadModule, runPreloadDuplicates);
   });
+});
 
+describe("preloadImage part 2", () => {
   test("marks speculative loads async and low priority", async () => {
     expect.hasAssertions();
 
@@ -49,7 +70,9 @@ describe("preloadImage", () => {
       expect(FakeImage.createdImages[0].fetchPriority).toBe("low");
     });
   });
+});
 
+describe("preloadImage part 3", () => {
   test("ignores empty and non-string sources", async () => {
     expect.hasAssertions();
 
@@ -63,27 +86,17 @@ describe("preloadImage", () => {
       expect(FakeImage.createdImages).toHaveLength(0);
     });
   });
+});
 
+describe("preloadImage part 4", () => {
   test("decodes a warmed image in the background when asked", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupImagePreloadModule, () => {
-      const source = "/api/images/notes/1/front-full.jpg?v=1",
-        image = requireImage(
-          requireImageModule().preloadImage({
-            decode: true,
-            source,
-          }),
-        );
-
-      expect(image.decodeCalls).toBe(1);
-
-      requireImageModule().preloadImage({ decode: true, source });
-
-      expect(image.decodeCalls).toBe(2);
-    });
+    await runWithSetupModule(setupImagePreloadModule, runDecodeWarm);
   });
+});
 
+describe("preloadImage part 5", () => {
   test("drops a failed speculative load so a later open retries", async () => {
     expect.hasAssertions();
 

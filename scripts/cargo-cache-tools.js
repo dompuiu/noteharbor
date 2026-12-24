@@ -24,7 +24,10 @@ const { resolveSccacheBinary } = cachePaths,
     isCachedSccacheAvailable,
     isSccacheAvailable,
     isVersionAtLeast,
+    parseMemberEntries,
     parseWorkspaceMembers,
+    resolveWorkspaceMembers,
+    runCargoClean,
     setExitCode,
     workspaceMembers,
   } = {
@@ -39,26 +42,11 @@ const { resolveSccacheBinary } = cachePaths,
       spawn,
       members,
     } = {}) => {
-      let memberList = members;
-      if (memberList === undefined) {
-        memberList = workspaceMembers(environment, spawn ?? defaultSpawn);
-      }
+      const memberList = resolveWorkspaceMembers(environment, spawn, members);
       if (memberList === null || memberList.length === 0) {
         return 0;
       }
-      const arguments_ = [
-          "clean",
-          ...memberList.flatMap((name) => ["-p", name]),
-        ],
-        result = (spawn ?? defaultSpawn)("cargo", arguments_, {
-          env: environment,
-          stdio: ["ignore", "ignore", "inherit"],
-        });
-      if (result.error) {
-        console.error(`cargo-cache: ${result.error.message}`);
-        return 1;
-      }
-      return result.status ?? 1;
+      return runCargoClean(memberList, environment, spawn);
     },
     /**
     @param {string} command
@@ -139,6 +127,26 @@ const { resolveSccacheBinary } = cachePaths,
       }
     },
     /**
+    @param {readonly unknown[]} entries
+    @returns {string[]}
+    */
+    parseMemberEntries: (entries) => {
+      /** @type {string[]} */
+      const members = [];
+      for (const entry of entries) {
+        if (
+          typeof entry !== "object" ||
+          entry === null ||
+          !("name" in entry) ||
+          typeof entry.name !== "string"
+        ) {
+          return [];
+        }
+        members.push(entry.name);
+      }
+      return members;
+    },
+    /**
     @param {string} source
     @returns {string[]}
     */
@@ -152,24 +160,42 @@ const { resolveSccacheBinary } = cachePaths,
       ) {
         return [];
       }
-      {
-        /** @type {string[]} */
-        const members = [];
-        for (const entry of /** @type {readonly unknown[]} */ (
-          parsed.packages
-        )) {
-          if (
-            typeof entry !== "object" ||
-            entry === null ||
-            !("name" in entry) ||
-            typeof entry.name !== "string"
-          ) {
-            return [];
-          }
-          members.push(entry.name);
-        }
+      return parseMemberEntries(
+        /** @type {readonly unknown[]} */ (parsed.packages),
+      );
+    },
+    /**
+    @param {Readonly<NodeJS.ProcessEnv>} environment
+    @param {Spawn | undefined} spawn
+    @param {readonly string[] | null | undefined} members
+    @returns {readonly string[] | null}
+    */
+    resolveWorkspaceMembers: (environment, spawn, members) => {
+      if (members !== undefined) {
         return members;
       }
+      return workspaceMembers(environment, spawn ?? defaultSpawn);
+    },
+    /**
+    @param {readonly string[]} memberList
+    @param {Readonly<NodeJS.ProcessEnv>} environment
+    @param {Spawn | undefined} spawn
+    @returns {number}
+    */
+    runCargoClean: (memberList, environment, spawn) => {
+      const arguments_ = [
+          "clean",
+          ...memberList.flatMap((name) => ["-p", name]),
+        ],
+        result = (spawn ?? defaultSpawn)("cargo", arguments_, {
+          env: environment,
+          stdio: ["ignore", "ignore", "inherit"],
+        });
+      if (result.error) {
+        console.error(`cargo-cache: ${result.error.message}`);
+        return 1;
+      }
+      return result.status ?? 1;
     },
     /**
     @param {number} code

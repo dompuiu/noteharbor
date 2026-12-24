@@ -15,6 +15,24 @@ interface Virtualizer {
 }
 
 const ROW_HEIGHT = 43,
+  virtualItemFor = function virtualItemFor(index: number): VirtualItem {
+    const returnValue = {
+      end: (index + 1) * ROW_HEIGHT,
+      index,
+      key: index,
+      size: ROW_HEIGHT,
+      start: index * ROW_HEIGHT,
+    };
+    return returnValue;
+  },
+  virtualItemsFor = function virtualItemsFor(
+    count: number,
+  ): readonly VirtualItem[] {
+    const returnValue = Array.from({ length: count }, (_, index): VirtualItem =>
+      virtualItemFor(index),
+    );
+    return returnValue;
+  },
   useVirtualizer = function useVirtualizer({
     count,
   }: {
@@ -22,19 +40,7 @@ const ROW_HEIGHT = 43,
   }): Virtualizer {
     const returnValue = {
       getTotalSize: (): number => count * ROW_HEIGHT,
-      getVirtualItems: (): readonly VirtualItem[] => {
-        const returnValue = Array.from({ length: count }, (_, index) => {
-          const returnValue = {
-            end: (index + 1) * ROW_HEIGHT,
-            index,
-            key: index,
-            size: ROW_HEIGHT,
-            start: index * ROW_HEIGHT,
-          };
-          return returnValue;
-        });
-        return returnValue;
-      },
+      getVirtualItems: (): readonly VirtualItem[] => virtualItemsFor(count),
       measureElement: (): void => {},
       scrollToIndex: (): void => {},
       scrollToOffset: (): void => {},

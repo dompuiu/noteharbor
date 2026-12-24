@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import noteCounterEditingModule from "./note-counter-editing";
+import noteCounterModelModule from "./note-counter-model";
 
 interface NoteCounterProperties {
   readonly addMode?: boolean;
@@ -21,152 +21,79 @@ interface NoteCounterProperties {
   readonly variant?: "light" | "dark";
 }
 
-interface SpinbuttonProperties {
-  readonly "aria-valuemax": number;
-  readonly "aria-valuemin": number;
-  readonly "aria-valuenow": number;
-  readonly "aria-valuetext": string;
+type NoteCounterModel = ReturnType<
+  typeof noteCounterModelModule.useNoteCounterModel
+>;
+
+interface NoteCounterArrowProperties {
+  readonly direction: "next" | "previous";
+  readonly model: NoteCounterModel;
 }
 
-interface EditableCounterPropertiesOptions {
-  readonly beginEdit: () => void;
-  readonly editable: boolean;
-  readonly editing: boolean;
-  readonly jumpLabel: string;
-  readonly spinbuttonProps: SpinbuttonProperties | undefined;
-  readonly valueRole: "textbox" | "spinbutton";
-}
-
-interface NoteCounterContentOptions {
-  readonly currentPosition: string;
-  readonly draft: string;
-  readonly editing: boolean;
-  readonly handleInputKeyDown: (
-    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
-  ) => void;
-  readonly inputRef: LockedReferenceObject<LockedHTMLInputElement | null>;
-  readonly jumpLabel: string;
-  readonly setDraft: (draft: string) => void;
-  readonly setEditing: (isEditing: boolean) => void;
-}
-
-const { useNoteCounterEditing } = noteCounterEditingModule,
-  noteCounterRootClassName = function noteCounterRootClassName(
-    variant: "light" | "dark",
-    isAddMode: boolean,
-  ): string {
-    if (variant === "dark") {
-      return "counter-pill note-counter note-counter--dark";
-    }
-    if (isAddMode) {
-      return "note-nav-group note-counter note-counter--add";
-    }
-    return "note-nav-group note-counter";
-  },
-  noteCounterValueClassName = function noteCounterValueClassName(
-    variant: "light" | "dark",
-    isAddMode: boolean,
-  ): string {
-    return [
-      variant === "light" && "note-nav-counter",
-      "note-counter-value",
-      isAddMode && "note-counter-value--add",
-    ]
-      .filter(Boolean)
-      .join(" ");
-  },
-  // The number alone is the editable value; the total stays beside it so a
-  // Textbox never exposes "3 / 12" as its value. A positional caller (the
-  // Image popover's page counter) asks for a spinbutton instead, so assistive
-  // Tech hears a position rather than an anonymous text field.
-  resolveSpinbuttonProperties = function resolveSpinbuttonProperties(
-    valueRole: "textbox" | "spinbutton",
-    total: number,
-    position: number | undefined,
-  ): SpinbuttonProperties | undefined {
-    if (valueRole !== "spinbutton") {
-      return undefined;
-    }
-
-    return {
-      "aria-valuemax": total,
-      "aria-valuemin": 1,
-      "aria-valuenow": position ?? 1,
-      "aria-valuetext": `${position ?? 1} of ${total}`,
+const { useNoteCounterModel } = noteCounterModelModule,
+  createCounterInputReferenceSetter =
+    function createCounterInputReferenceSetter(
+      reference: LockedReferenceObject<LockedHTMLInputElement | null>,
+    ): (element: LockedHTMLInputElement | null) => void {
+      return function setCounterInputElement(
+        element: LockedHTMLInputElement | null,
+      ): void {
+        Reflect.set(reference, "current", element);
+      };
+    },
+  createCounterDraftHandler = function createCounterDraftHandler(
+    setDraft: (draft: string) => void,
+  ): (event: LockedReactChangeEvent<LockedHTMLInputElement>) => void {
+    return function handleCounterDraftChange(
+      event: LockedReactChangeEvent<LockedHTMLInputElement>,
+    ): void {
+      setDraft(event.target.value.replaceAll(/\D/g, ""));
     };
   },
-  resolveEditableProperties = function resolveEditableProperties({
-    beginEdit,
-    editable,
-    editing,
-    jumpLabel,
-    spinbuttonProps,
-    valueRole,
-  }: EditableCounterPropertiesOptions):
-    | {
-        attributes: {
-          onClick: () => void;
-          onFocus: () => void;
-          role: "spinbutton" | "textbox";
-          tabIndex: number;
-          "aria-valuemax"?: number | undefined;
-          "aria-valuemin"?: number | undefined;
-          "aria-valuenow"?: number | undefined;
-          "aria-valuetext"?: string | undefined;
-          "aria-label": string;
-        };
-        elementClass: string;
-      }
-    | undefined {
-    if (!editable || editing) {
-      return undefined;
-    }
-
-    return {
-      attributes: {
-        "aria-label": jumpLabel,
-        ...spinbuttonProps,
-        onClick: beginEdit,
-        onFocus: beginEdit,
-        role: valueRole,
-        tabIndex: 0,
-      },
-      elementClass: "note-counter-value--editable",
-    };
-  },
-  renderNoteCounterContent = function renderNoteCounterContent({
-    currentPosition,
-    draft,
-    editing,
-    handleInputKeyDown,
-    inputRef,
-    jumpLabel,
-    setDraft,
-    setEditing,
-  }: NoteCounterContentOptions): string | JSX.Element {
-    if (!editing) {
-      return currentPosition;
-    }
-
+  NoteCounterInput = function NoteCounterInput(
+    model: NoteCounterModel,
+  ): JSX.Element {
     return (
       <input
-        aria-label={jumpLabel}
+        aria-label={model.jumpLabel ?? "Note position"}
         className="note-counter-input"
         data-note-counter-input="true"
         inputMode="numeric"
-        onBlur={() => {
-          setEditing(false);
+        onBlur={(): void => {
+          model.setEditing(false);
         }}
-        onChange={(event: LockedReactChangeEvent<LockedHTMLInputElement>) => {
-          setDraft(event.target.value.replaceAll(/\D/g, ""));
-        }}
-        onKeyDown={handleInputKeyDown}
-        placeholder={currentPosition}
-        ref={(element: LockedHTMLInputElement | null): void => {
-          Reflect.set(inputRef, "current", element);
-        }}
-        value={draft}
+        onChange={createCounterDraftHandler(model.setDraft)}
+        onKeyDown={model.handleInputKeyDown}
+        placeholder={model.currentPosition}
+        ref={createCounterInputReferenceSetter(model.inputRef)}
+        value={model.draft}
       />
+    );
+  },
+  renderCounterContent = function renderCounterContent(
+    model: NoteCounterModel,
+  ): string | JSX.Element {
+    if (!model.editing) {
+      return model.currentPosition;
+    }
+    return <NoteCounterInput {...model} />;
+  },
+  NoteCounterValue = function NoteCounterValue(
+    model: NoteCounterModel,
+  ): JSX.Element {
+    return (
+      <span className={model.valueClassName} title={model.counterTitle}>
+        {Boolean(model.countNoun) && (
+          <span className="note-counter-label">{model.countNoun}</span>
+        )}
+        <span
+          className={model.editableProperties?.elementClass}
+          {...model.editableProperties?.attributes}
+        >
+          {renderCounterContent(model)}
+        </span>
+        {`${model.separator ?? " / "}${model.total ?? 0}`}
+      </span>
     );
   },
   CounterArrowIcon = function CounterArrowIcon({
@@ -180,100 +107,74 @@ const { useNoteCounterEditing } = noteCounterEditingModule,
       </svg>
     );
   },
-  NoteCounter = function NoteCounter({
-    addMode = false,
-    canGoNext = true,
-    canGoPrevious = true,
-    counterTitle,
-    countNoun,
-    jumpLabel = "Note position",
-    nextLabel = "Edit next note",
-    onJump,
-    onNext,
-    onPrevious,
-    position,
-    previousLabel = "Edit previous note",
-    separator = " / ",
-    showArrows = true,
-    total = 0,
-    valueRole = "textbox",
-    variant = "light",
-  }: NoteCounterProperties): JSX.Element {
-    const {
-        beginEdit,
-        currentPosition,
-        draft,
-        editable,
-        editing,
-        handleInputKeyDown,
-        inputRef,
-        setDraft,
-        setEditing,
-      } = useNoteCounterEditing({ addMode, onJump, position, total }),
-      showArrowControls = showArrows && total > 0,
-      rootClassName = noteCounterRootClassName(variant, addMode),
-      valueClassName = noteCounterValueClassName(variant, addMode),
-      spinbuttonProperties = resolveSpinbuttonProperties(
-        valueRole,
-        total,
-        position,
-      ),
-      editableProperties = resolveEditableProperties({
-        beginEdit,
-        editable,
-        editing,
-        jumpLabel,
-        spinbuttonProps: spinbuttonProperties,
-        valueRole,
-      }),
-      content = renderNoteCounterContent({
-        currentPosition,
-        draft,
-        editing,
-        handleInputKeyDown,
-        inputRef,
-        jumpLabel,
-        setDraft,
-        setEditing,
-      });
-
+  resolveArrowLabel = function resolveArrowLabel(
+    properties: NoteCounterArrowProperties,
+  ): string {
+    if (properties.direction === "previous") {
+      return properties.model.previousLabel ?? "Edit previous note";
+    }
+    return properties.model.nextLabel ?? "Edit next note";
+  },
+  resolveArrowTitle = function resolveArrowTitle(
+    properties: NoteCounterArrowProperties,
+  ): string {
+    if (properties.direction === "previous") {
+      return "Previous note (Alt+←)";
+    }
+    return "Next note (Alt+→)";
+  },
+  resolveArrowPath = function resolveArrowPath(
+    properties: NoteCounterArrowProperties,
+  ): string {
+    if (properties.direction === "previous") {
+      return "M15 6l-6 6 6 6";
+    }
+    return "M9 6l6 6-6 6";
+  },
+  isArrowDisabled = function isArrowDisabled(
+    properties: NoteCounterArrowProperties,
+  ): boolean {
+    if (properties.direction === "previous") {
+      return properties.model.canGoPrevious === false;
+    }
+    return properties.model.canGoNext === false;
+  },
+  resolveArrowAction = function resolveArrowAction(
+    properties: NoteCounterArrowProperties,
+  ): (() => void) | undefined {
+    if (properties.direction === "previous") {
+      return properties.model.onPrevious;
+    }
+    return properties.model.onNext;
+  },
+  NoteCounterArrow = function NoteCounterArrow(
+    properties: NoteCounterArrowProperties,
+  ): JSX.Element {
     return (
-      <div className={rootClassName}>
-        {showArrowControls && (
-          <button
-            aria-label={previousLabel}
-            className="icon-link note-nav-arrow"
-            disabled={!canGoPrevious}
-            onClick={onPrevious}
-            title="Previous note (Alt+←)"
-            type="button"
-          >
-            <CounterArrowIcon pathData="M15 6l-6 6 6 6" />
-          </button>
+      <button
+        aria-label={resolveArrowLabel(properties)}
+        className="icon-link note-nav-arrow"
+        disabled={isArrowDisabled(properties)}
+        onClick={resolveArrowAction(properties)}
+        title={resolveArrowTitle(properties)}
+        type="button"
+      >
+        <CounterArrowIcon pathData={resolveArrowPath(properties)} />
+      </button>
+    );
+  },
+  NoteCounter = function NoteCounter(
+    properties: NoteCounterProperties,
+  ): JSX.Element {
+    const model = useNoteCounterModel(properties);
+    return (
+      <div className={model.rootClassName}>
+        {model.showArrowControls && (
+          <NoteCounterArrow direction="previous" model={model} />
         )}
-        <span className={valueClassName} title={counterTitle}>
-          {Boolean(countNoun) && (
-            <span className="note-counter-label">{countNoun}</span>
-          )}
-          <span
-            className={editableProperties?.elementClass}
-            {...editableProperties?.attributes}
-          >
-            {content}
-          </span>
-          {`${separator}${total}`}
-        </span>
-        {showArrowControls && (
-          <button
-            aria-label={nextLabel}
-            className="icon-link note-nav-arrow"
-            disabled={!canGoNext}
-            onClick={onNext}
-            title="Next note (Alt+→)"
-            type="button"
-          >
-            <CounterArrowIcon pathData="M9 6l6 6-6 6" />
-          </button>
+        <NoteCounterValue {...model} />
+        {model.showArrowControls && (
+          <NoteCounterArrow direction="next" model={model} />
         )}
       </div>
     );

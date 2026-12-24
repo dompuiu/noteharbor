@@ -22,6 +22,21 @@ const { dataColumns } = tableColumnModelModule,
 
     return textValue(noteField(note, column.key) ?? "");
   },
+  doesColumnSearchValueMatch = function doesColumnSearchValueMatch(
+    column: DomainTypes.TableColumn,
+    value: string,
+    needle: string,
+  ): boolean {
+    // Denominations are stored with thousands separators, so the query goes
+    // Through the same normaliser as the column filter: `1000` finds `$1,000`.
+    if (column.normalize) {
+      return column
+        .normalize(value)
+        .toLowerCase()
+        .includes(column.normalize(needle).toLowerCase());
+    }
+    return value.toLowerCase().includes(needle);
+  },
   doesColumnSearchMatches = function doesColumnSearchMatches(
     note: DomainTypes.Note,
     column: DomainTypes.TableColumn,
@@ -32,21 +47,11 @@ const { dataColumns } = tableColumnModelModule,
     if (!needle) {
       return false;
     }
-
-    {
-      const value = columnSearchValue(note, column);
-
-      // Denominations are stored with thousands separators, so the query goes
-      // Through the same normaliser as the column filter: `1000` finds `$1,000`.
-      if (column.normalize) {
-        return column
-          .normalize(value)
-          .toLowerCase()
-          .includes(column.normalize(needle).toLowerCase());
-      }
-
-      return value.toLowerCase().includes(needle);
-    }
+    return doesColumnSearchValueMatch(
+      column,
+      columnSearchValue(note, column),
+      needle,
+    );
   },
   doesMatchSearchQuery = function doesMatchSearchQuery(
     note: DomainTypes.Note,

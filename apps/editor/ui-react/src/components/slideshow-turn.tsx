@@ -9,6 +9,12 @@ interface SlideshowTurnProperties {
   readonly onTurn: () => void;
 }
 
+interface SlideshowTurnContentProperties {
+  readonly directionLabel: string;
+  readonly isNext: boolean;
+  readonly name: string;
+}
+
 // One foot turn. The direction decides the arrow side and the label; the
 // Caller supplies the edge copy and the handler.
 const { getNeighbourLabel } = noteLabelsModule,
@@ -35,39 +41,53 @@ const { getNeighbourLabel } = noteLabelsModule,
     }
     return "←";
   },
-  SlideshowTurn = function SlideshowTurn({
-    direction,
-    edgeCopy,
-    note,
-    onTurn,
-  }: SlideshowTurnProperties): JSX.Element {
-    const isNext = direction === "next",
-      directionLabel = resolveDirectionLabel(isNext),
-      name = resolveTurnName(note, edgeCopy),
-      resolvedTitle = resolveArrowTitle(isNext);
+  TurnArrowLeft = function TurnArrowLeft(): JSX.Element {
     return (
-      <button
-        aria-label={`${directionLabel} note: ${name}`}
-        className={`button slideshow-turn slideshow-turn--${direction}`}
-        disabled={!note}
-        onClick={onTurn}
-        title={`${directionLabel} note (${resolvedTitle})`}
-        type="button"
-      >
-        {!isNext && (
-          <span aria-hidden="true" className="slideshow-turn-arrow">
-            &larr;
-          </span>
-        )}
+      <span aria-hidden="true" className="slideshow-turn-arrow">
+        &larr;
+      </span>
+    );
+  },
+  TurnArrowRight = function TurnArrowRight(): JSX.Element {
+    return (
+      <span aria-hidden="true" className="slideshow-turn-arrow">
+        &rarr;
+      </span>
+    );
+  },
+  SlideshowTurnContent = function SlideshowTurnContent({
+    directionLabel,
+    isNext,
+    name,
+  }: SlideshowTurnContentProperties): JSX.Element {
+    return (
+      <>
+        {!isNext && <TurnArrowLeft />}
         <span className="slideshow-turn-text">
           <span className="slideshow-turn-direction">{directionLabel}</span>
           <span className="slideshow-turn-name">{name}</span>
         </span>
-        {isNext && (
-          <span aria-hidden="true" className="slideshow-turn-arrow">
-            &rarr;
-          </span>
-        )}
+        {isNext && <TurnArrowRight />}
+      </>
+    );
+  },
+  SlideshowTurn = function SlideshowTurn(
+    properties: SlideshowTurnProperties,
+  ): JSX.Element {
+    const isNext = properties.direction === "next",
+      directionLabel = resolveDirectionLabel(isNext),
+      name = resolveTurnName(properties.note, properties.edgeCopy),
+      content = { directionLabel, isNext, name };
+    return (
+      <button
+        aria-label={`${directionLabel} note: ${name}`}
+        className={`button slideshow-turn slideshow-turn--${properties.direction}`}
+        disabled={!properties.note}
+        onClick={properties.onTurn}
+        title={`${directionLabel} note (${resolveArrowTitle(isNext)})`}
+        type="button"
+      >
+        <SlideshowTurnContent {...content} />
       </button>
     );
   };

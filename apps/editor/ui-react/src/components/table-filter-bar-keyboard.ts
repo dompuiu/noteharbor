@@ -86,6 +86,8 @@ const doesHandleTagFieldArrow = function doesHandleTagFieldArrow(
     handOffToRows(event);
     return true;
   },
+  // A dialog-owned bar dismisses the dialog from its own field; the Table
+  // Hands the cursor to the first row instead.
   handleEscapeKey = function handleEscapeKey(
     event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
     onEscape: (() => void) | undefined,
@@ -96,19 +98,12 @@ const doesHandleTagFieldArrow = function doesHandleTagFieldArrow(
     if (event.key !== "Escape") {
       return;
     }
-
-    // A dialog-owned bar dismisses the dialog from its own field; the Table
-    // Hands the cursor to the first row instead.
     if (onEscape) {
       event.preventDefault();
       event.stopPropagation();
       onEscape();
       return;
     }
-
-    // Escape leaves the field without clearing the draft or reaching the
-    // Table's row/anchor Escape handling. Like ArrowDown, it lands on the
-    // First row so the table has a visible cursor to continue from.
     event.stopPropagation();
     handOffToRows(event);
   },

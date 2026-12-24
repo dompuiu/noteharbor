@@ -1,6 +1,12 @@
 import { type Mock, describe, expect, test, vi } from "vitest";
 import apiModule from "../../src/lib/api";
 
+interface FetchMockView {
+  readonly mock: {
+    readonly calls: readonly (readonly unknown[])[];
+  };
+}
+
 const {
     createCatalogEntry,
     createShowcase,
@@ -39,6 +45,40 @@ const {
       ok: status >= HTTP_OK && status < HTTP_MULTIPLE_CHOICES,
       status,
     };
+  },
+  catalogEntry = {
+    catalog_number: "22a",
+    denomination: "20 lei",
+    issue_date: "1877",
+    notes: "Watch the overprint",
+    source: "Pick catalog",
+  },
+  expectCatalogEntryCall = function expectCatalogEntryCall(
+    fetchMock: FetchMockView,
+  ): void {
+    expect(fetchMock).toHaveBeenCalledWith("/api/showcases/3/nodes", {
+      body: JSON.stringify({
+        entry: catalogEntry,
+        node_type: "catalog_entry",
+        parent_id: 7,
+      }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST",
+    });
+  },
+  runCatalogEntry = async function runCatalogEntry(): Promise<void> {
+    const fetchMock = stubFetch(async () => {
+      await Promise.resolve();
+      return jsonResponse(HTTP_CREATED, {
+        node: { id: 9, node_type: "catalog_entry" },
+      });
+    });
+
+    await expect(
+      createCatalogEntry(SHOWCASE_ID, { entry: catalogEntry, parentId: 7 }),
+    ).resolves.toStrictEqual({ node: { id: 9, node_type: "catalog_entry" } });
+
+    expectCatalogEntryCall(fetchMock);
   };
 
 describe("showcase API calls", () => {
@@ -53,7 +93,9 @@ describe("showcase API calls", () => {
     await expect(getShowcases()).resolves.toStrictEqual({ showcases: [] });
     expect(fetchMock).toHaveBeenCalledWith("/api/showcases");
   });
+});
 
+describe("showcase API calls part 2", () => {
   test("createShowcase posts without a name so the server picks the default", async () => {
     expect.hasAssertions();
 
@@ -71,7 +113,9 @@ describe("showcase API calls", () => {
       method: "POST",
     });
   });
+});
 
+describe("showcase API calls part 3", () => {
   test("createShowcase sends a name when one is given", async () => {
     expect.hasAssertions();
 
@@ -88,7 +132,9 @@ describe("showcase API calls", () => {
       method: "POST",
     });
   });
+});
 
+describe("showcase API calls part 4", () => {
   test("renameShowcase PUTs the new name to the showcase", async () => {
     expect.hasAssertions();
 
@@ -106,7 +152,9 @@ describe("showcase API calls", () => {
       method: "PUT",
     });
   });
+});
 
+describe("showcase API calls part 5", () => {
   test("deleteShowcase DELETEs the showcase", async () => {
     expect.hasAssertions();
 
@@ -122,7 +170,9 @@ describe("showcase API calls", () => {
       method: "DELETE",
     });
   });
+});
 
+describe("showcase API calls part 6", () => {
   test("reorderShowcases PUTs the full id order", async () => {
     expect.hasAssertions();
 
@@ -139,7 +189,9 @@ describe("showcase API calls", () => {
       method: "PUT",
     });
   });
+});
 
+describe("showcase API calls part 7", () => {
   test("moveNode PUTs the new parent and final position", async () => {
     expect.hasAssertions();
 
@@ -156,7 +208,9 @@ describe("showcase API calls", () => {
       method: "PUT",
     });
   });
+});
 
+describe("showcase API calls part 8", () => {
   test("moveNode sends a null parent for the top level", async () => {
     expect.hasAssertions();
 
@@ -179,33 +233,7 @@ describe("catalog entry API calls", () => {
   test("createCatalogEntry posts catalog metadata including notes", async () => {
     expect.hasAssertions();
 
-    const fetchMock = stubFetch(async () => {
-        await Promise.resolve();
-        const returnValue = jsonResponse(HTTP_CREATED, {
-          node: { id: 9, node_type: "catalog_entry" },
-        });
-        return returnValue;
-      }),
-      entry = {
-        catalog_number: "22a",
-        denomination: "20 lei",
-        issue_date: "1877",
-        notes: "Watch the overprint",
-        source: "Pick catalog",
-      };
-
-    await expect(
-      createCatalogEntry(SHOWCASE_ID, { entry, parentId: 7 }),
-    ).resolves.toStrictEqual({ node: { id: 9, node_type: "catalog_entry" } });
-    expect(fetchMock).toHaveBeenCalledWith("/api/showcases/3/nodes", {
-      body: JSON.stringify({
-        entry,
-        node_type: "catalog_entry",
-        parent_id: 7,
-      }),
-      headers: { "Content-Type": "application/json" },
-      method: "POST",
-    });
+    await runCatalogEntry();
   });
 });
 
@@ -226,7 +254,9 @@ describe("duplicateNode", () => {
       method: "POST",
     });
   });
+});
 
+describe("duplicateNode part 2", () => {
   test("a grouping copy sends the destination parent", async () => {
     expect.hasAssertions();
 

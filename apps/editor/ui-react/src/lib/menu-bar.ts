@@ -15,6 +15,18 @@ interface AttachMenuBarToggleOptions {
   readonly platformLabel?: unknown;
 }
 
+interface MenuBarToggle {
+  readonly blur: () => void;
+  readonly keyDown: (event: LockedDOMKeyboardEvent | undefined) => void;
+  readonly keyUp: (event: LockedDOMKeyboardEvent | undefined) => boolean;
+}
+
+interface MenuBarHandlers {
+  readonly onBlur: () => void;
+  readonly onKeyDown: (event: LockedDOMKeyboardEvent) => void;
+  readonly onKeyUp: (event: LockedDOMKeyboardEvent) => void;
+}
+
 const isUnmodifiedAltPress = function isUnmodifiedAltPress(
     event: LockedDOMKeyboardEvent | undefined,
   ): boolean {
@@ -28,13 +40,8 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
   },
   // Tracks whether Alt is held alone: any other keydown disarms, blur disarms,
   // And only an Alt keyup while armed reports a toggle.
-  createMenuBarToggle = function createMenuBarToggle(): {
-    blur: () => void;
-    keyDown: (event: LockedDOMKeyboardEvent | undefined) => void;
-    keyUp: (event: LockedDOMKeyboardEvent | undefined) => boolean;
-  } {
+  createMenuBarToggle = function createMenuBarToggle(): MenuBarToggle {
     let isArmed = false;
-
     return {
       blur(): void {
         isArmed = false;
@@ -110,22 +117,30 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
       // A missing desktop shell bridge method must not break the key handler.
     }
   },
+  createMenuBarHandlers = function createMenuBarHandlers(
+    toggle: MenuBarToggle,
+    bridge: MenuBarBridge,
+  ): MenuBarHandlers {
+    return {
+      onBlur: (): void => {
+        toggle.blur();
+      },
+      onKeyDown: (event: LockedDOMKeyboardEvent): void => {
+        toggle.keyDown(event);
+      },
+      onKeyUp: (event: LockedDOMKeyboardEvent): void => {
+        if (toggle.keyUp(event)) {
+          void notifyMenuBarToggle(Promise.resolve(bridge.toggleMenuBar()));
+        }
+      },
+    };
+  },
   attachMenuBarListeners = function attachMenuBarListeners(
     target: Readonly<Pick<Window, "addEventListener" | "removeEventListener">>,
     bridge: MenuBarBridge,
   ): () => void {
     const toggle = createMenuBarToggle(),
-      onKeyDown = (event: LockedDOMKeyboardEvent): void => {
-        toggle.keyDown(event);
-      },
-      onKeyUp = (event: LockedDOMKeyboardEvent): void => {
-        if (toggle.keyUp(event)) {
-          void notifyMenuBarToggle(Promise.resolve(bridge.toggleMenuBar()));
-        }
-      },
-      onBlur = (): void => {
-        toggle.blur();
-      };
+      { onBlur, onKeyDown, onKeyUp } = createMenuBarHandlers(toggle, bridge);
 
     target.addEventListener("keydown", onKeyDown);
     target.addEventListener("keyup", onKeyUp);

@@ -38,27 +38,31 @@ interface FilterEmptyHintProperties {
 
 const { commitModeLabel, otherCommitMode } = filterCommitModeModule,
   { maxRangeValues } = tableFiltersModule,
+  modeButtonProperties = function modeButtonProperties(
+    toggleCommitMode: () => void,
+    title: string,
+  ): ModeButtonProperties {
+    return {
+      onClick: toggleCommitMode,
+      onMouseDown: (
+        event: LockedReactMouseEvent<LockedHTMLButtonElement>,
+      ): void => {
+        event.preventDefault();
+      },
+      title,
+    };
+  },
   resolveModeView = function resolveModeView({
     commitMode,
     toggleCommitMode,
   }: ResolveModeViewOptions): ModeView {
     const nextModeLabel = commitModeLabel(otherCommitMode(commitMode)),
-      modeButtonName = `Switch commit mode to ${nextModeLabel} (currently ${commitModeLabel(commitMode)})`,
-      flipButtonName = `Flip: switch commit mode to ${nextModeLabel} (currently ${commitModeLabel(commitMode)})`,
+      currentLabel = commitModeLabel(commitMode),
       modeButtonTitle = `Click or Shift+Enter to switch to ${nextModeLabel}`;
-
     return {
-      flipButtonName,
-      modeButtonName,
-      modeButtonProps: {
-        onClick: toggleCommitMode,
-        onMouseDown: (
-          event: LockedReactMouseEvent<LockedHTMLButtonElement>,
-        ): void => {
-          event.preventDefault();
-        },
-        title: modeButtonTitle,
-      },
+      flipButtonName: `Flip: switch commit mode to ${nextModeLabel} (currently ${currentLabel})`,
+      modeButtonName: `Switch commit mode to ${nextModeLabel} (currently ${currentLabel})`,
+      modeButtonProps: modeButtonProperties(toggleCommitMode, modeButtonTitle),
     };
   },
   FilterModeStatusIcon = function FilterModeStatusIcon(): JSX.Element {
@@ -95,6 +99,71 @@ const { commitModeLabel, otherCommitMode } = filterCommitModeModule,
       </svg>
     );
   },
+  FilterFlipButton = function FilterFlipButton({
+    modeView,
+  }: {
+    readonly modeView: ModeView;
+  }): JSX.Element {
+    return (
+      <button
+        aria-label={modeView.flipButtonName}
+        className="table-filter-mode"
+        type="button"
+        {...modeView.modeButtonProps}
+      >
+        flip
+      </button>
+    );
+  },
+  FilterDraftStatus = function FilterDraftStatus({
+    commitMode,
+    modeView,
+  }: {
+    readonly commitMode: FilterCommitMode;
+    readonly modeView: ModeView;
+  }): JSX.Element {
+    return (
+      <span className="table-filter-enter">
+        <kbd className="table-search-hint">⏎</kbd> {commitMode}
+        <span aria-hidden="true">·</span>
+        <FilterFlipButton modeView={modeView} />
+        <kbd className="table-search-hint">⇧⏎</kbd>
+      </span>
+    );
+  },
+  FilterIdleButton = function FilterIdleButton({
+    commitMode,
+    modeView,
+  }: {
+    readonly commitMode: FilterCommitMode;
+    readonly modeView: ModeView;
+  }): JSX.Element {
+    return (
+      <button
+        aria-label={modeView.modeButtonName}
+        className="table-filter-mode"
+        type="button"
+        {...modeView.modeButtonProps}
+      >
+        <FilterModeStatusIcon />
+        {commitMode}
+      </button>
+    );
+  },
+  FilterIdleStatus = function FilterIdleStatus({
+    commitMode,
+    modeView,
+  }: {
+    readonly commitMode: FilterCommitMode;
+    readonly modeView: ModeView;
+  }): JSX.Element {
+    return (
+      <>
+        <FilterIdleButton commitMode={commitMode} modeView={modeView} />
+        <kbd className="table-search-hint">/</kbd>
+      </>
+    );
+  },
   FilterModeStatus = function FilterModeStatus({
     commitMode,
     filterDraft,
@@ -109,36 +178,9 @@ const { commitModeLabel, otherCommitMode } = filterCommitModeModule,
       );
     }
     if (filterDraft.trim()) {
-      return (
-        <span className="table-filter-enter">
-          <kbd className="table-search-hint">⏎</kbd> {commitMode}
-          <span aria-hidden="true">·</span>
-          <button
-            aria-label={modeView.flipButtonName}
-            className="table-filter-mode"
-            type="button"
-            {...modeView.modeButtonProps}
-          >
-            flip
-          </button>
-          <kbd className="table-search-hint">⇧⏎</kbd>
-        </span>
-      );
+      return <FilterDraftStatus commitMode={commitMode} modeView={modeView} />;
     }
-    return (
-      <>
-        <button
-          aria-label={modeView.modeButtonName}
-          className="table-filter-mode"
-          type="button"
-          {...modeView.modeButtonProps}
-        >
-          <FilterModeStatusIcon />
-          {commitMode}
-        </button>
-        <kbd className="table-search-hint">/</kbd>
-      </>
-    );
+    return <FilterIdleStatus commitMode={commitMode} modeView={modeView} />;
   },
   FilterEmptyHint = function FilterEmptyHint({
     commitMode,

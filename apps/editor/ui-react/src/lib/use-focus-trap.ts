@@ -15,33 +15,50 @@ interface UseFocusTrapOptions {
 // Control; Escape runs the caller's dismiss rule; Tab stays inside the panel
 // Through the shared trap. A dialog that handles other keys as well lists
 // This handler beside its own in the same registry call.
-const useFocusTrap = function useFocusTrap(
-  containerReference: LockedReferenceObject<LockedHTMLElement | null>,
-  {
-    enabled = true,
-    dismissible = true,
-    visibleOnly = false,
-    onDismiss,
-  }: UseFocusTrapOptions = {},
-): WindowKeyHandler {
-  return (event) => {
-    if (!enabled) {
+const dismissFocusTrap = function dismissFocusTrap(
+    event: LockedDOMKeyboardEvent,
+    options: UseFocusTrapOptions,
+  ): void {
+    if (options.dismissible === false) {
       return;
     }
-
+    event.preventDefault();
+    event.stopPropagation();
+    options.onDismiss?.();
+  },
+  handleFocusTrapKey = function handleFocusTrapKey(
+    event: LockedDOMKeyboardEvent,
+    containerReference: LockedReferenceObject<LockedHTMLElement | null>,
+    options: UseFocusTrapOptions,
+  ): void {
+    if (options.enabled === false) {
+      return;
+    }
     if (event.key === "Escape") {
-      if (!dismissible) {
-        return;
-      }
-
-      event.preventDefault();
-      event.stopPropagation();
-      onDismiss?.();
+      dismissFocusTrap(event, options);
       return;
     }
-
-    trapTabKey(event, containerReference.current ?? undefined, { visibleOnly });
+    trapTabKey(event, containerReference.current ?? undefined, {
+      visibleOnly: options.visibleOnly === true,
+    });
+  },
+  useFocusTrap = function useFocusTrap(
+    containerReference: LockedReferenceObject<LockedHTMLElement | null>,
+    {
+      enabled = true,
+      dismissible = true,
+      visibleOnly = false,
+      onDismiss,
+    }: UseFocusTrapOptions = {},
+  ): WindowKeyHandler {
+    return (event) => {
+      handleFocusTrapKey(event, containerReference, {
+        dismissible,
+        enabled,
+        onDismiss,
+        visibleOnly,
+      });
+    };
   };
-};
 
 export default useFocusTrap;

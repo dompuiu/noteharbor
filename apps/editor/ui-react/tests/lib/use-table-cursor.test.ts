@@ -6,7 +6,32 @@ import runWithSetupModule from "../support/run-with-setup";
 import useTableCursor from "../../src/lib/use-table-cursor";
 
 var { makeNote } = fixturesModule;
-
+type CursorApi = ReturnType<typeof useTableCursor>;
+interface VirtualItemMock {
+  end: number;
+  index: number;
+  key: number;
+  size: number;
+  start: number;
+}
+interface VirtualizerMock {
+  getTotalSize: () => number;
+  getVirtualItems: () => VirtualItemMock[];
+  measureElement: () => void;
+  scrollToIndex: (...arguments_: readonly unknown[]) => void;
+  scrollToOffset: () => void;
+}
+interface VirtualizerModuleMock {
+  default: ({ count }: { readonly count: number }) => VirtualizerMock;
+}
+interface CursorQueueTarget {
+  readonly current: {
+    readonly activeNoteId: number | undefined;
+    readonly moveRowFocus: CursorApi["moveRowFocus"];
+    readonly registerRowElement: CursorApi["registerRowElement"];
+    readonly requestFocus: CursorApi["requestFocus"];
+  };
+}
 const ROW_HEIGHT = 45,
   THIRD_NOTE_ID = 3,
   VIEWPORT_HEIGHT = 200,
@@ -24,7 +49,6 @@ const ROW_HEIGHT = 45,
   },
   rowElement = function rowElement(): HTMLTableRowElement {
     const row = document.createElement("tr");
-
     row.tabIndex = -1;
     document.body.append(row);
     return row;
@@ -39,119 +63,44 @@ const ROW_HEIGHT = 45,
   ): CursorHarness {
     const cursor = renderCursor(rows),
       elements = rows.map(() => rowElement());
-
     for (const [index, row] of rows.entries()) {
       act(() => {
         cursor.current.registerRowElement(row.id, elements[index]);
       });
     }
-
     return cursor;
   },
-  moveRowFocusBy = function moveRowFocusBy(
-    cursor: {
-      readonly current: {
-        readonly moveRowFocus: (
-          offset: number,
-          options?: {
-            readonly onAfterFocus?: (noteId: number) => void;
-            readonly onBeforeFirst?: () => void;
-          },
-        ) => number | undefined;
+  makeVirtualItems = function makeVirtualItems(
+    count: number,
+  ): VirtualItemMock[] {
+    const returnValue = Array.from({ length: count }, (_, index) => {
+      const returnValue = {
+        end: (index + 1) * ROW_HEIGHT,
+        index,
+        key: index,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
       };
-    },
+      return returnValue;
+    });
+    return returnValue;
+  },
+  moveRowFocusBy = function moveRowFocusBy(
+    moveRowFocus: CursorApi["moveRowFocus"],
     offset: number,
-    options?: Parameters<CursorHarness["current"]["moveRowFocus"]>[1],
+    options?: Parameters<CursorApi["moveRowFocus"]>[1],
   ): number | undefined {
     let targetId: number | undefined = 0;
     act(() => {
-      targetId = cursor.current.moveRowFocus(offset, options);
+      targetId = moveRowFocus(offset, options);
     });
     return targetId;
-  };
-
-vi.mock(
-  "../../src/lib/use-virtualizer",
-  (): {
-    default: ({ count }: { readonly count: number }) => {
-      getTotalSize: () => number;
-      getVirtualItems: () => {
-        end: number;
-        index: number;
-        key: number;
-        size: number;
-        start: number;
-      }[];
-      measureElement: () => void;
-      scrollToIndex: (...arguments_: readonly unknown[]) => void;
-      scrollToOffset: () => void;
-    };
-  } => {
-    const returnValue = {
-      default: ({
-        count,
-      }: {
-        readonly count: number;
-      }): {
-        getTotalSize: () => number;
-        getVirtualItems: () => {
-          end: number;
-          index: number;
-          key: number;
-          size: number;
-          start: number;
-        }[];
-        measureElement: () => void;
-        scrollToIndex: (...arguments_: readonly unknown[]) => void;
-        scrollToOffset: () => void;
-      } => {
-        const returnValue = {
-          getTotalSize: (): number => count * ROW_HEIGHT,
-          getVirtualItems: (): {
-            end: number;
-            index: number;
-            key: number;
-            size: number;
-            start: number;
-          }[] => {
-            const returnValue = Array.from({ length: count }, (_, index) => {
-              const returnValue = {
-                end: (index + 1) * ROW_HEIGHT,
-                index,
-                key: index,
-                size: ROW_HEIGHT,
-                start: index * ROW_HEIGHT,
-              };
-              return returnValue;
-            });
-            return returnValue;
-          },
-          measureElement: (): void => {},
-          scrollToIndex: (...arguments_: readonly unknown[]): void => {
-            virtualizerCalls.scrollToIndex(...arguments_);
-          },
-          scrollToOffset: (): void => {},
-        };
-        return returnValue;
-      },
-    };
-    return returnValue;
   },
-);
-
-interface CursorHarness {
-  readonly current: ReturnType<typeof useTableCursor>;
-}
-
-describe("useTableCursor", () => {
-  test("focuses a mounted row and paints the cursor", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
+  verifyFocusesAMountedRowAndPaints =
+    function verifyFocusesAMountedRowAndPaints(): void {
       const rows = [note(1), note(2)],
         { result } = renderHook(() => useTableCursor({ rows })),
         row = rowElement();
-
       act(() => {
         result.current.registerRowElement(1, row);
       });
@@ -162,105 +111,98 @@ describe("useTableCursor", () => {
       expect(document.activeElement).toBe(row);
       expect(result.current.activeNoteId).toBe(1);
       expect(result.current.focusedRowIdRef.current).toBe(1);
+    },
+  expectQueuedRowFocus = function expectQueuedRowFocus(
+    cursor: CursorQueueTarget,
+    after: () => void,
+  ): void {
+    expect(cursor.current.activeNoteId).toBe(2);
+    expect(virtualizerCalls.scrollToIndex).toHaveBeenCalledWith(1, {
+      align: "auto",
     });
-  });
 
-  test("queues focus for a row that has not mounted yet", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
-      const rows = [note(1), note(2)],
-        after = vi.fn<() => void>(),
-        { result } = renderHook(() => useTableCursor({ rows }));
-
-      act(() => {
-        result.current.requestFocus(2, { after });
-      });
-
-      expect(result.current.activeNoteId).toBe(2);
-      expect(virtualizerCalls.scrollToIndex).toHaveBeenCalledWith(1, {
-        align: "auto",
-      });
-
-      {
-        const row = rowElement();
-
-        act(() => {
-          result.current.registerRowElement(2, row);
-        });
-
-        expect(document.activeElement).toBe(row);
-      }
-
-      expect(after).toHaveBeenCalledTimes(1);
+    const row = rowElement();
+    act(() => {
+      cursor.current.registerRowElement(2, row);
     });
-  });
 
-  test("moves the cursor and hands off before the first row", async () => {
-    expect.hasAssertions();
+    expect(document.activeElement).toBe(row);
+    expect(after).toHaveBeenCalledTimes(1);
+  },
+  verifyQueuesFocusForARowThat = function verifyQueuesFocusForARowThat(): void {
+    const rows = [note(1), note(2)],
+      after = vi.fn<() => void>(),
+      { result } = renderHook(() => useTableCursor({ rows }));
+    act(() => {
+      result.current.requestFocus(2, { after });
+    });
 
-    await runWithSetupModule(setupTest, () => {
+    expectQueuedRowFocus(result, after);
+  },
+  verifyForwardCursorMove = function verifyForwardCursorMove(
+    cursor: CursorQueueTarget,
+  ): void {
+    act(() => {
+      cursor.current.requestFocus(1);
+    });
+
+    expect(moveRowFocusBy(cursor.current.moveRowFocus, 1)).toBe(2);
+    expect(cursor.current.activeNoteId).toBe(2);
+  },
+  verifyMovesTheCursorAndHandsOff =
+    function verifyMovesTheCursorAndHandsOff(): void {
       const rows = [note(1), note(2), note(THIRD_NOTE_ID)],
         cursor = setupCursorWithRows(rows),
         onBeforeFirst = vi.fn<() => void>();
-
+      verifyForwardCursorMove(cursor);
       act(() => {
         cursor.current.requestFocus(1);
       });
 
-      expect(moveRowFocusBy(cursor, 1)).toBe(2);
-      expect(cursor.current.activeNoteId).toBe(2);
-
-      act(() => {
-        cursor.current.requestFocus(1);
-      });
-
-      expect(moveRowFocusBy(cursor, -1, { onBeforeFirst })).toBeUndefined();
+      expect(
+        moveRowFocusBy(cursor.current.moveRowFocus, -1, { onBeforeFirst }),
+      ).toBeUndefined();
       expect(onBeforeFirst).toHaveBeenCalledTimes(1);
       expect(cursor.current.activeNoteId).toBeUndefined();
+    },
+  prepareCursorScroller = function prepareCursorScroller(cursor: {
+    readonly current: { readonly scrollRef: { readonly current: unknown } };
+  }): void {
+    const scroller = document.createElement("div");
+    Object.defineProperty(scroller, "clientHeight", {
+      value: VIEWPORT_HEIGHT,
     });
-  });
-
-  test("pages from the focused row and pins the target to the top", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
+    Reflect.set(cursor.current.scrollRef, "current", scroller);
+  },
+  verifyPageRowTarget = function verifyPageRowTarget(
+    targetId: number | undefined,
+  ): void {
+    expect(targetId).toBe(PAGE_DOWN_TARGET_ID);
+    expect(virtualizerCalls.scrollToIndex).toHaveBeenLastCalledWith(
+      PAGE_DOWN_TARGET_ROW,
+      {
+        align: "start",
+      },
+    );
+  },
+  verifyPagesFromTheFocusedRowAnd =
+    function verifyPagesFromTheFocusedRowAnd(): void {
       const rows = Array.from({ length: 10 }, (_, index) => note(index + 1)),
-        { result } = renderHook(() => useTableCursor({ rows })),
-        scroller = document.createElement("div");
-
-      Object.defineProperty(scroller, "clientHeight", {
-        value: VIEWPORT_HEIGHT,
-      });
-      result.current.scrollRef.current = scroller;
-
+        { result } = renderHook(() => useTableCursor({ rows }));
+      prepareCursorScroller(result);
       act(() => {
         result.current.requestFocus(1);
       });
-
       let targetId: number | undefined = 0;
-
       act(() => {
         targetId = result.current.pageRows(1);
       });
-
-      expect(targetId).toBe(PAGE_DOWN_TARGET_ID);
-      expect(virtualizerCalls.scrollToIndex).toHaveBeenLastCalledWith(
-        PAGE_DOWN_TARGET_ROW,
-        {
-          align: "start",
-        },
-      );
-    });
-  });
-
-  test("reveals an off-screen row by centering it", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
+      verifyPageRowTarget(targetId);
+    },
+  verifyRevealsAnOffScreenRowBy =
+    function verifyRevealsAnOffScreenRowBy(): void {
       const rows = Array.from({ length: 10 }, (_, index) => note(index + 1)),
         { result } = renderHook(() => useTableCursor({ rows }));
-
       act(() => {
         result.current.revealRow(REVEALED_ROW_ID);
       });
@@ -271,16 +213,11 @@ describe("useTableCursor", () => {
           align: "center",
         },
       );
-    });
-  });
-
-  test("marks and clears the cursor", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
+    },
+  verifyMarksAndClearsTheCursor =
+    function verifyMarksAndClearsTheCursor(): void {
       const rows = [note(1)],
         { result } = renderHook(() => useTableCursor({ rows }));
-
       act(() => {
         result.current.markActiveNote(1);
       });
@@ -294,6 +231,65 @@ describe("useTableCursor", () => {
 
       expect(result.current.activeNoteId).toBeUndefined();
       expect(result.current.focusedRowIdRef.current).toBeUndefined();
-    });
+    };
+
+vi.mock("../../src/lib/use-virtualizer", (): VirtualizerModuleMock => {
+  const returnValue = {
+    default: ({ count }: { readonly count: number }): VirtualizerMock => {
+      const returnValue = {
+        getTotalSize: (): number => count * ROW_HEIGHT,
+        getVirtualItems: (): VirtualItemMock[] => makeVirtualItems(count),
+        measureElement: (): void => {},
+        scrollToIndex: (...arguments_: readonly unknown[]): void => {
+          virtualizerCalls.scrollToIndex(...arguments_);
+        },
+        scrollToOffset: (): void => {},
+      };
+      return returnValue;
+    },
+  };
+  return returnValue;
+});
+interface CursorHarness {
+  readonly current: CursorApi;
+}
+
+describe("useTableCursor 1", () => {
+  test("focuses a mounted row and paints the cursor", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, verifyFocusesAMountedRowAndPaints);
+  });
+
+  test("queues focus for a row that has not mounted yet", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, verifyQueuesFocusForARowThat);
+  });
+
+  test("moves the cursor and hands off before the first row", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, verifyMovesTheCursorAndHandsOff);
+  });
+});
+
+describe("useTableCursor 2", () => {
+  test("pages from the focused row and pins the target to the top", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, verifyPagesFromTheFocusedRowAnd);
+  });
+
+  test("reveals an off-screen row by centering it", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, verifyRevealsAnOffScreenRowBy);
+  });
+
+  test("marks and clears the cursor", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, verifyMarksAndClearsTheCursor);
   });
 });

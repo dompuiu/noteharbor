@@ -16,7 +16,9 @@ const { REPORT_DIR, REPORT_PATH, ROOT, STAMP_PATH, UI_ROOT, join, relative } =
   { readBaseline, removeStamp, updateBaseline, writeStamp } = checkUiCovStamp,
   {
     clean,
+    coverageFileFromEntry,
     doesHandleFailure,
+    isCoverageEntry,
     loadUiCoverage,
     markSuiteFailed,
     prepareUiReport,
@@ -34,6 +36,23 @@ const { REPORT_DIR, REPORT_PATH, ROOT, STAMP_PATH, UI_ROOT, join, relative } =
       console.log("UI coverage report and stamp removed.");
     },
     /**
+    @param {string} filename
+    @param {{ readonly lines: { readonly covered: number, readonly total: number } }} entry
+    @returns {CoverageFile}
+    */
+    coverageFileFromEntry: (filename, entry) => {
+      const returnValue = {
+        filename,
+        summary: {
+          lines: {
+            count: entry.lines.total,
+            covered: entry.lines.covered,
+          },
+        },
+      };
+      return returnValue;
+    },
+    /**
     @param {number} failed
     @returns {boolean}
     */
@@ -43,6 +62,23 @@ const { REPORT_DIR, REPORT_PATH, ROOT, STAMP_PATH, UI_ROOT, join, relative } =
       }
       reportCoverageFailure(failed);
       return true;
+    },
+    /**
+    @param {string} filename
+    @param {unknown} entry
+    @returns {entry is { readonly lines: { readonly covered: number, readonly total: number } }}
+    */
+    isCoverageEntry: (filename, entry) => {
+      const hasLines =
+        isRecord(entry) &&
+        isRecord(entry.lines) &&
+        typeof entry.lines.total === "number" &&
+        typeof entry.lines.covered === "number";
+      return (
+        filename !== "total" &&
+        hasLines &&
+        normalizePath(filename).includes("/apps/editor/ui-react/")
+      );
     },
     /** @returns {{ files: readonly CoverageFile[], rows: readonly CoverageRow[] }} */
     loadUiCoverage: () => {
@@ -98,23 +134,8 @@ const { REPORT_DIR, REPORT_PATH, ROOT, STAMP_PATH, UI_ROOT, join, relative } =
       /** @type {CoverageFile[]} */
       const files = [];
       for (const [filename, entry] of Object.entries(summary)) {
-        if (
-          filename !== "total" &&
-          isRecord(entry) &&
-          isRecord(entry.lines) &&
-          typeof entry.lines.total === "number" &&
-          typeof entry.lines.covered === "number" &&
-          normalizePath(filename).includes("/apps/editor/ui-react/")
-        ) {
-          files.push({
-            filename,
-            summary: {
-              lines: {
-                count: entry.lines.total,
-                covered: entry.lines.covered,
-              },
-            },
-          });
+        if (isCoverageEntry(filename, entry)) {
+          files.push(coverageFileFromEntry(filename, entry));
         }
       }
       return files;

@@ -9,6 +9,14 @@ import apiModule from "../../src/lib/api";
 import domTypeGuards from "../../src/lib/dom-guards";
 import fixturesModule from "../support/fixtures";
 
+interface NoteFields {
+  readonly catalog: string;
+  readonly grade: string;
+  readonly id: number;
+  readonly images?: readonly DomainTypes.ImageRecord[];
+  readonly serial: string;
+}
+
 const { deleteNote, getNotes, getTags } = apiModule,
   { makeCollection, makeImage, makeNote } = fixturesModule,
   THIRD_NOTE_ID = 3,
@@ -21,13 +29,7 @@ const { deleteNote, getNotes, getTags } = apiModule,
     id,
     images = [],
     serial,
-  }: {
-    readonly catalog: string;
-    readonly grade: string;
-    readonly id: number;
-    readonly images?: readonly DomainTypes.ImageRecord[];
-    readonly serial: string;
-  }): DomainTypes.Note {
+  }: NoteFields): DomainTypes.Note {
     return makeNote({
       catalog_number: catalog,
       denomination: "1 Leu",
@@ -121,9 +123,38 @@ const { deleteNote, getNotes, getTags } = apiModule,
   ): void {
     expect(dialog.textContent).not.toContain("more");
   },
-  setupTest = function setupTest(): void {
-    localStorage.clear();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  firstSeededNote = function firstSeededNote(): DomainTypes.Note {
+    return note({
+      catalog: "M1",
+      grade: "66 EPQ",
+      id: 1,
+      images: [
+        makeImage({
+          localPath: "/api/images/notes/1/front-thumbnail.webp",
+          type: "front",
+          variant: "thumbnail",
+        }),
+      ],
+      serial: "F23003895",
+    });
+  },
+  thirdSeededNote = function thirdSeededNote(): DomainTypes.Note {
+    return note({
+      catalog: "M3",
+      grade: "55",
+      id: THIRD_NOTE_ID,
+      serial: "N.983 0026",
+    });
+  },
+  seededNotes = function seededNotes(): DomainTypes.Note[] {
+    const returnValue = [
+      firstSeededNote(),
+      note({ catalog: "M2", grade: "65 EPQ", id: 2, serial: "A.1773 0862" }),
+      thirdSeededNote(),
+    ];
+    return returnValue;
+  },
+  stubBoundingRect = function stubBoundingRect(): void {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
       bottom: 600,
       height: 600,
@@ -135,30 +166,12 @@ const { deleteNote, getNotes, getTags } = apiModule,
       x: 0,
       y: 0,
     });
-    vi.mocked(getNotes).mockResolvedValue({
-      notes: [
-        note({
-          catalog: "M1",
-          grade: "66 EPQ",
-          id: 1,
-          images: [
-            makeImage({
-              localPath: "/api/images/notes/1/front-thumbnail.webp",
-              type: "front",
-              variant: "thumbnail",
-            }),
-          ],
-          serial: "F23003895",
-        }),
-        note({ catalog: "M2", grade: "65 EPQ", id: 2, serial: "A.1773 0862" }),
-        note({
-          catalog: "M3",
-          grade: "55",
-          id: THIRD_NOTE_ID,
-          serial: "N.983 0026",
-        }),
-      ],
-    });
+  },
+  setupTest = function setupTest(): void {
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    stubBoundingRect();
+    vi.mocked(getNotes).mockResolvedValue({ notes: seededNotes() });
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
     vi.mocked(deleteNote).mockResolvedValue({
       note: note({ catalog: "M1", grade: "", id: 1, serial: "" }),

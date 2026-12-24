@@ -203,7 +203,6 @@ const {
     act(() => {
       start.focus();
     });
-
     for (let step = 0; step < MAX_TAB_STEPS; step += 1) {
       await user.tab();
 

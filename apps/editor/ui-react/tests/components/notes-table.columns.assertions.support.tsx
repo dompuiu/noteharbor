@@ -19,12 +19,10 @@ const { chooseFilterField } = filterBarModule,
     expect(button).toHaveAttribute("aria-haspopup", "dialog");
     expect(button).toHaveAttribute("aria-expanded", "false");
   },
-  assertColumnsPickerContents = async function assertColumnsPickerContents(
-    button: LockedHTMLElement,
-    user: UserEvent,
+  assertPickerVisibleColumns = function assertPickerVisibleColumns(
     dialog: LockedHTMLElement,
-  ): Promise<void> {
-    expect(button).toHaveAttribute("aria-expanded", "true");
+  ): void {
+    const content = within(domTypeGuards.requireHTMLElement(dialog));
 
     for (const name of [
       "#",
@@ -35,12 +33,13 @@ const { chooseFilterField } = filterBarModule,
       "Serial",
       "Tags",
     ]) {
-      expect(
-        within(domTypeGuards.requireHTMLElement(dialog)).getByRole("checkbox", {
-          name,
-        }),
-      ).toBeChecked();
+      expect(content.getByRole("checkbox", { name })).toBeChecked();
     }
+  },
+  assertPickerPermanentExcluded = function assertPickerPermanentExcluded(
+    dialog: LockedHTMLElement,
+  ): void {
+    const content = within(domTypeGuards.requireHTMLElement(dialog));
 
     // Permanent columns are not choices at all.
     for (const name of [
@@ -49,13 +48,18 @@ const { chooseFilterField } = filterBarModule,
       "ACTIONS",
       "Select all visible rows",
     ]) {
-      expect(
-        within(domTypeGuards.requireHTMLElement(dialog)).queryByRole(
-          "checkbox",
-          { name },
-        ),
-      ).not.toBeInTheDocument();
+      expect(content.queryByRole("checkbox", { name })).not.toBeInTheDocument();
     }
+  },
+  assertColumnsPickerContents = async function assertColumnsPickerContents(
+    button: LockedHTMLElement,
+    user: UserEvent,
+    dialog: LockedHTMLElement,
+  ): Promise<void> {
+    expect(button).toHaveAttribute("aria-expanded", "true");
+
+    assertPickerVisibleColumns(dialog);
+    assertPickerPermanentExcluded(dialog);
 
     await user.click(domTypeGuards.requireElement(button));
 
@@ -161,6 +165,13 @@ const { chooseFilterField } = filterBarModule,
     await user.click(screen.getByRole("button", { name: "Denomination" }));
     await user.click(screen.getByRole("button", { name: "Denomination" }));
   },
+  expectTagsColumnCheckedVisible =
+    async function expectTagsColumnCheckedVisible(): Promise<void> {
+      expect(columnCheckbox("Tags")).toBeChecked();
+      await expect(
+        screen.findByRole("columnheader", { name: "Tags" }),
+      ).resolves.toBeInTheDocument();
+    },
   verifyColumnLockSequence = async function verifyColumnLockSequence(
     user: UserEvent,
   ): Promise<void> {
@@ -175,11 +186,7 @@ const { chooseFilterField } = filterBarModule,
     expect(columnCheckbox("Tags")).toBeDisabled();
 
     await user.click(columnCheckbox("Tags"));
-
-    expect(columnCheckbox("Tags")).toBeChecked();
-    await expect(
-      screen.findByRole("columnheader", { name: "Tags" }),
-    ).resolves.toBeInTheDocument();
+    await expectTagsColumnCheckedVisible();
 
     await user.click(columnCheckbox("Denomination"));
 

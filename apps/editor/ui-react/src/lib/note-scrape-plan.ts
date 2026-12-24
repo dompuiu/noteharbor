@@ -12,6 +12,12 @@ type ScrapePlan = NoteScrapeTypes["ScrapePlan"];
 type ScrapeResolution = NoteScrapeTypes["ScrapeResolution"];
 type ScrapeSummaryReason = NoteScrapeTypes["ScrapeSummaryReason"];
 
+interface ScrapePlanOptions {
+  readonly currentForm: NoteFormState;
+  readonly result: ApiTypes.ScrapePreviewResult;
+  readonly url: string;
+}
+
 const { NOTE_FIELD_LABELS, isTextFieldName } = noteFormModule,
   { errorMessage } = errorsModule,
   { inferGradingCompany, mapScrapedFields } = noteScrapeFieldsModule,
@@ -21,6 +27,24 @@ const { NOTE_FIELD_LABELS, isTextFieldName } = noteFormModule,
     }
     return fieldName;
   },
+  appendScrapeConflict = function appendScrapeConflict(
+    result: ScrapeResolution,
+    conflict: ScrapeResolution["conflicts"][number],
+  ): void {
+    Reflect.set(result, "conflicts", [...result.conflicts, conflict]);
+  },
+  makeScrapeConflict = function makeScrapeConflict(
+    fieldName: string,
+    currentValue: string,
+    nextValue: string,
+  ): ScrapeResolution["conflicts"][number] {
+    return {
+      currentValue,
+      fieldName,
+      label: scrapeFieldLabel(fieldName),
+      scrapedValue: nextValue,
+    };
+  },
   resolveScrapeFieldUpdate = function resolveScrapeFieldUpdate({
     currentForm,
     fieldName,
@@ -28,25 +52,18 @@ const { NOTE_FIELD_LABELS, isTextFieldName } = noteFormModule,
     result,
   }: ResolveScrapeFieldUpdateOptions): void {
     const currentValue = String(currentForm[fieldName] ?? "").trim();
-
     if (!currentValue) {
       Reflect.set(result.autoFillUpdates, fieldName, nextValue);
       return;
     }
-
     if (currentValue === nextValue) {
       return;
     }
 
-    Reflect.set(result, "conflicts", [
-      ...result.conflicts,
-      {
-        currentValue,
-        fieldName,
-        label: scrapeFieldLabel(fieldName),
-        scrapedValue: nextValue,
-      },
-    ]);
+    appendScrapeConflict(
+      result,
+      makeScrapeConflict(fieldName, currentValue, nextValue),
+    );
   },
   resolveScrapeUpdates = function resolveScrapeUpdates(
     currentForm: NoteFormState,
@@ -85,18 +102,23 @@ const { NOTE_FIELD_LABELS, isTextFieldName } = noteFormModule,
       return "the page";
     }
   },
+  isJsonPrimitive = function isJsonPrimitive(
+    value: unknown,
+  ): value is null | string | number | boolean {
+    return (
+      value === null ||
+      typeof value === "string" ||
+      typeof value === "number" ||
+      typeof value === "boolean"
+    );
+  },
   isJsonValue = function isJsonValue(
     value: unknown,
   ): value is DomainTypes.JsonValue {
     if (value === undefined) {
       return false;
     }
-    if (
-      value === null ||
-      typeof value === "string" ||
-      typeof value === "number" ||
-      typeof value === "boolean"
-    ) {
+    if (isJsonPrimitive(value)) {
       return true;
     }
     if (Array.isArray(value)) {
@@ -129,35 +151,38 @@ const { NOTE_FIELD_LABELS, isTextFieldName } = noteFormModule,
   // One scrape preview in, everything the editor needs out: the fields it can
   // Fill, the conflicts that need a decision, the raw details it shows, the
   // Images it staged, and the source name its report uses.
+  scrapePageFieldNames = function scrapePageFieldNames(
+    mappedUpdates: Readonly<Record<string, unknown>>,
+  ): string[] {
+    return Object.keys(mappedUpdates).filter(
+      (fieldName) => fieldName !== "grading_company",
+    );
+  },
   planScrapeResult = function planScrapeResult({
     currentForm,
     result,
     url,
-  }: {
-    readonly currentForm: NoteFormState;
-    readonly result: ApiTypes.ScrapePreviewResult;
-    readonly url: string;
-  }): ScrapePlan {
+  }: ScrapePlanOptions): ScrapePlan {
     const mappedUpdates = mapScrapedFields(result.scraped_data, url),
-      pageFieldNames = Object.keys(mappedUpdates).filter(
-        (fieldName) => fieldName !== "grading_company",
-      ),
-      details = jsonDetailsFor(result.scraped_data),
-      source = resolveScrapeSource(url),
       { autoFillUpdates, conflicts } = resolveScrapeUpdates(
         currentForm,
         mappedUpdates,
       );
-
     return {
       autoFillUpdates,
       conflicts,
-      details,
+      details: jsonDetailsFor(result.scraped_data),
       mappedUpdates,
-      pageFieldNames,
+      pageFieldNames: scrapePageFieldNames(mappedUpdates),
       pendingImages: pendingScrapedImagesFromPreview(result.images),
-      source,
+      source: resolveScrapeSource(url),
     };
+  },
+  scrapeCountLabel = function scrapeCountLabel(count: number): string {
+    if (count === 1) {
+      return "field";
+    }
+    return "fields";
   },
   formatScrapeSummary = function formatScrapeSummary({
     count,
@@ -169,13 +194,8 @@ const { NOTE_FIELD_LABELS, isTextFieldName } = noteFormModule,
     readonly source: string;
   }): string {
     if (count) {
-      let text = "fields";
-      if (count === 1) {
-        text = "field";
-      }
-      return `Filled ${count} ${text} from ${source}.`;
+      return `Filled ${count} ${scrapeCountLabel(count)} from ${source}.`;
     }
-
     if (reason === "kept") {
       return "No fields changed; the current values were kept.";
     }

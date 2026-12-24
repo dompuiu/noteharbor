@@ -14,7 +14,111 @@ const {
     renderTable,
     setupTest,
   } = notesTableEditorFlowSupport,
-  { editPositionField, openRailAddForm } = notesTableEditorFlowActionsSupport;
+  { editPositionField, openRailAddForm } = notesTableEditorFlowActionsSupport,
+  runAddingCounterTest = async function runAddingCounterTest(): Promise<void> {
+    const user = userEvent.setup();
+    renderTable();
+    await screen.findByText("AAAA");
+
+    await user.click(railAddButton());
+
+    {
+      const counter = await screen.findByTitle(ADD_MODE_COUNTER_TITLE);
+
+      expect(counter).toHaveTextContent("? / 3");
+      expect(counter).not.toHaveTextContent("1 / 3");
+    }
+  },
+  runArrowWhileAddingTest =
+    async function runArrowWhileAddingTest(): Promise<void> {
+      const user = userEvent.setup();
+      renderTable();
+      await screen.findByText("AAAA");
+
+      await user.click(railAddButton());
+      await screen.findByLabelText("Denomination");
+      await user.click(screen.getByRole("button", { name: "Edit next note" }));
+
+      await waitFor(() => {
+        expect(currentHash()).toContain("edit/1");
+      });
+    },
+  runTypedJumpWhileAddingTest =
+    async function runTypedJumpWhileAddingTest(): Promise<void> {
+      const user = userEvent.setup();
+      renderTable();
+      await openRailAddForm(user);
+      await editPositionField(user, "2{Enter}");
+
+      await waitFor(() => {
+        expect(currentHash()).toContain("edit/2");
+      });
+    },
+  runEmptyViewCounterTest =
+    async function runEmptyViewCounterTest(): Promise<void> {
+      notesState.notes = [];
+      const user = userEvent.setup();
+      renderTable();
+
+      await waitFor(() => {
+        expect(
+          screen.queryByRole("button", { name: "Add note" }),
+        ).not.toBeNull();
+      });
+      await user.click(railAddButton());
+
+      await expect(
+        screen.findByTitle(ADD_MODE_COUNTER_TITLE),
+      ).resolves.toHaveTextContent("? / 0");
+      expect(
+        screen.queryByRole("button", { name: "Edit previous note" }),
+      ).not.toBeInTheDocument();
+    },
+  runArrowCaretTest = async function runArrowCaretTest(): Promise<void> {
+    const user = userEvent.setup();
+    renderTable();
+    await openEditorOn(user, "BBBB");
+    await editPositionField(user, "1");
+    await user.keyboard("{ArrowLeft}");
+
+    expect(currentHash()).toContain("edit/2");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  },
+  registerCreateCounterTestsOne =
+    function registerCreateCounterTestsOne(): void {
+      test("adding a Note shows ? / N in place of a number", async () => {
+        expect.hasAssertions();
+
+        await runWithSetupModule(setupTest, runAddingCounterTest);
+      });
+
+      test("an arrow while adding opens the neighbouring Note for editing", async () => {
+        expect.hasAssertions();
+
+        await runWithSetupModule(setupTest, runArrowWhileAddingTest);
+      });
+    },
+  registerCreateCounterTestsTwo =
+    function registerCreateCounterTestsTwo(): void {
+      test("a typed jump while adding opens that Note for editing", async () => {
+        expect.hasAssertions();
+
+        await runWithSetupModule(setupTest, runTypedJumpWhileAddingTest);
+      });
+
+      test("an empty view shows ? / 0 with no arrows", async () => {
+        expect.hasAssertions();
+
+        await runWithSetupModule(setupTest, runEmptyViewCounterTest);
+      });
+    },
+  registerEditorCounterTests = function registerEditorCounterTests(): void {
+    test("arrows move the caret instead of changing notes", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runArrowCaretTest);
+    });
+  };
 
 vi.mock("../../src/lib/api", async () => {
   const { default: editorFlowMocks } =
@@ -35,97 +139,10 @@ vi.mock("../../src/lib/use-virtualizer", async () => {
 });
 
 describe("the counter in create mode", () => {
-  test("adding a Note shows ? / N in place of a number", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      renderTable();
-      await screen.findByText("AAAA");
-
-      await user.click(railAddButton());
-
-      {
-        const counter = await screen.findByTitle(ADD_MODE_COUNTER_TITLE);
-
-        expect(counter).toHaveTextContent("? / 3");
-        expect(counter).not.toHaveTextContent("1 / 3");
-      }
-    });
-  });
-
-  test("an arrow while adding opens the neighbouring Note for editing", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      renderTable();
-      await screen.findByText("AAAA");
-
-      await user.click(railAddButton());
-      await screen.findByLabelText("Denomination");
-
-      await user.click(screen.getByRole("button", { name: "Edit next note" }));
-
-      await waitFor(() => {
-        expect(currentHash()).toContain("edit/1");
-      });
-    });
-  });
-
-  test("a typed jump while adding opens that Note for editing", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      renderTable();
-      await openRailAddForm(user);
-      await editPositionField(user, "2{Enter}");
-
-      await waitFor(() => {
-        expect(currentHash()).toContain("edit/2");
-      });
-    });
-  });
-
-  test("an empty view shows ? / 0 with no arrows", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      notesState.notes = [];
-      const user = userEvent.setup();
-      renderTable();
-
-      await waitFor(() => {
-        expect(
-          screen.queryByRole("button", { name: "Add note" }),
-        ).not.toBeNull();
-      });
-      await user.click(railAddButton());
-
-      await expect(
-        screen.findByTitle(ADD_MODE_COUNTER_TITLE),
-      ).resolves.toHaveTextContent("? / 0");
-      expect(
-        screen.queryByRole("button", { name: "Edit previous note" }),
-      ).not.toBeInTheDocument();
-    });
-  });
+  registerCreateCounterTestsOne();
+  registerCreateCounterTestsTwo();
 });
 
 describe("the counter's editable number in the editor", () => {
-  test("arrows move the caret instead of changing notes", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      renderTable();
-      await openEditorOn(user, "BBBB");
-      await editPositionField(user, "1");
-      await user.keyboard("{ArrowLeft}");
-
-      expect(currentHash()).toContain("edit/2");
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    });
-  });
+  registerEditorCounterTests();
 });

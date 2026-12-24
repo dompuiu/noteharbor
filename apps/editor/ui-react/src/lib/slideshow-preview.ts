@@ -36,7 +36,6 @@ const { getNoteTitle } = noteLabelsModule,
 
     {
       const mappedName = mappedCollectionName(note, collectionNames);
-
       if (mappedName) {
         return mappedName;
       }

@@ -31,45 +31,68 @@ interface UseNotesCountEffectOptions {
   readonly onNoteCountChange?: (collectionId: number, count: number) => void;
 }
 
+interface NotesStateView {
+  readonly loadAttempt: number;
+  readonly loadError: string;
+  readonly loadNotes: () => Promise<readonly DomainTypes.Note[]>;
+  readonly loading: boolean;
+  readonly notes: readonly DomainTypes.Note[];
+  readonly notesCollectionIdRef: LockedReferenceObject<number | undefined>;
+  readonly notesRef: LockedReferenceObject<readonly DomainTypes.Note[]>;
+  readonly retryNotesLoad: () => void;
+  readonly setLoadError: Dispatch<SetStateAction<string>>;
+  readonly setLoading: Dispatch<SetStateAction<boolean>>;
+  readonly setNotes: Dispatch<SetStateAction<readonly DomainTypes.Note[]>>;
+}
+
+interface UseTableNotesResult {
+  readonly bumpCollectionNoteCount: (
+    destinationCollectionId: number,
+    delta: number,
+  ) => void;
+  readonly loadError: string;
+  readonly loadNotes: () => Promise<readonly DomainTypes.Note[]>;
+  readonly loading: boolean;
+  readonly notes: readonly DomainTypes.Note[];
+  readonly notesCollectionIdRef: RefObject<number | undefined>;
+  readonly notesRef: RefObject<readonly DomainTypes.Note[]>;
+  readonly retryNotesLoad: () => void;
+  readonly setNotes: Dispatch<SetStateAction<readonly DomainTypes.Note[]>>;
+}
+
 const { useNotesState } = notesStateModule,
-  usePreparedNotesLoad = function usePreparedNotesLoad({
-    collectionId,
-    loadAttempt,
-    loadingCollections,
-    setLoadError,
-    setLoading,
-    setNotes,
-  }: UsePreparedNotesLoadOptions): void {
-    const loadKey = `${collectionId}:${loadingCollections}:${loadAttempt}`,
+  usePreparedNotesLoad = function usePreparedNotesLoad(
+    options: UsePreparedNotesLoadOptions,
+  ): void {
+    const loadKey = `${options.collectionId}:${options.loadingCollections}:${options.loadAttempt}`,
       [preparedLoadKey, setPreparedLoadKey] = useState<string | undefined>();
 
     if (preparedLoadKey === loadKey) {
       return;
     }
-
     setPreparedLoadKey(loadKey);
-    if (!loadingCollections) {
-      if (Number.isInteger(collectionId)) {
-        setLoading(true);
-        setLoadError("");
+    if (!options.loadingCollections) {
+      if (Number.isInteger(options.collectionId)) {
+        options.setLoading(true);
+        options.setLoadError("");
       } else {
-        setLoading(false);
-        setNotes([]);
+        options.setLoading(false);
+        options.setNotes([]);
       }
     }
   },
+  // The rail's collection badge is painted from the collections list, which is
+  // Only read at boot. This table owns the authoritative rows for the open
+  // Collection, so each landed list reports its size back: adding, deleting or
+  // Moving a note otherwise left the badge on its boot-time count. The owner
+  // Marker keeps a list left over from the previous collection from landing on
+  // The new one during a switch.
   useNotesCountEffect = function useNotesCountEffect({
     collectionId,
     notes,
     notesCollectionIdRef,
     onNoteCountChange,
   }: UseNotesCountEffectOptions): void {
-    // The rail's collection badge is painted from the collections list, which is
-    // Only read at boot. This table owns the authoritative rows for the open
-    // Collection, so each landed list reports its size back: adding, deleting or
-    // Moving a note otherwise left the badge on its boot-time count. The owner
-    // Marker keeps a list left over from the previous collection from landing on
-    // The new one during a switch.
     useEffect(() => {
       if (
         collectionId === undefined ||
@@ -82,62 +105,54 @@ const { useNotesState } = notesStateModule,
       onNoteCountChange?.(collectionId, notes.length);
     }, [collectionId, notes, notesCollectionIdRef, onNoteCountChange]);
   },
-  // The Table screen's rows: the fetch, its retry, the owner marker that says
-  // Which collection the list belongs to, and the count the rail's badge reads.
-  useTableNotes = function useTableNotes({
-    collectionId,
-    collections,
-    loadingCollections,
-    onNoteCountChange,
-  }: UseTableNotesOptions): {
-    bumpCollectionNoteCount: (
+  createBumpCollectionNoteCount = function createBumpCollectionNoteCount(
+    options: UseTableNotesOptions,
+  ): UseTableNotesResult["bumpCollectionNoteCount"] {
+    return function bumpCollectionNoteCount(
       destinationCollectionId: number,
       delta: number,
-    ) => void;
-    loadError: string;
-    loadNotes: () => Promise<readonly DomainTypes.Note[]>;
-    loading: boolean;
-    notes: readonly DomainTypes.Note[];
-    notesCollectionIdRef: RefObject<number | undefined>;
-    notesRef: RefObject<readonly DomainTypes.Note[]>;
-    retryNotesLoad: () => void;
-    setNotes: Dispatch<SetStateAction<readonly DomainTypes.Note[]>>;
-  } {
-    const state = useNotesState({ collectionId, loadingCollections }),
-      // A note that lands in another collection never appears in this table's
-      // List, so the destination's badge is raised from the count the rail already
-      // Shows. The destination's own table reports the exact number when it loads.
-      bumpCollectionNoteCount = function bumpCollectionNoteCount(
-        destinationCollectionId: number,
-        delta: number,
-      ): void {
-        const destination =
-          collections.find((entry) => entry.id === destinationCollectionId) ??
-          undefined;
+    ): void {
+      const destination =
+        options.collections.find(
+          (entry) => entry.id === destinationCollectionId,
+        ) ?? undefined;
 
-        if (destination) {
-          onNoteCountChange?.(
-            destinationCollectionId,
-            destination.note_count + delta,
-          );
-        }
-      };
-
-    usePreparedNotesLoad({
-      collectionId,
+      if (destination) {
+        options.onNoteCountChange?.(
+          destinationCollectionId,
+          destination.note_count + delta,
+        );
+      }
+    };
+  },
+  createPreparedNotesLoadOptions = function createPreparedNotesLoadOptions(
+    options: UseTableNotesOptions,
+    state: NotesStateView,
+  ): UsePreparedNotesLoadOptions {
+    return {
+      collectionId: options.collectionId,
       loadAttempt: state.loadAttempt,
-      loadingCollections,
+      loadingCollections: options.loadingCollections,
       setLoadError: state.setLoadError,
       setLoading: state.setLoading,
       setNotes: state.setNotes,
-    });
-    useNotesCountEffect({
-      collectionId,
+    };
+  },
+  createNotesCountEffectOptions = function createNotesCountEffectOptions(
+    options: UseTableNotesOptions,
+    state: NotesStateView,
+  ): UseNotesCountEffectOptions {
+    return {
+      collectionId: options.collectionId,
       notes: state.notes,
       notesCollectionIdRef: state.notesCollectionIdRef,
-      onNoteCountChange,
-    });
-
+      onNoteCountChange: options.onNoteCountChange,
+    };
+  },
+  createTableNotesResult = function createTableNotesResult(
+    state: NotesStateView,
+    bumpCollectionNoteCount: UseTableNotesResult["bumpCollectionNoteCount"],
+  ): UseTableNotesResult {
     return {
       bumpCollectionNoteCount,
       loadError: state.loadError,
@@ -149,6 +164,21 @@ const { useNotesState } = notesStateModule,
       retryNotesLoad: state.retryNotesLoad,
       setNotes: state.setNotes,
     };
+  },
+  // The Table screen's rows: the fetch, its retry, the owner marker that says
+  // Which collection the list belongs to, and the count the rail's badge reads.
+  useTableNotes = function useTableNotes(
+    options: UseTableNotesOptions,
+  ): UseTableNotesResult {
+    const state = useNotesState({
+        collectionId: options.collectionId,
+        loadingCollections: options.loadingCollections,
+      }),
+      bumpCollectionNoteCount = createBumpCollectionNoteCount(options);
+
+    usePreparedNotesLoad(createPreparedNotesLoadOptions(options, state));
+    useNotesCountEffect(createNotesCountEffectOptions(options, state));
+    return createTableNotesResult(state, bumpCollectionNoteCount);
   };
 
 export default useTableNotes;

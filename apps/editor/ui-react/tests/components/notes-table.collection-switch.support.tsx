@@ -5,15 +5,16 @@ import type { JSX } from "react";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
+import collectionSwitchVirtualizer from "./notes-table.collection-switch.virtualizer";
 import fixturesModule from "../support/fixtures";
 import userEvent from "@testing-library/user-event";
 
 const { makeCollection, makeNote } = fixturesModule,
   { getNotes } = apiModule,
+  { scrollToOffsetMock } = collectionSwitchVirtualizer,
   NOTE_ID_STRIDE = 100,
   SCROLL_LEFT_OFFSET = 400,
   SCROLL_TOP_OFFSET = 200,
-  scrollToOffsetMock = vi.fn(),
   notePayload = function notePayload(
     id: number,
     collectionId: number,
@@ -31,6 +32,14 @@ const { makeCollection, makeNote } = fixturesModule,
     }
     return "Second";
   },
+  collectionOptions = function collectionOptions(): ReturnType<
+    typeof makeCollection
+  >[] {
+    return [
+      makeCollection({ id: 1, name: "First" }),
+      makeCollection({ id: 2, name: "Second" }),
+    ];
+  },
   collectionTable = function collectionTable(
     collectionId: number,
   ): JSX.Element {
@@ -42,10 +51,7 @@ const { makeCollection, makeNote } = fixturesModule,
             name: collectionName(collectionId),
           })}
           collectionId={collectionId}
-          collections={[
-            makeCollection({ id: 1, name: "First" }),
-            makeCollection({ id: 2, name: "Second" }),
-          ]}
+          collections={collectionOptions()}
           collectionsError=""
           loadingCollections={false}
         />
@@ -92,6 +98,19 @@ const { makeCollection, makeNote } = fixturesModule,
     });
     await user.type(input, "C1");
   },
+  expectSwitchedCollectionFindCleared =
+    async function expectSwitchedCollectionFindCleared(
+      container: LockedHTMLElement,
+      user: Awaited<ReturnType<typeof userEvent.setup>>,
+    ): Promise<void> {
+      expect(
+        screen.queryByRole("search", { name: "Find in this view" }),
+      ).not.toBeInTheDocument();
+      expect(container.querySelectorAll(":scope tbody mark")).toHaveLength(0);
+
+      // The new collection opens with an empty find, not the last query.
+      await user.keyboard("{Control>}f{/Control}");
+    },
   switchCollectionsWithFindOpen = async function switchCollectionsWithFindOpen({
     container,
     rerender,
@@ -109,14 +128,7 @@ const { makeCollection, makeNote } = fixturesModule,
     rerender(collectionTable(2));
 
     await screen.findByText("C2-N201");
-
-    expect(
-      screen.queryByRole("search", { name: "Find in this view" }),
-    ).not.toBeInTheDocument();
-    expect(container.querySelectorAll(":scope tbody mark")).toHaveLength(0);
-
-    // The new collection opens with an empty find, not the last query.
-    await user.keyboard("{Control>}f{/Control}");
+    await expectSwitchedCollectionFindCleared(container, user);
   },
   setupTest = function setupTest(): void {
     vi.clearAllMocks();

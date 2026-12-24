@@ -25,6 +25,17 @@ const {
       screen.findByRole("menu", { name: menuName }),
     ).resolves.toBeInTheDocument();
   },
+  cancelDeleteDialog = async function cancelDeleteDialog(
+    user: UserEvent,
+  ): Promise<void> {
+    const dialog = await screen.findByRole("dialog");
+
+    expect(
+      within(dialog).getByRole("heading", { name: "Delete ZZTEST?" }),
+    ).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  },
   deleteDialogFromActions = async function deleteDialogFromActions(
     user: UserEvent,
   ): Promise<void> {
@@ -37,15 +48,7 @@ const {
     expect(deleteItem).toHaveFocus();
 
     await user.keyboard("{Enter}");
-    {
-      const dialog = await screen.findByRole("dialog");
-
-      expect(
-        within(dialog).getByRole("heading", { name: "Delete ZZTEST?" }),
-      ).toBeInTheDocument();
-
-      await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    }
+    await cancelDeleteDialog(user);
   },
   getSelectionBarControls = async function getSelectionBarControls(): Promise<{
     bar: HTMLElement;

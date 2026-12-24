@@ -9,12 +9,63 @@ import userEvent from "@testing-library/user-event";
 
 const { makeImage } = fixturesModule,
   { ToastProvider } = toastModule,
-  { DETAIL_VALUE_COUNT, note, required, slideshow } = slideshowSupport;
-
-describe("slideshow catalogue page", () => {
-  test("the End key reaches the last note even though the turns stop there", () => {
-    expect.hasAssertions();
-
+  { DETAIL_VALUE_COUNT, note, required, slideshow } = slideshowSupport,
+  missingFrontThumb = function missingFrontThumb(): ReturnType<
+    typeof makeImage
+  > {
+    return makeImage({
+      localPath: "/missing/front-thumb.jpg",
+      type: "front",
+      variant: "thumbnail",
+    });
+  },
+  backThumb = function backThumb(): ReturnType<typeof makeImage> {
+    return makeImage({
+      localPath: "/back-thumb.jpg",
+      type: "back",
+      variant: "thumbnail",
+    });
+  },
+  renderToastSlideshow = function renderToastSlideshow(
+    onCopy: () => void,
+  ): ReturnType<typeof render> {
+    return render(
+      <ToastProvider>
+        <Slideshow
+          currentIndex={0}
+          notes={[note()]}
+          onChangeIndex={() => {}}
+          onClose={() => {}}
+          onCopy={onCopy}
+        />
+      </ToastProvider>,
+    );
+  },
+  renderCopySlideshow = function renderCopySlideshow(
+    onCopy: () => void,
+  ): ReturnType<typeof render> {
+    return render(
+      <Slideshow
+        currentIndex={0}
+        notes={[note()]}
+        onChangeIndex={() => {}}
+        onClose={() => {}}
+        onCopy={onCopy}
+      />,
+    );
+  },
+  clearFieldsSlideshow = function clearFieldsSlideshow(): void {
+    slideshow({
+      noteOverrides: {
+        catalog_number: "",
+        grade: "",
+        issue_date: "",
+        serial: "",
+        watermark: "",
+      },
+    });
+  },
+  endKeyScenario = function endKeyScenario(): void {
     const onChangeIndex = vi.fn((): void => {});
 
     slideshow({
@@ -27,28 +78,12 @@ describe("slideshow catalogue page", () => {
     fireEvent.keyDown(testWindow, { key: "End" });
 
     expect(onChangeIndex).toHaveBeenCalledWith(2);
-  });
-
-  test("enter skips a failed plate and opens the face that still loads", () => {
-    expect.hasAssertions();
-
+  },
+  failedPlateSkipScenario = function failedPlateSkipScenario(): void {
     const onOpenPreview = vi.fn((): void => {});
 
     slideshow({
-      noteOverrides: {
-        images: [
-          makeImage({
-            localPath: "/missing/front-thumb.jpg",
-            type: "front",
-            variant: "thumbnail",
-          }),
-          makeImage({
-            localPath: "/back-thumb.jpg",
-            type: "back",
-            variant: "thumbnail",
-          }),
-        ],
-      },
+      noteOverrides: { images: [missingFrontThumb(), backThumb()] },
       properties: { onOpenPreview },
     });
 
@@ -56,11 +91,8 @@ describe("slideshow catalogue page", () => {
     fireEvent.keyDown(testWindow, { key: "Enter" });
 
     expect(onOpenPreview).toHaveBeenCalledWith(1, "back");
-  });
-
-  test("a read-only room keeps the set header but drops Add and Edit", () => {
-    expect.hasAssertions();
-
+  },
+  readOnlyScenario = function readOnlyScenario(): void {
     slideshow({
       properties: { collectionName: "All notes", readOnly: true },
     });
@@ -73,25 +105,11 @@ describe("slideshow catalogue page", () => {
     expect(
       screen.getByRole("button", { name: "Copy fields" }),
     ).toBeInTheDocument();
-  });
-
-  test("copy fields raises the success toast", async () => {
-    expect.hasAssertions();
-
+  },
+  copyToastScenario = async function copyToastScenario(): Promise<void> {
     const user = userEvent.setup(),
       onCopy = vi.fn((): void => {});
-
-    render(
-      <ToastProvider>
-        <Slideshow
-          currentIndex={0}
-          notes={[note()]}
-          onChangeIndex={() => {}}
-          onClose={() => {}}
-          onCopy={onCopy}
-        />
-      </ToastProvider>,
-    );
+    renderToastSlideshow(onCopy);
 
     await user.click(screen.getByRole("button", { name: "Copy fields" }));
 
@@ -101,11 +119,8 @@ describe("slideshow catalogue page", () => {
     // Success confirms with the toast; it must not clear an earlier failure
     // Banner behind the room.
     expect(onCopy).not.toHaveBeenCalled();
-  });
-
-  test("a failed copy keeps the danger line", async () => {
-    expect.hasAssertions();
-
+  },
+  failedCopyScenario = async function failedCopyScenario(): Promise<void> {
     const user = userEvent.setup(),
       onCopy = vi.fn((): void => {}),
       writeText = vi
@@ -113,16 +128,7 @@ describe("slideshow catalogue page", () => {
         .mockRejectedValue(new Error("denied"));
 
     try {
-      render(
-        <Slideshow
-          currentIndex={0}
-          notes={[note()]}
-          onChangeIndex={() => {}}
-          onClose={() => {}}
-          onCopy={onCopy}
-        />,
-      );
-
+      renderCopySlideshow(onCopy);
       await user.click(screen.getByRole("button", { name: "Copy fields" }));
 
       await waitFor(() => {
@@ -133,21 +139,10 @@ describe("slideshow catalogue page", () => {
     } finally {
       writeText.mockRestore();
     }
-  });
-
-  test("a plate whose image failed keeps its geometry and cannot be previewed", () => {
-    expect.hasAssertions();
-
+  },
+  failedImagePlateScenario = function failedImagePlateScenario(): void {
     slideshow({
-      noteOverrides: {
-        images: [
-          makeImage({
-            localPath: "/missing/front-thumb.jpg",
-            type: "front",
-            variant: "thumbnail",
-          }),
-        ],
-      },
+      noteOverrides: { images: [missingFrontThumb()] },
     });
 
     fireEvent.error(required(document.querySelector(".slide-plate-thumb")));
@@ -159,20 +154,9 @@ describe("slideshow catalogue page", () => {
         name: "Front image unavailable: front-thumb.jpg",
       }),
     ).toBeDisabled();
-  });
-
-  test("an empty value reads as the table's muted dash", () => {
-    expect.hasAssertions();
-
-    slideshow({
-      noteOverrides: {
-        catalog_number: "",
-        grade: "",
-        issue_date: "",
-        serial: "",
-        watermark: "",
-      },
-    });
+  },
+  emptyValueScenario = function emptyValueScenario(): void {
+    clearFieldsSlideshow();
 
     const values = document.querySelectorAll(".detail-grid p");
 
@@ -185,13 +169,66 @@ describe("slideshow catalogue page", () => {
     expect(document.querySelector(".slide-issue .muted")).toHaveTextContent(
       "-",
     );
-  });
-
-  test("a note without a body renders no body line", () => {
-    expect.hasAssertions();
-
+  },
+  noBodyScenario = function noBodyScenario(): void {
     slideshow({ noteOverrides: { notes: "" } });
 
     expect(document.querySelector(".slide-notes")).toBeNull();
-  });
+  },
+  registerWalkTests = function registerWalkTests(): void {
+    test("the End key reaches the last note even though the turns stop there", () => {
+      expect.hasAssertions();
+
+      endKeyScenario();
+    });
+
+    test("enter skips a failed plate and opens the face that still loads", () => {
+      expect.hasAssertions();
+
+      failedPlateSkipScenario();
+    });
+
+    test("a read-only room keeps the set header but drops Add and Edit", () => {
+      expect.hasAssertions();
+
+      readOnlyScenario();
+    });
+  },
+  registerCopyTests = function registerCopyTests(): void {
+    test("copy fields raises the success toast", async () => {
+      expect.hasAssertions();
+
+      await copyToastScenario();
+    });
+
+    test("a failed copy keeps the danger line", async () => {
+      expect.hasAssertions();
+
+      await failedCopyScenario();
+    });
+
+    test("a plate whose image failed keeps its geometry and cannot be previewed", () => {
+      expect.hasAssertions();
+
+      failedImagePlateScenario();
+    });
+  },
+  registerValueTests = function registerValueTests(): void {
+    test("an empty value reads as the table's muted dash", () => {
+      expect.hasAssertions();
+
+      emptyValueScenario();
+    });
+
+    test("a note without a body renders no body line", () => {
+      expect.hasAssertions();
+
+      noBodyScenario();
+    });
+  };
+
+describe("slideshow catalogue page", () => {
+  registerWalkTests();
+  registerCopyTests();
+  registerValueTests();
 });

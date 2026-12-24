@@ -54,6 +54,20 @@ const { buildNoteRequestOptions } = formModule,
   // The screen never has to join the two lists itself. `fields` narrows every
   // Per-collection request (see `allNotesListFields`). A future
   // `GET /api/notes?scope=all` replaces only this function.
+  allNotesCollectionNote = function allNotesCollectionNote(
+    note: DomainTypes.Note,
+    collection: DomainTypes.Collection,
+    index: number,
+  ): DomainTypes.Note {
+    const returnValue = {
+      ...note,
+      collection: collection.name,
+      collection_id: resolveNoteCollectionId(note.collection_id, collection.id),
+      collection_name: collection.name,
+      collection_order: index + 1,
+    };
+    return returnValue;
+  },
   getAllNotes = async function getAllNotes(
     collections: readonly DomainTypes.Collection[],
     fields?: readonly string[],
@@ -62,19 +76,9 @@ const { buildNoteRequestOptions } = formModule,
       collections.map(async (collection, index) => {
         const payload = await getNotes(collection.id, fields);
 
-        return readNotesValue(payload.notes).map((note) => {
-          const returnValue = {
-            ...note,
-            collection: collection.name,
-            collection_id: resolveNoteCollectionId(
-              note.collection_id,
-              collection.id,
-            ),
-            collection_name: collection.name,
-            collection_order: index + 1,
-          };
-          return returnValue;
-        });
+        return readNotesValue(payload.notes).map((note) =>
+          allNotesCollectionNote(note, collection, index),
+        );
       }),
     );
 
@@ -141,6 +145,30 @@ const { buildNoteRequestOptions } = formModule,
 
     return handleResponse<ApiTypes.NotePayload>(response);
   },
+  moveTargetBody = function moveTargetBody(
+    position: ApiTypes.PositionInput | undefined,
+    targetCollectionId: number,
+  ): string {
+    const returnValue = JSON.stringify({
+      position_mode: position?.mode,
+      position_reference_id: wireNullable(position?.referenceId),
+      target_collection_id: targetCollectionId,
+    });
+    return returnValue;
+  },
+  moveNotesBody = function moveNotesBody(
+    ids: readonly number[],
+    position: ApiTypes.PositionInput | undefined,
+    targetCollectionId: number,
+  ): string {
+    const returnValue = JSON.stringify({
+      note_ids: ids,
+      position_mode: position?.mode,
+      position_reference_id: wireNullable(position?.referenceId),
+      target_collection_id: targetCollectionId,
+    });
+    return returnValue;
+  },
   moveNote = async function moveNote({
     collectionId,
     id,
@@ -150,11 +178,7 @@ const { buildNoteRequestOptions } = formModule,
     const response = await request(
       `${notesBasePath(collectionId)}/${id}/move`,
       {
-        body: JSON.stringify({
-          position_mode: position?.mode,
-          position_reference_id: wireNullable(position?.referenceId),
-          target_collection_id: targetCollectionId,
-        }),
+        body: moveTargetBody(position, targetCollectionId),
         headers,
         method: "POST",
       },
@@ -171,18 +195,25 @@ const { buildNoteRequestOptions } = formModule,
     const response = await request(
       `${notesBasePath(sourceCollectionId)}/move`,
       {
-        body: JSON.stringify({
-          note_ids: ids,
-          position_mode: position?.mode,
-          position_reference_id: wireNullable(position?.referenceId),
-          target_collection_id: targetCollectionId,
-        }),
+        body: moveNotesBody(ids, position, targetCollectionId),
         headers,
         method: "POST",
       },
     );
 
     return handleResponse<ApiTypes.NotesPayload>(response);
+  },
+  notesTagsBody = function notesTagsBody(
+    add: readonly string[],
+    noteIds: readonly number[],
+    remove: readonly string[],
+  ): string {
+    const returnValue = JSON.stringify({
+      add,
+      note_ids: noteIds,
+      remove,
+    });
+    return returnValue;
   },
   updateNotesTags = async function updateNotesTags({
     add,
@@ -193,11 +224,7 @@ const { buildNoteRequestOptions } = formModule,
     const response = await request(
       `/api/collections/${collectionId}/notes/tags`,
       {
-        body: JSON.stringify({
-          add,
-          note_ids: noteIds,
-          remove,
-        }),
+        body: notesTagsBody(add, noteIds, remove),
         headers,
         method: "POST",
       },

@@ -8,6 +8,79 @@ import deferred from "../support/deferred";
 import fixturesModule from "../support/fixtures";
 import useNotePlacement from "../../src/lib/use-note-placement";
 
+interface PlacementResult {
+  readonly current: {
+    readonly captionCollection: DomainTypes.Collection | undefined;
+    readonly destinationCollectionId: number | undefined;
+    readonly destinationDiffers: boolean;
+    readonly destinationNotesError: string;
+    readonly destinationNotesLoading: boolean;
+    readonly handleDestinationCollectionChange: (
+      rawCollectionId: string | number,
+    ) => void;
+    readonly handlePositionModeChange: (mode: PositionMode) => void;
+    readonly hasTargetCollection: boolean;
+    readonly movingToDifferentCollection: boolean;
+    readonly otherNotes: DomainTypes.Note[];
+    readonly positionInvalid: boolean;
+    readonly positionMode: PositionMode;
+    readonly positionReferenceId: number | undefined;
+    readonly reset: () => void;
+    readonly setAllNotes: Dispatch<SetStateAction<readonly DomainTypes.Note[]>>;
+    readonly setPositionReferenceId: Dispatch<
+      SetStateAction<number | undefined>
+    >;
+    readonly setShowCollectionAfterSave: Dispatch<SetStateAction<boolean>>;
+    readonly showCollectionAfterSave: boolean;
+    readonly targetCollection: DomainTypes.Collection | undefined;
+    readonly targetCollectionId: number | undefined;
+  };
+}
+
+interface DestinationChanger {
+  readonly current: {
+    readonly handleDestinationCollectionChange: (
+      rawCollectionId: string | number,
+    ) => void;
+  };
+}
+
+interface PlacementSetup {
+  options: Parameters<typeof useNotePlacement>[0];
+  result: PlacementResult;
+  setError: Mock;
+  setSuggestions: Mock;
+  unmount: () => void;
+}
+
+interface DeferredValue<T> {
+  promise: Promise<T>;
+  reject: (error: unknown) => void;
+  resolve: (value: T) => void;
+}
+
+interface NotesPayload {
+  readonly notes: readonly ReturnType<typeof makeNote>[];
+}
+
+interface TagsPayload {
+  readonly tags: readonly ReturnType<typeof makeTag>[];
+}
+
+interface StaleNoteSetup {
+  first: DeferredValue<NotesPayload>;
+  result: PlacementResult;
+  second: DeferredValue<NotesPayload>;
+  setError: Mock;
+}
+
+interface StaleTagSetup {
+  firstTags: DeferredValue<TagsPayload>;
+  result: PlacementResult;
+  secondTags: DeferredValue<TagsPayload>;
+  setSuggestions: Mock;
+}
+
 const { getNotes, getTags } = apiModule,
   THIRD_COLLECTION_ID = 3,
   CURRENT_DESTINATION_NOTE_ID = 9,
@@ -22,139 +95,54 @@ const { getNotes, getTags } = apiModule,
       await Promise.resolve();
     });
   },
+  triggerDestinationChanges = function triggerDestinationChanges(
+    result: DestinationChanger,
+  ): void {
+    act(() => {
+      result.current.handleDestinationCollectionChange(2);
+    });
+    act(() => {
+      result.current.handleDestinationCollectionChange(THIRD_COLLECTION_ID);
+    });
+  },
+  makePlacementOptions = function makePlacementOptions(
+    overrides: Readonly<Partial<Parameters<typeof useNotePlacement>[0]>>,
+    setError: Parameters<typeof useNotePlacement>[0]["setError"],
+    setSuggestions: Parameters<typeof useNotePlacement>[0]["setSuggestions"],
+  ): Parameters<typeof useNotePlacement>[0] {
+    return {
+      collections: [
+        makeCollection({ id: 1, name: "One" }),
+        makeCollection({ id: 2, name: "Two" }),
+      ],
+      initialPositionMode: "before",
+      initialPositionReferenceId: 5,
+      isCreateMode: true,
+      noteId: undefined,
+      selectedCollectionId: 1,
+      setError,
+      setSuggestions,
+      ...overrides,
+    };
+  },
   setup = function setup(
     overrides: Readonly<Partial<Parameters<typeof useNotePlacement>[0]>> = {},
-  ): {
-    options: Parameters<typeof useNotePlacement>[0];
-    result: {
-      current: {
-        captionCollection: DomainTypes.Collection | undefined;
-        destinationCollectionId: number | undefined;
-        destinationDiffers: boolean;
-        destinationNotesError: string;
-        destinationNotesLoading: boolean;
-        handleDestinationCollectionChange: (
-          rawCollectionId: string | number,
-        ) => void;
-        handlePositionModeChange: (mode: PositionMode) => void;
-        hasTargetCollection: boolean;
-        movingToDifferentCollection: boolean;
-        otherNotes: DomainTypes.Note[];
-        positionInvalid: boolean;
-        positionMode: PositionMode;
-        positionReferenceId: number | undefined;
-        reset: () => void;
-        setAllNotes: Dispatch<SetStateAction<readonly DomainTypes.Note[]>>;
-        setPositionReferenceId: Dispatch<SetStateAction<number | undefined>>;
-        setShowCollectionAfterSave: Dispatch<SetStateAction<boolean>>;
-        showCollectionAfterSave: boolean;
-        targetCollection: DomainTypes.Collection | undefined;
-        targetCollectionId: number | undefined;
-      };
-    };
-    setError: Mock;
-    setSuggestions: Mock;
-    unmount: () => void;
-  } {
-    const setError = vi.fn((): void => {});
-    {
-      const setSuggestions = vi.fn((): void => {});
-      {
-        const options: Parameters<typeof useNotePlacement>[0] = {
-          collections: [
-            makeCollection({ id: 1, name: "One" }),
-            makeCollection({ id: 2, name: "Two" }),
-          ],
-          initialPositionMode: "before",
-          initialPositionReferenceId: 5,
-          isCreateMode: true,
-          noteId: undefined,
-          selectedCollectionId: 1,
-          setError,
-          setSuggestions,
-          ...overrides,
-        };
-        {
-          const { result, unmount } = renderHook(() =>
-            useNotePlacement(options),
-          );
-          return { options, result, setError, setSuggestions, unmount };
-        }
-      }
-    }
+  ): PlacementSetup {
+    const setError = vi.fn((): void => {}),
+      setSuggestions = vi.fn((): void => {}),
+      options = makePlacementOptions(overrides, setError, setSuggestions),
+      { result, unmount } = renderHook(() => useNotePlacement(options));
+    return { options, result, setError, setSuggestions, unmount };
   },
-  setupStaleNoteRequests = function setupStaleNoteRequests(): {
-    first: {
-      promise: Promise<{
-        readonly notes: readonly ReturnType<
-          (overrides?: Readonly<Partial<DomainTypes.Note>>) => DomainTypes.Note
-        >[];
-      }>;
-      reject: (error: unknown) => void;
-      resolve: (value: {
-        readonly notes: readonly ReturnType<
-          (overrides?: Readonly<Partial<DomainTypes.Note>>) => DomainTypes.Note
-        >[];
-      }) => void;
-    };
-    result: {
-      current: {
-        captionCollection: DomainTypes.Collection | undefined;
-        destinationCollectionId: number | undefined;
-        destinationDiffers: boolean;
-        destinationNotesError: string;
-        destinationNotesLoading: boolean;
-        handleDestinationCollectionChange: (
-          rawCollectionId: string | number,
-        ) => void;
-        handlePositionModeChange: (mode: PositionMode) => void;
-        hasTargetCollection: boolean;
-        movingToDifferentCollection: boolean;
-        otherNotes: DomainTypes.Note[];
-        positionInvalid: boolean;
-        positionMode: PositionMode;
-        positionReferenceId: number | undefined;
-        reset: () => void;
-        setAllNotes: Dispatch<SetStateAction<readonly DomainTypes.Note[]>>;
-        setPositionReferenceId: Dispatch<SetStateAction<number | undefined>>;
-        setShowCollectionAfterSave: Dispatch<SetStateAction<boolean>>;
-        showCollectionAfterSave: boolean;
-        targetCollection: DomainTypes.Collection | undefined;
-        targetCollectionId: number | undefined;
-      };
-    };
-    second: {
-      promise: Promise<{
-        readonly notes: readonly ReturnType<
-          (overrides?: Readonly<Partial<DomainTypes.Note>>) => DomainTypes.Note
-        >[];
-      }>;
-      reject: (error: unknown) => void;
-      resolve: (value: {
-        readonly notes: readonly ReturnType<
-          (overrides?: Readonly<Partial<DomainTypes.Note>>) => DomainTypes.Note
-        >[];
-      }) => void;
-    };
-    setError: Mock;
-  } {
-    const first = deferred<{
-        readonly notes: readonly ReturnType<typeof makeNote>[];
-      }>(),
-      second = deferred<{
-        readonly notes: readonly ReturnType<typeof makeNote>[];
-      }>();
+  setupStaleNoteRequests = function setupStaleNoteRequests(): StaleNoteSetup {
+    const first = deferred<NotesPayload>(),
+      second = deferred<NotesPayload>();
     vi.mocked(getNotes)
       .mockReturnValueOnce(first.promise)
       .mockReturnValueOnce(second.promise);
     {
       const { result, setError } = setup();
-      act(() => {
-        result.current.handleDestinationCollectionChange(2);
-      });
-      act(() => {
-        result.current.handleDestinationCollectionChange(THIRD_COLLECTION_ID);
-      });
+      triggerDestinationChanges(result);
       return { first, result, second, setError };
     }
   },
@@ -171,59 +159,9 @@ const { getNotes, getTags } = apiModule,
       await Promise.resolve();
     });
   },
-  setupStaleTagRequests = function setupStaleTagRequests(): {
-    firstTags: {
-      promise: Promise<{
-        readonly tags: readonly ReturnType<typeof makeTag>[];
-      }>;
-      reject: (error: unknown) => void;
-      resolve: (value: {
-        readonly tags: readonly ReturnType<typeof makeTag>[];
-      }) => void;
-    };
-    result: {
-      current: {
-        captionCollection: DomainTypes.Collection | undefined;
-        destinationCollectionId: number | undefined;
-        destinationDiffers: boolean;
-        destinationNotesError: string;
-        destinationNotesLoading: boolean;
-        handleDestinationCollectionChange: (
-          rawCollectionId: string | number,
-        ) => void;
-        handlePositionModeChange: (mode: PositionMode) => void;
-        hasTargetCollection: boolean;
-        movingToDifferentCollection: boolean;
-        otherNotes: DomainTypes.Note[];
-        positionInvalid: boolean;
-        positionMode: PositionMode;
-        positionReferenceId: number | undefined;
-        reset: () => void;
-        setAllNotes: Dispatch<SetStateAction<readonly DomainTypes.Note[]>>;
-        setPositionReferenceId: Dispatch<SetStateAction<number | undefined>>;
-        setShowCollectionAfterSave: Dispatch<SetStateAction<boolean>>;
-        showCollectionAfterSave: boolean;
-        targetCollection: DomainTypes.Collection | undefined;
-        targetCollectionId: number | undefined;
-      };
-    };
-    secondTags: {
-      promise: Promise<{
-        readonly tags: readonly ReturnType<typeof makeTag>[];
-      }>;
-      reject: (error: unknown) => void;
-      resolve: (value: {
-        readonly tags: readonly ReturnType<typeof makeTag>[];
-      }) => void;
-    };
-    setSuggestions: Mock;
-  } {
-    const firstTags = deferred<{
-        readonly tags: readonly ReturnType<typeof makeTag>[];
-      }>(),
-      secondTags = deferred<{
-        readonly tags: readonly ReturnType<typeof makeTag>[];
-      }>();
+  setupStaleTagRequests = function setupStaleTagRequests(): StaleTagSetup {
+    const firstTags = deferred<TagsPayload>(),
+      secondTags = deferred<TagsPayload>();
     vi.mocked(getTags)
       .mockReturnValueOnce(firstTags.promise)
       .mockReturnValueOnce(secondTags.promise);
@@ -231,12 +169,7 @@ const { getNotes, getTags } = apiModule,
       const { result, setSuggestions } = setup({
         selectedCollectionId: undefined,
       });
-      act(() => {
-        result.current.handleDestinationCollectionChange(2);
-      });
-      act(() => {
-        result.current.handleDestinationCollectionChange(THIRD_COLLECTION_ID);
-      });
+      triggerDestinationChanges(result);
       return { firstTags, result, secondTags, setSuggestions };
     }
   },

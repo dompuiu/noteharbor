@@ -159,23 +159,28 @@ const { isEditableElement } = editableElementModule,
       context.onDelete(record);
     }
   },
+  resolveRowActionRecord = function resolveRowActionRecord<
+    T extends NamedRecord,
+  >(
+    event: LockedDOMKeyboardEvent,
+    context: NamedRecordsKeyContext<T>,
+  ): T | undefined {
+    if ((event.key !== "e" && event.key !== "d") || !doesRowOwnFocus(context)) {
+      return undefined;
+    }
+
+    const record = context.records.find(
+      (entry) => entry.id === context.focusedId,
+    );
+    return record;
+  },
   doesHandleRowActionKey = function doesHandleRowActionKey<
     T extends NamedRecord,
   >(
     event: LockedDOMKeyboardEvent,
     context: NamedRecordsKeyContext<T>,
   ): boolean {
-    if (event.key !== "e" && event.key !== "d") {
-      return false;
-    }
-
-    if (!doesRowOwnFocus(context)) {
-      return false;
-    }
-
-    const record = context.records.find(
-      (entry) => entry.id === context.focusedId,
-    );
+    const record = resolveRowActionRecord(event, context);
 
     if (!record) {
       return false;
@@ -187,17 +192,25 @@ const { isEditableElement } = editableElementModule,
   // The banknote table's window-level key handling, scaled to a list that never
   // Virtualizes. Editable fields keep their own keys; nested controls hold focus
   // So their Enter/Space wins.
-  handleNamedRecordsKey = function handleNamedRecordsKey<T extends NamedRecord>(
+  shouldIgnoreNamedRecordsKey = function shouldIgnoreNamedRecordsKey<
+    T extends NamedRecord,
+  >(
     event: LockedDOMKeyboardEvent,
     context: NamedRecordsKeyContext<T>,
-  ): void {
-    if (
+  ): boolean {
+    return (
       context.confirmOpen ||
       event.metaKey ||
       event.ctrlKey ||
       event.altKey ||
       doesOwnKeyTarget(event)
-    ) {
+    );
+  },
+  handleNamedRecordsKey = function handleNamedRecordsKey<T extends NamedRecord>(
+    event: LockedDOMKeyboardEvent,
+    context: NamedRecordsKeyContext<T>,
+  ): void {
+    if (shouldIgnoreNamedRecordsKey(event, context)) {
       return;
     }
 

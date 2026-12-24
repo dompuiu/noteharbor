@@ -224,12 +224,10 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
   // Remembered one. On desktop the Tauri shell already loads the saved route
   // As the WebView's initial URL (see `initial_app_url`), so the restore is a
   // No-op there; it covers web builds and a missing initial URL.
-  LastVisitedRouteSync = function LastVisitedRouteSync(): undefined {
-    const location = useLocation(),
-      navigate = useNavigate(),
-      restoredReference = useRef(false),
-      lastWrittenRouteReference = useRef<string | undefined>(undefined),
-      route = routeFromLocation(location);
+  usePersistVisitedRoute = function usePersistVisitedRoute(
+    route: string | undefined,
+  ): void {
+    const lastWrittenRouteReference = useRef<string | undefined>(undefined);
 
     useEffect(() => {
       if (route === undefined || lastWrittenRouteReference.current === route) {
@@ -240,14 +238,32 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
       writeStoredLastVisitedRoute(route);
       void persistDesktopLastVisitedRoute(route);
     }, [route]);
+  },
+  useRestoreVisitedRoute = function useRestoreVisitedRoute(
+    pathname: string,
+    navigate: ReturnType<typeof useNavigate>,
+  ): void {
+    const restoredReference = useRef(false);
 
     useEffect(() => {
       if (restoredReference.current) {
         return;
       }
       restoredReference.current = true;
-      void restoreLastVisitedRoute(location.pathname, navigate);
-    }, [location.pathname, navigate]);
+      void restoreLastVisitedRoute(pathname, navigate);
+    }, [pathname, navigate]);
+  },
+  // Persists every visited page and, when the app boots on `/`, restores the
+  // Remembered one. On desktop the Tauri shell already loads the saved route
+  // As the WebView's initial URL (see `initial_app_url`), so the restore is a
+  // No-op there; it covers web builds and a missing initial URL.
+  LastVisitedRouteSync = function LastVisitedRouteSync(): undefined {
+    const location = useLocation(),
+      navigate = useNavigate(),
+      route = routeFromLocation(location);
+
+    usePersistVisitedRoute(route);
+    useRestoreVisitedRoute(location.pathname, navigate);
   },
   lastVisitedRouteModule = {
     LAST_VISITED_ROUTE_STORAGE_KEY,

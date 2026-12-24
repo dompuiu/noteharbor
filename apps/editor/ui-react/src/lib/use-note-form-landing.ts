@@ -34,111 +34,109 @@ interface NoteFormLandingHandlers {
 
 const { isCollectionId } = noteFormModule,
   { CATALOG_ROUTES } = routesModule,
-  createNoteFormLanding = function createNoteFormLanding({
-    collections,
-    navigate,
-    onSaveSuccess,
-    placement,
-    selectedCollectionId,
-    setCollectionNoteCount,
-  }: NoteFormLandingOptions): NoteFormLandingHandlers {
-    const decrementSourceCollectionCount =
-        function decrementSourceCollectionCount(
-          sourceCollectionId: number,
-        ): void {
-          if (typeof setCollectionNoteCount !== "function") {
-            return;
-          }
-
-          const source =
-            collections.find((entry) => entry.id === sourceCollectionId) ??
-            undefined;
-
-          if (source) {
-            setCollectionNoteCount(
-              sourceCollectionId,
-              Math.max(0, source.note_count - 1),
-            );
-          }
-        },
-      incrementDestinationCollectionCount =
-        function incrementDestinationCollectionCount(
-          collectionId: number,
-        ): void {
-          if (typeof setCollectionNoteCount !== "function") {
-            return;
-          }
-
-          const destination =
-            collections.find((entry) => entry.id === collectionId) ?? undefined;
-
-          if (destination) {
-            setCollectionNoteCount(collectionId, destination.note_count + 1);
-          }
-        },
-      reportLandedCounts = function reportLandedCounts(
-        collectionId: number,
-        { removing }: { readonly removing: boolean },
-      ): void {
-        if (typeof setCollectionNoteCount !== "function") {
-          return;
-        }
-
-        const sourceCollectionId = selectedCollectionId;
-
-        if (removing && sourceCollectionId !== undefined) {
-          decrementSourceCollectionCount(sourceCollectionId);
-        }
-
-        incrementDestinationCollectionCount(collectionId);
+  findCollection = function findCollection(
+    collections: readonly DomainTypes.Collection[],
+    collectionId: number,
+  ): DomainTypes.Collection | undefined {
+    return collections.find((entry) => entry.id === collectionId);
+  },
+  decrementSourceCollectionCount = function decrementSourceCollectionCount(
+    options: NoteFormLandingOptions,
+    sourceCollectionId: number,
+  ): void {
+    const source = findCollection(options.collections, sourceCollectionId);
+    if (source) {
+      options.setCollectionNoteCount(
+        sourceCollectionId,
+        Math.max(0, source.note_count - 1),
+      );
+    }
+  },
+  incrementDestinationCollectionCount =
+    function incrementDestinationCollectionCount(
+      options: NoteFormLandingOptions,
+      collectionId: number,
+    ): void {
+      const destination = findCollection(options.collections, collectionId);
+      if (destination) {
+        options.setCollectionNoteCount(
+          collectionId,
+          destination.note_count + 1,
+        );
+      }
+    },
+  reportLandedCounts = function reportLandedCounts(
+    options: NoteFormLandingOptions,
+    collectionId: number,
+    isRemoving: boolean,
+  ): void {
+    if (typeof options.setCollectionNoteCount !== "function") {
+      return;
+    }
+    if (isRemoving && options.selectedCollectionId !== undefined) {
+      decrementSourceCollectionCount(options, options.selectedCollectionId);
+    }
+    incrementDestinationCollectionCount(options, collectionId);
+  },
+  doesSaveSuccessNotify = function doesSaveSuccessNotify(
+    options: NoteFormLandingOptions,
+    input: LandInCollectionInput,
+  ): boolean {
+    if (!options.onSaveSuccess) {
+      return false;
+    }
+    options.onSaveSuccess({
+      collection: input.collection,
+      intent: input.intent,
+      message: input.message,
+      note: input.note,
+    });
+    return true;
+  },
+  completeLanding = function completeLanding(
+    options: NoteFormLandingOptions,
+    collectionId: number,
+    input: LandInCollectionInput,
+  ): void {
+    if (options.placement.showCollectionAfterSave) {
+      void options.navigate(CATALOG_ROUTES.collection(collectionId), {
+        state: { highlightNoteIds: [input.note.id], toast: input.message },
+      });
+      return;
+    }
+    if (doesSaveSuccessNotify(options, input)) {
+      return;
+    }
+    void options.navigate(CATALOG_ROUTES.collection(collectionId));
+  },
+  createLandInCollection = function createLandInCollection(
+    options: NoteFormLandingOptions,
+  ): (input: LandInCollectionInput) => void {
+    return (input: LandInCollectionInput): void => {
+      reportLandedCounts(options, input.collectionId, input.removing ?? false);
+      completeLanding(options, input.collectionId, input);
+    };
+  },
+  navigateAfterSaveAction = function navigateAfterSaveAction(
+    options: NoteFormLandingOptions,
+  ): void {
+    if (isCollectionId(options.selectedCollectionId)) {
+      void options.navigate(
+        CATALOG_ROUTES.collection(options.selectedCollectionId),
+      );
+      return;
+    }
+    void options.navigate(CATALOG_ROUTES.collections);
+  },
+  createNoteFormLanding = function createNoteFormLanding(
+    options: NoteFormLandingOptions,
+  ): NoteFormLandingHandlers {
+    return {
+      landInCollection: createLandInCollection(options),
+      navigateAfterSave: (): void => {
+        navigateAfterSaveAction(options);
       },
-      // Landing in another collection: the default is to show it there, while the
-      // Checkbox's opt-out reports the change here. The edit-move and
-      // Create-into-another paths both end here, so the two cannot drift.
-      // A cross-collection save leaves the rail behind: with "show after" on, this
-      // Screen navigates away before the source table can report the note leaving,
-      // And the showcase editor's table knows nothing about either collection.
-      // One note is worth one either way, so the rows move by one from the counts
-      // The rail already carries. The destination's own table confirms the exact
-      // Number when it loads.
-      landInCollection = function landInCollection({
-        collection,
-        collectionId,
-        intent,
-        message,
-        note,
-        removing = false,
-      }: LandInCollectionInput): void {
-        reportLandedCounts(collectionId, { removing });
-
-        if (placement.showCollectionAfterSave) {
-          void navigate(CATALOG_ROUTES.collection(collectionId), {
-            state: { highlightNoteIds: [note.id], toast: message },
-          });
-          return;
-        }
-
-        if (onSaveSuccess) {
-          onSaveSuccess({
-            collection,
-            intent,
-            message,
-            note,
-          });
-          return;
-        }
-
-        void navigate(CATALOG_ROUTES.collection(collectionId));
-      },
-      navigateAfterSave = function navigateAfterSave(): void {
-        if (isCollectionId(selectedCollectionId)) {
-          void navigate(CATALOG_ROUTES.collection(selectedCollectionId));
-          return;
-        }
-        void navigate(CATALOG_ROUTES.collections);
-      };
-
-    return { landInCollection, navigateAfterSave };
+    };
   },
   noteFormLandingModule = {
     createNoteFormLanding,

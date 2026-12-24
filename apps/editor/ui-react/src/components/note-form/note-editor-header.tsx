@@ -35,93 +35,91 @@ const {
     resolveCancelLabel,
     resolveSaveLabel,
   } = noteEditorHeaderPartsModule,
-  NoteEditorHeader = function NoteEditorHeader({
-    canNavigateNext,
-    canNavigatePrevious,
-    cancelHref,
-    cancelLabel,
-    captionCollection,
-    currentNotePosition,
-    hasTargetCollection,
-    isCreateMode,
-    onAddBefore,
-    onCancel,
-    onCopyDetails,
-    onJumpToPosition,
-    onNavigateNext,
-    onNavigatePrevious,
-    onPasteDetails,
-    onSaveIntent,
-    positionInvalid,
-    saving,
-    screenTitle,
-    showCounter,
-    totalNotesInView,
-  }: NoteEditorHeaderProperties): JSX.Element {
-    const closeDisabled = saving || positionInvalid || !hasTargetCollection,
-      closeLabel = resolveCancelLabel(isCreateMode),
-      saveLabel = resolveSaveLabel(saving, isCreateMode),
-      showPosition = showCounter || (!isCreateMode && Boolean(onAddBefore));
-
+  HeaderTitleBlock = function HeaderTitleBlock(
+    properties: NoteEditorHeaderProperties,
+  ): JSX.Element {
+    const showPosition =
+      properties.showCounter ||
+      (!properties.isCreateMode && Boolean(properties.onAddBefore));
+    return (
+      <div className="panel-heading-copy">
+        <EditorTitle
+          captionCollection={properties.captionCollection}
+          screenTitle={properties.screenTitle}
+        />
+        {showPosition && <PositionContext {...properties} />}
+      </div>
+    );
+  },
+  isSaveButtonDisabled = function isSaveButtonDisabled(
+    properties: NoteEditorHeaderProperties,
+  ): boolean {
+    return (
+      properties.saving ||
+      properties.positionInvalid ||
+      !properties.hasTargetCollection
+    );
+  },
+  CloseSaveButton = function CloseSaveButton(
+    properties: NoteEditorHeaderProperties,
+  ): JSX.Element {
+    return (
+      <button
+        className="button"
+        data-shortcut="Ctrl+Shift+S"
+        disabled={isSaveButtonDisabled(properties)}
+        form="edit-note-form"
+        onClick={(): void => {
+          properties.onSaveIntent("return");
+        }}
+        type="submit"
+      >
+        {resolveCancelLabel(properties.isCreateMode)}
+      </button>
+    );
+  },
+  StaySaveButton = function StaySaveButton(
+    properties: NoteEditorHeaderProperties,
+  ): JSX.Element {
+    return (
+      <button
+        className="button button-primary"
+        data-shortcut="Ctrl+S"
+        disabled={isSaveButtonDisabled(properties)}
+        form="edit-note-form"
+        onClick={(): void => {
+          properties.onSaveIntent("stay");
+        }}
+        type="submit"
+      >
+        {resolveSaveLabel(properties.saving, properties.isCreateMode)}
+      </button>
+    );
+  },
+  NoteEditorHeaderActions = function NoteEditorHeaderActions(
+    properties: NoteEditorHeaderProperties,
+  ): JSX.Element {
+    return (
+      <div className="inline-actions">
+        <PasteDetailsButton onPasteDetails={properties.onPasteDetails} />
+        <CopyDetailsButton onCopyDetails={properties.onCopyDetails} />
+        <CancelAction
+          cancelHref={properties.cancelHref}
+          cancelLabel={properties.cancelLabel}
+          onCancel={properties.onCancel}
+        />
+        <CloseSaveButton {...properties} />
+        <StaySaveButton {...properties} />
+      </div>
+    );
+  },
+  NoteEditorHeader = function NoteEditorHeader(
+    properties: NoteEditorHeaderProperties,
+  ): JSX.Element {
     return (
       <div className="panel-heading note-editor-heading">
-        <div className="panel-heading-copy">
-          <EditorTitle
-            captionCollection={captionCollection}
-            screenTitle={screenTitle}
-          />
-          {/* Position context, with the one command that acts on it; the
-            save path keeps the action side to itself. The Showcase overlay
-            has no table sequence, so it hides the counter. */}
-          {showPosition && (
-            <PositionContext
-              canNavigateNext={canNavigateNext}
-              canNavigatePrevious={canNavigatePrevious}
-              currentNotePosition={currentNotePosition}
-              isCreateMode={isCreateMode}
-              onAddBefore={onAddBefore}
-              onJumpToPosition={onJumpToPosition}
-              onNavigateNext={onNavigateNext}
-              onNavigatePrevious={onNavigatePrevious}
-              saving={saving}
-              showCounter={showCounter}
-              totalNotesInView={totalNotesInView}
-            />
-          )}
-        </div>
-        <div className="inline-actions">
-          <PasteDetailsButton onPasteDetails={onPasteDetails} />
-          <CopyDetailsButton onCopyDetails={onCopyDetails} />
-          <CancelAction
-            cancelHref={cancelHref}
-            cancelLabel={cancelLabel}
-            onCancel={onCancel}
-          />
-          <button
-            className="button"
-            data-shortcut="Ctrl+Shift+S"
-            form="edit-note-form"
-            onClick={() => {
-              onSaveIntent("return");
-            }}
-            disabled={closeDisabled}
-            type="submit"
-          >
-            {closeLabel}
-          </button>
-          <button
-            className="button button-primary"
-            data-shortcut="Ctrl+S"
-            form="edit-note-form"
-            onClick={() => {
-              onSaveIntent("stay");
-            }}
-            disabled={closeDisabled}
-            type="submit"
-          >
-            {saveLabel}
-          </button>
-        </div>
+        <HeaderTitleBlock {...properties} />
+        <NoteEditorHeaderActions {...properties} />
       </div>
     );
   };

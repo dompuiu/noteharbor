@@ -84,6 +84,24 @@ const { isFileValue } = formModule,
     }, OBJECT_URL_REVOKE_DELAY_MS);
     return filename;
   },
+  parseOmittedHeader = function parseOmittedHeader(value: string): unknown {
+    try {
+      return JSON.parse(decodeURIComponent(value));
+    } catch {
+      return undefined;
+    }
+  },
+  parseOmittedShowcases = function parseOmittedShowcases(
+    value: string,
+  ): readonly string[] {
+    const parsed = parseOmittedHeader(value);
+
+    if (Array.isArray(parsed)) {
+      return parsed.map((entry) => textValue(entry));
+    }
+
+    return [];
+  },
   omittedShowcasesFromHeader = function omittedShowcasesFromHeader(
     response: LockedResponse,
   ): readonly string[] {
@@ -97,21 +115,16 @@ const { isFileValue } = formModule,
       return [];
     }
 
-    {
-      const parsed = (function parseOmittedHeader(): unknown {
-        try {
-          return JSON.parse(decodeURIComponent(omittedHeader));
-        } catch {
-          return undefined;
-        }
-      })();
+    return parseOmittedShowcases(omittedHeader);
+  },
+  archiveBrowserResult = async function archiveBrowserResult(
+    response: LockedResponse,
+  ): Promise<ApiTypes.ExportArchiveResult> {
+    const blob = await response.blob(),
+      filename = triggerArchiveDownload(blob, response),
+      omittedShowcases = omittedShowcasesFromHeader(response);
 
-      if (Array.isArray(parsed)) {
-        return parsed.map((entry) => textValue(entry));
-      }
-    }
-
-    return [];
+    return { filename, omittedShowcases };
   },
   exportArchiveBrowser = async function exportArchiveBrowser(
     collectionIds?: readonly number[],
@@ -126,13 +139,7 @@ const { isFileValue } = formModule,
       return handleResponse<ApiTypes.ExportArchiveResult>(response);
     }
 
-    {
-      const blob = await response.blob(),
-        filename = triggerArchiveDownload(blob, response),
-        omittedShowcases = omittedShowcasesFromHeader(response);
-
-      return { filename, omittedShowcases };
-    }
+    return archiveBrowserResult(response);
   },
   // The desktop shell owns a real file system: it asks for a destination with
   // The OS save dialog and writes the archive there, so no browser download

@@ -39,17 +39,17 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR } = editableElementModule,
       Boolean(document.querySelector("[role='menu'], [role='listbox']"))
     );
   },
+  // Escape above the table must still reach the table's state. The page
+  // Background counts, and so does the screen's own chrome (title row,
+  // Toolbar, footer) outside the table card. Controls inside the card
+  // Keep their own keys, and modal surfaces own every key. The rail is
+  // Chrome too: it holds the view controls, not row content, so Escape
+  // There keeps reaching the table even though it lives on the card.
   isScreenChromeTarget = function isScreenChromeTarget(
     target: LockedEventTarget | undefined,
     tableScreenReference: LockedReferenceObject<LockedHTMLElement | null>,
     tableShellReference: LockedReferenceObject<LockedHTMLDivElement | null>,
   ): boolean {
-    // Escape above the table must still reach the table's state. The page
-    // Background counts, and so does the screen's own chrome (title row,
-    // Toolbar, footer) outside the table card. Controls inside the card
-    // Keep their own keys, and modal surfaces own every key. The rail is
-    // Chrome too: it holds the view controls, not row content, so Escape
-    // There keeps reaching the table even though it lives on the card.
     if (isPageBackgroundTarget(target)) {
       return true;
     }
@@ -83,15 +83,15 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR } = editableElementModule,
   isEdgeNavigationKey = function isEdgeNavigationKey(key: string): boolean {
     return key === "Home" || key === "End";
   },
+  // After Escape dropped a mouse-only selection to the anchor, the
+  // First arrow press paints the row the pointer last touched rather
+  // Than walking from the top of the table.
   doesHandleEscapeResumeKey = function doesHandleEscapeResumeKey({
     escapeResumeNoteIdRef,
     event,
     focusRowByNoteId,
     tableFocusAnchorRef,
   }: EscapeResumeNavigationOptions): boolean {
-    // After Escape dropped a mouse-only selection to the anchor, the
-    // First arrow press paints the row the pointer last touched rather
-    // Than walking from the top of the table.
     if (
       escapeResumeNoteIdRef.current === undefined ||
       document.activeElement !== tableFocusAnchorRef.current ||
@@ -100,7 +100,6 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR } = editableElementModule,
     ) {
       return false;
     }
-
     const resumeNoteId = escapeResumeNoteIdRef.current;
     Reflect.set(escapeResumeNoteIdRef, "current", undefined);
     event.preventDefault();

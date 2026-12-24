@@ -20,42 +20,31 @@ const { makeNote } = fixturesModule,
       id: 2,
       images: [],
     }),
-  ];
-
-describe("position picker", () => {
-  test("the filter input has an accessible name", () => {
-    expect.hasAssertions();
-
+  ],
+  ignoreSelect = function ignoreSelect(): void {
+    // Ignore the selection in this render test.
+  },
+  renderPicker = function renderPicker(): void {
     render(
       <PositionPicker
         notes={notes}
-        onSelect={() => {
-          // Ignore the selection in this render test.
-        }}
+        onSelect={ignoreSelect}
         selectedId={undefined}
       />,
     );
+  },
+  filterNameScenario = function filterNameScenario(): void {
+    renderPicker();
 
     expect(
       screen.getByRole("textbox", {
         name: "Filter by denomination or catalog number",
       }),
     ).toBeInTheDocument();
-  });
-
-  test("typing filters the note list", async () => {
-    expect.hasAssertions();
-
+  },
+  filterNotesScenario = async function filterNotesScenario(): Promise<void> {
     const user = userEvent.setup();
-    render(
-      <PositionPicker
-        notes={notes}
-        onSelect={() => {
-          // Ignore the selection in this render test.
-        }}
-        selectedId={undefined}
-      />,
-    );
+    renderPicker();
 
     await user.type(
       screen.getByRole("textbox", {
@@ -66,5 +55,18 @@ describe("position picker", () => {
 
     expect(screen.queryByText("Five")).not.toBeInTheDocument();
     expect(screen.getByText("Ten")).toBeInTheDocument();
+  };
+
+describe("position picker", () => {
+  test("the filter input has an accessible name", () => {
+    expect.hasAssertions();
+
+    filterNameScenario();
+  });
+
+  test("typing filters the note list", async () => {
+    expect.hasAssertions();
+
+    await filterNotesScenario();
   });
 });

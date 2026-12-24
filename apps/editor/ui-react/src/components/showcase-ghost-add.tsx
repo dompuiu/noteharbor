@@ -2,45 +2,84 @@ import { type JSX, useId } from "react";
 
 type GhostAddVariant = "bar" | "centered";
 
+interface ShowcaseGhostAddContentProperties {
+  readonly hint?: string;
+  readonly hintId: string;
+  readonly label: string;
+}
+
+interface ShowcaseGhostAddHintProperties {
+  readonly hint?: string;
+  readonly hintId: string;
+}
+
 const VARIANT_CLASS: Record<GhostAddVariant, string> = {
     bar: "showcase-ghost-add--bar",
     centered: "showcase-ghost-add--centered",
   },
-  ShowcaseGhostAdd = function ShowcaseGhostAdd({
-    ariaLabel,
-    hint,
-    label,
-    onClick,
-    variant = "bar",
-  }: ShowcaseGhostAddProperties): JSX.Element {
-    const hintId = useId(),
-      elementClass = ["showcase-ghost-add", VARIANT_CLASS[variant]]
-        .filter(Boolean)
-        .join(" ");
-
-    let resolvedAriaDescribedby: string | undefined = hintId;
-    if (hint === undefined || hint === "") {
-      resolvedAriaDescribedby = undefined;
+  resolveGhostAddClassName = function resolveGhostAddClassName(
+    variant: GhostAddVariant,
+  ): string {
+    return ["showcase-ghost-add", VARIANT_CLASS[variant]]
+      .filter(Boolean)
+      .join(" ");
+  },
+  resolveGhostAddDescribedby = function resolveGhostAddDescribedby(
+    hint: string | undefined,
+    hintId: string,
+  ): string | undefined {
+    if (hint !== undefined && hint !== "") {
+      return hintId;
+    }
+    return undefined;
+  },
+  ShowcaseGhostAddHint = function ShowcaseGhostAddHint(
+    properties: ShowcaseGhostAddHintProperties,
+  ): JSX.Element | undefined {
+    if (properties.hint === undefined || properties.hint.length === 0) {
+      return undefined;
     }
     return (
-      <button
-        aria-describedby={resolvedAriaDescribedby}
-        aria-label={ariaLabel}
-        className={elementClass}
-        onClick={onClick}
-        type="button"
-      >
+      <span className="showcase-ghost-add-sub" id={properties.hintId}>
+        {properties.hint}
+      </span>
+    );
+  },
+  ShowcaseGhostAddContent = function ShowcaseGhostAddContent(
+    properties: ShowcaseGhostAddContentProperties,
+  ): JSX.Element {
+    return (
+      <>
         <span aria-hidden="true" className="showcase-ghost-add-plus">
           +
         </span>
         <span className="showcase-ghost-add-copy">
-          <span className="showcase-ghost-add-label">{label}</span>
-          {Boolean(hint) && (
-            <span className="showcase-ghost-add-sub" id={hintId}>
-              {hint}
-            </span>
-          )}
+          <span className="showcase-ghost-add-label">{properties.label}</span>
+          <ShowcaseGhostAddHint
+            hint={properties.hint}
+            hintId={properties.hintId}
+          />
         </span>
+      </>
+    );
+  },
+  ShowcaseGhostAdd = function ShowcaseGhostAdd(
+    properties: ShowcaseGhostAddProperties,
+  ): JSX.Element {
+    const hintId = useId();
+    return (
+      <button
+        aria-describedby={resolveGhostAddDescribedby(properties.hint, hintId)}
+        aria-label={properties.ariaLabel}
+        className={resolveGhostAddClassName(properties.variant ?? "bar")}
+        onClick={properties.onClick}
+        type="button"
+      >
+        <ShowcaseGhostAddContent
+          hint={properties.hint}
+          hintId={hintId}
+          label={properties.label}
+        />
       </button>
     );
   };

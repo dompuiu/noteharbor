@@ -40,13 +40,25 @@ const { chooseFilterField } = filterBarModule,
     expectFailedKeyboardSaveRolledBack,
     mockRejectableReorder,
     waitForReorderCall,
-  } = keyboardSupportModule;
-
-describe("notes table reorder refusals", () => {
-  test("a filtered view refuses the move and announces why", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+  } = keyboardSupportModule,
+  expectReorderAnnouncement = async function expectReorderAnnouncement(
+    container: LockedHTMLElement,
+    text: string,
+  ): Promise<void> {
+    await waitFor(() => {
+      expect(container.querySelector(".table-announcer")).toHaveTextContent(
+        text,
+      );
+    });
+  },
+  expectRowDenominations = function expectRowDenominations(
+    container: LockedHTMLElement,
+    expected: readonly string[],
+  ): void {
+    expect(rowDenominations(container)).toStrictEqual(expected);
+  },
+  filteredViewRefusesMove =
+    async function filteredViewRefusesMove(): Promise<void> {
       const user = userEvent.setup(),
         { container } = renderTable();
 
@@ -61,20 +73,12 @@ describe("notes table reorder refusals", () => {
       await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
 
       expect(reorderNotes).not.toHaveBeenCalled();
-      expect(rowDenominations(container)).toStrictEqual(["AAAA"]);
 
-      await waitFor(() => {
-        expect(container.querySelector(".table-announcer")).toHaveTextContent(
-          "Clear filters to reorder",
-        );
-      });
-    });
-  });
-
-  test("a non-default sort refuses the move and announces the sort hint", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+      expectRowDenominations(container, ["AAAA"]);
+      await expectReorderAnnouncement(container, "Clear filters to reorder");
+    },
+  nonDefaultSortRefuses =
+    async function nonDefaultSortRefuses(): Promise<void> {
       const user = userEvent.setup(),
         { container } = renderTable();
 
@@ -85,24 +89,15 @@ describe("notes table reorder refusals", () => {
       await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
 
       expect(reorderNotes).not.toHaveBeenCalled();
-      expect(rowDenominations(container)).toStrictEqual([
-        "AAAA",
-        "BBBB",
-        "CCCC",
-      ]);
 
-      await waitFor(() => {
-        expect(container.querySelector(".table-announcer")).toHaveTextContent(
-          "Sort by # ascending to reorder",
-        );
-      });
-    });
-  });
-
-  test("a failed keyboard save rolls the order back and says why", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+      expectRowDenominations(container, ["AAAA", "BBBB", "CCCC"]);
+      await expectReorderAnnouncement(
+        container,
+        "Sort by # ascending to reorder",
+      );
+    },
+  failedKeyboardSaveRolls =
+    async function failedKeyboardSaveRolls(): Promise<void> {
       const user = userEvent.setup(),
         { rejectSave } = mockRejectableReorder(),
         { container } = renderTable();
@@ -111,48 +106,58 @@ describe("notes table reorder refusals", () => {
       await focusAndMoveDown(container, user);
 
       // The optimistic move lands at once...
-      expect(rowDenominations(container)).toStrictEqual([
-        "BBBB",
-        "AAAA",
-        "CCCC",
-      ]);
-
+      expectRowDenominations(container, ["BBBB", "AAAA", "CCCC"]);
       await waitForReorderCall([2, 1, THIRD_NOTE_ID]);
-
-      expect(rowDenominations(container)).toStrictEqual([
-        "BBBB",
-        "AAAA",
-        "CCCC",
-      ]);
+      expectRowDenominations(container, ["BBBB", "AAAA", "CCCC"]);
 
       // ...and the rejection restores the order from before the move.
       act(() => {
         rejectSave(new Error("Order could not be saved"));
       });
       await expectFailedKeyboardSaveRolledBack(container);
+    },
+  shiftUpDownOrder = async function shiftUpDownOrder(): Promise<void> {
+    const user = userEvent.setup(),
+      { container } = renderTable();
+
+    await screen.findByText("BBBB");
+    focusRow(container, "BBBB");
+
+    await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
+    await user.keyboard("{Shift>}{ArrowUp}{/Shift}");
+
+    expect(reorderNotes).not.toHaveBeenCalled();
+    expect(rowDenominations(container)).toStrictEqual(["AAAA", "BBBB", "CCCC"]);
+    expect(rowFor(container, "BBBB")).toHaveFocus();
+  },
+  registerNotesTableReorderA = function registerNotesTableReorderA(): void {
+    test("a filtered view refuses the move and announces why", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, filteredViewRefusesMove);
     });
-  });
 
-  test("shift+Up/Down still leaves the order alone", async () => {
-    expect.hasAssertions();
+    test("a non-default sort refuses the move and announces the sort hint", async () => {
+      expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup(),
-        { container } = renderTable();
-
-      await screen.findByText("BBBB");
-      focusRow(container, "BBBB");
-
-      await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
-      await user.keyboard("{Shift>}{ArrowUp}{/Shift}");
-
-      expect(reorderNotes).not.toHaveBeenCalled();
-      expect(rowDenominations(container)).toStrictEqual([
-        "AAAA",
-        "BBBB",
-        "CCCC",
-      ]);
-      expect(rowFor(container, "BBBB")).toHaveFocus();
+      await runWithSetupModule(setupTest, nonDefaultSortRefuses);
     });
-  });
+
+    test("a failed keyboard save rolls the order back and says why", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, failedKeyboardSaveRolls);
+    });
+  },
+  registerNotesTableReorderB = function registerNotesTableReorderB(): void {
+    test("shift+Up/Down still leaves the order alone", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, shiftUpDownOrder);
+    });
+  };
+
+describe("notes table reorder refusals", () => {
+  registerNotesTableReorderA();
+  registerNotesTableReorderB();
 });

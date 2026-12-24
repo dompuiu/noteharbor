@@ -22,6 +22,15 @@ interface MatchGroupExpectation {
 }
 
 const { STYLE_FILES, styles } = stylesSourceModule,
+  braceDelta = function braceDelta(character: string | undefined): number {
+    if (character === "{") {
+      return 1;
+    }
+    if (character === "}") {
+      return -1;
+    }
+    return 0;
+  },
   findAtRuleEnd = function findAtRuleEnd(
     source: string,
     start: number,
@@ -33,14 +42,10 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       index < source.length;
       index += 1
     ) {
-      if (source[index] === "{") {
-        depth += 1;
-      } else if (source[index] === "}") {
-        depth -= 1;
+      depth += braceDelta(source[index]);
 
-        if (depth === 0) {
-          return index;
-        }
+      if (depth === 0) {
+        return index;
       }
     }
 
@@ -159,36 +164,44 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       return [top, right, bottom, left];
     }
   },
-  expectScrollingBodyReservesRing = function expectScrollingBodyReservesRing(
+  expectRingPadding = function expectRingPadding(
     selector: string,
-    outline: number,
-    offset: number,
+    padding: readonly number[],
+    minimum: number,
   ): void {
-    const body = requireMatch(
+    for (const value of padding) {
+      expect(value, `${selector} padding`).toBeGreaterThanOrEqual(minimum);
+    }
+  },
+  requireScrollingBody = function requireScrollingBody(
+    selector: string,
+  ): RegExpMatchArray {
+    return requireMatch(
       new RegExp(
         // eslint-disable-next-line unicorn/prefer-string-raw -- literal replacement satisfies unicorn-js/no-unsafe-string-replacement
         `^${selector.replaceAll(".", "\\.")}\\s*\\{([^}]*)\\}`,
         "m",
       ),
     );
+  },
+  expectScrollingBodyReservesRing = function expectScrollingBodyReservesRing(
+    selector: string,
+    outline: number,
+    offset: number,
+  ): void {
+    const body = requireScrollingBody(selector),
+      padding = boxSides(body[1], "padding"),
+      margin = boxSides(body[1], "margin");
 
     expect(body, selector).not.toBeNull();
     expect(body[1], selector).toMatch(/overflow-y:\s*auto/);
 
-    {
-      const padding = boxSides(body[1], "padding"),
-        margin = boxSides(body[1], "margin");
-      for (const value of padding) {
-        expect(value, `${selector} padding`).toBeGreaterThanOrEqual(
-          outline + offset,
-        );
-      }
+    expectRingPadding(selector, padding, outline + offset);
 
-      // The negative margin cancels the padding, so nothing moves.
-      expect(margin, `${selector} margin`).toStrictEqual(
-        padding.map((value) => -value),
-      );
-    }
+    // The negative margin cancels the padding, so nothing moves.
+    expect(margin, `${selector} margin`).toStrictEqual(
+      padding.map((value) => -value),
+    );
   },
   roomPalette = function roomPalette(): RegExpMatchArray {
     return requireMatch(
@@ -198,6 +211,15 @@ const { STYLE_FILES, styles } = stylesSourceModule,
   expectRing = function expectRing(block: string, label?: string): void {
     expect(block, label).toMatch(/outline:\s*2px solid var\(--accent\)/);
     expect(block, label).toMatch(/outline-offset:\s*2px/);
+  },
+  isMatchingSelector = function isMatchingSelector(
+    selectors: string,
+    selector: string,
+  ): boolean {
+    return selectors
+      .split(",")
+      .map((part) => part.trim())
+      .includes(selector);
   },
   zIndex = function zIndex(selector: string): number {
     // Comments can sit between rules, so read the declarations from a copy
@@ -209,12 +231,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
     )) {
       const [, selectors] = match;
 
-      if (
-        selectors
-          .split(",")
-          .map((part) => part.trim())
-          .includes(selector)
-      ) {
+      if (isMatchingSelector(selectors, selector)) {
         return Number(/z-index:\s*(?<zIndex>\d+)/.exec(match[2])?.[1]);
       }
     }
@@ -254,6 +271,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
     STYLE_FILES,
     atRule,
     boxSides,
+    braceDelta,
     braceDepth,
     expectAtRule,
     expectCssBlock,
@@ -263,8 +281,10 @@ const { STYLE_FILES, styles } = stylesSourceModule,
     expectStyleNotMatches,
     expectValueMatches,
     expectValueNotMatches,
+    isMatchingSelector,
     popoverWidthRule,
     requireMatch,
+    requireScrollingBody,
     roomPalette,
     styles,
     verifyMatch,

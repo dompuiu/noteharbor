@@ -6,6 +6,17 @@ interface FetchCallOptions {
   readonly method?: string;
 }
 
+interface JsonResponse {
+  json: () => Promise<unknown>;
+  ok: boolean;
+  status: number;
+}
+
+type FetchFunction = (
+  url: string,
+  options: FetchCallOptions,
+) => Promise<JsonResponse>;
+
 interface FetchMockView {
   readonly mock: {
     readonly calls: readonly (readonly [
@@ -96,7 +107,7 @@ const HTTP_CREATED = 201,
   jsonResponse = function jsonResponse(
     status: number,
     body: unknown,
-  ): { json: () => Promise<unknown>; ok: boolean; status: number } {
+  ): JsonResponse {
     return {
       json: async (): Promise<unknown> => {
         await Promise.resolve();
@@ -106,25 +117,9 @@ const HTTP_CREATED = 201,
       status,
     };
   },
-  stubJson = function stubJson(
-    body?: unknown,
-  ): Mock<
-    (
-      url: string,
-      options: FetchCallOptions,
-    ) => Promise<{ json: () => Promise<unknown>; ok: boolean; status: number }>
-  > {
+  stubJson = function stubJson(body?: unknown): Mock<FetchFunction> {
     const responseBody = body ?? { ok: true },
-      fetchMock = vi.fn<
-        (
-          url: string,
-          options: FetchCallOptions,
-        ) => Promise<{
-          json: () => Promise<unknown>;
-          ok: boolean;
-          status: number;
-        }>
-      >(async () => {
+      fetchMock = vi.fn<FetchFunction>(async () => {
         await Promise.resolve();
         return jsonResponse(HTTP_OK, responseBody);
       });

@@ -15,9 +15,63 @@ const { getNote } = apiModule,
     assertEnterAndSpaceOpenPicker,
     assertLeavingDropzoneDropsSelection,
     assertSecondSlotSelectsWithoutPicker,
+    expectNewImageReady,
     mockImageClick,
+    pasteFrontImage,
   } = dropzoneSupport,
-  { notePayload, renderForm, setupTest } = imageSlotsSupport;
+  { notePayload, renderForm, setupTest } = imageSlotsSupport,
+  mockFrontFullImage = function mockFrontFullImage(): void {
+    vi.mocked(getNote).mockResolvedValue({
+      note: notePayload({
+        images: [
+          makeImage({
+            localPath: "/images/front.jpg",
+            type: "front",
+            variant: "full",
+          }),
+        ],
+      }),
+    });
+  },
+  runFirstClickFilledSlot =
+    async function runFirstClickFilledSlot(): Promise<void> {
+      const user = userEvent.setup();
+      mockFrontFullImage();
+      await renderForm();
+
+      {
+        const dropzone = screen.getByRole("button", {
+          name: "Choose or drop Front full image",
+        });
+        await user.click(dropzone);
+
+        // The solid selected edge is the only feedback a filled slot can show.
+        expect(dropzone).toHaveClass("image-dropzone--active");
+        expect(dropzone).toHaveFocus();
+      }
+    },
+  runDroppedFile = async function runDroppedFile(): Promise<void> {
+    await renderForm();
+
+    fireEvent.drop(
+      screen.getByRole("button", { name: "Choose or drop Back full image" }),
+      {
+        dataTransfer: {
+          files: [new File(["bytes"], "back.jpg", { type: "image/jpeg" })],
+        },
+      },
+    );
+
+    await expectNewImageReady();
+  },
+  runPastedScreenshot = async function runPastedScreenshot(): Promise<void> {
+    await renderForm();
+    pasteFrontImage(
+      screen.getByRole("button", { name: "Choose or drop Front full image" }),
+    );
+
+    await expectNewImageReady();
+  };
 
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
@@ -53,7 +107,7 @@ vi.mock(
   },
 );
 
-describe("note editor image slots dropzone", () => {
+describe("note editor dropzone slot select", () => {
   test("a click on another slot selects it without opening its picker", async () => {
     expect.hasAssertions();
 
@@ -67,7 +121,9 @@ describe("note editor image slots dropzone", () => {
       click.mockRestore();
     });
   });
+});
 
+describe("note editor dropzone drag arm", () => {
   test("dragging a file over a slot does not arm its next click", async () => {
     expect.hasAssertions();
 
@@ -81,7 +137,9 @@ describe("note editor image slots dropzone", () => {
       click.mockRestore();
     });
   });
+});
 
+describe("note editor dropzone leave", () => {
   test("leaving a selected dropzone drops the selection", async () => {
     expect.hasAssertions();
 
@@ -95,113 +153,60 @@ describe("note editor image slots dropzone", () => {
       click.mockRestore();
     });
   });
+});
 
-  describe("dropzone click and picker", () => {
-    test("the Enter key, Space, and a click on the already-selected dropzone open its file picker", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        const user = userEvent.setup(),
-          click = mockImageClick();
-        await renderForm();
-
-        await assertEnterAndSpaceOpenPicker(user, click);
-
-        click.mockRestore();
-      });
-    });
-
-    test("a first click selects a dropzone for pasting and a second opens its file picker", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        const user = userEvent.setup(),
-          click = mockImageClick();
-        await renderForm();
-
-        await assertDropzoneSelectionAndPaste(user, click);
-
-        click.mockRestore();
-      });
-    });
-
-    test("a first click selects a slot that already has a picture", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        const user = userEvent.setup();
-        vi.mocked(getNote).mockResolvedValue({
-          note: notePayload({
-            images: [
-              makeImage({
-                localPath: "/images/front.jpg",
-                type: "front",
-                variant: "full",
-              }),
-            ],
-          }),
-        });
-        await renderForm();
-
-        {
-          const dropzone = screen.getByRole("button", {
-            name: "Choose or drop Front full image",
-          });
-          await user.click(dropzone);
-
-          // The solid selected edge is the only feedback a filled slot can show.
-          expect(dropzone).toHaveClass("image-dropzone--active");
-          expect(dropzone).toHaveFocus();
-        }
-      });
-    });
-  });
-
-  test("a dropped file becomes the slot's pending image", async () => {
+describe("note editor dropzone picker keys", () => {
+  test("the Enter key, Space, and a click on the already-selected dropzone open its file picker", async () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup(),
+        click = mockImageClick();
       await renderForm();
 
-      fireEvent.drop(
-        screen.getByRole("button", { name: "Choose or drop Back full image" }),
-        {
-          dataTransfer: {
-            files: [new File(["bytes"], "back.jpg", { type: "image/jpeg" })],
-          },
-        },
-      );
+      await assertEnterAndSpaceOpenPicker(user, click);
 
-      await expect(
-        screen.findByText("New image ready"),
-      ).resolves.toBeInTheDocument();
+      click.mockRestore();
     });
   });
+});
 
+describe("note editor dropzone paste arm", () => {
+  test("a first click selects a dropzone for pasting and a second opens its file picker", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup(),
+        click = mockImageClick();
+      await renderForm();
+
+      await assertDropzoneSelectionAndPaste(user, click);
+
+      click.mockRestore();
+    });
+  });
+});
+
+describe("note editor dropzone filled slot", () => {
+  test("a first click selects a slot that already has a picture", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, runFirstClickFilledSlot);
+  });
+});
+
+describe("note editor dropzone drop file", () => {
+  test("a dropped file becomes the slot's pending image", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, runDroppedFile);
+  });
+});
+
+describe("note editor dropzone paste image", () => {
   test("a pasted screenshot becomes the slot's pending image", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async (): Promise<void> => {
-      await renderForm();
-
-      fireEvent.paste(
-        screen.getByRole("button", { name: "Choose or drop Front full image" }),
-        {
-          clipboardData: {
-            items: [
-              {
-                getAsFile: (): File =>
-                  new File(["bytes"], "front.jpg", { type: "image/jpeg" }),
-                type: "image/jpeg",
-              },
-            ],
-          },
-        },
-      );
-
-      await expect(
-        screen.findByText("New image ready"),
-      ).resolves.toBeInTheDocument();
-    });
+    await runWithSetupModule(setupTest, runPastedScreenshot);
   });
 });

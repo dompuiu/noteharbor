@@ -5,45 +5,38 @@ import type DomainTypes from "../types/domain";
 // Hidden, what a saved list normalizes to, and which one field column must
 // Stay visible. The storage shape stays with each screen; this module only
 // Owns the rules.
-const getDesktopTableStateBridge = function getDesktopTableStateBridge():
+const isDesktopTableStateBridge = function isDesktopTableStateBridge(
+    bridge: DesktopTypes.NoteHarborDesktop | undefined,
+  ): bridge is DesktopTableStateBridge {
+    return (
+      bridge !== undefined &&
+      typeof bridge.getTableStates === "function" &&
+      typeof bridge.setTableState === "function" &&
+      typeof bridge.removeTableState === "function" &&
+      typeof bridge.clearCollectionTableStates === "function"
+    );
+  },
+  tableStateBridgeFor = function tableStateBridgeFor(
+    bridge: DesktopTypes.NoteHarborDesktop | undefined,
+  ): DesktopTableStateBridge | undefined {
+    if (!isDesktopTableStateBridge(bridge)) {
+      return undefined;
+    }
+    return {
+      clearCollectionTableStates: async () =>
+        bridge.clearCollectionTableStates(),
+      getTableStates: async () => bridge.getTableStates(),
+      removeTableState: async (key) => bridge.removeTableState(key),
+      setTableState: async (key, state) => bridge.setTableState(key, state),
+    };
+  },
+  getDesktopTableStateBridge = function getDesktopTableStateBridge():
     | DesktopTableStateBridge
     | undefined {
     if (typeof window === "undefined") {
       return undefined;
     }
-
-    const bridge = globalThis.noteHarborDesktop;
-
-    if (!bridge) {
-      return undefined;
-    }
-
-    {
-      const {
-        clearCollectionTableStates,
-        getTableStates,
-        removeTableState,
-        setTableState,
-      } = bridge;
-
-      if (
-        typeof getTableStates !== "function" ||
-        typeof setTableState !== "function" ||
-        typeof removeTableState !== "function" ||
-        typeof clearCollectionTableStates !== "function"
-      ) {
-        return undefined;
-      }
-
-      return {
-        clearCollectionTableStates: async () =>
-          clearCollectionTableStates.call(bridge),
-        getTableStates: async () => getTableStates.call(bridge),
-        removeTableState: async (key) => removeTableState.call(bridge, key),
-        setTableState: async (key, state) =>
-          setTableState.call(bridge, key, state),
-      };
-    }
+    return tableStateBridgeFor(globalThis.noteHarborDesktop);
   },
   parseStoredTableState = function parseStoredTableState(
     rawValue: string,
@@ -71,6 +64,19 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
       (key) => columns.find((column) => column.key === key)?.kind === "data",
     );
   },
+  normalizeSavedVisibleColumnKeys = function normalizeSavedVisibleColumnKeys(
+    columns: readonly DomainTypes.TableColumn[],
+    savedValue: readonly unknown[],
+    defaults: readonly string[],
+  ): readonly string[] {
+    const savedKeys = defaultVisibleColumnKeysFor(columns).filter((key) =>
+      savedValue.includes(key),
+    );
+    if (doesKeepADataColumnIn(columns, savedKeys)) {
+      return savedKeys;
+    }
+    return defaults;
+  },
   normalizeVisibleColumnKeysFor = function normalizeVisibleColumnKeysFor(
     columns: readonly DomainTypes.TableColumn[],
     value?: unknown,
@@ -80,18 +86,7 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
     if (!Array.isArray(value)) {
       return defaults;
     }
-
-    {
-      const savedValue: unknown[] = value,
-        savedKeys = defaultVisibleColumnKeysFor(columns).filter((key) =>
-          savedValue.includes(key),
-        );
-
-      if (doesKeepADataColumnIn(columns, savedKeys)) {
-        return savedKeys;
-      }
-      return defaults;
-    }
+    return normalizeSavedVisibleColumnKeys(columns, value, defaults);
   },
   // The one field column that must stay visible: once it is alone, its checkbox
   // Is disabled so the table cannot be reduced to identity columns only.

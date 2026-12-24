@@ -13,7 +13,27 @@ interface ShowcaseNoteLabelSource {
   readonly issue_date?: string;
 }
 
-const formatShowcaseCatalogNumber = function formatShowcaseCatalogNumber({
+const stripCatalogPrefix = function stripCatalogPrefix(
+    trimmed: string,
+  ): string {
+    return trimmed
+      .replace(/^pick\s*/i, "")
+      .replace(/^p\s*/i, "")
+      .trim();
+  },
+  formatCompactCatalogNumber = function formatCompactCatalogNumber(
+    bare: string,
+    isCompact: boolean,
+  ): string {
+    if (isCompact) {
+      if (bare) {
+        return `P${bare}`;
+      }
+      return "";
+    }
+    return `Pick ${bare}`.trim();
+  },
+  formatShowcaseCatalogNumber = function formatShowcaseCatalogNumber({
     compact = false,
     value,
   }: { readonly compact?: boolean; readonly value?: unknown } = {}): string {
@@ -22,22 +42,7 @@ const formatShowcaseCatalogNumber = function formatShowcaseCatalogNumber({
     if (!trimmed) {
       return "";
     }
-
-    {
-      const bare = trimmed
-        .replace(/^pick\s*/i, "")
-        .replace(/^p\s*/i, "")
-        .trim();
-
-      if (compact) {
-        if (bare) {
-          return `P${bare}`;
-        }
-        return "";
-      }
-
-      return `Pick ${bare}`.trim();
-    }
+    return formatCompactCatalogNumber(stripCatalogPrefix(trimmed), compact);
   },
   showcaseNoteDisplayParts = function showcaseNoteDisplayParts(
     note: ShowcaseNoteLabelSource | undefined,

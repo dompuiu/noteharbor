@@ -25,6 +25,10 @@ interface Virtualizer {
   readonly scrollToOffset: () => void;
 }
 
+interface VirtualizerArguments {
+  readonly count: number;
+}
+
 const ROW_HEIGHT = 64,
   LARGE_LIST_SIZE = 50,
   FIRST_LARGE_NOTE_ID = 100,
@@ -36,39 +40,44 @@ const ROW_HEIGHT = 64,
     scrollToIndex: undefined,
     start: 0,
   },
+  makeVirtualItem = function makeVirtualItem(index: number): VirtualItem {
+    return {
+      end: (index + 1) * ROW_HEIGHT,
+      index,
+      key: index,
+      size: ROW_HEIGHT,
+      start: index * ROW_HEIGHT,
+    };
+  },
+  makeVirtualItemAt = function makeVirtualItemAt(
+    _value: unknown,
+    index: number,
+  ): VirtualItem {
+    return makeVirtualItem(index);
+  },
+  isInVirtualWindow = function isInVirtualWindow(item: {
+    readonly index: number;
+  }): boolean {
+    return item.index >= virtualWindow.start && item.index < virtualWindow.end;
+  },
+  makeVirtualItems = function makeVirtualItems(count: number): VirtualItem[] {
+    return Array.from({ length: count }, makeVirtualItemAt).filter((item) =>
+      isInVirtualWindow(item),
+    );
+  },
+  scrollToIndex = function scrollToIndex(
+    ...arguments_: readonly [number, { readonly align?: string }?]
+  ): void {
+    virtualWindow.scrollToIndex?.(...arguments_);
+  },
   virtualizer = function virtualizer({
     count,
-  }: {
-    readonly count: number;
-  }): Virtualizer {
+  }: VirtualizerArguments): Virtualizer {
     const returnValue = {
       getTotalSize: (): number => count * ROW_HEIGHT,
-      getVirtualItems: (): VirtualItem[] => {
-        const returnValue = Array.from(
-          { length: count },
-          (_, index): VirtualItem => {
-            const returnValue = {
-              end: (index + 1) * ROW_HEIGHT,
-              index,
-              key: index,
-              size: ROW_HEIGHT,
-              start: index * ROW_HEIGHT,
-            };
-            return returnValue;
-          },
-        ).filter((item: { readonly index: number }) => {
-          const isReturnValue =
-            item.index >= virtualWindow.start && item.index < virtualWindow.end;
-          return isReturnValue;
-        });
-        return returnValue;
-      },
+      getVirtualItems: (): VirtualItem[] => makeVirtualItems(count),
       measureElement: (): void => {},
-      scrollToIndex: (
-        ...arguments_: readonly [number, { readonly align?: string }?]
-      ): void => {
-        virtualWindow.scrollToIndex?.(...arguments_);
-      },
+      scrollToIndex,
       scrollToOffset: (): void => {},
     };
     return returnValue;

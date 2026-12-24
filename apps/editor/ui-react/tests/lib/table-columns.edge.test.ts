@@ -15,26 +15,31 @@ const { columnSearchMatches, dataColumns, gradeTier, parseDenominationValue } =
       throw new Error(`Expected the ${key} column to exist.`);
     }
     return column;
+  },
+  registerDenominationEdgeTest = function registerDenominationEdgeTest(): void {
+    test("denomination parsing and grade tiers handle unreadable values", () => {
+      expect.hasAssertions();
+      expect(
+        parseDenominationValue("9".repeat(LONG_DENOMINATION_DIGITS)),
+      ).toBeUndefined();
+      expect(parseDenominationValue("not a number")).toBeUndefined();
+      expect(gradeTier("")).toBe("none");
+      expect(gradeTier("65")).toBe("unc");
+    });
+  },
+  registerBlankNeedleTest = function registerBlankNeedleTest(): void {
+    test("columnSearchMatches rejects a blank needle", () => {
+      expect.hasAssertions();
+
+      const column = requireColumn("denomination");
+
+      expect(
+        columnSearchMatches(makeNote({ denomination: "20 lei" }), column, " "),
+      ).toBe(false);
+    });
   };
 
 describe("tableColumns edge cases", () => {
-  test("denomination parsing and grade tiers handle unreadable values", () => {
-    expect.hasAssertions();
-    expect(
-      parseDenominationValue("9".repeat(LONG_DENOMINATION_DIGITS)),
-    ).toBeUndefined();
-    expect(parseDenominationValue("not a number")).toBeUndefined();
-    expect(gradeTier("")).toBe("none");
-    expect(gradeTier("65")).toBe("unc");
-  });
-
-  test("columnSearchMatches rejects a blank needle", () => {
-    expect.hasAssertions();
-
-    const column = requireColumn("denomination");
-
-    expect(
-      columnSearchMatches(makeNote({ denomination: "20 lei" }), column, " "),
-    ).toBe(false);
-  });
+  registerDenominationEdgeTest();
+  registerBlankNeedleTest();
 });

@@ -19,37 +19,46 @@ const ROW_HEIGHT = 43,
     end: Number.POSITIVE_INFINITY,
     start: 0,
   },
+  virtualItemFor = function virtualItemFor(index: number): VirtualItem {
+    const returnValue = {
+      end: (index + 1) * ROW_HEIGHT,
+      index,
+      key: index,
+      size: ROW_HEIGHT,
+      start: index * ROW_HEIGHT,
+    };
+    return returnValue;
+  },
+  isVisibleItem = function isVisibleItem(index: number): boolean {
+    const isVisible = index >= virtualWindow.start && index < virtualWindow.end;
+    return isVisible;
+  },
+  virtualItemsFor = function virtualItemsFor(
+    count: number,
+  ): readonly VirtualItem[] {
+    const returnValue = Array.from({ length: count }, (_, index): VirtualItem =>
+      virtualItemFor(index),
+    ).filter((item: { readonly index: number }): boolean =>
+      isVisibleItem(item.index),
+    );
+    return returnValue;
+  },
+  createVirtualizer = function createVirtualizer({
+    count,
+  }: {
+    readonly count: number;
+  }): Virtualizer {
+    const returnValue = {
+      getTotalSize: (): number => count * ROW_HEIGHT,
+      getVirtualItems: (): readonly VirtualItem[] => virtualItemsFor(count),
+      measureElement: (): void => {},
+      scrollToIndex: (): void => {},
+      scrollToOffset: (): void => {},
+    };
+    return returnValue;
+  },
   virtualizerModule = {
-    default: ({ count }: { readonly count: number }): Virtualizer => {
-      const returnValue = {
-        getTotalSize: (): number => count * ROW_HEIGHT,
-        getVirtualItems: (): readonly VirtualItem[] => {
-          const returnValue = Array.from(
-            { length: count },
-            (_, index): VirtualItem => {
-              const returnValue = {
-                end: (index + 1) * ROW_HEIGHT,
-                index,
-                key: index,
-                size: ROW_HEIGHT,
-                start: index * ROW_HEIGHT,
-              };
-              return returnValue;
-            },
-          ).filter((item: { readonly index: number }): boolean => {
-            const isVisible =
-              item.index >= virtualWindow.start &&
-              item.index < virtualWindow.end;
-            return isVisible;
-          });
-          return returnValue;
-        },
-        measureElement: (): void => {},
-        scrollToIndex: (): void => {},
-        scrollToOffset: (): void => {},
-      };
-      return returnValue;
-    },
+    default: createVirtualizer,
     virtualWindow,
   };
 

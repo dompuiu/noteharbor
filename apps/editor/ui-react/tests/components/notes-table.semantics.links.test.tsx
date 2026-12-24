@@ -4,9 +4,6 @@ import { screen } from "@testing-library/react";
 import semanticsSupport from "./notes-table.semantics.support";
 import userEvent from "@testing-library/user-event";
 
-const { currentHash, openSourceLink, renderTable, setupTest } =
-  semanticsSupport;
-
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
     default: {
@@ -46,38 +43,27 @@ vi.mock("../../src/lib/use-virtualizer", async () => {
   return virtualizerModule;
 });
 
-describe("notes table semantics", () => {
-  test("the denomination links to the note's source URL, not the note", async () => {
-    expect.hasAssertions();
+const { currentHash, openSourceLink, renderTable, setupTest } =
+    semanticsSupport,
+  openSourceScenario = async function openSourceScenario(): Promise<void> {
+    const user = userEvent.setup();
+    renderTable();
+    await screen.findByText("AAAA");
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      renderTable();
-      await screen.findByText("AAAA");
+    await openSourceLink(user);
 
-      await openSourceLink(user);
+    expect(currentHash()).not.toContain("slideshow");
+  },
+  noSourceLinkScenario = async function noSourceLinkScenario(): Promise<void> {
+    renderTable();
+    await screen.findByText("BBBB");
 
-      expect(currentHash()).not.toContain("slideshow");
-    });
-  });
-
-  test("a note without a source URL renders its denomination as text", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      renderTable();
-      await screen.findByText("BBBB");
-
-      expect(
-        screen.queryByRole("link", { name: "BBBB" }),
-      ).not.toBeInTheDocument();
-    });
-  });
-
-  test("the source URL stays reachable from the row menu", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    expect(
+      screen.queryByRole("link", { name: "BBBB" }),
+    ).not.toBeInTheDocument();
+  },
+  rowMenuSourceScenario =
+    async function rowMenuSourceScenario(): Promise<void> {
       const user = userEvent.setup();
       renderTable();
       await screen.findByText("AAAA");
@@ -93,6 +79,24 @@ describe("notes table semantics", () => {
 
         expect(source).toHaveAttribute("href", "https://example.test/aaaa");
       }
-    });
+    };
+
+describe("notes table semantics", () => {
+  test("the denomination links to the note's source URL, not the note", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, openSourceScenario);
+  });
+
+  test("a note without a source URL renders its denomination as text", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, noSourceLinkScenario);
+  });
+
+  test("the source URL stays reachable from the row menu", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, rowMenuSourceScenario);
   });
 });

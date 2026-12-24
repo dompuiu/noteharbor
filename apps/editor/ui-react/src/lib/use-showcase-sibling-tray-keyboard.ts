@@ -120,6 +120,16 @@ const TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
     }
     focusTrayStopAt(panel, trayStops(panel).length - 1);
   },
+  applyTrayMove = function applyTrayMove(
+    panel: LockedHTMLElement | undefined,
+    move: NonNullable<ReturnType<typeof resolveListboxMove>>,
+  ): void {
+    if (move.type === "step") {
+      moveTrayFocus(panel, move.delta);
+    } else if (move.type === "edge") {
+      focusTrayEdgeStop(panel, move.edge);
+    }
+  },
   isTrayArrowHandled = function isTrayArrowHandled(
     event: LockedDOMKeyboardEvent,
     panel: LockedHTMLElement | undefined,
@@ -127,21 +137,12 @@ const TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) {
       return false;
     }
-
     const move = resolveListboxMove(event, { horizontal: true });
-
     if (!move) {
       return false;
     }
-
     event.preventDefault();
-
-    if (move.type === "step") {
-      moveTrayFocus(panel, move.delta);
-    } else if (move.type === "edge") {
-      focusTrayEdgeStop(panel, move.edge);
-    }
-
+    applyTrayMove(panel, move);
     return true;
   },
   isUserFocusInsidePanel = function isUserFocusInsidePanel(
@@ -187,6 +188,53 @@ const TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
 
     panel.focus({ preventScroll: true });
   },
+  // The tray opens with the first available sibling focused, so the arrows
+  // And a quick Enter work without a Tab. A reload (Try again) lands here too:
+  // Its button unmounts, so focus would otherwise fall to the page behind the
+  // Scrim. A user already moving inside the tray keeps their place. With no
+  // Available sibling, or on an error, the panel takes focus and still owns
+  // Esc and the Tab trap.
+  useTrayPanelFocus = function useTrayPanelFocus(
+    panelReference: LockedReferenceObject<LockedHTMLElement | null>,
+    isLoading: boolean,
+    siblings: readonly DomainTypes.Note[],
+  ): void {
+    useEffect(() => {
+      panelReference.current?.focus({ preventScroll: true });
+    }, [panelReference]);
+    useEffect(() => {
+      settleTrayFocus(panelReference, isLoading);
+    }, [isLoading, panelReference, siblings]);
+  },
+  handleTrayShortcut = function handleTrayShortcut(
+    panelReference: LockedReferenceObject<LockedHTMLElement | null>,
+    isPreviewShown: boolean,
+    event: LockedDOMKeyboardEvent,
+  ): void {
+    if (isPreviewShown) {
+      // The Image popover owns Escape and its own focus while it is open.
+      return;
+    }
+    isTrayArrowHandled(event, panelReference.current ?? undefined);
+  },
+  useTrayShortcuts = function useTrayShortcuts(
+    panelReference: LockedReferenceObject<LockedHTMLElement | null>,
+    isPreviewShown: boolean,
+    onClose: () => void,
+  ): void {
+    const focusTrap = useFocusTrap(panelReference, {
+      enabled: !isPreviewShown,
+      onDismiss: () => {
+        onClose();
+      },
+    });
+    useWindowShortcuts([
+      (event): void => {
+        handleTrayShortcut(panelReference, isPreviewShown, event);
+      },
+      focusTrap,
+    ]);
+  },
   useShowcaseSiblingTrayKeyboard = function useShowcaseSiblingTrayKeyboard({
     loading,
     onClose,
@@ -196,39 +244,8 @@ const TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
     siblings,
   }: UseShowcaseSiblingTrayKeyboardOptions): void {
     const previewShown = previewIndex !== undefined || previewOpen;
-    useEffect(() => {
-      panelRef.current?.focus({ preventScroll: true });
-    }, [panelRef]);
-
-    // The tray opens with the first available sibling focused, so the arrows
-    // And a quick Enter work without a Tab. A reload (Try again) lands here too:
-    // Its button unmounts, so focus would otherwise fall to the page behind the
-    // Scrim. A user already moving inside the tray keeps their place. With no
-    // Available sibling, or on an error, the panel takes focus and still owns
-    // Esc and the Tab trap.
-    useEffect(() => {
-      settleTrayFocus(panelRef, loading);
-    }, [loading, panelRef, siblings]);
-
-    {
-      const focusTrap = useFocusTrap(panelRef, {
-        enabled: !previewShown,
-        onDismiss: () => {
-          onClose();
-        },
-      });
-      useWindowShortcuts([
-        (event): void => {
-          if (previewShown) {
-            // The Image popover owns Escape and its own focus while it is open.
-            return;
-          }
-
-          isTrayArrowHandled(event, panelRef.current ?? undefined);
-        },
-        focusTrap,
-      ]);
-    }
+    useTrayPanelFocus(panelRef, loading, siblings);
+    useTrayShortcuts(panelRef, previewShown, onClose);
   };
 
 interface UseShowcaseSiblingTrayKeyboardOptions {

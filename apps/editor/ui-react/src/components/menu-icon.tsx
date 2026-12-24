@@ -14,16 +14,13 @@ const MENU_ICONS: Record<string, ReactElement> = {
     ...menuIconGlyphsAModule,
     ...menuIconGlyphsBModule,
   },
-  MenuIcon = function MenuIcon({
-    elementClass = "row-actions-menu-icon",
-    name,
-  }: MenuIconProperties): JSX.Element | undefined {
-    const glyph = MENU_ICONS[name] as ReactElement | undefined;
-
-    if (!glyph) {
-      return undefined;
-    }
-
+  MenuIconFrame = function MenuIconFrame({
+    children,
+    elementClass,
+  }: {
+    readonly children: LockedReactNode;
+    readonly elementClass: string;
+  }): JSX.Element {
     return (
       <svg
         aria-hidden="true"
@@ -33,9 +30,19 @@ const MENU_ICONS: Record<string, ReactElement> = {
         viewBox="0 0 24 24"
         width="16"
       >
-        {glyph}
+        {children}
       </svg>
     );
+  },
+  MenuIcon = function MenuIcon({
+    elementClass = "row-actions-menu-icon",
+    name,
+  }: MenuIconProperties): JSX.Element | undefined {
+    const glyph = MENU_ICONS[name] as ReactElement | undefined;
+    if (!glyph) {
+      return undefined;
+    }
+    return <MenuIconFrame elementClass={elementClass}>{glyph}</MenuIconFrame>;
   };
 
 export default MenuIcon;

@@ -35,77 +35,103 @@ interface CollectionsContextValue {
   ) => void;
 }
 
+type CollectionLoaderFields = Pick<
+  CollectionsContextValue,
+  | "collections"
+  | "collectionsError"
+  | "collectionsErrorReason"
+  | "connectionLostReason"
+  | "loadingCollections"
+  | "markDisconnected"
+  | "refreshCollections"
+>;
+
+type CollectionPendingFields = Pick<
+  CollectionsContextValue,
+  | "beginPendingCollection"
+  | "createCollection"
+  | "discardPendingCollection"
+  | "pendingCollection"
+  | "updatePendingCollectionName"
+>;
+
+type CollectionMutationFields = Pick<
+  CollectionsContextValue,
+  "deleteCollection" | "renameCollection" | "reorderCollections"
+>;
+
+type CollectionsLoaderState = ReturnType<typeof useCollectionsLoader>;
+type PendingCollectionState = ReturnType<typeof usePendingCollection>;
+type CollectionOrderingState = ReturnType<typeof collectionOrdering>;
+
 const { collectionOrdering, collectionRows } = mutationsModule,
   { useCollectionsLoader } = loaderModule,
   { usePendingCollection } = pendingModule,
   CollectionsContext = createContext<CollectionsContextValue | undefined>(
     undefined,
   ),
+  collectionLoaderFields = function collectionLoaderFields(
+    loaderState: Readonly<CollectionsLoaderState>,
+  ): CollectionLoaderFields {
+    return {
+      collections: loaderState.collections,
+      collectionsError: loaderState.collectionsError,
+      collectionsErrorReason: loaderState.collectionsErrorReason,
+      connectionLostReason: loaderState.connectionLostReason,
+      loadingCollections: loaderState.loadingCollections,
+      markDisconnected: loaderState.markDisconnected,
+      refreshCollections: loaderState.refreshCollections,
+    };
+  },
+  collectionPendingFields = function collectionPendingFields(
+    pendingState: Readonly<PendingCollectionState>,
+  ): CollectionPendingFields {
+    return {
+      beginPendingCollection: pendingState.beginPendingCollection,
+      createCollection: pendingState.handleCreateCollection,
+      discardPendingCollection: pendingState.discardPendingCollection,
+      pendingCollection: pendingState.pendingCollection,
+      updatePendingCollectionName: pendingState.updatePendingCollectionName,
+    };
+  },
+  collectionMutationFields = function collectionMutationFields(
+    orderingState: Readonly<CollectionOrderingState>,
+  ): CollectionMutationFields {
+    return {
+      deleteCollection: orderingState.handleDeleteCollection,
+      renameCollection: orderingState.handleRenameCollection,
+      reorderCollections: orderingState.handleReorderCollections,
+    };
+  },
+  useCollectionsProviderContext =
+    function useCollectionsProviderContext(): CollectionsContextValue {
+      const loaderState = useCollectionsLoader(),
+        rowOperations = collectionRows(loaderState.setCollections),
+        pendingState = usePendingCollection(rowOperations.applyCollectionRow),
+        orderingState = collectionOrdering(
+          rowOperations.applyCollectionRow,
+          loaderState.collections,
+          loaderState.setCollections,
+        );
+
+      return {
+        ...collectionLoaderFields(loaderState),
+        ...collectionMutationFields(orderingState),
+        ...collectionPendingFields(pendingState),
+        setCollectionNoteCount: rowOperations.setCollectionNoteCount,
+      };
+    },
   CollectionsProvider = function CollectionsProvider({
     children,
   }: {
     readonly children: LockedReactNode;
   }): JSX.Element {
-    const {
-      collections,
-      collectionsError,
-      collectionsErrorReason,
-      connectionLostReason,
-      loadingCollections,
-      markDisconnected,
-      refreshCollections,
-      setCollections,
-    } = useCollectionsLoader();
-    {
-      const { applyCollectionRow, setCollectionNoteCount } =
-        collectionRows(setCollections);
-      {
-        const {
-          beginPendingCollection,
-          discardPendingCollection,
-          handleCreateCollection,
-          pendingCollection,
-          updatePendingCollectionName,
-        } = usePendingCollection(applyCollectionRow);
-        {
-          const {
-            handleDeleteCollection,
-            handleRenameCollection,
-            handleReorderCollections,
-          } = collectionOrdering(
-            applyCollectionRow,
-            collections,
-            setCollections,
-          );
-          {
-            const value: CollectionsContextValue = {
-              beginPendingCollection,
-              collections,
-              collectionsError,
-              collectionsErrorReason,
-              connectionLostReason,
-              createCollection: handleCreateCollection,
-              deleteCollection: handleDeleteCollection,
-              discardPendingCollection,
-              loadingCollections,
-              markDisconnected,
-              pendingCollection,
-              refreshCollections,
-              renameCollection: handleRenameCollection,
-              reorderCollections: handleReorderCollections,
-              setCollectionNoteCount,
-              updatePendingCollectionName,
-            };
-
-            return (
-              <CollectionsContext.Provider value={value}>
-                {children}
-              </CollectionsContext.Provider>
-            );
-          }
-        }
-      }
-    }
+    const value = useCollectionsProviderContext();
+    return (
+      <CollectionsContext.Provider value={value}>
+        {children}
+      </CollectionsContext.Provider>
+    );
   },
   useCollections = function useCollections(): CollectionsContextValue {
     const context = useContext(CollectionsContext);

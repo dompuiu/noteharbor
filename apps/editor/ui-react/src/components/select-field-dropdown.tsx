@@ -27,65 +27,101 @@ interface SelectFieldDropdownProperties {
   readonly value: string | number | undefined;
 }
 
-const SelectFieldDropdown = function SelectFieldDropdown({
-  ariaLabel,
-  choose,
-  dropdownRef,
-  filter,
-  filtered,
-  getPosition,
-  highlighted,
-  listboxId,
-  listboxLabel,
-  optionId,
-  renderOptionAction,
-  scrollOptionIntoView,
-  setHighlighted,
-  value,
-}: SelectFieldDropdownProperties): JSX.Element | undefined {
-  const position = getPosition();
+interface DropdownListProperties {
+  readonly properties: SelectFieldDropdownProperties;
+}
 
-  if (position === undefined) {
-    return undefined;
-  }
+type OptionRowOptions = Parameters<typeof selectOptionRow>[0];
 
-  return createPortal(
-    <div
-      aria-label={listboxLabel ?? `${ariaLabel} options`}
-      className="tags-filter-dropdown select-dropdown"
-      id={listboxId}
-      ref={(element: LockedHTMLDivElement | null): void => {
-        Reflect.set(dropdownRef, "current", element);
-      }}
-      role="listbox"
-      style={{ position: "fixed", ...position }}
-    >
-      {filtered.map((option, index) => {
-        const returnValue = selectOptionRow({
-          choose,
-          filter,
-          highlighted,
-          index,
-          option,
-          optionId,
-          renderOptionAction,
-          scrollOptionIntoView,
-          setHighlighted,
-          value,
-        });
-        return returnValue;
-      })}
-      {filtered.length === 0 && (
-        <div
-          className="muted"
-          style={{ fontSize: "0.82rem", padding: "6px 8px" }}
-        >
-          No matches.
-        </div>
-      )}
-    </div>,
-    document.body,
-  );
-};
+const buildOptionRowOptions = function buildOptionRowOptions(
+    properties: SelectFieldDropdownProperties,
+    option: SelectOption,
+    index: number,
+  ): OptionRowOptions {
+    return {
+      choose: properties.choose,
+      filter: properties.filter,
+      highlighted: properties.highlighted,
+      index,
+      option,
+      optionId: properties.optionId,
+      renderOptionAction: properties.renderOptionAction,
+      scrollOptionIntoView: properties.scrollOptionIntoView,
+      setHighlighted: properties.setHighlighted,
+      value: properties.value,
+    };
+  },
+  SelectOptionRows = function SelectOptionRows(
+    properties: SelectFieldDropdownProperties,
+  ): JSX.Element {
+    return (
+      <>
+        {properties.filtered.map((option, index) =>
+          selectOptionRow(buildOptionRowOptions(properties, option, index)),
+        )}
+      </>
+    );
+  },
+  NoMatchesRow = function NoMatchesRow(): JSX.Element {
+    return (
+      <div
+        className="muted"
+        style={{ fontSize: "0.82rem", padding: "6px 8px" }}
+      >
+        No matches.
+      </div>
+    );
+  },
+  resolveDropdownAriaLabel = function resolveDropdownAriaLabel(
+    properties: SelectFieldDropdownProperties,
+  ): string {
+    return properties.listboxLabel ?? `${properties.ariaLabel} options`;
+  },
+  DropdownListBody = function DropdownListBody(
+    properties: SelectFieldDropdownProperties,
+  ): JSX.Element {
+    return (
+      <>
+        <SelectOptionRows {...properties} />
+        {properties.filtered.length === 0 && <NoMatchesRow />}
+      </>
+    );
+  },
+  resolveDropdownStyle = function resolveDropdownStyle(
+    properties: Readonly<SelectFieldDropdownProperties>,
+  ): CSSProperties {
+    return { position: "fixed", ...properties.getPosition() };
+  },
+  DropdownList = function DropdownList(
+    properties: DropdownListProperties,
+  ): JSX.Element {
+    const { properties: dropdownProperties } = properties;
+    return (
+      <div
+        aria-label={resolveDropdownAriaLabel(dropdownProperties)}
+        className="tags-filter-dropdown select-dropdown"
+        id={dropdownProperties.listboxId}
+        ref={(element: LockedHTMLDivElement | null): void => {
+          Reflect.set(dropdownProperties.dropdownRef, "current", element);
+        }}
+        role="listbox"
+        style={resolveDropdownStyle(dropdownProperties)}
+      >
+        <DropdownListBody {...dropdownProperties} />
+      </div>
+    );
+  },
+  SelectFieldDropdown = function SelectFieldDropdown(
+    properties: SelectFieldDropdownProperties,
+  ): JSX.Element | undefined {
+    const position = properties.getPosition();
+    if (position === undefined) {
+      return undefined;
+    }
+    return createPortal(
+      <DropdownList properties={properties} />,
+      document.body,
+    );
+  };
 
 export default SelectFieldDropdown;

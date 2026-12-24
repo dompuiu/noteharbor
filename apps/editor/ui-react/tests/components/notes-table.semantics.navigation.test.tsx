@@ -4,8 +4,6 @@ import runWithSetupModule from "../support/run-with-setup";
 import semanticsSupport from "./notes-table.semantics.support";
 import userEvent from "@testing-library/user-event";
 
-const { currentHash, renderTable, rowFor, setupTest } = semanticsSupport;
-
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
     default: {
@@ -45,59 +43,63 @@ vi.mock("../../src/lib/use-virtualizer", async () => {
   return virtualizerModule;
 });
 
+const { currentHash, renderTable, rowFor, setupTest } = semanticsSupport,
+  arrowKeysMoveCursor = async function arrowKeysMoveCursor(): Promise<void> {
+    const user = userEvent.setup();
+    renderTable();
+    await screen.findByText("AAAA");
+
+    rowFor("AAAA").focus();
+
+    expect(rowFor("AAAA")).toHaveFocus();
+
+    await user.keyboard("{ArrowDown}");
+    await waitFor(() => {
+      expect(rowFor("BBBB")).toHaveFocus();
+    });
+
+    expect(rowFor("BBBB")).toHaveClass("table-row-link--active");
+  },
+  enterOpensNote = async function enterOpensNote(): Promise<void> {
+    const user = userEvent.setup();
+    renderTable();
+    await screen.findByText("AAAA");
+
+    rowFor("AAAA").focus();
+    await user.keyboard("{Enter}");
+
+    await waitFor(() => {
+      expect(currentHash()).toContain("slideshow/1");
+    });
+  },
+  clickOpensNote = async function clickOpensNote(): Promise<void> {
+    const user = userEvent.setup();
+    renderTable();
+    await screen.findByText("AAAA");
+
+    await user.click(rowFor("AAAA"));
+
+    await waitFor(() => {
+      expect(currentHash()).toContain("slideshow/1");
+    });
+  };
+
 describe("notes table semantics", () => {
   test("arrow keys still move the row cursor", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      renderTable();
-      await screen.findByText("AAAA");
-
-      rowFor("AAAA").focus();
-
-      expect(rowFor("AAAA")).toHaveFocus();
-
-      await user.keyboard("{ArrowDown}");
-
-      await waitFor(() => {
-        expect(rowFor("BBBB")).toHaveFocus();
-      });
-
-      expect(rowFor("BBBB")).toHaveClass("table-row-link--active");
-    });
+    await runWithSetupModule(setupTest, arrowKeysMoveCursor);
   });
 
   test("enter on the focused row still opens the note", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      renderTable();
-      await screen.findByText("AAAA");
-
-      rowFor("AAAA").focus();
-      await user.keyboard("{Enter}");
-
-      await waitFor(() => {
-        expect(currentHash()).toContain("slideshow/1");
-      });
-    });
+    await runWithSetupModule(setupTest, enterOpensNote);
   });
 
   test("clicking the row still opens the note", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      renderTable();
-      await screen.findByText("AAAA");
-
-      await user.click(rowFor("AAAA"));
-
-      await waitFor(() => {
-        expect(currentHash()).toContain("slideshow/1");
-      });
-    });
+    await runWithSetupModule(setupTest, clickOpensNote);
   });
 });

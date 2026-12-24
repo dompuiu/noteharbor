@@ -21,127 +21,185 @@ interface DrawerHandlers {
   ) => void;
 }
 
+interface DrawerDragRequest {
+  readonly childId: number;
+  readonly children: readonly DomainTypes.ShowcaseNode[];
+  readonly event: LockedReactDragEvent<LockedHTMLElement>;
+  readonly parentId: number | undefined;
+}
+
+interface DrawerDropResult {
+  readonly index: number | undefined;
+  readonly placement: "before" | "after";
+}
+
+interface DrawerRowTargetUpdate {
+  readonly childId: number;
+  readonly drop: DrawerDropResult;
+  readonly parentId: number | undefined;
+}
+
+type DrawerDragOverHandler = DrawerHandlers["handleDrawerDragOver"];
+type DrawerIntoDragOverHandler = DrawerHandlers["handleDrawerIntoDragOver"];
+type DrawerSurfaceDragOverHandler =
+  DrawerHandlers["handleDrawerSurfaceDragOver"];
+
 const { autoScroll, drawerRowPlacement, indexForDrop, prepareDrawerRowDrag } =
     showcaseReorderGeometryModule,
+  drawerRowDrop = function drawerRowDrop(
+    context: ShowcaseReorderContext,
+    request: DrawerDragRequest,
+  ): DrawerDropResult {
+    const rect = request.event.currentTarget.getBoundingClientRect(),
+      placement = drawerRowPlacement(request.event, rect);
+
+    return {
+      index: indexForDrop({
+        children: request.children,
+        placement,
+        sourceId: context.draggedId,
+        targetId: request.childId,
+      }),
+      placement,
+    };
+  },
+  updateDrawerRowTarget = function updateDrawerRowTarget(
+    context: ShowcaseReorderContext,
+    update: DrawerRowTargetUpdate,
+  ): void {
+    context.setDrawerTarget((current) => {
+      if (
+        current?.childId === update.childId &&
+        current.parentId === update.parentId &&
+        current.placement === update.drop.placement
+      ) {
+        return current;
+      }
+      return {
+        childId: update.childId,
+        parentId: update.parentId,
+        placement: update.drop.placement,
+      };
+    });
+  },
+  handleDrawerDragOverAction = function handleDrawerDragOverAction(
+    context: ShowcaseReorderContext,
+    request: DrawerDragRequest,
+  ): void {
+    if (context.draggedId === undefined) {
+      return;
+    }
+    autoScroll(request.event);
+    prepareDrawerRowDrag(request.event);
+    const drop = drawerRowDrop(context, request);
+
+    if (drop.index === undefined) {
+      return;
+    }
+    updateDrawerRowTarget(context, {
+      childId: request.childId,
+      drop,
+      parentId: request.parentId,
+    });
+  },
+  updateDrawerSurfaceTarget = function updateDrawerSurfaceTarget(
+    context: ShowcaseReorderContext,
+  ): void {
+    context.setDrawerTarget((current) => {
+      if (
+        current !== undefined &&
+        current.childId === undefined &&
+        current.parentId === context.drawerId &&
+        current.placement === "into"
+      ) {
+        return current;
+      }
+      return {
+        childId: undefined,
+        parentId: context.drawerId,
+        placement: "into",
+      };
+    });
+  },
+  // The drawer's own surface (title, padding, gaps between rows): dropping here
+  // Appends to the open grouping, the same promise an early release on the card
+  // Makes. Rows stop propagation, so they keep their precise before/after.
+  handleDrawerSurfaceDragOverAction =
+    function handleDrawerSurfaceDragOverAction(
+      context: ShowcaseReorderContext,
+      event: LockedReactDragEvent<LockedHTMLElement>,
+    ): void {
+      if (context.draggedId === undefined) {
+        return;
+      }
+      event.stopPropagation();
+      event.preventDefault();
+      Reflect.set(event.dataTransfer, "dropEffect", "move");
+      updateDrawerSurfaceTarget(context);
+    },
+  updateDrawerIntoTarget = function updateDrawerIntoTarget(
+    context: ShowcaseReorderContext,
+    parentId: number,
+  ): void {
+    context.setDrawerTarget((current) => {
+      if (
+        current?.childId === parentId &&
+        current.parentId === parentId &&
+        current.placement === "into"
+      ) {
+        return current;
+      }
+      return { childId: parentId, parentId, placement: "into" };
+    });
+  },
+  handleDrawerIntoDragOverAction = function handleDrawerIntoDragOverAction(
+    context: ShowcaseReorderContext,
+    event: LockedReactDragEvent<LockedHTMLElement>,
+    parentId: number,
+  ): void {
+    if (context.draggedId === undefined) {
+      return;
+    }
+    autoScroll(event);
+    event.stopPropagation();
+    event.preventDefault();
+    Reflect.set(event.dataTransfer, "dropEffect", "move");
+    updateDrawerIntoTarget(context, parentId);
+  },
+  createDrawerDragOverHandler = function createDrawerDragOverHandler(
+    context: ShowcaseReorderContext,
+  ): DrawerDragOverHandler {
+    return (event, childId, options): void => {
+      handleDrawerDragOverAction(context, {
+        childId,
+        children: options.children,
+        event,
+        parentId: options.parentId,
+      });
+    };
+  },
+  createDrawerIntoDragOverHandler = function createDrawerIntoDragOverHandler(
+    context: ShowcaseReorderContext,
+  ): DrawerIntoDragOverHandler {
+    return (event, parentId): void => {
+      handleDrawerIntoDragOverAction(context, event, parentId);
+    };
+  },
+  createDrawerSurfaceDragOverHandler =
+    function createDrawerSurfaceDragOverHandler(
+      context: ShowcaseReorderContext,
+    ): DrawerSurfaceDragOverHandler {
+      return (event): void => {
+        handleDrawerSurfaceDragOverAction(context, event);
+      };
+    },
   createDrawerHandlers = function createDrawerHandlers(
     context: ShowcaseReorderContext,
   ): DrawerHandlers {
-    const { draggedId, drawerId, setDrawerTarget } = context,
-      drawerRowDrop = function drawerRowDrop(
-        event: LockedReactDragEvent<LockedHTMLElement>,
-        childId: number,
-        children: readonly DomainTypes.ShowcaseNode[],
-      ): { index: number | undefined; placement: "before" | "after" } {
-        const rect = event.currentTarget.getBoundingClientRect(),
-          placement = drawerRowPlacement(event, rect);
-        return {
-          index: indexForDrop({
-            children,
-            placement,
-            sourceId: draggedId,
-            targetId: childId,
-          }),
-          placement,
-        };
-      },
-      handleDrawerDragOver = function handleDrawerDragOver(
-        event: LockedReactDragEvent<LockedHTMLElement>,
-        childId: number,
-        {
-          parentId: targetParent,
-          children,
-        }: {
-          readonly parentId: number | undefined;
-          readonly children: readonly DomainTypes.ShowcaseNode[];
-        },
-      ): void {
-        if (draggedId === undefined) {
-          return;
-        }
-
-        autoScroll(event);
-        prepareDrawerRowDrag(event);
-        const drop = drawerRowDrop(event, childId, children);
-
-        if (drop.index === undefined) {
-          return;
-        }
-
-        setDrawerTarget((current) => {
-          if (
-            current?.childId === childId &&
-            current.parentId === targetParent &&
-            current.placement === drop.placement
-          ) {
-            return current;
-          }
-          return {
-            childId,
-            parentId: targetParent,
-            placement: drop.placement,
-          };
-        });
-      },
-      // The drawer's own surface (title, padding, gaps between rows): dropping here
-      // Appends to the open grouping, the same promise an early release on the card
-      // Makes. Rows stop propagation, so they keep their precise before/after.
-      handleDrawerSurfaceDragOver = function handleDrawerSurfaceDragOver(
-        event: LockedReactDragEvent<LockedHTMLElement>,
-        _options: {
-          readonly children?: readonly DomainTypes.ShowcaseNode[];
-        } = {},
-      ): void {
-        if (draggedId === undefined) {
-          return;
-        }
-
-        event.stopPropagation();
-        event.preventDefault();
-        Reflect.set(event.dataTransfer, "dropEffect", "move");
-        setDrawerTarget((current) => {
-          if (
-            current !== undefined &&
-            current.childId === undefined &&
-            current.parentId === drawerId &&
-            current.placement === "into"
-          ) {
-            return current;
-          }
-          return {
-            childId: undefined,
-            parentId: drawerId,
-            placement: "into",
-          };
-        });
-      },
-      handleDrawerIntoDragOver = function handleDrawerIntoDragOver(
-        event: LockedReactDragEvent<LockedHTMLElement>,
-        parentId: number,
-      ): void {
-        if (draggedId === undefined) {
-          return;
-        }
-
-        autoScroll(event);
-        event.stopPropagation();
-        event.preventDefault();
-        Reflect.set(event.dataTransfer, "dropEffect", "move");
-        setDrawerTarget((current) => {
-          if (
-            current?.childId === parentId &&
-            current.parentId === parentId &&
-            current.placement === "into"
-          ) {
-            return current;
-          }
-          return { childId: parentId, parentId, placement: "into" };
-        });
-      };
-
     return {
-      handleDrawerDragOver,
-      handleDrawerIntoDragOver,
-      handleDrawerSurfaceDragOver,
+      handleDrawerDragOver: createDrawerDragOverHandler(context),
+      handleDrawerIntoDragOver: createDrawerIntoDragOverHandler(context),
+      handleDrawerSurfaceDragOver: createDrawerSurfaceDragOverHandler(context),
     };
   };
 

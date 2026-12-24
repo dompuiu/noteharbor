@@ -27,7 +27,9 @@ describe("nextFocusIndex", () => {
     expect(nextFocusIndex(SAMPLE_RECORD_IDS, 1, -1)).toBe(0);
     expect(nextFocusIndex(SAMPLE_RECORD_IDS, THIRD_RECORD_ID, 1)).toBe(2);
   });
+});
 
+describe("nextFocusIndex part 2", () => {
   test("steps past a page", () => {
     expect.hasAssertions();
 

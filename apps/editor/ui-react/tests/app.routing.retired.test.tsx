@@ -1,6 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
-import type { JSX } from "react";
 import apiModule from "../src/lib/api";
 import fixturesModule from "./support/fixtures";
 import routingSupport from "./app.routing.support";
@@ -10,98 +9,9 @@ import userEvent from "@testing-library/user-event";
 const { getCollections, reorderCollections } = apiModule,
   { makeCollection } = fixturesModule,
   { CATALOG_ROUTES, EDITED_NOTE_ID, currentPath, renderAt, setupTest } =
-    routingSupport;
-
-vi.mock("../src/lib/api", () => {
-  const returnValue = {
-    default: {
-      createCatalogEntry: vi.fn(),
-      createCategory: vi.fn(),
-      createCollection: vi.fn(),
-      createShowcase: vi.fn(),
-      createShowcaseNode: vi.fn(),
-      deleteCategory: vi.fn(),
-      deleteCollection: vi.fn(),
-      deleteNode: vi.fn(),
-      getCategories: vi.fn(),
-      getCollections: vi.fn(),
-      getHealth: vi.fn(),
-      getShowcaseTree: vi.fn(),
-      getShowcases: vi.fn(),
-      renameCollection: vi.fn(),
-      reorderCollections: vi.fn(),
-      updateCatalogEntry: vi.fn(),
-      updateNode: vi.fn(),
-    },
-  };
-  return returnValue;
-});
-
-vi.mock(
-  "../src/components/collection-screen",
-  (): { default: ({ mode }: { readonly mode: string }) => JSX.Element } => {
-    const returnValue = {
-      default: ({ mode }: { readonly mode: string }): JSX.Element => {
-        const returnValue = <div>{`Collection ${mode} screen`}</div>;
-        return returnValue;
-      },
-    };
-    return returnValue;
-  },
-);
-
-vi.mock(
-  "../src/components/import-screen",
-  (): { default: () => JSX.Element } => {
-    const returnValue = {
-      default: (): JSX.Element => <div>Import and export screen</div>,
-    };
-    return returnValue;
-  },
-);
-
-vi.mock(
-  "../src/components/note-edit-form",
-  (): {
-    default: ({
-      noteId,
-      selectedCollectionId,
-    }: {
-      readonly noteId?: number;
-      readonly selectedCollectionId?: number;
-    }) => JSX.Element;
-  } => {
-    const returnValue = {
-      default: ({
-        noteId,
-        selectedCollectionId,
-      }: {
-        readonly noteId?: number;
-        readonly selectedCollectionId?: number;
-      }): JSX.Element => {
-        let resolvedDataNoteId = "new";
-        if (noteId !== undefined) {
-          resolvedDataNoteId = String(noteId);
-        }
-        return (
-          <div
-            data-note-id={resolvedDataNoteId}
-            data-selected-collection-id={String(selectedCollectionId)}
-          >
-            Note editor screen
-          </div>
-        );
-      },
-    };
-    return returnValue;
-  },
-);
-
-describe("retired destinations", () => {
-  test("/portfolio/categories falls through to the first collection", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    routingSupport,
+  portfolioCategoriesFallsThrough =
+    async function portfolioCategoriesFallsThrough(): Promise<void> {
       renderAt("/portfolio/categories");
 
       await waitFor(() => {
@@ -111,13 +21,9 @@ describe("retired destinations", () => {
       await expect(
         screen.findByText("Collection view screen"),
       ).resolves.toBeInTheDocument();
-    });
-  });
-
-  test("/portfolio/groupings falls through to the first collection", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  portfolioGroupingsFallsThrough =
+    async function portfolioGroupingsFallsThrough(): Promise<void> {
       renderAt("/portfolio/groupings");
 
       await waitFor(() => {
@@ -127,28 +33,18 @@ describe("retired destinations", () => {
       await expect(
         screen.findByText("Collection view screen"),
       ).resolves.toBeInTheDocument();
-    });
-  });
-
-  test("renders the sidebar navigation on every route", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  rendersSidebarNavigationEvery =
+    async function rendersSidebarNavigationEvery(): Promise<void> {
       renderAt(CATALOG_ROUTES.collection(1));
 
       await expect(
         screen.findByRole("navigation", { name: "Sections" }),
       ).resolves.toBeInTheDocument();
       expect(screen.getByRole("link", { name: "Default" })).toBeInTheDocument();
-    });
-  });
-});
-
-describe("empty library", () => {
-  test("an empty library shows the empty-library prompt on the collections home", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  emptyLibraryShowsEmpty =
+    async function emptyLibraryShowsEmpty(): Promise<void> {
       vi.mocked(getCollections).mockResolvedValue({ collections: [] });
       renderAt(CATALOG_ROUTES.collections);
 
@@ -156,36 +52,28 @@ describe("empty library", () => {
         screen.findByText(/No collections yet/),
       ).resolves.toBeInTheDocument();
       expect(currentPath()).toBe(CATALOG_ROUTES.collections);
+    },
+  noteEditorShowsEmpty = async function noteEditorShowsEmpty(): Promise<void> {
+    vi.mocked(getCollections).mockResolvedValue({ collections: [] });
+    renderAt(CATALOG_ROUTES.noteEdit(EDITED_NOTE_ID));
+
+    await expect(
+      screen.findByText(/No collections yet/),
+    ).resolves.toBeInTheDocument();
+    expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
+  },
+  mockTwoCollectionShell = function mockTwoCollectionShell(): void {
+    vi.mocked(getCollections).mockResolvedValue({
+      collections: [
+        makeCollection({ id: 1, name: "Default" }),
+        makeCollection({ id: 2, name: "Archive" }),
+      ],
     });
-  });
-
-  test("the note editor shows the empty-library prompt, not a dead form", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      vi.mocked(getCollections).mockResolvedValue({ collections: [] });
-      renderAt(CATALOG_ROUTES.noteEdit(EDITED_NOTE_ID));
-
-      await expect(
-        screen.findByText(/No collections yet/),
-      ).resolves.toBeInTheDocument();
-      expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
-    });
-  });
-});
-
-describe("shell chrome", () => {
-  test("a failed sidebar reorder reaches the shell's single toast host", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+  },
+  failedSidebarReorderReaches =
+    async function failedSidebarReorderReaches(): Promise<void> {
       const user = userEvent.setup();
-      vi.mocked(getCollections).mockResolvedValue({
-        collections: [
-          makeCollection({ id: 1, name: "Default" }),
-          makeCollection({ id: 2, name: "Archive" }),
-        ],
-      });
+      mockTwoCollectionShell();
       vi.mocked(reorderCollections).mockRejectedValue(
         new Error("The server is unreachable."),
       );
@@ -199,6 +87,69 @@ describe("shell chrome", () => {
       await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
         "Couldn't save the new order — it was restored.",
       );
-    });
+    };
+
+vi.mock("../src/lib/api", async () => {
+  const { default: apiMock } = await import("./app.routing.api-mock");
+  return { default: apiMock };
+});
+
+vi.mock("../src/components/collection-screen", async () => {
+  const { default: componentMocks } =
+    await import("./app.routing.component-mocks");
+  return componentMocks.collectionScreen;
+});
+
+vi.mock("../src/components/import-screen", async () => {
+  const { default: componentMocks } =
+    await import("./app.routing.component-mocks");
+  return componentMocks.importScreen;
+});
+
+vi.mock("../src/components/note-edit-form", async () => {
+  const { default: componentMocks } =
+    await import("./app.routing.component-mocks");
+  return componentMocks.noteEditForm;
+});
+
+describe("retired destinations", () => {
+  test("/portfolio/categories falls through to the first collection", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, portfolioCategoriesFallsThrough);
+  });
+
+  test("/portfolio/groupings falls through to the first collection", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, portfolioGroupingsFallsThrough);
+  });
+
+  test("renders the sidebar navigation on every route", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, rendersSidebarNavigationEvery);
+  });
+});
+
+describe("empty library", () => {
+  test("an empty library shows the empty-library prompt on the collections home", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, emptyLibraryShowsEmpty);
+  });
+
+  test("the note editor shows the empty-library prompt, not a dead form", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, noteEditorShowsEmpty);
+  });
+});
+
+describe("shell chrome", () => {
+  test("a failed sidebar reorder reaches the shell's single toast host", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, failedSidebarReorderReaches);
   });
 });

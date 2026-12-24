@@ -9,32 +9,38 @@ interface NoteImageSlotsProperties {
 }
 
 const { imageSlots } = noteFormModule,
-  NoteImageSlots = function NoteImageSlots({
-    images,
-    imagesGroupId,
-  }: NoteImageSlotsProperties): JSX.Element {
+  ImageSlotCardList = function ImageSlotCardList(
+    properties: NoteImageSlotsProperties,
+  ): JSX.Element {
+    return (
+      <div className="image-slot-grid">
+        {imageSlots.map((slot) => {
+          const returnValue = (
+            <NoteImageSlotCard
+              images={properties.images}
+              imagesGroupId={properties.imagesGroupId}
+              key={slot.key}
+              slot={slot}
+            />
+          );
+          return returnValue;
+        })}
+      </div>
+    );
+  },
+  NoteImageSlots = function NoteImageSlots(
+    properties: NoteImageSlotsProperties,
+  ): JSX.Element {
     return (
       <div
-        aria-labelledby={`${imagesGroupId}-label`}
+        aria-labelledby={`${properties.imagesGroupId}-label`}
         className="field-block full-span"
         role="group"
       >
         {/* One group for the four Note images, so each card's image controls
           are announced as part of a named set instead of a run. */}
-        <span id={`${imagesGroupId}-label`}>Note images</span>
-        <div className="image-slot-grid">
-          {imageSlots.map((slot) => {
-            const returnValue = (
-              <NoteImageSlotCard
-                images={images}
-                imagesGroupId={imagesGroupId}
-                key={slot.key}
-                slot={slot}
-              />
-            );
-            return returnValue;
-          })}
-        </div>
+        <span id={`${properties.imagesGroupId}-label`}>Note images</span>
+        <ImageSlotCardList {...properties} />
       </div>
     );
   };

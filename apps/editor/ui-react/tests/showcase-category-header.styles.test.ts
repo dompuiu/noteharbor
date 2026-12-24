@@ -17,12 +17,8 @@ const { styles } = stylesSourceModule,
     }
 
     return match;
-  };
-
-describe("showcase category header", () => {
-  test("the title rule reaches the section's right edge across the menu gutter", () => {
-    expect.hasAssertions();
-
+  },
+  expectTitleRuleAcrossGutter = function expectTitleRuleAcrossGutter(): void {
     const gutter = requireMatch(/--showcase-category-menu-gutter:\s*36px/);
 
     expect(gutter).not.toBeNull();
@@ -41,5 +37,12 @@ describe("showcase category header", () => {
         /margin-right:\s*calc\(-1\s*\*\s*var\(--showcase-category-menu-gutter\)\)/,
       );
     }
+  };
+
+describe("showcase category header", () => {
+  test("the title rule reaches the section's right edge across the menu gutter", () => {
+    expect.hasAssertions();
+
+    expectTitleRuleAcrossGutter();
   });
 });

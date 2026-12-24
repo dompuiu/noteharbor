@@ -17,58 +17,40 @@ const { api, buildNodes, makeShowcaseNode, setup, setupTest } =
     runCoverWithoutDisplayNode,
     runEmptyRemoveAndDecline,
     runSuccessfulDrilledRemove,
-  } = showcaseActionsExercisesModule;
-
-describe("useShowcaseActions dialogs and removal", () => {
-  test("submits name dialogs only for real changes", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const { result, dialogs } = setup();
-      await act(async () => {
-        await result.current.actions.submitNameDialog("New");
-      });
-
-      Reflect.set(dialogs, "nameDialog", {
-        kind: "rename",
-        node: makeShowcaseNode({
-          id: 999,
-          name: "Gone",
-          node_type: "grouping",
-        }),
-      });
-      await act(async () => {
-        await result.current.actions.submitNameDialog("New");
-      });
-
-      Reflect.set(dialogs, "nameDialog", {
-        kind: "rename",
-        node: buildNodes()[1],
-      });
-      await act(async () => {
-        await result.current.actions.submitNameDialog("Group");
-      });
-
-      expect(api.updateNode).not.toHaveBeenCalled();
+  } = showcaseActionsExercisesModule,
+  submitNameDialog = async function submitNameDialog(
+    result: {
+      readonly current: {
+        readonly actions: {
+          readonly submitNameDialog: (value: string) => Promise<void>;
+        };
+      };
+    },
+    value: string,
+  ): Promise<void> {
+    await act(async () => {
+      await result.current.actions.submitNameDialog(value);
     });
-  });
+  },
+  exerciseNameDialogs = async function exerciseNameDialogs(): Promise<void> {
+    const { result, dialogs } = setup();
 
-  test("duplicates only existing source nodes", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const { result } = setup();
-
-      await expect(
-        result.current.actions.handleDuplicateNode(2),
-      ).rejects.toThrow("This item is no longer on the canvas.");
+    await submitNameDialog(result, "New");
+    Reflect.set(dialogs, "nameDialog", {
+      kind: "rename",
+      node: makeShowcaseNode({ id: 999, name: "Gone", node_type: "grouping" }),
     });
-  });
+    await submitNameDialog(result, "New");
+    Reflect.set(dialogs, "nameDialog", {
+      kind: "rename",
+      node: buildNodes()[1],
+    });
+    await submitNameDialog(result, "Group");
 
-  test("removes nodes only after confirmation and navigates off drilled paths", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    expect(api.updateNode).not.toHaveBeenCalled();
+  },
+  exerciseRemoveDialogs =
+    async function exerciseRemoveDialogs(): Promise<void> {
       const { result, dialogs, tree } = setup(),
         [node] = buildNodes()[1].children;
 
@@ -84,19 +66,52 @@ describe("useShowcaseActions dialogs and removal", () => {
         expect.any(Error),
         "Could not remove the item.",
       );
+    },
+  registerNameDialogTest = function registerNameDialogTest(): void {
+    test("submits name dialogs only for real changes", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, exerciseNameDialogs);
     });
-  });
+  },
+  registerDuplicateDialogTest = function registerDuplicateDialogTest(): void {
+    test("duplicates only existing source nodes", async () => {
+      expect.hasAssertions();
 
-  test("covers, clears, and edits shells report failures", async () => {
-    expect.hasAssertions();
+      await runWithSetupModule(setupTest, async () => {
+        const { result } = setup();
 
-    await runWithSetupModule(setupTest, async () => {
-      await runCoverWithoutDisplayNode();
-
-      const { result, tree } = setup();
-
-      await assertCoverAndClearFailures(result, tree);
-      await assertFailedShellEdit();
+        await expect(
+          result.current.actions.handleDuplicateNode(2),
+        ).rejects.toThrow("This item is no longer on the canvas.");
+      });
     });
-  });
+  },
+  registerRemoveDialogTest = function registerRemoveDialogTest(): void {
+    test("removes nodes only after confirmation and navigates off drilled paths", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, exerciseRemoveDialogs);
+    });
+  },
+  registerShellFailureTest = function registerShellFailureTest(): void {
+    test("covers, clears, and edits shells report failures", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, async () => {
+        await runCoverWithoutDisplayNode();
+
+        const { result, tree } = setup();
+
+        await assertCoverAndClearFailures(result, tree);
+        await assertFailedShellEdit();
+      });
+    });
+  };
+
+describe("useShowcaseActions dialogs and removal", () => {
+  registerNameDialogTest();
+  registerDuplicateDialogTest();
+  registerRemoveDialogTest();
+  registerShellFailureTest();
 });

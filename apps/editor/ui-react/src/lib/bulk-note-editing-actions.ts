@@ -3,6 +3,16 @@ import type DomainTypes from "../types/domain";
 import apiModule from "./api";
 import errorsModule from "./errors";
 
+interface TagsChange {
+  readonly add: readonly string[];
+  readonly remove: readonly string[];
+}
+
+interface TagsChangeStart {
+  readonly collectionId: number;
+  readonly noteIds: readonly number[];
+}
+
 interface WriteRepaintOptions {
   readonly onRepaintError: (message: string) => void;
   readonly onWriteError: (message: string) => void;
@@ -57,12 +67,10 @@ const { updateNotesOwned, updateNotesTags } = apiModule,
 
     return "unowned";
   },
-  doesWriteAndRepaint = async function doesWriteAndRepaint({
-    onRepaintError,
-    onWriteError,
-    repaint,
-    write,
-  }: WriteRepaintOptions): Promise<boolean> {
+  doesWriteAction = async function doesWriteAction(
+    write: () => Promise<unknown>,
+    onWriteError: (message: string) => void,
+  ): Promise<boolean> {
     try {
       await write();
     } catch (actionError) {
@@ -72,6 +80,12 @@ const { updateNotesOwned, updateNotesTags } = apiModule,
       return false;
     }
 
+    return true;
+  },
+  repaintAfterWrite = async function repaintAfterWrite(
+    repaint: () => Promise<readonly DomainTypes.Note[]>,
+    onRepaintError: (message: string) => void,
+  ): Promise<void> {
     try {
       // Repaint from the server rather than patching the rows locally: the
       // Request may have created Tags this table has never seen.
@@ -80,7 +94,18 @@ const { updateNotesOwned, updateNotesTags } = apiModule,
       // The write landed; a failed repaint must not read as a failed write.
       onRepaintError(errorMessage(error));
     }
+  },
+  doesWriteAndRepaint = async function doesWriteAndRepaint({
+    onRepaintError,
+    onWriteError,
+    repaint,
+    write,
+  }: WriteRepaintOptions): Promise<boolean> {
+    if (!(await doesWriteAction(write, onWriteError))) {
+      return false;
+    }
 
+    await repaintAfterWrite(repaint, onRepaintError);
     return true;
   },
   finishTagsUpdate = function finishTagsUpdate(
@@ -108,41 +133,76 @@ const { updateNotesOwned, updateNotesTags } = apiModule,
       context.bulkOwnershipButtonRef.current?.focus(),
     );
   },
-  applyNoteTagsChange = async function applyNoteTagsChange(
-    {
-      add,
-      remove,
-    }: { readonly add: readonly string[]; readonly remove: readonly string[] },
+  startTagsChange = function startTagsChange(
+    change: TagsChange,
     context: TagsEditContext,
-  ): Promise<void> {
-    const { collectionId } = context,
-      noteIds = context.selectedNotes.map((note) => note.id);
-
+  ): TagsChangeStart | undefined {
     if (
-      collectionId === undefined ||
+      context.collectionId === undefined ||
       context.tagsSaving ||
-      (add.length === 0 && remove.length === 0)
+      (change.add.length === 0 && change.remove.length === 0)
     ) {
-      return;
+      return undefined;
     }
 
     context.setTagsError("");
     context.setTagsSaving(true);
+    return {
+      collectionId: context.collectionId,
+      noteIds: context.selectedNotes.map((note) => note.id),
+    };
+  },
+  updateTagsForChange = async function updateTagsForChange(
+    change: TagsChange,
+    collectionId: number,
+    noteIds: readonly number[],
+  ): Promise<unknown> {
+    const returnValue = await updateNotesTags({
+      add: change.add,
+      collectionId,
+      noteIds,
+      remove: change.remove,
+    });
+    return returnValue;
+  },
+  doesSubmitTagsChange = async function doesSubmitTagsChange(
+    change: TagsChange,
+    start: TagsChangeStart,
+    context: TagsEditContext,
+  ): Promise<boolean> {
+    return doesWriteAndRepaint({
+      onRepaintError: context.setActionError,
+      onWriteError: context.setTagsError,
+      repaint: context.loadNotes,
+      write: async () =>
+        updateTagsForChange(change, start.collectionId, start.noteIds),
+    });
+  },
+  completeTagsChange = async function completeTagsChange(
+    change: TagsChange,
+    start: TagsChangeStart,
+    context: TagsEditContext,
+  ): Promise<void> {
+    const updated = await doesSubmitTagsChange(change, start, context);
 
-    if (
-      !(await doesWriteAndRepaint({
-        onRepaintError: context.setActionError,
-        onWriteError: context.setTagsError,
-        repaint: context.loadNotes,
-        write: async () =>
-          updateNotesTags({ add, collectionId, noteIds, remove }),
-      }))
-    ) {
+    if (!updated) {
       context.setTagsSaving(false);
       return;
     }
 
-    finishTagsUpdate(noteIds, context);
+    finishTagsUpdate(start.noteIds, context);
+  },
+  applyNoteTagsChange = async function applyNoteTagsChange(
+    change: TagsChange,
+    context: TagsEditContext,
+  ): Promise<void> {
+    const start = startTagsChange(change, context);
+
+    if (!start) {
+      return;
+    }
+
+    await completeTagsChange(change, start, context);
   },
   startOwnershipChange = function startOwnershipChange(
     context: OwnershipEditContext,
@@ -163,6 +223,43 @@ const { updateNotesOwned, updateNotesTags } = apiModule,
     context.setOwnershipSaving(true);
     return { collectionId, noteIds };
   },
+  updateOwnershipForChange = async function updateOwnershipForChange(
+    isOwned: boolean,
+    start: OwnershipStart,
+  ): Promise<unknown> {
+    const returnValue = await updateNotesOwned(
+      start.collectionId,
+      start.noteIds,
+      isOwned,
+    );
+    return returnValue;
+  },
+  doesSubmitOwnershipChange = async function doesSubmitOwnershipChange(
+    isOwned: boolean,
+    start: OwnershipStart,
+    context: OwnershipEditContext,
+  ): Promise<boolean> {
+    return doesWriteAndRepaint({
+      onRepaintError: context.setActionError,
+      onWriteError: context.setOwnershipError,
+      repaint: context.loadNotes,
+      write: async () => updateOwnershipForChange(isOwned, start),
+    });
+  },
+  completeOwnershipChange = async function completeOwnershipChange(
+    isOwned: boolean,
+    start: OwnershipStart,
+    context: OwnershipEditContext,
+  ): Promise<void> {
+    const updated = await doesSubmitOwnershipChange(isOwned, start, context);
+
+    if (!updated) {
+      context.setOwnershipSaving(false);
+      return;
+    }
+
+    finishOwnershipUpdate(start.noteIds, isOwned, context);
+  },
   applyNoteOwnershipChange = async function applyNoteOwnershipChange(
     isOwned: boolean,
     context: OwnershipEditContext,
@@ -173,22 +270,7 @@ const { updateNotesOwned, updateNotesTags } = apiModule,
       return;
     }
 
-    {
-      const updated = await doesWriteAndRepaint({
-        onRepaintError: context.setActionError,
-        onWriteError: context.setOwnershipError,
-        repaint: context.loadNotes,
-        write: async () =>
-          updateNotesOwned(start.collectionId, start.noteIds, isOwned),
-      });
-
-      if (!updated) {
-        context.setOwnershipSaving(false);
-        return;
-      }
-
-      finishOwnershipUpdate(start.noteIds, isOwned, context);
-    }
+    await completeOwnershipChange(isOwned, start, context);
   },
   bulkNoteEditingActionsModule = {
     applyNoteOwnershipChange,

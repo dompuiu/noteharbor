@@ -109,7 +109,6 @@ const resolveSteppedTarget = function resolveSteppedTarget(
     if (next.every((record, index) => record.id === records[index].id)) {
       return undefined;
     }
-
     return next;
   },
   buildSteppedArray = function buildSteppedArray<T extends Identified>(

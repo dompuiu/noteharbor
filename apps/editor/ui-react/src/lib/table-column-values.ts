@@ -7,6 +7,12 @@
 // Rendered string. Null means "cannot be read" and always sorts last, so a
 // Missing field never floats to the top of a view labelled "sorted by date".
 
+interface ParsedDateParts {
+  readonly day: string;
+  readonly month: string;
+  readonly year: string;
+}
+
 const MONTH_FIRST_DATE = /^(?<month>\d{1,2})\/(?<day>\d{1,2})\/(?<year>\d{4})$/,
   ISO_DATE = /^(?<year>\d{4})-(?<month>\d{1,2})-(?<day>\d{1,2})$/,
   YEAR_ONLY = /^\d{4}$/,
@@ -25,6 +31,17 @@ const MONTH_FIRST_DATE = /^(?<month>\d{1,2})\/(?<day>\d{1,2})\/(?<year>\d{4})$/,
   ): string {
     return value.replaceAll(/\B(?=(?:\d{3})+(?!\d))/g, ",");
   },
+  normalizedDenominationFromMatch = function normalizedDenominationFromMatch(
+    trimmed: string,
+    match: readonly string[],
+  ): string {
+    const [, rawIntegerPart, decimalPart = "", suffix = ""] = match,
+      integerDigits = rawIntegerPart.replaceAll(",", "");
+    if (!/^\d+$/.test(integerDigits)) {
+      return trimmed;
+    }
+    return `${addThousandsSeparators(integerDigits)}${decimalPart}${suffix}`;
+  },
   // Denominations are stored with thousands separators (`$1,000`), so a filter
   // Typed as `1000` has to be normalised before it can match.
   normalizeDenominationFilterValue = function normalizeDenominationFilterValue(
@@ -37,16 +54,7 @@ const MONTH_FIRST_DATE = /^(?<month>\d{1,2})\/(?<day>\d{1,2})\/(?<year>\d{4})$/,
     if (!match) {
       return trimmed;
     }
-
-    {
-      const [, rawIntegerPart, decimalPart = "", suffix = ""] = match,
-        integerDigits = rawIntegerPart.replaceAll(",", "");
-      if (!/^\d+$/.test(integerDigits)) {
-        return trimmed;
-      }
-
-      return `${addThousandsSeparators(integerDigits)}${decimalPart}${suffix}`;
-    }
+    return normalizedDenominationFromMatch(trimmed, match);
   },
   // Returns a YYYYMMDD-shaped number. The stored dates are month-first
   // (`12/21/1938`, `05/13/1893`), so the first group is the month. A year-only
@@ -54,7 +62,7 @@ const MONTH_FIRST_DATE = /^(?<month>\d{1,2})\/(?<day>\d{1,2})\/(?<year>\d{4})$/,
   // Year instead of being pushed to the end of the list.
   extractDateParts = function extractDateParts(
     raw: string,
-  ): { day: string; month: string; year: string } | undefined {
+  ): ParsedDateParts | undefined {
     const match = MONTH_FIRST_DATE.exec(raw) ?? ISO_DATE.exec(raw);
 
     if (!match?.groups) {
@@ -67,11 +75,9 @@ const MONTH_FIRST_DATE = /^(?<month>\d{1,2})\/(?<day>\d{1,2})\/(?<year>\d{4})$/,
       year: match.groups.year,
     };
   },
-  formatParsedDate = function formatParsedDate(parts: {
-    readonly day: string;
-    readonly month: string;
-    readonly year: string;
-  }): number | undefined {
+  formatParsedDate = function formatParsedDate(
+    parts: ParsedDateParts,
+  ): number | undefined {
     const monthNumber = Number(parts.month),
       dayNumber = Number(parts.day);
 
@@ -83,7 +89,6 @@ const MONTH_FIRST_DATE = /^(?<month>\d{1,2})\/(?<day>\d{1,2})\/(?<year>\d{4})$/,
     ) {
       return undefined;
     }
-
     return (
       Number(parts.year) * DATE_YEAR_WEIGHT +
       monthNumber * DATE_MONTH_WEIGHT +

@@ -56,53 +56,59 @@ const RouteChanger = function RouteChanger(): JSX.Element {
       </>
     );
   },
-  HarnessContent = function HarnessContent({
-    align,
-    children,
-    closeOnRouteChange,
-    initialFocus,
-    onKeyDown,
-    onOuterKeyDown,
-    popoverRef,
-    revealOnOpen,
-    role = "dialog",
-    routeChanger = false,
-  }: HarnessProperties): JSX.Element {
+  makePopoverReference = function makePopoverReference(
+    reference: HarnessProperties["popoverRef"],
+  ): (element: { readonly open: () => void } | null) => void {
+    return (element): void => {
+      if (typeof reference === "function") {
+        reference(element);
+        return;
+      }
+      if (reference !== undefined && reference !== null) {
+        Reflect.set(reference, "current", element);
+      }
+    };
+  },
+  renderHarnessTrigger = function renderHarnessTrigger({
+    open,
+    triggerProps,
+  }: Parameters<PopoverProperties["renderTrigger"]>[0]): JSX.Element {
+    let content = "Open";
+    if (open) {
+      content = "Opened";
+    }
+    return (
+      <button {...triggerProps} className="test-trigger" type="button">
+        {content}
+      </button>
+    );
+  },
+  buildPopoverProperties = function buildPopoverProperties(
+    properties: HarnessProperties,
+  ): PopoverProperties {
+    return {
+      align: properties.align,
+      children: properties.children ?? <DefaultPanelBody />,
+      closeOnRouteChange: properties.closeOnRouteChange,
+      initialFocus: properties.initialFocus,
+      onKeyDown: properties.onKeyDown,
+      panelClass: "test-panel",
+      panelLabel: "Test panel",
+      ref: makePopoverReference(properties.popoverRef),
+      renderTrigger: renderHarnessTrigger,
+      revealOnOpen: properties.revealOnOpen,
+      role: properties.role ?? "dialog",
+    };
+  },
+  HarnessContent = function HarnessContent(
+    properties: HarnessProperties,
+  ): JSX.Element {
+    const { onOuterKeyDown, routeChanger = false } = properties;
     return (
       <div onKeyDown={onOuterKeyDown}>
         <button type="button">Outside</button>
         {routeChanger && <RouteChanger />}
-        <AnchoredPopover
-          align={align}
-          panelClass="test-panel"
-          closeOnRouteChange={closeOnRouteChange}
-          initialFocus={initialFocus}
-          onKeyDown={onKeyDown}
-          panelLabel="Test panel"
-          ref={(element: { readonly open: () => void } | null): void => {
-            const reference = popoverRef;
-            if (typeof reference === "function") {
-              reference(element);
-            } else if (reference !== undefined && reference !== null) {
-              Reflect.set(reference, "current", element);
-            }
-          }}
-          renderTrigger={({ open, triggerProps }) => {
-            let content = "Open";
-            if (open) {
-              content = "Opened";
-            }
-            return (
-              <button {...triggerProps} className="test-trigger" type="button">
-                {content}
-              </button>
-            );
-          }}
-          revealOnOpen={revealOnOpen}
-          role={role}
-        >
-          {children ?? <DefaultPanelBody />}
-        </AnchoredPopover>
+        <AnchoredPopover {...buildPopoverProperties(properties)} />
       </div>
     );
   },

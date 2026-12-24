@@ -1,6 +1,45 @@
 import { type Mock, describe, expect, test, vi } from "vitest";
 import pastedImagesModule from "../../src/lib/pasted-images";
 
+interface FakeBitmap {
+  readonly close: Mock;
+  readonly height: number;
+  readonly width: number;
+}
+
+interface FakeContext {
+  readonly drawImage: Mock;
+  readonly fillRect: Mock;
+  readonly fillStyle: string;
+}
+
+interface FakeCanvas {
+  readonly convertToBlob: Mock<() => Promise<Blob>>;
+  readonly getContext: Mock<() => FakeContext>;
+  readonly height: number;
+  readonly width: number;
+}
+
+interface BitmapFixture {
+  readonly bitmap: FakeBitmap;
+  readonly canvas: FakeCanvas;
+  readonly ctx: FakeContext;
+}
+
+interface ConvertedBitmap {
+  readonly bitmap: FakeBitmap;
+  readonly canvas: FakeCanvas;
+  readonly converted: File;
+  readonly ctx: FakeContext;
+}
+
+interface ThrowingCanvas {
+  getContext: Mock<() => FakeContext>;
+  height: number;
+  toBlob: Mock<() => never>;
+  width: number;
+}
+
 const {
     normalizePastedImageFile,
     pastedFileNameToJpeg,
@@ -8,6 +47,7 @@ const {
   } = pastedImagesModule,
   SOURCE_BITMAP_WIDTH = 10,
   SOURCE_BITMAP_HEIGHT = 8,
+  SMALL_BITMAP_SIZE = 4,
   isLockedCanvas = function isLockedCanvas(
     value: unknown,
   ): value is LockedHTMLCanvasElement {
@@ -27,47 +67,90 @@ const {
     }
     return value;
   },
-  convertPngBitmap = async function convertPngBitmap(): Promise<{
-    bitmap: { close: Mock; height: number; width: number };
-    canvas: {
-      convertToBlob: Mock<() => Promise<Blob>>;
-      getContext: Mock<
-        () => { drawImage: Mock; fillRect: Mock; fillStyle: string }
-      >;
-      height: number;
-      width: number;
-    };
-    converted: File;
-    ctx: { drawImage: Mock; fillRect: Mock; fillStyle: string };
-  }> {
-    const png = new File(["png-bytes-0123456789"], "image.png", {
-        type: "image/png",
-      }),
-      jpegBlob = new Blob(["jpeg"], { type: "image/jpeg" }),
-      bitmap = {
-        close: vi.fn(),
-        height: SOURCE_BITMAP_HEIGHT,
-        width: SOURCE_BITMAP_WIDTH,
-      },
+  makeConversionFixture = function makeConversionFixture(
+    blob: Readonly<Blob>,
+    width: number,
+    height: number,
+  ): BitmapFixture {
+    const bitmap = { close: vi.fn(), height, width },
       context = { drawImage: vi.fn(), fillRect: vi.fn(), fillStyle: "" },
       canvas = {
         convertToBlob: vi.fn(async () => {
           await Promise.resolve();
-          return jpegBlob;
+          return blob;
         }),
         getContext: vi.fn(() => context),
         height: 0,
         width: 0,
-      },
-      converted = await normalizePastedImageFile(png, {
+      };
+    return { bitmap, canvas, ctx: context };
+  },
+  convertPngBitmap =
+    async function convertPngBitmap(): Promise<ConvertedBitmap> {
+      const png = new File(["png-bytes-0123456789"], "image.png", {
+          type: "image/png",
+        }),
+        fixture = makeConversionFixture(
+          new Blob(["jpeg"], { type: "image/jpeg" }),
+          SOURCE_BITMAP_WIDTH,
+          SOURCE_BITMAP_HEIGHT,
+        ),
+        converted = await normalizePastedImageFile(png, {
+          createCanvas: () => asLockedCanvas(fixture.canvas),
+          createImageBitmap: async () => {
+            await Promise.resolve();
+            return fixture.bitmap;
+          },
+        });
+      return { ...fixture, converted };
+    },
+  makeThrowingCanvas = function makeThrowingCanvas(): ThrowingCanvas {
+    const context = { drawImage: vi.fn(), fillRect: vi.fn(), fillStyle: "" };
+    return {
+      getContext: vi.fn(() => context),
+      height: 0,
+      toBlob: vi.fn(() => {
+        throw new Error("encode failed");
+      }),
+      width: 0,
+    };
+  },
+  runKeepsPng = async function runKeepsPng(): Promise<void> {
+    const png = new File(["0123456789"], "image.png", { type: "image/png" }),
+      fixture = makeConversionFixture(
+        new Blob(["0123456789abcdef"], { type: "image/jpeg" }),
+        SMALL_BITMAP_SIZE,
+        SMALL_BITMAP_SIZE,
+      );
+
+    await expect(
+      normalizePastedImageFile(png, {
+        createCanvas: () => asLockedCanvas(fixture.canvas),
+        createImageBitmap: async () => {
+          await Promise.resolve();
+          return fixture.bitmap;
+        },
+      }),
+    ).resolves.toBe(png);
+  },
+  runEncodeThrows = async function runEncodeThrows(): Promise<void> {
+    const png = new File(["png"], "image.png", { type: "image/png" }),
+      canvas = makeThrowingCanvas(),
+      bitmap = {
+        close: vi.fn(),
+        height: SMALL_BITMAP_SIZE,
+        width: SMALL_BITMAP_SIZE,
+      };
+
+    await expect(
+      normalizePastedImageFile(png, {
         createCanvas: () => asLockedCanvas(canvas),
         createImageBitmap: async () => {
           await Promise.resolve();
           return bitmap;
         },
-      });
-
-    return { bitmap, canvas, converted, ctx: context };
+      }),
+    ).resolves.toBe(png);
   };
 
 describe("shouldConvertPastedImage", () => {
@@ -105,7 +188,9 @@ describe("normalizePastedImageFile", () => {
 
     await expect(normalizePastedImageFile(file)).resolves.toBe(file);
   });
+});
 
+describe("normalizePastedImageFile part 2", () => {
   test("converts PNG clipboard bitmap to smaller JPEG", async () => {
     expect.hasAssertions();
 
@@ -117,7 +202,9 @@ describe("normalizePastedImageFile", () => {
     expect(canvas.width).toBe(SOURCE_BITMAP_WIDTH);
     expect(canvas.height).toBe(SOURCE_BITMAP_HEIGHT);
   });
+});
 
+describe("normalizePastedImageFile part 3", () => {
   test("draws the clipboard bitmap onto the canvas and closes it", async () => {
     expect.hasAssertions();
 
@@ -126,35 +213,17 @@ describe("normalizePastedImageFile", () => {
     expect(ctx.drawImage).toHaveBeenCalledWith(bitmap, 0, 0);
     expect(bitmap.close).toHaveBeenCalled();
   });
+});
 
+describe("normalizePastedImageFile part 4", () => {
   test("keeps PNG when JPEG output is not smaller", async () => {
     expect.hasAssertions();
 
-    const png = new File(["0123456789"], "image.png", { type: "image/png" }),
-      bigJpeg = new Blob(["0123456789abcdef"], { type: "image/jpeg" }),
-      bitmap = { close: vi.fn(), height: 4, width: 4 },
-      context = { drawImage: vi.fn(), fillRect: vi.fn(), fillStyle: "" },
-      canvas = {
-        convertToBlob: vi.fn(async () => {
-          await Promise.resolve();
-          return bigJpeg;
-        }),
-        getContext: vi.fn(() => context),
-        height: 0,
-        width: 0,
-      };
-
-    await expect(
-      normalizePastedImageFile(png, {
-        createCanvas: () => asLockedCanvas(canvas),
-        createImageBitmap: async () => {
-          await Promise.resolve();
-          return bitmap;
-        },
-      }),
-    ).resolves.toBe(png);
+    await runKeepsPng();
   });
+});
 
+describe("normalizePastedImageFile part 5", () => {
   test("returns original PNG when decoder is unavailable or fails", async () => {
     expect.hasAssertions();
 
@@ -171,30 +240,12 @@ describe("normalizePastedImageFile", () => {
       }),
     ).resolves.toBe(png);
   });
+});
 
+describe("normalizePastedImageFile part 6", () => {
   test("returns original PNG when canvas encoding throws", async () => {
     expect.hasAssertions();
 
-    const png = new File(["png"], "image.png", { type: "image/png" }),
-      bitmap = { close: vi.fn(), height: 4, width: 4 },
-      context = { drawImage: vi.fn(), fillRect: vi.fn(), fillStyle: "" },
-      canvas = {
-        getContext: vi.fn(() => context),
-        height: 0,
-        toBlob: vi.fn(() => {
-          throw new Error("encode failed");
-        }),
-        width: 0,
-      };
-
-    await expect(
-      normalizePastedImageFile(png, {
-        createCanvas: () => asLockedCanvas(canvas),
-        createImageBitmap: async () => {
-          await Promise.resolve();
-          return bitmap;
-        },
-      }),
-    ).resolves.toBe(png);
+    await runEncodeThrows();
   });
 });

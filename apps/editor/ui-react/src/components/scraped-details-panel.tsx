@@ -3,6 +3,10 @@ import type { JSX } from "react";
 import scrapedDetailsModelModule from "./scraped-details-model";
 import scrapedDetailsPartsModule from "./scraped-details-parts";
 
+interface ScrapedDetailsPanelProperties {
+  readonly note: DomainTypes.Note;
+}
+
 const {
     getScrapePanelTitle,
     getScrapedDetailEntries,
@@ -11,12 +15,10 @@ const {
   { ScrapedCuratedDetails, ScrapedMoreDetails } = scrapedDetailsPartsModule,
   // The slide's scraped fields, curated first and the rest behind a disclosure.
   // A note with no scraped data renders nothing here.
-  ScrapedDetailsPanel = function ScrapedDetailsPanel({
-    note,
-  }: {
-    readonly note: DomainTypes.Note;
-  }): JSX.Element | undefined {
-    const scrapedDetailEntries = getScrapedDetailEntries(note),
+  ScrapedDetailsPanel = function ScrapedDetailsPanel(
+    properties: ScrapedDetailsPanelProperties,
+  ): JSX.Element | undefined {
+    const scrapedDetailEntries = getScrapedDetailEntries(properties.note),
       { curated: curatedScrapedDetails, more: moreScrapedDetails } =
         getScrapedDetailSections(scrapedDetailEntries);
 
@@ -26,7 +28,7 @@ const {
 
     return (
       <div className="scraped-details-panel">
-        <p className="eyebrow">{getScrapePanelTitle(note)}</p>
+        <p className="eyebrow">{getScrapePanelTitle(properties.note)}</p>
         <ScrapedCuratedDetails details={curatedScrapedDetails} />
         <ScrapedMoreDetails details={moreScrapedDetails} />
       </div>

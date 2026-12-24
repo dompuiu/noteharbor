@@ -6,34 +6,53 @@ type UseTableFocusGlueOptions = TableFocusGlueTypes["useTableFocusGlueOptions"];
 // The table's focus and scroll glue: every effect that decides where the cursor
 // Lands after a load, a delete, a create, a slide closes, or a click leaves the
 // Rows. Kept in one hook because they share the same refs and run in one order.
-const useTableSelectionAndScrollReset =
-    function useTableSelectionAndScrollReset({
-      allVisibleSelected,
-      conditions,
-      rowVirtualizer,
-      selectAllRef,
-      someVisibleSelected,
-      sortDirection,
-      sortKey,
-    }: UseTableFocusGlueOptions): void {
-      useEffect(() => {
-        if (selectAllRef.current) {
-          Reflect.set(
-            selectAllRef.current,
-            "indeterminate",
-            someVisibleSelected && !allVisibleSelected,
-          );
-        }
-      }, [allVisibleSelected, selectAllRef, someVisibleSelected]);
+const useSelectAllIndeterminate = function useSelectAllIndeterminate({
+    allVisibleSelected,
+    selectAllRef,
+    someVisibleSelected,
+  }: UseTableFocusGlueOptions): void {
+    useEffect(() => {
+      if (selectAllRef.current) {
+        Reflect.set(
+          selectAllRef.current,
+          "indeterminate",
+          someVisibleSelected && !allVisibleSelected,
+        );
+      }
+    }, [allVisibleSelected, selectAllRef, someVisibleSelected]);
+  },
+  useTopScrollOnOrderChange = function useTopScrollOnOrderChange({
+    conditions,
+    rowVirtualizer,
+    sortDirection,
+    sortKey,
+  }: UseTableFocusGlueOptions): void {
+    const scrollTableToTop = useEffectEvent(() => {
+      rowVirtualizer.scrollToOffset(0);
+    });
 
-      const scrollTableToTop = useEffectEvent(() => {
-        rowVirtualizer.scrollToOffset(0);
-      });
+    useEffect(() => {
+      scrollTableToTop();
+    }, [conditions, sortDirection, sortKey]);
+  },
+  useTableSelectionAndScrollReset = function useTableSelectionAndScrollReset(
+    options: UseTableFocusGlueOptions,
+  ): void {
+    useSelectAllIndeterminate(options);
+    useTopScrollOnOrderChange(options);
+  },
+  resetCollectionScroll = function resetCollectionScroll(
+    resetColumnScroll: UseTableFocusGlueOptions["resetColumnScroll"],
+    rowVirtualizer: UseTableFocusGlueOptions["rowVirtualizer"],
+    tableScrollReference: UseTableFocusGlueOptions["tableScrollRef"],
+  ): void {
+    resetColumnScroll();
 
-      useEffect(() => {
-        scrollTableToTop();
-      }, [conditions, sortDirection, sortKey]);
-    },
+    if (tableScrollReference.current) {
+      Reflect.set(tableScrollReference.current, "scrollTop", 0);
+    }
+    rowVirtualizer.scrollToOffset(0);
+  },
   useTableCollectionScrollReset = function useTableCollectionScrollReset({
     collectionId,
     loading,
@@ -42,104 +61,89 @@ const useTableSelectionAndScrollReset =
     tableScrollRef,
   }: UseTableFocusGlueOptions): void {
     // Switching collections opens a fresh table view at its first fields and
-    // First rows, not where the previous collection was left. The notes load
-    // Unmounts the scrollers, so a reset issued before the remount is lost —
-    // Reset again once the new table has mounted (loading false).
-    const resetCollectionScroll = useEffectEvent(() => {
-      resetColumnScroll();
-
-      if (tableScrollRef.current) {
-        Reflect.set(tableScrollRef.current, "scrollTop", 0);
-      }
-
-      rowVirtualizer.scrollToOffset(0);
+    // First rows; reset again once the new table has mounted (loading false).
+    const resetCollectionScrollOnLoad = useEffectEvent(() => {
+      resetCollectionScroll(resetColumnScroll, rowVirtualizer, tableScrollRef);
     });
 
     useEffect(() => {
       if (loading) {
         return;
       }
-
-      resetCollectionScroll();
+      resetCollectionScrollOnLoad();
     }, [collectionId, loading]);
   },
-  useTableOrderResetFocus = function useTableOrderResetFocus({
-    clearRowCursor,
-    collectionId,
-    conditions,
-    cursor,
-    deferredAnchorFocusRef,
-    deferredRowFocusNoteIdRef,
-    editorCloseFocusRef,
-    lastRowFocusNoteIdRef,
-    pendingSlideshowLandingRef,
-    sortDirection,
-    sortKey,
-  }: UseTableFocusGlueOptions): void {
+  clearOrderScopedFocusNow = function clearOrderScopedFocusNow(
+    options: UseTableFocusGlueOptions,
+  ): void {
+    options.cursor.cancelPendingFocus();
+    Reflect.set(options.deferredRowFocusNoteIdRef, "current", undefined);
+    Reflect.set(options.deferredAnchorFocusRef, "current", false);
+    Reflect.set(options.pendingSlideshowLandingRef, "current", undefined);
+    Reflect.set(options.editorCloseFocusRef, "current", undefined);
+    Reflect.set(options.lastRowFocusNoteIdRef, "current", undefined);
+    options.clearRowCursor();
+  },
+  useTableOrderResetFocus = function useTableOrderResetFocus(
+    options: UseTableFocusGlueOptions,
+  ): void {
     // A changed filter or sort produces a new row order: drop any keyboard
-    // Focus target from the previous order (including a not-yet-landed
-    // Virtualized focus) so the next ArrowDown starts at the first row of
-    // The new order. The active-row cue belongs to the old order too, and so
-    // Do the last-focused-row memory and any focus still waiting on a list
-    // Change: they name rows of the old order. A collection switch is a new
-    // Order too.
+    // Focus target from the previous order and its cursor memory.
     const clearOrderScopedFocus = useEffectEvent(() => {
-      cursor.cancelPendingFocus();
-      Reflect.set(deferredRowFocusNoteIdRef, "current", undefined);
-      Reflect.set(deferredAnchorFocusRef, "current", false);
-      Reflect.set(pendingSlideshowLandingRef, "current", undefined);
-      Reflect.set(editorCloseFocusRef, "current", undefined);
-      Reflect.set(lastRowFocusNoteIdRef, "current", undefined);
-      clearRowCursor();
+      clearOrderScopedFocusNow(options);
     });
 
     useEffect(() => {
       clearOrderScopedFocus();
-    }, [collectionId, conditions, sortDirection, sortKey]);
+    }, [
+      options.collectionId,
+      options.conditions,
+      options.sortDirection,
+      options.sortKey,
+    ]);
   },
-  useTableDeferredFocus = function useTableDeferredFocus({
-    deferredAnchorFocusRef,
-    deferredRowFocusNoteIdRef,
-    focusRowByNoteId,
-    focusTableAnchor,
-    orderedNotes,
-  }: UseTableFocusGlueOptions): void {
+  doesLandDeferredNoteFocus = function doesLandDeferredNoteFocus(
+    options: UseTableFocusGlueOptions,
+  ): boolean {
+    const noteId = options.deferredRowFocusNoteIdRef.current;
+
+    if (noteId === undefined) {
+      return false;
+    }
+    Reflect.set(options.deferredRowFocusNoteIdRef, "current", undefined);
+
+    if (options.orderedNotes.some((note) => note.id === noteId)) {
+      options.focusRowByNoteId(noteId);
+    } else if (options.orderedNotes.length === 0) {
+      // The requested note left the view and took the last row with it:
+      // There is no row to land on, so use the anchor rather than <body>.
+      options.focusTableAnchor();
+    }
+    return true;
+  },
+  landDeferredFocusNow = function landDeferredFocusNow(
+    options: UseTableFocusGlueOptions,
+  ): void {
+    if (
+      doesLandDeferredNoteFocus(options) ||
+      !options.deferredAnchorFocusRef.current
+    ) {
+      return;
+    }
+    Reflect.set(options.deferredAnchorFocusRef, "current", false);
+    options.focusTableAnchor();
+  },
+  useTableDeferredFocus = function useTableDeferredFocus(
+    options: UseTableFocusGlueOptions,
+  ): void {
     // Land a focus request that was made while the list was still settling.
-    // The note is looked up instead of focused at request time because a
-    // Create appends it and a delete removes a neighbour, and neither is in
-    // The list on the render that started the request.
-    // eslint-disable-next-line eslint/max-statements -- Early-return guard adds a statement.
     const landDeferredFocus = useEffectEvent(() => {
-      const noteId = deferredRowFocusNoteIdRef.current;
-
-      if (noteId !== undefined) {
-        Reflect.set(deferredRowFocusNoteIdRef, "current", undefined);
-
-        if (orderedNotes.some((note) => note.id === noteId)) {
-          focusRowByNoteId(noteId);
-        } else if (orderedNotes.length === 0) {
-          // The request named a note that left the view (moved to another
-          // Collection, fell out of the filter) and took the last row with it:
-          // There is no row to land on, so use the anchor rather than <body>.
-          focusTableAnchor();
-        }
-        return;
-      }
-
-      // A delete that emptied the view asked for the anchor, but the editor
-      // Overlay was still mounted (and inert) when it made the request; land it
-      // Now that the list has settled.
-      if (!deferredAnchorFocusRef.current) {
-        return;
-      }
-
-      Reflect.set(deferredAnchorFocusRef, "current", false);
-      focusTableAnchor();
+      landDeferredFocusNow(options);
     });
 
     useEffect(() => {
       landDeferredFocus();
-    }, [orderedNotes]);
+    }, [options.orderedNotes]);
   },
   useTableFocusResetsModule = {
     useTableCollectionScrollReset,

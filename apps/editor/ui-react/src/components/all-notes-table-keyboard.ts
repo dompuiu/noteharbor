@@ -1,8 +1,8 @@
+import { useEffect, useEffectEvent } from "react";
 import type AllNotesTableTypes from "./all-notes-table.types";
 import allNotesTableKeyboardGuardsModule from "./all-notes-table-keyboard-guards";
 import allNotesTableKeyboardNavigationModule from "./all-notes-table-keyboard-navigation";
 import editableElementModule from "../lib/editable-element";
-import { useEffect } from "react";
 
 type AllNotesKeyContext = AllNotesTableTypes["AllNotesKeyContext"];
 
@@ -10,107 +10,56 @@ const { isEditableElement } = editableElementModule,
   { doesHandleAllNotesShortcuts, shouldIgnoreAllNotesKey } =
     allNotesTableKeyboardGuardsModule,
   { handleAllNotesNavigationKey } = allNotesTableKeyboardNavigationModule,
-  handleAllNotesKeyDown = function handleAllNotesKeyDown(
+  handleAllNotesEditingKeyDown = function handleAllNotesEditingKeyDown(
     event: LockedDOMKeyboardEvent,
     context: AllNotesKeyContext,
   ): void {
-    const {
-      columnPan,
-      cursor,
-      filterBarRef,
-      find,
-      hasActiveFilters,
-      onClearFilters,
-      setShowShortcutsHelp,
-      showShortcutsHelp,
-      slideshowActive,
-      tableFocusAnchorRef,
-    } = context;
-
+    const editable = isEditableElement(event.target);
     if (
-      shouldIgnoreAllNotesKey({
+      doesHandleAllNotesShortcuts({
+        editable,
         event,
-        find,
-        showShortcutsHelp,
-        slideshowActive,
+        filterBarRef: context.filterBarRef,
+        setShowShortcutsHelp: context.setShowShortcutsHelp,
       })
     ) {
       return;
     }
 
-    {
-      const editable = isEditableElement(event.target);
-
-      if (
-        doesHandleAllNotesShortcuts({
-          editable,
-          event,
-          filterBarRef,
-          setShowShortcutsHelp,
-        })
-      ) {
-        return;
-      }
-
-      handleAllNotesNavigationKey({
-        columnPan,
-        cursor,
+    handleAllNotesNavigationKey({ ...context, event });
+  },
+  handleAllNotesKeyDown = function handleAllNotesKeyDown(
+    event: LockedDOMKeyboardEvent,
+    context: AllNotesKeyContext,
+  ): void {
+    if (
+      shouldIgnoreAllNotesKey({
         event,
-        filterBarRef,
-        hasActiveFilters,
-        onClearFilters,
-        tableFocusAnchorRef,
-      });
+        find: context.find,
+        showShortcutsHelp: context.showShortcutsHelp,
+        slideshowActive: context.slideshowActive,
+      })
+    ) {
+      return;
     }
+
+    handleAllNotesEditingKeyDown(event, context);
   },
   useAllNotesKeydown = function useAllNotesKeydown(
     context: AllNotesKeyContext,
   ): void {
-    const {
-      columnPan,
-      cursor,
-      filterBarRef,
-      find,
-      hasActiveFilters,
-      onClearFilters,
-      setShowShortcutsHelp,
-      showShortcutsHelp,
-      slideshowActive,
-      tableFocusAnchorRef,
-    } = context;
+    const handleKeyDown = useEffectEvent(
+      (event: LockedDOMKeyboardEvent): void => {
+        handleAllNotesKeyDown(event, context);
+      },
+    );
 
     useEffect(() => {
-      const handleKeyDown = (event: LockedDOMKeyboardEvent): void => {
-        handleAllNotesKeyDown(event, {
-          columnPan,
-          cursor,
-          filterBarRef,
-          find,
-          hasActiveFilters,
-          onClearFilters,
-          setShowShortcutsHelp,
-          showShortcutsHelp,
-          slideshowActive,
-          tableFocusAnchorRef,
-        });
-      };
-
       addEventListener("keydown", handleKeyDown);
       return (): void => {
         removeEventListener("keydown", handleKeyDown);
       };
-    }, [
-      columnPan,
-      cursor,
-      filterBarRef,
-      find,
-      hasActiveFilters,
-      onClearFilters,
-      setShowShortcutsHelp,
-      showShortcutsHelp,
-      slideshowActive,
-      tableFocusAnchorRef,
-    ]);
+    }, []);
   };
 
 export default useAllNotesKeydown;

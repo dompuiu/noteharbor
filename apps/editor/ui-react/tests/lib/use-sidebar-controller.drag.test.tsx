@@ -11,23 +11,15 @@ const {
     setupCollectionMoveRow,
   } = useSidebarControllerDragSupport,
   { dragEvent, key, requireResolver, setup, setupTest } =
-    useSidebarControllerSupport;
-
-describe("useSidebarController drag and reorder", () => {
-  test("starts drags, ignores other scopes, and leaves drop targets", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
+    useSidebarControllerSupport,
+  verifyStartsDragsIgnoresOtherScopesAnd =
+    function verifyStartsDragsIgnoresOtherScopesAnd(): void {
       const { result } = setup();
 
       expectDragScopeAndDropTargets({ result });
-    });
-  });
-
-  test("drops only a dragged row from the same scope", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  verifyDropsOnlyADraggedRowFrom =
+    async function verifyDropsOnlyADraggedRowFrom(): Promise<void> {
       const { result, options } = setup();
 
       await act(async () => {
@@ -45,13 +37,9 @@ describe("useSidebarController drag and reorder", () => {
 
       expect(options.reorderCollections).not.toHaveBeenCalled();
       expect(result.current.draggedRow).toBeUndefined();
-    });
-  });
-
-  test("commits a drop and skips a second request while one is in flight", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  verifyCommitsADropAndSkipsA =
+    async function verifyCommitsADropAndSkipsA(): Promise<void> {
       const pending: { resolve?: () => void } = {},
         reorderCollections = vi.fn(async () => {
           const returnValue = new Promise<void>((resource) => {
@@ -68,13 +56,9 @@ describe("useSidebarController drag and reorder", () => {
         },
         result,
       });
-    });
-  });
-
-  test("moveRow refuses no-op steps and ignores a second move in flight", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  verifyMoveRowRefusesNoOpStepsAnd =
+    async function verifyMoveRowRefusesNoOpStepsAnd(): Promise<void> {
       const { collectionItem, options, result } = setupCollectionMoveRow();
 
       await act(async () => {
@@ -84,13 +68,9 @@ describe("useSidebarController drag and reorder", () => {
       expect(options.reorderCollections).not.toHaveBeenCalled();
 
       await expectDuplicateMoveSkipped({ collectionItem, options, result });
-    });
-  });
-
-  test("shift+arrow outside the rail finds no keyboard reorder stop", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
+    },
+  verifyShiftArrowOutsideTheRailFinds =
+    function verifyShiftArrowOutsideTheRailFinds(): void {
       const { result, nav } = setup();
       document.body.focus();
 
@@ -99,13 +79,18 @@ describe("useSidebarController drag and reorder", () => {
       });
 
       expect(result.current.cursorIndex).toBeUndefined();
+    },
+  dispatchPointerDown = function dispatchPointerDown(
+    target: LockedEventTarget,
+  ): void {
+    act(() => {
+      target.dispatchEvent(
+        new MouseEvent("pointerdown", { bubbles: true, cancelable: true }),
+      );
     });
-  });
-
-  test("pointer down inside the rail does not cancel an active drag", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
+  },
+  verifyPointerDownInsideTheRailDoes =
+    function verifyPointerDownInsideTheRailDoes(): void {
       const { result, nav } = setup(),
         child = document.createElement("button");
       nav.append(child);
@@ -113,21 +98,51 @@ describe("useSidebarController drag and reorder", () => {
       act(() => {
         result.current.startDrag("collection", 1, dragEvent());
       });
-      act(() => {
-        child.dispatchEvent(
-          new MouseEvent("pointerdown", { bubbles: true, cancelable: true }),
-        );
-      });
+      dispatchPointerDown(child);
 
       expect(result.current.dragActive).toBe(true);
 
-      act(() => {
-        document.body.dispatchEvent(
-          new MouseEvent("pointerdown", { bubbles: true, cancelable: true }),
-        );
-      });
+      dispatchPointerDown(document.body);
 
       expect(result.current.dragActive).toBe(false);
-    });
+    };
+
+describe("useSidebarController drag and reorder 1", () => {
+  test("starts drags, ignores other scopes, and leaves drop targets", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, verifyStartsDragsIgnoresOtherScopesAnd);
+  });
+
+  test("drops only a dragged row from the same scope", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, verifyDropsOnlyADraggedRowFrom);
+  });
+
+  test("commits a drop and skips a second request while one is in flight", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, verifyCommitsADropAndSkipsA);
+  });
+});
+
+describe("useSidebarController drag and reorder 2", () => {
+  test("moveRow refuses no-op steps and ignores a second move in flight", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, verifyMoveRowRefusesNoOpStepsAnd);
+  });
+
+  test("shift+arrow outside the rail finds no keyboard reorder stop", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, verifyShiftArrowOutsideTheRailFinds);
+  });
+
+  test("pointer down inside the rail does not cancel an active drag", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, verifyPointerDownInsideTheRailDoes);
   });
 });

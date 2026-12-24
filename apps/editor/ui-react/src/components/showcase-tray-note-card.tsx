@@ -1,6 +1,7 @@
+import type { ComponentProps, JSX } from "react";
 import type DomainTypes from "../types/domain";
-import type { JSX } from "react";
 import type ShowcaseTrayNoteCardTypes from "./showcase-tray-note-card-types";
+import TrayNoteBody from "./showcase-tray-note-card-body";
 import showcaseNoteLabelsModule from "../lib/showcase-note-labels";
 import showcaseTrayNoteCardHelpersModule from "./showcase-tray-note-card-helpers";
 
@@ -11,12 +12,32 @@ type TrayNoteCardProperties =
 type TraySelectAreaProperties =
   ShowcaseTrayNoteCardTypes["TraySelectAreaProperties"];
 
+interface TrayPhotoButtonProperties {
+  readonly current: boolean;
+  readonly image: NoteImage | undefined;
+  readonly label: string;
+  readonly onOpenPhoto?: TrayNoteCardProperties["onOpenPhoto"];
+}
+
+interface TraySelectButtonProperties {
+  readonly body: TrayBodyProperties;
+  readonly inShowcase: boolean;
+  readonly label: string;
+  readonly onSelect?: TraySelectAreaProperties["onSelect"];
+  readonly selected: boolean;
+}
+
+interface TrayNoteCardModel {
+  readonly body: TrayBodyProperties;
+  readonly image: NoteImage | undefined;
+  readonly label: string;
+}
+
 const { showcaseNoteTitleParts } = showcaseNoteLabelsModule,
   {
     cardClassName,
     collectionName,
     firstAvailableNoteImage,
-    gradeLabel,
     ownershipLabel,
     photoAriaLabel,
     photoButtonClassName,
@@ -24,43 +45,7 @@ const { showcaseNoteTitleParts } = showcaseNoteLabelsModule,
     selectButtonAriaLabel,
     selectionStatus,
     tagNames,
-    text,
   } = showcaseTrayNoteCardHelpersModule,
-  TrayNoteBody = function TrayNoteBody({
-    collections,
-    note,
-    ownership,
-    selection,
-    tags,
-  }: TrayBodyProperties): JSX.Element {
-    return (
-      <>
-        <span className="showcase-tray-collection">
-          {collectionName(collections, note.collection_id)}
-        </span>
-        <span className="showcase-tray-serial">
-          {text(note.serial) || "No serial"}
-        </span>
-        <span className="showcase-tray-grade">{gradeLabel(note)}</span>
-        {tags.length > 0 && (
-          <span className="showcase-tray-tags">
-            {tags.map((tag) => {
-              const returnValue = (
-                <span className="showcase-tray-tag" key={tag}>
-                  {tag}
-                </span>
-              );
-              return returnValue;
-            })}
-          </span>
-        )}
-        <span className="showcase-tray-select-foot">
-          <span>{ownership}</span>
-          <span className="showcase-tray-check">{selection}</span>
-        </span>
-      </>
-    );
-  },
   TrayPhotoContent = function TrayPhotoContent({
     image,
   }: {
@@ -71,106 +56,162 @@ const { showcaseNoteTitleParts } = showcaseNoteLabelsModule,
     }
     return <span className="showcase-tray-no-image">No image</span>;
   },
+  createPhotoOpenHandler = function createPhotoOpenHandler(
+    image: NoteImage | undefined,
+    onOpenPhoto: TrayPhotoButtonProperties["onOpenPhoto"],
+  ): (event: LockedReactMouseEvent<LockedHTMLButtonElement>) => void {
+    return (event): void => {
+      onOpenPhoto?.(event.currentTarget, image);
+    };
+  },
   TrayPhotoButton = function TrayPhotoButton({
     current,
     image,
     label,
     onOpenPhoto,
-  }: {
-    readonly current: boolean;
-    readonly image: NoteImage | undefined;
-    readonly label: string;
-    readonly onOpenPhoto?: TrayNoteCardProperties["onOpenPhoto"];
-  }): JSX.Element {
+  }: TrayPhotoButtonProperties): JSX.Element {
     return (
       <button
         aria-label={photoAriaLabel(current, label)}
         className={`showcase-tray-photo${photoButtonClassName(current)}`}
         data-showcase-tray-stop={photoTrayStop(current)}
         disabled={!image}
-        onClick={(event: LockedReactMouseEvent<LockedHTMLButtonElement>) =>
-          onOpenPhoto?.(event.currentTarget, image)
-        }
+        onClick={createPhotoOpenHandler(image, onOpenPhoto)}
         type="button"
       >
         <TrayPhotoContent image={image} />
       </button>
     );
   },
-  TraySelectArea = function TraySelectArea({
-    body,
-    current,
-    inShowcase,
-    label,
-    onSelect,
-    selected,
-  }: TraySelectAreaProperties): JSX.Element {
-    if (current) {
+  createSelectHandler = function createSelectHandler(
+    note: DomainTypes.Note,
+    onSelect: TraySelectButtonProperties["onSelect"],
+  ): (event: LockedReactMouseEvent<LockedHTMLButtonElement>) => void {
+    return (event): void => {
+      onSelect?.(note, event);
+    };
+  },
+  traySelectButtonLabel = function traySelectButtonLabel(
+    properties: TraySelectButtonProperties,
+  ): string {
+    return selectButtonAriaLabel(
+      properties.inShowcase,
+      properties.selected,
+      properties.label,
+    );
+  },
+  TraySelectButton = function TraySelectButton(
+    properties: TraySelectButtonProperties,
+  ): JSX.Element {
+    return (
+      <button
+        aria-label={traySelectButtonLabel(properties)}
+        aria-pressed={properties.selected}
+        className="showcase-tray-select"
+        data-showcase-tray-stop=""
+        disabled={properties.inShowcase}
+        onClick={createSelectHandler(properties.body.note, properties.onSelect)}
+        type="button"
+      >
+        <TrayNoteBody {...properties.body} />
+      </button>
+    );
+  },
+  TraySelectArea = function TraySelectArea(
+    properties: TraySelectAreaProperties,
+  ): JSX.Element {
+    if (properties.current) {
       return (
         <div className="showcase-tray-select showcase-tray-select--current">
-          <TrayNoteBody {...body} />
+          <TrayNoteBody {...properties.body} />
         </div>
       );
     }
     return (
-      <button
-        aria-label={selectButtonAriaLabel(inShowcase, selected, label)}
-        aria-pressed={selected}
-        className="showcase-tray-select"
-        data-showcase-tray-stop=""
-        disabled={inShowcase}
-        onClick={(event: LockedReactMouseEvent<LockedHTMLButtonElement>) =>
-          onSelect?.(body.note, event)
-        }
-        type="button"
-      >
-        <TrayNoteBody {...body} />
-      </button>
+      <TraySelectButton
+        body={properties.body}
+        inShowcase={properties.inShowcase}
+        label={properties.label}
+        onSelect={properties.onSelect}
+        selected={properties.selected}
+      />
     );
   },
   noteLabel = function noteLabel(note: DomainTypes.Note | undefined): string {
     return showcaseNoteTitleParts(note).join(" · ") || "Untitled note";
   },
+  traySelectionFor = function traySelectionFor(
+    properties: TrayNoteCardProperties,
+  ): string {
+    return selectionStatus(
+      properties.current ?? false,
+      properties.inShowcase ?? false,
+      properties.selected ?? false,
+    );
+  },
+  trayNoteCardModel = function trayNoteCardModel(
+    properties: TrayNoteCardProperties,
+  ): TrayNoteCardModel {
+    const image: NoteImage | undefined = firstAvailableNoteImage(
+        properties.note,
+      ),
+      label = noteLabel(properties.note),
+      tags = tagNames(properties.note);
+    return {
+      body: {
+        collections: properties.collections,
+        note: properties.note,
+        ownership: ownershipLabel(properties.note),
+        selection: traySelectionFor(properties),
+        tags,
+      },
+      image,
+      label,
+    };
+  },
+  trayPhotoProperties = function trayPhotoProperties(
+    properties: TrayNoteCardProperties,
+    model: TrayNoteCardModel,
+  ): ComponentProps<typeof TrayPhotoButton> {
+    return {
+      current: properties.current ?? false,
+      image: model.image,
+      label: model.label,
+      onOpenPhoto: properties.onOpenPhoto,
+    };
+  },
+  traySelectProperties = function traySelectProperties(
+    properties: TrayNoteCardProperties,
+    model: TrayNoteCardModel,
+  ): TraySelectAreaProperties {
+    return {
+      body: model.body,
+      current: properties.current ?? false,
+      inShowcase: properties.inShowcase ?? false,
+      label: model.label,
+      onSelect: properties.onSelect,
+      selected: properties.selected ?? false,
+    };
+  },
+  trayCardClassName = function trayCardClassName(
+    properties: TrayNoteCardProperties,
+  ): string {
+    return `showcase-tray-card${cardClassName(
+      properties.current ?? false,
+      properties.selected ?? false,
+      properties.inShowcase ?? false,
+    )}`;
+  },
   // One sibling card, and the pinned current Note in the same anatomy. The
   // Current card has no select action; it names itself instead.
-  TrayNoteCard = function TrayNoteCard({
-    collections,
-    current = false,
-    inShowcase = false,
-    note,
-    onOpenPhoto,
-    onSelect,
-    selected = false,
-  }: TrayNoteCardProperties): JSX.Element {
-    const image: NoteImage | undefined = firstAvailableNoteImage(note),
-      label = noteLabel(note),
-      tags = tagNames(note),
-      body: TrayBodyProperties = {
-        collections,
-        note,
-        ownership: ownershipLabel(note),
-        selection: selectionStatus(current, inShowcase, selected),
-        tags,
-      };
-
+  TrayNoteCard = function TrayNoteCard(
+    properties: TrayNoteCardProperties,
+  ): JSX.Element {
+    const model = trayNoteCardModel(properties);
     return (
-      <article
-        className={`showcase-tray-card${cardClassName(current, selected, inShowcase)}`}
-      >
-        <TrayPhotoButton
-          current={current}
-          image={image}
-          label={label}
-          onOpenPhoto={onOpenPhoto}
-        />
-        <TraySelectArea
-          body={body}
-          current={current}
-          inShowcase={inShowcase}
-          label={label}
-          onSelect={onSelect}
-          selected={selected}
-        />
+      <article className={trayCardClassName(properties)}>
+        <TrayPhotoButton {...trayPhotoProperties(properties, model)} />
+        <TraySelectArea {...traySelectProperties(properties, model)} />
       </article>
     );
   },

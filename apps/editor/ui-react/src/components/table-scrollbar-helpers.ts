@@ -43,11 +43,9 @@ const SCROLLBAR_BOTTOM_GAP = 4,
       return next;
     });
   },
-  updateTrackScroll = function updateTrackScroll(
+  measureTrack = function measureTrack(
     scroller: LockedHTMLDivElement,
-    max: number,
-    context: ScrollbarContext,
-  ): void {
+  ): ScrollTrackMetrics {
     const headerHeight = scroller.querySelector("thead")?.offsetHeight ?? 0,
       // Both native scrollbars are hidden, so the custom track runs to the
       // Bottom edge instead of stopping above a bar.
@@ -62,24 +60,54 @@ const SCROLLBAR_BOTTOM_GAP = 4,
         ),
       ),
       range = Math.max(1, trackHeight - thumbHeight);
-
-    if (trackHeight <= MIN_SCROLLBAR_TRACK_HEIGHT) {
+    return { bottom, range, thumbHeight, top, trackHeight };
+  },
+  scrollRatio = function scrollRatio(
+    scroller: LockedHTMLDivElement,
+    max: number,
+  ): number {
+    const ratio = Math.min(1, Math.max(0, scroller.scrollTop / max));
+    return ratio;
+  },
+  publishScrollMetrics = function publishScrollMetrics(
+    context: ScrollbarContext,
+    max: number,
+    metrics: ScrollTrackMetrics,
+  ): void {
+    Reflect.set(context.metricsRef, "current", {
+      max,
+      range: metrics.range,
+      thumbHeight: metrics.thumbHeight,
+    });
+  },
+  publishScrollState = function publishScrollState(
+    setScroll: Dispatch<SetStateAction<TableScrollState>>,
+    metrics: ScrollTrackMetrics,
+    ratio: number,
+  ): void {
+    applyScrollState(setScroll, {
+      bottom: metrics.bottom,
+      thumbHeight: metrics.thumbHeight,
+      thumbTop: ratio * metrics.range,
+      top: metrics.top,
+      valueNow: Math.round(ratio * PERCENT_SCALE),
+      visible: true,
+    });
+  },
+  updateTrackScroll = function updateTrackScroll(
+    scroller: LockedHTMLDivElement,
+    max: number,
+    context: ScrollbarContext,
+  ): void {
+    const metrics = measureTrack(scroller);
+    if (metrics.trackHeight <= MIN_SCROLLBAR_TRACK_HEIGHT) {
       resetScrollMetrics(context);
       return;
     }
-
     {
-      const ratio = Math.min(1, Math.max(0, scroller.scrollTop / max));
-
-      Reflect.set(context.metricsRef, "current", { max, range, thumbHeight });
-      applyScrollState(context.setScroll, {
-        bottom,
-        thumbHeight,
-        thumbTop: ratio * range,
-        top,
-        valueNow: Math.round(ratio * PERCENT_SCALE),
-        visible: true,
-      });
+      const ratio = scrollRatio(scroller, max);
+      publishScrollMetrics(context, max, metrics);
+      publishScrollState(context.setScroll, metrics, ratio);
     }
   },
   updateScrollbar = function updateScrollbar(
@@ -111,32 +139,37 @@ const SCROLLBAR_BOTTOM_GAP = 4,
       observer.disconnect();
     };
   },
+  listenForScrollUpdates = function listenForScrollUpdates(
+    scroller: LockedHTMLDivElement,
+    scheduleUpdate: () => void,
+  ): () => void {
+    scroller.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate);
+    const disconnectObserver = observeScroller(scroller, scheduleUpdate);
+    return () => {
+      disconnectObserver();
+      scroller.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+    };
+  },
   subscribeScrollbar = function subscribeScrollbar(
     scroller: LockedHTMLDivElement,
     context: ScrollbarContext,
   ): () => void {
     let frameId = 0;
+    updateScrollbar(scroller, context);
     const update = function update(): void {
         updateScrollbar(scroller, context);
       },
       scheduleUpdate = function scheduleUpdate(): void {
         cancelAnimationFrame(frameId);
         frameId = requestAnimationFrame(update);
-      };
-
-    update();
-    scroller.addEventListener("scroll", scheduleUpdate, { passive: true });
-    window.addEventListener("resize", scheduleUpdate);
-    {
-      const disconnectObserver = observeScroller(scroller, scheduleUpdate);
-
-      return () => {
-        cancelAnimationFrame(frameId);
-        disconnectObserver();
-        scroller.removeEventListener("scroll", scheduleUpdate);
-        window.removeEventListener("resize", scheduleUpdate);
-      };
-    }
+      },
+      stopListening = listenForScrollUpdates(scroller, scheduleUpdate);
+    return () => {
+      cancelAnimationFrame(frameId);
+      stopListening();
+    };
   },
   preventAndStop = function preventAndStop(
     event: LockedReactKeyboardEvent<LockedHTMLButtonElement>,
@@ -208,6 +241,14 @@ const SCROLLBAR_BOTTOM_GAP = 4,
     hiddenScroll,
     subscribeScrollbar,
   };
+
+interface ScrollTrackMetrics {
+  readonly bottom: number;
+  readonly range: number;
+  readonly thumbHeight: number;
+  readonly top: number;
+  readonly trackHeight: number;
+}
 
 interface TableScrollState {
   readonly bottom: number;

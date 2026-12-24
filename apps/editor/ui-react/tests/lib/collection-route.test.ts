@@ -25,7 +25,9 @@ describe("collectionRouteNotFound", () => {
       true,
     );
   });
+});
 
+describe("collectionRouteNotFound loading", () => {
   test("waits while the list is loading and stays quiet on a list error", () => {
     expect.hasAssertions();
     expect(collectionRouteNotFound({ ...base, loadingCollections: true })).toBe(
@@ -35,7 +37,9 @@ describe("collectionRouteNotFound", () => {
       collectionRouteNotFound({ ...base, collectionsError: "offline" }),
     ).toBe(false);
   });
+});
 
+describe("collectionRouteNotFound missing", () => {
   test("reports a missing row once the list is there", () => {
     expect.hasAssertions();
     expect(collectionRouteNotFound(base)).toBe(true);

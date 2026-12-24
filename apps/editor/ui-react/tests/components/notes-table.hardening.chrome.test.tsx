@@ -6,8 +6,7 @@ import runWithSetupModule from "../support/run-with-setup";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-const ROW_HEIGHT = 43,
-  {
+const {
     LONG_CHIP_VALUE_LENGTH,
     SLOW_TEST_TIMEOUT_MS,
     note,
@@ -15,7 +14,63 @@ const ROW_HEIGHT = 43,
     setupTest,
   } = hardeningSupport,
   { chooseFilterField } = filterBarModule,
-  { getNotes } = apiModule;
+  { getNotes } = apiModule,
+  announcesFilteredCountPolitely =
+    async function announcesFilteredCountPolitely(): Promise<void> {
+      vi.mocked(getNotes).mockResolvedValue({
+        notes: [note(1, { denomination: "AAAA" })],
+      });
+
+      renderTable();
+
+      const summary = await screen.findByText(
+        "Showing 1 of 1 note · sorted by # ascending",
+      );
+
+      expect(summary).toHaveAttribute("aria-live", "polite");
+      expect(summary).toHaveAttribute("aria-atomic", "true");
+    },
+  pluralOnceCollectionHolds =
+    async function pluralOnceCollectionHolds(): Promise<void> {
+      vi.mocked(getNotes).mockResolvedValue({
+        notes: [note(1), note(2)],
+      });
+
+      renderTable();
+
+      await expect(
+        screen.findByText("Showing 2 of 2 notes · sorted by # ascending"),
+      ).resolves.toBeInTheDocument();
+    },
+  expectLongChipTooltip = function expectLongChipTooltip(
+    longValue: string,
+  ): void {
+    // The chip clips to the rail, so the tooltip is the only place the whole
+    // Value survives — and it must not lose the hint that the chip is a button.
+    const chip = screen.getByRole("button", {
+      name: `Edit Denomination filter ${longValue}`,
+    });
+
+    expect(chip).toHaveAttribute(
+      "title",
+      `Edit Denomination filter: ${longValue}`,
+    );
+  },
+  longFilterChipBody = async function longFilterChipBody(): Promise<void> {
+    const user = userEvent.setup(),
+      longValue = `denomination ${"x".repeat(LONG_CHIP_VALUE_LENGTH)}`;
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: [note(1, { denomination: "AAAA" })],
+    });
+    renderTable();
+    await screen.findByText("AAAA");
+    await chooseFilterField(user, "Denomination");
+    await user.type(
+      screen.getByRole("searchbox", { name: "Filter Denomination" }),
+      String.raw`${longValue}{Enter}`,
+    );
+    expectLongChipTooltip(longValue);
+  };
 
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
@@ -29,72 +84,11 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock(
-  "../../src/lib/use-virtualizer",
-  (): {
-    default: ({ count }: { readonly count: number }) => {
-      getTotalSize: () => number;
-      getVirtualItems: () => {
-        end: number;
-        index: number;
-        key: number;
-        size: number;
-        start: number;
-      }[];
-      measureElement: () => void;
-      scrollToIndex: () => void;
-      scrollToOffset: () => void;
-    };
-  } => {
-    const returnValue = {
-      default: ({
-        count,
-      }: {
-        readonly count: number;
-      }): {
-        getTotalSize: () => number;
-        getVirtualItems: () => {
-          end: number;
-          index: number;
-          key: number;
-          size: number;
-          start: number;
-        }[];
-        measureElement: () => void;
-        scrollToIndex: () => void;
-        scrollToOffset: () => void;
-      } => {
-        const returnValue = {
-          getTotalSize: (): number => count * ROW_HEIGHT,
-          getVirtualItems: (): {
-            end: number;
-            index: number;
-            key: number;
-            size: number;
-            start: number;
-          }[] => {
-            const returnValue = Array.from({ length: count }, (_, index) => {
-              const returnValue = {
-                end: (index + 1) * ROW_HEIGHT,
-                index,
-                key: index,
-                size: ROW_HEIGHT,
-                start: index * ROW_HEIGHT,
-              };
-              return returnValue;
-            });
-            return returnValue;
-          },
-          measureElement: (): void => {},
-          scrollToIndex: (): void => {},
-          scrollToOffset: (): void => {},
-        };
-        return returnValue;
-      },
-    };
-    return returnValue;
-  },
-);
+vi.mock("../../src/lib/use-virtualizer", async () => {
+  const { default: virtualizerModule } =
+    await import("./notes-table.chrome.virtualizer");
+  return virtualizerModule;
+});
 
 describe("notes table hardening: a long filter chip", () => {
   test(
@@ -102,35 +96,7 @@ describe("notes table hardening: a long filter chip", () => {
     async () => {
       expect.hasAssertions();
 
-      await runWithSetupModule(setupTest, async () => {
-        const user = userEvent.setup(),
-          longValue = `denomination ${"x".repeat(LONG_CHIP_VALUE_LENGTH)}`;
-        vi.mocked(getNotes).mockResolvedValue({
-          notes: [note(1, { denomination: "AAAA" })],
-        });
-
-        renderTable();
-
-        await screen.findByText("AAAA");
-        await chooseFilterField(user, "Denomination");
-        await user.type(
-          screen.getByRole("searchbox", { name: "Filter Denomination" }),
-          String.raw`${longValue}{Enter}`,
-        );
-
-        // The chip clips to the rail, so the tooltip is the only place the whole
-        // Value survives — and it must not lose the hint that the chip is a button.
-        {
-          const chip = screen.getByRole("button", {
-            name: `Edit Denomination filter ${longValue}`,
-          });
-
-          expect(chip).toHaveAttribute(
-            "title",
-            `Edit Denomination filter: ${longValue}`,
-          );
-        }
-      });
+      await runWithSetupModule(setupTest, longFilterChipBody);
     },
     SLOW_TEST_TIMEOUT_MS,
   );
@@ -140,35 +106,12 @@ describe("notes table hardening: the result count", () => {
   test("announces the filtered count politely and counts one note in the singular", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      vi.mocked(getNotes).mockResolvedValue({
-        notes: [note(1, { denomination: "AAAA" })],
-      });
-
-      renderTable();
-
-      const summary = await screen.findByText(
-        "Showing 1 of 1 note · sorted by # ascending",
-      );
-
-      expect(summary).toHaveAttribute("aria-live", "polite");
-      expect(summary).toHaveAttribute("aria-atomic", "true");
-    });
+    await runWithSetupModule(setupTest, announcesFilteredCountPolitely);
   });
 
   test("keeps the plural once the collection holds more than one note", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      vi.mocked(getNotes).mockResolvedValue({
-        notes: [note(1), note(2)],
-      });
-
-      renderTable();
-
-      await expect(
-        screen.findByText("Showing 2 of 2 notes · sorted by # ascending"),
-      ).resolves.toBeInTheDocument();
-    });
+    await runWithSetupModule(setupTest, pluralOnceCollectionHolds);
   });
 });

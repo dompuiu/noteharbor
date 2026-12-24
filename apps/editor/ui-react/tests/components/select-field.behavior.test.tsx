@@ -1,11 +1,18 @@
+import SelectField, {
+  type SelectOption,
+} from "../../src/components/select-field";
 import { describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import SelectField from "../../src/components/select-field";
 import domTypeGuards from "../../src/lib/dom-guards";
 
 const options = [
     { label: "Start of collection", value: "start" },
     { label: "End of collection", value: "end" },
+  ],
+  positionOptions = [{ label: "Romania", value: "ro" }],
+  twoCategoryOptions = [
+    { label: "Romania", value: "ro" },
+    { label: "Moldavia", value: "md" },
   ],
   renderPositionField = function renderPositionField(): void {
     render(
@@ -13,6 +20,66 @@ const options = [
         ariaLabel="Position"
         onChange={() => {}}
         options={options}
+        value="start"
+      />,
+    );
+  },
+  renderCategorySelect = function renderCategorySelect(
+    onChange: (value: string | number) => void,
+    optionList: readonly { readonly label: string; readonly value: string }[],
+  ): ReturnType<typeof render> {
+    return render(
+      <SelectField
+        ariaLabel="Category"
+        freeText
+        onChange={onChange}
+        options={[...optionList]}
+        value="x"
+      />,
+    );
+  },
+  rerenderCategorySelect = function rerenderCategorySelect(
+    rerender: ReturnType<typeof render>["rerender"],
+    onChange: (value: string | number) => void,
+    optionList: readonly { readonly label: string; readonly value: string }[],
+  ): void {
+    rerender(
+      <SelectField
+        ariaLabel="Category"
+        freeText
+        onChange={onChange}
+        options={[...optionList]}
+        value="x"
+      />,
+    );
+  },
+  renderDeleteCategoryField = function renderDeleteCategoryField(
+    onChange: (value: string | number) => void,
+    onDeleteOption: (option: SelectOption) => void,
+  ): void {
+    render(
+      <SelectField
+        ariaLabel="Category"
+        freeText
+        onChange={onChange}
+        onDeleteOption={onDeleteOption}
+        options={options}
+        value=""
+      />,
+    );
+  },
+  renderOptionField = function renderOptionField(): void {
+    render(
+      <SelectField
+        ariaLabel="Category"
+        onChange={() => {}}
+        options={options}
+        renderOptionAction={(option) => {
+          const returnValue = (
+            <button type="button">Delete {option.label}</button>
+          );
+          return returnValue;
+        }}
         value="start"
       />,
     );
@@ -48,6 +115,19 @@ const options = [
     fireEvent.blur(domTypeGuards.requireElement(input));
     expectPositionListboxClosed();
   },
+  expectEscapeClosesWithoutCancel = function expectEscapeClosesWithoutCancel(
+    input: LockedHTMLElement,
+  ): void {
+    const notCancelled = fireEvent.keyDown(
+      domTypeGuards.requireElement(input),
+      { key: "Escape" },
+    );
+
+    expect(notCancelled).toBe(false);
+    expect(
+      screen.queryByRole("listbox", { name: "Category options" }),
+    ).toBeNull();
+  },
   expectFreeTextTypedAndEscape = function expectFreeTextTypedAndEscape(
     input: LockedHTMLElement,
     onChange: unknown,
@@ -61,15 +141,7 @@ const options = [
       screen.getByRole("listbox", { name: "Category options" }),
     ).toBeInTheDocument();
 
-    const notCancelled = fireEvent.keyDown(
-      domTypeGuards.requireElement(input),
-      { key: "Escape" },
-    );
-
-    expect(notCancelled).toBe(false);
-    expect(
-      screen.queryByRole("listbox", { name: "Category options" }),
-    ).toBeNull();
+    expectEscapeClosesWithoutCancel(input);
   },
   expectCategoryListboxClosed = function expectCategoryListboxClosed(): void {
     expect(
@@ -91,40 +163,22 @@ const options = [
     fireEvent.click(domTypeGuards.requireElement(input));
     fireEvent.keyDown(domTypeGuards.requireElement(input), { key: "Escape" });
     expectCategoryListboxClosed();
-  };
-
-describe("select field behaviors", () => {
-  test("the chevron toggles the list closed and open", () => {
-    expect.hasAssertions();
-
-    render(
-      <SelectField
-        ariaLabel="Position"
-        onChange={() => {}}
-        options={options}
-        value="start"
-      />,
-    );
+  },
+  chevronScenario = function chevronScenario(): void {
+    renderPositionField();
     const toggle = screen.getByRole("button", {
       name: "Show Position options",
     });
 
     fireEvent.click(toggle);
 
-    expect(
-      screen.getByRole("listbox", { name: "Position options" }),
-    ).toBeInTheDocument();
+    expectPositionListboxOpen();
 
     fireEvent.click(toggle);
 
-    expect(
-      screen.queryByRole("listbox", { name: "Position options" }),
-    ).toBeNull();
-  });
-
-  test("outside press closes the list, and blur inside the list keeps it open", () => {
-    expect.hasAssertions();
-
+    expectPositionListboxClosed();
+  },
+  outsidePressScenario = function outsidePressScenario(): void {
     renderPositionField();
     const input = screen.getByRole("combobox", { name: "Position" });
 
@@ -134,11 +188,8 @@ describe("select field behaviors", () => {
 
     clickOutsideExpectClosed();
     clickAndBlurExpectClosed(input);
-  });
-
-  test("free text accepts typed values and Escape closes without stopping propagation", () => {
-    expect.hasAssertions();
-
+  },
+  freeTextScenario = function freeTextScenario(): void {
     const onChange = vi.fn((): void => {});
     render(
       <SelectField
@@ -156,21 +207,10 @@ describe("select field behaviors", () => {
       fireEvent.change(input, { target: { value: "no match" } });
       expectCategoryListboxClosed();
     }
-  });
-
-  test("the Enter key chooses the only matching free-text option and leaves plain Enter for forms", () => {
-    expect.hasAssertions();
-
+  },
+  enterKeyScenario = function enterKeyScenario(): void {
     const onChange = vi.fn((): void => {}),
-      { rerender } = render(
-        <SelectField
-          ariaLabel="Category"
-          freeText
-          onChange={onChange}
-          options={[{ label: "Romania", value: "ro" }]}
-          value="x"
-        />,
-      ),
+      { rerender } = renderCategorySelect(onChange, positionOptions),
       input = screen.getByRole("combobox", { name: "Category" });
 
     fireEvent.click(input);
@@ -178,40 +218,17 @@ describe("select field behaviors", () => {
 
     expect(onChange).toHaveBeenLastCalledWith("ro");
 
-    rerender(
-      <SelectField
-        ariaLabel="Category"
-        freeText
-        onChange={onChange}
-        options={[
-          { label: "Romania", value: "ro" },
-          { label: "Moldavia", value: "md" },
-        ]}
-        value="x"
-      />,
-    );
+    rerenderCategorySelect(rerender, onChange, twoCategoryOptions);
     changeAndPressEnter(input, "a");
 
     expect(onChange).toHaveBeenLastCalledWith("a");
 
     expectEscapeClosesFreeTextList(input);
-  });
-
-  test("delete removes a highlighted free-text option", () => {
-    expect.hasAssertions();
-
+  },
+  deleteOptionScenario = function deleteOptionScenario(): void {
     const onChange = vi.fn((): void => {}),
       onDeleteOption = vi.fn((): void => {});
-    render(
-      <SelectField
-        ariaLabel="Category"
-        freeText
-        onChange={onChange}
-        onDeleteOption={onDeleteOption}
-        options={options}
-        value=""
-      />,
-    );
+    renderDeleteCategoryField(onChange, onDeleteOption);
     {
       const input = screen.getByRole("combobox", { name: "Category" });
 
@@ -221,25 +238,10 @@ describe("select field behaviors", () => {
     }
 
     expect(onDeleteOption).toHaveBeenCalledWith(options[0]);
-  });
+  },
+  optionActionScenario = function optionActionScenario(): void {
+    renderOptionField();
 
-  test("renders an option action wrapper and no-match copy", () => {
-    expect.hasAssertions();
-
-    render(
-      <SelectField
-        ariaLabel="Category"
-        onChange={() => {}}
-        options={options}
-        renderOptionAction={(option) => {
-          const returnValue = (
-            <button type="button">Delete {option.label}</button>
-          );
-          return returnValue;
-        }}
-        value="start"
-      />,
-    );
     fireEvent.click(screen.getByRole("combobox", { name: "Category" }));
 
     expect(
@@ -251,5 +253,47 @@ describe("select field behaviors", () => {
     });
 
     expect(screen.getByText("No matches.")).toBeInTheDocument();
-  });
+  },
+  registerToggleTests = function registerToggleTests(): void {
+    test("the chevron toggles the list closed and open", () => {
+      expect.hasAssertions();
+
+      chevronScenario();
+    });
+
+    test("outside press closes the list, and blur inside the list keeps it open", () => {
+      expect.hasAssertions();
+
+      outsidePressScenario();
+    });
+
+    test("free text accepts typed values and Escape closes without stopping propagation", () => {
+      expect.hasAssertions();
+
+      freeTextScenario();
+    });
+  },
+  registerKeyTests = function registerKeyTests(): void {
+    test("the Enter key chooses the only matching free-text option and leaves plain Enter for forms", () => {
+      expect.hasAssertions();
+
+      enterKeyScenario();
+    });
+
+    test("delete removes a highlighted free-text option", () => {
+      expect.hasAssertions();
+
+      deleteOptionScenario();
+    });
+
+    test("renders an option action wrapper and no-match copy", () => {
+      expect.hasAssertions();
+
+      optionActionScenario();
+    });
+  };
+
+describe("select field behaviors", () => {
+  registerToggleTests();
+  registerKeyTests();
 });

@@ -25,6 +25,14 @@ interface PopoverQueries {
   readonly queryByRole: typeof screen.queryByRole;
 }
 
+interface MissingSideSlideshowProperties {
+  readonly entries: readonly DomainTypes.Note[];
+  readonly onClosePreview: ComponentProps<typeof Slideshow>["onClosePreview"];
+  readonly onEdit: ComponentProps<typeof Slideshow>["onEdit"];
+  readonly onMovePreview: ComponentProps<typeof Slideshow>["onMovePreview"];
+  readonly previewKind: ComponentProps<typeof Slideshow>["previewKind"];
+}
+
 const { makeImage } = fixturesModule,
   { naturalSize, note, plate, required } = slideshowSupport,
   NATURAL_WIDTH = 2000,
@@ -33,32 +41,24 @@ const { makeImage } = fixturesModule,
   PLATE_HEIGHT = 250,
   WRAP_WIDTH = 800,
   WRAP_HEIGHT = 600,
+  makeFullImage = function makeFullImage(
+    path: string,
+    type: "back" | "front",
+  ): ReturnType<typeof makeImage> {
+    return makeImage({ localPath: path, type, variant: "full" });
+  },
   zoomPreviewNotes = function zoomPreviewNotes(): readonly DomainTypes.Note[] {
     return [
       note({
         id: 1,
         images: [
-          makeImage({
-            localPath: "/front-full.jpg",
-            type: "front",
-            variant: "full",
-          }),
-          makeImage({
-            localPath: "/back-full.jpg",
-            type: "back",
-            variant: "full",
-          }),
+          makeFullImage("/front-full.jpg", "front"),
+          makeFullImage("/back-full.jpg", "back"),
         ],
       }),
       note({
         id: 2,
-        images: [
-          makeImage({
-            localPath: "/second-full.jpg",
-            type: "front",
-            variant: "full",
-          }),
-        ],
+        images: [makeFullImage("/second-full.jpg", "front")],
       }),
     ];
   },
@@ -88,37 +88,43 @@ const { makeImage } = fixturesModule,
       document.querySelector<HTMLElement>(".image-popover-image-wrap"),
     ).getBoundingClientRect = (): DOMRect => plate(WRAP_WIDTH, WRAP_HEIGHT);
   },
+  waitForPopoverImage =
+    async function waitForPopoverImage(): Promise<HTMLImageElement> {
+      const image = await waitFor(() => {
+        const full = document.querySelector<HTMLImageElement>(
+          ".image-popover-full",
+        );
+
+        expect(full).not.toBeNull();
+
+        return full;
+      });
+      return required(image);
+    },
+  checkImageWidth = function checkImageWidth(
+    image: LockedHTMLImageElement,
+    width: string,
+  ): void {
+    expect(image.style.width).toBe(width);
+  },
   expectZoomKeptAcrossFaces = async function expectZoomKeptAcrossFaces(
     notes: readonly DomainTypes.Note[],
   ): Promise<void> {
     const { rerender } = render(zoomPreviewAt(notes, 0, "front")),
-      image = required(
-        await waitFor(() => {
-          const full = document.querySelector<HTMLImageElement>(
-            ".image-popover-full",
-          );
-
-          expect(full).not.toBeNull();
-
-          return full;
-        }),
-      );
+      image = await waitForPopoverImage();
 
     configureZoomPlate(image);
     fireEvent.load(image);
     fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
-
-    expect(image.style.width).toBe("625px");
+    checkImageWidth(image, "625px");
 
     // The same note's back face keeps the scale.
     rerender(zoomPreviewAt(notes, 0, "back"));
-
-    expect(image.style.width).toBe("625px");
+    checkImageWidth(image, "625px");
 
     // The next note starts again at Fit.
     rerender(zoomPreviewAt(notes, 1, "front"));
-
-    expect(image.style.width).toBe("");
+    checkImageWidth(image, "");
   },
   missingSideEntries =
     function missingSideEntries(): readonly DomainTypes.Note[] {
@@ -135,31 +141,26 @@ const { makeImage } = fixturesModule,
         }),
       ];
     },
-  missingSideSlideshow = function missingSideSlideshow({
-    entries,
-    onClosePreview,
-    onEdit,
-    onMovePreview,
-    previewKind,
-  }: {
-    readonly entries: readonly DomainTypes.Note[];
-    readonly onClosePreview: ComponentProps<typeof Slideshow>["onClosePreview"];
-    readonly onEdit: ComponentProps<typeof Slideshow>["onEdit"];
-    readonly onMovePreview: ComponentProps<typeof Slideshow>["onMovePreview"];
-    readonly previewKind: ComponentProps<typeof Slideshow>["previewKind"];
-  }): JSX.Element {
+  missingSideSlideshow = function missingSideSlideshow(
+    properties: MissingSideSlideshowProperties,
+  ): JSX.Element {
     return (
       <Slideshow
         currentIndex={0}
-        notes={entries}
+        notes={properties.entries}
         onChangeIndex={() => {}}
         onClose={() => {}}
-        onClosePreview={onClosePreview}
-        onEdit={onEdit}
-        onMovePreview={onMovePreview}
-        previewKind={previewKind}
+        onClosePreview={properties.onClosePreview}
+        onEdit={properties.onEdit}
+        onMovePreview={properties.onMovePreview}
+        previewKind={properties.previewKind}
       />
     );
+  },
+  renderMissingSidePreview = function renderMissingSidePreview(
+    properties: MissingSideSlideshowProperties,
+  ): ReturnType<typeof render> {
+    return render(missingSideSlideshow(properties));
   },
   setupMissingSidePreview =
     function setupMissingSidePreview(): MissingSideController {
@@ -167,15 +168,13 @@ const { makeImage } = fixturesModule,
         onEdit = vi.fn((_id: number): void => {}),
         onMovePreview = vi.fn((_offset: number): void => {}),
         entries = missingSideEntries(),
-        rendered = render(
-          missingSideSlideshow({
-            entries,
-            onClosePreview,
-            onEdit,
-            onMovePreview,
-            previewKind: "front",
-          }),
-        );
+        rendered = renderMissingSidePreview({
+          entries,
+          onClosePreview,
+          onEdit,
+          onMovePreview,
+          previewKind: "front",
+        });
       return {
         entries,
         onClosePreview,

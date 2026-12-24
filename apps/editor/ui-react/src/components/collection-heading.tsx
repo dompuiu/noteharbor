@@ -3,6 +3,11 @@ import ActionsMenu from "./actions-menu";
 import type DomainTypes from "../types/domain";
 import collectionHeadingFormsModule from "./collection-heading-forms";
 
+interface CollectionRenameButtonProperties {
+  readonly collectionName: string;
+  readonly properties: CollectionHeadingProperties;
+}
+
 interface ActionMenuItem {
   readonly danger?: boolean;
   readonly icon: string;
@@ -47,65 +52,91 @@ const { CollectionEditForm, NewCollectionForm, RenameCollectionForm } =
       separated: Boolean(onRenameCollection),
     };
   },
+  createTitleButtonReferenceSetter = function createTitleButtonReferenceSetter(
+    reference: LockedReferenceObject<LockedHTMLButtonElement | null>,
+  ): (element: LockedHTMLButtonElement | null) => void {
+    return function setCollectionTitleButton(
+      element: LockedHTMLButtonElement | null,
+    ): void {
+      Reflect.set(reference, "current", element);
+    };
+  },
+  CollectionRenameButton = function CollectionRenameButton(
+    properties: CollectionRenameButtonProperties,
+  ): JSX.Element {
+    return (
+      <h1 aria-label={properties.collectionName}>
+        <button
+          aria-label={`Rename collection: ${properties.collectionName}`}
+          className="collection-title-button"
+          onClick={properties.properties.startCollectionRename}
+          ref={createTitleButtonReferenceSetter(
+            properties.properties.collectionTitleButtonRef,
+          )}
+          title="Rename collection (e)"
+          type="button"
+        >
+          {properties.collectionName}
+        </button>
+      </h1>
+    );
+  },
   collectionTitleContent = function collectionTitleContent(
     properties: CollectionHeadingProperties,
   ): ReactNode {
     if (
-      properties.collection &&
-      properties.onRenameCollection &&
+      properties.collection !== undefined &&
+      properties.onRenameCollection !== undefined &&
       !properties.isNewCollection
     ) {
       return (
-        <h1 aria-label={properties.collection.name}>
-          <button
-            aria-label={`Rename collection: ${properties.collection.name}`}
-            className="collection-title-button"
-            onClick={properties.startCollectionRename}
-            ref={(element: LockedHTMLButtonElement | null): void => {
-              Reflect.set(
-                properties.collectionTitleButtonRef,
-                "current",
-                element,
-              );
-            }}
-            title="Rename collection (e)"
-            type="button"
-          >
-            {properties.collection.name}
-          </button>
-        </h1>
+        <CollectionRenameButton
+          collectionName={properties.collection.name}
+          properties={properties}
+        />
       );
     }
     return <h1>{properties.collection?.name ?? "Notes"}</h1>;
   },
+  buildCollectionActionItems = function buildCollectionActionItems(
+    properties: CollectionHeadingProperties,
+  ): ActionMenuItem[] {
+    const {
+      handleDeleteCollectionAction,
+      onDeleteCollection,
+      onRenameCollection,
+      startCollectionRename,
+    } = properties;
+    return [
+      collectionRenameItem(onRenameCollection, startCollectionRename),
+      collectionDeleteItem(
+        onDeleteCollection,
+        handleDeleteCollectionAction,
+        onRenameCollection,
+      ),
+    ].filter((item): item is ActionMenuItem => item !== undefined);
+  },
+  hasCollectionActions = function hasCollectionActions(
+    properties: CollectionHeadingProperties,
+  ): boolean {
+    return Boolean(
+      properties.collection &&
+      !properties.isNewCollection &&
+      (properties.onRenameCollection ?? properties.onDeleteCollection),
+    );
+  },
   CollectionTitleRow = function CollectionTitleRow(
     properties: CollectionHeadingProperties,
   ): JSX.Element {
-    const {
-        collection,
-        handleDeleteCollectionAction,
-        isNewCollection,
-        onDeleteCollection,
-        onRenameCollection,
-        startCollectionRename,
-      } = properties,
-      actionItems = [
-        collectionRenameItem(onRenameCollection, startCollectionRename),
-        collectionDeleteItem(
-          onDeleteCollection,
-          handleDeleteCollectionAction,
-          onRenameCollection,
-        ),
-      ].filter((item): item is ActionMenuItem => item !== undefined),
-      content = collectionTitleContent(properties);
     return (
       <div className="collection-title-row">
-        {content}
-        {Boolean(
-          collection &&
-          !isNewCollection &&
-          (onRenameCollection ?? onDeleteCollection),
-        ) && <ActionsMenu items={actionItems} label="Collection actions" />}
+        {collectionTitleContent(properties)}
+        {hasCollectionActions(properties) && (
+          <ActionsMenu
+            items={buildCollectionActionItems(properties)}
+            label="Collection actions"
+          />
+        )}
       </div>
     );
   },

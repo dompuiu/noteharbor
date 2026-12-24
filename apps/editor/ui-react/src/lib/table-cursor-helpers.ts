@@ -84,6 +84,23 @@ const DEFAULT_OVERSCAN = 4,
 
     (control ?? element).focus({ preventScroll: true });
   },
+  targetScrollTopForRow = function targetScrollTopForRow(
+    scroller: LockedHTMLDivElement,
+    element: LockedHTMLElement,
+  ): number {
+    const headerBottom =
+        scroller.querySelector("thead")?.getBoundingClientRect().bottom ?? 0,
+      scrollerBox = scroller.getBoundingClientRect(),
+      rowBox = element.getBoundingClientRect();
+
+    if (rowBox.top < headerBottom) {
+      return scroller.scrollTop - (headerBottom - rowBox.top);
+    }
+    if (rowBox.bottom > scrollerBox.bottom) {
+      return scroller.scrollTop + (rowBox.bottom - scrollerBox.bottom);
+    }
+    return scroller.scrollTop;
+  },
   ensureRowVisibleInScroller = function ensureRowVisibleInScroller(
     scroller: LockedHTMLDivElement | null,
     element: LockedHTMLElement,
@@ -91,27 +108,11 @@ const DEFAULT_OVERSCAN = 4,
     if (!scroller) {
       return;
     }
-
-    {
-      const headerBottom =
-          scroller.querySelector("thead")?.getBoundingClientRect().bottom ?? 0,
-        scrollerBox = scroller.getBoundingClientRect(),
-        rowBox = element.getBoundingClientRect();
-
-      if (rowBox.top < headerBottom) {
-        Reflect.set(
-          scroller,
-          "scrollTop",
-          scroller.scrollTop - (headerBottom - rowBox.top),
-        );
-      } else if (rowBox.bottom > scrollerBox.bottom) {
-        Reflect.set(
-          scroller,
-          "scrollTop",
-          scroller.scrollTop + (rowBox.bottom - scrollerBox.bottom),
-        );
-      }
-    }
+    Reflect.set(
+      scroller,
+      "scrollTop",
+      targetScrollTopForRow(scroller, element),
+    );
   },
   pinRowToTopInScroller = function pinRowToTopInScroller(
     scroller: LockedHTMLDivElement | null,

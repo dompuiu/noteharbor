@@ -51,11 +51,7 @@ const { createNote, getNote, getNotes, getTags, reorderNotes, updateNote } =
   ): DomainTypes.Note {
     return makeNote({ denomination: "5 Lei", id: 1, ...overrides });
   },
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
-    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
-    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+  setupWriteMocks = function setupWriteMocks(): void {
     vi.mocked(reorderNotes).mockResolvedValue({ notes: [] });
     vi.mocked(createNote).mockImplementation(async (payload) => {
       await Promise.resolve();
@@ -71,6 +67,13 @@ const { createNote, getNote, getNotes, getTags, reorderNotes, updateNote } =
       };
       return returnValue;
     });
+  },
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
+    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
+    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+    setupWriteMocks();
   },
   renderForm = function renderForm(
     properties: Readonly<Partial<ComponentProps<typeof NoteEditForm>>>,
@@ -96,82 +99,54 @@ const { createNote, getNote, getNotes, getTags, reorderNotes, updateNote } =
     if (isAssertChecked) {
       expect(toggle).toBeChecked();
     }
-  };
-
-describe("note editor ownership toggle", () => {
-  test("create mode starts unowned and submits the toggle value", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const onSaveSuccess = vi.fn(),
-        user = userEvent.setup();
-      renderForm({
-        noteId: undefined,
-        onSaveSuccess: () => {
-          onSaveSuccess();
-        },
-      });
-
-      await toggleOwnership(user, true);
-      await user.click(screen.getByRole("button", { name: "Add" }));
-
-      await waitFor(() => {
-        expect(onSaveSuccess).toHaveBeenCalledTimes(1);
-      });
-
-      expect(createNote).toHaveBeenCalledWith(
-        expect.objectContaining({ owned: true }),
-        1,
-      );
+  },
+  renderOwnershipForm = function renderOwnershipForm(
+    noteId: number | undefined,
+    onSaveSuccess: () => unknown,
+  ): void {
+    renderForm({
+      noteId,
+      onSaveSuccess: () => {
+        onSaveSuccess();
+      },
     });
-  });
+  },
+  runCreateToggle = async function runCreateToggle(): Promise<void> {
+    const onSaveSuccess = vi.fn(),
+      user = userEvent.setup();
+    renderOwnershipForm(undefined, onSaveSuccess);
 
-  test("create mode without a change submits unowned", async () => {
-    expect.hasAssertions();
+    await toggleOwnership(user, true);
+    await user.click(screen.getByRole("button", { name: "Add" }));
 
-    await runWithSetupModule(setupTest, async () => {
-      const onSaveSuccess = vi.fn(),
-        user = userEvent.setup();
-      renderForm({
-        noteId: undefined,
-        onSaveSuccess: () => {
-          onSaveSuccess();
-        },
-      });
-
-      await screen.findByRole("checkbox", { name: "I own this note" });
-      await user.click(screen.getByRole("button", { name: "Add" }));
-
-      await waitFor(() => {
-        expect(onSaveSuccess).toHaveBeenCalledTimes(1);
-      });
-
-      expect(createNote).toHaveBeenCalledWith(
-        expect.objectContaining({ owned: false }),
-        1,
-      );
+    await waitFor(() => {
+      expect(onSaveSuccess).toHaveBeenCalledTimes(1);
     });
-  });
 
-  test("edit mode loads the note's owned flag and saves a flip", async () => {
-    expect.hasAssertions();
+    expect(createNote).toHaveBeenCalledWith(
+      expect.objectContaining({ owned: true }),
+      1,
+    );
+  },
+  runCreateUnchanged = async function runCreateUnchanged(): Promise<void> {
+    const onSaveSuccess = vi.fn(),
+      user = userEvent.setup();
+    renderOwnershipForm(undefined, onSaveSuccess);
 
-    await runWithSetupModule(setupTest, async () => {
-      vi.mocked(getNote).mockResolvedValue({
-        note: notePayload({ owned: false }),
-      });
-      const onSaveSuccess = vi.fn(),
-        user = userEvent.setup();
-      renderForm({
-        noteId: 1,
-        onSaveSuccess: () => {
-          onSaveSuccess();
-        },
-      });
+    await screen.findByRole("checkbox", { name: "I own this note" });
+    await user.click(screen.getByRole("button", { name: "Add" }));
 
-      await toggleOwnership(user, false);
-      await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => {
+      expect(onSaveSuccess).toHaveBeenCalledTimes(1);
+    });
 
+    expect(createNote).toHaveBeenCalledWith(
+      expect.objectContaining({ owned: false }),
+      1,
+    );
+  },
+  expectOwnedUpdateSaved =
+    async function expectOwnedUpdateSaved(): Promise<void> {
       await waitFor(() => {
         expect(updateNote).toHaveBeenCalledTimes(1);
       });
@@ -181,6 +156,41 @@ describe("note editor ownership toggle", () => {
         expect.objectContaining({ owned: true }),
         1,
       );
+    },
+  runEditFlip = async function runEditFlip(): Promise<void> {
+    vi.mocked(getNote).mockResolvedValue({
+      note: notePayload({ owned: false }),
     });
+    const onSaveSuccess = vi.fn(),
+      user = userEvent.setup();
+    renderOwnershipForm(1, onSaveSuccess);
+
+    await toggleOwnership(user, false);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await expectOwnedUpdateSaved();
+  };
+
+describe("note editor ownership create toggle", () => {
+  test("create mode starts unowned and submits the toggle value", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, runCreateToggle);
+  });
+});
+
+describe("note editor ownership create unchanged", () => {
+  test("create mode without a change submits unowned", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, runCreateUnchanged);
+  });
+});
+
+describe("note editor ownership edit flip", () => {
+  test("edit mode loads the note's owned flag and saves a flip", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, runEditFlip);
   });
 });

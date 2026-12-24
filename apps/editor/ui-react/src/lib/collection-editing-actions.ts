@@ -80,6 +80,19 @@ interface BeginCollectionSaveOptions {
 // Routing between its three shapes (draft, view, edit).
 const { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
   { errorMessage } = errorsModule,
+  validatedCollectionName = function validatedCollectionName({
+    nameDraft,
+    setNameError,
+  }: ValidatedCollectionNameOptions): string | undefined {
+    const trimmedName = nameDraft.trim();
+
+    if (!trimmedName) {
+      setNameError("A collection name is required.");
+      return undefined;
+    }
+
+    return trimmedName;
+  },
   commitCollectionName = function commitCollectionName({
     collection,
     isNew,
@@ -91,10 +104,9 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
       return;
     }
 
-    const trimmed = nameDraft.trim();
+    const trimmed = validatedCollectionName({ nameDraft, setNameError });
 
-    if (!trimmed) {
-      setNameError("A collection name is required.");
+    if (trimmed === undefined) {
       return;
     }
 
@@ -140,19 +152,6 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
     return (
       (editMode || isNew) && !saving && !loadingCollections && !confirmOpen
     );
-  },
-  validatedCollectionName = function validatedCollectionName({
-    nameDraft,
-    setNameError,
-  }: ValidatedCollectionNameOptions): string | undefined {
-    const trimmedName = nameDraft.trim();
-
-    if (!trimmedName) {
-      setNameError("A collection name is required.");
-      return undefined;
-    }
-
-    return trimmedName;
   },
   beginCollectionSave = function beginCollectionSave({
     setNameError,
@@ -204,40 +203,23 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
 
     void navigate(CATALOG_ROUTES.collection(collectionId));
   },
-  saveCollectionNow = async function saveCollectionNow({
-    collection,
-    collectionId,
-    createCollection,
-    isNew,
-    navigate,
-    renameCollection,
-    setSaveError,
-    setSaving,
-    trimmedName,
-  }: SaveCollectionNowOptions): Promise<void> {
-    const persist = async function persist(): Promise<void> {
-      if (isNew) {
-        await createSavedCollection({
-          createCollection,
-          navigate,
-          setSaveError,
-          setSaving,
-          trimmedName,
-        });
-        return;
-      }
+  persistCollectionChange = async function persistCollectionChange(
+    options: SaveCollectionNowOptions,
+  ): Promise<void> {
+    if (options.isNew) {
+      await createSavedCollection(options);
+      return;
+    }
 
-      await persistCollectionRename({
-        collection,
-        collectionId,
-        navigate,
-        renameCollection,
-        trimmedName,
-      });
-    };
+    await persistCollectionRename(options);
+  },
+  saveCollectionNow = async function saveCollectionNow(
+    options: SaveCollectionNowOptions,
+  ): Promise<void> {
+    const { setSaveError, setSaving } = options;
 
     try {
-      await persist();
+      await persistCollectionChange(options);
     } catch (error: unknown) {
       setSaveError(errorMessage(error) || "Could not save the collection.");
     }

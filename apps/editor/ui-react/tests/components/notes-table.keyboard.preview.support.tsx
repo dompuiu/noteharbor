@@ -3,6 +3,7 @@ import { fireEvent, waitFor } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import apiModule from "../../src/lib/api";
 import coreSupportModule from "./notes-table.keyboard.support";
+import domTypeGuards from "../../src/lib/dom-guards";
 import fixturesModule from "../support/fixtures";
 import stubImageDecode from "../support/image-decode";
 import tableSupportModule from "./notes-table.keyboard.table.support";
@@ -11,6 +12,18 @@ const { makeImage } = fixturesModule,
   { getNotes } = apiModule,
   { requireElement } = coreSupportModule,
   { currentHash, notePayload, renderTable, rowWithText } = tableSupportModule,
+  previewImageNote = notePayload(1, "AAAA", [
+    makeImage({
+      localPath: "/api/notes/1/front",
+      type: "front",
+      variant: "full",
+    }),
+    makeImage({
+      localPath: "/api/notes/1/back",
+      type: "back",
+      variant: "full",
+    }),
+  ]),
   stubImageDecodeForTest = function stubImageDecodeForTest(): void {
     const restoreDecode = stubImageDecode();
     onTestFinished(restoreDecode);
@@ -26,9 +39,9 @@ const { makeImage } = fixturesModule,
       expect(image.style.transform).toBe(transform);
     }
   },
-  loadZoomedImage = async function loadZoomedImage(
+  waitForFullImage = async function waitForFullImage(
     overlay: LockedElement,
-  ): Promise<HTMLImageElement> {
+  ): Promise<LockedHTMLImageElement> {
     const image = await waitFor(() => {
       const full = overlay.querySelector<HTMLImageElement>(
         ".image-popover-full",
@@ -38,6 +51,11 @@ const { makeImage } = fixturesModule,
 
       return requireElement(full, "full image");
     });
+    return image;
+  },
+  defineNaturalImageSize = function defineNaturalImageSize(
+    image: LockedHTMLImageElement,
+  ): void {
     Object.defineProperties(image, {
       naturalHeight: {
         configurable: true,
@@ -48,28 +66,19 @@ const { makeImage } = fixturesModule,
         value: 1200,
       },
     });
-    fireEvent.load(image);
-    fireEvent.doubleClick(image);
+  },
+  loadZoomedImage = async function loadZoomedImage(
+    overlay: LockedElement,
+  ): Promise<LockedHTMLImageElement> {
+    const image = await waitForFullImage(overlay);
+    defineNaturalImageSize(image);
+    fireEvent.load(domTypeGuards.requireElement(image));
+    fireEvent.doubleClick(domTypeGuards.requireElement(image));
     return image;
   },
-  openZoomedPreviewImage = async function openZoomedPreviewImage(
+  openFirstRowPreview = async function openFirstRowPreview(
     user: UserEvent,
-  ): Promise<HTMLImageElement> {
-    const imageNote = notePayload(1, "AAAA", [
-      makeImage({
-        localPath: "/api/notes/1/front",
-        type: "front",
-        variant: "full",
-      }),
-      makeImage({
-        localPath: "/api/notes/1/back",
-        type: "back",
-        variant: "full",
-      }),
-    ]);
-    vi.mocked(getNotes).mockResolvedValue({
-      notes: [imageNote, notePayload(2, "BBBB")],
-    });
+  ): Promise<void> {
     renderTable();
     await user.click(await rowWithText("AAAA"));
     await waitFor(() => {
@@ -79,13 +88,19 @@ const { makeImage } = fixturesModule,
     await waitFor(() => {
       expect(currentHash()).toContain("slideshow/1/preview/front");
     });
-    {
-      const overlay = requireElement(
-        document.querySelector(".image-popover-overlay"),
-        "image popover overlay",
-      );
-      return loadZoomedImage(overlay);
-    }
+  },
+  openZoomedPreviewImage = async function openZoomedPreviewImage(
+    user: UserEvent,
+  ): Promise<LockedHTMLImageElement> {
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: [previewImageNote, notePayload(2, "BBBB")],
+    });
+    await openFirstRowPreview(user);
+    const overlay = requireElement(
+      document.querySelector(".image-popover-overlay"),
+      "image popover overlay",
+    );
+    return loadZoomedImage(overlay);
   },
   previewSupportModule = {
     loadZoomedImage,

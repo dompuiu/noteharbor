@@ -20,7 +20,9 @@ describe("the note editor hash", () => {
     expect(parseNoteEditorHash("#edit/0")).toBeUndefined();
     expect(parseNoteEditorHash("#edit/abc")).toBeUndefined();
   });
+});
 
+describe("the note editor hash part 2", () => {
   test("ignores other route hashes", () => {
     expect.hasAssertions();
     expect(parseNoteEditorHash("#new")).toBeUndefined();

@@ -100,14 +100,36 @@ const resolveCacheKind = function resolveCacheKind(
 
     return cached;
   },
-  createPreloadedImage = function createPreloadedImage({
-    decode,
-    kind,
-    priority,
-    src,
-  }: CreatePreloadedImageOptions): LockedHTMLImageElement {
-    const images = cacheFor(kind),
-      image = new Image();
+  removeFailedImage = function removeFailedImage(
+    source: string,
+    image: LockedHTMLImageElement,
+    kind: CacheKind,
+  ): void {
+    const images = cacheFor(kind);
+
+    if (images.get(source) === image) {
+      images.delete(source);
+    }
+  },
+  listenForImageError = function listenForImageError(
+    source: string,
+    image: LockedHTMLImageElement,
+    kind: CacheKind,
+  ): void {
+    // A failed speculative load must not poison the cache: drop it so a later
+    // Open retries instead of reusing a dead image element.
+    image.addEventListener(
+      "error",
+      () => {
+        removeFailedImage(source, image, kind);
+      },
+      { once: true },
+    );
+  },
+  createEmptyPreloadedImage = function createEmptyPreloadedImage(
+    priority: FetchPriority,
+  ): LockedHTMLImageElement {
+    const image = new Image();
 
     image.decoding = "async";
 
@@ -115,33 +137,40 @@ const resolveCacheKind = function resolveCacheKind(
       image.fetchPriority = priority;
     }
 
-    // A failed speculative load must not poison the cache: drop it so a later
-    // Open retries instead of reusing a dead image element.
-    image.addEventListener(
-      "error",
-      () => {
-        if (images.get(src) === image) {
-          images.delete(src);
-        }
-      },
-      { once: true },
-    );
-
-    image.src = src;
-    rememberImage(src, image, kind);
-
-    if (decode) {
-      void decodeInBackground(image);
-    }
-
     return image;
   },
-  preloadImage = function preloadImage({
-    cache = "full",
-    decode = false,
-    priority = "low",
-    source,
-  }: PreloadImageOptions = {}): LockedHTMLImageElement | undefined {
+  createPreloadedImage = function createPreloadedImage(
+    options: CreatePreloadedImageOptions,
+  ): LockedHTMLImageElement {
+    const image = createEmptyPreloadedImage(options.priority);
+
+    listenForImageError(options.src, image, options.kind);
+    Reflect.set(image, "src", options.src);
+    rememberImage(options.src, image, options.kind);
+
+    if (options.decode) {
+      void decodeInBackground(image);
+    }
+    return image;
+  },
+  preloadedImageFor = function preloadedImageFor(
+    source: string,
+    options: PreloadImageOptions,
+  ): LockedHTMLImageElement | undefined {
+    const { cache = "full", decode = false, priority = "low" } = options,
+      kind = resolveCacheKind(cache),
+      cached = cachedPreloadedImage(source, kind, decode);
+
+    if (cached) {
+      return cached;
+    }
+    return createPreloadedImage({ decode, kind, priority, src: source });
+  },
+  preloadImage = function preloadImage(
+    options: PreloadImageOptions = {},
+  ): LockedHTMLImageElement | undefined {
+    const { source } = options;
+
     if (
       typeof source !== "string" ||
       source === "" ||
@@ -150,14 +179,7 @@ const resolveCacheKind = function resolveCacheKind(
       return undefined;
     }
 
-    const kind = resolveCacheKind(cache),
-      cached = cachedPreloadedImage(source, kind, decode);
-
-    if (cached) {
-      return cached;
-    }
-
-    return createPreloadedImage({ decode, kind, priority, src: source });
+    return preloadedImageFor(source, options);
   },
   preloadImages = function preloadImages(
     srcs: readonly unknown[] | undefined,

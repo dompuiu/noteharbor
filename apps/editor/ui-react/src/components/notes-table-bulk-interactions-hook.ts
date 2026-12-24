@@ -70,58 +70,67 @@ type BulkEditorInteractionsResult = Pick<
   | "totalNotesInEditorList"
 >;
 
-const useNotesTableBulkInteractions = function useNotesTableBulkInteractions({
-  collectionId,
-  data,
-  isNewCollection,
-  preview,
-  ui,
-}: BulkEditorInteractionsOptions): BulkEditorInteractionsResult {
-  const {
-      handleDeleteNote,
-      navigateToTableRoute,
-      slideshowNotes,
-      slideshowRoute,
-      slideshowRouteActive,
-    } = preview,
-    {
-      applyOwnership,
-      applyTags,
-      bulkOwnershipButtonRef,
-      bulkTagsButtonRef,
-      closeOwnershipPanel,
-      closeTagsPanel,
-      handleClearAllTags,
-      handleMoveStayed,
-      moveRequest,
-      openMoveForNote,
-      openMoveForSelection,
-      ownershipError,
-      ownershipOpen,
-      ownershipSaving,
-      setMoveRequest,
-      tagVocabulary,
-      tagVocabularyError,
-      tagVocabularyLoading,
-      tagsError,
-      tagsOpen,
-      tagsSaving,
-      toggleOwnershipPanel,
-      toggleTagsPanel,
-    } = useBulkNoteEditing({
+type BulkNoteEditingOptions = Parameters<typeof useBulkNoteEditing>[0];
+type EditorControllerOptions = Parameters<typeof useNoteEditorController>[0];
+type EditorUiOptions = Pick<
+  EditorControllerOptions,
+  | "confirmOpenRef"
+  | "currentRoute"
+  | "deferredRowFocusNoteIdRef"
+  | "editorCloseFocusRef"
+  | "editorOverlayRef"
+  | "isNewCollection"
+  | "lastRowFocusNoteIdRef"
+  | "requestConfirmation"
+>;
+type EditorNoteOptions = Pick<
+  EditorControllerOptions,
+  | "notes"
+  | "orderedNotes"
+  | "setActionError"
+  | "setNotes"
+  | "setSelectedIds"
+  | "showToast"
+>;
+type EditorPreviewOptions = Pick<
+  EditorControllerOptions,
+  | "handleDeleteNote"
+  | "navigateToTableRoute"
+  | "slideshowNotes"
+  | "slideshowRoute"
+  | "slideshowRouteActive"
+>;
+
+const createNotesRemovedHandler = function createNotesRemovedHandler(
+    ui: BulkEditorInteractionsOptions["ui"],
+  ): BulkNoteEditingOptions["onNotesRemoved"] {
+    return function handleNotesRemoved(noteIds): void {
+      ui.setRemovedNoteIds((current) => {
+        const nextIds = new Set(current);
+        for (const noteId of noteIds) {
+          nextIds.add(noteId);
+        }
+        return [...nextIds];
+      });
+    };
+  },
+  createShowToastHandler = function createShowToastHandler(
+    data: BulkEditorInteractionsOptions["data"],
+  ): (message: LockedReactNode) => void {
+    return function handleShowToast(message): void {
+      data.toastRef.current?.show(message);
+    };
+  },
+  buildBulkNoteEditingOptions = function buildBulkNoteEditingOptions(
+    options: BulkEditorInteractionsOptions,
+  ): BulkNoteEditingOptions {
+    const { collectionId, data, ui } = options;
+    return {
       canMoveNotes: ui.canMoveNotes,
       clearSelection: ui.clearSelection,
       collectionId,
       loadNotes: data.loadNotes,
-      onNotesRemoved: (noteIds) => {
-        ui.setRemovedNoteIds((current) => {
-          const nextIds = new Set(current);
-          for (const noteId of noteIds) {
-            nextIds.add(noteId);
-          }
-          return [...nextIds];
-        });
-      },
+      onNotesRemoved: createNotesRemovedHandler(ui),
       orderedNotes: ui.orderedNotes,
       requestConfirmation: ui.requestConfirmation,
       selectedIds: ui.selectedIds,
@@ -129,100 +138,68 @@ const useNotesTableBulkInteractions = function useNotesTableBulkInteractions({
       selectedNotes: ui.selectedNotes,
       setActionError: data.setActionError,
       setNotes: data.setNotes,
-      showToast: (message) => data.toastRef.current?.show(message),
-    }),
-    {
-      closeEditorRef,
-      createPositionMode,
-      createPositionReferenceId,
-      currentEditingNotePosition,
-      editingNoteId,
-      editorOverlayOpen,
-      guardEditorExit,
-      handleAddBeforeEditingNote,
-      handleDeleteEditingNote,
-      handleEditorDirtyChange,
-      handleEditorImagePreviewChange,
-      handleSaveEditedNote,
-      jumpEditorToPosition,
-      navigateToAdjacentEdit,
-      nextEditingNoteId,
-      openCreateNote,
-      openCreateNoteAfter,
-      openCreateNoteOverSlideshow,
-      openEditor,
-      previousEditingNoteId,
-      resetEditorOverlayScroll,
-      totalNotesInEditorList,
-    } = useNoteEditorController({
+      showToast: createShowToastHandler(data),
+    };
+  },
+  buildEditorUiOptions = function buildEditorUiOptions(
+    options: BulkEditorInteractionsOptions,
+  ): EditorUiOptions {
+    const { data, ui } = options;
+    return {
       confirmOpenRef: ui.confirmOpenRef,
       currentRoute: data.currentRoute,
       deferredRowFocusNoteIdRef: data.deferredRowFocusNoteIdRef,
       editorCloseFocusRef: data.editorCloseFocusRef,
       editorOverlayRef: data.editorOverlayRef,
-      handleDeleteNote,
-      isNewCollection,
+      isNewCollection: options.isNewCollection,
       lastRowFocusNoteIdRef: data.lastRowFocusNoteIdRef,
-      navigateToTableRoute,
+      requestConfirmation: ui.requestConfirmation,
+    };
+  },
+  buildEditorNoteOptions = function buildEditorNoteOptions(
+    options: BulkEditorInteractionsOptions,
+  ): EditorNoteOptions {
+    const { data, ui } = options;
+    return {
       notes: data.notes,
       orderedNotes: ui.orderedNotes,
-      requestConfirmation: ui.requestConfirmation,
       setActionError: data.setActionError,
       setNotes: data.setNotes,
       setSelectedIds: ui.setSelectedIds,
-      showToast: (message) => data.toastRef.current?.show(message),
-      slideshowNotes,
-      slideshowRoute,
-      slideshowRouteActive,
-    });
-
-  return {
-    applyOwnership,
-    applyTags,
-    bulkOwnershipButtonRef,
-    bulkTagsButtonRef,
-    closeEditorRef,
-    closeOwnershipPanel,
-    closeTagsPanel,
-    createPositionMode,
-    createPositionReferenceId,
-    currentEditingNotePosition,
-    editingNoteId,
-    editorOverlayOpen,
-    guardEditorExit,
-    handleAddBeforeEditingNote,
-    handleClearAllTags,
-    handleDeleteEditingNote,
-    handleEditorDirtyChange,
-    handleEditorImagePreviewChange,
-    handleMoveStayed,
-    handleSaveEditedNote,
-    jumpEditorToPosition,
-    moveRequest,
-    navigateToAdjacentEdit,
-    nextEditingNoteId,
-    openCreateNote,
-    openCreateNoteAfter,
-    openCreateNoteOverSlideshow,
-    openEditor,
-    openMoveForNote,
-    openMoveForSelection,
-    ownershipError,
-    ownershipOpen,
-    ownershipSaving,
-    previousEditingNoteId,
-    resetEditorOverlayScroll,
-    setMoveRequest,
-    tagVocabulary,
-    tagVocabularyError,
-    tagVocabularyLoading,
-    tagsError,
-    tagsOpen,
-    tagsSaving,
-    toggleOwnershipPanel,
-    toggleTagsPanel,
-    totalNotesInEditorList,
+      showToast: createShowToastHandler(data),
+    };
+  },
+  buildEditorPreviewOptions = function buildEditorPreviewOptions(
+    options: BulkEditorInteractionsOptions,
+  ): EditorPreviewOptions {
+    const { preview } = options;
+    return {
+      handleDeleteNote: preview.handleDeleteNote,
+      navigateToTableRoute: preview.navigateToTableRoute,
+      slideshowNotes: preview.slideshowNotes,
+      slideshowRoute: preview.slideshowRoute,
+      slideshowRouteActive: preview.slideshowRouteActive,
+    };
+  },
+  buildEditorControllerOptions = function buildEditorControllerOptions(
+    options: BulkEditorInteractionsOptions,
+  ): EditorControllerOptions {
+    return {
+      ...buildEditorNoteOptions(options),
+      ...buildEditorPreviewOptions(options),
+      ...buildEditorUiOptions(options),
+    };
+  },
+  useNotesTableBulkInteractions = function useNotesTableBulkInteractions(
+    options: BulkEditorInteractionsOptions,
+  ): BulkEditorInteractionsResult {
+    const bulkEditing = useBulkNoteEditing(
+        buildBulkNoteEditingOptions(options),
+      ),
+      editorController = useNoteEditorController(
+        buildEditorControllerOptions(options),
+      );
+    return { ...bulkEditing, ...editorController };
   };
-};
 
 export default useNotesTableBulkInteractions;

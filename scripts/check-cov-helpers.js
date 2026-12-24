@@ -23,13 +23,16 @@ const {
   { baselineValue, linePercent } = checkCovValues,
   { join } = nodePath,
   {
+    accumulateModules,
     buildRows,
     coverageRow,
     fileLineCount,
     hasSuffix,
     isExempt,
     isRecord,
+    mergeModuleFile,
     missingExemptions,
+    moduleFailure,
     modulePath,
     normalizePath,
     numberRecord,
@@ -38,6 +41,26 @@ const {
     sumLines,
     testOwnerPath,
   } = {
+    /**
+    @param {readonly CoverageFile[]} files
+    @returns {Map<string, ModuleFile>}
+    */
+    accumulateModules: (files) => {
+      /** @type {Map<string, ModuleFile>} */
+      const modules = new Map(),
+        includedFiles = files.filter((entry) => !isExempt(entry));
+      for (const file of includedFiles) {
+        const filename = modulePath(file.filename),
+          entry = modules.get(filename) ?? {
+            count: 0,
+            covered: 0,
+            filename,
+            sourceLines: 0,
+          };
+        modules.set(filename, mergeModuleFile(entry, file));
+      }
+      return modules;
+    },
     /**
     @param {readonly CoverageFile[]} files
     @param {Readonly<Record<string, number>>} baseline
@@ -100,6 +123,20 @@ const {
     */
     isRecord: (value) => typeof value === "object" && value !== null,
     /**
+    @param {ModuleFile} entry
+    @param {CoverageFile} file
+    @returns {ModuleFile}
+    */
+    mergeModuleFile: (entry, file) => {
+      const returnValue = {
+        count: entry.count + file.summary.lines.count,
+        covered: entry.covered + file.summary.lines.covered,
+        filename: entry.filename,
+        sourceLines: entry.sourceLines + fileLineCount(file),
+      };
+      return returnValue;
+    },
+    /**
     @param {readonly CoverageFile[]} files
     @returns {readonly Exemption[]}
     */
@@ -107,6 +144,20 @@ const {
       const returnValue = EXEMPTIONS.filter(({ suffix }) =>
         files.every((file) => !hasSuffix(file, suffix)),
       );
+      return returnValue;
+    },
+    /**
+    @param {ModuleFile} file
+    @returns {FileFailure}
+    */
+    moduleFailure: (file) => {
+      /** @type {FileFailure} */
+      const returnValue = {
+        count: file.count,
+        covered: file.covered,
+        filename: file.filename.replace(/.*server-rust\//, ""),
+        percent: linePercent(file),
+      };
       return returnValue;
     },
     /**
@@ -149,39 +200,13 @@ const {
     @returns {readonly FileFailure[]}
     */
     perFileFailures: (files) => {
-      /** @type {Map<string, ModuleFile>} */
-      const modules = new Map(),
-        includedFiles = files.filter((entry) => !isExempt(entry));
-      for (const file of includedFiles) {
-        const filename = modulePath(file.filename),
-          entry = modules.get(filename) ?? {
-            count: 0,
-            covered: 0,
-            filename,
-            sourceLines: 0,
-          };
-        modules.set(filename, {
-          count: entry.count + file.summary.lines.count,
-          covered: entry.covered + file.summary.lines.covered,
-          filename,
-          sourceLines: entry.sourceLines + fileLineCount(file),
-        });
-      }
-      return modules
+      const failures = accumulateModules(files)
         .values()
         .filter((file) => file.sourceLines > PER_FILE_MIN_LINES)
-        .map((file) => {
-          /** @type {FileFailure} */
-          const returnValue = {
-            count: file.count,
-            covered: file.covered,
-            filename: file.filename.replace(/.*server-rust\//, ""),
-            percent: linePercent(file),
-          };
-          return returnValue;
-        })
+        .map((file) => moduleFailure(file))
         .filter((file) => file.percent < PER_FILE_FLOOR)
         .toArray();
+      return failures;
     },
     /**
     @param {unknown} value

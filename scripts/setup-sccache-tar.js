@@ -13,7 +13,9 @@ const TAR_BLOCK_SIZE = 512,
   {
     extractTarGzFile,
     findTarEntry,
+    isEntryMatch,
     isZeroBlock,
+    nextEntryOffset,
     parseTarHeader,
     readTarEntry,
     tarEntryType,
@@ -52,6 +54,17 @@ const TAR_BLOCK_SIZE = 512,
     },
     /**
     @param {ReadonlyBuffer} header
+    @param {string} fullName
+    @param {string} filename
+    @returns {boolean}
+    */
+    isEntryMatch: (header, fullName, filename) => {
+      const isRegularFile = tarEntryType(header) === "0",
+        isNamed = fullName === filename || fullName.endsWith(`/${filename}`);
+      return isRegularFile && isNamed;
+    },
+    /**
+    @param {ReadonlyBuffer} header
     @returns {boolean}
     */
     isZeroBlock: (header) => {
@@ -62,6 +75,13 @@ const TAR_BLOCK_SIZE = 512,
       }
       return true;
     },
+    /**
+    @param {number} dataStart
+    @param {number} size
+    @returns {number}
+    */
+    nextEntryOffset: (dataStart, size) =>
+      dataStart + Math.ceil(size / TAR_BLOCK_SIZE) * TAR_BLOCK_SIZE,
     /**
     @param {ReadonlyBuffer} header
     @returns {{ fullName: string, size: number }}
@@ -97,10 +117,7 @@ const TAR_BLOCK_SIZE = 512,
       }
       {
         const dataStart = offset + TAR_BLOCK_SIZE;
-        if (
-          tarEntryType(header) === "0" &&
-          (fullName === filename || fullName.endsWith(`/${filename}`))
-        ) {
+        if (isEntryMatch(header, fullName, filename)) {
           return {
             data: Buffer.from(tar.subarray(dataStart, dataStart + size)),
             nextOffset: dataStart,
@@ -108,8 +125,7 @@ const TAR_BLOCK_SIZE = 512,
         }
         return {
           data: undefined,
-          nextOffset:
-            dataStart + Math.ceil(size / TAR_BLOCK_SIZE) * TAR_BLOCK_SIZE,
+          nextOffset: nextEntryOffset(dataStart, size),
         };
       }
     },

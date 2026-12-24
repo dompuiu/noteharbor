@@ -64,28 +64,35 @@ const { clearAllTableStates } = notesTableStateModule,
       }
       return event;
     },
-  pickerIdleCycle = function pickerIdleCycle(
-    input: LockedHTMLInputElement,
-    click: ReturnType<typeof vi.spyOn>,
-  ): void {
+  setupIdlePicker = function setupIdlePicker(input: LockedHTMLInputElement): {
+    readonly current: ReturnType<typeof useArchiveImport>;
+  } {
     const idle = renderHook(() => useArchiveImport(options()));
     Reflect.set(
       idle.result.current.archiveInputRef,
       "current",
       domTypeGuards.requireHTMLInputElement(input),
     );
+    return idle.result;
+  },
+  pickerIdleCycle = function pickerIdleCycle(
+    input: LockedHTMLInputElement,
+    click: ReturnType<typeof vi.spyOn>,
+  ): void {
+    const idle = setupIdlePicker(input);
+
     act(() => {
-      idle.result.current.openFilePicker();
+      idle.current.openFilePicker();
     });
 
     expect(click).toHaveBeenCalled();
 
     Reflect.set(input, "value", "chosen.zip");
     act(() => {
-      idle.result.current.clearArchive();
+      idle.current.clearArchive();
     });
 
-    expect(idle.result.current.archiveSource).toBeUndefined();
+    expect(idle.current.archiveSource).toBeUndefined();
   },
   chooseZipAndSubmit = async function chooseZipAndSubmit(
     result: { readonly current: ReturnType<typeof useArchiveImport> },

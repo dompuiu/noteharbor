@@ -180,16 +180,33 @@ const { dragOutcomeLabel, findNodeById } = showcaseScreenDragLabelsModule,
       role: "progressbar",
     };
   },
+  tagNameFrom = function tagNameFrom(tag: unknown): string {
+    if (typeof tag === "string") {
+      return tag;
+    }
+    if (typeof tag === "object" && tag !== null && "name" in tag) {
+      const name: unknown = Reflect.get(tag, "name");
+      if (typeof name === "string") {
+        return name;
+      }
+    }
+    return "";
+  },
+  noteOwnershipTags = function noteOwnershipTags(
+    note: DomainTypes.Note,
+  ): readonly string[] {
+    if (!Array.isArray(note.tags)) {
+      return [];
+    }
+    const tagsValue: readonly unknown[] = note.tags;
+    return tagsValue.map((tag) => tagNameFrom(tag)).filter(Boolean);
+  },
   // The ownership write carries every editable field back, because the notes
   // Endpoint replaces the record rather than patching one flag.
   noteOwnershipPayload = function noteOwnershipPayload(
     note: DomainTypes.Note,
     isOwned: boolean,
   ): ApiTypes.NoteInput {
-    let tagsValue: DomainTypes.Note["tags"] = [];
-    if (Array.isArray(note.tags)) {
-      tagsValue = note.tags;
-    }
     return {
       catalog_number: note.catalog_number ?? "",
       denomination: note.denomination ?? "",
@@ -200,14 +217,7 @@ const { dragOutcomeLabel, findNodeById } = showcaseScreenDragLabelsModule,
       owned: isOwned,
       scraped_data: note.scraped_data ?? undefined,
       serial: note.serial ?? "",
-      tags: tagsValue
-        .map((tag) => {
-          if (typeof tag === "string") {
-            return tag;
-          }
-          return tag.name;
-        })
-        .filter(Boolean),
+      tags: noteOwnershipTags(note),
       url: note.url ?? "",
       watermark: note.watermark ?? "",
     };

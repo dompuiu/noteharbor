@@ -19,7 +19,7 @@ const placementForEvent = function placementForEvent(
     }
     return undefined;
   },
-  createDragPreview = function createDragPreview(
+  prepareDragPreview = function prepareDragPreview(
     row: LockedHTMLTableRowElement,
   ): HTMLTableElement {
     // A cloned <tr> only lays out inside a table, and its <colgroup>
@@ -35,7 +35,12 @@ const placementForEvent = function placementForEvent(
     if (sourceColumns) {
       preview.append(sourceColumns.cloneNode(true));
     }
-
+    return preview;
+  },
+  createDragPreview = function createDragPreview(
+    row: LockedHTMLTableRowElement,
+  ): HTMLTableElement {
+    const preview = prepareDragPreview(row);
     preview.createTBody().append(row.cloneNode(true));
     document.body.append(preview);
     return preview;

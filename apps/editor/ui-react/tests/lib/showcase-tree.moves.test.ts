@@ -77,7 +77,9 @@ describe("moveNodeTree", () => {
       requireNode(before, 2).children.map((node) => node.id),
     ).toStrictEqual([SEEN_NOTE_ID]);
   });
+});
 
+describe("moveNodeTree part 2", () => {
   test("moves a grouping to the top level", () => {
     expect.hasAssertions();
 
@@ -92,7 +94,9 @@ describe("moveNodeTree", () => {
       [NOTE_ID],
     );
   });
+});
 
+describe("moveNodeTree part 3", () => {
   test("clamps the index to the target list", () => {
     expect.hasAssertions();
 
@@ -106,7 +110,9 @@ describe("moveNodeTree", () => {
       [SEEN_NOTE_ID, NOTE_ID],
     );
   });
+});
 
+describe("moveNodeTree part 4", () => {
   test("refuses a target inside the moved subtree", () => {
     expect.hasAssertions();
 
@@ -116,7 +122,9 @@ describe("moveNodeTree", () => {
       before,
     );
   });
+});
 
+describe("moveNodeTree part 5", () => {
   test("returns the tree unchanged for a missing node", () => {
     expect.hasAssertions();
 
@@ -158,7 +166,9 @@ describe("visibleChildNodes", () => {
       visibleChildNodes(children, false).map((node) => node.id),
     ).toStrictEqual([NOTE_ID]);
   });
+});
 
+describe("visibleChildNodes part 2", () => {
   test("keeps a grouping with a nested note in view mode", () => {
     expect.hasAssertions();
 
@@ -170,7 +180,9 @@ describe("visibleChildNodes", () => {
       visibleChildNodes(children, false).map((node) => node.id),
     ).toStrictEqual([2]);
   });
+});
 
+describe("visibleChildNodes part 3", () => {
   test("hides a grouping holding only empty groupings in view mode", () => {
     expect.hasAssertions();
 

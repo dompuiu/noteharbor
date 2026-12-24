@@ -7,10 +7,8 @@ import collectionSwitchSupport from "./notes-table.collection-switch.support";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 
-var { scrollToOffsetMock, setupTest } = collectionSwitchSupport,
+var { setupTest } = collectionSwitchSupport,
   { makeCollection } = fixturesModule;
-
-const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
 
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
@@ -23,112 +21,47 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-vi.mock(
-  "../../src/lib/use-virtualizer",
-  (): {
-    default: ({ count }: { readonly count: number }) => {
-      getTotalSize: () => number;
-      getVirtualItems: () => {
-        end: number;
-        index: number;
-        key: number;
-        size: number;
-        start: number;
-      }[];
-      measureElement: () => void;
-      scrollToIndex: () => void;
-      scrollToOffset: (arguments__0: number) => void;
-    };
-  } => {
-    const returnValue = {
-      default: ({
-        count,
-      }: {
-        readonly count: number;
-      }): {
-        getTotalSize: () => number;
-        getVirtualItems: () => {
-          end: number;
-          index: number;
-          key: number;
-          size: number;
-          start: number;
-        }[];
-        measureElement: () => void;
-        scrollToIndex: () => void;
-        scrollToOffset: (arguments__0: number) => void;
-      } => {
-        const returnValue = {
-          getTotalSize: (): number => count * ROW_HEIGHT,
-          getVirtualItems: (): {
-            end: number;
-            index: number;
-            key: number;
-            size: number;
-            start: number;
-          }[] => {
-            const returnValue = Array.from({ length: count }, (_, index) => {
-              const returnValue = {
-                end: (index + 1) * ROW_HEIGHT,
-                index,
-                key: index,
-                size: ROW_HEIGHT,
-                start: index * ROW_HEIGHT,
-              };
-              return returnValue;
-            });
-            return returnValue;
-          },
-          measureElement: (): void => {},
-          scrollToIndex: (): void => {},
-          scrollToOffset: (...arguments_: readonly [number]): void => {
-            scrollToOffsetMock(...arguments_);
-          },
-        };
-        return returnValue;
-      },
-    };
+vi.mock("../../src/lib/use-virtualizer", async () => {
+  const { default: virtualizerModule } =
+    await import("./notes-table.collection-switch.virtualizer");
+  return virtualizerModule;
+});
+
+const collections = [
+    makeCollection({ id: 1, name: "First" }),
+    makeCollection({ id: 2, name: "Second" }),
+  ],
+  tableFor = function tableFor(collectionIds: readonly number[]): JSX.Element {
+    const returnValue = (
+      <MemoryRouter>
+        <NotesTable
+          collection={collections[0]}
+          collectionId={1}
+          collections={collections.filter((collection) =>
+            collectionIds.includes(collection.id),
+          )}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </MemoryRouter>
+    );
     return returnValue;
   },
-);
-
-describe("notes table collection switch saved structure", () => {
-  test("a deleted collection drops its saved table structure", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const savedStructure = JSON.stringify({
-        sortDirection: "asc",
-        sortKey: "id",
-        visibleColumnKeys: ["id", "denomination"],
-      });
-      localStorage.setItem("noteharbor.notesTableState.1", savedStructure);
-      localStorage.setItem("noteharbor.notesTableState.2", savedStructure);
-
+  seedSavedTableState = function seedSavedTableState(): void {
+    const savedStructure = JSON.stringify({
+      sortDirection: "asc",
+      sortKey: "id",
+      visibleColumnKeys: ["id", "denomination"],
+    });
+    localStorage.setItem("noteharbor.notesTableState.1", savedStructure);
+    localStorage.setItem("noteharbor.notesTableState.2", savedStructure);
+  },
+  runDeletedCollectionTest =
+    async function runDeletedCollectionTest(): Promise<void> {
+      seedSavedTableState();
       {
-        const collections = [
-            makeCollection({ id: 1, name: "First" }),
-            makeCollection({ id: 2, name: "Second" }),
-          ],
-          tableFor = (collectionIds: readonly number[]): JSX.Element => {
-            const returnValue = (
-              <MemoryRouter>
-                <NotesTable
-                  collection={collections[0]}
-                  collectionId={1}
-                  collections={collections.filter((collection) =>
-                    collectionIds.includes(collection.id),
-                  )}
-                  collectionsError=""
-                  loadingCollections={false}
-                />
-              </MemoryRouter>
-            );
-            return returnValue;
-          },
-          { rerender } = render(tableFor([1, 2]));
+        const { rerender } = render(tableFor([1, 2]));
         await screen.findByText("C1-N101");
-
         rerender(tableFor([1]));
       }
 
@@ -139,6 +72,12 @@ describe("notes table collection switch saved structure", () => {
       expect(
         localStorage.getItem("noteharbor.notesTableState.1"),
       ).not.toBeNull();
-    });
+    };
+
+describe("notes table collection switch saved structure", () => {
+  test("a deleted collection drops its saved table structure", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, runDeletedCollectionTest);
   });
 });

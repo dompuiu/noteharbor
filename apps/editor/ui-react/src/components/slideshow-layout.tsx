@@ -4,60 +4,70 @@ import SlideImages from "./slide-images";
 import SlideMeta from "./slide-meta";
 import SlideshowTurn from "./slideshow-turn";
 
-const SlideshowLayout = function SlideshowLayout({
-    failedSources,
-    holdFull,
-    items,
-    note,
-    onFail,
-    onOpen,
-    onPreload,
-    readOnly,
-  }: ComponentProps<typeof SlideImages> & {
-    readonly note: DomainTypes.Note;
-  }): JSX.Element {
+type SlideshowLayoutProperties = ComponentProps<typeof SlideImages> & {
+  readonly note: DomainTypes.Note;
+};
+type SlideshowFootTurnProperties = ComponentProps<typeof SlideshowTurn>;
+
+interface SlideshowFootProperties {
+  readonly nextNote: DomainTypes.Note | undefined;
+  readonly onTurnNext: () => void;
+  readonly onTurnPrevious: () => void;
+  readonly previousNote: DomainTypes.Note | undefined;
+}
+
+const slideImagesProperties = function slideImagesProperties(
+    properties: SlideshowLayoutProperties,
+  ): ComponentProps<typeof SlideImages> {
+    return {
+      failedSources: properties.failedSources,
+      holdFull: properties.holdFull,
+      items: properties.items,
+      onFail: properties.onFail,
+      onOpen: properties.onOpen,
+      onPreload: properties.onPreload,
+      readOnly: properties.readOnly,
+    };
+  },
+  SlideshowLayout = function SlideshowLayout(
+    properties: SlideshowLayoutProperties,
+  ): JSX.Element {
     return (
       <div className="slideshow-layout">
         <div className="slide-card">
-          <SlideImages
-            failedSources={failedSources}
-            holdFull={holdFull}
-            items={items}
-            onFail={onFail}
-            onOpen={onOpen}
-            onPreload={onPreload}
-            readOnly={readOnly}
-          />
-          <SlideMeta note={note} />
+          <SlideImages {...slideImagesProperties(properties)} />
+          <SlideMeta note={properties.note} />
         </div>
       </div>
     );
   },
-  SlideshowFoot = function SlideshowFoot({
-    nextNote,
-    onTurnNext,
-    onTurnPrevious,
-    previousNote,
-  }: {
-    readonly nextNote: DomainTypes.Note | undefined;
-    readonly onTurnNext: () => void;
-    readonly onTurnPrevious: () => void;
-    readonly previousNote: DomainTypes.Note | undefined;
-  }): JSX.Element {
+  previousTurnProperties = function previousTurnProperties(
+    properties: SlideshowFootProperties,
+  ): SlideshowFootTurnProperties {
+    return {
+      direction: "previous",
+      edgeCopy: "Start of set",
+      note: properties.previousNote,
+      onTurn: properties.onTurnPrevious,
+    };
+  },
+  nextTurnProperties = function nextTurnProperties(
+    properties: SlideshowFootProperties,
+  ): SlideshowFootTurnProperties {
+    return {
+      direction: "next",
+      edgeCopy: "End of set",
+      note: properties.nextNote,
+      onTurn: properties.onTurnNext,
+    };
+  },
+  SlideshowFoot = function SlideshowFoot(
+    properties: SlideshowFootProperties,
+  ): JSX.Element {
     return (
       <footer className="slideshow-foot">
-        <SlideshowTurn
-          direction="previous"
-          edgeCopy="Start of set"
-          note={previousNote}
-          onTurn={onTurnPrevious}
-        />
-        <SlideshowTurn
-          direction="next"
-          edgeCopy="End of set"
-          note={nextNote}
-          onTurn={onTurnNext}
-        />
+        <SlideshowTurn {...previousTurnProperties(properties)} />
+        <SlideshowTurn {...nextTurnProperties(properties)} />
       </footer>
     );
   },

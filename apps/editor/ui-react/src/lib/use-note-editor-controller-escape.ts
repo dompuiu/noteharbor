@@ -24,6 +24,18 @@ const { isEditableElement } = editableElementModule,
     }
     return false;
   },
+  doesIgnoreEditorEscape = function doesIgnoreEditorEscape(
+    activeElement: LockedElement | null,
+    context: EditorEscapeContext,
+  ): boolean {
+    return (
+      context.editorImagePreviewOpenRef.current ||
+      doesBlurFocusedEditorField(
+        activeElement,
+        context.editorOverlayRef.current,
+      )
+    );
+  },
   handleEditorEscape = function handleEditorEscape(
     event: LockedDOMKeyboardEvent,
     context: EditorEscapeContext,
@@ -36,13 +48,7 @@ const { isEditableElement } = editableElementModule,
     // The editor's Image popover is a layer above the editor and owns
     // Escape while it is open, whoever holds focus: the press must close
     // The preview rather than the draft underneath.
-    if (
-      context.editorImagePreviewOpenRef.current ||
-      doesBlurFocusedEditorField(
-        activeElement,
-        context.editorOverlayRef.current,
-      )
-    ) {
+    if (doesIgnoreEditorEscape(activeElement, context)) {
       return;
     }
     context.guardEditorExit(() => context.closeEditorRef.current?.());

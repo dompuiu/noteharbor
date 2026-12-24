@@ -25,6 +25,26 @@ const { emptyGeneratedThumbnails } = noteImagePreviewModule,
       }
     });
   },
+  markSlotLive = function markSlotLive(
+    slot: ImageSlot,
+    context: ImageActionContext,
+  ): void {
+    context.setDeletedSlots((current) => ({ ...current, [slot.key]: false }));
+  },
+  resetGeneratedThumbnail = function resetGeneratedThumbnail(
+    slot: ImageSlot,
+    context: ImageActionContext,
+  ): void {
+    if (slot.variant === "thumbnail") {
+      context.setGeneratedThumbnails((current) => {
+        const returnValue = {
+          ...current,
+          [slot.type]: false,
+        };
+        return returnValue;
+      });
+    }
+  },
   openImagePreviewAction = function openImagePreviewAction(
     slot: ImageSlot,
     trigger: LockedHTMLButtonElement,
@@ -93,23 +113,9 @@ const { emptyGeneratedThumbnails } = noteImagePreviewModule,
     }
 
     context.setPendingImages((current) => ({ ...current, [slot.key]: file }));
-    context.setDeletedSlots((current) => {
-      const returnValue = {
-        ...current,
-        [slot.key]: false,
-      };
-      return returnValue;
-    });
+    markSlotLive(slot, context);
     clearScrapedImageAction(slot.key, context.setPendingScrapedImages);
-    if (slot.variant === "thumbnail") {
-      context.setGeneratedThumbnails((current) => {
-        const returnValue = {
-          ...current,
-          [slot.type]: false,
-        };
-        return returnValue;
-      });
-    }
+    resetGeneratedThumbnail(slot, context);
     context.setActivePasteSlot(slot.key);
   },
   clearSlotFileAction = function clearSlotFileAction(
@@ -129,15 +135,7 @@ const { emptyGeneratedThumbnails } = noteImagePreviewModule,
     clearSlotFileAction(slot, context);
     clearScrapedImageAction(slot.key, context.setPendingScrapedImages);
     context.setDeletedSlots((current) => ({ ...current, [slot.key]: true }));
-    if (slot.variant === "thumbnail") {
-      context.setGeneratedThumbnails((current) => {
-        const returnValue = {
-          ...current,
-          [slot.type]: false,
-        };
-        return returnValue;
-      });
-    }
+    resetGeneratedThumbnail(slot, context);
   },
   undoSlotDeleteAction = function undoSlotDeleteAction(
     slot: ImageSlot,

@@ -70,6 +70,17 @@ const { CATALOG_ROUTES, SHOWCASE_ROUTES } = routesModule,
     await user.type(field, value);
     return field;
   },
+  mockShowcaseTreeAndCategories =
+    function mockShowcaseTreeAndCategories(): void {
+      vi.mocked(getShowcaseTree).mockResolvedValue({
+        nodes: [],
+        showcase_id: 1,
+      });
+      vi.mocked(getCategories).mockResolvedValue({ categories: [] });
+      vi.mocked(createShowcase).mockResolvedValue({
+        showcase: makeShowcase({ id: CREATED_SHOWCASE_ID, name: "Showcase" }),
+      });
+    },
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
     localStorage.clear();
@@ -83,14 +94,7 @@ const { CATALOG_ROUTES, SHOWCASE_ROUTES } = routesModule,
         makeShowcase({ id: 2, name: "Vienna" }),
       ],
     });
-    vi.mocked(getShowcaseTree).mockResolvedValue({
-      nodes: [],
-      showcase_id: 1,
-    });
-    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
-    vi.mocked(createShowcase).mockResolvedValue({
-      showcase: makeShowcase({ id: CREATED_SHOWCASE_ID, name: "Showcase" }),
-    });
+    mockShowcaseTreeAndCategories();
   },
   openDeleteConfirmation = async function openDeleteConfirmation(
     user: UserEvent,

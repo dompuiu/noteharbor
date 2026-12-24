@@ -4,32 +4,36 @@ import { render } from "@testing-library/react";
 import useTableRowHandlers from "../../src/lib/use-table-row-handlers";
 
 const noop = function noop(): void {},
+  deleteNote = vi.fn(async () => {
+    await Promise.resolve();
+    return true;
+  }),
+  rowHandlerOptions = {
+    applyTagFilter: noop,
+    focusedRowIdRef: { current: undefined },
+    handleCopyNoteDetails: noop,
+    handleDeleteNote: deleteNote,
+    handleRowReorder: noop,
+    hideThumbPreview: noop,
+    lastRowFocusNoteIdRef: { current: undefined },
+    mouseFocusSuppressRef: { current: false },
+    openCreateNoteAfter: noop,
+    openEditor: noop,
+    openMoveForNote: noop,
+    openSlideshow: noop,
+    setActiveNoteId: noop,
+    showThumbPreview: noop,
+    thumbPreviewElementMapRef: { current: new Map() },
+    toggleNote: noop,
+  },
   Harness = function Harness({
     registerRowElement,
   }: {
     readonly registerRowElement: () => void;
   }): JSX.Element {
     const { rowHandlers } = useTableRowHandlers({
-      applyTagFilter: noop,
-      focusedRowIdRef: { current: undefined },
-      handleCopyNoteDetails: noop,
-      handleDeleteNote: vi.fn(async () => {
-        await Promise.resolve();
-        return true;
-      }),
-      handleRowReorder: noop,
-      hideThumbPreview: noop,
-      lastRowFocusNoteIdRef: { current: undefined },
-      mouseFocusSuppressRef: { current: false },
-      openCreateNoteAfter: noop,
-      openEditor: noop,
-      openMoveForNote: noop,
-      openSlideshow: noop,
+      ...rowHandlerOptions,
       registerRowElement,
-      setActiveNoteId: noop,
-      showThumbPreview: noop,
-      thumbPreviewElementMapRef: { current: new Map() },
-      toggleNote: noop,
     });
 
     return (

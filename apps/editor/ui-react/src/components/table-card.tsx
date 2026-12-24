@@ -1,10 +1,5 @@
-import type { DragEventHandler, JSX, ReactNode } from "react";
+import type { DragEventHandler, JSX } from "react";
 
-// The notes table's card shell: the bordered white card, its focus anchor, the
-// Rail at the top when a loaded view has controls to put in it, and whatever
-// Body the screen puts under it. Every state of the Table screen — loaded,
-// Loading, failed, empty — is this same card, so the footprint holds from the
-// First frame while the collection's name stays above it.
 interface TableCardProperties {
   readonly cardClassName?: string;
   readonly children: LockedReactNode;
@@ -16,6 +11,27 @@ interface TableCardProperties {
   readonly railControls?: LockedReactNode;
   readonly shellRef?: LockedReference<LockedHTMLDivElement>;
   readonly shortcuts?: LockedReactNode;
+}
+
+interface TableRailProperties {
+  readonly chipsOwnLine: boolean;
+  readonly railActions: LockedReactNode;
+  readonly railActionsRef: LockedReference<LockedHTMLDivElement> | undefined;
+  readonly railControls: LockedReactNode;
+}
+
+interface TableRailActionsProperties {
+  readonly railActions: LockedReactNode;
+  readonly railActionsRef: LockedReference<LockedHTMLDivElement> | undefined;
+}
+
+interface TableContentProperties extends TableCardProperties {
+  readonly resolvedClassName: string;
+  readonly hasRail: boolean;
+}
+
+interface TableFocusAnchorProperties {
+  readonly focusAnchorRef: LockedReference<LockedHTMLElement> | undefined;
 }
 
 const tableShellClassName = function tableShellClassName(
@@ -34,99 +50,105 @@ const tableShellClassName = function tableShellClassName(
     }
     return "";
   },
-  renderTableRail = function renderTableRail({
+  assignReference = function assignReference<ElementType>(
+    reference: LockedReference<ElementType> | undefined,
+    element: ElementType | null,
+  ): void {
+    if (typeof reference === "function") {
+      reference(element);
+    } else if (reference !== undefined && reference !== null) {
+      Reflect.set(reference, "current", element);
+    }
+  },
+  TableRailActions = function TableRailActions({
+    railActions,
+    railActionsRef,
+  }: TableRailActionsProperties): JSX.Element {
+    return (
+      <div
+        className="table-rail-actions"
+        ref={(element: LockedHTMLDivElement | null): void => {
+          assignReference(railActionsRef, element);
+        }}
+      >
+        {railActions}
+      </div>
+    );
+  },
+  TableRail = function TableRail({
     chipsOwnLine,
-    hasRail,
     railActions,
     railActionsRef,
     railControls,
-  }: {
-    readonly chipsOwnLine: boolean;
-    readonly hasRail: boolean;
-    readonly railActions: LockedReactNode;
-    readonly railActionsRef: LockedReference<LockedHTMLDivElement> | undefined;
-    readonly railControls: LockedReactNode;
-  }): ReactNode {
-    if (!hasRail) {
-      return undefined;
-    }
-
-    const railClassName = tableRailClassName(chipsOwnLine);
-
+  }: TableRailProperties): JSX.Element {
     return (
-      <div className={`table-rail${railClassName}`}>
+      <div className={`table-rail${tableRailClassName(chipsOwnLine)}`}>
         {railControls}
         {Boolean(railActions) && (
-          <div
-            className="table-rail-actions"
-            ref={(element: LockedHTMLDivElement | null): void => {
-              const reference = railActionsRef;
-              if (typeof reference === "function") {
-                reference(element);
-              } else if (reference !== undefined && reference !== null) {
-                Reflect.set(reference, "current", element);
-              }
-            }}
-          >
-            {railActions}
-          </div>
+          <TableRailActions
+            railActions={railActions}
+            railActionsRef={railActionsRef}
+          />
         )}
       </div>
     );
   },
-  TableCard = function TableCard({
-    cardClassName = "",
-    children,
+  TableFocusAnchor = function TableFocusAnchor({
     focusAnchorRef,
-    onDragOver,
-    chipsOwnLine = false,
-    railActions,
-    railActionsRef,
-    railControls,
-    shellRef,
-    shortcuts,
-  }: TableCardProperties): JSX.Element {
-    const hasRail = Boolean(railControls) || Boolean(railActions),
-      resolvedClassName = tableShellClassName(cardClassName),
-      content = renderTableRail({
-        chipsOwnLine,
-        hasRail,
-        railActions,
-        railActionsRef,
-        railControls,
-      });
-
+  }: TableFocusAnchorProperties): JSX.Element {
+    return (
+      <span
+        aria-hidden="true"
+        className="table-focus-anchor"
+        ref={(element: LockedHTMLElement | null): void => {
+          assignReference(focusAnchorRef, element);
+        }}
+        tabIndex={-1}
+      />
+    );
+  },
+  tableRailProperties = function tableRailProperties(
+    properties: TableContentProperties,
+  ): TableRailProperties {
+    return {
+      chipsOwnLine: properties.chipsOwnLine ?? false,
+      railActions: properties.railActions,
+      railActionsRef: properties.railActionsRef,
+      railControls: properties.railControls,
+    };
+  },
+  TableContent = function TableContent(
+    properties: TableContentProperties,
+  ): JSX.Element {
+    return (
+      <div
+        className={`table-shell${properties.resolvedClassName}`}
+        onDragOver={properties.onDragOver}
+        ref={(element: LockedHTMLDivElement | null): void => {
+          assignReference(properties.shellRef, element);
+        }}
+      >
+        <TableFocusAnchor focusAnchorRef={properties.focusAnchorRef} />
+        {properties.hasRail && (
+          <TableRail {...tableRailProperties(properties)} />
+        )}
+        {properties.children}
+      </div>
+    );
+  },
+  TableCard = function TableCard(properties: TableCardProperties): JSX.Element {
+    const cardClassName = properties.cardClassName ?? "",
+      resolvedClassName = tableShellClassName(cardClassName);
     return (
       <>
-        {shortcuts}
-        <div
-          className={`table-shell${resolvedClassName}`}
-          onDragOver={onDragOver}
-          ref={(element: LockedHTMLDivElement | null): void => {
-            const reference = shellRef;
-            if (typeof reference === "function") {
-              reference(element);
-            } else if (reference !== undefined && reference !== null) {
-              Reflect.set(reference, "current", element);
-            }
-          }}
-        >
-          <span
-            aria-hidden="true"
-            className="table-focus-anchor"
-            ref={(element: LockedHTMLElement | null): void => {
-              const reference = focusAnchorRef;
-              if (typeof reference === "function") {
-                reference(element);
-              } else if (reference !== undefined && reference !== null) {
-                Reflect.set(reference, "current", element);
-              }
-            }}
-            tabIndex={-1}
-          />
-          {content}
-          {children}
-        </div>
+        {properties.shortcuts}
+        <TableContent
+          {...properties}
+          hasRail={
+            Boolean(properties.railControls) || Boolean(properties.railActions)
+          }
+          resolvedClassName={resolvedClassName}
+        />
       </>
     );
   };

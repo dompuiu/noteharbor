@@ -18,6 +18,7 @@ const { PATH_TOOLS } = gates,
     defaultSpawn,
     hasExecuteAccess,
     hasPnpm,
+    isCommandInDirectory,
     isCommandOnPath,
     isDependencyAvailable,
     isExecutable,
@@ -80,6 +81,20 @@ const { PATH_TOOLS } = gates,
       return false;
     },
     /**
+    @param {string} directory
+    @param {readonly string[]} names
+    @param {NodeJS.Platform} platform
+    @returns {boolean}
+    */
+    isCommandInDirectory: (directory, names, platform) => {
+      for (const name of names) {
+        if (isExecutable(join(directory, name), platform)) {
+          return true;
+        }
+      }
+      return false;
+    },
+    /**
     @param {string} command
     @param {{ readonly env?: Readonly<NodeJS.ProcessEnv>, readonly platform?: NodeJS.Platform }} [options]
     @returns {boolean}
@@ -96,15 +111,11 @@ const { PATH_TOOLS } = gates,
           command,
           ...extensions.map((extension) => `${command}${extension}`),
         ];
-      for (const entry of value.split(separator)) {
-        const directory = pathEntry(entry);
-        for (const name of names) {
-          if (isExecutable(join(directory, name), platform)) {
-            return true;
-          }
-        }
-      }
-      return false;
+      return value
+        .split(separator)
+        .some((entry) =>
+          isCommandInDirectory(pathEntry(entry), names, platform),
+        );
     },
     /**
     @param {GateDep} dependency

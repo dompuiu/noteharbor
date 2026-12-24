@@ -1,4 +1,5 @@
 import AnchoredPopover from "./anchored-popover";
+import type AnchoredPopoverTypes from "./anchored-popover.types";
 import type { JSX } from "react";
 import type TableFilterBarTypes from "./table-filter-bar.types";
 import tableFilterBarHelpersModule from "./table-filter-bar-helpers";
@@ -19,66 +20,100 @@ interface FilterHiddenChipsPopoverProperties {
   readonly renderChipUnit: (chip: FilterChipUnit) => LockedReactNode;
 }
 
+interface MoreFiltersTriggerProperties {
+  readonly count: number;
+  readonly renderArguments: AnchoredPopoverTypes["AnchoredPopoverRenderArguments"];
+}
+
+interface FilterClearButtonProperties {
+  readonly onClick: () => void;
+}
+
 const {
     moreFilterCountSuffix,
     moreFilterOpenClassName,
     popoverExtraClassName,
   } = tableFilterBarHelpersModule,
-  FilterHiddenChipsPopover = function FilterHiddenChipsPopover({
-    hiddenChipUnits,
-    popoverClassName,
-    renderChipUnit,
-  }: FilterHiddenChipsPopoverProperties): JSX.Element {
+  MoreFiltersTrigger = function MoreFiltersTrigger({
+    count,
+    renderArguments,
+  }: MoreFiltersTriggerProperties): JSX.Element {
+    const suffix = moreFilterCountSuffix(count);
+    return (
+      <button
+        {...renderArguments.triggerProps}
+        aria-label={`+${count} more filter${suffix}`}
+        className={`table-filter-more${moreFilterOpenClassName(renderArguments.open)}`}
+        title={`Show the other ${count} filter${suffix}`}
+        type="button"
+      >
+        +{count}
+      </button>
+    );
+  },
+  createMoreFiltersTriggerRenderer = function createMoreFiltersTriggerRenderer(
+    count: number,
+  ) {
+    return function renderMoreFiltersTrigger(
+      renderArguments: AnchoredPopoverTypes["AnchoredPopoverRenderArguments"],
+    ): JSX.Element {
+      return (
+        <MoreFiltersTrigger count={count} renderArguments={renderArguments} />
+      );
+    };
+  },
+  moreFiltersInitialFocus = function moreFiltersInitialFocus(
+    panel: LockedHTMLElement,
+  ): LockedElement | undefined {
+    return panel.querySelector("button:not([disabled])") ?? undefined;
+  },
+  FilterHiddenChipsPopover = function FilterHiddenChipsPopover(
+    properties: FilterHiddenChipsPopoverProperties,
+  ): JSX.Element {
     return (
       <AnchoredPopover
-        panelClass={`table-filter-chips--popover${popoverExtraClassName(popoverClassName)}`}
-        initialFocus={(panel) =>
-          panel.querySelector("button:not([disabled])") ?? undefined
-        }
+        panelClass={`table-filter-chips--popover${popoverExtraClassName(properties.popoverClassName)}`}
+        initialFocus={moreFiltersInitialFocus}
         panelLabel="More filters"
-        renderTrigger={({ open, triggerProps }) => {
-          const suffix = moreFilterCountSuffix(hiddenChipUnits.length);
-          return (
-            <button
-              {...triggerProps}
-              aria-label={`+${hiddenChipUnits.length} more filter${suffix}`}
-              className={`table-filter-more${moreFilterOpenClassName(open)}`}
-              title={`Show the other ${hiddenChipUnits.length} filter${suffix}`}
-              type="button"
-            >
-              +{hiddenChipUnits.length}
-            </button>
-          );
-        }}
+        renderTrigger={createMoreFiltersTriggerRenderer(
+          properties.hiddenChipUnits.length,
+        )}
       >
-        {hiddenChipUnits.map((unit) => renderChipUnit(unit))}
+        {properties.hiddenChipUnits.map((unit) =>
+          properties.renderChipUnit(unit),
+        )}
       </AnchoredPopover>
     );
   },
-  FilterChipRow = function FilterChipRow({
-    clearAllFilters,
-    hiddenChipUnits,
-    popoverClassName,
-    renderChipUnit,
-    visibleChipUnits,
-  }: FilterChipRowProperties): JSX.Element {
+  FilterClearButton = function FilterClearButton({
+    onClick,
+  }: FilterClearButtonProperties): JSX.Element {
+    return (
+      <button
+        className="table-filter-clear-all"
+        onClick={onClick}
+        type="button"
+      >
+        Clear all
+      </button>
+    );
+  },
+  FilterChipRow = function FilterChipRow(
+    properties: FilterChipRowProperties,
+  ): JSX.Element {
     return (
       <div className="table-filter-chips">
-        {visibleChipUnits.map((unit) => renderChipUnit(unit))}
-        {hiddenChipUnits.length > 0 && (
+        {properties.visibleChipUnits.map((unit) =>
+          properties.renderChipUnit(unit),
+        )}
+        {properties.hiddenChipUnits.length > 0 && (
           <FilterHiddenChipsPopover
-            hiddenChipUnits={hiddenChipUnits}
-            popoverClassName={popoverClassName}
-            renderChipUnit={renderChipUnit}
+            hiddenChipUnits={properties.hiddenChipUnits}
+            popoverClassName={properties.popoverClassName}
+            renderChipUnit={properties.renderChipUnit}
           />
         )}
-        <button
-          className="table-filter-clear-all"
-          onClick={clearAllFilters}
-          type="button"
-        >
-          Clear all
-        </button>
+        <FilterClearButton onClick={properties.clearAllFilters} />
       </div>
     );
   };

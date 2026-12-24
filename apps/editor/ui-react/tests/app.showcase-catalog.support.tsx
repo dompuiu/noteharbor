@@ -78,9 +78,7 @@ const {
   summary = function summary(container: LockedHTMLElement): Element | null {
     return container.querySelector(".showcase-filter-progress");
   },
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    localStorage.clear();
+  setupViewMocks = function setupViewMocks(): void {
     vi.mocked(getHealth).mockResolvedValue({ connected: true });
     vi.mocked(getCollections).mockResolvedValue({
       collections: [makeCollection({ id: 1, name: "Default" })],
@@ -99,6 +97,8 @@ const {
     });
     vi.mocked(getCategories).mockResolvedValue({ categories: [] });
     vi.mocked(getAllNotes).mockResolvedValue({ notes: [PICKER_NOTE] });
+  },
+  mockUpdateNoteImplementation = function mockUpdateNoteImplementation(): void {
     vi.mocked(updateNote).mockImplementation(async (id, payload) => {
       await Promise.resolve();
       const returnValue = {
@@ -111,6 +111,12 @@ const {
       };
       return returnValue;
     });
+  },
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    setupViewMocks();
+    mockUpdateNoteImplementation();
   },
   layoutGroup = function layoutGroup(): HTMLElement {
     return screen.getByRole("group", { name: "Card layout" });

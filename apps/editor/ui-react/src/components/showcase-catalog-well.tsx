@@ -5,44 +5,63 @@ import type { JSX } from "react";
 // Identity when the well is not already titled from elsewhere (the shell form's
 // Preview). The card grid passes no identity because the cell's title bar
 // Carries it.
-const ShowcaseCatalogWell = function ShowcaseCatalogWell({
-  identity,
-}: {
+interface ShowcaseCatalogWellProperties {
   readonly identity?: string;
-}): JSX.Element {
-  return (
-    <span className="showcase-catalog-well">
-      <span className="showcase-catalog-eyebrow">Unseen</span>
+}
+
+const CatalogWellRect = function CatalogWellRect(): JSX.Element {
+    return (
+      <rect
+        fill="none"
+        height="31"
+        rx="3"
+        stroke="currentColor"
+        strokeDasharray="3 3"
+        strokeWidth="1.3"
+        width="61"
+        x="1.5"
+        y="1.5"
+      />
+    );
+  },
+  CatalogWellCurve = function CatalogWellCurve(): JSX.Element {
+    return (
+      <path
+        d="M8 26c4-6 9-9 15-9M56 8c-4 6-9 9-15 9"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+      />
+    );
+  },
+  CatalogWellGlyph = function CatalogWellGlyph(): JSX.Element {
+    return (
       <svg
         aria-hidden="true"
         className="showcase-catalog-glyph"
         focusable="false"
         viewBox="0 0 64 34"
       >
-        <rect
-          fill="none"
-          height="31"
-          rx="3"
-          stroke="currentColor"
-          strokeDasharray="3 3"
-          strokeWidth="1.3"
-          width="61"
-          x="1.5"
-          y="1.5"
-        />
+        <CatalogWellRect />
         <circle cx="32" cy="17" fill="none" r="8" stroke="currentColor" />
-        <path
-          d="M8 26c4-6 9-9 15-9M56 8c-4 6-9 9-15 9"
-          fill="none"
-          stroke="currentColor"
-          strokeLinecap="round"
-        />
+        <CatalogWellCurve />
       </svg>
-      {Boolean(identity) && (
-        <span className="showcase-catalog-identity">{identity}</span>
-      )}
-    </span>
-  );
-};
+    );
+  },
+  ShowcaseCatalogWell = function ShowcaseCatalogWell(
+    properties: ShowcaseCatalogWellProperties,
+  ): JSX.Element {
+    return (
+      <span className="showcase-catalog-well">
+        <span className="showcase-catalog-eyebrow">Unseen</span>
+        <CatalogWellGlyph />
+        {Boolean(properties.identity) && (
+          <span className="showcase-catalog-identity">
+            {properties.identity}
+          </span>
+        )}
+      </span>
+    );
+  };
 
 export default ShowcaseCatalogWell;

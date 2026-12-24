@@ -10,11 +10,8 @@ const { dropPlacementAt, droppedOrder, steppedOrder } = reorderIdsModule,
       height: 40,
       top: 100,
     };
-  };
-
-describe("droppedOrder", () => {
-  test("moves a row down past its target", () => {
-    expect.hasAssertions();
+  },
+  runDropDown = function runDropDown(): void {
     expect(
       droppedOrder(rows, {
         draggedId: 1,
@@ -32,8 +29,31 @@ describe("droppedOrder", () => {
         targetId: THIRD_ROW_ID,
       }),
     ).toStrictEqual([2, 1, THIRD_ROW_ID]);
-  });
+  },
+  expectDropRefused = function expectDropRefused(
+    draggedId: number | undefined,
+    placement: Parameters<typeof droppedOrder>[1]["placement"],
+    targetId: number,
+  ): void {
+    expect(
+      droppedOrder(rows, { draggedId, placement, targetId }),
+    ).toBeUndefined();
+  },
+  runUnknownDrops = function runUnknownDrops(): void {
+    expectDropRefused(MISSING_ROW_ID, "before", 1);
+    expectDropRefused(1, "after", MISSING_ROW_ID);
+    expectDropRefused(undefined, "before", 1);
+  };
 
+describe("droppedOrder", () => {
+  test("moves a row down past its target", () => {
+    expect.hasAssertions();
+
+    runDropDown();
+  });
+});
+
+describe("droppedOrder part 2", () => {
   test("moves a row up before its target", () => {
     expect.hasAssertions();
     expect(
@@ -47,7 +67,9 @@ describe("droppedOrder", () => {
       droppedOrder(rows, { draggedId: 2, placement: "before", targetId: 1 }),
     ).toStrictEqual([2, 1, THIRD_ROW_ID]);
   });
+});
 
+describe("droppedOrder part 3", () => {
   test("refuses a drop on the row's own edge", () => {
     expect.hasAssertions();
     expect(
@@ -57,7 +79,9 @@ describe("droppedOrder", () => {
       droppedOrder(rows, { draggedId: 2, placement: "after", targetId: 2 }),
     ).toBeUndefined();
   });
+});
 
+describe("droppedOrder part 4", () => {
   test("refuses a drop that lands the same order", () => {
     expect.hasAssertions();
     // Moving 1 after 2 is a real move; moving 1 after 1 is not.
@@ -76,30 +100,13 @@ describe("droppedOrder", () => {
       }),
     ).toBeUndefined();
   });
+});
 
+describe("droppedOrder part 5", () => {
   test("refuses unknown rows and a missing dragged row", () => {
     expect.hasAssertions();
-    expect(
-      droppedOrder(rows, {
-        draggedId: MISSING_ROW_ID,
-        placement: "before",
-        targetId: 1,
-      }),
-    ).toBeUndefined();
-    expect(
-      droppedOrder(rows, {
-        draggedId: 1,
-        placement: "after",
-        targetId: MISSING_ROW_ID,
-      }),
-    ).toBeUndefined();
-    expect(
-      droppedOrder(rows, {
-        draggedId: undefined,
-        placement: "before",
-        targetId: 1,
-      }),
-    ).toBeUndefined();
+
+    runUnknownDrops();
   });
 });
 
@@ -117,7 +124,9 @@ describe("steppedOrder", () => {
       2,
     ]);
   });
+});
 
+describe("steppedOrder part 2", () => {
   test("jumps to the matching edge", () => {
     expect.hasAssertions();
     expect(
@@ -129,7 +138,9 @@ describe("steppedOrder", () => {
       1,
     ]);
   });
+});
 
+describe("steppedOrder part 3", () => {
   test("refuses a move past either edge", () => {
     expect.hasAssertions();
     expect(steppedOrder(rows, 1, { direction: -1 })).toBeUndefined();

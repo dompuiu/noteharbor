@@ -4,6 +4,12 @@ import apiModule from "./api";
 import domTypeGuards from "./dom-guards";
 import routesModule from "./routes";
 
+type LoadedEditorData = readonly [
+  ApiTypes.NotePayload | undefined,
+  ApiTypes.TagsPayload,
+  ApiTypes.NotesPayload,
+];
+
 interface LoadEditorDataOptions {
   readonly noteId: number | string | undefined;
   readonly selectedCollectionId: number | undefined;
@@ -114,13 +120,7 @@ const { NOTE_TEXT_FIELD_NAMES, isCollectionId } = noteFormModule,
     noteId,
     selectedCollectionId,
     sourceCollectionSelected,
-  }: LoadEditorDataOptions): Promise<
-    readonly [
-      ApiTypes.NotePayload | undefined,
-      ApiTypes.TagsPayload,
-      ApiTypes.NotesPayload,
-    ]
-  > {
+  }: LoadEditorDataOptions): Promise<LoadedEditorData> {
     const tagsPromise = loadTagsData(
         selectedCollectionId,
         sourceCollectionSelected,

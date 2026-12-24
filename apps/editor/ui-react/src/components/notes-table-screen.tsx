@@ -3,39 +3,25 @@ import NotesTableScreenBody from "./notes-table-screen-body";
 import NotesTableScreenLayers from "./notes-table-screen-layers";
 import type NotesTableScreenProperties from "./notes-table-screen.types";
 
-const NotesTableScreen = function NotesTableScreen({
-  controller,
-  data,
-  interactions,
-  rowState,
-  ui,
-  ...properties
-}: Readonly<NotesTableScreenProperties>): JSX.Element {
-  return (
-    <section
-      className="screen-stack"
-      ref={(element: LockedHTMLElement | null): void => {
-        Reflect.set(data.tableScreenRef, "current", element);
-      }}
-    >
-      <NotesTableScreenLayers
-        {...properties}
-        controller={controller}
-        data={data}
-        interactions={interactions}
-        rowState={rowState}
-        ui={ui}
-      />
-      <NotesTableScreenBody
-        {...properties}
-        controller={controller}
-        data={data}
-        interactions={interactions}
-        rowState={rowState}
-        ui={ui}
-      />
-    </section>
-  );
-};
+const createTableScreenReference = function createTableScreenReference(
+    properties: Readonly<NotesTableScreenProperties>,
+  ): (element: LockedHTMLElement | null) => void {
+    return function tableScreenReference(element): void {
+      Reflect.set(properties.data.tableScreenRef, "current", element);
+    };
+  },
+  NotesTableScreen = function NotesTableScreen(
+    properties: Readonly<NotesTableScreenProperties>,
+  ): JSX.Element {
+    return (
+      <section
+        className="screen-stack"
+        ref={createTableScreenReference(properties)}
+      >
+        <NotesTableScreenLayers {...properties} />
+        <NotesTableScreenBody {...properties} />
+      </section>
+    );
+  };
 
 export default NotesTableScreen;

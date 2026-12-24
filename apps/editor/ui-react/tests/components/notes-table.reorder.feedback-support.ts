@@ -1,5 +1,6 @@
 import { expect, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
+import type ApiTypes from "../../src/types/api";
 import type { UserEvent } from "@testing-library/user-event";
 import reorderSupportModule from "./notes-table.reorder.support";
 
@@ -154,28 +155,40 @@ const {
     });
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
   },
-  mockSequentialReorderSaves = function mockSequentialReorderSaves(
+  deferReorderSave = async function deferReorderSave(
+    response: ApiTypes.NotesPayload,
+    setResolver: (resolver: () => void) => void,
+  ): Promise<ApiTypes.NotesPayload> {
+    const returnValue = new Promise<ApiTypes.NotesPayload>((resolve) => {
+      setResolver((): void => {
+        resolve(response);
+      });
+    });
+    return returnValue;
+  },
+  mockSequentialReorderApi = function mockSequentialReorderApi(
     notes: readonly DomainTypes.Note[],
-  ): { resolveNextSave: () => void } {
+    setResolver: (resolver: () => void) => void,
+  ): void {
     const byId = new Map(notes.map((item) => [item.id, item]));
-    let saveCount = 0,
-      resolveSecondSave: () => void = throwSecondSaveNotStarted;
-    vi.mocked(getNotes).mockResolvedValue({ notes });
+    let saveCount = 0;
     vi.mocked(reorderNotes).mockImplementation(async (ids) => {
       saveCount += 1;
       const response = reorderedPayload(byId, ids);
-
       if (saveCount === 1) {
         return response;
       }
-
-      return new Promise((resolve) => {
-        resolveSecondSave = (): void => {
-          resolve(response);
-        };
-      });
+      return deferReorderSave(response, setResolver);
     });
-
+  },
+  mockSequentialReorderSaves = function mockSequentialReorderSaves(
+    notes: readonly DomainTypes.Note[],
+  ): { resolveNextSave: () => void } {
+    let resolveSecondSave: () => void = throwSecondSaveNotStarted;
+    vi.mocked(getNotes).mockResolvedValue({ notes });
+    mockSequentialReorderApi(notes, (resolver) => {
+      resolveSecondSave = resolver;
+    });
     return {
       resolveNextSave: (): void => {
         resolveSecondSave();

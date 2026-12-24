@@ -104,6 +104,14 @@ const {
         within(labelRow).getByRole("button", { name: "Undo" }),
       ).toBeInTheDocument();
     },
+  expectUndoButton = function expectUndoButton(): void {
+    expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
+  },
+  expectUndoButtonAbsent = function expectUndoButtonAbsent(): void {
+    expect(
+      screen.queryByRole("button", { name: "Undo" }),
+    ).not.toBeInTheDocument();
+  },
   verifyEditedFieldDropsScrapeMark =
     async function verifyEditedFieldDropsScrapeMark(
       user: UserEvent,
@@ -114,7 +122,8 @@ const {
       );
 
       expect(within(gradeBlock).getByText("Scraped")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
+
+      expectUndoButton();
 
       await user.clear(screen.getByLabelText("Grade"));
       await user.type(screen.getByLabelText("Grade"), "66");
@@ -122,9 +131,7 @@ const {
       expect(within(gradeBlock).queryByText("Scraped")).not.toBeInTheDocument();
 
       // The only scraped value is now the user's, so there is nothing to undo.
-      expect(
-        screen.queryByRole("button", { name: "Undo" }),
-      ).not.toBeInTheDocument();
+      expectUndoButtonAbsent();
     },
   autopopulateChecks = {
     resolveAllScrapeConflicts,

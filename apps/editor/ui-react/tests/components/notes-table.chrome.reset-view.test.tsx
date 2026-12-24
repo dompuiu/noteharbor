@@ -14,7 +14,121 @@ const { chooseFilterField } = filterBarModule,
     assertResetViewPlacement,
     assertResetViewResult,
     chooseResetViewState,
-  } = chromeAssertionsModule;
+  } = chromeAssertionsModule,
+  commitDenominationChip = async function commitDenominationChip(
+    user: UserEvent,
+  ): Promise<void> {
+    await chooseFilterField(user, "Denomination");
+    await user.type(
+      screen.getByRole("searchbox", { name: "Filter Denomination" }),
+      "AAAA{Enter}",
+    );
+  },
+  commitTwoChips = async function commitTwoChips(
+    user: UserEvent,
+  ): Promise<void> {
+    await chooseFilterField(user, "Company");
+    await user.type(
+      screen.getByRole("searchbox", { name: "Filter Company" }),
+      "PMG{Enter}",
+    );
+    await chooseFilterField(user, "Serial");
+    await user.type(
+      screen.getByRole("searchbox", { name: "Filter Serial" }),
+      "SER-1{Enter}",
+    );
+  },
+  sortByDenomination = async function sortByDenomination(
+    user: UserEvent,
+  ): Promise<void> {
+    await user.click(screen.getByRole("button", { name: "Denomination" }));
+  },
+  selectFirstRow = async function selectFirstRow(
+    user: UserEvent,
+  ): Promise<void> {
+    await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
+  },
+  RESET_CASES = [
+    ["a committed chip", commitDenominationChip],
+    ["two chips", commitTwoChips],
+    ["a non-default sort", sortByDenomination],
+    ["a selection", selectFirstRow],
+  ] as const,
+  runResetHiddenTest = async function runResetHiddenTest(): Promise<void> {
+    renderTable();
+
+    await screen.findByText("AAAA");
+
+    expect(resetViewButton()).not.toBeInTheDocument();
+  },
+  runResetAppearsTest = async function runResetAppearsTest(
+    change: (user: UserEvent) => Promise<void>,
+  ): Promise<void> {
+    renderTable();
+
+    await screen.findByText("AAAA");
+    const user = userEvent.setup();
+
+    expect(resetViewButton()).not.toBeInTheDocument();
+
+    await change(user);
+
+    await expect(
+      screen.findByRole("button", { name: "Reset view" }),
+    ).resolves.toBeInTheDocument();
+  },
+  runResetClearsTest = async function runResetClearsTest(): Promise<void> {
+    renderTable();
+
+    await screen.findByText("AAAA");
+    const user = userEvent.setup();
+
+    await chooseResetViewState(user);
+
+    expect(
+      screen.queryByRole("columnheader", { name: "Serial" }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Reset view" }));
+
+    assertResetViewResult();
+    assertResetViewKeepsColumns();
+  },
+  runResetPlacementTest =
+    async function runResetPlacementTest(): Promise<void> {
+      renderTable();
+
+      await screen.findByText("AAAA");
+      const user = userEvent.setup();
+
+      await filterTableBy(user, "Denomination", "AAAA");
+
+      {
+        const reset = await screen.findByRole("button", { name: "Reset view" }),
+          columns = screen.getByRole("button", { name: "Columns" });
+
+        assertResetViewPlacement(reset, columns);
+      }
+    },
+  registerResetTests = function registerResetTests(): void {
+    test("reset view stays hidden on a default view", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runResetHiddenTest);
+    });
+
+    test("reset view clears the query, filters, sort and selection but keeps the columns", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runResetClearsTest);
+    });
+
+    test("reset view sits before Columns in the rail", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runResetPlacementTest);
+    });
+  };
 
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
@@ -33,117 +147,16 @@ vi.mock("../../src/lib/use-virtualizer", async () => {
 });
 
 describe("notes table chrome reset view", () => {
-  test("reset view stays hidden on a default view", async () => {
-    expect.hasAssertions();
+  registerResetTests();
 
-    await runWithSetupModule(setupTest, async () => {
-      renderTable();
+  test.each(RESET_CASES)(
+    "reset view appears after %s",
+    async (_label, change) => {
+      expect.hasAssertions();
 
-      await screen.findByText("AAAA");
-
-      expect(resetViewButton()).not.toBeInTheDocument();
-    });
-  });
-
-  test.each([
-    [
-      "a committed chip",
-      async (user: UserEvent): Promise<void> => {
-        await chooseFilterField(user, "Denomination");
-        await user.type(
-          screen.getByRole("searchbox", { name: "Filter Denomination" }),
-          "AAAA{Enter}",
-        );
-      },
-    ],
-    [
-      "two chips",
-      async (user: UserEvent): Promise<void> => {
-        await chooseFilterField(user, "Company");
-        await user.type(
-          screen.getByRole("searchbox", { name: "Filter Company" }),
-          "PMG{Enter}",
-        );
-        await chooseFilterField(user, "Serial");
-        await user.type(
-          screen.getByRole("searchbox", { name: "Filter Serial" }),
-          "SER-1{Enter}",
-        );
-      },
-    ],
-    [
-      "a non-default sort",
-      async (user: UserEvent): Promise<void> => {
-        await user.click(screen.getByRole("button", { name: "Denomination" }));
-      },
-    ],
-    [
-      "a selection",
-      async (user: UserEvent): Promise<void> => {
-        await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
-      },
-    ],
-  ])("reset view appears after %s", async (_label, change) => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      renderTable();
-
-      await screen.findByText("AAAA");
-      const user = userEvent.setup();
-
-      expect(resetViewButton()).not.toBeInTheDocument();
-
-      await change(user);
-
-      await expect(
-        screen.findByRole("button", { name: "Reset view" }),
-      ).resolves.toBeInTheDocument();
-    });
-  });
-
-  test("reset view clears the query, filters, sort and selection but keeps the columns", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      renderTable();
-
-      await screen.findByText("AAAA");
-      const user = userEvent.setup();
-
-      await chooseResetViewState(user);
-
-      expect(
-        screen.queryByRole("columnheader", { name: "Serial" }),
-      ).not.toBeInTheDocument();
-
-      await user.click(screen.getByRole("button", { name: "Reset view" }));
-
-      assertResetViewResult();
-      assertResetViewKeepsColumns();
-    });
-  });
-
-  // Reset sits to the left of Columns so the pair grows leftwards: Columns
-  // Keeps the card's right edge, and no empty slot has to hold a space for a
-  // Control that may not exist.
-  test("reset view sits before Columns in the rail", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      renderTable();
-
-      await screen.findByText("AAAA");
-      const user = userEvent.setup();
-
-      await filterTableBy(user, "Denomination", "AAAA");
-
-      {
-        const reset = await screen.findByRole("button", { name: "Reset view" }),
-          columns = screen.getByRole("button", { name: "Columns" });
-
-        assertResetViewPlacement(reset, columns);
-      }
-    });
-  });
+      await runWithSetupModule(setupTest, async () => {
+        await runResetAppearsTest(change);
+      });
+    },
+  );
 });

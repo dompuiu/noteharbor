@@ -26,8 +26,26 @@ const { getCollections, getNotes, getShowcases } = apiModule,
       </CollectionsProvider>
     );
   },
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
+  noteStub = function noteStub(id: number): ReturnType<typeof makeNote> {
+    let denominationValue = "BBBB";
+    if (id === 1) {
+      denominationValue = "AAAA";
+    }
+    return makeNote({
+      catalog_number: "",
+      denomination: denominationValue,
+      display_order: id,
+      grade: "",
+      grading_company: "",
+      id,
+      images: [],
+      issue_date: "",
+      serial: "",
+      tags: [],
+      url: undefined,
+    });
+  },
+  stubSelectionLayout = function stubSelectionLayout(): void {
     localStorage.clear();
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
@@ -41,45 +59,39 @@ const { getCollections, getNotes, getShowcases } = apiModule,
       x: 0,
       y: 0,
     });
+  },
+  mockSelectionData = function mockSelectionData(): void {
     vi.mocked(getCollections).mockResolvedValue({
       collections: [makeCollection({ id: 1, name: "Default" })],
     });
     vi.mocked(getShowcases).mockResolvedValue({ showcases: [] });
     vi.mocked(getNotes).mockResolvedValue({
-      notes: [1, 2].map((id) => {
-        let denominationValue = "BBBB";
-        if (id === 1) {
-          denominationValue = "AAAA";
-        }
-        return makeNote({
-          catalog_number: "",
-          denomination: denominationValue,
-          display_order: id,
-          grade: "",
-          grading_company: "",
-          id,
-          images: [],
-          issue_date: "",
-          serial: "",
-          tags: [],
-          url: undefined,
-        });
-      }),
+      notes: [1, 2].map((id) => noteStub(id)),
     });
+  },
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    stubSelectionLayout();
+    mockSelectionData();
+  },
+  FocusAnchor = function FocusAnchor({
+    pageFocusRef,
+  }: TableRegionProperties): JSX.Element {
+    return (
+      <span
+        ref={(element: LockedHTMLSpanElement | null): void => {
+          Reflect.set(pageFocusRef, "current", element);
+        }}
+        tabIndex={-1}
+      />
+    );
   },
   TableRegion = function TableRegion({
     pageFocusRef,
-  }: {
-    readonly pageFocusRef: { readonly current: LockedHTMLSpanElement | null };
-  }): JSX.Element {
+  }: TableRegionProperties): JSX.Element {
     return (
       <main>
-        <span
-          ref={(element: LockedHTMLSpanElement | null): void => {
-            Reflect.set(pageFocusRef, "current", element);
-          }}
-          tabIndex={-1}
-        />
+        <FocusAnchor pageFocusRef={pageFocusRef} />
         <NotesTable
           collection={makeCollection({ id: 1, name: "Default" })}
           collectionId={1}
@@ -233,5 +245,9 @@ const { getCollections, getNotes, getShowcases } = apiModule,
     renderAndSelectCheckbox,
     setupTest,
   };
+
+interface TableRegionProperties {
+  readonly pageFocusRef: { readonly current: LockedHTMLSpanElement | null };
+}
 
 export default sidebarSelectionSupport;

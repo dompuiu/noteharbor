@@ -22,11 +22,13 @@ const { join, resolve } = nodePath,
     cacheRoot,
     cargoEnvironment,
     resolveCacheDirectory,
+    resolvePresetDirectory,
     resolveSccacheBinary,
     resolveSccacheDirectory,
     resolveTargetDirectory,
     sccacheBinaryName,
     sccacheEnvironment,
+    settingValue,
   } = {
     /**
     @param {{ readonly env: Readonly<NodeJS.ProcessEnv>, readonly platform: NodeJS.Platform, readonly home: string }} options
@@ -66,27 +68,34 @@ const { join, resolve } = nodePath,
     @param {CacheOptions} [options]
     @returns {string}
     */
-    resolveCacheDirectory: ({ name, override, preset }, options = {}) => {
+    resolveCacheDirectory: (spec, options = {}) => {
       const {
           env: environment = process.env,
           platform = process.platform,
           home = homedir(),
         } = options,
-        overrideValue = environment[override];
-      if (overrideValue !== undefined && overrideValue !== "") {
+        overrideValue = settingValue(environment, spec.override);
+      if (overrideValue !== undefined) {
         return resolve(overrideValue);
       }
-      {
-        const presetValue = environment[preset];
-        if (presetValue !== undefined && presetValue !== "") {
-          return resolve(presetValue);
-        }
-        return join(
-          cacheRoot({ env: environment, home, platform }),
-          "noteharbor",
-          name,
-        );
+      return resolvePresetDirectory(spec, environment, { home, platform });
+    },
+    /**
+    @param {CacheSpec} spec
+    @param {Readonly<NodeJS.ProcessEnv>} environment
+    @param {{ readonly home: string, readonly platform: NodeJS.Platform }} location
+    @returns {string}
+    */
+    resolvePresetDirectory: (spec, environment, { home, platform }) => {
+      const presetValue = settingValue(environment, spec.preset);
+      if (presetValue !== undefined) {
+        return resolve(presetValue);
       }
+      return join(
+        cacheRoot({ env: environment, home, platform }),
+        "noteharbor",
+        spec.name,
+      );
     },
     /**
     @param {CacheOptions} [options]
@@ -151,6 +160,18 @@ const { join, resolve } = nodePath,
         "CARGO_MANIFEST_DIR,CARGO_MANIFEST_PATH";
       next.SCCACHE_ALLOW_INCREMENTAL = "cache";
       return next;
+    },
+    /**
+    @param {Readonly<NodeJS.ProcessEnv>} environment
+    @param {string} key
+    @returns {string | undefined}
+    */
+    settingValue: (environment, key) => {
+      const value = environment[key];
+      if (value === undefined || value === "") {
+        return void 0;
+      }
+      return value;
     },
   },
   moduleExports = {

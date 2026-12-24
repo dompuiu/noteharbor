@@ -4,6 +4,20 @@ import ShowcaseCardNotes from "./showcase-card-notes";
 import ShowcaseCatalogWell from "./showcase-catalog-well";
 import showcaseTreeModule from "../lib/showcase-tree";
 
+interface CatalogPreviewCardProperties {
+  readonly caption: string;
+  readonly notes: string;
+  readonly previewIdentity: string;
+}
+
+interface CatalogPreviewColumnProperties {
+  readonly editing: boolean;
+  readonly entryCount: number;
+  readonly parentLabel: string;
+  readonly preview: DomainTypes.CatalogEntry;
+  readonly previewIdentity: string;
+}
+
 const { catalogEntryCaption } = showcaseTreeModule,
   placeholderWord = function placeholderWord(count: number): string {
     if (count === 1) {
@@ -40,22 +54,16 @@ const { catalogEntryCaption } = showcaseTreeModule,
     }
     return submitLabel;
   },
-  CatalogPreviewCard = function CatalogPreviewCard({
-    caption,
-    notes,
-    previewIdentity,
-  }: {
-    readonly caption: string;
-    readonly notes: string;
-    readonly previewIdentity: string;
-  }): JSX.Element {
+  CatalogPreviewCard = function CatalogPreviewCard(
+    properties: CatalogPreviewCardProperties,
+  ): JSX.Element {
     return (
       <div className="showcase-entry-preview-card">
-        <ShowcaseCatalogWell identity={previewIdentity} />
+        <ShowcaseCatalogWell identity={properties.previewIdentity} />
         <span className="showcase-card-caption-row">
-          <span className="showcase-card-caption">{caption}</span>
+          <span className="showcase-card-caption">{properties.caption}</span>
         </span>
-        <ShowcaseCardNotes text={notes} />
+        <ShowcaseCardNotes text={properties.notes} />
         <span className="showcase-catalog-foot">
           <span>Replace with a note</span>
           <span aria-hidden="true" className="showcase-catalog-arrow">
@@ -65,37 +73,44 @@ const { catalogEntryCaption } = showcaseTreeModule,
       </div>
     );
   },
-  CatalogPreviewColumn = function CatalogPreviewColumn({
-    editing,
-    entryCount,
-    parentLabel,
-    preview,
-    previewIdentity,
-  }: {
-    readonly editing: boolean;
-    readonly entryCount: number;
-    readonly parentLabel: string;
-    readonly preview: DomainTypes.CatalogEntry;
-    readonly previewIdentity: string;
-  }): JSX.Element {
+  buildPreviewCardProperties = function buildPreviewCardProperties(
+    properties: CatalogPreviewColumnProperties,
+  ): CatalogPreviewCardProperties {
+    return {
+      caption: catalogEntryCaption({ entry: properties.preview }),
+      notes: properties.preview.notes,
+      previewIdentity: properties.previewIdentity,
+    };
+  },
+  buildSummaryProperties = function buildSummaryProperties(
+    properties: CatalogPreviewColumnProperties,
+  ): Parameters<typeof resolveSummaryText>[0] {
+    return {
+      editing: properties.editing,
+      entryCount: properties.entryCount,
+      parentLabel: properties.parentLabel,
+      previewIdentity: properties.previewIdentity,
+    };
+  },
+  CatalogPreviewSummary = function CatalogPreviewSummary(
+    properties: CatalogPreviewColumnProperties,
+  ): JSX.Element {
+    return (
+      <p aria-live="polite" className="muted showcase-entry-count">
+        {resolveSummaryText(buildSummaryProperties(properties))}
+      </p>
+    );
+  },
+  CatalogPreviewColumn = function CatalogPreviewColumn(
+    properties: CatalogPreviewColumnProperties,
+  ): JSX.Element {
     return (
       <div className="showcase-entry-preview">
         <p className="muted showcase-entry-preview-label">
           Placeholder preview
         </p>
-        <CatalogPreviewCard
-          caption={catalogEntryCaption({ entry: preview })}
-          notes={preview.notes}
-          previewIdentity={previewIdentity}
-        />
-        <p aria-live="polite" className="muted showcase-entry-count">
-          {resolveSummaryText({
-            editing,
-            entryCount,
-            parentLabel,
-            previewIdentity,
-          })}
-        </p>
+        <CatalogPreviewCard {...buildPreviewCardProperties(properties)} />
+        <CatalogPreviewSummary {...properties} />
       </div>
     );
   },

@@ -45,6 +45,35 @@ const { handleResponse, headers, isAbortError, request, wireNullable } =
 
     throw error;
   },
+  requestScrapePreview = async function requestScrapePreview(
+    url: string,
+    timeoutMs: number | undefined,
+    signal: Readonly<AbortSignal>,
+  ): Promise<ApiTypes.ScrapePreviewResult> {
+    const response = await request("/api/scrape/preview", {
+      body: JSON.stringify({
+        timeoutMs: wireNullable(timeoutMs),
+        url,
+      }),
+      headers,
+      method: "POST",
+      signal,
+    });
+
+    return handleResponse<ApiTypes.ScrapePreviewResult>(response);
+  },
+  safeScrapePreview = async function safeScrapePreview(
+    url: string,
+    timeoutMs: number | undefined,
+    signal: Readonly<AbortSignal>,
+  ): Promise<ApiTypes.ScrapePreviewResult> {
+    try {
+      return await requestScrapePreview(url, timeoutMs, signal);
+    } catch (error) {
+      rethrowScrapeError(error);
+      throw error;
+    }
+  },
   scrapePreview = async function scrapePreview(
     url: string,
     { timeoutMs }: { readonly timeoutMs?: number } = {},
@@ -52,22 +81,8 @@ const { handleResponse, headers, isAbortError, request, wireNullable } =
     const clampedTimeoutMs = resolveScrapeTimeout(timeoutMs),
       controller = new AbortController(),
       abortTimer = startScrapeAbortTimer(clampedTimeoutMs, controller);
-
     try {
-      const response = await request("/api/scrape/preview", {
-        body: JSON.stringify({
-          timeoutMs: wireNullable(clampedTimeoutMs),
-          url,
-        }),
-        headers,
-        method: "POST",
-        signal: controller.signal,
-      });
-
-      return await handleResponse<ApiTypes.ScrapePreviewResult>(response);
-    } catch (error) {
-      rethrowScrapeError(error);
-      throw error;
+      return await safeScrapePreview(url, clampedTimeoutMs, controller.signal);
     } finally {
       if (abortTimer) {
         clearTimeout(abortTimer);

@@ -34,34 +34,40 @@ const {
     await openSlideshowOn(user, "BBBB");
     await user.click(slideshowAddButton());
   },
+  assertCreateOverlayCounter =
+    async function assertCreateOverlayCounter(): Promise<void> {
+      const counter = await screen.findByTitle(ADD_MODE_COUNTER_TITLE);
+
+      expect(counter).toHaveTextContent("? / 3");
+    },
+  assertSlideshowSurvivesBehindOverlay =
+    function assertSlideshowSurvivesBehindOverlay(): void {
+      const slideshowSurvivor = screen.getByTitle("Previous note (←)");
+
+      expect(slideshowSurvivor).toBeInTheDocument();
+      expect(slideshowSurvivor.closest("[inert]")).not.toBeNull();
+    },
+  assertTableBehindInert = function assertTableBehindInert(): void {
+    // The table behind is inert too, so a Tab cannot reach a row's actions
+    // Menu (or the toolbar) and silently drop the new Note.
+    expect(
+      screen
+        .getByRole("button", { name: "Actions for AAAA" })
+        .closest("[inert]"),
+    ).not.toBeNull();
+  },
   expectCreateOverlayOverSlideshow =
     async function expectCreateOverlayOverSlideshow(): Promise<void> {
       expect(currentHash()).toContain("slideshow/2");
       expect(currentHash()).toContain("overlay=create");
 
-      {
-        const counter = await screen.findByTitle(ADD_MODE_COUNTER_TITLE);
-
-        expect(counter).toHaveTextContent("? / 3");
-      }
+      await assertCreateOverlayCounter();
       // The slideshow stays rendered behind the editor. Its controls are inert
       // While the overlay is open (out of the tab order and the accessibility
       // Tree), so pin the survival on a DOM attribute that outlives `inert`: the
       // Slideshow's own "Previous note" tooltip, and the inert backdrop itself.
-      {
-        const slideshowSurvivor = screen.getByTitle("Previous note (←)");
-
-        expect(slideshowSurvivor).toBeInTheDocument();
-        expect(slideshowSurvivor.closest("[inert]")).not.toBeNull();
-      }
-
-      // The table behind is inert too, so a Tab cannot reach a row's actions
-      // Menu (or the toolbar) and silently drop the new Note.
-      expect(
-        screen
-          .getByRole("button", { name: "Actions for AAAA" })
-          .closest("[inert]"),
-      ).not.toBeNull();
+      assertSlideshowSurvivesBehindOverlay();
+      assertTableBehindInert();
     },
   startSlideshowCreateWithKeyboard =
     async function startSlideshowCreateWithKeyboard(

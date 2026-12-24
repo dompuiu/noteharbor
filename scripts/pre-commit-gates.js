@@ -23,6 +23,7 @@ const { GATES } = gates,
     runProbe,
     runScript,
     showBanner,
+    stagedDiffArguments,
     stagedPaths,
   } = {
     /**
@@ -216,31 +217,34 @@ const { GATES } = gates,
     },
     /**
     @param {Gate} gate
+    @returns {string[]}
+    */
+    stagedDiffArguments: (gate) => {
+      const diffFilter = gate.diffFilter ?? "ACDMR";
+      return [
+        "-c",
+        "core.quotepath=false",
+        "diff",
+        "--cached",
+        "--name-only",
+        `--diff-filter=${diffFilter}`,
+        "-z",
+        "--",
+        ...gate.paths,
+      ];
+    },
+    /**
+    @param {Gate} gate
     @param {Context} context
     @returns {string[]}
     */
     stagedPaths: (gate, context) => {
-      const diffFilter = gate.diffFilter ?? "ACDMR",
-        result = context.spawn(
-          "git",
-          [
-            "-c",
-            "core.quotepath=false",
-            "diff",
-            "--cached",
-            "--name-only",
-            `--diff-filter=${diffFilter}`,
-            "-z",
-            "--",
-            ...gate.paths,
-          ],
-          {
-            cwd: context.root,
-            encoding: "utf8",
-            env: context.env,
-            stdio: ["ignore", "pipe", "pipe"],
-          },
-        );
+      const result = context.spawn("git", stagedDiffArguments(gate), {
+        cwd: context.root,
+        encoding: "utf8",
+        env: context.env,
+        stdio: ["ignore", "pipe", "pipe"],
+      });
       if (result.error !== undefined) {
         throw new Error(result.error.message);
       }

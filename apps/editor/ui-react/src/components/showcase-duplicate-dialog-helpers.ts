@@ -4,6 +4,21 @@ import showcaseDuplicateModule, {
 } from "../lib/showcase-duplicate";
 import type DomainTypes from "../types/domain";
 
+interface PerformDuplicateRequestOptions {
+  readonly noun: string;
+  readonly onClose?: () => void;
+  readonly onDuplicate: (
+    showcaseId: number,
+    parentId?: number,
+  ) => Promise<void> | void;
+  readonly setBusy: (isBusy: boolean) => void;
+  readonly setError: (message: string) => void;
+  readonly target: {
+    readonly parentId: number | undefined;
+    readonly selectedId: number;
+  };
+}
+
 const { placesCategory } = showcaseDuplicateModule,
   initialShowcaseId = function initialShowcaseId(
     showcases: readonly DomainTypes.Showcase[],
@@ -56,20 +71,9 @@ const { placesCategory } = showcaseDuplicateModule,
     }
     return `Could not duplicate the ${noun}.`;
   },
-  performDuplicateRequest = async function performDuplicateRequest(options: {
-    readonly noun: string;
-    readonly onClose?: () => void;
-    readonly onDuplicate: (
-      showcaseId: number,
-      parentId?: number,
-    ) => Promise<void> | void;
-    readonly setBusy: (isBusy: boolean) => void;
-    readonly setError: (message: string) => void;
-    readonly target: {
-      readonly parentId: number | undefined;
-      readonly selectedId: number;
-    };
-  }): Promise<void> {
+  performDuplicateRequest = async function performDuplicateRequest(
+    options: PerformDuplicateRequestOptions,
+  ): Promise<void> {
     const { noun, onClose, onDuplicate, setBusy, setError, target } = options,
       close = onClose ?? ((): void => {});
     setBusy(true);

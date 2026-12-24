@@ -46,13 +46,9 @@ const {
     expectDragPreviewImage,
     expectRowLabelsContain,
     expectSaveErrorShown,
-  } = feedbackSupportModule;
-
-describe("notes table row reordering", () => {
-  test("tabbing from a row skips the pointer-only drag handle", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+  } = feedbackSupportModule,
+  tabbingRowSkipsPointer =
+    async function tabbingRowSkipsPointer(): Promise<void> {
       const user = userEvent.setup(),
         { container } = renderTable();
 
@@ -69,13 +65,9 @@ describe("notes table row reordering", () => {
       // The selection checkbox; keyboard focus never lands on a control the
       // Keys cannot operate.
       expect(screen.getByLabelText("Select AAAA")).toHaveFocus();
-    });
-  });
-
-  test("hovering the gap between rows keeps the drop placeholder steady", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  hoveringGapBetweenRows =
+    async function hoveringGapBetweenRows(): Promise<void> {
       const { container } = renderTable(),
         handle = await screen.findByLabelText("Reorder AAAA"),
         targetRow = rowFor(container, "CCCC");
@@ -87,38 +79,29 @@ describe("notes table row reordering", () => {
       await waitFor(() => {
         expect(reorderNotes).toHaveBeenCalledWith([2, THIRD_NOTE_ID, 1], 1);
       });
+    },
+  dragOverFilterRail = async function dragOverFilterRail(): Promise<void> {
+    const { container } = renderTable(),
+      handle = await screen.findByLabelText("Reorder AAAA"),
+      shell = requireElement(container.querySelector(".table-shell")),
+      scroller = requireElement(
+        container.querySelector<HTMLElement>(".table-scroll-x"),
+      ),
+      { getBoundingClientRectSpy } = testState;
+
+    // The rail is 48px tall, so the scrollport starts that far below the
+    // Card's top edge. This is the geometry that used to make the rail a
+    // Scroll hot zone.
+    getBoundingClientRectSpy.mockImplementation(function mockedRect(
+      this: LockedHTMLElement,
+    ) {
+      return boundsForElement(this, shell, scroller);
     });
-  });
 
-  test("a drag over the filter rail leaves the rows where they are", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const { container } = renderTable(),
-        handle = await screen.findByLabelText("Reorder AAAA"),
-        shell = requireElement(container.querySelector(".table-shell")),
-        scroller = requireElement(
-          container.querySelector<HTMLElement>(".table-scroll-x"),
-        ),
-        { getBoundingClientRectSpy } = testState;
-
-      // The rail is 48px tall, so the scrollport starts that far below the
-      // Card's top edge. This is the geometry that used to make the rail a
-      // Scroll hot zone.
-      getBoundingClientRectSpy.mockImplementation(function mockedRect(
-        this: LockedHTMLElement,
-      ) {
-        return boundsForElement(this, shell, scroller);
-      });
-
-      verifyRailDragDoesNotScroll({ handle, scroller, shell });
-    });
-  });
-
-  test("a failed reorder restores the old order and says why", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    verifyRailDragDoesNotScroll({ handle, scroller, shell });
+  },
+  failedReorderRestoresOld =
+    async function failedReorderRestoresOld(): Promise<void> {
       vi.mocked(reorderNotes).mockRejectedValue(
         new Error("Order could not be saved"),
       );
@@ -133,28 +116,19 @@ describe("notes table row reordering", () => {
       await waitFor(() => {
         expectRowLabelsContain(container, ["AAAA", "BBBB", "CCCC"]);
       });
-    });
-  });
+    },
+  dragGripNamesBoth = async function dragGripNamesBoth(): Promise<void> {
+    renderTable();
 
-  test("the drag grip names both ways to reorder", async () => {
-    expect.hasAssertions();
+    const handle = await screen.findByLabelText("Reorder AAAA");
 
-    await runWithSetupModule(setupTest, async () => {
-      renderTable();
-
-      const handle = await screen.findByLabelText("Reorder AAAA");
-
-      expect(handle).toHaveAttribute(
-        "title",
-        "Drag to reorder · Alt+Up/Down to move",
-      );
-    });
-  });
-
-  test("the drag preview is a table wrapping the cloned row", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    expect(handle).toHaveAttribute(
+      "title",
+      "Drag to reorder · Alt+Up/Down to move",
+    );
+  },
+  dragPreviewTableWrapping =
+    async function dragPreviewTableWrapping(): Promise<void> {
       renderTable();
 
       const handle = await screen.findByLabelText("Reorder AAAA"),
@@ -166,6 +140,47 @@ describe("notes table row reordering", () => {
       dispatchDrag(handle, "dragend", { dataTransfer });
 
       expect(document.querySelector(".table-drag-preview")).toBeNull();
+    },
+  registerNotesTableRowA = function registerNotesTableRowA(): void {
+    test("tabbing from a row skips the pointer-only drag handle", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, tabbingRowSkipsPointer);
     });
-  });
+
+    test("hovering the gap between rows keeps the drop placeholder steady", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, hoveringGapBetweenRows);
+    });
+
+    test("a drag over the filter rail leaves the rows where they are", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, dragOverFilterRail);
+    });
+  },
+  registerNotesTableRowB = function registerNotesTableRowB(): void {
+    test("a failed reorder restores the old order and says why", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, failedReorderRestoresOld);
+    });
+
+    test("the drag grip names both ways to reorder", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, dragGripNamesBoth);
+    });
+
+    test("the drag preview is a table wrapping the cloned row", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, dragPreviewTableWrapping);
+    });
+  };
+
+describe("notes table row reordering", () => {
+  registerNotesTableRowA();
+  registerNotesTableRowB();
 });

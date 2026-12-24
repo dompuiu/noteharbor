@@ -17,7 +17,9 @@ describe("extractCatalogNumberFromPmNote", () => {
     expect.hasAssertions();
     expect(extractCatalogNumberFromPmNote("ROM19a", "ROM")).toBe("19a");
   });
+});
 
+describe("extractCatalogNumberFromPmNote part 2", () => {
   test("strips the region case-insensitively", () => {
     expect.hasAssertions();
     expect(extractCatalogNumberFromPmNote("rom112a1", "rom")).toBe("112a1");

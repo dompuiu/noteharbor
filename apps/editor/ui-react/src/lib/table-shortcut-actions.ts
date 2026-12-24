@@ -56,43 +56,38 @@ const { doesOverlayOwnReorderKeys, isScreenChromeTarget } =
     }
     return selectedIdsReference.current.at(-1) ?? undefined;
   },
-  applySelectionEscape = function applySelectionEscape({
-    activeNoteId,
-    clearSelection,
-    escapeResumeNoteIdRef,
-    event,
-    focusBulkBarExitTarget,
-    focusTableAnchor,
-    isPageBackgroundFocused,
-    selectedIdsRef,
-    target,
-  }: ApplySelectionEscapeOptions): void {
-    const mouseOnlyResumeId = mouseOnlyResumeNoteId(
-      activeNoteId,
-      selectedIdsRef,
-    );
-
-    event.preventDefault();
-    clearSelection();
-
-    if (target.inBulkBar) {
-      focusBulkBarExitTarget(mouseOnlyResumeId);
+  // A mouse-made selection has no painted row cursor, but the last
+  // Clicked checkbox still holds focus. Remember that row so the next
+  // Arrow press can paint it once the user is back on the keyboard.
+  focusSelectionEscapeTarget = function focusSelectionEscapeTarget(
+    options: ApplySelectionEscapeOptions,
+    mouseOnlyResumeId: number | undefined,
+  ): void {
+    if (options.target.inBulkBar) {
+      options.focusBulkBarExitTarget(mouseOnlyResumeId);
       return;
     }
-
-    // A mouse-made selection has no painted row cursor, but the last
-    // Clicked checkbox still holds focus. Remember that row so the next
-    // Arrow press can paint it once the user is back on the keyboard.
-    if (mouseOnlyResumeId !== undefined && !target.isSelectAll) {
-      Reflect.set(escapeResumeNoteIdRef, "current", mouseOnlyResumeId);
+    if (mouseOnlyResumeId !== undefined && !options.target.isSelectAll) {
+      Reflect.set(options.escapeResumeNoteIdRef, "current", mouseOnlyResumeId);
     }
-
     if (
-      isPageBackgroundFocused ||
-      (target.inRow && mouseOnlyResumeId !== undefined)
+      options.isPageBackgroundFocused ||
+      (options.target.inRow && mouseOnlyResumeId !== undefined)
     ) {
-      focusTableAnchor();
+      options.focusTableAnchor();
     }
+  },
+  applySelectionEscape = function applySelectionEscape(
+    options: ApplySelectionEscapeOptions,
+  ): void {
+    const mouseOnlyResumeId = mouseOnlyResumeNoteId(
+      options.activeNoteId,
+      options.selectedIdsRef,
+    );
+
+    options.event.preventDefault();
+    options.clearSelection();
+    focusSelectionEscapeTarget(options, mouseOnlyResumeId);
   },
   reorderDirectionFor = function reorderDirectionFor(
     event: LockedDOMKeyboardEvent,
@@ -141,42 +136,54 @@ const { doesOverlayOwnReorderKeys, isScreenChromeTarget } =
     action();
     return true;
   },
-  doesApplyFocusedRowShortcut = function doesApplyFocusedRowShortcut({
-    event,
-    focusedNote,
-    handleCopyNoteDetails,
-    handleDeleteNote,
-    openEditor,
-    openSlideshow,
-    isRowCheckboxFocused,
-  }: ApplyFocusedRowShortcutOptions): boolean {
-    // Enter on a row checkbox opens the note, matching Enter on the row
-    // Itself. The checkbox's own Space keeps toggling the selection.
-    if (isRowCheckboxFocused && event.key === "Enter") {
-      return doesConsumeFocusedRowShortcut(event, () => {
-        openSlideshow(focusedNote.id);
-      });
+  focusedRowEnterShortcut = function focusedRowEnterShortcut(
+    options: ApplyFocusedRowShortcutOptions,
+  ): (() => void) | undefined {
+    if (!options.isRowCheckboxFocused || options.event.key !== "Enter") {
+      return undefined;
     }
-
-    if (event.key === "e") {
-      return doesConsumeFocusedRowShortcut(event, () => {
-        openEditor(focusedNote.id);
-      });
+    return (): void => {
+      options.openSlideshow(options.focusedNote.id);
+    };
+  },
+  focusedRowLetterShortcut = function focusedRowLetterShortcut(
+    options: ApplyFocusedRowShortcutOptions,
+  ): (() => void) | undefined {
+    if (options.event.key === "e") {
+      return (): void => {
+        options.openEditor(options.focusedNote.id);
+      };
     }
-
-    if (event.key === "d") {
-      return doesConsumeFocusedRowShortcut(event, () => {
-        void handleDeleteNote(focusedNote.id);
-      });
+    if (options.event.key === "d") {
+      return (): void => {
+        void options.handleDeleteNote(options.focusedNote.id);
+      };
     }
-
-    if (event.key === "c") {
-      return doesConsumeFocusedRowShortcut(event, () => {
-        handleCopyNoteDetails(focusedNote);
-      });
+    if (options.event.key === "c") {
+      return (): void => {
+        options.handleCopyNoteDetails(options.focusedNote);
+      };
     }
+    return undefined;
+  },
+  focusedRowShortcutFor = function focusedRowShortcutFor(
+    options: ApplyFocusedRowShortcutOptions,
+  ): (() => void) | undefined {
+    return (
+      focusedRowEnterShortcut(options) ?? focusedRowLetterShortcut(options)
+    );
+  },
+  // Enter on a row checkbox opens the note, matching Enter on the row
+  // Itself. The checkbox's own Space keeps toggling the selection.
+  doesApplyFocusedRowShortcut = function doesApplyFocusedRowShortcut(
+    options: ApplyFocusedRowShortcutOptions,
+  ): boolean {
+    const action = focusedRowShortcutFor(options);
 
-    return false;
+    if (!action) {
+      return false;
+    }
+    return doesConsumeFocusedRowShortcut(options.event, action);
   },
   doesHandleShortcutHelpKey = function doesHandleShortcutHelpKey(
     context: KeyContext,
@@ -190,29 +197,21 @@ const { doesOverlayOwnReorderKeys, isScreenChromeTarget } =
     setShowShortcutsHelp(true);
     return true;
   },
-  dispatchGlobalTableKey = function dispatchGlobalTableKey({
-    buildKeyContext,
-    columnDirection,
-    event,
-    doesHandleFocusEscapes,
-    doesHandleOwnedKeys,
-    doesHandlePageKeys,
-    handleRowKeys,
-    doesHandleTableNavigation,
-  }: DispatchGlobalTableKeyOptions): void {
-    const context = buildKeyContext(event),
-      direction = columnDirection(event);
+  dispatchGlobalTableKey = function dispatchGlobalTableKey(
+    options: DispatchGlobalTableKeyOptions,
+  ): void {
+    const context = options.buildKeyContext(options.event),
+      direction = options.columnDirection(options.event);
 
     if (
-      doesHandleOwnedKeys(context, direction) ||
-      doesHandlePageKeys(context) ||
-      doesHandleFocusEscapes(context) ||
-      doesHandleTableNavigation(context, direction)
+      options.doesHandleOwnedKeys(context, direction) ||
+      options.doesHandlePageKeys(context) ||
+      options.doesHandleFocusEscapes(context) ||
+      options.doesHandleTableNavigation(context, direction)
     ) {
       return;
     }
-
-    handleRowKeys(event, context);
+    options.handleRowKeys(options.event, context);
   },
   tableShortcutActionsModule = {
     applySelectionEscape,

@@ -46,16 +46,15 @@ const {
 
     expect(collectionLabels(nav)).toStrictEqual(expected);
   },
-  expectDraggableSidebarRows = function expectDraggableSidebarRows(
-    container: LockedHTMLElement,
-  ): void {
+  expectNoReorderToggle = function expectNoReorderToggle(): void {
     // Reordering has no mode: no per-group toggle exists.
     expect(
       screen.queryByRole("button", {
         name: /^Reorder (?:Catalog|Showcases)$/,
       }),
     ).not.toBeInTheDocument();
-
+  },
+  expectDefaultRowDraggable = function expectDefaultRowDraggable(): void {
     // A saved collection row is the draggable unit; its name stays a link.
     const row = requireElement(
       screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
@@ -70,21 +69,27 @@ const {
     expect(
       screen.getByRole("link", { name: "All notes" }).closest(".sidebar-row"),
     ).toBeNull();
+  },
+  expectCatalogGrips = function expectCatalogGrips(
+    container: LockedHTMLElement,
+  ): void {
+    const catalogGroup = requireElement(
+      container.querySelector(
+        '.sidebar-group[aria-labelledby="sidebar-group-catalog"]',
+      ),
+    );
 
-    {
-      const catalogGroup = requireElement(
-        container.querySelector(
-          '.sidebar-group[aria-labelledby="sidebar-group-catalog"]',
-        ),
-      );
-
-      expect(catalogGroup.querySelectorAll(".sidebar-ic--grip")).toHaveLength(
-        2,
-      );
-      expect(
-        screen.getByRole("button", { name: "Move Default up" }),
-      ).toBeInTheDocument();
-    }
+    expect(catalogGroup.querySelectorAll(".sidebar-ic--grip")).toHaveLength(2);
+    expect(
+      screen.getByRole("button", { name: "Move Default up" }),
+    ).toBeInTheDocument();
+  },
+  expectDraggableSidebarRows = function expectDraggableSidebarRows(
+    container: LockedHTMLElement,
+  ): void {
+    expectNoReorderToggle();
+    expectDefaultRowDraggable();
+    expectCatalogGrips(container);
   },
   mockLongCollectionName = function mockLongCollectionName(): string {
     const longName = "Showcase ".repeat(LONG_NAME_WORD_REPEAT_COUNT).trim();

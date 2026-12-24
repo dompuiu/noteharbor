@@ -1,4 +1,4 @@
-import type { JSX } from "react";
+import type { ComponentProps, JSX } from "react";
 
 interface BulkBarMoveIconProperties {
   readonly direction: "up" | "down";
@@ -25,6 +25,23 @@ interface BulkBarMoveControlsProperties {
   readonly selectedNoun: string;
 }
 
+interface MoveReasonOptions {
+  readonly canMove: boolean;
+  readonly direction: "up" | "down";
+  readonly saving: boolean;
+  readonly selectionContiguous: boolean;
+}
+
+interface BulkBarMoveReasonProperties {
+  readonly reason: string | undefined;
+  readonly reasonId: string;
+}
+
+type MoveButtonAttributes = Omit<
+  ComponentProps<"button">,
+  "children" | "className"
+>;
+
 const moveDirectionLabel = function moveDirectionLabel(
     direction: "up" | "down",
   ): string {
@@ -33,31 +50,25 @@ const moveDirectionLabel = function moveDirectionLabel(
     }
     return "bottom";
   },
-  moveReason = function moveReason({
-    canMove,
-    direction,
-    saving,
-    selectionContiguous,
-  }: {
-    readonly canMove: boolean;
-    readonly direction: "up" | "down";
-    readonly saving: boolean;
-    readonly selectionContiguous: boolean;
-  }): string | undefined {
-    if (!selectionContiguous) {
-      return "Select a continuous range to reorder";
-    }
-
-    if (saving) {
-      return "Saving manual order…";
-    }
-
+  moveBoundReason = function moveBoundReason(
+    canMove: boolean,
+    direction: "up" | "down",
+  ): string | undefined {
     if (canMove) {
       return undefined;
     }
-
-    const label = moveDirectionLabel(direction);
-    return `The selection is already at the ${label}`;
+    return `The selection is already at the ${moveDirectionLabel(direction)}`;
+  },
+  moveReason = function moveReason(
+    options: MoveReasonOptions,
+  ): string | undefined {
+    if (!options.selectionContiguous) {
+      return "Select a continuous range to reorder";
+    }
+    if (options.saving) {
+      return "Saving manual order…";
+    }
+    return moveBoundReason(options.canMove, options.direction);
   },
   moveButtonDescribedBy = function moveButtonDescribedBy(
     reason: string | undefined,
@@ -85,113 +96,128 @@ const moveDirectionLabel = function moveDirectionLabel(
     }
     return undefined;
   },
+  moveIconPath = function moveIconPath(direction: "up" | "down"): string {
+    if (direction === "up") {
+      return "M12 19V5m0 0-6 6m6-6 6 6";
+    }
+    return "M12 5v14m0 0-6-6m6 6 6-6";
+  },
+  moveIconSvgAttributes =
+    function moveIconSvgAttributes(): ComponentProps<"svg"> {
+      return {
+        "aria-hidden": "true",
+        focusable: "false",
+        height: "13",
+        viewBox: "0 0 24 24",
+        width: "13",
+      };
+    },
+  MoveIconPath = function MoveIconPath({
+    direction,
+  }: BulkBarMoveIconProperties): JSX.Element {
+    return (
+      <path
+        d={moveIconPath(direction)}
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="2"
+      />
+    );
+  },
   BulkBarMoveIcon = function BulkBarMoveIcon({
     direction,
   }: BulkBarMoveIconProperties): JSX.Element {
-    if (direction === "up") {
-      return (
-        <svg
-          aria-hidden="true"
-          focusable="false"
-          height="13"
-          viewBox="0 0 24 24"
-          width="13"
-        >
-          <path
-            d="M12 19V5m0 0-6 6m6-6 6 6"
-            fill="none"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-          />
-        </svg>
-      );
-    }
-
     return (
-      <svg
-        aria-hidden="true"
-        focusable="false"
-        height="13"
-        viewBox="0 0 24 24"
-        width="13"
-      >
-        <path
-          d="M12 5v14m0 0-6-6m6 6 6-6"
-          fill="none"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="2"
-        />
+      <svg {...moveIconSvgAttributes()}>
+        <MoveIconPath direction={direction} />
       </svg>
     );
   },
-  BulkBarMoveButton = function BulkBarMoveButton({
-    direction,
-    disabled,
-    onClick,
+  BulkBarMoveReason = function BulkBarMoveReason({
     reason,
     reasonId,
-    selectedNoun,
-  }: BulkBarMoveButtonProperties): JSX.Element {
-    const describedBy = moveButtonDescribedBy(reason, reasonId),
-      handleClick = moveButtonOnClick(disabled, onClick),
-      tabIndex = moveButtonTabIndex(disabled),
-      title = reason ?? `Move ${selectedNoun} ${direction}`;
-
+  }: BulkBarMoveReasonProperties): JSX.Element | undefined {
+    if (reason === undefined || reason === "") {
+      return undefined;
+    }
+    return (
+      <span className="table-bulk-bar-note" id={reasonId}>
+        {reason}
+      </span>
+    );
+  },
+  moveButtonTitle = function moveButtonTitle(
+    properties: BulkBarMoveButtonProperties,
+  ): string {
+    if (properties.reason !== undefined) {
+      return properties.reason;
+    }
+    return `Move ${properties.selectedNoun} ${properties.direction}`;
+  },
+  moveButtonAttributes = function moveButtonAttributes(
+    properties: BulkBarMoveButtonProperties,
+  ): MoveButtonAttributes {
+    return {
+      "aria-describedby": moveButtonDescribedBy(
+        properties.reason,
+        properties.reasonId,
+      ),
+      "aria-disabled": properties.disabled || undefined,
+      "aria-label": `Move ${properties.selectedNoun} ${properties.direction}`,
+      onClick: moveButtonOnClick(properties.disabled, properties.onClick),
+      tabIndex: moveButtonTabIndex(properties.disabled),
+      title: moveButtonTitle(properties),
+    };
+  },
+  BulkBarMoveButton = function BulkBarMoveButton(
+    properties: BulkBarMoveButtonProperties,
+  ): JSX.Element {
+    const attributes = moveButtonAttributes(properties);
     return (
       <>
-        <button
-          aria-describedby={describedBy}
-          aria-disabled={disabled || undefined}
-          aria-label={`Move ${selectedNoun} ${direction}`}
-          className="table-bulk-bar-move"
-          onClick={handleClick}
-          tabIndex={tabIndex}
-          title={title}
-          type="button"
-        >
-          <BulkBarMoveIcon direction={direction} />
+        <button {...attributes} className="table-bulk-bar-move" type="button">
+          <BulkBarMoveIcon direction={properties.direction} />
         </button>
-        {Boolean(reason) && (
-          <span className="table-bulk-bar-note" id={reasonId}>
-            {reason}
-          </span>
-        )}
+        <BulkBarMoveReason
+          reason={properties.reason}
+          reasonId={properties.reasonId}
+        />
       </>
     );
   },
-  BulkBarMoveControls = function BulkBarMoveControls({
-    moveDownDisabled,
-    moveDownReason,
-    moveDownReasonId,
-    moveUpDisabled,
-    moveUpReason,
-    moveUpReasonId,
-    onMoveSelectionDown,
-    onMoveSelectionUp,
-    selectedNoun,
-  }: BulkBarMoveControlsProperties): JSX.Element {
+  upMoveProperties = function upMoveProperties(
+    properties: BulkBarMoveControlsProperties,
+  ): BulkBarMoveButtonProperties {
+    return {
+      direction: "up",
+      disabled: properties.moveUpDisabled,
+      onClick: properties.onMoveSelectionUp,
+      reason: properties.moveUpReason,
+      reasonId: properties.moveUpReasonId,
+      selectedNoun: properties.selectedNoun,
+    };
+  },
+  downMoveProperties = function downMoveProperties(
+    properties: BulkBarMoveControlsProperties,
+  ): BulkBarMoveButtonProperties {
+    return {
+      direction: "down",
+      disabled: properties.moveDownDisabled,
+      onClick: properties.onMoveSelectionDown,
+      reason: properties.moveDownReason,
+      reasonId: properties.moveDownReasonId,
+      selectedNoun: properties.selectedNoun,
+    };
+  },
+  BulkBarMoveControls = function BulkBarMoveControls(
+    properties: BulkBarMoveControlsProperties,
+  ): JSX.Element {
     return (
       <>
-        <BulkBarMoveButton
-          direction="up"
-          disabled={moveUpDisabled}
-          onClick={onMoveSelectionUp}
-          reason={moveUpReason}
-          reasonId={moveUpReasonId}
-          selectedNoun={selectedNoun}
-        />
-        <BulkBarMoveButton
-          direction="down"
-          disabled={moveDownDisabled}
-          onClick={onMoveSelectionDown}
-          reason={moveDownReason}
-          reasonId={moveDownReasonId}
-          selectedNoun={selectedNoun}
-        />
+        <BulkBarMoveButton {...upMoveProperties(properties)} />
+        <BulkBarMoveButton {...downMoveProperties(properties)} />
       </>
     );
   },

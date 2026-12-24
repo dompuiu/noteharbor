@@ -28,7 +28,24 @@ const {
     setupBudgetTable,
     setupTest,
     virtualizerStats,
-  } = budgetSupport;
+  } = budgetSupport,
+  runFilterCommit = async function runFilterCommit(): Promise<void> {
+    const { container } = await setupBudgetTable(gradingCompanyBudgetNotes());
+    {
+      const user = userEvent.setup();
+      await typeCompanyFilter(user);
+    }
+
+    await waitFor(() => {
+      expect(
+        container.querySelector(".table-footer-summary")?.textContent,
+      ).toContain("Showing 30 of 60 notes");
+    });
+
+    // Every visible row rendered once; a second commit for the same row set
+    // Would push the count past the number of rows on screen.
+    expectRenderedRowsWithinVisibleCount(container);
+  };
 
 vi.mock("../../src/lib/use-virtualizer", async () => {
   const {
@@ -64,29 +81,15 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-describe("notes table render budget", () => {
+describe("notes table render budget filter commit", () => {
   test("committing a filter renders each visible row once", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const { container } = await setupBudgetTable(gradingCompanyBudgetNotes());
-      {
-        const user = userEvent.setup();
-        await typeCompanyFilter(user);
-      }
-
-      await waitFor(() => {
-        expect(
-          container.querySelector(".table-footer-summary")?.textContent,
-        ).toContain("Showing 30 of 60 notes");
-      });
-
-      // Every visible row rendered once; a second commit for the same row set
-      // Would push the count past the number of rows on screen.
-      expectRenderedRowsWithinVisibleCount(container);
-    });
+    await runWithSetupModule(setupTest, runFilterCommit);
   });
+});
 
+describe("notes table render budget pan columns", () => {
   test("panning the columns renders no note rows and no table commit", async () => {
     expect.hasAssertions();
 
@@ -101,7 +104,9 @@ describe("notes table render budget", () => {
       expect(virtualizerStats.renders).toBe(0);
     });
   });
+});
 
+describe("notes table render budget window size", () => {
   test("fixed row height keeps the rendered window near 22 rows", async () => {
     expect.hasAssertions();
 
@@ -118,7 +123,9 @@ describe("notes table render budget", () => {
       expectWindowRowCount(container);
     });
   });
+});
 
+describe("notes table render budget scroll tick", () => {
   test("a scroll tick creates only the rows that enter the window", async () => {
     expect.hasAssertions();
 
@@ -127,7 +134,9 @@ describe("notes table render budget", () => {
       await expectScrollAddsOnlyWindowRows(container);
     });
   });
+});
 
+describe("notes table render budget checkbox", () => {
   test("ticking a checkbox renders one row", async () => {
     expect.hasAssertions();
 
@@ -140,7 +149,9 @@ describe("notes table render budget", () => {
       expect(noteRowRenderCount()).toBeLessThanOrEqual(1);
     });
   });
+});
 
+describe("notes table render budget actions menu", () => {
   test("opening a row's actions menu renders one row", async () => {
     expect.hasAssertions();
 

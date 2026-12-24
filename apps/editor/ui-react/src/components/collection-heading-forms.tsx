@@ -53,172 +53,234 @@ interface RenameCollectionFormProperties {
   ) => void;
 }
 
-// The save/cancel pair under every collection name form. One component keeps
-// The three drafts (edit, new, rename) reading alike.
-const CollectionCommitPair = function CollectionCommitPair({
+interface CollectionRenameFormProperties {
+  readonly children: LockedReactNode;
+  readonly onSubmit: (
+    event: LockedReactFormEvent<LockedHTMLFormElement>,
+  ) => void;
+}
+
+interface RenameAriaProperties {
+  readonly describedBy: string | undefined;
+  readonly isInvalid: boolean | undefined;
+}
+
+const noop = function noop(): void {},
+  createFieldReferenceSetter = function createFieldReferenceSetter(
+    reference: LockedReferenceObject<LockedHTMLInputElement | null> | undefined,
+  ): (element: LockedHTMLInputElement | null) => void {
+    return function setCollectionNameField(
+      element: LockedHTMLInputElement | null,
+    ): void {
+      if (reference !== undefined) {
+        Reflect.set(reference, "current", element);
+      }
+    };
+  },
+  CollectionSaveButton = function CollectionSaveButton(properties: {
+    readonly disabled: boolean;
+    readonly saving: boolean;
+  }): JSX.Element {
+    let content = "Save";
+    if (properties.saving) {
+      content = "Saving…";
+    }
+    return (
+      <button
+        className="button button-primary"
+        disabled={properties.disabled}
+        title="Save (Enter)"
+        type="submit"
+      >
+        {content}
+      </button>
+    );
+  },
+  CollectionCancelButton = function CollectionCancelButton({
+    disabled,
+    onCancel,
+  }: {
+    readonly disabled: boolean;
+    readonly onCancel: () => void;
+  }): JSX.Element {
+    return (
+      <button
+        className="button"
+        disabled={disabled}
+        onClick={onCancel}
+        title="Cancel (Esc)"
+        type="button"
+      >
+        Cancel
+      </button>
+    );
+  },
+  // The save/cancel pair under every collection name form. One component keeps
+  // The three drafts (edit, new, rename) reading alike.
+  CollectionCommitPair = function CollectionCommitPair({
     cancelDisabled,
     onCancel,
     saveDisabled,
     saving,
   }: CommitPairProperties): JSX.Element {
-    let content = "Save";
-    if (saving) {
-      content = "Saving…";
-    }
     return (
       <>
-        <button
-          className="button button-primary"
-          disabled={saveDisabled}
-          title="Save (Enter)"
-          type="submit"
-        >
-          {content}
-        </button>
-        <button
-          className="button"
-          disabled={cancelDisabled}
-          onClick={onCancel}
-          title="Cancel (Esc)"
-          type="button"
-        >
-          Cancel
-        </button>
+        <CollectionSaveButton disabled={saveDisabled} saving={saving} />
+        <CollectionCancelButton disabled={cancelDisabled} onCancel={onCancel} />
       </>
     );
   },
-  // The form shown while the existing collection name is being edited.
-  CollectionEditForm = function CollectionEditForm({
-    canSaveCollectionEdit,
-    collectionEditFieldRef,
-    collectionEditName,
-    loadingCollections,
-    onCancelCollectionEdit,
-    onCollectionEditNameBlur,
-    onCollectionEditNameChange,
-    onCollectionEditNameKeyDown,
-    onSaveCollectionEdit,
-    savingCollectionEdit,
-  }: CollectionEditFormProperties): JSX.Element {
+  CollectionRenameForm = function CollectionRenameForm({
+    children,
+    onSubmit,
+  }: CollectionRenameFormProperties): JSX.Element {
     return (
-      <form
-        className="collection-rename-form"
-        onSubmit={(event: LockedReactFormEvent<LockedHTMLFormElement>) => {
-          event.preventDefault();
-          void onSaveCollectionEdit?.();
-        }}
-      >
-        <input
-          aria-label="Collection name"
-          className="showcase-name-field"
-          disabled={savingCollectionEdit}
-          onBlur={onCollectionEditNameBlur ?? undefined}
-          onChange={(event: LockedReactChangeEvent<LockedHTMLInputElement>) =>
-            onCollectionEditNameChange?.(event.target.value)
-          }
-          onKeyDown={onCollectionEditNameKeyDown ?? undefined}
-          ref={(element: LockedHTMLInputElement | null): void => {
-            if (collectionEditFieldRef !== undefined) {
-              Reflect.set(collectionEditFieldRef, "current", element);
-            }
-          }}
-          value={collectionEditName}
-        />
-        <CollectionCommitPair
-          cancelDisabled={savingCollectionEdit}
-          onCancel={onCancelCollectionEdit ?? ((): void => {})}
-          saveDisabled={
-            !canSaveCollectionEdit || savingCollectionEdit || loadingCollections
-          }
-          saving={savingCollectionEdit}
-        />
+      <form className="collection-rename-form" onSubmit={onSubmit}>
+        {children}
       </form>
+    );
+  },
+  createEditSubmitHandler = function createEditSubmitHandler(
+    onSave: (() => void | Promise<void>) | undefined,
+  ): (event: LockedReactFormEvent<LockedHTMLFormElement>) => void {
+    return function handleEditSubmit(
+      event: LockedReactFormEvent<LockedHTMLFormElement>,
+    ): void {
+      event.preventDefault();
+      void onSave?.();
+    };
+  },
+  canSaveCollectionEdit = function canSaveCollectionEdit(
+    properties: CollectionEditFormProperties,
+  ): boolean {
+    return (
+      properties.canSaveCollectionEdit &&
+      !properties.savingCollectionEdit &&
+      !properties.loadingCollections
+    );
+  },
+  CollectionEditInput = function CollectionEditInput(
+    properties: CollectionEditFormProperties,
+  ): JSX.Element {
+    return (
+      <input
+        aria-label="Collection name"
+        className="showcase-name-field"
+        disabled={properties.savingCollectionEdit}
+        onBlur={properties.onCollectionEditNameBlur ?? undefined}
+        onChange={(event: LockedReactChangeEvent<LockedHTMLInputElement>) =>
+          properties.onCollectionEditNameChange?.(event.target.value)
+        }
+        onKeyDown={properties.onCollectionEditNameKeyDown ?? undefined}
+        ref={createFieldReferenceSetter(properties.collectionEditFieldRef)}
+        value={properties.collectionEditName}
+      />
+    );
+  },
+  // The form shown while the existing collection name is being edited.
+  CollectionEditForm = function CollectionEditForm(
+    properties: CollectionEditFormProperties,
+  ): JSX.Element {
+    return (
+      <CollectionRenameForm
+        onSubmit={createEditSubmitHandler(properties.onSaveCollectionEdit)}
+      >
+        <CollectionEditInput {...properties} />
+        <CollectionCommitPair
+          cancelDisabled={properties.savingCollectionEdit}
+          onCancel={properties.onCancelCollectionEdit ?? noop}
+          saveDisabled={!canSaveCollectionEdit(properties)}
+          saving={properties.savingCollectionEdit}
+        />
+      </CollectionRenameForm>
+    );
+  },
+  NewCollectionInput = function NewCollectionInput(
+    properties: NewCollectionFormProperties,
+  ): JSX.Element {
+    return (
+      <input
+        aria-label="Collection name"
+        className="showcase-name-field"
+        disabled={properties.savingNewCollection}
+        onChange={(event: LockedReactChangeEvent<LockedHTMLInputElement>) => {
+          properties.onNewCollectionNameChange?.(event.target.value);
+        }}
+        onKeyDown={properties.handleNewCollectionNameKeyDown}
+        ref={createFieldReferenceSetter(properties.collectionNameFieldRef)}
+        value={properties.draftCollectionName}
+      />
     );
   },
   // The form shown while a new collection is being named.
-  NewCollectionForm = function NewCollectionForm({
-    collectionNameFieldRef,
-    handleNewCollectionNameKeyDown,
-    handleNewCollectionSubmit,
-    draftCollectionName,
-    onCancelNewCollection,
-    onNewCollectionNameChange,
-    savingNewCollection,
-  }: NewCollectionFormProperties): JSX.Element {
+  NewCollectionForm = function NewCollectionForm(
+    properties: NewCollectionFormProperties,
+  ): JSX.Element {
     return (
-      <form
-        className="collection-rename-form"
-        onSubmit={handleNewCollectionSubmit}
-      >
-        <input
-          aria-label="Collection name"
-          className="showcase-name-field"
-          disabled={savingNewCollection}
-          onChange={(event: LockedReactChangeEvent<LockedHTMLInputElement>) => {
-            onNewCollectionNameChange?.(event.target.value);
-          }}
-          onKeyDown={handleNewCollectionNameKeyDown}
-          ref={(element: LockedHTMLInputElement | null): void => {
-            Reflect.set(collectionNameFieldRef, "current", element);
-          }}
-          value={draftCollectionName}
-        />
+      <CollectionRenameForm onSubmit={properties.handleNewCollectionSubmit}>
+        <NewCollectionInput {...properties} />
         <CollectionCommitPair
-          cancelDisabled={savingNewCollection}
-          onCancel={onCancelNewCollection ?? ((): void => {})}
-          saveDisabled={savingNewCollection}
-          saving={savingNewCollection}
+          cancelDisabled={properties.savingNewCollection}
+          onCancel={properties.onCancelNewCollection ?? noop}
+          saveDisabled={properties.savingNewCollection}
+          saving={properties.savingNewCollection}
         />
-      </form>
+      </CollectionRenameForm>
+    );
+  },
+  buildRenameAria = function buildRenameAria(
+    properties: RenameCollectionFormProperties,
+  ): RenameAriaProperties {
+    if (properties.collectionActionError) {
+      return {
+        describedBy: properties.collectionRenameErrorId,
+        isInvalid: true,
+      };
+    }
+    return { describedBy: undefined, isInvalid: undefined };
+  },
+  createRenameChangeHandler = function createRenameChangeHandler(
+    properties: RenameCollectionFormProperties,
+  ): (event: LockedReactChangeEvent<LockedHTMLInputElement>) => void {
+    return function handleRenameChange(
+      event: LockedReactChangeEvent<LockedHTMLInputElement>,
+    ): void {
+      properties.setCollectionRenameDraft(event.target.value);
+      properties.setCollectionActionError("");
+    };
+  },
+  RenameCollectionInput = function RenameCollectionInput(
+    properties: RenameCollectionFormProperties,
+  ): JSX.Element {
+    const aria = buildRenameAria(properties);
+    return (
+      <input
+        aria-describedby={aria.describedBy}
+        aria-invalid={aria.isInvalid}
+        aria-label="Collection name"
+        className="showcase-name-field"
+        disabled={properties.savingCollectionRename}
+        onChange={createRenameChangeHandler(properties)}
+        onKeyDown={properties.handleCollectionRenameKeyDown}
+        ref={createFieldReferenceSetter(properties.collectionRenameFieldRef)}
+        value={properties.collectionRenameDraft}
+      />
     );
   },
   // The name field shown while the collection is being renamed from the menu.
-  RenameCollectionForm = function RenameCollectionForm({
-    cancelCollectionRename,
-    collectionActionError,
-    collectionRenameDraft,
-    collectionRenameErrorId,
-    collectionRenameFieldRef,
-    handleCollectionRenameKeyDown,
-    savingCollectionRename,
-    setCollectionActionError,
-    setCollectionRenameDraft,
-    submitCollectionRename,
-  }: RenameCollectionFormProperties): JSX.Element {
-    let resolvedAriaDescribedby: string | undefined = collectionRenameErrorId,
-      resolvedAriaInvalid: boolean | undefined = true;
-    if (!collectionActionError) {
-      resolvedAriaDescribedby = undefined;
-      resolvedAriaInvalid = undefined;
-    }
+  RenameCollectionForm = function RenameCollectionForm(
+    properties: RenameCollectionFormProperties,
+  ): JSX.Element {
     return (
-      <form
-        className="collection-rename-form"
-        onSubmit={submitCollectionRename}
-      >
-        <input
-          aria-describedby={resolvedAriaDescribedby}
-          aria-invalid={resolvedAriaInvalid}
-          aria-label="Collection name"
-          className="showcase-name-field"
-          disabled={savingCollectionRename}
-          onChange={(event: LockedReactChangeEvent<LockedHTMLInputElement>) => {
-            setCollectionRenameDraft(event.target.value);
-            setCollectionActionError("");
-          }}
-          onKeyDown={handleCollectionRenameKeyDown}
-          ref={(element: LockedHTMLInputElement | null): void => {
-            Reflect.set(collectionRenameFieldRef, "current", element);
-          }}
-          value={collectionRenameDraft}
-        />
+      <CollectionRenameForm onSubmit={properties.submitCollectionRename}>
+        <RenameCollectionInput {...properties} />
         <CollectionCommitPair
-          cancelDisabled={savingCollectionRename}
-          onCancel={cancelCollectionRename}
-          saveDisabled={savingCollectionRename}
-          saving={savingCollectionRename}
+          cancelDisabled={properties.savingCollectionRename}
+          onCancel={properties.cancelCollectionRename}
+          saveDisabled={properties.savingCollectionRename}
+          saving={properties.savingCollectionRename}
         />
-      </form>
+      </CollectionRenameForm>
     );
   },
   collectionHeadingFormsModule = {

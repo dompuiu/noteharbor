@@ -30,21 +30,24 @@ const {
     makeCollection({ id: 1, name: "Serban's Notes" }),
     makeCollection({ id: 2, name: "Vault" }),
   ],
-  note = function note(
+  collectionOrderValueFor = function collectionOrderValueFor(
+    collectionId: number,
+  ): number {
+    if (collectionId === 1) {
+      return 1;
+    }
+    return 2;
+  },
+  baseNoteFields = function baseNoteFields(
     id: number,
     collection: DomainTypes.Collection,
-    overrides: Readonly<Partial<DomainTypes.Note>> = {},
-  ): DomainTypes.Note {
-    let collectionOrderValue = 2;
-    if (collection.id === 1) {
-      collectionOrderValue = 1;
-    }
-    return makeNote({
+  ): Readonly<Partial<DomainTypes.Note>> {
+    return {
       catalog_number: `Cat ${id}`,
       collection: collection.name,
       collection_id: collection.id,
       collection_name: collection.name,
-      collection_order: collectionOrderValue,
+      collection_order: collectionOrderValueFor(collection.id),
       denomination: `NOTE-${id}`,
       display_order: id,
       grade: "",
@@ -53,8 +56,14 @@ const {
       issue_date: "",
       serial: "",
       url: undefined,
-      ...overrides,
-    });
+    };
+  },
+  note = function note(
+    id: number,
+    collection: DomainTypes.Collection,
+    overrides: Readonly<Partial<DomainTypes.Note>> = {},
+  ): DomainTypes.Note {
+    return makeNote({ ...baseNoteFields(id, collection), ...overrides });
   },
   NOTES = [
     note(1, COLLECTIONS[0], {

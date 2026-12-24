@@ -9,16 +9,21 @@ interface TagSuggestionProperties {
   readonly vocabulary?: readonly string[];
 }
 
-const TagSuggestionCloud = function TagSuggestionCloud({
-  limit = DEFAULT_SUGGESTION_LIMIT,
-  onSelect,
-  query = "",
-  selected = [],
-  vocabulary = [],
-}: TagSuggestionProperties): JSX.Element | undefined {
-  const selectedKeys = new Set(selected.map((tag) => tag.toLowerCase())),
-    searchValue = query.trim().toLowerCase(),
-    items = vocabulary
+interface TagSuggestionButtonProperties {
+  readonly onSelect: (tag: string) => void;
+  readonly tag: string;
+}
+
+const resolveTagSuggestionItems = function resolveTagSuggestionItems(
+    properties: TagSuggestionProperties,
+  ): readonly string[] {
+    const limit = properties.limit ?? DEFAULT_SUGGESTION_LIMIT,
+      query = properties.query ?? "",
+      selected = properties.selected ?? [],
+      vocabulary = properties.vocabulary ?? [],
+      selectedKeys = new Set(selected.map((tag) => tag.toLowerCase())),
+      searchValue = query.trim().toLowerCase();
+    return vocabulary
       .filter((tag) => {
         const returnValue =
           !selectedKeys.has(tag.toLowerCase()) &&
@@ -26,30 +31,45 @@ const TagSuggestionCloud = function TagSuggestionCloud({
         return returnValue;
       })
       .slice(0, limit);
-
-  if (items.length === 0) {
-    return undefined;
-  }
-
-  return (
-    <div className="suggestion-cloud">
-      {items.map((tag) => {
-        const returnValue = (
-          <button
-            className="suggestion-tag table-filter-chip"
-            key={tag}
-            onClick={() => {
-              onSelect(tag);
-            }}
-            type="button"
-          >
-            {tag}
-          </button>
-        );
-        return returnValue;
-      })}
-    </div>
-  );
-};
+  },
+  TagSuggestionButton = function TagSuggestionButton(
+    properties: TagSuggestionButtonProperties,
+  ): JSX.Element {
+    return (
+      <button
+        className="suggestion-tag table-filter-chip"
+        onClick={(): void => {
+          properties.onSelect(properties.tag);
+        }}
+        type="button"
+      >
+        {properties.tag}
+      </button>
+    );
+  },
+  collectTagSuggestionButtons = function collectTagSuggestionButtons(
+    items: readonly string[],
+    onSelect: (tag: string) => void,
+  ): readonly JSX.Element[] {
+    return items.map((tag) => {
+      const returnValue = (
+        <TagSuggestionButton key={tag} onSelect={onSelect} tag={tag} />
+      );
+      return returnValue;
+    });
+  },
+  TagSuggestionCloud = function TagSuggestionCloud(
+    properties: TagSuggestionProperties,
+  ): JSX.Element | undefined {
+    const items = resolveTagSuggestionItems(properties);
+    if (items.length === 0) {
+      return undefined;
+    }
+    return (
+      <div className="suggestion-cloud">
+        {collectTagSuggestionButtons(items, properties.onSelect)}
+      </div>
+    );
+  };
 
 export default TagSuggestionCloud;

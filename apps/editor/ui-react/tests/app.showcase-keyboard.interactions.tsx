@@ -9,6 +9,18 @@ import { expect, vi } from "vitest";
 import showcaseKeyboardSupport from "./app.showcase-keyboard.support";
 import userEvent from "@testing-library/user-event";
 
+interface GridRect {
+  bottom: number;
+  height: number;
+  left: number;
+  right: number;
+  toJSON: () => void;
+  top: number;
+  width: number;
+  x: number;
+  y: number;
+}
+
 const {
     CARD_WIDTH,
     DEFAULT_CARD_HEIGHT,
@@ -22,6 +34,26 @@ const {
     renderAt,
     search,
   } = showcaseKeyboardSupport,
+  makeGridRect = function makeGridRect(
+    row: number,
+    column: number,
+    height: number,
+  ): GridRect {
+    const left = column * CARD_WIDTH,
+      top = row * height;
+    return {
+      // A fabricated DOM rect is narrowed to the browser's type below.
+      bottom: top + height,
+      height,
+      left,
+      right: left + CARD_WIDTH,
+      toJSON: (): void => {},
+      top,
+      width: CARD_WIDTH,
+      x: left,
+      y: top,
+    };
+  },
   stubGridRects = function stubGridRects(
     cards: readonly LockedElement[],
     columns: number,
@@ -30,34 +62,9 @@ const {
     for (const [index, card] of cards.entries()) {
       const row = Math.floor(index / columns),
         column = index % columns;
-      Reflect.set(
-        card,
-        "getBoundingClientRect",
-        (): {
-          bottom: number;
-          height: number;
-          left: number;
-          right: number;
-          toJSON: () => void;
-          top: number;
-          width: number;
-          x: number;
-          y: number;
-        } => {
-          const returnValue = {
-            // A fabricated DOM rect is narrowed to the browser's type below.
-            bottom: row * height + height,
-            height,
-            left: column * CARD_WIDTH,
-            right: column * CARD_WIDTH + CARD_WIDTH,
-            toJSON: (): void => {},
-            top: row * height,
-            width: CARD_WIDTH,
-            x: column * CARD_WIDTH,
-            y: row * height,
-          };
-          return returnValue;
-        },
+
+      Reflect.set(card, "getBoundingClientRect", () =>
+        makeGridRect(row, column, height),
       );
     }
   },
@@ -69,9 +76,7 @@ const {
       sub = screen.getByRole("button", { name: "Open grouping Sub" });
     return { note, sub };
   },
-  setupManyNotesView = async function setupManyNotesView(): Promise<
-    HTMLElement[]
-  > {
+  mockManyNotesTree = function mockManyNotesTree(): void {
     vi.mocked(getShowcaseTree).mockResolvedValue({
       nodes: [
         categoryNode({
@@ -82,18 +87,32 @@ const {
       ],
       showcase_id: 1,
     });
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    await screen.findAllByRole("button", { name: /^1917 #\d+ · 1 leu$/ });
+  },
+  collectShowcaseCards = function collectShowcaseCards(): HTMLElement[] {
     const cards = [
       ...document.querySelectorAll<HTMLElement>(
         ".showcase-screen .showcase-card, .showcase-screen .showcase-ghost-add",
       ),
     ];
+
     stubGridRects(cards, GRID_COLUMN_COUNT, { height: DEFAULT_CARD_HEIGHT });
+    return cards;
+  },
+  stubViewportHeight = function stubViewportHeight(): void {
     Object.defineProperty(globalThis, "innerHeight", {
       configurable: true,
       value: VIEWPORT_HEIGHT,
     });
+  },
+  setupManyNotesView = async function setupManyNotesView(): Promise<
+    HTMLElement[]
+  > {
+    mockManyNotesTree();
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await screen.findAllByRole("button", { name: /^1917 #\d+ · 1 leu$/ });
+    const cards = collectShowcaseCards();
+
+    stubViewportHeight();
     return cards;
   },
   openPreviewWithKey = async function openPreviewWithKey(

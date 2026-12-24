@@ -23,7 +23,52 @@ const {
       }),
     ],
     updated_at: "rev-1",
-  });
+  }),
+  makeBackImagesNote = function makeBackImagesNote(): ReturnType<
+    typeof makeNote
+  > {
+    return makeNote({
+      images: [
+        makeImage({
+          localPath: "/api/images/notes/1/back.jpg",
+          type: "back",
+          variant: "full",
+        }),
+        makeImage({
+          localPath: "/api/images/notes/1/back-thumb.jpg",
+          type: "back",
+          variant: "thumbnail",
+        }),
+      ],
+      updated_at: "rev-2",
+    });
+  },
+  runBackOnlyFallback = function runBackOnlyFallback(): void {
+    const backOnly = makeNote({
+      images: [
+        makeImage({
+          localPath: "/api/images/notes/2/back.jpg",
+          type: "back",
+          variant: "full",
+        }),
+      ],
+      updated_at: "v1",
+    });
+
+    expect(firstAvailableNoteImage(backOnly)).toStrictEqual({
+      path: "/api/images/notes/2/back.jpg?v=v1",
+      type: "back",
+      variant: "full",
+    });
+  },
+  runPickBack = function runPickBack(): void {
+    const withBack = makeBackImagesNote();
+
+    expect(pickBackImage(withBack)).toBe(
+      "/api/images/notes/1/back-thumb.jpg?v=rev-2",
+    );
+    expect(pickBackImage(note)).toBe("");
+  };
 
 describe("versionedImagePath", () => {
   test("appends the note version to cache-bust", () => {
@@ -39,7 +84,9 @@ describe("versionedImagePath", () => {
       "/api/images/x.jpg?a=1&v=7",
     );
   });
+});
 
+describe("versionedImagePath part 2", () => {
   test("returns an empty string for a missing path", () => {
     expect.hasAssertions();
     expect(versionedImagePath(undefined, "7")).toBe("");
@@ -73,28 +120,17 @@ describe("firstAvailableNoteImage", () => {
       variant: "thumbnail",
     });
   });
+});
 
+describe("firstAvailableNoteImage part 2", () => {
   test("falls back to the back when there is no front", () => {
     expect.hasAssertions();
 
-    const backOnly = makeNote({
-      images: [
-        makeImage({
-          localPath: "/api/images/notes/2/back.jpg",
-          type: "back",
-          variant: "full",
-        }),
-      ],
-      updated_at: "v1",
-    });
-
-    expect(firstAvailableNoteImage(backOnly)).toStrictEqual({
-      path: "/api/images/notes/2/back.jpg?v=v1",
-      type: "back",
-      variant: "full",
-    });
+    runBackOnlyFallback();
   });
+});
 
+describe("firstAvailableNoteImage part 3", () => {
   test("returns undefined when the note has no images", () => {
     expect.hasAssertions();
     expect(firstAvailableNoteImage(makeNote({ images: [] }))).toBeUndefined();
@@ -105,25 +141,6 @@ describe("pickBackImage", () => {
   test("prefers the back thumbnail and falls back to full", () => {
     expect.hasAssertions();
 
-    const withBack = makeNote({
-      images: [
-        makeImage({
-          localPath: "/api/images/notes/1/back.jpg",
-          type: "back",
-          variant: "full",
-        }),
-        makeImage({
-          localPath: "/api/images/notes/1/back-thumb.jpg",
-          type: "back",
-          variant: "thumbnail",
-        }),
-      ],
-      updated_at: "rev-2",
-    });
-
-    expect(pickBackImage(withBack)).toBe(
-      "/api/images/notes/1/back-thumb.jpg?v=rev-2",
-    );
-    expect(pickBackImage(note)).toBe("");
+    runPickBack();
   });
 });

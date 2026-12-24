@@ -1,5 +1,6 @@
 import { expect, vi } from "vitest";
 import { fireEvent, render } from "@testing-library/react";
+import type DomainTypes from "../../src/types/domain";
 import FakeResizeObserver from "../support/fake-resize-observer";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
@@ -10,12 +11,48 @@ import fixturesModule from "../support/fixtures";
 var { makeCollection, makeImage, makeNote } = fixturesModule,
   { getNotes } = apiModule;
 
+interface PinnedOffsetsElements {
+  readonly catalog: LockedHTMLElement;
+  readonly order: LockedHTMLElement;
+  readonly reorder: LockedHTMLElement;
+  readonly selection: LockedHTMLElement;
+  readonly thumbnail: LockedHTMLElement;
+}
+
 const WIDE_SCROLLER_WIDTH = 1600,
   DEFAULT_ELEMENT_WIDTH = 1000,
   LEADING_COLUMN_COUNT = 4,
   PAN_STEP = 200,
   DRAG_PAN_SCROLL_LEFT = 100,
   PX_SUFFIX = "px",
+  OVERFLOW_DIMENSIONS = {
+    clientWidth: {
+      configurable: true,
+      value: DEFAULT_ELEMENT_WIDTH,
+    },
+    scrollWidth: {
+      configurable: true,
+      value: WIDE_SCROLLER_WIDTH,
+    },
+  },
+  FRONT_THUMBNAIL = makeImage({
+    localPath: "/images/front-thumb.png",
+    type: "front",
+    variant: "thumbnail",
+  }),
+  createDomRect = function createDomRect(width: number): DOMRect {
+    return {
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: width,
+      toJSON: () => ({}),
+      top: 0,
+      width,
+      x: 0,
+      y: 0,
+    };
+  },
   parseWidth = function parseWidth(width: string): number {
     return Number(width.slice(0, -PX_SUFFIX.length));
   },
@@ -57,16 +94,7 @@ const WIDE_SCROLLER_WIDTH = 1600,
 
     {
       const element = requireElement(scroller);
-      Object.defineProperties(element, {
-        clientWidth: {
-          configurable: true,
-          value: DEFAULT_ELEMENT_WIDTH,
-        },
-        scrollWidth: {
-          configurable: true,
-          value: WIDE_SCROLLER_WIDTH,
-        },
-      });
+      Object.defineProperties(element, OVERFLOW_DIMENSIONS);
       element.scrollLeft = 0;
       return element;
     }
@@ -82,31 +110,23 @@ const WIDE_SCROLLER_WIDTH = 1600,
       (col: { readonly style: { readonly width: string } }) => col.style.width,
     );
   },
-  expectPinnedOffsets = function expectPinnedOffsets({
-    catalog,
-    order,
-    reorder,
-    selection,
-    thumbnail,
-  }: {
-    readonly catalog: LockedHTMLElement;
-    readonly order: LockedHTMLElement;
-    readonly reorder: LockedHTMLElement;
-    readonly selection: LockedHTMLElement;
-    readonly thumbnail: LockedHTMLElement;
-  }): void {
+  expectStickyLeft = function expectStickyLeft(
+    element: LockedHTMLElement,
+    value: string,
+  ): void {
+    expect(element.style.getPropertyValue("--table-sticky-left")).toBe(value);
+  },
+  expectPinnedOffsets = function expectPinnedOffsets(
+    elements: PinnedOffsetsElements,
+  ): void {
     // The stylesheet turns this offset into `left` (plus the pan offset).
     // The drag cell is the row's outer left edge, so it pins at 0 and holds
     // The selection border while the table is panned.
-    expect(reorder.style.getPropertyValue("--table-sticky-left")).toBe("0px");
-    expect(selection.style.getPropertyValue("--table-sticky-left")).toBe(
-      "24px",
-    );
-    expect(order.style.getPropertyValue("--table-sticky-left")).toBe("68px");
-    expect(thumbnail.style.getPropertyValue("--table-sticky-left")).toBe(
-      "116px",
-    );
-    expect(catalog.style.getPropertyValue("--table-sticky-left")).toBe("184px");
+    expectStickyLeft(elements.reorder, "0px");
+    expectStickyLeft(elements.selection, "24px");
+    expectStickyLeft(elements.order, "68px");
+    expectStickyLeft(elements.thumbnail, "116px");
+    expectStickyLeft(elements.catalog, "184px");
   },
   expectPinnedEndMarker = function expectPinnedEndMarker({
     catalog,
@@ -158,63 +178,40 @@ const WIDE_SCROLLER_WIDTH = 1600,
     expect(scroller.scrollLeft).toBe(0);
     expect(scroller.classList.contains("is-scrolled-x")).toBe(false);
   },
+  mockedRect = function mockedRect(this: LockedHTMLElement): DOMRect {
+    // The scroller stands in for a wide window; the table's width follows it
+    // (clamped to the 1200px minimum). Other elements keep the old 1000px.
+    let width = DEFAULT_ELEMENT_WIDTH;
+    if (this.classList.contains("table-scroll-x")) {
+      width = WIDE_SCROLLER_WIDTH;
+    }
+
+    return createDomRect(width);
+  },
+  makePinnedNote = function makePinnedNote(): DomainTypes.Note {
+    return makeNote({
+      catalog_number: "Fr. 2300",
+      denomination: "$1",
+      display_order: 1,
+      grade: "65",
+      grading_company: "PMG",
+      id: 1,
+      images: [FRONT_THUMBNAIL],
+      issue_date: "1928",
+      serial: "A00000001A",
+      url: undefined,
+    });
+  },
+  setupNotesMock = function setupNotesMock(): void {
+    vi.mocked(getNotes).mockResolvedValue({ notes: [makePinnedNote()] });
+  },
   setupTest = function setupTest(): void {
     localStorage.clear();
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-      function mockedRect(this: LockedHTMLElement): {
-        bottom: number;
-        height: number;
-        left: number;
-        right: number;
-        toJSON: () => Record<string, never>;
-        top: number;
-        width: number;
-        x: number;
-        y: number;
-      } {
-        // The scroller stands in for a wide window; the table's width follows it
-        // (clamped to the 1200px minimum). Other elements keep the old 1000px.
-        let width = DEFAULT_ELEMENT_WIDTH;
-        if (this.classList.contains("table-scroll-x")) {
-          width = WIDE_SCROLLER_WIDTH;
-        }
-
-        return {
-          bottom: 600,
-          height: 600,
-          left: 0,
-          right: width,
-          toJSON: (): Record<string, never> => ({}),
-          top: 0,
-          width,
-          x: 0,
-          y: 0,
-        };
-      },
+      mockedRect,
     );
-    vi.mocked(getNotes).mockResolvedValue({
-      notes: [
-        makeNote({
-          catalog_number: "Fr. 2300",
-          denomination: "$1",
-          display_order: 1,
-          grade: "65",
-          grading_company: "PMG",
-          id: 1,
-          images: [
-            makeImage({
-              localPath: "/images/front-thumb.png",
-              type: "front",
-              variant: "thumbnail",
-            }),
-          ],
-          issue_date: "1928",
-          serial: "A00000001A",
-          url: undefined,
-        }),
-      ],
-    });
+    setupNotesMock();
   },
   pinningHarness = {
     DRAG_PAN_SCROLL_LEFT,

@@ -1,6 +1,23 @@
 import type DomainTypes from "../types/domain";
 import type { PositionMode } from "./note-form";
 
+interface CaptionCollectionOptions {
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly isCreateMode: boolean;
+  readonly selectedCollectionId: number | undefined;
+  readonly targetCollection: DomainTypes.Collection | undefined;
+}
+
+interface RestoreSameCollectionPlacementOptions {
+  readonly initialPositionMode: PositionMode;
+  readonly isCreateMode: boolean;
+  readonly setDestinationNotesError: (message: string) => void;
+  readonly setDestinationNotesLoading: (isLoading: boolean) => void;
+  readonly setDestinationNotesOverride: (
+    notes: readonly DomainTypes.Note[] | undefined,
+  ) => void;
+}
+
 const hasPlacementNoteId = function hasPlacementNoteId(
     noteId: number | string | undefined,
   ): boolean {
@@ -12,12 +29,9 @@ const hasPlacementNoteId = function hasPlacementNoteId(
     }
     return noteId.length > 0;
   },
-  captionCollectionFor = function captionCollectionFor(options: {
-    readonly collections: readonly DomainTypes.Collection[];
-    readonly isCreateMode: boolean;
-    readonly selectedCollectionId: number | undefined;
-    readonly targetCollection: DomainTypes.Collection | undefined;
-  }): DomainTypes.Collection | undefined {
+  captionCollectionFor = function captionCollectionFor(
+    options: CaptionCollectionOptions,
+  ): DomainTypes.Collection | undefined {
     const {
       collections,
       isCreateMode,
@@ -33,32 +47,25 @@ const hasPlacementNoteId = function hasPlacementNoteId(
       ) ?? undefined
     );
   },
-  restoreSameCollectionPlacement =
-    function restoreSameCollectionPlacement(options: {
-      readonly initialPositionMode: PositionMode;
-      readonly isCreateMode: boolean;
-      readonly setDestinationNotesError: (message: string) => void;
-      readonly setDestinationNotesLoading: (isLoading: boolean) => void;
-      readonly setDestinationNotesOverride: (
-        notes: readonly DomainTypes.Note[] | undefined,
-      ) => void;
-    }): PositionMode {
-      const {
-        initialPositionMode,
-        isCreateMode,
-        setDestinationNotesError,
-        setDestinationNotesLoading,
-        setDestinationNotesOverride,
-      } = options;
+  restoreSameCollectionPlacement = function restoreSameCollectionPlacement(
+    options: RestoreSameCollectionPlacementOptions,
+  ): PositionMode {
+    const {
+      initialPositionMode,
+      isCreateMode,
+      setDestinationNotesError,
+      setDestinationNotesLoading,
+      setDestinationNotesOverride,
+    } = options;
 
-      setDestinationNotesOverride(undefined);
-      setDestinationNotesLoading(false);
-      setDestinationNotesError("");
-      if (isCreateMode) {
-        return initialPositionMode;
-      }
-      return "keep";
-    },
+    setDestinationNotesOverride(undefined);
+    setDestinationNotesLoading(false);
+    setDestinationNotesError("");
+    if (isCreateMode) {
+      return initialPositionMode;
+    }
+    return "keep";
+  },
   initialPlacementState = function initialPlacementState(
     placementNoteId: number | string | undefined,
     placementInitialPositionMode: PositionMode,

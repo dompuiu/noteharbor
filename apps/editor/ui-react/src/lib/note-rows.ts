@@ -55,6 +55,16 @@ const noteDisplayName = function noteDisplayName(
       rowNoteId: rowNoteIdValue,
     };
   },
+  landingNote = function landingNote(
+    remaining: readonly DomainTypes.Note[],
+    removedIndex: number,
+  ): DomainTypes.Note {
+    return (
+      remaining.at(removedIndex) ??
+      remaining.at(removedIndex - 1) ??
+      remaining[0]
+    );
+  },
   // Where the slideshow lands after the note with `removedId` leaves its list:
   // The note that slips into the removed slot, else the one before it, else the
   // First. Null means the list emptied and there is no slide to land on. Resolved
@@ -77,59 +87,55 @@ const noteDisplayName = function noteDisplayName(
         return undefined;
       }
 
-      {
-        const landing =
-          remaining.at(removedIndex) ??
-          remaining.at(removedIndex - 1) ??
-          remaining[0];
-
-        return landing.id;
-      }
+      return landingNote(remaining, removedIndex).id;
     }
   },
   // Drops `removedId` and closes the ID-column gap the same way the backend
   // Does (`display_order - 1 WHERE display_order > removed_order`), so the
   // Optimistic list never shows stale IDs while the refetch is skipped. A note
   // Without a `display_order` only filters, matching the backend's no-op.
+  collectRemovedOrders = function collectRemovedOrders(
+    noteList: readonly DomainTypes.Note[],
+    removed: Readonly<Set<number>>,
+  ): number[] {
+    return noteList
+      .filter((note) => removed.has(note.id))
+      .map((note) => note.display_order)
+      .filter((order): order is number => order !== undefined);
+  },
+  renumberNote = function renumberNote(
+    note: DomainTypes.Note,
+    removedOrders: readonly number[],
+  ): DomainTypes.Note {
+    const displayOrder = note.display_order;
+    if (displayOrder === undefined) {
+      return note;
+    }
+    {
+      const shift = removedOrders.filter(
+        (removedOrder) => removedOrder < displayOrder,
+      ).length;
+      if (shift) {
+        return { ...note, display_order: displayOrder - shift };
+      }
+      return note;
+    }
+  },
   dropNotesAndRenumber = function dropNotesAndRenumber(
     noteList: readonly DomainTypes.Note[],
     removedIds: readonly number[],
   ): readonly DomainTypes.Note[] {
     const removed = new Set(removedIds);
-
     if (removed.size === 0) {
       return noteList;
     }
-
     {
-      const removedOrders = noteList
-          .filter((note) => removed.has(note.id))
-          .map((note) => note.display_order)
-          .filter((order): order is number => order !== undefined),
+      const removedOrders = collectRemovedOrders(noteList, removed),
         remaining = noteList.filter((note) => !removed.has(note.id));
-
       if (removedOrders.length === 0) {
         return remaining;
       }
-
-      return remaining.map((note) => {
-        const displayOrder = note.display_order;
-
-        if (displayOrder === undefined) {
-          return note;
-        }
-
-        {
-          const shift = removedOrders.filter(
-            (removedOrder) => removedOrder < displayOrder,
-          ).length;
-
-          if (shift) {
-            return { ...note, display_order: displayOrder - shift };
-          }
-          return note;
-        }
-      });
+      return remaining.map((note) => renumberNote(note, removedOrders));
     }
   },
   dropNoteAndRenumber = function dropNoteAndRenumber(

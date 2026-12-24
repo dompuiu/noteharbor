@@ -67,32 +67,35 @@ const {
       denomination: "CCCC",
       grading_company: "PMG",
     }),
-  ];
+  ],
+  runModeClickTest = async function runModeClickTest(): Promise<void> {
+    vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
+    const user = await setupFiltersTable();
+    await typeFilterDraft(user, "Catalog", "23");
 
-describe("notes table filter commit mode", () => {
-  test("clicking the mode control flips, keeps the draft and returns focus", async () => {
-    expect.hasAssertions();
+    await user.click(filterModeButton("Add"));
 
-    await runWithSetupModule(setupTest, async () => {
-      vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
-      const user = await setupFiltersTable();
-      await typeFilterDraft(user, "Catalog", "23");
+    expectModeFlipKeepsCatalogDraft();
+    await user.keyboard("{Enter}");
 
-      await user.click(filterModeButton("Add"));
-
-      expectModeFlipKeepsCatalogDraft();
-      await user.keyboard("{Enter}");
-
-      expect(
-        screen.getByRole("button", { name: "Edit Catalog filter 23" }),
-      ).toBeInTheDocument();
-    });
-  });
-
-  test("a tag suggestion pick follows Replace", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    expect(
+      screen.getByRole("button", { name: "Edit Catalog filter 23" }),
+    ).toBeInTheDocument();
+  },
+  expectTagChipsSwapped = function expectTagChipsSwapped(): void {
+    expect(
+      screen.queryByRole("button", {
+        name: "Edit Tags filter 2 digits",
+      }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", {
+        name: "Edit Tags filter BNR: 298b",
+      }),
+    ).toBeInTheDocument();
+  },
+  runTagSuggestionPickTest =
+    async function runTagSuggestionPickTest(): Promise<void> {
       vi.mocked(getNotes).mockResolvedValue({ notes: tagNotes });
       const user = await setupFiltersTable();
       await selectTagSuggestion(user, "2 digits");
@@ -102,24 +105,10 @@ describe("notes table filter commit mode", () => {
       ).toBeInTheDocument();
 
       await pickTagSuggestionAfterTyping(user, "BNR", "BNR: 298b");
-
-      expect(
-        screen.queryByRole("button", {
-          name: "Edit Tags filter 2 digits",
-        }),
-      ).toBeNull();
-      expect(
-        screen.getByRole("button", {
-          name: "Edit Tags filter BNR: 298b",
-        }),
-      ).toBeInTheDocument();
-    });
-  });
-
-  test("a refused range keeps the draft, the chips and the latched mode", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+      expectTagChipsSwapped();
+    },
+  runRefusedRangeModeTest =
+    async function runRefusedRangeModeTest(): Promise<void> {
       vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
       const user = await setupFiltersTable();
       await commitChip(user, "Catalog", "22");
@@ -137,13 +126,9 @@ describe("notes table filter commit mode", () => {
       expect(
         screen.getByRole("button", { name: "Edit Catalog filter 23" }),
       ).toBeInTheDocument();
-    });
-  });
-
-  test("hiding a filtered column drops its chips and keeps the mode", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  runHiddenColumnModeTest =
+    async function runHiddenColumnModeTest(): Promise<void> {
       const user = await setupFiltersTable();
       await user.click(filterInput("Catalog"));
       await latchAdd(user);
@@ -156,96 +141,138 @@ describe("notes table filter commit mode", () => {
         screen.queryByRole("button", { name: /^Edit Company/ }),
       ).toBeNull();
       expect(filterModeButton("Replace")).toBeInTheDocument();
-    });
-  });
+    },
+  runRemountModeTest = async function runRemountModeTest(): Promise<void> {
+    const { unmount } = renderTable(),
+      user = userEvent.setup();
 
-  test("the latched mode survives a remount", async () => {
-    expect.hasAssertions();
+    await screen.findByText("AAAA");
+    await user.click(filterModeButton("Add"));
 
-    await runWithSetupModule(setupTest, async () => {
-      const { unmount } = renderTable(),
-        user = userEvent.setup();
+    expect(filterModeButton("Replace")).toBeInTheDocument();
 
-      await screen.findByText("AAAA");
-      await user.click(filterModeButton("Add"));
+    unmount();
+    renderTable();
+    await screen.findByText("AAAA");
 
-      expect(filterModeButton("Replace")).toBeInTheDocument();
+    expect(filterModeButton("Replace")).toBeInTheDocument();
+  },
+  runKeyboardModeTest = async function runKeyboardModeTest(): Promise<void> {
+    const user = await setupFiltersTable();
+    await user.click(filterInput("Catalog"));
+    await user.tab();
 
-      unmount();
-      renderTable();
-      await screen.findByText("AAAA");
+    expect(filterModeButton("Add")).toHaveFocus();
 
-      expect(filterModeButton("Replace")).toBeInTheDocument();
-    });
-  });
+    await user.keyboard("{Enter}");
 
-  test("the mode control flips from the keyboard and returns focus", async () => {
-    expect.hasAssertions();
+    expectModeControlAndInputFocus("Replace");
+    await tabToModeControl(user, "Replace");
+    await user.keyboard(" ");
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = await setupFiltersTable();
-      await user.click(filterInput("Catalog"));
-      await user.tab();
-
-      expect(filterModeButton("Add")).toHaveFocus();
-
-      await user.keyboard("{Enter}");
-
-      expectModeControlAndInputFocus("Replace");
-      await tabToModeControl(user, "Replace");
-      await user.keyboard(" ");
-
-      expectModeControlAndInputFocus("Add");
-    });
-  });
-
-  test("at rest the mode control leads the / keycap", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      renderTable();
-      await screen.findByText("AAAA");
-
-      const field = requireElement(
-          document.querySelector<HTMLElement>(".table-search--scoped"),
-          "filter field",
-        ),
-        button = filterModeButton("Add"),
-        keycap = requireElement(
-          field.querySelector<HTMLElement>(".table-search-hint"),
-          "filter keycap",
-        );
-
-      expect(button).toHaveTextContent("replace");
-      expect(button).toHaveAttribute(
-        "title",
-        "Click or Shift+Enter to switch to Add",
+    expectModeControlAndInputFocus("Add");
+  },
+  restModeElements = function restModeElements(): {
+    readonly button: HTMLElement;
+    readonly field: LockedHTMLElement;
+    readonly keycap: LockedHTMLElement;
+  } {
+    const field = requireElement(
+        document.querySelector<HTMLElement>(".table-search--scoped"),
+        "filter field",
+      ),
+      button = filterModeButton("Add"),
+      keycap = requireElement(
+        field.querySelector<HTMLElement>(".table-search-hint"),
+        "filter keycap",
       );
-      expect(keycap).toHaveTextContent("/");
-      expect([...field.children].indexOf(button)).toBeLessThan(
-        [...field.children].indexOf(keycap),
+    return { button, field, keycap };
+  },
+  runRestModeTest = async function runRestModeTest(): Promise<void> {
+    renderTable();
+    await screen.findByText("AAAA");
+    const { button, field, keycap } = restModeElements();
+
+    expect(button).toHaveTextContent("replace");
+    expect(button).toHaveAttribute(
+      "title",
+      "Click or Shift+Enter to switch to Add",
+    );
+    expect(keycap).toHaveTextContent("/");
+    expect([...field.children].indexOf(button)).toBeLessThan(
+      [...field.children].indexOf(keycap),
+    );
+  },
+  runTypingHintTest = async function runTypingHintTest(): Promise<void> {
+    const user = await setupFiltersTable();
+    await user.type(filterInput("Catalog"), "22");
+
+    {
+      const hint = requireElement(
+        document.querySelector<HTMLElement>(".table-filter-enter"),
+        "commit hint",
       );
+
+      expect(hint).toHaveTextContent("⏎");
+
+      expectTypingCommitHint(hint);
+      expectTypingCommitHintKeycapsAndButton(hint);
+    }
+  },
+  registerModeLatchTestsOne = function registerModeLatchTestsOne(): void {
+    test("clicking the mode control flips, keeps the draft and returns focus", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runModeClickTest);
     });
-  });
 
-  test("typing names the commit and the flip key beside it", async () => {
-    expect.hasAssertions();
+    test("a tag suggestion pick follows Replace", async () => {
+      expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = await setupFiltersTable();
-      await user.type(filterInput("Catalog"), "22");
-
-      {
-        const hint = requireElement(
-          document.querySelector<HTMLElement>(".table-filter-enter"),
-          "commit hint",
-        );
-
-        expect(hint).toHaveTextContent("⏎");
-
-        expectTypingCommitHint(hint);
-        expectTypingCommitHintKeycapsAndButton(hint);
-      }
+      await runWithSetupModule(setupTest, runTagSuggestionPickTest);
     });
-  });
+
+    test("a refused range keeps the draft, the chips and the latched mode", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runRefusedRangeModeTest);
+    });
+  },
+  registerModeLatchTestsTwo = function registerModeLatchTestsTwo(): void {
+    test("hiding a filtered column drops its chips and keeps the mode", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runHiddenColumnModeTest);
+    });
+
+    test("the latched mode survives a remount", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runRemountModeTest);
+    });
+
+    test("the mode control flips from the keyboard and returns focus", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runKeyboardModeTest);
+    });
+  },
+  registerModeLatchTestsThree = function registerModeLatchTestsThree(): void {
+    test("at rest the mode control leads the / keycap", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runRestModeTest);
+    });
+
+    test("typing names the commit and the flip key beside it", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runTypingHintTest);
+    });
+  };
+
+describe("notes table filter commit mode", () => {
+  registerModeLatchTestsOne();
+  registerModeLatchTestsTwo();
+  registerModeLatchTestsThree();
 });

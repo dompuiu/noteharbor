@@ -26,48 +26,34 @@ vi.mock("../../src/lib/use-virtualizer", async () => {
 });
 
 const { makeCollection } = fixturesModule,
-  { renderTable, setupTest } = headerSupportModule;
+  { renderTable, setupTest } = headerSupportModule,
+  addNoteTableRail = async function addNoteTableRail(): Promise<void> {
+    renderTable();
 
-describe("notes table header controls", () => {
-  test("keeps Add note in the table rail without a collection selector", async () => {
-    expect.hasAssertions();
+    const addNote = await screen.findByRole("button", { name: "Add note" }),
+      rail = document.querySelector(".table-rail");
 
-    await runWithSetupModule(setupTest, async () => {
-      renderTable();
+    expect(
+      screen.queryByLabelText("Active collection"),
+    ).not.toBeInTheDocument();
+    expect(rail).toContainElement(addNote);
+    expect(document.querySelector(".panel-heading")).not.toContainElement(
+      addNote,
+    );
+    expect(addNote).toHaveAttribute("data-shortcut", "a");
+    expect(addNote.querySelector("kbd")).toBeNull();
+  },
+  noLongerShowsImport = async function noLongerShowsImport(): Promise<void> {
+    renderTable();
 
-      const addNote = await screen.findByRole("button", { name: "Add note" }),
-        rail = document.querySelector(".table-rail");
+    await screen.findByRole("button", { name: "Add note" });
 
-      expect(
-        screen.queryByLabelText("Active collection"),
-      ).not.toBeInTheDocument();
-      expect(rail).toContainElement(addNote);
-      expect(document.querySelector(".panel-heading")).not.toContainElement(
-        addNote,
-      );
-      expect(addNote).toHaveAttribute("data-shortcut", "a");
-      expect(addNote.querySelector("kbd")).toBeNull();
-    });
-  });
-
-  test("no longer shows the Import / Export link", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      renderTable();
-
-      await screen.findByRole("button", { name: "Add note" });
-
-      expect(
-        screen.queryByRole("link", { name: "Import or export" }),
-      ).not.toBeInTheDocument();
-    });
-  });
-
-  test("no longer links to the collection edit route", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    expect(
+      screen.queryByRole("link", { name: "Import or export" }),
+    ).not.toBeInTheDocument();
+  },
+  noLongerLinksCollection =
+    async function noLongerLinksCollection(): Promise<void> {
       renderTable();
 
       await screen.findByRole("button", { name: "Add note" });
@@ -75,13 +61,9 @@ describe("notes table header controls", () => {
       expect(
         screen.queryByRole("link", { name: "Edit Test collection" }),
       ).not.toBeInTheDocument();
-    });
-  });
-
-  test("heads the screen with the collection title above the card", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  headsScreenCollectionTitle =
+    async function headsScreenCollectionTitle(): Promise<void> {
       const { container } = renderTable();
 
       await screen.findByRole("button", { name: "Add note" });
@@ -100,13 +82,9 @@ describe("notes table header controls", () => {
           title,
         );
       }
-    });
-  });
-
-  test("shows the collection title as its rename control", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  showsCollectionTitleRename =
+    async function showsCollectionTitleRename(): Promise<void> {
       renderTable({ onRenameCollection: vi.fn() });
 
       await screen.findByRole("button", { name: "Add note" });
@@ -118,58 +96,103 @@ describe("notes table header controls", () => {
       expect(
         screen.queryByRole("textbox", { name: "Collection name" }),
       ).not.toBeInTheDocument();
-    });
-  });
+    },
+  pressingEOpensInline = async function pressingEOpensInline(): Promise<void> {
+    const user = userEvent.setup();
+    renderTable({ onRenameCollection: vi.fn() });
 
-  test("pressing e opens an inline rename without leaving the view", async () => {
-    expect.hasAssertions();
+    await screen.findByRole("button", { name: "Add note" });
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      renderTable({ onRenameCollection: vi.fn() });
+    expect(screen.getByTestId("pathname")).toHaveTextContent(
+      "/catalog/collections/1/view",
+    );
 
-      await screen.findByRole("button", { name: "Add note" });
+    await user.keyboard("e");
 
-      expect(screen.getByTestId("pathname")).toHaveTextContent(
-        "/catalog/collections/1/view",
-      );
-
-      await user.keyboard("e");
-
-      expect(screen.getByTestId("pathname")).toHaveTextContent(
-        "/catalog/collections/1/view",
-      );
-      expect(
-        screen.getByRole("textbox", { name: "Collection name" }),
-      ).toBeInTheDocument();
-    });
-  });
-
-  test("pressing Escape in edit mode without row focus cancels the edit", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    expect(screen.getByTestId("pathname")).toHaveTextContent(
+      "/catalog/collections/1/view",
+    );
+    expect(
+      screen.getByRole("textbox", { name: "Collection name" }),
+    ).toBeInTheDocument();
+  },
+  renderEditingCollection = function renderEditingCollection(
+    onCancelCollectionEdit: () => void,
+  ): ReturnType<typeof render> {
+    return render(
+      <MemoryRouter initialEntries={["/catalog/collections/1/edit"]}>
+        <NotesTable
+          collection={makeCollection({ id: 1, name: "Test" })}
+          collectionId={1}
+          collections={[makeCollection({ id: 1, name: "Test" })]}
+          collectionsError=""
+          loadingCollections={false}
+          isCollectionEditing
+          collectionEditName="Test"
+          onCancelCollectionEdit={onCancelCollectionEdit}
+        />
+      </MemoryRouter>,
+    );
+  },
+  pressingEscapeEditMode =
+    async function pressingEscapeEditMode(): Promise<void> {
       const user = userEvent.setup(),
         onCancelCollectionEdit = vi.fn<() => void>();
-      render(
-        <MemoryRouter initialEntries={["/catalog/collections/1/edit"]}>
-          <NotesTable
-            collection={makeCollection({ id: 1, name: "Test" })}
-            collectionId={1}
-            collections={[makeCollection({ id: 1, name: "Test" })]}
-            collectionsError=""
-            loadingCollections={false}
-            isCollectionEditing
-            collectionEditName="Test"
-            onCancelCollectionEdit={onCancelCollectionEdit}
-          />
-        </MemoryRouter>,
-      );
+      renderEditingCollection(onCancelCollectionEdit);
 
       await screen.findByRole("button", { name: "Delete collection" });
       await user.keyboard("{Escape}");
 
       expect(onCancelCollectionEdit).toHaveBeenCalledTimes(1);
+    },
+  registerNotesTableHeaderA = function registerNotesTableHeaderA(): void {
+    test("keeps Add note in the table rail without a collection selector", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, addNoteTableRail);
     });
-  });
+
+    test("no longer shows the Import / Export link", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, noLongerShowsImport);
+    });
+
+    test("no longer links to the collection edit route", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, noLongerLinksCollection);
+    });
+  },
+  registerNotesTableHeaderB = function registerNotesTableHeaderB(): void {
+    test("heads the screen with the collection title above the card", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, headsScreenCollectionTitle);
+    });
+
+    test("shows the collection title as its rename control", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, showsCollectionTitleRename);
+    });
+
+    test("pressing e opens an inline rename without leaving the view", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, pressingEOpensInline);
+    });
+  },
+  registerNotesTableHeaderC = function registerNotesTableHeaderC(): void {
+    test("pressing Escape in edit mode without row focus cancels the edit", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, pressingEscapeEditMode);
+    });
+  };
+
+describe("notes table header controls", () => {
+  registerNotesTableHeaderA();
+  registerNotesTableHeaderB();
+  registerNotesTableHeaderC();
 });

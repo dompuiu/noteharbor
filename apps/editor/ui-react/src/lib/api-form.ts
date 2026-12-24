@@ -2,6 +2,12 @@ import type ApiTypes from "../types/api";
 import apiRequestModule from "./api-request";
 import textValue from "./text";
 
+interface NoteRequestOptions {
+  readonly body: string | Readonly<FormData>;
+  readonly headers?: { readonly "Content-Type": string };
+  readonly method: string;
+}
+
 const { headers } = apiRequestModule,
   EMPTY_FLAG_VALUES: ReadonlySet<unknown> = new Set<unknown>([
     undefined,
@@ -88,6 +94,18 @@ const { headers } = apiRequestModule,
       formData.append("tags", textValue(tag));
     }
   },
+  appendNonImageNoteFormValue = function appendNonImageNoteFormValue(
+    formData: Readonly<FormData>,
+    key: string,
+    value: unknown,
+  ): void {
+    if (key === "tags" && Array.isArray(value)) {
+      appendTagFormValues(formData, value);
+      return;
+    }
+
+    appendRemainingNoteFormValue(formData, key, value);
+  },
   appendNoteFormValue = function appendNoteFormValue(
     formData: Readonly<FormData>,
     key: string,
@@ -97,33 +115,39 @@ const { headers } = apiRequestModule,
       return;
     }
 
-    if (key === "tags" && Array.isArray(value)) {
-      appendTagFormValues(formData, value);
+    if (imageFieldNames.has(key)) {
+      if (isFileValue(value)) {
+        appendImageFormValue(formData, key, value);
+      }
       return;
     }
 
-    if (!imageFieldNames.has(key)) {
-      appendRemainingNoteFormValue(formData, key, value);
-      return;
+    appendNonImageNoteFormValue(formData, key, value);
+  },
+  hasFormDataFields = function hasFormDataFields(
+    payload: Readonly<ApiTypes.NoteInput>,
+  ): boolean {
+    const hasFields =
+      Object.values(payload).some((value) => isFileValue(value)) ||
+      Object.keys(payload).some((key) => key.endsWith("_url"));
+    return hasFields;
+  },
+  noteFormData = function noteFormData(
+    payload: Readonly<ApiTypes.NoteInput>,
+  ): FormData {
+    const formData = new FormData();
+
+    for (const [key, value] of Object.entries(payload)) {
+      appendNoteFormValue(formData, key, value);
     }
 
-    if (isFileValue(value)) {
-      appendImageFormValue(formData, key, value);
-    }
+    return formData;
   },
   buildNoteRequestOptions = function buildNoteRequestOptions(
     method: string,
     payload: Readonly<ApiTypes.NoteInput>,
-  ): {
-    readonly body: string | Readonly<FormData>;
-    readonly headers?: { readonly "Content-Type": string };
-    readonly method: string;
-  } {
-    const shouldUseFormData =
-      Object.values(payload).some((value) => isFileValue(value)) ||
-      Object.keys(payload).some((key) => key.endsWith("_url"));
-
-    if (!shouldUseFormData) {
+  ): NoteRequestOptions {
+    if (!hasFormDataFields(payload)) {
       return {
         body: JSON.stringify(payload),
         headers,
@@ -131,18 +155,10 @@ const { headers } = apiRequestModule,
       };
     }
 
-    {
-      const formData = new FormData();
-
-      for (const [key, value] of Object.entries(payload)) {
-        appendNoteFormValue(formData, key, value);
-      }
-
-      return {
-        body: formData,
-        method,
-      };
-    }
+    return {
+      body: noteFormData(payload),
+      method,
+    };
   },
   apiFormModule = {
     buildNoteRequestOptions,

@@ -49,7 +49,7 @@ const SUMMER_NODE = makeShowcaseNode({
       </MemoryRouter>,
     );
   },
-  installCategoryApiMocks = function installCategoryApiMocks(): void {
+  installBootstrapMocks = function installBootstrapMocks(): void {
     vi.mocked(getHealth).mockResolvedValue({ connected: true });
     vi.mocked(getCollections).mockResolvedValue({
       collections: [makeCollection({ id: 1, name: "Default" })],
@@ -63,6 +63,8 @@ const SUMMER_NODE = makeShowcaseNode({
         makeCategory({ id: 2, name: "Vienna", showcase_count: 0 }),
       ],
     });
+  },
+  installTreeMocks = function installTreeMocks(): void {
     vi.mocked(getShowcaseTree).mockResolvedValue({
       nodes: [SUMMER_NODE],
       showcase_id: 1,
@@ -79,12 +81,19 @@ const SUMMER_NODE = makeShowcaseNode({
         position: 2,
       }),
     });
+  },
+  installNodeMutationMocks = function installNodeMutationMocks(): void {
     vi.mocked(updateNode).mockResolvedValue({
       node: { ...SUMMER_NODE, name: "Monsoon" },
     });
     vi.mocked(deleteNode).mockResolvedValue({
       node: makeShowcaseNode({ id: 10 }),
     });
+  },
+  installCategoryApiMocks = function installCategoryApiMocks(): void {
+    installBootstrapMocks();
+    installTreeMocks();
+    installNodeMutationMocks();
   },
   requireHTMLElement = function requireHTMLElement(
     value: unknown,
@@ -191,29 +200,28 @@ const SUMMER_NODE = makeShowcaseNode({
 
     expect(headings).toStrictEqual(expected);
   },
+  threeShowcasePool = [
+    makeShowcase({
+      category_ids: [1],
+      entry_count: 3,
+      id: 1,
+      name: "My showcase",
+    }),
+    makeShowcase({
+      category_ids: [],
+      entry_count: 0,
+      id: 2,
+      name: "Second",
+    }),
+    makeShowcase({
+      category_ids: [1],
+      entry_count: 2,
+      id: 3,
+      name: "Third",
+    }),
+  ],
   mockThreeShowcasePool = function mockThreeShowcasePool(): void {
-    vi.mocked(getShowcases).mockResolvedValue({
-      showcases: [
-        makeShowcase({
-          category_ids: [1],
-          entry_count: 3,
-          id: 1,
-          name: "My showcase",
-        }),
-        makeShowcase({
-          category_ids: [],
-          entry_count: 0,
-          id: 2,
-          name: "Second",
-        }),
-        makeShowcase({
-          category_ids: [1],
-          entry_count: 2,
-          id: 3,
-          name: "Third",
-        }),
-      ],
-    });
+    vi.mocked(getShowcases).mockResolvedValue({ showcases: threeShowcasePool });
   },
   mockTwoShowcasePool = function mockTwoShowcasePool(): void {
     vi.mocked(getShowcases).mockResolvedValue({

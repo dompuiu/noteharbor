@@ -9,6 +9,20 @@ interface SelectOption {
 
 type SelectValue = string | number | undefined;
 
+interface SelectFieldSyncOptions {
+  readonly freeText: boolean;
+  readonly isOpen: boolean;
+  readonly selectedLabel: string;
+  readonly setFilter: (value: string) => void;
+  readonly setInput: (value: string) => void;
+}
+
+interface SelectFieldSyncState {
+  readonly freeText: boolean;
+  readonly isOpen: boolean;
+  readonly selectedLabel: string;
+}
+
 const { highlightedClassName } = listboxChromeModule,
   labelFor = function labelFor(
     options: readonly SelectOption[],
@@ -115,44 +129,48 @@ const { highlightedClassName } = listboxChromeModule,
     }
     return elementClass;
   },
-  useSelectFieldSync = function useSelectFieldSync({
-    freeText,
-    isOpen,
-    selectedLabel,
-    setFilter,
-    setInput,
-  }: {
-    readonly freeText: boolean;
-    readonly isOpen: boolean;
-    readonly selectedLabel: string;
-    readonly setFilter: (value: string) => void;
-    readonly setInput: (value: string) => void;
-  }): void {
-    const [fieldSyncKey, setFieldSyncKey] = useState({
-      freeText,
-      isOpen,
-      selectedLabel,
-    });
-    if (
-      fieldSyncKey.freeText === freeText &&
-      fieldSyncKey.isOpen === isOpen &&
-      fieldSyncKey.selectedLabel === selectedLabel
-    ) {
+  buildFieldSyncState = function buildFieldSyncState(
+    isFreeText: boolean,
+    isOpen: boolean,
+    selectedLabel: string,
+  ): SelectFieldSyncState {
+    return { freeText: isFreeText, isOpen, selectedLabel };
+  },
+  areFieldSyncStatesEqual = function areFieldSyncStatesEqual(
+    first: SelectFieldSyncState,
+    second: SelectFieldSyncState,
+  ): boolean {
+    return (
+      first.freeText === second.freeText &&
+      first.isOpen === second.isOpen &&
+      first.selectedLabel === second.selectedLabel
+    );
+  },
+  useSelectFieldSync = function useSelectFieldSync(
+    options: SelectFieldSyncOptions,
+  ): void {
+    const nextState = buildFieldSyncState(
+        options.freeText,
+        options.isOpen,
+        options.selectedLabel,
+      ),
+      [fieldSyncKey, setFieldSyncKey] = useState(nextState);
+    if (areFieldSyncStatesEqual(fieldSyncKey, nextState)) {
       return;
     }
-
-    setFieldSyncKey({ freeText, isOpen, selectedLabel });
-    if (freeText || isOpen) {
+    setFieldSyncKey(nextState);
+    if (options.freeText || options.isOpen) {
       return;
     }
-
-    setInput(selectedLabel);
-    setFilter("");
+    options.setInput(options.selectedLabel);
+    options.setFilter("");
   },
   selectFieldHelpersModule = {
     activeDescendantFor,
     applyFreeTextChange,
     applyTypedChange,
+    areFieldSyncStatesEqual,
+    buildFieldSyncState,
     fieldClassNameFor,
     labelFor,
     matches,

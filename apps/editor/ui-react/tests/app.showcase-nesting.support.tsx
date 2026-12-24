@@ -92,19 +92,22 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
       parent_node_id: 10,
     });
   },
+  goldGrouping = function goldGrouping(): DomainTypes.ShowcaseNode {
+    return groupingNode({
+      children: [
+        noteNode(NESTED_NOTE_NODE_ID, NOTE_C, GOLD_GROUP_NODE_ID),
+        groupingNode({ children: [], id: 31, name: "Deep" }),
+      ],
+      id: 21,
+      name: "Gold",
+    });
+  },
   summerTree = function summerTree(): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       category_id: 1,
       children: [
         groupingNode({ id: 20, name: "Empty" }),
-        groupingNode({
-          children: [
-            noteNode(NESTED_NOTE_NODE_ID, NOTE_C, GOLD_GROUP_NODE_ID),
-            groupingNode({ children: [], id: 31, name: "Deep" }),
-          ],
-          id: 21,
-          name: "Gold",
-        }),
+        goldGrouping(),
         noteNode(NOTE_A_NODE_ID, NOTE_A),
         noteNode(NOTE_B_NODE_ID, NOTE_B),
       ],
@@ -201,7 +204,6 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
     target: LockedElement,
   ): TestDataTransfer {
     const dataTransfer = makeTestDataTransfer();
-
     act(() => {
       source.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
     });

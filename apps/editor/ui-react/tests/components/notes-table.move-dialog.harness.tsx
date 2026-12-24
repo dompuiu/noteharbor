@@ -40,12 +40,7 @@ const {
       id,
     });
   },
-  setupTest = function setupTest(): void {
-    let notesDatabase: DomainTypes.Note[] = [],
-      targetNotes: DomainTypes.Note[] = [];
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  stubDialogGeometry = function stubDialogGeometry(): void {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
       bottom: 600,
       height: 600,
@@ -57,16 +52,11 @@ const {
       x: 0,
       y: 0,
     });
-
-    notesDatabase = [
-      note(1, "AAAA"),
-      note(2, "BBBB"),
-      note(THIRD_NOTE_ID, "CCCC"),
-    ];
-    targetNotes = [
-      note(FIRST_TARGET_NOTE_ID, "TARGET-1"),
-      note(SECOND_TARGET_NOTE_ID, "TARGET-2"),
-    ];
+  },
+  stubDialogGetNotesApi = function stubDialogGetNotesApi(
+    notesDatabase: readonly DomainTypes.Note[],
+    targetNotes: readonly DomainTypes.Note[],
+  ): void {
     vi.mocked(getNotes).mockImplementation(async (collectionId) => {
       await Promise.resolve();
       let notesValue = [...notesDatabase];
@@ -77,6 +67,10 @@ const {
         notes: notesValue,
       };
     });
+  },
+  stubDialogMoveNotesApi = function stubDialogMoveNotesApi(
+    notesDatabase: readonly DomainTypes.Note[],
+  ): void {
     vi.mocked(moveNotes).mockImplementation(async ({ ids }) => {
       await Promise.resolve();
       const returnValue = {
@@ -90,6 +84,23 @@ const {
       };
       return returnValue;
     });
+  },
+  setupTest = function setupTest(): void {
+    const notesDatabase = [
+        note(1, "AAAA"),
+        note(2, "BBBB"),
+        note(THIRD_NOTE_ID, "CCCC"),
+      ],
+      targetNotes = [
+        note(FIRST_TARGET_NOTE_ID, "TARGET-1"),
+        note(SECOND_TARGET_NOTE_ID, "TARGET-2"),
+      ];
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    stubDialogGeometry();
+    stubDialogGetNotesApi(notesDatabase, targetNotes);
+    stubDialogMoveNotesApi(notesDatabase);
   },
   renderTable = function renderTable({
     collectionList = collections,
@@ -109,55 +120,70 @@ const {
       </MemoryRouter>,
     );
   },
+  bulkBarButtonLabels = function bulkBarButtonLabels(): readonly (
+    | string
+    | null
+  )[] {
+    const bar = screen.getByRole("region", { name: "Selection actions" });
+    return within(domTypeGuards.requireHTMLElement(bar))
+      .getAllByRole("button")
+      .map(
+        (button: LockedHTMLElement) =>
+          button.getAttribute("aria-label") ?? button.textContent,
+      );
+  },
   expectBulkBarWithMoveAction = async function expectBulkBarWithMoveAction(
     user: UserEvent,
   ): Promise<void> {
     const { unmount } = renderTable();
     await selectNote(user);
-    {
-      const bar = screen.getByRole("region", { name: "Selection actions" }),
-        labels = within(bar)
-          .getAllByRole("button")
-          .map(
-            (button: LockedHTMLElement) =>
-              button.getAttribute("aria-label") ?? button.textContent,
-          );
 
-      expect(labels).toStrictEqual([
-        "Move 1 selected note up",
-        "Move 1 selected note down",
-        "Move to…",
-        "Tags…",
-        "Ownership…",
-        "Delete",
-        "Clear selection",
-      ]);
-    }
+    expect(bulkBarButtonLabels()).toStrictEqual([
+      "Move 1 selected note up",
+      "Move 1 selected note down",
+      "Move to…",
+      "Tags…",
+      "Ownership…",
+      "Delete",
+      "Clear selection",
+    ]);
+
     unmount();
   },
-  expectRowMenuMovePlacement = function expectRowMenuMovePlacement(
+  rowMenuLabels = function rowMenuLabels(
     menu: LockedHTMLElement,
+  ): readonly (string | null)[] {
+    return within(domTypeGuards.requireHTMLElement(menu))
+      .getAllByRole("menuitem")
+      .map((item: LockedHTMLElement) => item.textContent);
+  },
+  expectMenuItemsAroundSeparator = function expectMenuItemsAroundSeparator(
+    children: readonly LockedElement[],
+    separatorIndex: number,
   ): void {
-    const labels = within(domTypeGuards.requireHTMLElement(menu))
-        .getAllByRole("menuitem")
-        .map((item: LockedHTMLElement) => item.textContent),
-      children = [...menu.children],
-      separatorIndex = children.findIndex(
-        (child) => child.className === "row-actions-menu-separator",
-      );
-
-    expect(labels.slice(-TRAILING_MENU_ITEM_COUNT)).toStrictEqual([
-      "Move to…",
-      "Move up",
-      "Move down",
-      "Delete",
-    ]);
     expect(separatorIndex).toBeGreaterThan(0);
     expect(children[separatorIndex - 1].textContent).toContain("Move down");
     expect(
       children[separatorIndex - MOVE_TO_SEPARATOR_DISTANCE].textContent,
     ).toContain("Move to…");
     expect(children[separatorIndex + 1].textContent).toContain("Delete");
+  },
+  expectRowMenuMovePlacement = function expectRowMenuMovePlacement(
+    menu: LockedHTMLElement,
+  ): void {
+    const children = [...menu.children],
+      separatorIndex = children.findIndex(
+        (child) => child.className === "row-actions-menu-separator",
+      );
+
+    expect(rowMenuLabels(menu).slice(-TRAILING_MENU_ITEM_COUNT)).toStrictEqual([
+      "Move to…",
+      "Move up",
+      "Move down",
+      "Delete",
+    ]);
+
+    expectMenuItemsAroundSeparator(children, separatorIndex);
   },
   expectSingleRowMenuNoMove = async function expectSingleRowMenuNoMove(
     user: UserEvent,

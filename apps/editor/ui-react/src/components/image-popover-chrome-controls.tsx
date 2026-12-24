@@ -5,6 +5,14 @@ type PopoverSide = ImagePopoverChromeTypes["PopoverSide"];
 type SidePickerProperties = ImagePopoverChromeTypes["SidePickerProperties"];
 type ZoomControlsPanZoom = ImagePopoverChromeTypes["ZoomControlsPanZoom"];
 
+interface ImageSideButtonProperties {
+  readonly isAvailable: boolean;
+  readonly isPressed: boolean;
+  readonly label: string;
+  readonly onSelect: () => void;
+  readonly option: PopoverSide;
+}
+
 const POPOVER_SIDES: readonly PopoverSide[] = [
     { kind: "front", label: "Front" },
     { kind: "back", label: "Back" },
@@ -18,123 +26,202 @@ const POPOVER_SIDES: readonly PopoverSide[] = [
     }
     return `No ${option.label.toLowerCase()} image for this note`;
   },
-  renderSidePicker = function renderSidePicker({
-    availableSides,
-    onSelectSide,
-    side,
-  }: SidePickerProperties): JSX.Element | undefined {
-    if (side === undefined || side === "") {
+  selectPopoverSide = function selectPopoverSide(
+    kind: string,
+    properties: SidePickerProperties,
+  ): void {
+    if (
+      kind === properties.side ||
+      !properties.availableSides.includes(kind) ||
+      !properties.onSelectSide
+    ) {
+      return;
+    }
+    properties.onSelectSide(kind);
+  },
+  ImageSideButton = function ImageSideButton(
+    properties: ImageSideButtonProperties,
+  ): JSX.Element {
+    return (
+      <button
+        aria-disabled={!properties.isAvailable || undefined}
+        aria-pressed={properties.isPressed}
+        className="image-popover-side-button"
+        onClick={properties.onSelect}
+        title={popoverSideTitle(properties.option, properties.isAvailable)}
+        type="button"
+      >
+        {properties.option.label}
+      </button>
+    );
+  },
+  collectPopoverSideButtons = function collectPopoverSideButtons(
+    properties: SidePickerProperties,
+  ): readonly JSX.Element[] {
+    return POPOVER_SIDES.map((option) => {
+      const isAvailable = properties.availableSides.includes(option.kind),
+        returnValue = (
+          <ImageSideButton
+            isAvailable={isAvailable}
+            isPressed={properties.side === option.kind}
+            key={option.kind}
+            label={option.label}
+            onSelect={() => {
+              selectPopoverSide(option.kind, properties);
+            }}
+            option={option}
+          />
+        );
+      return returnValue;
+    });
+  },
+  // A side with no image keeps its toggle visible but inert: `aria-disabled`
+  // Rather than `disabled` so the pressed state stays readable to assistive
+  // Tech. The caller owns how the switch moves through its sequence.
+  renderSidePicker = function renderSidePicker(
+    properties: SidePickerProperties,
+  ): JSX.Element | undefined {
+    if (properties.side === undefined || properties.side === "") {
       return undefined;
     }
-
-    const isSideAvailable = function isSideAvailable(kind: string): boolean {
-        return availableSides.includes(kind);
-      },
-      // A side with no image keeps its toggle visible but inert: `aria-disabled`
-      // Rather than `disabled` so the pressed state stays readable to assistive
-      // Tech. The caller owns how the switch moves through its sequence.
-      selectSide = function selectSide(kind: string): void {
-        if (kind === side || !isSideAvailable(kind) || !onSelectSide) {
-          return;
-        }
-
-        onSelectSide(kind);
-      };
-
     return (
       <div aria-label="Image side" className="image-popover-sides" role="group">
-        {POPOVER_SIDES.map((option) => {
-          const isAvailable = isSideAvailable(option.kind),
-            resolvedTitle = popoverSideTitle(option, isAvailable);
-          return (
-            <button
-              aria-disabled={!isAvailable || undefined}
-              aria-pressed={side === option.kind}
-              className="image-popover-side-button"
-              key={option.kind}
-              onClick={() => {
-                selectSide(option.kind);
-              }}
-              title={resolvedTitle}
-              type="button"
-            >
-              {option.label}
-            </button>
-          );
-        })}
+        {collectPopoverSideButtons(properties)}
+      </div>
+    );
+  },
+  resolveZoomContent = function resolveZoomContent(
+    zoomPercent: number | undefined,
+  ): string {
+    if (
+      zoomPercent !== undefined &&
+      zoomPercent !== 0 &&
+      !Number.isNaN(zoomPercent)
+    ) {
+      return `${zoomPercent}%`;
+    }
+    return "—";
+  },
+  ImageZoomFitButton = function ImageZoomFitButton(
+    panZoom: ZoomControlsPanZoom,
+  ): JSX.Element {
+    return (
+      <button
+        aria-pressed={!panZoom.zoomed}
+        className="image-popover-zoom-button"
+        onClick={panZoom.resetZoom}
+        title="Fit the image to the plate"
+        type="button"
+      >
+        Fit
+      </button>
+    );
+  },
+  zoomToActualSize = function zoomToActualSize(
+    panZoom: ZoomControlsPanZoom,
+  ): void {
+    if (panZoom.actualSize.inert) {
+      return;
+    }
+    panZoom.zoomTo(1);
+  },
+  ImageZoomActualSizeButton = function ImageZoomActualSizeButton(
+    panZoom: ZoomControlsPanZoom,
+  ): JSX.Element {
+    return (
+      <button
+        aria-disabled={panZoom.actualSize.inert || undefined}
+        aria-pressed={panZoom.actualSize.pressed}
+        className="image-popover-zoom-button"
+        onClick={() => {
+          zoomToActualSize(panZoom);
+        }}
+        title={panZoom.actualSize.title}
+        type="button"
+      >
+        1:1
+      </button>
+    );
+  },
+  ImageZoomSegments = function ImageZoomSegments(
+    panZoom: ZoomControlsPanZoom,
+  ): JSX.Element {
+    return (
+      <div className="image-popover-zoom-segments">
+        <ImageZoomFitButton {...panZoom} />
+        <ImageZoomActualSizeButton {...panZoom} />
+      </div>
+    );
+  },
+  ImageZoomOutButton = function ImageZoomOutButton(
+    panZoom: ZoomControlsPanZoom,
+  ): JSX.Element {
+    return (
+      <button
+        aria-label="Zoom out"
+        className="image-popover-zoom-button image-popover-zoom-step"
+        disabled={!panZoom.canZoomOut}
+        onClick={panZoom.zoomOut}
+        title="Zoom out (-)"
+        type="button"
+      >
+        &minus;
+      </button>
+    );
+  },
+  // With no measurable scale the readout prints the table's muted em dash: the
+  // Pressed segment already says Fit, so the readout must not echo the same
+  // Word beside it.
+  ImageZoomReadout = function ImageZoomReadout({
+    zoomPercent,
+  }: {
+    readonly zoomPercent: number | undefined;
+  }): JSX.Element {
+    return (
+      <output
+        aria-label="Zoom level"
+        aria-live="polite"
+        className="image-popover-zoom-level"
+        title="Current zoom level"
+      >
+        {resolveZoomContent(zoomPercent)}
+      </output>
+    );
+  },
+  ImageZoomInButton = function ImageZoomInButton(
+    panZoom: ZoomControlsPanZoom,
+  ): JSX.Element {
+    return (
+      <button
+        aria-label="Zoom in"
+        className="image-popover-zoom-button image-popover-zoom-step"
+        disabled={!panZoom.canZoomIn}
+        onClick={panZoom.zoomIn}
+        title="Zoom in (+)"
+        type="button"
+      >
+        +
+      </button>
+    );
+  },
+  ImageZoomStepper = function ImageZoomStepper(
+    panZoom: ZoomControlsPanZoom,
+  ): JSX.Element {
+    return (
+      <div className="image-popover-zoom-stepper">
+        <ImageZoomOutButton {...panZoom} />
+        <ImageZoomReadout zoomPercent={panZoom.zoomPercent} />
+        <ImageZoomInButton {...panZoom} />
       </div>
     );
   },
   renderZoomControls = function renderZoomControls(
     panZoom: ZoomControlsPanZoom,
   ): JSX.Element {
-    const { actualSize, canZoomIn, canZoomOut, zoomed, zoomPercent } = panZoom;
-    let content = "—";
-    if (zoomPercent) {
-      content = `${zoomPercent}%`;
-    }
     return (
       <div aria-label="Image zoom" className="image-popover-zoom" role="group">
-        <div className="image-popover-zoom-segments">
-          <button
-            aria-pressed={!zoomed}
-            className="image-popover-zoom-button"
-            onClick={panZoom.resetZoom}
-            title="Fit the image to the plate"
-            type="button"
-          >
-            Fit
-          </button>
-          <button
-            aria-disabled={actualSize.inert || undefined}
-            aria-pressed={actualSize.pressed}
-            className="image-popover-zoom-button"
-            onClick={() => {
-              if (actualSize.inert) {
-                return;
-              }
-
-              panZoom.zoomTo(1);
-            }}
-            title={actualSize.title}
-            type="button"
-          >
-            1:1
-          </button>
-        </div>
-        <div className="image-popover-zoom-stepper">
-          <button
-            aria-label="Zoom out"
-            className="image-popover-zoom-button image-popover-zoom-step"
-            disabled={!canZoomOut}
-            onClick={panZoom.zoomOut}
-            title="Zoom out (-)"
-            type="button"
-          >
-            &minus;
-          </button>
-          {/* With no measurable scale the readout prints the table's
-                    muted em dash: the pressed segment already says Fit, so
-                    the readout must not echo the same word beside it. */}
-          <output
-            aria-label="Zoom level"
-            aria-live="polite"
-            className="image-popover-zoom-level"
-            title="Current zoom level"
-          >
-            {content}
-          </output>
-          <button
-            aria-label="Zoom in"
-            className="image-popover-zoom-button image-popover-zoom-step"
-            disabled={!canZoomIn}
-            onClick={panZoom.zoomIn}
-            title="Zoom in (+)"
-            type="button"
-          >
-            +
-          </button>
-        </div>
+        <ImageZoomSegments {...panZoom} />
+        <ImageZoomStepper {...panZoom} />
       </div>
     );
   },

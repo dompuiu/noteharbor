@@ -13,7 +13,46 @@ const {
     renderView,
     setupTest,
   } = collectionScreenSupport,
-  { useCollections } = collectionsModule;
+  { useCollections } = collectionsModule,
+  runDeleteRouteCollection =
+    async function runDeleteRouteCollection(): Promise<void> {
+      const user = userEvent.setup(),
+        context = collectionsContext();
+      vi.mocked(context.deleteCollection).mockResolvedValue({
+        nextCollectionId: 1,
+      });
+      vi.mocked(useCollections).mockReturnValue(context);
+
+      renderView(2);
+      await user.click(screen.getByRole("button", { name: "Mock delete" }));
+
+      await waitFor(() => {
+        expect(context.deleteCollection).toHaveBeenCalledWith(2);
+      });
+      await waitFor(() => {
+        expect(screen.getByTestId("pathname")).toHaveTextContent(
+          "/catalog/collections/1/view",
+        );
+      });
+    },
+  runDeleteLastCollection =
+    async function runDeleteLastCollection(): Promise<void> {
+      const user = userEvent.setup(),
+        context = collectionsContext();
+      vi.mocked(context.deleteCollection).mockResolvedValue({
+        nextCollectionId: undefined,
+      });
+      vi.mocked(useCollections).mockReturnValue(context);
+
+      renderView(2);
+      await user.click(screen.getByRole("button", { name: "Mock delete" }));
+
+      await waitFor(() => {
+        expect(screen.getByTestId("pathname")).toHaveTextContent(
+          "/catalog/collections",
+        );
+      });
+    };
 
 vi.mock("../../src/lib/collections", () => {
   const returnValue = {
@@ -41,7 +80,7 @@ vi.mock("../../src/components/notes-table", async () => {
   return returnValue;
 });
 
-describe("collection screen view mode", () => {
+describe("collection screen view header", () => {
   test("skips its own header copy since the banknotes table shows the name", async () => {
     expect.hasAssertions();
 
@@ -54,7 +93,9 @@ describe("collection screen view mode", () => {
       expect(screen.getByText("Banknotes table")).toBeInTheDocument();
     });
   });
+});
 
+describe("collection screen view note ids", () => {
   test("hands the table the route collection id for its notes", async () => {
     expect.hasAssertions();
 
@@ -67,7 +108,9 @@ describe("collection screen view mode", () => {
       );
     });
   });
+});
 
+describe("collection screen view note count writer", () => {
   test("hands the table the provider's note-count writer", async () => {
     expect.hasAssertions();
 
@@ -85,7 +128,9 @@ describe("collection screen view mode", () => {
       );
     });
   });
+});
 
+describe("collection screen view edit state", () => {
   test("hands the table the collection editing state in edit mode", async () => {
     expect.hasAssertions();
 
@@ -104,7 +149,9 @@ describe("collection screen view mode", () => {
       ).toBeInTheDocument();
     });
   });
+});
 
+describe("collection screen view rename action", () => {
   test("renames the route collection from the table's inline control", async () => {
     expect.hasAssertions();
 
@@ -119,54 +166,25 @@ describe("collection screen view mode", () => {
       expect(context.renameCollection).toHaveBeenCalledWith(2, "Renamed");
     });
   });
+});
 
+describe("collection screen view delete next", () => {
   test("deletes the route collection and lands on the next one", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup(),
-        context = collectionsContext();
-      vi.mocked(context.deleteCollection).mockResolvedValue({
-        nextCollectionId: 1,
-      });
-      vi.mocked(useCollections).mockReturnValue(context);
-
-      renderView(2);
-      await user.click(screen.getByRole("button", { name: "Mock delete" }));
-
-      await waitFor(() => {
-        expect(context.deleteCollection).toHaveBeenCalledWith(2);
-      });
-      await waitFor(() => {
-        expect(screen.getByTestId("pathname")).toHaveTextContent(
-          "/catalog/collections/1/view",
-        );
-      });
-    });
+    await runWithSetupModule(setupTest, runDeleteRouteCollection);
   });
+});
 
+describe("collection screen view delete last", () => {
   test("deleting the last collection goes back to the collections home", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup(),
-        context = collectionsContext();
-      vi.mocked(context.deleteCollection).mockResolvedValue({
-        nextCollectionId: undefined,
-      });
-      vi.mocked(useCollections).mockReturnValue(context);
-
-      renderView(2);
-      await user.click(screen.getByRole("button", { name: "Mock delete" }));
-
-      await waitFor(() => {
-        expect(screen.getByTestId("pathname")).toHaveTextContent(
-          "/catalog/collections",
-        );
-      });
-    });
+    await runWithSetupModule(setupTest, runDeleteLastCollection);
   });
+});
 
+describe("collection screen view unknown collection", () => {
   test("an unknown collection shows the not-found state", async () => {
     expect.hasAssertions();
 

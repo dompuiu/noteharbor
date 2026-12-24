@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type DomainTypes from "../types/domain";
 import apiModule from "../lib/api";
 
@@ -9,6 +9,31 @@ interface UseMoveNotesTargetOptions {
   readonly sameCollection: boolean;
   readonly setError: (message: string) => void;
   readonly setPositionReferenceId: (id: number | undefined) => void;
+}
+
+interface MoveTargetState {
+  readonly preparedRequestKey: string | undefined;
+  readonly setPreparedRequestKey: (key: string | undefined) => void;
+  readonly setTargetNotes: (notes: readonly DomainTypes.Note[]) => void;
+  readonly targetNotes: readonly DomainTypes.Note[];
+  readonly targetRequestReference: LockedReferenceObject<number>;
+}
+
+interface MoveTargetRequestContext {
+  readonly noteIds: readonly number[];
+  readonly requestId: number;
+  readonly requestReference: LockedReferenceObject<number>;
+  readonly setError: (message: string) => void;
+  readonly setTargetNotes: (notes: readonly DomainTypes.Note[]) => void;
+}
+
+interface MoveTargetRequestOptions {
+  readonly destinationCollectionId: number | undefined;
+  readonly noteIds: readonly number[];
+  readonly requestReference: LockedReferenceObject<number>;
+  readonly sameCollection: boolean;
+  readonly setError: (message: string) => void;
+  readonly setTargetNotes: (notes: readonly DomainTypes.Note[]) => void;
 }
 
 const { getNotes } = apiModule,
@@ -48,68 +73,150 @@ const { getNotes } = apiModule,
     }
     return `Moved ${noteCount} notes to ${collectionName}.`;
   },
-  useMoveNotesTarget = function useMoveNotesTarget({
-    destinationCollectionId,
-    noteIds,
-    requestKey,
-    sameCollection,
-    setError,
-    setPositionReferenceId,
-  }: UseMoveNotesTargetOptions): { targetNotes: readonly DomainTypes.Note[] } {
-    const targetRequestReference = useRef(0),
-      [targetNotes, setTargetNotes] = useState<readonly DomainTypes.Note[]>([]),
-      [preparedRequestKey, setPreparedRequestKey] = useState<
-        string | undefined
-      >();
-    if (preparedRequestKey !== requestKey) {
-      setPreparedRequestKey(requestKey);
-      setPositionReferenceId(undefined);
-      setError("");
-      if (destinationCollectionId === undefined || sameCollection) {
-        setTargetNotes([]);
+  incrementTargetRequest = function incrementTargetRequest(
+    reference: LockedReferenceObject<number>,
+  ): number {
+    const nextRequest = reference.current + 1;
+    Reflect.set(reference, "current", nextRequest);
+    return nextRequest;
+  },
+  invalidateTargetRequest = function invalidateTargetRequest(
+    reference: LockedReferenceObject<number>,
+  ): () => void {
+    return function invalidateMoveTargetRequest(): void {
+      incrementTargetRequest(reference);
+    };
+  },
+  useMoveNotesTargetState =
+    function useMoveNotesTargetState(): MoveTargetState {
+      const targetRequestReference = useRef(0),
+        [targetNotes, setTargetNotes] = useState<readonly DomainTypes.Note[]>(
+          [],
+        ),
+        [preparedRequestKey, setPreparedRequestKey] = useState<
+          string | undefined
+        >();
+      return {
+        preparedRequestKey,
+        setPreparedRequestKey,
+        setTargetNotes,
+        targetNotes,
+        targetRequestReference,
+      };
+    },
+  syncMoveTargetRequest = function syncMoveTargetRequest(
+    options: UseMoveNotesTargetOptions,
+    state: MoveTargetState,
+  ): void {
+    state.setPreparedRequestKey(options.requestKey);
+    options.setPositionReferenceId(undefined);
+    options.setError("");
+    if (
+      options.destinationCollectionId === undefined ||
+      options.sameCollection
+    ) {
+      state.setTargetNotes([]);
+    }
+  },
+  applyMoveTargetNotes = function applyMoveTargetNotes(
+    payload: Awaited<ReturnType<typeof getNotes>>,
+    context: MoveTargetRequestContext,
+  ): void {
+    if (context.requestId !== context.requestReference.current) {
+      return;
+    }
+    const movingIds = new Set(context.noteIds);
+    context.setTargetNotes(
+      payload.notes.filter((note) => !movingIds.has(note.id)),
+    );
+  },
+  loadMoveTargetNotes = async function loadMoveTargetNotes(
+    collectionId: number,
+    context: MoveTargetRequestContext,
+  ): Promise<void> {
+    try {
+      applyMoveTargetNotes(await getNotes(collectionId), context);
+    } catch (fetchError: unknown) {
+      if (context.requestId === context.requestReference.current) {
+        context.setError(errorMessage(fetchError));
       }
     }
-
-    useEffect(() => {
-      const requestId = ++targetRequestReference.current;
-
-      if (destinationCollectionId === undefined || sameCollection) {
-        return (): void => {
-          targetRequestReference.current += 1;
-        };
-      }
-
-      {
-        const applyTargetNotes = function applyTargetNotes(
-            payload: Awaited<ReturnType<typeof getNotes>>,
-          ): void {
-            if (requestId !== targetRequestReference.current) {
-              return;
-            }
-
-            const movingIds = new Set(noteIds);
-            setTargetNotes(
-              payload.notes.filter((note) => !movingIds.has(note.id)),
-            );
-          },
-          loadTargetNotes = async function loadTargetNotes(): Promise<void> {
-            try {
-              applyTargetNotes(await getNotes(destinationCollectionId));
-            } catch (fetchError: unknown) {
-              if (requestId === targetRequestReference.current) {
-                setError(errorMessage(fetchError));
-              }
-            }
-          };
-        void loadTargetNotes();
-      }
-
-      return (): void => {
-        targetRequestReference.current += 1;
-      };
-    }, [destinationCollectionId, noteIds, sameCollection, setError]);
-
-    return { targetNotes };
+  },
+  startMoveTargetRequest = function startMoveTargetRequest(
+    options: MoveTargetRequestOptions,
+  ): () => void {
+    const requestId = incrementTargetRequest(options.requestReference);
+    if (
+      options.destinationCollectionId === undefined ||
+      options.sameCollection
+    ) {
+      return invalidateTargetRequest(options.requestReference);
+    }
+    void loadMoveTargetNotes(options.destinationCollectionId, {
+      noteIds: options.noteIds,
+      requestId,
+      requestReference: options.requestReference,
+      setError: options.setError,
+      setTargetNotes: options.setTargetNotes,
+    });
+    return invalidateTargetRequest(options.requestReference);
+  },
+  useMoveNotesTargetSync = function useMoveNotesTargetSync(
+    options: UseMoveNotesTargetOptions,
+    state: MoveTargetState,
+  ): void {
+    if (state.preparedRequestKey !== options.requestKey) {
+      syncMoveTargetRequest(options, state);
+    }
+  },
+  buildMoveTargetRequestOptions = function buildMoveTargetRequestOptions(
+    options: UseMoveNotesTargetOptions,
+    state: MoveTargetState,
+  ): MoveTargetRequestOptions {
+    return {
+      destinationCollectionId: options.destinationCollectionId,
+      noteIds: options.noteIds,
+      requestReference: state.targetRequestReference,
+      sameCollection: options.sameCollection,
+      setError: options.setError,
+      setTargetNotes: state.setTargetNotes,
+    };
+  },
+  startMoveTargetRequestFromOptions =
+    function startMoveTargetRequestFromOptions(
+      options: UseMoveNotesTargetOptions,
+      state: MoveTargetState,
+    ): () => void {
+      return startMoveTargetRequest(
+        buildMoveTargetRequestOptions(options, state),
+      );
+    },
+  useMoveNotesTargetLoad = function useMoveNotesTargetLoad(
+    options: UseMoveNotesTargetOptions,
+    state: MoveTargetState,
+  ): void {
+    const startTargetRequest = useEffectEvent(() =>
+      startMoveTargetRequestFromOptions(options, state),
+    );
+    useEffect(
+      () => startTargetRequest(),
+      [
+        options.destinationCollectionId,
+        options.noteIds,
+        options.sameCollection,
+        options.setError,
+        state.setTargetNotes,
+        state.targetRequestReference,
+      ],
+    );
+  },
+  useMoveNotesTarget = function useMoveNotesTarget(
+    options: UseMoveNotesTargetOptions,
+  ): { readonly targetNotes: readonly DomainTypes.Note[] } {
+    const state = useMoveNotesTargetState();
+    useMoveNotesTargetSync(options, state);
+    useMoveNotesTargetLoad(options, state);
+    return { targetNotes: state.targetNotes };
   },
   moveNotesTargetModule = {
     errorMessage,

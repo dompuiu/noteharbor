@@ -9,6 +9,22 @@ import showcaseActionsSupportModule from "./use-showcase-actions.support";
 const { makeCatalogEntry, makeShowcaseNode } = fixturesModule,
   { UNKNOWN_NODE_ID, UNKNOWN_NOTE_ID, buildNodes, note30, note31, setup } =
     showcaseActionsSupportModule,
+  notes = [note30, note31],
+  expectCategoryMoveRefusal = function expectCategoryMoveRefusal(
+    tree: ShowcaseActionTypes["ShowcaseTreeHarness"],
+    toastShow: ShowcaseActionTypes["ToastCallRecorder"],
+  ): void {
+    expect(tree.setActionError).toHaveBeenLastCalledWith(
+      "A category placement stays at the top level.",
+    );
+    expect(tree.setAnnouncement).toHaveBeenLastCalledWith(
+      "Move refused. A category placement stays at the top level.",
+    );
+    expect(toastShow).toHaveBeenCalledWith(
+      "A category placement stays at the top level.",
+      "danger",
+    );
+  },
   assertCategoryMoveRefused = async function assertCategoryMoveRefused(
     result: ShowcaseActionTypes["ShowcaseActionResult"],
     tree: ShowcaseActionTypes["ShowcaseTreeHarness"],
@@ -22,31 +38,31 @@ const { makeCatalogEntry, makeShowcaseNode } = fixturesModule,
     await expect(
       result.current.actions.handleMoveNode(category.id, grouping.id, 0),
     ).resolves.toBe(false);
-    expect(tree.setActionError).toHaveBeenLastCalledWith(
-      "A category placement stays at the top level.",
-    );
-    expect(tree.setAnnouncement).toHaveBeenLastCalledWith(
-      "Move refused. A category placement stays at the top level.",
-    );
-    expect(toastShow).toHaveBeenCalledWith(
-      "A category placement stays at the top level.",
-      "danger",
-    );
+
+    expectCategoryMoveRefusal(tree, toastShow);
   },
-  exerciseGroupingMoveOut = function exerciseGroupingMoveOut(): void {
-    const underCategory = makeShowcaseNode({
+  makeUnderCategoryNote =
+    function makeUnderCategoryNote(): DomainTypes.ShowcaseNode {
+      return makeShowcaseNode({
         id: 8,
         node_type: "note",
         note: note31,
         note_id: 31,
-      }),
-      category = makeShowcaseNode({
-        children: [underCategory],
-        id: 5,
-        name: "Romania",
-        node_type: "category",
-      }),
-      grouping = makeShowcaseNode({
+      });
+    },
+  makeCategoryMoveOut = function makeCategoryMoveOut(
+    underCategory: DomainTypes.ShowcaseNode,
+  ): DomainTypes.ShowcaseNode {
+    return makeShowcaseNode({
+      children: [underCategory],
+      id: 5,
+      name: "Romania",
+      node_type: "category",
+    });
+  },
+  makeGroupingMoveOut =
+    function makeGroupingMoveOut(): DomainTypes.ShowcaseNode {
+      return makeShowcaseNode({
         children: [
           makeShowcaseNode({
             id: 3,
@@ -58,13 +74,22 @@ const { makeCatalogEntry, makeShowcaseNode } = fixturesModule,
         id: 2,
         name: "Group",
         node_type: "grouping",
-      }),
-      rootNote = makeShowcaseNode({
+      });
+    },
+  makeRootMoveOutNote =
+    function makeRootMoveOutNote(): DomainTypes.ShowcaseNode {
+      return makeShowcaseNode({
         id: 4,
         node_type: "note",
         note: note31,
         note_id: 31,
-      }),
+      });
+    },
+  exerciseGroupingMoveOut = function exerciseGroupingMoveOut(): void {
+    const underCategory = makeUnderCategoryNote(),
+      category = makeCategoryMoveOut(underCategory),
+      grouping = makeGroupingMoveOut(),
+      rootNote = makeRootMoveOutNote(),
       { result } = setup({ nodes: [category, grouping, rootNote] }),
       [groupingChild] = grouping.children;
     act(() => {
@@ -90,17 +115,10 @@ const { makeCatalogEntry, makeShowcaseNode } = fixturesModule,
 
       noTarget.unmount();
     },
-  assertFailedAddReports = async function assertFailedAddReports(
+  runFailedNoteAdd = async function runFailedNoteAdd(
     result: ShowcaseActionTypes["ShowcaseActionResult"],
     tree: ShowcaseActionTypes["ShowcaseTreeHarness"],
   ): Promise<void> {
-    const notes = [note30, note31];
-    await act(async () => {
-      await result.current.actions.handleAddNotes([UNKNOWN_NOTE_ID], notes);
-    });
-
-    expect(api.createShowcaseNode).not.toHaveBeenCalled();
-
     api.createShowcaseNode.mockRejectedValueOnce(new Error("add failed"));
 
     await expect(
@@ -110,7 +128,11 @@ const { makeCatalogEntry, makeShowcaseNode } = fixturesModule,
       expect.any(Error),
       "Could not add the notes.",
     );
-
+  },
+  runFailedShellAdd = async function runFailedShellAdd(
+    result: ShowcaseActionTypes["ShowcaseActionResult"],
+    tree: ShowcaseActionTypes["ShowcaseTreeHarness"],
+  ): Promise<void> {
     api.createCatalogEntry.mockRejectedValueOnce(new Error("shell failed"));
 
     await expect(
@@ -121,6 +143,31 @@ const { makeCatalogEntry, makeShowcaseNode } = fixturesModule,
       "Could not add the placeholders.",
     );
   },
+  assertFailedAddReports = async function assertFailedAddReports(
+    result: ShowcaseActionTypes["ShowcaseActionResult"],
+    tree: ShowcaseActionTypes["ShowcaseTreeHarness"],
+  ): Promise<void> {
+    await act(async () => {
+      await result.current.actions.handleAddNotes([UNKNOWN_NOTE_ID], notes);
+    });
+
+    expect(api.createShowcaseNode).not.toHaveBeenCalled();
+
+    await runFailedNoteAdd(result, tree);
+    await runFailedShellAdd(result, tree);
+  },
+  isConfirmDeclined = async function isConfirmDeclined(): Promise<boolean> {
+    await Promise.resolve();
+    return false;
+  },
+  removeNode = async function removeNode(
+    result: ShowcaseActionTypes["ShowcaseActionResult"],
+    node: DomainTypes.ShowcaseNode,
+  ): Promise<void> {
+    await act(async () => {
+      await result.current.actions.handleRemove(node);
+    });
+  },
   runEmptyRemoveAndDecline = async function runEmptyRemoveAndDecline(
     result: ShowcaseActionTypes["ShowcaseActionResult"],
     node: DomainTypes.ShowcaseNode,
@@ -128,15 +175,8 @@ const { makeCatalogEntry, makeShowcaseNode } = fixturesModule,
     await act(async () => {
       await result.current.actions.handleRemove();
     });
-    const declined = setup({
-      confirm: async () => {
-        await Promise.resolve();
-        return false;
-      },
-    });
-    await act(async () => {
-      await declined.result.current.actions.handleRemove(node);
-    });
+    const declined = setup({ confirm: isConfirmDeclined });
+    await removeNode(declined.result, node);
 
     expect(api.deleteNode).not.toHaveBeenCalled();
 
@@ -148,9 +188,7 @@ const { makeCatalogEntry, makeShowcaseNode } = fixturesModule,
     node: DomainTypes.ShowcaseNode,
   ): Promise<void> {
     api.deleteNode.mockResolvedValueOnce({ node });
-    await act(async () => {
-      await result.current.actions.handleRemove(node);
-    });
+    await removeNode(result, node);
 
     expect(result.current.location.search).toBe("");
 
@@ -159,11 +197,8 @@ const { makeCatalogEntry, makeShowcaseNode } = fixturesModule,
       nodes: buildNodes(),
       urlDrillIds: [node.id],
     });
-
     api.deleteNode.mockResolvedValueOnce({ node });
-    await act(async () => {
-      await drilled.result.current.actions.handleRemove(node);
-    });
+    await removeNode(drilled.result, node);
 
     expect(api.deleteNode).toHaveBeenCalledWith(node.id);
   },
@@ -178,7 +213,7 @@ const { makeCatalogEntry, makeShowcaseNode } = fixturesModule,
 
       none.unmount();
     },
-  assertCoverAndClearFailures = async function assertCoverAndClearFailures(
+  expectCoverFailure = async function expectCoverFailure(
     result: ShowcaseActionTypes["ShowcaseActionResult"],
     tree: ShowcaseActionTypes["ShowcaseTreeHarness"],
   ): Promise<void> {
@@ -191,7 +226,11 @@ const { makeCatalogEntry, makeShowcaseNode } = fixturesModule,
       expect.any(Error),
       "Could not set the cover.",
     );
-
+  },
+  expectClearFailure = async function expectClearFailure(
+    result: ShowcaseActionTypes["ShowcaseActionResult"],
+    tree: ShowcaseActionTypes["ShowcaseTreeHarness"],
+  ): Promise<void> {
     api.updateNode.mockRejectedValueOnce(new Error("clear failed"));
     await act(async () => {
       await result.current.actions.handleClearCover(buildNodes()[1]);
@@ -201,7 +240,13 @@ const { makeCatalogEntry, makeShowcaseNode } = fixturesModule,
       expect.any(Error),
       "Could not clear the cover.",
     );
-
+  },
+  assertCoverAndClearFailures = async function assertCoverAndClearFailures(
+    result: ShowcaseActionTypes["ShowcaseActionResult"],
+    tree: ShowcaseActionTypes["ShowcaseTreeHarness"],
+  ): Promise<void> {
+    await expectCoverFailure(result, tree);
+    await expectClearFailure(result, tree);
     await act(async () => {
       await result.current.actions.handleEditShell([makeCatalogEntry()]);
     });

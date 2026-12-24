@@ -5,6 +5,17 @@ import textValue from "./text";
 
 type GradingCompany = NoteScrapeTypes["GradingCompany"];
 
+interface CompanyDataOptions {
+  readonly company: GradingCompany;
+  readonly data: Readonly<Record<string, unknown>>;
+}
+
+interface FieldPickerOptions extends CompanyDataOptions {
+  readonly pmgDescriptionFields: Readonly<
+    ReturnType<typeof extractPmgDescriptionFields>
+  >;
+}
+
 const formatPcgsGrade = function formatPcgsGrade(
     grade: string,
     hasPpq: boolean,
@@ -14,34 +25,43 @@ const formatPcgsGrade = function formatPcgsGrade(
     }
     return grade;
   },
+  hasPpqGrade = function hasPpqGrade(
+    scrapedData: Readonly<Record<string, unknown>>,
+    explicitGrade: string,
+  ): boolean {
+    return (
+      textValue(scrapedData.grade_desc ?? "").includes("PPQ") ||
+      explicitGrade.includes("PPQ") ||
+      scrapedData.opq === true
+    );
+  },
+  formatExplicitPcgsGrade = function formatExplicitPcgsGrade(
+    explicitGrade: string,
+    hasPpq: boolean,
+  ): string {
+    const numericGrade =
+      /\b(?<grade>\d{1,3})\b/.exec(explicitGrade)?.[1] ?? undefined;
+
+    if (numericGrade === undefined || numericGrade.length === 0) {
+      return explicitGrade;
+    }
+
+    return formatPcgsGrade(numericGrade, hasPpq);
+  },
   normalizePcgsGrade = function normalizePcgsGrade(
     scrapedData: Readonly<Record<string, unknown>>,
   ): string | undefined {
     const displayGrade = textValue(scrapedData.display_grade ?? "").trim(),
       explicitGrade = textValue(scrapedData.grade ?? "").trim(),
-      hasPpq =
-        textValue(scrapedData.grade_desc ?? "").includes("PPQ") ||
-        explicitGrade.includes("PPQ") ||
-        scrapedData.opq === true;
+      hasPpq = hasPpqGrade(scrapedData, explicitGrade);
 
     if (displayGrade) {
       return formatPcgsGrade(displayGrade, hasPpq);
     }
-
     if (!explicitGrade) {
       return undefined;
     }
-
-    {
-      const numericGrade =
-        /\b(?<grade>\d{1,3})\b/.exec(explicitGrade)?.[1] ?? undefined;
-
-      if (numericGrade === undefined || numericGrade.length === 0) {
-        return explicitGrade;
-      }
-
-      return formatPcgsGrade(numericGrade, hasPpq);
-    }
+    return formatExplicitPcgsGrade(explicitGrade, hasPpq);
   },
   extractWatermarkFromPmSignaturesVignettes =
     function extractWatermarkFromPmSignaturesVignettes(
@@ -85,10 +105,7 @@ const formatPcgsGrade = function formatPcgsGrade(
   pickGrade = function pickGrade({
     company,
     data,
-  }: {
-    readonly company: GradingCompany;
-    readonly data: Readonly<Record<string, unknown>>;
-  }): unknown {
+  }: CompanyDataOptions): unknown {
     if (company === "PCGS") {
       const pcgsGrade = normalizePcgsGrade(data);
       if (pcgsGrade !== undefined && pcgsGrade.length > 0) {
@@ -103,10 +120,7 @@ const formatPcgsGrade = function formatPcgsGrade(
   pickSerial = function pickSerial({
     company,
     data,
-  }: {
-    readonly company: GradingCompany;
-    readonly data: Readonly<Record<string, unknown>>;
-  }): unknown {
+  }: CompanyDataOptions): unknown {
     if (company === "PCGS") {
       return data.serial_number;
     }
@@ -115,27 +129,11 @@ const formatPcgsGrade = function formatPcgsGrade(
     }
     return data.serial_number ?? data.serial;
   },
-  pickCatalogNumber = function pickCatalogNumber({
-    company,
-    data,
-  }: {
-    readonly company: GradingCompany;
-    readonly data: Readonly<Record<string, unknown>>;
-  }): unknown {
-    const pmgNoteCatalogNumber = extractCatalogNumberFromPmNote(
-      data.note,
-      data.region,
-    );
-
-    if (company === "PCGS") {
-      return data.catalog_number;
-    }
-    if (company === "TQG") {
-      return data.world_pick;
-    }
-
+  pickPmgCatalogNumber = function pickPmgCatalogNumber(
+    data: Readonly<Record<string, unknown>>,
+  ): unknown {
     return (
-      pmgNoteCatalogNumber ??
+      extractCatalogNumberFromPmNote(data.note, data.region) ??
       data.pmg_cert ??
       data.cert_no ??
       data.certificate_no ??
@@ -143,17 +141,24 @@ const formatPcgsGrade = function formatPcgsGrade(
       data.cert
     );
   },
+  pickCatalogNumber = function pickCatalogNumber({
+    company,
+    data,
+  }: CompanyDataOptions): unknown {
+    if (company === "PCGS") {
+      return data.catalog_number;
+    }
+    if (company === "TQG") {
+      return data.world_pick;
+    }
+
+    return pickPmgCatalogNumber(data);
+  },
   pickDenomination = function pickDenomination({
     company,
     data,
     pmgDescriptionFields,
-  }: {
-    readonly company: GradingCompany;
-    readonly data: Readonly<Record<string, unknown>>;
-    readonly pmgDescriptionFields: Readonly<
-      ReturnType<typeof extractPmgDescriptionFields>
-    >;
-  }): unknown {
+  }: FieldPickerOptions): unknown {
     if (data.denomination !== null && data.denomination !== undefined) {
       return data.denomination;
     }
@@ -170,13 +175,7 @@ const formatPcgsGrade = function formatPcgsGrade(
     company,
     data,
     pmgDescriptionFields,
-  }: {
-    readonly company: GradingCompany;
-    readonly data: Readonly<Record<string, unknown>>;
-    readonly pmgDescriptionFields: Readonly<
-      ReturnType<typeof extractPmgDescriptionFields>
-    >;
-  }): unknown {
+  }: FieldPickerOptions): unknown {
     if (company === "PCGS" && data.date !== null && data.date !== undefined) {
       return data.date;
     }
@@ -193,10 +192,7 @@ const formatPcgsGrade = function formatPcgsGrade(
   pickNotes = function pickNotes({
     company,
     data,
-  }: {
-    readonly company: GradingCompany;
-    readonly data: Readonly<Record<string, unknown>>;
-  }): unknown {
+  }: CompanyDataOptions): unknown {
     if (company !== "PCGS") {
       return undefined;
     }

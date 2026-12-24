@@ -2,187 +2,17 @@ import {
   type Dispatch,
   type SetStateAction,
   useLayoutEffect,
+  useMemo,
   useState,
 } from "react";
 import type DomainTypes from "../types/domain";
 import type TableViewTypes from "../types/table-view";
-import createRowModelLookup from "./row-model-lookup";
-import tableCellsModule from "./table-cells";
-import tableColumnsModule from "./table-columns";
+import domTypeGuards from "./dom-guards";
+import notesTableModelModule from "./notes-table-model";
 import useColumnPan from "./use-column-pan";
 import useDependencyVersion from "./use-dependency-version";
 import useTableCursor from "./use-table-cursor";
 import useTableFind from "./use-table-find";
-
-const { cellClass, stickyCellAttributes } = tableCellsModule,
-  {
-    firstPinnedEndKey,
-    lastStickyKey,
-    stickyOffsets,
-    stickyRightOffsets,
-    tableColumnWidths,
-  } = tableColumnsModule,
-  minTableWidth = 1200,
-  tableGutterWidth = 14,
-  resolveGutterWidth = function resolveGutterWidth(
-    isVScrollVisible: boolean,
-  ): number {
-    if (isVScrollVisible) {
-      return tableGutterWidth;
-    }
-    return 0;
-  },
-  useNotesTable = function useNotesTable({
-    allRows,
-    columns,
-    conditions,
-    hasActiveFilters,
-    indexRows,
-    measureDeps: measureDependencies = [],
-    onFocusAnchor,
-    onPanEnd,
-    onSearchAll,
-    resetKey,
-    rows,
-    searchColumns,
-  }: UseNotesTableOptions): {
-    readonly columnPan: TableViewTypes.ColumnPan;
-    readonly columnWidths: Readonly<Record<string, number>>;
-    readonly cursor: TableViewTypes.TableCursor;
-    readonly find: TableViewTypes.TableFindController;
-    readonly rowModelsByNoteId: {
-      readonly get: (noteId: number) => TableViewTypes.NoteRowModel | undefined;
-    };
-    readonly setVScrollVisible: Dispatch<SetStateAction<boolean>>;
-    readonly tableCellAttributes: (
-      column: DomainTypes.TableColumn,
-    ) => TableViewTypes.StickyCellAttributes;
-    readonly tableWidth: number | undefined;
-    readonly totalColumnCount: number;
-    readonly vScrollVisible: boolean;
-  } {
-    const cursor = useTableCursor({ indexRows, rows }),
-      measureVersion = useDependencyVersion(measureDependencies),
-      [tableWidth, setTableWidth] = useState<number | undefined>(),
-      [vScrollVisible, setVScrollVisible] = useState<boolean>(false),
-      focusRows = indexRows ?? rows,
-      find = useTableFind({
-        allRows,
-        hasActiveFilters,
-        onCloseFocus: (noteId) => {
-          if (
-            noteId !== undefined &&
-            focusRows.some((note) => note.id === noteId)
-          ) {
-            cursor.focusRowByNoteId(noteId);
-          } else {
-            onFocusAnchor?.();
-          }
-        },
-        onRevealMatch: cursor.revealRow,
-        onSearchAll,
-        resetKey,
-        rows,
-        searchColumns,
-      }),
-      lastStickyColumnKey = lastStickyKey(columns),
-      firstPinnedEndColumnKey = firstPinnedEndKey(columns),
-      columnWidths = tableColumnWidths(
-        columns,
-        Math.max(tableWidth ?? minTableWidth, minTableWidth),
-        resolveGutterWidth(vScrollVisible),
-      ),
-      stickyLeftByColumn = stickyOffsets(columns, columnWidths),
-      stickyRightByColumn = stickyRightOffsets(columns, columnWidths),
-      totalColumnCount = columns.length + Number(vScrollVisible),
-      // The lazy model cache answers by note id, so it needs an id lookup. That
-      // One pass is cheap next to a row model and survives a geometry change.
-      notesById = new Map<number, DomainTypes.Note>(
-        rows.map(
-          (note: DomainTypes.Note): readonly [number, DomainTypes.Note] => {
-            const returnValue: readonly [number, DomainTypes.Note] = [
-              note.id,
-              note,
-            ];
-            return returnValue;
-          },
-        ),
-      ),
-      rowModelsByNoteId = createRowModelLookup({
-        columnWidths,
-        columns,
-        conditions,
-        firstPinnedEndColumnKey,
-        lastStickyColumnKey,
-        notesById,
-        searchColumns,
-        stickyLeftByColumn,
-        stickyRightByColumn,
-      });
-    {
-      const tableCellAttributes = function tableCellAttributes(
-          column: DomainTypes.TableColumn,
-        ): TableViewTypes.StickyCellAttributes {
-          return stickyCellAttributes(column, cellClass(column), {
-            firstPinnedEndColumnKey,
-            lastStickyColumnKey,
-            stickyLeftByColumn,
-            stickyRightByColumn,
-          });
-        },
-        columnPan = useColumnPan({
-          measureDeps: [tableWidth, columnWidths, rows.length, vScrollVisible],
-          onPanEnd,
-          scrollRef: cursor.scrollRef,
-        });
-
-      // The data columns need the space the table can occupy, not the table's own
-      // Rendered width: once the columns are wide, a fixed-layout table refuses to
-      // Shrink below their total.
-      useLayoutEffect(() => {
-        const scroller = cursor.scrollRef.current;
-
-        if (!scroller) {
-          return (): void => {};
-        }
-
-        {
-          const measure = (): void => {
-            const nextWidth = scroller.getBoundingClientRect().width;
-            setTableWidth((current) => {
-              if (current === nextWidth) {
-                return current;
-              }
-              return nextWidth;
-            });
-          };
-
-          measure();
-          {
-            const observer = new ResizeObserver(measure);
-            observer.observe(scroller);
-            return (): void => {
-              observer.disconnect();
-            };
-          }
-        }
-        // `measureDeps` is the caller's list of values that remount the scroller.
-      }, [cursor.scrollRef, measureVersion]);
-
-      return {
-        columnPan,
-        columnWidths,
-        cursor,
-        find,
-        rowModelsByNoteId,
-        setVScrollVisible,
-        tableCellAttributes,
-        tableWidth,
-        totalColumnCount,
-        vScrollVisible,
-      };
-    }
-  };
 
 interface UseNotesTableOptions {
   readonly allRows: readonly DomainTypes.Note[];
@@ -198,5 +28,213 @@ interface UseNotesTableOptions {
   readonly rows: readonly DomainTypes.Note[];
   readonly searchColumns: readonly DomainTypes.TableColumn[];
 }
+
+interface NotesTableResult {
+  readonly columnPan: TableViewTypes.ColumnPan;
+  readonly columnWidths: Readonly<Record<string, number>>;
+  readonly cursor: TableViewTypes.TableCursor;
+  readonly find: TableViewTypes.TableFindController;
+  readonly rowModelsByNoteId: {
+    readonly get: (noteId: number) => TableViewTypes.NoteRowModel | undefined;
+  };
+  readonly setVScrollVisible: Dispatch<SetStateAction<boolean>>;
+  readonly tableCellAttributes: (
+    column: DomainTypes.TableColumn,
+  ) => TableViewTypes.StickyCellAttributes;
+  readonly tableWidth: number | undefined;
+  readonly totalColumnCount: number;
+  readonly vScrollVisible: boolean;
+}
+
+interface NotesTableCore {
+  readonly cursor: TableViewTypes.TableCursor;
+  readonly measureVersion: number;
+  readonly setTableWidth: Dispatch<SetStateAction<number | undefined>>;
+  readonly setVScrollVisible: Dispatch<SetStateAction<boolean>>;
+  readonly tableWidth: number | undefined;
+  readonly vScrollVisible: boolean;
+}
+
+interface NotesTableModel {
+  readonly columnWidths: Readonly<Record<string, number>>;
+  readonly rowModelsByNoteId: {
+    readonly get: (noteId: number) => TableViewTypes.NoteRowModel | undefined;
+  };
+  readonly tableCellAttributes: (
+    column: DomainTypes.TableColumn,
+  ) => TableViewTypes.StickyCellAttributes;
+  readonly totalColumnCount: number;
+}
+
+interface NotesTableResultInput {
+  readonly columnPan: TableViewTypes.ColumnPan;
+  readonly core: NotesTableCore;
+  readonly find: TableViewTypes.TableFindController;
+  readonly model: NotesTableModel;
+}
+
+const { createNotesTableModel } = notesTableModelModule,
+  createTableCloseFocusHandler = function createTableCloseFocusHandler(
+    focusRows: readonly DomainTypes.Note[],
+    cursor: TableViewTypes.TableCursor,
+    onFocusAnchor: (() => void) | undefined,
+  ): (noteId: number | undefined) => void {
+    return function handleCloseFocus(noteId: number | undefined): void {
+      if (
+        noteId !== undefined &&
+        focusRows.some((note) => note.id === noteId)
+      ) {
+        cursor.focusRowByNoteId(noteId);
+        return;
+      }
+      onFocusAnchor?.();
+    };
+  },
+  useNotesTableModel = function useNotesTableModel(
+    options: UseNotesTableOptions,
+    core: NotesTableCore,
+  ): NotesTableModel {
+    const { columns, conditions, rows, searchColumns } = options,
+      { tableWidth, vScrollVisible } = core;
+    return useMemo((): NotesTableModel => {
+      const model = createNotesTableModel(
+        { columns, conditions, rows, searchColumns },
+        { isVScrollVisible: vScrollVisible, tableWidth },
+      );
+      return model;
+    }, [columns, conditions, tableWidth, vScrollVisible, rows, searchColumns]);
+  },
+  createTableFindOptions = function createTableFindOptions(
+    options: UseNotesTableOptions,
+    cursor: TableViewTypes.TableCursor,
+  ): Parameters<typeof useTableFind>[0] {
+    return {
+      allRows: options.allRows,
+      hasActiveFilters: options.hasActiveFilters,
+      onCloseFocus: createTableCloseFocusHandler(
+        options.indexRows ?? options.rows,
+        cursor,
+        options.onFocusAnchor,
+      ),
+      onRevealMatch: cursor.revealRow,
+      onSearchAll: options.onSearchAll,
+      resetKey: options.resetKey,
+      rows: options.rows,
+      searchColumns: options.searchColumns,
+    };
+  },
+  useNotesTableCore = function useNotesTableCore(
+    options: UseNotesTableOptions,
+  ): NotesTableCore {
+    const cursor = useTableCursor({
+        indexRows: options.indexRows,
+        rows: options.rows,
+      }),
+      measureVersion = useDependencyVersion(options.measureDeps ?? []),
+      [tableWidth, setTableWidth] = useState<number | undefined>(),
+      [vScrollVisible, setVScrollVisible] = useState<boolean>(false);
+    return {
+      cursor,
+      measureVersion,
+      setTableWidth,
+      setVScrollVisible,
+      tableWidth,
+      vScrollVisible,
+    };
+  },
+  useTableFindForNotes = function useTableFindForNotes(
+    options: UseNotesTableOptions,
+    core: NotesTableCore,
+  ): TableViewTypes.TableFindController {
+    return useTableFind(createTableFindOptions(options, core.cursor));
+  },
+  useTableColumnPanForNotes = function useTableColumnPanForNotes(
+    options: UseNotesTableOptions,
+    core: NotesTableCore,
+    model: NotesTableModel,
+  ): TableViewTypes.ColumnPan {
+    const widthSignature = Object.entries(model.columnWidths)
+      .map(([key, width]: readonly [string, number]) => `${key}:${width}`)
+      .join("|");
+    return useColumnPan({
+      measureDeps: [
+        core.tableWidth,
+        widthSignature,
+        options.rows.length,
+        core.vScrollVisible,
+      ],
+      onPanEnd: options.onPanEnd,
+      scrollRef: core.cursor.scrollRef,
+    });
+  },
+  measureTableWidth = function measureTableWidth(
+    scroller: LockedHTMLDivElement,
+    setTableWidth: Dispatch<SetStateAction<number | undefined>>,
+  ): void {
+    const nextWidth = scroller.getBoundingClientRect().width;
+    setTableWidth((current) => {
+      if (current === nextWidth) {
+        return current;
+      }
+      return nextWidth;
+    });
+  },
+  observeTableWidth = function observeTableWidth(
+    scroller: LockedHTMLDivElement,
+    setTableWidth: Dispatch<SetStateAction<number | undefined>>,
+  ): () => void {
+    const measure = (): void => {
+        measureTableWidth(scroller, setTableWidth);
+      },
+      observer = new ResizeObserver(measure);
+    measure();
+    observer.observe(domTypeGuards.requireElement(scroller));
+    return (): void => {
+      observer.disconnect();
+    };
+  },
+  // The data columns need the space the table can occupy, not the table's own
+  // Rendered width: once the columns are wide, a fixed-layout table refuses to
+  // Shrink below their total.
+  useNotesTableWidthEffect = function useNotesTableWidthEffect(
+    core: NotesTableCore,
+  ): void {
+    const { cursor, measureVersion, setTableWidth } = core,
+      { scrollRef } = cursor;
+    useLayoutEffect(() => {
+      const scroller = scrollRef.current;
+      if (!scroller) {
+        return (): void => {};
+      }
+      return observeTableWidth(scroller, setTableWidth);
+    }, [scrollRef, measureVersion, setTableWidth]);
+  },
+  buildNotesTableResult = function buildNotesTableResult(
+    input: NotesTableResultInput,
+  ): NotesTableResult {
+    const { columnPan, core, find, model } = input;
+    return {
+      columnPan,
+      columnWidths: model.columnWidths,
+      cursor: core.cursor,
+      find,
+      rowModelsByNoteId: model.rowModelsByNoteId,
+      setVScrollVisible: core.setVScrollVisible,
+      tableCellAttributes: model.tableCellAttributes,
+      tableWidth: core.tableWidth,
+      totalColumnCount: model.totalColumnCount,
+      vScrollVisible: core.vScrollVisible,
+    };
+  },
+  useNotesTable = function useNotesTable(
+    options: UseNotesTableOptions,
+  ): NotesTableResult {
+    const core = useNotesTableCore(options),
+      find = useTableFindForNotes(options, core),
+      model = useNotesTableModel(options, core),
+      columnPan = useTableColumnPanForNotes(options, core, model);
+    useNotesTableWidthEffect(core);
+    return buildNotesTableResult({ columnPan, core, find, model });
+  };
 
 export default useNotesTable;

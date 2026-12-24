@@ -38,13 +38,9 @@ const {
     getSelectionBarControls,
     openRowActionsMenu,
     tabToSelectionBarButton,
-  } = selectionSupportModule;
-
-describe("escape clears the selection from fields and bars", () => {
-  test("escape in the search field keeps the selection", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupThreeNotes, async () => {
+  } = selectionSupportModule,
+  escapeSearchFieldSelectionBody =
+    async function escapeSearchFieldSelectionBody(): Promise<void> {
       const user = setupTable(threeNotes);
 
       await clickRowCheckbox(user, "AAAA");
@@ -61,13 +57,22 @@ describe("escape clears the selection from fields and bars", () => {
         expect(selectionBarRegion()).toBeInTheDocument();
         expect(checkboxFor("AAAA")).toBeChecked();
       }
-    });
-  });
-
-  test("tab after clearing the selection enters the row's checkbox", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupThreeNotes, async () => {
+    },
+  tabToDeleteAndEscape = async function tabToDeleteAndEscape(
+    user: ReturnType<typeof setupTableView>["user"],
+  ): Promise<void> {
+    const controls = await getSelectionBarControls();
+    await tabToControl(user, controls.tagsButton);
+    await tabToControl(user, controls.ownershipButton);
+    await tabToControl(user, controls.deleteButton);
+    await user.keyboard("{Escape}");
+  },
+  escapeSearchFieldSelection =
+    async function escapeSearchFieldSelection(): Promise<void> {
+      await runWithSetupModule(setupThreeNotes, escapeSearchFieldSelectionBody);
+    },
+  tabAfterClearingSelectionBody =
+    async function tabAfterClearingSelectionBody(): Promise<void> {
       const user = setupTable(threeNotes),
         row = await rowWithText("AAAA");
 
@@ -84,13 +89,13 @@ describe("escape clears the selection from fields and bars", () => {
       await user.tab();
 
       expect(checkboxFor("AAAA")).toHaveFocus();
-    });
-  });
-
-  test("escape in the bar clears the selection and returns to the cursor row", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupThreeNotes, async () => {
+    },
+  tabAfterClearingSelection =
+    async function tabAfterClearingSelection(): Promise<void> {
+      await runWithSetupModule(setupThreeNotes, tabAfterClearingSelectionBody);
+    },
+  escapeBarClearsSelectionBody =
+    async function escapeBarClearsSelectionBody(): Promise<void> {
       const user = setupTable(threeNotes),
         row = await rowWithText("AAAA");
 
@@ -103,13 +108,13 @@ describe("escape clears the selection from fields and bars", () => {
       expect(row).toHaveFocus();
       expect(row).toHaveClass("table-row-link--active");
       expect(checkboxFor("AAAA")).not.toBeChecked();
-    });
-  });
-
-  test("escape in the bar without a cursor returns to the table anchor", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupThreeNotes, async () => {
+    },
+  escapeBarClearsSelection =
+    async function escapeBarClearsSelection(): Promise<void> {
+      await runWithSetupModule(setupThreeNotes, escapeBarClearsSelectionBody);
+    },
+  escapeBarWithoutCursorBody =
+    async function escapeBarWithoutCursorBody(): Promise<void> {
       const { user, view } = setupTableView();
 
       await user.click(
@@ -117,27 +122,17 @@ describe("escape clears the selection from fields and bars", () => {
           name: "Select all visible rows",
         }),
       );
+      await tabToDeleteAndEscape(user);
 
-      {
-        const controls = await getSelectionBarControls();
-
-        await tabToControl(user, controls.tagsButton);
-        await tabToControl(user, controls.ownershipButton);
-        await tabToControl(user, controls.deleteButton);
-        await user.keyboard("{Escape}");
-
-        expect(selectionBarRegion()).not.toBeInTheDocument();
-        expect(
-          view.container.querySelector(".table-focus-anchor"),
-        ).toHaveFocus();
-      }
-    });
-  });
-
-  test("escape on select-all clears the selection before leaving the header", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupThreeNotes, async () => {
+      expect(selectionBarRegion()).not.toBeInTheDocument();
+      expect(view.container.querySelector(".table-focus-anchor")).toHaveFocus();
+    },
+  escapeBarWithoutCursor =
+    async function escapeBarWithoutCursor(): Promise<void> {
+      await runWithSetupModule(setupThreeNotes, escapeBarWithoutCursorBody);
+    },
+  escapeSelectAllClearsBody =
+    async function escapeSelectAllClearsBody(): Promise<void> {
       const user = setupTable(threeNotes),
         selectAll = await screen.findByRole("checkbox", {
           name: "Select all visible rows",
@@ -152,13 +147,13 @@ describe("escape clears the selection from fields and bars", () => {
       await waitFor(() => {
         expect(firstRow).toHaveFocus();
       });
-    });
-  });
-
-  test("the actions menu closes before the selection clears", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupThreeNotes, async () => {
+    },
+  escapeSelectAllClears =
+    async function escapeSelectAllClears(): Promise<void> {
+      await runWithSetupModule(setupThreeNotes, escapeSelectAllClearsBody);
+    },
+  actionsMenuClosesBeforeBody =
+    async function actionsMenuClosesBeforeBody(): Promise<void> {
       const user = setupTable(threeNotes),
         row = await rowWithText("AAAA");
 
@@ -174,6 +169,53 @@ describe("escape clears the selection from fields and bars", () => {
 
         expect(row).toHaveClass("table-row-link--active");
       }
-    });
-  });
+    },
+  actionsMenuClosesBefore =
+    async function actionsMenuClosesBefore(): Promise<void> {
+      await runWithSetupModule(setupThreeNotes, actionsMenuClosesBeforeBody);
+    },
+  registerEscapeClearsSelectionA =
+    function registerEscapeClearsSelectionA(): void {
+      test("escape in the search field keeps the selection", async () => {
+        expect.hasAssertions();
+
+        await escapeSearchFieldSelection();
+      });
+
+      test("tab after clearing the selection enters the row's checkbox", async () => {
+        expect.hasAssertions();
+
+        await tabAfterClearingSelection();
+      });
+
+      test("escape in the bar clears the selection and returns to the cursor row", async () => {
+        expect.hasAssertions();
+
+        await escapeBarClearsSelection();
+      });
+    },
+  registerEscapeClearsSelectionB =
+    function registerEscapeClearsSelectionB(): void {
+      test("escape in the bar without a cursor returns to the table anchor", async () => {
+        expect.hasAssertions();
+
+        await escapeBarWithoutCursor();
+      });
+
+      test("escape on select-all clears the selection before leaving the header", async () => {
+        expect.hasAssertions();
+
+        await escapeSelectAllClears();
+      });
+
+      test("the actions menu closes before the selection clears", async () => {
+        expect.hasAssertions();
+
+        await actionsMenuClosesBefore();
+      });
+    };
+
+describe("escape clears the selection from fields and bars", () => {
+  registerEscapeClearsSelectionA();
+  registerEscapeClearsSelectionB();
 });

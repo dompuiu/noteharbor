@@ -81,18 +81,14 @@ const isFindOpenShortcut = function isFindOpenShortcut(
     step,
   }: ShortcutImpl): (event: LockedDOMKeyboardEvent) => boolean {
     const shortcutImplReference = useRef<ShortcutImpl | undefined>(undefined);
-
     useEffect(() => {
       shortcutImplReference.current = { close, isOpen, open, step };
     });
-
     return function isHandleShortcut(event: LockedDOMKeyboardEvent): boolean {
       const impl = shortcutImplReference.current;
-
       if (!impl) {
         return false;
       }
-
       return doesHandleFindShortcutKey(event, impl);
     };
   },

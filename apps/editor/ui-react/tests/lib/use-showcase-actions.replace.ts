@@ -7,25 +7,25 @@ import showcaseActionsSupportModule from "./use-showcase-actions.support";
 
 const { makeCatalogEntry, makeShowcaseNode } = fixturesModule,
   { isUndoAction, note31, setup } = showcaseActionsSupportModule,
+  wrongReplaceNode = makeShowcaseNode({
+    entry: makeCatalogEntry(),
+    id: 3,
+    node_type: "catalog_entry",
+  }),
+  correctReplaceNode = makeShowcaseNode({
+    id: 3,
+    node_type: "note",
+    note: note31,
+    note_id: 31,
+  }),
   assertUnconvertedReplaceRefetches =
     async function assertUnconvertedReplaceRefetches(): Promise<void> {
       const { result, tree, toastShow } = setup({
-          dialogs: { replaceNodeId: 3 },
-        }),
-        wrong = makeShowcaseNode({
-          entry: makeCatalogEntry(),
-          id: 3,
-          node_type: "catalog_entry",
-        }),
-        correct = makeShowcaseNode({
-          id: 3,
-          node_type: "note",
-          note: note31,
-          note_id: 31,
-        });
-      api.updateNode.mockResolvedValueOnce({ node: wrong });
+        dialogs: { replaceNodeId: 3 },
+      });
+      api.updateNode.mockResolvedValueOnce({ node: wrongReplaceNode });
       api.getShowcaseTree.mockResolvedValueOnce({
-        nodes: [correct],
+        nodes: [correctReplaceNode],
         showcase_id: 1,
       });
       await act(async () => {
@@ -33,8 +33,8 @@ const { makeCatalogEntry, makeShowcaseNode } = fixturesModule,
       });
 
       expect(api.getShowcaseTree).toHaveBeenCalledWith(1);
-      expect(tree.setNodes).toHaveBeenCalledWith([correct]);
-      expect(tree.replaceServerNode).toHaveBeenCalledWith(correct);
+      expect(tree.setNodes).toHaveBeenCalledWith([correctReplaceNode]);
+      expect(tree.replaceServerNode).toHaveBeenCalledWith(correctReplaceNode);
       expect(toastShow).toHaveBeenCalledWith("Note replaced.", "success");
     },
   setupAndRunSiblingReplace =

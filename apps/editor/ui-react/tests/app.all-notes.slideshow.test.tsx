@@ -51,140 +51,108 @@ const { setupTest } = fixturesModule,
     configureFastWalkNotes,
     escapePreviewAndSlideshow,
     openSlideshowAndPreview,
-  } = slideshowSupportModule;
+  } = slideshowSupportModule,
+  expectSlideshowPath = function expectSlideshowPath(path: string): void {
+    expect(screen.getByTestId("pathname")).toHaveTextContent(path);
+  },
+  expectSlideshowCounter = function expectSlideshowCounter(
+    expected: string,
+  ): void {
+    expect(
+      screen
+        .getByRole("textbox", { name: "Note position" })
+        .closest(".note-counter-value"),
+    ).toHaveTextContent(expected);
+  },
+  expectCursorCleared = function expectCursorCleared(): void {
+    expect(screen.getByText("25 Bani").closest("tr")).not.toHaveFocus();
+    expect(document.querySelector(".table-focus-anchor")).toHaveFocus();
+  },
+  runPagingKeysTest = async function runPagingKeysTest(): Promise<void> {
+    const user = await renderReadyWithUser("Fr. 2300");
 
-describe("all notes screen", () => {
-  test("paging and edge keys walk rows, and ArrowUp at the first row focuses the filter", async () => {
-    expect.hasAssertions();
+    await pressKeyAndExpectRowFocus(user, "{ArrowDown}", "1 Leu");
+    await pressKeyAndExpectRowFocus(user, "{PageDown}", "100 Lei");
+    await pressKeyAndExpectRowFocus(user, "{PageUp}", "1 Leu");
+    await pressKeyAndExpectRowFocus(user, "{End}", "25 Bani");
+    await pressKeyAndExpectRowFocus(user, "{Home}", "1 Leu");
+    await user.keyboard("{ArrowUp}");
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = await renderReadyWithUser("Fr. 2300");
+    expect(
+      screen.getByRole("searchbox", { name: "Filter Catalog" }),
+    ).toHaveFocus();
+  },
+  runEscapeCursorTest = async function runEscapeCursorTest(): Promise<void> {
+    const user = await renderReadyWithUser(
+      "25 Bani",
+      "/catalog/all-notes?collection=2",
+    );
 
-      await pressKeyAndExpectRowFocus(user, "{ArrowDown}", "1 Leu");
-      await pressKeyAndExpectRowFocus(user, "{PageDown}", "100 Lei");
-      await pressKeyAndExpectRowFocus(user, "{PageUp}", "1 Leu");
-      await pressKeyAndExpectRowFocus(user, "{End}", "25 Bani");
-      await pressKeyAndExpectRowFocus(user, "{Home}", "1 Leu");
-      await user.keyboard("{ArrowUp}");
+    await user.keyboard("{ArrowDown}");
 
-      expect(
-        screen.getByRole("searchbox", { name: "Filter Catalog" }),
-      ).toHaveFocus();
-    });
-  });
+    expect(screen.getByText("25 Bani").closest("tr")).toHaveFocus();
 
-  test("escape clears the row cursor, then clears the active filters", async () => {
-    expect.hasAssertions();
+    await user.keyboard("{Escape}");
+    expectCursorCleared();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = await renderReadyWithUser(
-        "25 Bani",
-        "/catalog/all-notes?collection=2",
-      );
+    await user.keyboard("{Escape}");
 
-      await user.keyboard("{ArrowDown}");
+    expect(screen.getByTestId("search")).toHaveTextContent("");
+    await expect(screen.findByText("Fr. 2300")).resolves.toBeInTheDocument();
+  },
+  runHorizontalPanTest = async function runHorizontalPanTest(): Promise<void> {
+    const { result, user } = await renderReadyWithUserAndResult();
 
-      expect(screen.getByText("25 Bani").closest("tr")).toHaveFocus();
-
-      await user.keyboard("{Escape}");
-
-      expect(screen.getByText("25 Bani").closest("tr")).not.toHaveFocus();
-      expect(document.querySelector(".table-focus-anchor")).toHaveFocus();
-
-      await user.keyboard("{Escape}");
-
-      expect(screen.getByTestId("search")).toHaveTextContent("");
-      await expect(screen.findByText("Fr. 2300")).resolves.toBeInTheDocument();
-    });
-  });
-
-  test("right and left arrows pan the table columns", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const { result, user } = await renderReadyWithUserAndResult();
-
-      await runHorizontalPanKeys(user, result.container);
-    });
-  });
-
-  test("the slideshow walks the filtered All notes list, not a collection", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    await runHorizontalPanKeys(user, result.container);
+  },
+  runFilteredSlideshowTest =
+    async function runFilteredSlideshowTest(): Promise<void> {
       const user = await renderReadyWithUser("Fr. 2300");
 
       await chooseSelectOption(user, "Collection", "Vault (1)");
       await user.click(screen.getByText("25 Bani"));
-
-      expect(screen.getByTestId("pathname")).toHaveTextContent(
-        "/catalog/all-notes#slideshow/3",
-      );
-      expect(
-        screen
-          .getByRole("textbox", { name: "Note position" })
-          .closest(".note-counter-value"),
-      ).toHaveTextContent("1 of 1");
+      expectSlideshowPath("/catalog/all-notes#slideshow/3");
+      expectSlideshowCounter("1 of 1");
 
       await user.click(screen.getByRole("button", { name: "Close slideshow" }));
+      expectSlideshowPath("/catalog/all-notes");
 
-      expect(screen.getByTestId("pathname")).toHaveTextContent(
-        "/catalog/all-notes",
-      );
       expect(screen.getByTestId("search").textContent).toContain(
         "collection=2",
       );
-    });
-  });
-
-  test("walking the slideshow replaces the URL entry instead of stacking history", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    },
+  runHistoryReplaceTest =
+    async function runHistoryReplaceTest(): Promise<void> {
       const user = userEvent.setup();
       renderAllNotes();
       await screen.findByText("Fr. 2300");
 
       await user.click(screen.getByText("1 Leu"));
-
-      expect(screen.getByTestId("pathname")).toHaveTextContent(
-        "/catalog/all-notes#slideshow/1",
-      );
+      expectSlideshowPath("/catalog/all-notes#slideshow/1");
 
       await user.keyboard("{ArrowRight}");
 
       await waitFor(() => {
-        expect(screen.getByTestId("pathname")).toHaveTextContent(
-          "/catalog/all-notes#slideshow/2",
-        );
+        expectSlideshowPath("/catalog/all-notes#slideshow/2");
       });
 
       expect(screen.getByTestId("navigation-type")).toHaveTextContent(
         "REPLACE",
       );
-    });
-  });
+    },
+  runFastWalkTest = async function runFastWalkTest(): Promise<void> {
+    await configureFastWalkNotes();
+    vi.useFakeTimers();
 
-  test("a fast walk does not fetch details for notes it passes through", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      await configureFastWalkNotes();
-      vi.useFakeTimers();
-
-      try {
-        await advanceFastWalk();
-        assertFastWalkDetails();
-      } finally {
-        vi.useRealTimers();
-      }
-    });
-  });
-
-  test("the slideshow names the open note's real collection, not All notes", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+    try {
+      await advanceFastWalk();
+      assertFastWalkDetails();
+    } finally {
+      vi.useRealTimers();
+    }
+  },
+  runRealCollectionNameTest =
+    async function runRealCollectionNameTest(): Promise<void> {
       const user = userEvent.setup();
       renderAllNotes();
       await screen.findByText("Fr. 2300");
@@ -199,37 +167,90 @@ describe("all notes screen", () => {
         ).toHaveTextContent("Vault");
         expect(within(dialog).queryByText("All notes")).toBeNull();
       }
+    },
+  runGradeBandTest = async function runGradeBandTest(): Promise<void> {
+    const user = userEvent.setup();
+    renderAllNotes();
+    await screen.findByText("Fr. 2300");
+
+    await user.click(screen.getByText("1 Leu"));
+
+    {
+      const grade = document.querySelector(".slide-grade");
+
+      expect(grade).not.toBeNull();
+      expect(grade).toHaveTextContent("66 EPQ");
+      expect(grade).toHaveClass("slide-grade--unc");
+    }
+  },
+  runPreviewEscTest = async function runPreviewEscTest(): Promise<void> {
+    const user = await renderReadyWithUser("Fr. 2300");
+
+    await openSlideshowAndPreview(user);
+    await escapePreviewAndSlideshow(user);
+  },
+  registerSlideshowTestsOne = function registerSlideshowTestsOne(): void {
+    test("paging and edge keys walk rows, and ArrowUp at the first row focuses the filter", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runPagingKeysTest);
     });
-  });
 
-  test("the slideshow grade wears the Table's catalogue band", async () => {
-    expect.hasAssertions();
+    test("escape clears the row cursor, then clears the active filters", async () => {
+      expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      renderAllNotes();
-      await screen.findByText("Fr. 2300");
-
-      await user.click(screen.getByText("1 Leu"));
-
-      {
-        const grade = document.querySelector(".slide-grade");
-
-        expect(grade).not.toBeNull();
-        expect(grade).toHaveTextContent("66 EPQ");
-        expect(grade).toHaveClass("slide-grade--unc");
-      }
+      await runWithSetupModule(setupTest, runEscapeCursorTest);
     });
-  });
 
-  test("the image preview opens from the All notes slideshow and Esc steps back", async () => {
-    expect.hasAssertions();
+    test("right and left arrows pan the table columns", async () => {
+      expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      const user = await renderReadyWithUser("Fr. 2300");
-
-      await openSlideshowAndPreview(user);
-      await escapePreviewAndSlideshow(user);
+      await runWithSetupModule(setupTest, runHorizontalPanTest);
     });
-  });
+  },
+  registerSlideshowTestsTwo = function registerSlideshowTestsTwo(): void {
+    test("the slideshow walks the filtered All notes list, not a collection", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runFilteredSlideshowTest);
+    });
+
+    test("walking the slideshow replaces the URL entry instead of stacking history", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runHistoryReplaceTest);
+    });
+
+    test("a fast walk does not fetch details for notes it passes through", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runFastWalkTest);
+    });
+  },
+  registerSlideshowTestsThree = function registerSlideshowTestsThree(): void {
+    test("the slideshow names the open note's real collection, not All notes", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runRealCollectionNameTest);
+    });
+
+    test("the slideshow grade wears the Table's catalogue band", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runGradeBandTest);
+    });
+  },
+  registerSlideshowTestsFour = function registerSlideshowTestsFour(): void {
+    test("the image preview opens from the All notes slideshow and Esc steps back", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runPreviewEscTest);
+    });
+  };
+
+describe("all notes screen", () => {
+  registerSlideshowTestsOne();
+  registerSlideshowTestsTwo();
+  registerSlideshowTestsThree();
+  registerSlideshowTestsFour();
 });

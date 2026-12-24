@@ -2,10 +2,46 @@ import { describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import ShowcaseFlipControl from "../../src/components/showcase-flip-control";
 
-describe("showcase flip control", () => {
-  test("reports pointer and keyboard toggles", () => {
-    expect.hasAssertions();
+const renderTabCell = function renderTabCell(): ReturnType<typeof render> {
+    return render(
+      <div className="showcase-catalog-cell">
+        <ShowcaseFlipControl swapped={false} />
+        <button className="showcase-item-menu-trigger" type="button">
+          Menu
+        </button>
+        <button data-showcase-focus="siblings" type="button">
+          Siblings
+        </button>
+      </div>,
+    );
+  },
+  renderOwnershipCell = function renderOwnershipCell(): ReturnType<
+    typeof render
+  > {
+    return render(
+      <div className="showcase-catalog-cell">
+        <ShowcaseFlipControl swapped={false} />
+        <button data-showcase-focus="ownership" type="button">
+          Owned
+        </button>
+      </div>,
+    );
+  },
+  renderBareCell = function renderBareCell(): ReturnType<typeof render> {
+    return render(
+      <div className="showcase-catalog-cell">
+        <ShowcaseFlipControl swapped={false} />
+      </div>,
+    );
+  },
+  expectBareCellIgnoresTab = function expectBareCellIgnoresTab(): void {
+    const bare = renderBareCell();
 
+    fireEvent.keyDown(bare.getByRole("button", { name: "Show back" }), {
+      key: "Tab",
+    });
+  },
+  toggleReportingScenario = function toggleReportingScenario(): void {
     const onToggle = vi.fn<(isViaPointer: boolean) => void>();
     render(<ShowcaseFlipControl onToggle={onToggle} swapped={false} />);
     {
@@ -18,33 +54,17 @@ describe("showcase flip control", () => {
     }
 
     expect(onToggle.mock.calls).toStrictEqual([[true], [false], [false]]);
-  });
-
-  test("shows the front label when swapped", () => {
-    expect.hasAssertions();
-
+  },
+  swappedLabelScenario = function swappedLabelScenario(): void {
     render(<ShowcaseFlipControl swapped />);
 
     expect(screen.getByRole("button", { name: "Show front" })).toHaveAttribute(
       "title",
       "Show front",
     );
-  });
-
-  test("tab moves between the card controls", () => {
-    expect.hasAssertions();
-
-    const { container } = render(
-        <div className="showcase-catalog-cell">
-          <ShowcaseFlipControl swapped={false} />
-          <button className="showcase-item-menu-trigger" type="button">
-            Menu
-          </button>
-          <button data-showcase-focus="siblings" type="button">
-            Siblings
-          </button>
-        </div>,
-      ),
+  },
+  siblingTabScenario = function siblingTabScenario(): void {
+    const { container } = renderTabCell(),
       flip = screen.getByRole("button", { name: "Show back" }),
       menu = container.querySelector<HTMLButtonElement>(
         ".showcase-item-menu-trigger",
@@ -60,19 +80,9 @@ describe("showcase flip control", () => {
     fireEvent.keyDown(flip, { key: "Tab" });
 
     expect(siblings).toHaveFocus();
-  });
-
-  test("tab falls back to ownership or check, and ignores missing targets", () => {
-    expect.hasAssertions();
-
-    const first = render(
-        <div className="showcase-catalog-cell">
-          <ShowcaseFlipControl swapped={false} />
-          <button data-showcase-focus="ownership" type="button">
-            Owned
-          </button>
-        </div>,
-      ),
+  },
+  fallbackTabScenario = function fallbackTabScenario(): void {
+    const first = renderOwnershipCell(),
       flip = screen.getByRole("button", { name: "Show back" }),
       ownership = first.container.querySelector<HTMLButtonElement>(
         '[data-showcase-focus="ownership"]',
@@ -87,16 +97,36 @@ describe("showcase flip control", () => {
     expect(ownership).toHaveFocus();
 
     first.unmount();
+    expectBareCellIgnoresTab();
+  },
+  registerToggleTests = function registerToggleTests(): void {
+    test("reports pointer and keyboard toggles", () => {
+      expect.hasAssertions();
 
-    {
-      const bare = render(
-        <div className="showcase-catalog-cell">
-          <ShowcaseFlipControl swapped={false} />
-        </div>,
-      );
-      fireEvent.keyDown(bare.getByRole("button", { name: "Show back" }), {
-        key: "Tab",
-      });
-    }
-  });
+      toggleReportingScenario();
+    });
+
+    test("shows the front label when swapped", () => {
+      expect.hasAssertions();
+
+      swappedLabelScenario();
+    });
+  },
+  registerTabTests = function registerTabTests(): void {
+    test("tab moves between the card controls", () => {
+      expect.hasAssertions();
+
+      siblingTabScenario();
+    });
+
+    test("tab falls back to ownership or check, and ignores missing targets", () => {
+      expect.hasAssertions();
+
+      fallbackTabScenario();
+    });
+  };
+
+describe("showcase flip control", () => {
+  registerToggleTests();
+  registerTabTests();
 });

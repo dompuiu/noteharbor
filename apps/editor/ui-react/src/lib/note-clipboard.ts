@@ -22,6 +22,22 @@ const { noteField } = tableColumnsModule,
       .replaceAll(/[\t\r\n]+/g, " ")
       .trim();
   },
+  normalizeTag = function normalizeTag(tag: unknown): string {
+    if (typeof tag === "string") {
+      return tag;
+    }
+
+    if (
+      tag !== null &&
+      tag !== undefined &&
+      typeof tag === "object" &&
+      "name" in tag
+    ) {
+      return textValue(tag.name ?? "");
+    }
+
+    return "";
+  },
   normalizeTags = function normalizeTags(tags: unknown): string {
     if (!Array.isArray(tags)) {
       return "";
@@ -30,22 +46,7 @@ const { noteField } = tableColumnsModule,
     const items: unknown[] = tags;
 
     return items
-      .map((tag) => {
-        if (typeof tag === "string") {
-          return tag;
-        }
-
-        if (
-          tag !== null &&
-          tag !== undefined &&
-          typeof tag === "object" &&
-          "name" in tag
-        ) {
-          return textValue(tag.name ?? "");
-        }
-
-        return "";
-      })
+      .map((tag) => normalizeTag(tag))
       .filter(Boolean)
       .join(", ");
   },

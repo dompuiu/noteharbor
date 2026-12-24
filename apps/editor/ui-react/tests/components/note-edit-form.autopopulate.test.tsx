@@ -44,99 +44,81 @@ const { scrapePreview } = apiModule,
     scrapeBrowserStatus,
     setupTest,
     unavailableStatus,
-  } = autopopulateSupport;
+  } = autopopulateSupport,
+  renderAndClickScrape = async function renderAndClickScrape(
+    user: ReturnType<typeof userEvent.setup>,
+  ): Promise<void> {
+    const button = await renderForm();
 
-describe("note editor autopopulate browser handling", () => {
-  test("uses an already-available browser without launching Chrome", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      {
-        const button = await renderForm();
-
-        await waitFor(() => {
-          expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled();
-        });
-        await user.click(button);
-      }
-
-      await waitFor(() => {
-        expect(scrapePreview).toHaveBeenCalledTimes(1);
-      });
-
-      expect(scrapePreview).toHaveBeenCalledWith(
-        NOTE_URL,
-        expect.objectContaining({ timeoutMs: 45_000 }),
-      );
-      expect(bridge.openScrapeBrowser).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled();
     });
-  });
-
-  test("launches Chrome when it is not available, then scrapes", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      bridge.getScrapeBrowserStatus.mockResolvedValue(unavailableStatus);
-      {
-        const button = await renderForm();
-
-        await waitFor(() => {
-          expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled();
-        });
-        await user.click(button);
-      }
-
-      await waitFor(() => {
-        expect(bridge.openScrapeBrowser).toHaveBeenCalledTimes(1);
-      });
-      await waitFor(() => {
-        expect(scrapePreview).toHaveBeenCalledTimes(1);
-      });
+    await user.click(button);
+  },
+  createBrowserStatus = function createBrowserStatus(
+    startedAt: number,
+  ): () => ReturnType<typeof scrapeBrowserStatus> {
+    return (): ReturnType<typeof scrapeBrowserStatus> =>
+      scrapeBrowserStatus(startedAt);
+  },
+  activateFakeTimersForScrape = function activateFakeTimersForScrape(): void {
+    vi.useFakeTimers();
+    const startedAt = Date.now();
+    bridge.getScrapeBrowserStatus.mockImplementation(
+      createBrowserStatus(startedAt),
+    );
+    bridge.openScrapeBrowser.mockResolvedValue(unavailableStatus);
+  },
+  advanceScrapeWait = async function advanceScrapeWait(): Promise<void> {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SCRAPE_WAIT_ADVANCE_MS);
     });
-  });
+  },
+  runAvailableBrowser = async function runAvailableBrowser(): Promise<void> {
+    const user = userEvent.setup();
+    await renderAndClickScrape(user);
 
-  test("keeps waiting for Chrome past the old 10-second gate", async () => {
-    expect.hasAssertions();
+    await waitFor(() => {
+      expect(scrapePreview).toHaveBeenCalledTimes(1);
+    });
 
-    await runWithSetupModule(setupTest, async () => {
+    expect(scrapePreview).toHaveBeenCalledWith(
+      NOTE_URL,
+      expect.objectContaining({ timeoutMs: 45_000 }),
+    );
+    expect(bridge.openScrapeBrowser).not.toHaveBeenCalled();
+  },
+  runChromeLaunch = async function runChromeLaunch(): Promise<void> {
+    const user = userEvent.setup();
+    bridge.getScrapeBrowserStatus.mockResolvedValue(unavailableStatus);
+    await renderAndClickScrape(user);
+
+    await waitFor(() => {
+      expect(bridge.openScrapeBrowser).toHaveBeenCalledTimes(1);
+    });
+    await waitFor(() => {
+      expect(scrapePreview).toHaveBeenCalledTimes(1);
+    });
+  },
+  runChromeWaitPastGate =
+    async function runChromeWaitPastGate(): Promise<void> {
       const button = await renderForm();
       await waitFor(() => {
         expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled();
       });
 
-      vi.useFakeTimers();
-      {
-        const startedAt = Date.now(),
-          browserStatus = function browserStatus(): {
-            available: boolean;
-            error: undefined;
-            launching: boolean;
-            supported: boolean;
-          } {
-            return scrapeBrowserStatus(startedAt);
-          };
-        bridge.getScrapeBrowserStatus.mockImplementation(browserStatus);
-        bridge.openScrapeBrowser.mockResolvedValue(unavailableStatus);
+      activateFakeTimersForScrape();
 
-        act(() => {
-          fireEvent.click(button);
-        });
+      act(() => {
+        fireEvent.click(button);
+      });
 
-        await act(async () => {
-          await vi.advanceTimersByTimeAsync(SCRAPE_WAIT_ADVANCE_MS);
-        });
+      await advanceScrapeWait();
 
-        expectChromeLaunchAndScrape();
-      }
-    });
-  });
-
-  test("does not scrape when Chrome fails to launch", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
+      expectChromeLaunchAndScrape();
+    },
+  runChromeLaunchFailure =
+    async function runChromeLaunchFailure(): Promise<void> {
       const user = userEvent.setup();
       bridge.getScrapeBrowserStatus.mockResolvedValue(unavailableStatus);
       bridge.openScrapeBrowser.mockResolvedValue({
@@ -145,20 +127,43 @@ describe("note editor autopopulate browser handling", () => {
         launching: false,
         supported: true,
       });
-      {
-        const button = await renderForm();
-
-        await waitFor(() => {
-          expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled();
-        });
-        await user.click(button);
-      }
+      await renderAndClickScrape(user);
 
       await waitFor(() => {
         expect(bridge.openScrapeBrowser).toHaveBeenCalledTimes(1);
       });
 
       expect(scrapePreview).not.toHaveBeenCalled();
-    });
+    };
+
+describe("note editor autopopulate available browser", () => {
+  test("uses an already-available browser without launching Chrome", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, runAvailableBrowser);
+  });
+});
+
+describe("note editor autopopulate chrome launch", () => {
+  test("launches Chrome when it is not available, then scrapes", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, runChromeLaunch);
+  });
+});
+
+describe("note editor autopopulate chrome wait", () => {
+  test("keeps waiting for Chrome past the old 10-second gate", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, runChromeWaitPastGate);
+  });
+});
+
+describe("note editor autopopulate launch failure", () => {
+  test("does not scrape when Chrome fails to launch", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, runChromeLaunchFailure);
   });
 });

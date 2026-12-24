@@ -14,40 +14,51 @@ interface ImportStatusLinesProperties {
 /* The screen's one status block: loading lines, the two list errors, a busy
    server (not during a transfer, whose overlay says it already), and the last
    action's error. */
-const ImportStatusLines = function ImportStatusLines({
-  busyMessage,
-  collectionsError,
-  error,
-  isBusy,
-  isTransferring,
-  loadingCollections,
-  loadingShowcases,
-  showcasesError,
-}: ImportStatusLinesProperties): JSX.Element {
-  return (
-    <>
-      {loadingCollections && (
-        <p className="import-status-line">Loading collections…</p>
-      )}
-      {Boolean(collectionsError) && (
-        <p className="error-text">{collectionsError}</p>
-      )}
-      {loadingShowcases && (
-        <p className="import-status-line">Loading showcases…</p>
-      )}
-      {Boolean(showcasesError) && (
-        <p className="error-text">{showcasesError}</p>
-      )}
-      {isBusy && !isTransferring && (
-        <p className="warning-text">{busyMessage}</p>
-      )}
-      {Boolean(error) && (
-        <p className="error-text" role="alert">
-          {error}
-        </p>
-      )}
-    </>
-  );
-};
+const ImportLoadingStatus = function ImportLoadingStatus(
+    properties: ImportStatusLinesProperties,
+  ): JSX.Element {
+    return (
+      <>
+        {properties.loadingCollections && (
+          <p className="import-status-line">Loading collections…</p>
+        )}
+        {Boolean(properties.collectionsError) && (
+          <p className="error-text">{properties.collectionsError}</p>
+        )}
+        {properties.loadingShowcases && (
+          <p className="import-status-line">Loading showcases…</p>
+        )}
+        {Boolean(properties.showcasesError) && (
+          <p className="error-text">{properties.showcasesError}</p>
+        )}
+      </>
+    );
+  },
+  ImportActionStatus = function ImportActionStatus(
+    properties: ImportStatusLinesProperties,
+  ): JSX.Element {
+    return (
+      <>
+        {properties.isBusy && !properties.isTransferring && (
+          <p className="warning-text">{properties.busyMessage}</p>
+        )}
+        {Boolean(properties.error) && (
+          <p className="error-text" role="alert">
+            {properties.error}
+          </p>
+        )}
+      </>
+    );
+  },
+  ImportStatusLines = function ImportStatusLines(
+    properties: ImportStatusLinesProperties,
+  ): JSX.Element {
+    return (
+      <>
+        <ImportLoadingStatus {...properties} />
+        <ImportActionStatus {...properties} />
+      </>
+    );
+  };
 
 export default ImportStatusLines;

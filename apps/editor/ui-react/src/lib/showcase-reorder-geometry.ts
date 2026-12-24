@@ -11,6 +11,13 @@ interface ReorderMoveOptions extends DropTargetOptions {
   readonly nodes: readonly DomainTypes.ShowcaseNode[];
 }
 
+interface MoveNodeToIndexOptions {
+  readonly from: number;
+  readonly nodes: readonly DomainTypes.ShowcaseNode[];
+  readonly placement: "before" | "after";
+  readonly targetIndex: number;
+}
+
 interface DrawerDropOptions extends DropTargetOptions {
   readonly children: readonly DomainTypes.ShowcaseNode[];
 }
@@ -105,12 +112,7 @@ const EDGE_RATIO = 0.24,
     nodes,
     placement,
     targetIndex,
-  }: {
-    readonly from: number;
-    readonly nodes: readonly DomainTypes.ShowcaseNode[];
-    readonly placement: "before" | "after";
-    readonly targetIndex: number;
-  }): readonly DomainTypes.ShowcaseNode[] {
+  }: MoveNodeToIndexOptions): readonly DomainTypes.ShowcaseNode[] {
     const insertAt = targetIndex + Number(placement === "after"),
       next = [...nodes],
       [moved] = next.splice(from, 1);
@@ -178,6 +180,22 @@ const EDGE_RATIO = 0.24,
       scroller.scrollBy(0, AUTO_SCROLL_STEP);
     }
   },
+  scrollWindowForDrag = function scrollWindowForDrag(
+    event: LockedReactDragEvent<LockedHTMLElement>,
+  ): void {
+    if (
+      typeof window.scrollBy !== "function" ||
+      document.documentElement.scrollHeight <= window.innerHeight
+    ) {
+      return;
+    }
+    nudgeScroller({
+      bottom: window.innerHeight,
+      clientY: event.clientY,
+      scroller: globalThis,
+      top: 0,
+    });
+  },
   autoScroll = function autoScroll(
     event: LockedReactDragEvent<LockedHTMLElement>,
   ): void {
@@ -193,20 +211,7 @@ const EDGE_RATIO = 0.24,
       });
       return;
     }
-
-    if (
-      typeof window.scrollBy !== "function" ||
-      document.documentElement.scrollHeight <= window.innerHeight
-    ) {
-      return;
-    }
-
-    nudgeScroller({
-      bottom: window.innerHeight,
-      clientY: event.clientY,
-      scroller: globalThis,
-      top: 0,
-    });
+    scrollWindowForDrag(event);
   },
   showcaseReorderGeometryModule = {
     SPRING_DELAY_MS,

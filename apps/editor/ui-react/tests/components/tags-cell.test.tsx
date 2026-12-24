@@ -38,67 +38,70 @@ const HOVER_OPEN_DELAY_MS = 300,
   },
   setupTest = function setupTest(): void {
     vi.useFakeTimers();
+  },
+  runHover = function runHover(): void {
+    const more = enterMoreTags();
+
+    // The chip waits out the pointer before it commits to opening.
+    expect(popover()).toBeNull();
+
+    advance(HOVER_OPEN_DELAY_MS);
+
+    expect(popover()).not.toBeNull();
+    expect(screen.getByRole("button", { name: "proof" })).toBeInTheDocument();
+
+    fireEvent.mouseLeave(more);
+    advance(HOVER_CLOSE_DELAY_MS);
+
+    expect(popover()).toBeNull();
+  },
+  runFocus = function runFocus(): void {
+    renderTagsCell();
+
+    const more = screen.getByRole("button", { name: "2 more tags" });
+
+    fireEvent.focus(more);
+
+    expect(popover()).not.toBeNull();
+
+    fireEvent.blur(more);
+    advance(HOVER_CLOSE_DELAY_MS);
+
+    expect(popover()).toBeNull();
+  },
+  runApplyFilter = function runApplyFilter(): void {
+    const onApplyFilter = vi.fn<() => void>();
+    render(
+      <TagsCell
+        onApplyFilter={onApplyFilter}
+        tagPlan={{ hiddenTags: tags.slice(1), visibleTags: tags.slice(0, 1) }}
+        tags={tags}
+      />,
+    );
+
+    fireEvent.focus(screen.getByRole("button", { name: "2 more tags" }));
+    fireEvent.click(screen.getByRole("button", { name: "rare" }));
+
+    expect(onApplyFilter).toHaveBeenCalledWith("rare", { replace: false });
+    expect(popover()).toBeNull();
   };
 
 describe("the +N tags chip", () => {
   test("hovering it opens the popover and leaving closes it", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, () => {
-      const more = enterMoreTags();
-
-      // The chip waits out the pointer before it commits to opening.
-      expect(popover()).toBeNull();
-
-      advance(HOVER_OPEN_DELAY_MS);
-
-      expect(popover()).not.toBeNull();
-      expect(screen.getByRole("button", { name: "proof" })).toBeInTheDocument();
-
-      fireEvent.mouseLeave(more);
-      advance(HOVER_CLOSE_DELAY_MS);
-
-      expect(popover()).toBeNull();
-    });
+    await runWithSetupModule(setupTest, runHover);
   });
 
   test("keyboard focus opens it at once and blur closes it", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, () => {
-      renderTagsCell();
-
-      const more = screen.getByRole("button", { name: "2 more tags" });
-
-      fireEvent.focus(more);
-
-      expect(popover()).not.toBeNull();
-
-      fireEvent.blur(more);
-      advance(HOVER_CLOSE_DELAY_MS);
-
-      expect(popover()).toBeNull();
-    });
+    await runWithSetupModule(setupTest, runFocus);
   });
 
   test("a chip inside the popover applies a filter and closes it", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, () => {
-      const onApplyFilter = vi.fn<() => void>();
-      render(
-        <TagsCell
-          onApplyFilter={onApplyFilter}
-          tagPlan={{ hiddenTags: tags.slice(1), visibleTags: tags.slice(0, 1) }}
-          tags={tags}
-        />,
-      );
-
-      fireEvent.focus(screen.getByRole("button", { name: "2 more tags" }));
-      fireEvent.click(screen.getByRole("button", { name: "rare" }));
-
-      expect(onApplyFilter).toHaveBeenCalledWith("rare", { replace: false });
-      expect(popover()).toBeNull();
-    });
+    await runWithSetupModule(setupTest, runApplyFilter);
   });
 });

@@ -36,26 +36,18 @@ const { duplicateNode, getCategories, getShowcaseTree, getShowcases } =
   expectDuplicateDialogTargets = async function expectDuplicateDialogTargets(
     dialog: LockedHTMLElement,
   ): Promise<void> {
+    const content = within(domTypeGuards.requireHTMLElement(dialog));
+
     expect(
-      within(domTypeGuards.requireHTMLElement(dialog)).getByRole("heading", {
-        name: "Duplicate “Sub”",
-      }),
+      content.getByRole("heading", { name: "Duplicate “Sub”" }),
     ).toBeInTheDocument();
-    expect(
-      within(domTypeGuards.requireHTMLElement(dialog)).getByRole("radio", {
-        name: /Target/,
-      }),
-    ).toBeChecked();
+    expect(content.getByRole("radio", { name: /Target/ })).toBeChecked();
     // The first container in the loaded tree is preselected.
     await expect(
-      within(domTypeGuards.requireHTMLElement(dialog)).findByRole("radio", {
-        name: "Winter",
-      }),
+      content.findByRole("radio", { name: "Winter" }),
     ).resolves.toBeChecked();
     expect(
-      within(domTypeGuards.requireHTMLElement(dialog)).getByRole("radio", {
-        name: "Winter › Proofs › Nested",
-      }),
+      content.getByRole("radio", { name: "Winter › Proofs › Nested" }),
     ).toBeInTheDocument();
   },
   selectProofsAndConfirmDuplicate =
@@ -74,8 +66,8 @@ const { duplicateNode, getCategories, getShowcaseTree, getShowcases } =
         }),
       );
     },
-  expectDuplicateCompleted =
-    async function expectDuplicateCompleted(): Promise<void> {
+  expectDuplicateMutationAndToast =
+    async function expectDuplicateMutationAndToast(): Promise<void> {
       await waitFor(() => {
         expect(duplicateNode).toHaveBeenCalledWith(
           SUB_GROUPING_NODE_ID,
@@ -91,7 +83,9 @@ const { duplicateNode, getCategories, getShowcaseTree, getShowcases } =
       await waitFor(() => {
         expect(getShowcases).toHaveBeenCalledTimes(2);
       });
-
+    },
+  expectDuplicateDialogClosedAndFocused =
+    async function expectDuplicateDialogClosedAndFocused(): Promise<void> {
       // A grouping copy never touches the category pool.
       expect(getCategories).toHaveBeenCalledTimes(1);
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -102,6 +96,11 @@ const { duplicateNode, getCategories, getShowcaseTree, getShowcases } =
           screen.getByRole("button", { name: "Actions for Sub" }),
         ).toHaveFocus();
       });
+    },
+  expectDuplicateCompleted =
+    async function expectDuplicateCompleted(): Promise<void> {
+      await expectDuplicateMutationAndToast();
+      await expectDuplicateDialogClosedAndFocused();
     },
   mockEmptyTargetShowcaseTrees = function mockEmptyTargetShowcaseTrees(): void {
     vi.mocked(getShowcases).mockResolvedValue(twoShowcases());

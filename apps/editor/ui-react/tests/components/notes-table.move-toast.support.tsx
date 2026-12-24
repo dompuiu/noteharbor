@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import { expect, vi } from "vitest";
 import type DomainTypes from "../../src/types/domain";
 import FakeResizeObserver from "../support/fake-resize-observer";
+import type { JSX } from "react";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import type { UserEvent } from "@testing-library/user-event";
@@ -57,10 +58,8 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
 
     return element;
   },
-  renderTable = function renderTable({
-    shellHost = false,
-  }: { readonly shellHost?: boolean } = {}): ReturnType<typeof render> {
-    const table = (
+  tableElement = function tableElement(): JSX.Element {
+    return (
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
         <NotesTable
           collection={collections[0]}
@@ -71,12 +70,15 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
         />
       </MemoryRouter>
     );
-
-    let value = table;
+  },
+  renderTable = function renderTable({
+    shellHost = false,
+  }: { readonly shellHost?: boolean } = {}): ReturnType<typeof render> {
+    const table = tableElement();
     if (shellHost) {
-      value = <ToastProvider>{table}</ToastProvider>;
+      return render(<ToastProvider>{table}</ToastProvider>);
     }
-    return render(value);
+    return render(table);
   },
   scrollerFor = function scrollerFor(container: LockedHTMLElement): Element {
     return requireElement(
@@ -118,7 +120,7 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
       await flushFrame();
     }
   },
-  mockNotesApi = function mockNotesApi(): void {
+  mockReadNotesApi = function mockReadNotesApi(): void {
     vi.mocked(getNotes).mockImplementation(async () => {
       await Promise.resolve();
       const returnValue = {
@@ -134,6 +136,8 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
       return returnValue;
     });
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
+  },
+  mockUpdateNoteApi = function mockUpdateNoteApi(): void {
     vi.mocked(updateNote).mockImplementation(async (id, payload) => {
       await Promise.resolve();
       const returnValue = {
@@ -145,6 +149,8 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
       };
       return returnValue;
     });
+  },
+  mockMoveNoteApi = function mockMoveNoteApi(): void {
     vi.mocked(moveNote).mockImplementation(
       async ({ id, targetCollectionId }) => {
         await Promise.resolve();
@@ -154,6 +160,11 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
         return returnValue;
       },
     );
+  },
+  mockNotesApi = function mockNotesApi(): void {
+    mockReadNotesApi();
+    mockUpdateNoteApi();
+    mockMoveNoteApi();
   },
   openNoteMoveEditor = async function openNoteMoveEditor(
     user: UserEvent,
@@ -204,13 +215,7 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
       expect(noteRowRenderCount()).toBe(0);
       expect(virtualizerStats.renders).toBe(0);
     },
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    dismissTimers.length = 0;
-    localStorage.clear();
-    virtualizerStats.renders = 0;
-    resetNoteRowRenders();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  stubToastGeometry = function stubToastGeometry(): void {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
       bottom: 600,
       height: 600,
@@ -222,13 +227,21 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
       x: 0,
       y: 0,
     });
-
+  },
+  resetToastState = function resetToastState(): void {
+    vi.clearAllMocks();
+    dismissTimers.length = 0;
+    localStorage.clear();
+    virtualizerStats.renders = 0;
+    resetNoteRowRenders();
     notesState.database = [
       note(1, "NOTE-1"),
       note(2, "NOTE-2"),
       note(THIRD_NOTE_ID, "NOTE-3"),
     ];
     mockNotesApi();
+  },
+  stubToastDismissTimer = function stubToastDismissTimer(): void {
     vi.spyOn(globalThis, "setTimeout").mockImplementation((callback, delay) => {
       if (delay === MOVE_TOAST_DURATION_MS) {
         dismissTimers.push(callback);
@@ -237,6 +250,12 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
 
       return realSetTimeout(callback, delay);
     });
+  },
+  setupTest = function setupTest(): void {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    stubToastGeometry();
+    resetToastState();
+    stubToastDismissTimer();
   },
   moveToastSupport = {
     expectMovedToast,

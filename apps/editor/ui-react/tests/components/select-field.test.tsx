@@ -35,16 +35,26 @@ const options = [
     return screen.findByRole("listbox", {
       name: "Position in collection options",
     });
-  };
-
-interface HarnessProperties {
-  readonly onChange?: (value: string | number) => void;
-}
-
-describe("select field", () => {
-  test("opening the option list logs no React key warning", async () => {
-    expect.hasAssertions();
-
+  },
+  renderWatchedHarness = function renderWatchedHarness(
+    onChange: (value: string | number) => unknown,
+  ): void {
+    render(
+      <Harness
+        onChange={(value: string | number) => {
+          onChange(value);
+        }}
+      />,
+    );
+  },
+  expectClosedPositionList = function expectClosedPositionList(): void {
+    expect(
+      screen.queryByRole("listbox", {
+        name: "Position in collection options",
+      }),
+    ).toBeNull();
+  },
+  noKeyWarningScenario = async function noKeyWarningScenario(): Promise<void> {
     const consoleError = vi.spyOn(console, "error"),
       user = userEvent.setup();
 
@@ -52,11 +62,8 @@ describe("select field", () => {
     await openPositionList(user);
 
     expect(consoleError).not.toHaveBeenCalled();
-  });
-
-  test("shows the current choice and opens the tag-style option list", async () => {
-    expect.hasAssertions();
-
+  },
+  openListScenario = async function openListScenario(): Promise<void> {
     const user = userEvent.setup();
     render(<Harness />);
 
@@ -70,22 +77,16 @@ describe("select field", () => {
       expect(rows).toHaveLength(2);
       expect(rows[0]).toHaveClass("tags-filter-option");
     }
-  });
-
-  test("focusing the field does not open the list", async () => {
-    expect.hasAssertions();
-
+  },
+  focusScenario = async function focusScenario(): Promise<void> {
     const user = userEvent.setup();
     render(<Harness />);
 
     await user.tab();
 
     expect(field()).toHaveFocus();
-    expect(
-      screen.queryByRole("listbox", {
-        name: "Position in collection options",
-      }),
-    ).toBeNull();
+
+    expectClosedPositionList();
 
     await user.keyboard("{Enter}");
 
@@ -94,20 +95,11 @@ describe("select field", () => {
         name: "Position in collection options",
       }),
     ).resolves.toBeInTheDocument();
-  });
-
-  test("choosing a listed option commits its value", async () => {
-    expect.hasAssertions();
-
+  },
+  chooseOptionScenario = async function chooseOptionScenario(): Promise<void> {
     const user = userEvent.setup(),
       onChange = vi.fn();
-    render(
-      <Harness
-        onChange={(value: string | number) => {
-          onChange(value);
-        }}
-      />,
-    );
+    renderWatchedHarness(onChange);
 
     await user.click(field());
     await user.click(
@@ -116,39 +108,21 @@ describe("select field", () => {
 
     expect(onChange).toHaveBeenCalledWith("end");
     expect(field()).toHaveValue("End of collection");
-  });
-
-  test("the arrows walk the list and Enter chooses", async () => {
-    expect.hasAssertions();
-
+  },
+  arrowsScenario = async function arrowsScenario(): Promise<void> {
     const user = userEvent.setup(),
       onChange = vi.fn();
-    render(
-      <Harness
-        onChange={(value: string | number) => {
-          onChange(value);
-        }}
-      />,
-    );
+    renderWatchedHarness(onChange);
 
     await user.click(field());
     await user.keyboard("{ArrowDown}{Enter}");
 
     expect(onChange).toHaveBeenCalledWith("end");
-  });
-
-  test("a typed value that is not listed is never committed", async () => {
-    expect.hasAssertions();
-
+  },
+  typedValueScenario = async function typedValueScenario(): Promise<void> {
     const user = userEvent.setup(),
       onChange = vi.fn();
-    render(
-      <Harness
-        onChange={(value: string | number) => {
-          onChange(value);
-        }}
-      />,
-    );
+    renderWatchedHarness(onChange);
 
     await user.click(field());
     await user.clear(field());
@@ -159,5 +133,51 @@ describe("select field", () => {
     await user.tab();
 
     expect(field()).toHaveValue("Start of collection");
-  });
+  },
+  registerOpenTests = function registerOpenTests(): void {
+    test("opening the option list logs no React key warning", async () => {
+      expect.hasAssertions();
+
+      await noKeyWarningScenario();
+    });
+
+    test("shows the current choice and opens the tag-style option list", async () => {
+      expect.hasAssertions();
+
+      await openListScenario();
+    });
+
+    test("focusing the field does not open the list", async () => {
+      expect.hasAssertions();
+
+      await focusScenario();
+    });
+  },
+  registerChoiceTests = function registerChoiceTests(): void {
+    test("choosing a listed option commits its value", async () => {
+      expect.hasAssertions();
+
+      await chooseOptionScenario();
+    });
+
+    test("the arrows walk the list and Enter chooses", async () => {
+      expect.hasAssertions();
+
+      await arrowsScenario();
+    });
+
+    test("a typed value that is not listed is never committed", async () => {
+      expect.hasAssertions();
+
+      await typedValueScenario();
+    });
+  };
+
+interface HarnessProperties {
+  readonly onChange?: (value: string | number) => void;
+}
+
+describe("select field", () => {
+  registerOpenTests();
+  registerChoiceTests();
 });
