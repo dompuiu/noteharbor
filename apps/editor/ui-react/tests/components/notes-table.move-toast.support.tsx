@@ -117,6 +117,7 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
 
     while (previous !== virtualizerStats.renders) {
       previous = virtualizerStats.renders;
+      // eslint-disable-next-line eslint/no-await-in-loop -- Poll until renders stop changing.
       await flushFrame();
     }
   },

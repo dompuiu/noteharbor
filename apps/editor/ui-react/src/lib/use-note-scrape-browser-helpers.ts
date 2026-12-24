@@ -93,7 +93,9 @@ const {
         !available &&
         Date.now() - startedAt < SCRAPE_BROWSER_READY_TIMEOUT_MS
       ) {
+        // eslint-disable-next-line eslint/no-await-in-loop -- Poll for browser readiness until the timeout.
         await waitForScrapeBrowserPoll(context);
+        // eslint-disable-next-line eslint/no-await-in-loop -- Recheck readiness after each poll interval.
         available = await doesRefreshScrapeBrowserAvailability(context);
       }
 

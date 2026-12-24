@@ -204,8 +204,8 @@ const {
       start.focus();
     });
     for (let step = 0; step < MAX_TAB_STEPS; step += 1) {
+      // eslint-disable-next-line eslint/no-await-in-loop -- Tab until focus leaves the canvas, checking each step.
       await user.tab();
-
       if (canvas?.contains(document.activeElement) !== true) {
         break;
       }

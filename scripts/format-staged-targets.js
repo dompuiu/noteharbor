@@ -74,6 +74,7 @@ const { prepareFile } = formatStagedFormat,
       const writes = [];
       for (const file of targets) {
         const path = resolve(root, file),
+          // eslint-disable-next-line eslint/no-await-in-loop -- Stop at the first failure and log files in order.
           prepared = await prepareFile(path, file, { getOptions, log });
         if (!prepared.ok) {
           return void 0;

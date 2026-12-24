@@ -140,6 +140,7 @@ const { getNotes } = apiModule,
     names: readonly string[],
   ): Promise<void> {
     for (const name of names) {
+      // eslint-disable-next-line eslint/no-await-in-loop -- One user-event instance clicks columns in order.
       await user.click(columnCheckbox(name));
     }
   },
@@ -153,6 +154,7 @@ const { getNotes } = apiModule,
     });
 
     for (const name of names) {
+      // eslint-disable-next-line eslint/no-await-in-loop -- One user-event instance clicks columns in order.
       await user.click(within(dialog).getByRole("checkbox", { name }));
     }
   },

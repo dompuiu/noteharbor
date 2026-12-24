@@ -93,12 +93,12 @@ const AUTOCOMPLETE_LABELS = [
   },
   verifyFieldAutocomplete =
     async function verifyFieldAutocomplete(): Promise<void> {
-      for (const label of AUTOCOMPLETE_LABELS) {
-        await expect(screen.findByLabelText(label)).resolves.toHaveAttribute(
-          "autocomplete",
-          "off",
-        );
-      }
+      await Promise.all(
+        AUTOCOMPLETE_LABELS.map(async (label) => {
+          const field = screen.findByLabelText(label);
+          return expect(field).resolves.toHaveAttribute("autocomplete", "off");
+        }),
+      );
     },
   runAutocompleteOff = async function runAutocompleteOff(): Promise<void> {
     await renderLoadedForm();

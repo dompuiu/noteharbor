@@ -34,6 +34,7 @@ const { makeImage } = fixturesModule,
     steps: readonly (readonly [string, string])[],
   ): Promise<void> {
     for (const [key, transform] of steps) {
+      // eslint-disable-next-line eslint/no-await-in-loop -- Each key press must land before its transform check.
       await user.keyboard(key);
 
       expect(image.style.transform).toBe(transform);

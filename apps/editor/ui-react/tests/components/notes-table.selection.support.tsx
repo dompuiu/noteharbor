@@ -82,6 +82,7 @@ const { makeCollection, makeNote } = fixturesModule,
     labels: readonly string[],
   ): Promise<void> {
     for (const label of labels) {
+      // eslint-disable-next-line eslint/no-await-in-loop -- One user-event instance clicks rows in order.
       await user.click(
         screen.getByRole("checkbox", { name: `Select ${label}` }),
       );

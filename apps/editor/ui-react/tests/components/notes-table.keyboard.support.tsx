@@ -84,7 +84,9 @@ const requireElement = function requireElement<T extends Element>(
     denominations: readonly string[],
   ): Promise<void> {
     for (const denomination of denominations) {
+      // eslint-disable-next-line eslint/no-await-in-loop -- One user-event instance clicks rows in order.
       await user.click(
+        // eslint-disable-next-line eslint/no-await-in-loop -- Rows are found in order before each click.
         await screen.findByRole("checkbox", {
           name: `Select ${denomination}`,
         }),
@@ -96,6 +98,7 @@ const requireElement = function requireElement<T extends Element>(
     keys: readonly string[],
   ): Promise<void> {
     for (const key of keys) {
+      // eslint-disable-next-line eslint/no-await-in-loop -- Keys go to one user-event instance in order.
       await user.keyboard(key);
     }
   },

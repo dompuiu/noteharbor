@@ -86,6 +86,7 @@ const { deleteNote, getNotes, getTags } = apiModule,
     ];
 
     for (const check of rowChecks) {
+      // eslint-disable-next-line eslint/no-await-in-loop -- One user-event instance clicks rows in order.
       await user.click(check);
     }
   },

@@ -123,8 +123,7 @@
     "eslint/no-alert": "error",
     "eslint/no-array-constructor": "error",
     "eslint/no-async-promise-executor": "error",
-    // Sequential loop awaits preserve ordering in test flows and scrapers.
-    "eslint/no-await-in-loop": "off",
+    "eslint/no-await-in-loop": "error",
     // Bitwise masks test DOM position flags and executable file modes.
     "eslint/no-bitwise": "off",
     "eslint/no-caller": "error",

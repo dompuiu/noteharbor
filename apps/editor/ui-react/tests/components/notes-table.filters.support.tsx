@@ -178,6 +178,7 @@ const {
     expectedElements: readonly LockedHTMLElement[],
   ): Promise<void> {
     for (const element of expectedElements) {
+      // eslint-disable-next-line eslint/no-await-in-loop -- Tab order is checked one focus step at a time.
       await user.tab();
 
       expect(element).toHaveFocus();
@@ -188,6 +189,7 @@ const {
     expectedElements: readonly LockedHTMLElement[],
   ): Promise<void> {
     for (const element of expectedElements) {
+      // eslint-disable-next-line eslint/no-await-in-loop -- Tab order is checked one focus step at a time.
       await user.tab({ shift: true });
 
       expect(element).toHaveFocus();

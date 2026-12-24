@@ -121,15 +121,19 @@ const { join, resolve } = nodePath,
     lintStaged: async ({ configFile, files, root }) => {
       const stylelintModule = await import("stylelint"),
         stylelint = stylelintModule.default,
+        outcomes = await Promise.all(
+          files.map(async (file) => {
+            const code = gitText(root, ["show", `:${file}`]);
+            return stylelint.lint({
+              code,
+              codeFilename: resolve(root, file),
+              configFile,
+              cwd: root,
+            });
+          }),
+        ),
         results = [];
-      for (const file of files) {
-        const code = gitText(root, ["show", `:${file}`]),
-          outcome = await stylelint.lint({
-            code,
-            codeFilename: resolve(root, file),
-            configFile,
-            cwd: root,
-          });
+      for (const outcome of outcomes) {
         results.push(...outcome.results);
       }
       return results;

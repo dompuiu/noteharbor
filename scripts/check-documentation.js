@@ -72,14 +72,13 @@ const { buildStagedBlobs, fileNeedsFormatting, git, prepareOxfmt, toolPaths } =
         return;
       }
 
-      /** @type {string[]} */
-      const misformatted = [];
-
-      for (const file of files) {
-        if (await isFileMisformatted(file, oxfmtOptions, stagedBlobs)) {
-          misformatted.push(file);
-        }
-      }
+      const checked = await Promise.all(
+          files.map(async (file) =>
+            isFileMisformatted(file, oxfmtOptions, stagedBlobs),
+          ),
+        ),
+        /** @type {string[]} */
+        misformatted = files.filter((file, index) => checked[index]);
 
       if (misformatted.length > 0) {
         failFormatting(misformatted);

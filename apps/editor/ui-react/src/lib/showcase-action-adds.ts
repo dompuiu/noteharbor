@@ -66,8 +66,8 @@ const {
     parentId: number,
   ): Promise<readonly DomainTypes.ShowcaseNode[]> {
     const created: DomainTypes.ShowcaseNode[] = [];
-
     for (const entry of entries) {
+      // eslint-disable-next-line eslint/no-await-in-loop -- Shells must be created in entry order.
       const result = await createCatalogEntry(context.showcaseId, {
         entry,
         parentId,

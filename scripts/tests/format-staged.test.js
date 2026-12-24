@@ -65,20 +65,18 @@ describe("format staged languages", () => {
   test("finds a staged target in every language Oxfmt parses", async () => {
     expect.hasAssertions();
 
-    for (const file of [
-      "a.css",
-      "b.json",
-      "c.html",
-      "d.yaml",
-      "e.md",
-      "f.toml",
-    ]) {
-      const directory = makeRepository();
-      write(directory, file, "");
-      git(directory, ["add", file]);
-
-      await expect(hasStagedTargets({ root: directory })).resolves.toBe(true);
-    }
+    await Promise.all(
+      ["a.css", "b.json", "c.html", "d.yaml", "e.md", "f.toml"].map(
+        async (file) => {
+          const directory = makeRepository();
+          write(directory, file, "");
+          git(directory, ["add", file]);
+          return expect(hasStagedTargets({ root: directory })).resolves.toBe(
+            true,
+          );
+        },
+      ),
+    );
   });
 });
 
