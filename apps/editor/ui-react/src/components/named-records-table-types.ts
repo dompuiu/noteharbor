@@ -2,9 +2,15 @@ import type { Dispatch, SetStateAction } from "react";
 import type {
   FocusRequest,
   NamedRecord,
-  NamedRecordDropTarget,
   NamedRecordsColumn,
 } from "../lib/named-records";
+import type NamedRecordsDragTypes from "../lib/named-records-drag-types";
+import type NamedRecordsEditingTypes from "../lib/named-records-editing-types";
+
+type NamedRecordsDragController =
+  NamedRecordsDragTypes<NamedRecord>["NamedRecordsDragController"];
+type NamedRecordsEditingController<T extends NamedRecord> =
+  NamedRecordsEditingTypes<T>["NamedRecordsEditingController"];
 
 interface NamedRecordsTableProperties<T extends NamedRecord> {
   readonly ariaLabel?: string;
@@ -55,64 +61,6 @@ interface NamedRecordsCursorOptions<T extends NamedRecord> {
   >;
   readonly setFocusedId: Dispatch<SetStateAction<number | undefined>>;
   readonly tableWrapRef: LockedReferenceObject<LockedHTMLDivElement | null>;
-}
-
-interface NamedRecordsDragController {
-  readonly beginDrag: (
-    recordId: number,
-    event: LockedReactDragEvent<LockedHTMLButtonElement>,
-  ) => void;
-  readonly clearDrag: () => void;
-  readonly draggedId: number | undefined;
-  readonly dropTarget: NamedRecordDropTarget | undefined;
-  readonly handleBodyDragOver: (
-    event: LockedReactDragEvent<LockedHTMLTableSectionElement>,
-  ) => void;
-  readonly handleBodyDrop: (
-    event: LockedReactDragEvent<LockedHTMLTableSectionElement>,
-  ) => void;
-  readonly handleRowDragOver: (
-    recordId: number,
-    event: LockedReactDragEvent<LockedHTMLTableRowElement>,
-  ) => void;
-  readonly handleRowDrop: (
-    recordId: number,
-    event: LockedReactDragEvent<LockedHTMLTableRowElement>,
-  ) => void;
-  readonly leaveRow: (
-    recordId: number,
-    event: LockedReactDragEvent<LockedHTMLTableRowElement>,
-  ) => void;
-}
-
-interface NamedRecordsEditingController<T extends NamedRecord> {
-  readonly beginAdd: () => void;
-  readonly beginEdit: (record: T) => void;
-  readonly busyId: number | undefined;
-  readonly cancelAdd: () => void;
-  readonly cancelEdit: (options?: { readonly refocus?: boolean }) => void;
-  readonly commitAdd: () => Promise<void>;
-  readonly commitEdit: (record: T) => Promise<void>;
-  readonly draftName: string;
-  readonly editingId: number | undefined;
-  readonly error: string;
-  readonly handleAddKeyDown: (
-    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
-  ) => void;
-  readonly handleEditKeyDown: (
-    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
-    record: T,
-  ) => void;
-  readonly handleRowKeyDown: (
-    event: LockedReactKeyboardEvent<LockedHTMLTableRowElement>,
-    record: T,
-  ) => void;
-  readonly isAdding: boolean;
-  readonly requestDelete: (record: T) => Promise<void>;
-  readonly saving: boolean;
-  readonly setDefault: (record: T) => Promise<void>;
-  readonly setDraftName: Dispatch<SetStateAction<string>>;
-  readonly setError: Dispatch<SetStateAction<string>>;
 }
 
 interface NamedRecordsTableGridProperties<T extends NamedRecord> {

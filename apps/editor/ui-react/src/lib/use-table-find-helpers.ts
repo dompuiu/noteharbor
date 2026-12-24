@@ -1,43 +1,15 @@
-import type { Dispatch, SetStateAction } from "react";
 import type DomainTypes from "../types/domain";
+import type TableFindTypes from "./use-table-find-types";
 import tableFindMatchesModule from "./table-find-matches";
 
-interface FindBaseState {
-  readonly currentId: number | undefined;
-  readonly inputReference: LockedReferenceObject<LockedHTMLInputElement | null>;
-  readonly isOpen: boolean;
-  readonly query: string;
-  readonly setCurrentId: Dispatch<SetStateAction<number | undefined>>;
-  readonly setIsOpen: Dispatch<SetStateAction<boolean>>;
-  readonly setQuery: Dispatch<SetStateAction<string>>;
-}
-interface FindIndices {
-  readonly currentIndex: number;
-  readonly currentMatchId: number | undefined;
-}
-interface FindMatchesState {
-  readonly canSearchAll: boolean;
-  readonly marksByNoteId: Readonly<
-    Map<number, Readonly<Record<string, readonly string[]>>>
-  >;
-  readonly matches: readonly DomainTypes.Note[];
-  readonly pending: boolean;
-  readonly queryActive: boolean;
-}
-
-interface FindOptions {
-  readonly hasActiveFilters?: boolean;
-  readonly onCloseFocus?: (noteId: number | undefined) => void;
-  readonly onSearchAll?: () => void;
-}
-
-interface FindControlsScope<Options extends FindOptions = FindOptions> {
-  readonly base: FindBaseState;
-  readonly indices: FindIndices;
-  readonly matches: readonly DomainTypes.Note[];
-  readonly matchesState: FindMatchesState;
-  readonly options: Options;
-}
+type FindBaseState = TableFindTypes["FindBaseState"];
+type FindIndices = TableFindTypes["FindIndices"];
+type FindMatchesState = TableFindTypes["FindMatchesState"];
+type FindOptions = TableFindTypes["FindOptions"];
+type FindControlsScope<Options extends FindOptions = FindOptions> =
+  TableFindTypes<Options>["FindControlsScope"];
+type FindBarProperties = TableFindTypes["FindBarProperties"];
+type FindResult = TableFindTypes["FindResult"];
 
 interface FindControls {
   readonly close: () => void;
@@ -46,20 +18,6 @@ interface FindControls {
   readonly reset: () => void;
   readonly searchAll: () => void;
   readonly step: (direction: number) => void;
-}
-
-interface FindBarProperties {
-  readonly canSearchAll: boolean;
-  readonly currentIndex: number;
-  readonly filtersActive: boolean;
-  readonly inputRef: LockedReferenceObject<LockedHTMLInputElement | null>;
-  readonly matchCount: number;
-  readonly onClose: () => void;
-  readonly onQueryChange: Dispatch<SetStateAction<string>>;
-  readonly onSearchAll: () => void;
-  readonly onStep: (direction: number) => void;
-  readonly pending: boolean;
-  readonly query: string;
 }
 
 type FindNavigationResult = Pick<
@@ -87,29 +45,6 @@ type FindMatchResult = Pick<
   | "queryActive"
   | "status"
 >;
-
-interface FindResult {
-  readonly barProps: FindBarProperties;
-  readonly canSearchAll: boolean;
-  readonly close: () => void;
-  readonly currentIndex: number;
-  readonly currentMatchId: number | undefined;
-  readonly handleShortcut: (event: LockedDOMKeyboardEvent) => boolean;
-  readonly inputRef: LockedReferenceObject<LockedHTMLInputElement | null>;
-  readonly isOpen: boolean;
-  readonly marksByNoteId: Readonly<
-    Map<number, Readonly<Record<string, readonly string[]>>>
-  >;
-  readonly matches: readonly DomainTypes.Note[];
-  readonly open: () => void;
-  readonly pending: boolean;
-  readonly query: string;
-  readonly queryActive: boolean;
-  readonly searchAll: () => void;
-  readonly setQuery: Dispatch<SetStateAction<string>>;
-  readonly status: string;
-  readonly step: (direction: number) => void;
-}
 
 const { resolveCurrentIndex, resolveCurrentMatchId } = tableFindMatchesModule,
   getFindIndices = function getFindIndices(

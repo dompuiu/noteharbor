@@ -1,49 +1,10 @@
 import type { ComponentProps, JSX } from "react";
-import type { NamedRecord, NamedRecordsColumn } from "../lib/named-records";
+import type { NamedRecord } from "../lib/named-records";
+import type NamedRecordRowTypes from "./named-record-row-types";
 import namedRecordRowPartsModule from "./named-record-row-parts";
 
-interface NamedRecordRowProperties<T extends NamedRecord> {
-  readonly canReorder: boolean;
-  readonly draftName: string;
-  readonly extraColumns: readonly NamedRecordsColumn<T>[];
-  readonly isBusy: boolean;
-  readonly isDragging: boolean;
-  readonly isEditing: boolean;
-  readonly isFocused: boolean;
-  readonly onBeginEdit: () => void;
-  readonly onCancelEdit: () => void;
-  readonly onCommitEdit: () => void;
-  readonly onDelete: () => void;
-  readonly onDraftNameChange: (name: string) => void;
-  readonly onDragEnd: () => void;
-  readonly onDragLeave: (
-    event: LockedReactDragEvent<LockedHTMLTableRowElement>,
-  ) => void;
-  readonly onDragOver: (
-    event: LockedReactDragEvent<LockedHTMLTableRowElement>,
-  ) => void;
-  readonly onDragStart: (
-    event: LockedReactDragEvent<LockedHTMLButtonElement>,
-  ) => void;
-  readonly onDrop: (
-    event: LockedReactDragEvent<LockedHTMLTableRowElement>,
-  ) => void;
-  readonly onEditKeyDown: (
-    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
-  ) => void;
-  readonly onFocus: () => void;
-  readonly onMouseDown: () => void;
-  readonly onMouseUp: () => void;
-  readonly onRowBlur: (
-    event: LockedReactFocusEvent<LockedHTMLTableRowElement>,
-  ) => void;
-  readonly onRowKeyDown: (
-    event: LockedReactKeyboardEvent<LockedHTMLTableRowElement>,
-  ) => void;
-  readonly onSetDefault: () => void;
-  readonly record: T;
-  readonly registerRow: (element: LockedHTMLTableRowElement | null) => void;
-}
+type NamedRecordRowProperties<T extends NamedRecord> =
+  NamedRecordRowTypes<T>["NamedRecordRowProperties"];
 
 type RecordRowAttributes = Omit<
   ComponentProps<"tr">,

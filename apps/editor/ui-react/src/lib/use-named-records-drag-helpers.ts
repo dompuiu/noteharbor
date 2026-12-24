@@ -1,18 +1,14 @@
 import { type Dispatch, type SetStateAction, useRef, useState } from "react";
 import type { NamedRecord, NamedRecordDropTarget } from "./named-records";
 import reorderIdsModule, { type DropPlacement } from "./reorder-ids";
+import type NamedRecordsDragTypes from "./named-records-drag-types";
 import namedRecordsDragPreviewHelpersModule from "./named-records-drag-preview-helpers";
 
-interface NamedRecordsDragOptions<T extends NamedRecord> {
-  readonly canReorder: boolean;
-  readonly onError: (message: string) => void;
-  readonly onReorder?: (ids: readonly number[]) => void | Promise<void>;
-  readonly records: readonly T[];
-  readonly releaseFocusLatch: () => void;
-  readonly rowRefs: LockedReferenceObject<
-    Readonly<Map<number, LockedHTMLTableRowElement>>
-  >;
-}
+type NamedRecordsDragOptions<T extends NamedRecord> =
+  NamedRecordsDragTypes<T>["NamedRecordsDragOptions"];
+
+type NamedRecordsDragController =
+  NamedRecordsDragTypes<NamedRecord>["NamedRecordsDragController"];
 
 interface NamedRecordsDragState {
   readonly dragPreviewReference: LockedReferenceObject<
@@ -28,34 +24,6 @@ interface NamedRecordsDragState {
 
 type NamedRecordsDragContext<T extends NamedRecord> =
   NamedRecordsDragOptions<T> & NamedRecordsDragState;
-
-interface NamedRecordsDragController {
-  readonly beginDrag: (
-    recordId: number,
-    event: LockedReactDragEvent<LockedHTMLButtonElement>,
-  ) => void;
-  readonly clearDrag: () => void;
-  readonly draggedId: number | undefined;
-  readonly dropTarget: NamedRecordDropTarget | undefined;
-  readonly handleBodyDragOver: (
-    event: LockedReactDragEvent<LockedHTMLTableSectionElement>,
-  ) => void;
-  readonly handleBodyDrop: (
-    event: LockedReactDragEvent<LockedHTMLTableSectionElement>,
-  ) => void;
-  readonly handleRowDragOver: (
-    recordId: number,
-    event: LockedReactDragEvent<LockedHTMLTableRowElement>,
-  ) => void;
-  readonly handleRowDrop: (
-    recordId: number,
-    event: LockedReactDragEvent<LockedHTMLTableRowElement>,
-  ) => void;
-  readonly leaveRow: (
-    recordId: number,
-    event: LockedReactDragEvent<LockedHTMLTableRowElement>,
-  ) => void;
-}
 
 const {
     applyNamedRecordsReorder,

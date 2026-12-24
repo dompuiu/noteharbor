@@ -1,96 +1,16 @@
-import {
-  type Dispatch,
-  type SetStateAction,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import type DomainTypes from "../types/domain";
+import { useMemo, useRef, useState } from "react";
+import type TableFindTypes from "./use-table-find-types";
 import findHelpersModule from "./use-table-find-helpers";
 import tableFindEffectsModule from "./table-find-effects";
 import tableFindMatchesModule from "./table-find-matches";
 import tableFindShortcutsModule from "./table-find-shortcuts";
 
-interface UseTableFindOptions {
-  readonly allRows: readonly DomainTypes.Note[];
-  readonly hasActiveFilters?: boolean;
-  readonly onCloseFocus?: (noteId: number | undefined) => void;
-  readonly onRevealMatch?: (noteId: number) => void;
-  readonly onSearchAll?: () => void;
-  readonly resetKey?: unknown;
-  readonly rows: readonly DomainTypes.Note[];
-  readonly searchColumns: readonly DomainTypes.TableColumn[];
-}
-
-interface FindBarProperties {
-  readonly canSearchAll: boolean;
-  readonly currentIndex: number;
-  readonly filtersActive: boolean;
-  readonly inputRef: LockedReferenceObject<LockedHTMLInputElement | null>;
-  readonly matchCount: number;
-  readonly onClose: () => void;
-  readonly onQueryChange: Dispatch<SetStateAction<string>>;
-  readonly onSearchAll: () => void;
-  readonly onStep: (direction: number) => void;
-  readonly pending: boolean;
-  readonly query: string;
-}
-
-interface UseTableFindResult {
-  readonly barProps: FindBarProperties;
-  readonly canSearchAll: boolean;
-  readonly close: () => void;
-  readonly currentIndex: number;
-  readonly currentMatchId: number | undefined;
-  readonly handleShortcut: (event: LockedDOMKeyboardEvent) => boolean;
-  readonly inputRef: LockedReferenceObject<LockedHTMLInputElement | null>;
-  readonly isOpen: boolean;
-  readonly marksByNoteId: Readonly<
-    Map<number, Readonly<Record<string, readonly string[]>>>
-  >;
-  readonly matches: readonly DomainTypes.Note[];
-  readonly open: () => void;
-  readonly pending: boolean;
-  readonly query: string;
-  readonly queryActive: boolean;
-  readonly searchAll: () => void;
-  readonly setQuery: Dispatch<SetStateAction<string>>;
-  readonly status: string;
-  readonly step: (direction: number) => void;
-}
-
-interface FindBaseState {
-  readonly currentId: number | undefined;
-  readonly inputReference: LockedReferenceObject<LockedHTMLInputElement | null>;
-  readonly isOpen: boolean;
-  readonly query: string;
-  readonly setCurrentId: Dispatch<SetStateAction<number | undefined>>;
-  readonly setIsOpen: Dispatch<SetStateAction<boolean>>;
-  readonly setQuery: Dispatch<SetStateAction<string>>;
-}
-
-interface FindIndices {
-  readonly currentIndex: number;
-  readonly currentMatchId: number | undefined;
-}
-
-interface FindMatchesState {
-  readonly canSearchAll: boolean;
-  readonly marksByNoteId: Readonly<
-    Map<number, Readonly<Record<string, readonly string[]>>>
-  >;
-  readonly matches: readonly DomainTypes.Note[];
-  readonly pending: boolean;
-  readonly queryActive: boolean;
-}
-
-interface FindControlsScope {
-  readonly base: FindBaseState;
-  readonly indices: FindIndices;
-  readonly matches: readonly DomainTypes.Note[];
-  readonly matchesState: FindMatchesState;
-  readonly options: UseTableFindOptions;
-}
+type UseTableFindOptions = TableFindTypes["UseTableFindOptions"];
+type FindBaseState = TableFindTypes["FindBaseState"];
+type FindMatchesState = TableFindTypes["FindMatchesState"];
+type FindControlsScope =
+  TableFindTypes<UseTableFindOptions>["FindControlsScope"];
+type UseTableFindResult = TableFindTypes["FindResult"];
 
 // Find is a cursor over the painted view, not a filter: it owns an open flag,
 // A deferred query, the matching notes and the current match. Both the Table

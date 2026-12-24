@@ -1,14 +1,11 @@
+import type TableCursorFocusTypes from "./use-table-cursor-focus-types";
 import tableCursorFocusHelpers from "./use-table-cursor-focus-helpers";
 
 type TableCursorFocusContext = Parameters<
   typeof tableCursorFocusHelpers.ensureRowVisible
 >[0];
+type FocusRequestOptions = TableCursorFocusTypes["FocusRequestOptions"];
 
-interface FocusRequestOptions {
-  readonly after?: () => void;
-  readonly pinToTop?: boolean;
-  readonly selector?: string;
-}
 interface FocusCursorActions {
   readonly cancelPendingFocus: () => void;
   readonly clearRowCursor: () => void;

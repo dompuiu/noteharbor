@@ -1,22 +1,10 @@
 import type { NamedRecord } from "./named-records";
+import type NamedRecordsKeyTypes from "./named-records-key-types";
 import domTypeGuards from "./dom-guards";
 import editableElementModule from "./editable-element";
 
-interface NamedRecordsKeyContext<T extends NamedRecord> {
-  readonly anchor: LockedHTMLElement | undefined;
-  readonly clearCursor: () => void;
-  readonly confirmOpen: boolean;
-  readonly focusRow: (id: number) => void;
-  readonly focusedId: number | undefined;
-  readonly isAdding: boolean;
-  readonly moveFocus: (offset: number) => void;
-  readonly onAdd: () => void;
-  readonly onDelete: (record: T) => void;
-  readonly onEdit: (record: T) => void;
-  readonly pageFocus: (direction: number) => void;
-  readonly records: readonly T[];
-  readonly rowFor: (id: number) => LockedHTMLTableRowElement | undefined;
-}
+type NamedRecordsKeyContext<T extends NamedRecord> =
+  NamedRecordsKeyTypes<T>["NamedRecordsKeyContext"];
 
 // Editable fields keep their own keys, and the sidebar owns its keys while it
 // Holds focus.

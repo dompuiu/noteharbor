@@ -1,40 +1,16 @@
 import { type Dispatch, type SetStateAction, useState } from "react";
-import type { FocusRequest, NamedRecord } from "./named-records";
-import type UiTypes from "../types/ui";
+import type { NamedRecord } from "./named-records";
+import type NamedRecordsEditingTypes from "./named-records-editing-types";
 import namedRecordsEditingActionHelpersModule from "./named-records-editing-action-helpers";
 
-interface NamedRecordsEditingOptions<T extends NamedRecord> {
-  readonly confirm: (options: UiTypes.ConfirmationOptions) => Promise<boolean>;
-  readonly onCreate: (name: string) => Promise<T | undefined> | T | undefined;
-  readonly onDelete: (id: number) => void | Promise<void>;
-  readonly onSetDefault: (id: number) => void | Promise<void>;
-  readonly onUpdate: (id: number, name: string) => void | Promise<void>;
-  readonly records: readonly T[];
-  readonly requestFocus: (request: FocusRequest) => void;
-}
-
-interface NamedRecordsEditingModeState {
-  readonly draftName: string;
-  readonly editingId: number | undefined;
-  readonly isAdding: boolean;
-  readonly setDraftName: Dispatch<SetStateAction<string>>;
-  readonly setEditingId: Dispatch<SetStateAction<number | undefined>>;
-  readonly setIsAdding: Dispatch<SetStateAction<boolean>>;
-}
-
-interface NamedRecordsEditingBusyState {
-  readonly busyId: number | undefined;
-  readonly error: string;
-  readonly saving: boolean;
-  readonly setBusyId: Dispatch<SetStateAction<number | undefined>>;
-  readonly setError: Dispatch<SetStateAction<string>>;
-  readonly setSaving: Dispatch<SetStateAction<boolean>>;
-}
-
+type NamedRecordsEditingOptions<T extends NamedRecord> =
+  NamedRecordsEditingTypes<T>["NamedRecordsEditingOptions"];
+type NamedRecordsEditingModeState =
+  NamedRecordsEditingTypes<NamedRecord>["NamedRecordsEditingModeState"];
+type NamedRecordsEditingBusyState =
+  NamedRecordsEditingTypes<NamedRecord>["NamedRecordsEditingBusyState"];
 type NamedRecordsEditingContext<T extends NamedRecord> =
-  NamedRecordsEditingOptions<T> &
-    NamedRecordsEditingModeState &
-    NamedRecordsEditingBusyState;
+  NamedRecordsEditingTypes<T>["NamedRecordsEditingContext"];
 
 interface NamedRecordsEditingEditActions<T extends NamedRecord> {
   readonly beginEdit: (record: T) => void;

@@ -6,68 +6,25 @@ import {
   useState,
 } from "react";
 import type ApiTypes from "../types/api";
+import type CollectionsLoaderTypes from "./collections-loader-types";
 import type DomainTypes from "../types/domain";
 import collectionsLoaderHelpersModule from "./collections-loader-helpers";
 import connectionModule from "./connection";
 
-type CollectionsLoad =
-  | {
-      readonly ok: true;
-      readonly collections: readonly DomainTypes.Collection[];
-    }
-  | { readonly ok: false; readonly error: unknown };
-
-type CollectionsLoadHandler = (
-  result: CollectionsLoad,
-  failureVersion: number,
-) => void;
-
+type CollectionsLoadHandler = CollectionsLoaderTypes["CollectionsLoadHandler"];
+type CollectionsConnectionDataState =
+  CollectionsLoaderTypes["CollectionsConnectionDataState"];
+type CollectionsConnectionLossState =
+  CollectionsLoaderTypes["CollectionsConnectionLossState"];
+type CollectionsConnectionState =
+  CollectionsLoaderTypes["CollectionsConnectionState"];
+type CollectionsLoaderState = CollectionsLoaderTypes["CollectionsLoaderState"];
 type LoadHandlerReference = LockedReferenceObject<CollectionsLoadHandler>;
-
-interface CollectionsConnectionDataState {
-  readonly collections: readonly DomainTypes.Collection[];
-  readonly collectionsError: string;
-  readonly collectionsErrorReason: ApiTypes.ConnectionReason | undefined;
-  readonly loadingCollections: boolean;
-  readonly setCollections: Dispatch<
-    SetStateAction<readonly DomainTypes.Collection[]>
-  >;
-  readonly setCollectionsError: Dispatch<SetStateAction<string>>;
-  readonly setCollectionsErrorReason: Dispatch<
-    SetStateAction<ApiTypes.ConnectionReason | undefined>
-  >;
-  readonly setLoadingCollections: Dispatch<SetStateAction<boolean>>;
-}
-
-interface CollectionsConnectionLossState {
-  readonly connectionFailureVersionRef: LockedReferenceObject<number>;
-  readonly connectionLostReason: ApiTypes.ConnectionReason | undefined;
-  readonly markDisconnected: (reason: unknown) => void;
-  readonly setConnectionLostReason: Dispatch<
-    SetStateAction<ApiTypes.ConnectionReason | undefined>
-  >;
-}
-
-type CollectionsConnectionState = CollectionsConnectionDataState &
-  CollectionsConnectionLossState;
 
 interface InitialCollectionsLoadOptions {
   readonly applyCollectionsLoad: CollectionsLoadHandler;
   readonly connectionFailureVersionRef: LockedReferenceObject<number>;
   readonly setLoadingCollections: Dispatch<SetStateAction<boolean>>;
-}
-
-interface CollectionsLoaderState {
-  readonly collections: readonly DomainTypes.Collection[];
-  readonly collectionsError: string;
-  readonly collectionsErrorReason: ApiTypes.ConnectionReason | undefined;
-  readonly connectionLostReason: ApiTypes.ConnectionReason | undefined;
-  readonly loadingCollections: boolean;
-  readonly markDisconnected: (reason: unknown) => void;
-  readonly refreshCollections: () => Promise<void>;
-  readonly setCollections: Dispatch<
-    SetStateAction<readonly DomainTypes.Collection[]>
-  >;
 }
 
 const {

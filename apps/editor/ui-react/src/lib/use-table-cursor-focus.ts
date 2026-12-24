@@ -1,39 +1,8 @@
-import type { Dispatch, SetStateAction } from "react";
-import type DomainTypes from "../types/domain";
+import type TableCursorFocusTypes from "./use-table-cursor-focus-types";
 import tableCursorFocusActions from "./use-table-cursor-focus-actions";
 
-interface FocusRequestOptions {
-  readonly after?: () => void;
-  readonly pinToTop?: boolean;
-  readonly selector?: string;
-}
-
-interface PendingFocus {
-  readonly after?: () => void;
-  readonly noteId: number;
-  readonly pinToTop: boolean;
-  readonly selector: string | undefined;
-}
-
-interface TableCursorFocusContext {
-  readonly focusedRowIdReference: LockedReferenceObject<number | undefined>;
-  readonly lastActiveNoteIdReference: LockedReferenceObject<number | undefined>;
-  readonly navigationRows: readonly DomainTypes.Note[];
-  readonly pendingFocusReference: LockedReferenceObject<
-    PendingFocus | undefined
-  >;
-  readonly rowElementMapReference: LockedReferenceObject<
-    Readonly<Map<number, LockedHTMLElement>>
-  >;
-  readonly rowVirtualizer: {
-    readonly scrollToIndex: (
-      index: number,
-      options?: Readonly<{ readonly align: "start" | "auto" }>,
-    ) => void;
-  };
-  readonly scrollReference: LockedReferenceObject<LockedHTMLDivElement | null>;
-  readonly setActiveNoteId: Dispatch<SetStateAction<number | undefined>>;
-}
+type FocusRequestOptions = TableCursorFocusTypes["FocusRequestOptions"];
+type TableCursorFocusContext = TableCursorFocusTypes["TableCursorFocusContext"];
 
 interface TableCursorFocusActions {
   readonly cancelPendingFocus: () => void;

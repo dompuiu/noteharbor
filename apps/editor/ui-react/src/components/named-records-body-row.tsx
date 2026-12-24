@@ -1,9 +1,7 @@
-import namedRecordsModule, {
-  type NamedRecord,
-  type NamedRecordsColumn,
-} from "../lib/named-records";
+import namedRecordsModule, { type NamedRecord } from "../lib/named-records";
 import type { JSX } from "react";
 import NamedRecordRow from "./named-record-row";
+import type NamedRecordRowTypes from "./named-record-row-types";
 import type NamedRecordsTableTypes from "./named-records-table-types";
 
 type GridProperties<T extends NamedRecord> =
@@ -12,48 +10,8 @@ type NamedRecordBodyRowProperties<T extends NamedRecord> = GridProperties<T> & {
   readonly record: T;
 };
 
-interface RowProperties<T extends NamedRecord> {
-  readonly canReorder: boolean;
-  readonly draftName: string;
-  readonly extraColumns: readonly NamedRecordsColumn<T>[];
-  readonly isBusy: boolean;
-  readonly isDragging: boolean;
-  readonly isEditing: boolean;
-  readonly isFocused: boolean;
-  readonly onBeginEdit: () => void;
-  readonly onCancelEdit: () => void;
-  readonly onCommitEdit: () => void;
-  readonly onDelete: () => void;
-  readonly onDraftNameChange: (name: string) => void;
-  readonly onDragEnd: () => void;
-  readonly onDragLeave: (
-    event: LockedReactDragEvent<LockedHTMLTableRowElement>,
-  ) => void;
-  readonly onDragOver: (
-    event: LockedReactDragEvent<LockedHTMLTableRowElement>,
-  ) => void;
-  readonly onDragStart: (
-    event: LockedReactDragEvent<LockedHTMLButtonElement>,
-  ) => void;
-  readonly onDrop: (
-    event: LockedReactDragEvent<LockedHTMLTableRowElement>,
-  ) => void;
-  readonly onEditKeyDown: (
-    event: LockedReactKeyboardEvent<LockedHTMLInputElement>,
-  ) => void;
-  readonly onFocus: () => void;
-  readonly onMouseDown: () => void;
-  readonly onMouseUp: () => void;
-  readonly onRowBlur: (
-    event: LockedReactFocusEvent<LockedHTMLTableRowElement>,
-  ) => void;
-  readonly onRowKeyDown: (
-    event: LockedReactKeyboardEvent<LockedHTMLTableRowElement>,
-  ) => void;
-  readonly onSetDefault: () => void;
-  readonly record: T;
-  readonly registerRow: (element: LockedHTMLTableRowElement | null) => void;
-}
+type RowProperties<T extends NamedRecord> =
+  NamedRecordRowTypes<T>["NamedRecordRowProperties"];
 
 type RowStateProperties<T extends NamedRecord> = Pick<
   RowProperties<T>,

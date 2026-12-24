@@ -5,9 +5,13 @@ import {
   useEffectEvent,
 } from "react";
 import namedRecordsModule, { type NamedRecord } from "../lib/named-records";
+import type NamedRecordsKeyTypes from "../lib/named-records-key-types";
 import type NamedRecordsTableTypes from "./named-records-table-types";
 import domTypeGuards from "../lib/dom-guards";
 import handleNamedRecordsKey from "../lib/named-records-keys";
+
+type NamedRecordsKeyContext<T extends NamedRecord> =
+  NamedRecordsKeyTypes<T>["NamedRecordsKeyContext"];
 
 type NamedRecordsCursorOptions<T extends NamedRecord> =
   NamedRecordsTableTypes<T>["cursorOptions"];
@@ -37,22 +41,6 @@ interface NamedRecordsFocusContext {
 interface NamedRecordsMoveContext extends NamedRecordsFocusContext {
   readonly records: readonly NamedRecord[];
   readonly tableWrapRef: LockedReferenceObject<LockedHTMLDivElement | null>;
-}
-
-interface NamedRecordsKeyContext<T extends NamedRecord> {
-  readonly anchor: LockedHTMLSpanElement | undefined;
-  readonly clearCursor: () => void;
-  readonly confirmOpen: boolean;
-  readonly focusRow: (id: number) => void;
-  readonly focusedId: number | undefined;
-  readonly isAdding: boolean;
-  readonly moveFocus: (offset: number) => void;
-  readonly onAdd: () => void;
-  readonly onDelete: (record: T) => void;
-  readonly onEdit: (record: T) => void;
-  readonly pageFocus: (direction: number) => void;
-  readonly records: readonly T[];
-  readonly rowFor: (id: number) => LockedHTMLTableRowElement | undefined;
 }
 
 type NamedRecordsKeyActions<T extends NamedRecord> = Pick<

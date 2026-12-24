@@ -1,36 +1,12 @@
-import type { Dispatch, SetStateAction } from "react";
+import type CollectionRenameTypes from "./use-collection-rename-types";
 import type DomainTypes from "../types/domain";
 import collectionDeleteConfirmation from "./collection-actions";
 import errorsModule from "./errors";
 
-interface ConfirmOptions {
-  readonly body?: string;
-  readonly cancelLabel?: string;
-  readonly confirmLabel?: string;
-  readonly title: string;
-}
-
-interface CollectionRenameOptions {
-  readonly collection: DomainTypes.Collection | undefined;
-  readonly collectionId: number | undefined;
-  readonly confirm: (options: ConfirmOptions) => Promise<boolean>;
-  readonly isNewCollection: boolean;
-  readonly onCancelNewCollection?: () => void;
-  readonly onDeleteCollection?: () => void | Promise<void>;
-  readonly onRenameCollection?: (name: string) => void | Promise<void>;
-  readonly onSaveNewCollection?: () => void | Promise<void>;
-}
-
-interface CollectionRenameFormState {
-  readonly collectionActionError: string;
-  readonly collectionRenameDraft: string;
-  readonly renamingCollection: boolean;
-  readonly savingCollectionRename: boolean;
-  readonly setCollectionActionError: Dispatch<SetStateAction<string>>;
-  readonly setCollectionRenameDraft: Dispatch<SetStateAction<string>>;
-  readonly setRenamingCollection: Dispatch<SetStateAction<boolean>>;
-  readonly setSavingCollectionRename: Dispatch<SetStateAction<boolean>>;
-}
+type ConfirmOptions = CollectionRenameTypes["ConfirmOptions"];
+type CollectionRenameOptions = CollectionRenameTypes["CollectionRenameOptions"];
+type CollectionRenameFormState =
+  CollectionRenameTypes["CollectionRenameFormState"];
 
 interface CollectionRenameSubmission {
   readonly renameCollection: (name: string) => void | Promise<void>;

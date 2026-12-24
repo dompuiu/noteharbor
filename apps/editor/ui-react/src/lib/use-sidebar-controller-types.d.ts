@@ -42,38 +42,9 @@ declare global {
     readonly stopIndexByKey: Map<string, number>;
     readonly togglePinned: () => void;
   }
-  interface SidebarControllerActionResult {
-    readonly clearDrag: () => void;
-    readonly dragActive: boolean;
-    readonly draggedRow: RowTarget | undefined;
-    readonly dropRow: (
-      scope: RowScope,
-      id: number | string,
-      placement: "before" | "after",
-    ) => Promise<void>;
-    readonly dropTarget: SidebarDropTarget | undefined;
+  interface SidebarControllerActionResult extends SidebarReorderResult {
     readonly handleActionClick: (item: SidebarItem) => void;
     readonly handleLinkClick: (to: string) => void;
-    readonly leaveDropTarget: (scope: RowScope, id: number | string) => void;
-    readonly moveBounds: (item: SidebarItem) => {
-      canMoveDown: boolean;
-      canMoveUp: boolean;
-    };
-    readonly moveRow: (
-      item: SidebarItem,
-      direction: number,
-      { jump }?: { readonly jump?: boolean },
-    ) => Promise<void>;
-    readonly startDrag: (
-      scope: RowScope,
-      id: number | string,
-      event: LockedReactDragEvent<LockedHTMLElement>,
-    ) => void;
-    readonly updateDropTarget: (
-      scope: RowScope,
-      id: number | string,
-      event: LockedReactDragEvent<LockedHTMLElement>,
-    ) => void;
   }
   interface SidebarControllerResult
     extends SidebarControllerStateResult, SidebarControllerActionResult {}
