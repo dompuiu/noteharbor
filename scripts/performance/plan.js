@@ -138,6 +138,39 @@ const splitCollections = function splitCollections(options) {
 
 /**
 @param {number} size
+@returns {{ readonly filterQuery: string, readonly firstDenomination: string, readonly secondDenomination: string, readonly selectLabel: string, readonly showcase: { readonly category: string, readonly id: number, readonly name: string }, readonly showcaseCards: number, readonly size: number }}
+*/
+const fixtureMetadata = function fixtureMetadata(size) {
+  const config = FIXTURE_CONFIGS[size],
+    secondDenomination = denominationForNote(SECOND_NOTE_ID);
+  return {
+    filterQuery: FILTER_QUERY,
+    firstDenomination: denominationForNote(1),
+    secondDenomination,
+    selectLabel: `Select ${secondDenomination}`,
+    showcase: {
+      category: SHOWCASE_CATEGORY,
+      id: SHOWCASE_ID,
+      name: SHOWCASE_NAME,
+    },
+    showcaseCards: config.showcaseCards,
+    size,
+  };
+};
+
+/**
+@param {readonly PlannedCollection[]} collections
+@returns {number}
+*/
+const plannedNoteTotal = function plannedNoteTotal(collections) {
+  return collections.reduce(
+    (total, collection) => total + collection.noteCount,
+    0,
+  );
+};
+
+/**
+@param {number} size
 @returns {FixturePlan}
 */
 const createFixturePlan = function createFixturePlan(size) {
@@ -148,29 +181,14 @@ const createFixturePlan = function createFixturePlan(size) {
       size,
       total: config.notes,
     }),
-    firstDenomination = denominationForNote(1),
-    secondDenomination = denominationForNote(SECOND_NOTE_ID);
-
+    totalNotes = plannedNoteTotal(collections);
   return {
+    ...fixtureMetadata(size),
     collections,
-    filterQuery: FILTER_QUERY,
-    firstDenomination,
     primaryCollectionId: PRIMARY_COLLECTION_ID,
     primaryNoteCount: config.primaryNotes,
-    secondDenomination,
     secondRowIndex: SECOND_ROW_INDEX,
-    selectLabel: `Select ${secondDenomination}`,
-    showcase: {
-      category: SHOWCASE_CATEGORY,
-      id: SHOWCASE_ID,
-      name: SHOWCASE_NAME,
-    },
-    showcaseCards: config.showcaseCards,
-    size,
-    totalNotes: collections.reduce(
-      (total, collection) => total + collection.noteCount,
-      0,
-    ),
+    totalNotes,
   };
 };
 

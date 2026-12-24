@@ -7,10 +7,12 @@
 /* eslint-disable typescript/prefer-readonly-parameter-types -- Playwright, SQLite, and child-process handles are mutable APIs. */
 /* eslint-disable eslint/one-var -- Individual JSDoc-annotated declarations keep checkJs types bound to each function. */
 /* eslint-disable eslint/max-statements -- Fixture seeding lists the setup steps. */
-import { mkdirSync, writeFileSync } from "node:fs";
+/* eslint-disable unicorn-js/prefer-dispose -- The SQLite handle closes in a finally block. */
 import { DatabaseSync } from "node:sqlite";
 import nodePath from "node:path";
 
+import fixtureImagesModule from "./fixture-images.js";
+import fixtureShowcaseModule from "./fixture-showcase.js";
 import planModule from "./plan.js";
 
 /** @typedef {import("./plan.js").FixturePlan} FixturePlan */
@@ -28,11 +30,18 @@ const { join } = nodePath,
     scrapedDataForNote,
     tagName,
   } = planModule,
+  { writeImages } = fixtureImagesModule,
+  { insertShowcase } = fixtureShowcaseModule,
   FIXED_TIMESTAMP = "2026-01-01 00:00:00",
   TAGS_PER_COLLECTION = 6,
   IMAGE_NOTE_LIMIT = 500,
-  TINY_PNG_BASE64 =
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl5sAAAAASUVORK5CYII=";
+  INSERT_NOTE_SQL = `INSERT INTO banknotes (
+       id, collection_id, display_order, denomination, issue_date,
+       catalog_number, grading_company, grade, watermark, serial, url,
+       notes, scraped_data, images, created_at, updated_at, owned
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  INSERT_NOTE_TAG_SQL =
+    "INSERT INTO banknote_tags (banknote_id, tag_id) VALUES (?, ?)";
 
 /**
 @param {DatabaseSync} database
@@ -72,27 +81,23 @@ const insertTags = function insertTags(database, collections) {
 };
 
 /**
-@param {DatabaseSync} database
 @param {PlannedCollection} collection
 @param {{ readonly localIndex: number, readonly noteId: number }} note
-@returns {void}
+@returns {readonly number[]}
 */
-const insertNote = function insertNote(
-  database,
+const noteIdentityValues = function noteIdentityValues(
   collection,
   { localIndex, noteId },
 ) {
-  const statement = database.prepare(
-    `INSERT INTO banknotes (
-       id, collection_id, display_order, denomination, issue_date,
-       catalog_number, grading_company, grade, watermark, serial, url,
-       notes, scraped_data, images, created_at, updated_at, owned
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  );
-  statement.run(
-    noteId,
-    collection.id,
-    localIndex + 1,
+  return [noteId, collection.id, localIndex + 1];
+};
+
+/**
+@param {number} noteId
+@returns {readonly (number | string)[]}
+*/
+const noteContentValues = function noteContentValues(noteId) {
+  return [
     denominationForNote(noteId),
     issueDateForNote(noteId),
     catalogForNote(noteId),
@@ -104,25 +109,43 @@ const insertNote = function insertNote(
     `Synthetic note ${noteId}`,
     scrapedDataForNote(noteId),
     imagesForNote(noteId),
-    FIXED_TIMESTAMP,
-    FIXED_TIMESTAMP,
-    Number(isOwnedForNote(noteId)),
+  ];
+};
+
+/**
+@param {number} noteId
+@returns {readonly (number | string)[]}
+*/
+const noteOwnershipValues = function noteOwnershipValues(noteId) {
+  return [FIXED_TIMESTAMP, FIXED_TIMESTAMP, Number(isOwnedForNote(noteId))];
+};
+
+/**
+@param {import("node:sqlite").StatementSync} statement
+@param {PlannedCollection} collection
+@param {{ readonly localIndex: number, readonly noteId: number }} note
+@returns {void}
+*/
+const insertNote = function insertNote(statement, collection, note) {
+  statement.run(
+    ...noteIdentityValues(collection, note),
+    ...noteContentValues(note.noteId),
+    ...noteOwnershipValues(note.noteId),
   );
 };
 
 /**
-@param {DatabaseSync} database
-@param {{ readonly collectionId: number, readonly localIndex: number, readonly noteId: number }} note
+@param {import("node:sqlite").StatementSync} statement
+@param {PlannedCollection} collection
+@param {{ readonly localIndex: number, readonly noteId: number }} note
 @returns {void}
 */
 const insertNoteTags = function insertNoteTags(
-  database,
-  { collectionId, localIndex, noteId },
+  statement,
+  collection,
+  { localIndex, noteId },
 ) {
-  const statement = database.prepare(
-      "INSERT INTO banknote_tags (banknote_id, tag_id) VALUES (?, ?)",
-    ),
-    baseTagId = (collectionId - 1) * TAGS_PER_COLLECTION,
+  const baseTagId = (collection.id - 1) * TAGS_PER_COLLECTION,
     firstTagId = baseTagId + (localIndex % TAGS_PER_COLLECTION) + 1,
     secondTagId = baseTagId + ((localIndex + 2) % TAGS_PER_COLLECTION) + 1;
   statement.run(noteId, firstTagId);
@@ -135,63 +158,15 @@ const insertNoteTags = function insertNoteTags(
 @returns {void}
 */
 const insertNotes = function insertNotes(database, collections) {
+  const noteStatement = database.prepare(INSERT_NOTE_SQL),
+    tagStatement = database.prepare(INSERT_NOTE_TAG_SQL);
   for (const collection of collections) {
     for (let index = 0; index < collection.noteCount; index += 1) {
       const noteId = collection.startNoteId + index;
-      insertNote(database, collection, { localIndex: index, noteId });
-      insertNoteTags(database, {
-        collectionId: collection.id,
-        localIndex: index,
-        noteId,
-      });
+      const note = { localIndex: index, noteId };
+      insertNote(noteStatement, collection, note);
+      insertNoteTags(tagStatement, collection, note);
     }
-  }
-};
-
-/**
-@param {DatabaseSync} database
-@param {FixturePlan} plan
-@returns {void}
-*/
-const insertShowcase = function insertShowcase(database, plan) {
-  database
-    .prepare(
-      "INSERT INTO categories (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)",
-    )
-    .run(1, plan.showcase.category, FIXED_TIMESTAMP, FIXED_TIMESTAMP);
-  database
-    .prepare(
-      "INSERT INTO showcases (id, name, display_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
-    )
-    .run(
-      plan.showcase.id,
-      plan.showcase.name,
-      plan.showcase.id,
-      FIXED_TIMESTAMP,
-      FIXED_TIMESTAMP,
-    );
-  const categoryStatement = database.prepare(
-      `INSERT INTO showcase_nodes (
-         id, showcase_id, parent_node_id, node_type, category_id, note_id,
-         position, created_at, updated_at
-       ) VALUES (1, ?, NULL, 'category', 1, NULL, 0, ?, ?)`,
-    ),
-    noteStatement = database.prepare(
-      `INSERT INTO showcase_nodes (
-         id, showcase_id, parent_node_id, node_type, category_id, note_id,
-         position, created_at, updated_at
-       ) VALUES (?, ?, 1, 'note', NULL, ?, ?, ?, ?)`,
-    );
-  categoryStatement.run(plan.showcase.id, FIXED_TIMESTAMP, FIXED_TIMESTAMP);
-  for (let noteId = 1; noteId <= plan.showcaseCards; noteId += 1) {
-    noteStatement.run(
-      noteId + 1,
-      plan.showcase.id,
-      noteId,
-      noteId,
-      FIXED_TIMESTAMP,
-      FIXED_TIMESTAMP,
-    );
   }
 };
 
@@ -212,31 +187,11 @@ const clearTables = function clearTables(database) {
 };
 
 /**
-@param {string} notesImagesDirectory
-@param {number} noteCount
-@returns {number}
+@param {DatabaseSync} database
+@param {FixturePlan} plan
+@returns {void}
 */
-const writeImages = function writeImages(notesImagesDirectory, noteCount) {
-  const bytes = Buffer.from(TINY_PNG_BASE64, "base64");
-  let fileCount = 0;
-  for (let noteId = 1; noteId <= noteCount; noteId += 1) {
-    const noteDirectory = join(notesImagesDirectory, String(noteId));
-    mkdirSync(noteDirectory, { recursive: true });
-    for (const name of ["front-thumbnail.png", "front-full.png"]) {
-      writeFileSync(join(noteDirectory, name), bytes);
-      fileCount += 1;
-    }
-  }
-  return fileCount;
-};
-
-/**
-@param {{ readonly dataDir: string, readonly plan: FixturePlan }} options
-@returns {{ readonly imageFiles: number, readonly notes: number, readonly showcaseCards: number }}
-*/
-const seedDatabase = function seedDatabase({ dataDir, plan }) {
-  const database = new DatabaseSync(join(dataDir, "banknotes.db")),
-    imagesRoot = join(dataDir, "images", "notes");
+const seedSchema = function seedSchema(database, plan) {
   try {
     database.exec("BEGIN");
     clearTables(database);
@@ -248,11 +203,22 @@ const seedDatabase = function seedDatabase({ dataDir, plan }) {
   } catch (error) {
     database.exec("ROLLBACK");
     throw error;
+  }
+};
+
+/**
+@param {{ readonly dataDir: string, readonly plan: FixturePlan }} options
+@returns {{ readonly imageFiles: number, readonly notes: number, readonly showcaseCards: number }}
+*/
+const seedDatabase = function seedDatabase({ dataDir, plan }) {
+  const database = new DatabaseSync(join(dataDir, "banknotes.db"));
+  try {
+    seedSchema(database, plan);
   } finally {
     database.close();
   }
   const imageFiles = writeImages(
-    imagesRoot,
+    join(dataDir, "images", "notes"),
     Math.min(plan.showcaseCards, IMAGE_NOTE_LIMIT),
   );
   return {

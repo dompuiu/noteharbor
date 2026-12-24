@@ -32,7 +32,11 @@ The runner starts the Rust API and Vite dev server itself, warms the measured
 Playwright Chromium headless at a 1440x900 viewport with CPU throttling at 4x
 through CDP (`Emulation.setCPUThrottlingRate`). The cold table load and the
 showcase load each use a fresh browser context. The interaction phase reloads
-the table route in the table context, keeping app modules warm.
+the table route in the table context, keeps app modules warm, and waits for
+the load quiet window before measuring interactions. Each page also disables
+React's development-only component timing hooks (`console.timeStamp`) so the
+dev build's prop-diff timeline logging does not dominate the measurements; the
+`?perf` Profiler still records commits.
 
 - **Page load**: LCP, long tasks, React commit measures from the existing
   `?perf` overlay (`noteharbor:table-commit` written by
@@ -134,28 +138,28 @@ same machine.
 
 ### 5000 notes (4000 in the primary collection)
 
-- Load: table ready 1321 ms, TTI 1485.6 ms, LCP 1340 ms, 21 rendered rows,
-  21 image requests, 6 long tasks totaling 598 ms, max React commit 175.5 ms,
-  21.61 MB JS heap, 1648 DOM nodes.
-- Filter and interactions: filter keystroke p95 31.2 ms, max 31.2 ms,
-  selection 49.3 ms, cursor 40.8 ms, hover preview 138 ms, drag reorder 986 ms,
-  slideshow step max 32.4 ms.
-- Scroll and images: table scroll 15.9 FPS with p95 frame 83.3 ms, 116 scroll
+- Load: table ready 1543.6 ms, TTI 1658.5 ms, LCP 1560 ms, 21 rendered rows,
+  21 image requests, 6 long tasks totaling 578 ms, max React commit 163.4 ms,
+  12 initial commits totaling 411.9 ms, 18.83 MB JS heap, 1527 DOM nodes.
+- Filter and interactions: filter keystroke p95 31.5 ms, max 31.5 ms,
+  selection 50.6 ms, cursor 38.5 ms, hover preview 130 ms, drag reorder
+  561 ms, slideshow step max 31.2 ms.
+- Scroll and images: table scroll 18 FPS with p95 frame 66.7 ms, 132 scroll
   image requests, max 1 image request per slideshow step.
-- Showcase: ready 2319.3 ms, TTI 3037 ms, LCP 736 ms, 500 image requests,
-  21527 DOM nodes, 48.86 MB heap, scroll 42.6 FPS, 7 long tasks totaling
-  2136 ms.
+- Showcase: ready 2398.1 ms, TTI 3314.1 ms, LCP 1204 ms, 500 image requests,
+  21523 DOM nodes, 54.64 MB heap, scroll 42.7 FPS, 8 long tasks totaling
+  2143 ms.
 
 ### 20000 notes (16000 in the primary collection)
 
-- Load: table ready 2307.8 ms, TTI 2490.4 ms, LCP 2324 ms, 21 rendered rows,
-  21 image requests, 11 long tasks totaling 980 ms, max React commit 175 ms,
-  25.34 MB JS heap, 1776 DOM nodes.
-- Filter and interactions: filter keystroke p95 30.7 ms, max 30.7 ms,
-  selection 54.2 ms, cursor 46 ms, hover preview 130 ms, drag reorder 1685 ms,
-  slideshow step max 36.2 ms.
-- Scroll and images: table scroll 15.9 FPS with p95 frame 83.3 ms, 116 scroll
+- Load: table ready 1974.4 ms, TTI 2311.3 ms, LCP 1992 ms, 21 rendered rows,
+  21 image requests, 11 long tasks totaling 965 ms, max React commit 180.6 ms,
+  12 initial commits totaling 492.2 ms, 35.85 MB JS heap, 1767 DOM nodes.
+- Filter and interactions: filter keystroke p95 33.6 ms, max 33.6 ms,
+  selection 57.5 ms, cursor 43.7 ms, hover preview 147 ms, drag reorder
+  990 ms, slideshow step max 33 ms.
+- Scroll and images: table scroll 16.9 FPS with p95 frame 66.7 ms, 124 scroll
   image requests, max 1 image request per slideshow step.
-- Showcase: ready 1980.9 ms, TTI 3051.3 ms, LCP 748 ms, 500 image requests,
-  21755 DOM nodes, 49 MB heap, scroll 43.6 FPS, 8 long tasks totaling
-  2173 ms.
+- Showcase: ready 2530.6 ms, TTI 3309.7 ms, LCP 1108 ms, 500 image requests,
+  21751 DOM nodes, 55.66 MB heap, scroll 41.5 FPS, 7 long tasks totaling
+  2233 ms.

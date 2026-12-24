@@ -137,10 +137,10 @@ const checkMetric = function checkMetric(metrics, target) {
 const evaluateBudgets = function evaluateBudgets(results, budgets) {
   /** @type {BudgetViolation[]} */
   const violations = [];
-  for (const [fixture, metricBudgets] of Object.entries(budgets)) {
-    if (!Object.hasOwn(results, fixture)) {
-      continue;
-    }
+  const presentFixtures = Object.entries(budgets).filter(([fixture]) =>
+    Object.hasOwn(results, fixture),
+  );
+  for (const [fixture, metricBudgets] of presentFixtures) {
     const metrics = results[fixture];
     for (const [metric, budget] of Object.entries(metricBudgets)) {
       const violation = checkMetric(metrics, { budget, fixture, metric });
