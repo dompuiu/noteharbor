@@ -7,6 +7,7 @@ import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
+import runSequentially from "../support/run-sequentially";
 
 interface SavedTableState {
   readonly sortKey: string;
@@ -139,10 +140,9 @@ const { getNotes } = apiModule,
     user: UserEvent,
     names: readonly string[],
   ): Promise<void> {
-    for (const name of names) {
-      // eslint-disable-next-line eslint/no-await-in-loop -- One user-event instance clicks columns in order.
+    await runSequentially(names, async (name) => {
       await user.click(columnCheckbox(name));
-    }
+    });
   },
   hideColumnsFromPicker = async function hideColumnsFromPicker(
     user: UserEvent,
@@ -153,10 +153,9 @@ const { getNotes } = apiModule,
       name: "Visible columns",
     });
 
-    for (const name of names) {
-      // eslint-disable-next-line eslint/no-await-in-loop -- One user-event instance clicks columns in order.
+    await runSequentially(names, async (name) => {
       await user.click(within(dialog).getByRole("checkbox", { name }));
-    }
+    });
   },
   openPickerFromButton = async function openPickerFromButton(
     user: UserEvent,

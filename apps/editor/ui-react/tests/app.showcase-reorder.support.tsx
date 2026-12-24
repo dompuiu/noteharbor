@@ -195,25 +195,34 @@ const {
   openSummer = async function openSummer(): Promise<void> {
     await screen.findByRole("button", { name: "Open grouping Sub" });
   },
+  expectNextTabStep = async function expectNextTabStep(
+    user: UserEvent,
+    step: number,
+  ): Promise<void> {
+    if (step >= MAX_TAB_STEPS) {
+      return;
+    }
+    await user.tab();
+
+    const canvas = document.querySelector(".showcase-screen");
+    if (canvas?.contains(document.activeElement) !== true) {
+      return;
+    }
+
+    expect(document.activeElement?.className ?? "").not.toContain(
+      "showcase-reorder-handle",
+    );
+
+    await expectNextTabStep(user, step + 1);
+  },
   expectTabbingAvoidsDragHandle = async function expectTabbingAvoidsDragHandle(
     user: UserEvent,
   ): Promise<void> {
-    const start = screen.getByRole("button", { name: "Actions for Sub" }),
-      canvas = document.querySelector(".showcase-screen");
+    const start = screen.getByRole("button", { name: "Actions for Sub" });
     act(() => {
       start.focus();
     });
-    for (let step = 0; step < MAX_TAB_STEPS; step += 1) {
-      // eslint-disable-next-line eslint/no-await-in-loop -- Tab until focus leaves the canvas, checking each step.
-      await user.tab();
-      if (canvas?.contains(document.activeElement) !== true) {
-        break;
-      }
-
-      expect(document.activeElement?.className ?? "").not.toContain(
-        "showcase-reorder-handle",
-      );
-    }
+    await expectNextTabStep(user, 0);
   },
   reorderSupport = {
     CATEGORY_NODE_ID,

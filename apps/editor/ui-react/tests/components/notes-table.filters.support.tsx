@@ -2,6 +2,7 @@ import { expect, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import domTypeGuards from "../../src/lib/dom-guards";
+import runSequentially from "../support/run-sequentially";
 
 const {
     MEDIUM_ACTIONS_WIDTH,
@@ -177,23 +178,21 @@ const {
     user: UserEvent,
     expectedElements: readonly LockedHTMLElement[],
   ): Promise<void> {
-    for (const element of expectedElements) {
-      // eslint-disable-next-line eslint/no-await-in-loop -- Tab order is checked one focus step at a time.
+    await runSequentially(expectedElements, async (element) => {
       await user.tab();
 
       expect(element).toHaveFocus();
-    }
+    });
   },
   expectShiftTabOrder = async function expectShiftTabOrder(
     user: UserEvent,
     expectedElements: readonly LockedHTMLElement[],
   ): Promise<void> {
-    for (const element of expectedElements) {
-      // eslint-disable-next-line eslint/no-await-in-loop -- Tab order is checked one focus step at a time.
+    await runSequentially(expectedElements, async (element) => {
       await user.tab({ shift: true });
 
       expect(element).toHaveFocus();
-    }
+    });
   },
   filterHint = function filterHint(): HTMLElement | null {
     return document.querySelector<HTMLElement>(".table-filter-hint");

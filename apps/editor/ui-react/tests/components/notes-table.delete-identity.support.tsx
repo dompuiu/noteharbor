@@ -8,6 +8,7 @@ import type { UserEvent } from "@testing-library/user-event";
 import apiModule from "../../src/lib/api";
 import domTypeGuards from "../../src/lib/dom-guards";
 import fixturesModule from "../support/fixtures";
+import runSequentially from "../support/run-sequentially";
 
 interface NoteFields {
   readonly catalog: string;
@@ -82,13 +83,13 @@ const { deleteNote, getNotes, getTags } = apiModule,
     user: UserEvent,
   ): Promise<void> {
     const rowChecks = [
-      ...container.querySelectorAll(':scope tbody input[type="checkbox"]'),
-    ];
+        ...container.querySelectorAll(':scope tbody input[type="checkbox"]'),
+      ],
+      rowCheckIndexes = rowChecks.keys().toArray();
 
-    for (const check of rowChecks) {
-      // eslint-disable-next-line eslint/no-await-in-loop -- One user-event instance clicks rows in order.
-      await user.click(check);
-    }
+    await runSequentially(rowCheckIndexes, async (index) => {
+      await user.click(rowChecks[index]);
+    });
   },
   expectBulkDeleteNotStarted = function expectBulkDeleteNotStarted(
     container: LockedHTMLElement,

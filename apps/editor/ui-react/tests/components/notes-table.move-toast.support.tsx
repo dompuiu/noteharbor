@@ -113,13 +113,13 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
   // That drops the note. Wait until the table has stopped committing before
   // Measuring what the toast's dismissal does.
   settleTable = async function settleTable(): Promise<void> {
-    let previous = -1;
+    const previous = virtualizerStats.renders;
 
-    while (previous !== virtualizerStats.renders) {
-      previous = virtualizerStats.renders;
-      // eslint-disable-next-line eslint/no-await-in-loop -- Poll until renders stop changing.
-      await flushFrame();
+    await flushFrame();
+    if (previous === virtualizerStats.renders) {
+      return;
     }
+    await settleTable();
   },
   mockReadNotesApi = function mockReadNotesApi(): void {
     vi.mocked(getNotes).mockImplementation(async () => {

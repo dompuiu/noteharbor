@@ -60,25 +60,34 @@ const {
     );
     context.setActionError("");
   },
+  createShellNode = async function createShellNode(
+    context: ShowcaseAddsContext,
+    entry: DomainTypes.CatalogEntry,
+    parentId: number,
+  ): Promise<DomainTypes.ShowcaseNode> {
+    const result = await createCatalogEntry(context.showcaseId, {
+      entry,
+      parentId,
+    });
+
+    if (!isShowcaseNodePayload(result)) {
+      throw new Error("The placeholder response was not a node.");
+    }
+    return result.node;
+  },
   createdShellNodes = async function createdShellNodes(
     context: ShowcaseAddsContext,
     entries: readonly DomainTypes.CatalogEntry[],
     parentId: number,
   ): Promise<readonly DomainTypes.ShowcaseNode[]> {
-    const created: DomainTypes.ShowcaseNode[] = [];
-    for (const entry of entries) {
-      // eslint-disable-next-line eslint/no-await-in-loop -- Shells must be created in entry order.
-      const result = await createCatalogEntry(context.showcaseId, {
-        entry,
-        parentId,
-      });
-
-      if (!isShowcaseNodePayload(result)) {
-        throw new Error("The placeholder response was not a node.");
-      }
-      created.push(result.node);
+    if (entries.length === 0) {
+      return [];
     }
-    return created;
+    const [entry, ...rest] = entries,
+      node = await createShellNode(context, entry, parentId),
+      remaining = await createdShellNodes(context, rest, parentId);
+
+    return [node, ...remaining];
   },
   addShowcaseNotes = async function addShowcaseNotes(
     context: ShowcaseAddsContext,

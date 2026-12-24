@@ -4,6 +4,7 @@ import type { JSX } from "react";
 import type { UserEvent } from "@testing-library/user-event";
 import domTypeGuards from "../../src/lib/dom-guards";
 import { expect } from "vitest";
+import runSequentially from "../support/run-sequentially";
 import { useLocation } from "react-router-dom";
 
 const THIRD_NOTE_ID = 3,
@@ -93,12 +94,11 @@ const THIRD_NOTE_ID = 3,
     denominations: readonly string[],
   ): Promise<void> {
     await screen.findByText("AAAA");
-    for (const denomination of denominations) {
-      // eslint-disable-next-line eslint/no-await-in-loop -- One user-event instance clicks rows in order.
+    await runSequentially(denominations, async (denomination) => {
       await user.click(
         screen.getByRole("checkbox", { name: `Select ${denomination}` }),
       );
-    }
+    });
     await user.click(screen.getByRole("button", { name: "Move to…" }));
   },
   expectBulkMoveDefaults = function expectBulkMoveDefaults(

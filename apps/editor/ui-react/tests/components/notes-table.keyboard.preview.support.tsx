@@ -5,6 +5,7 @@ import apiModule from "../../src/lib/api";
 import coreSupportModule from "./notes-table.keyboard.support";
 import domTypeGuards from "../../src/lib/dom-guards";
 import fixturesModule from "../support/fixtures";
+import runSequentially from "../support/run-sequentially";
 import stubImageDecode from "../support/image-decode";
 import tableSupportModule from "./notes-table.keyboard.table.support";
 
@@ -33,12 +34,11 @@ const { makeImage } = fixturesModule,
     image: LockedHTMLImageElement,
     steps: readonly (readonly [string, string])[],
   ): Promise<void> {
-    for (const [key, transform] of steps) {
-      // eslint-disable-next-line eslint/no-await-in-loop -- Each key press must land before its transform check.
+    await runSequentially(steps, async ([key, transform]) => {
       await user.keyboard(key);
 
       expect(image.style.transform).toBe(transform);
-    }
+    });
   },
   waitForFullImage = async function waitForFullImage(
     overlay: LockedElement,

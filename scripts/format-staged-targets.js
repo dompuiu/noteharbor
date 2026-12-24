@@ -10,6 +10,7 @@ import { statSync } from "node:fs";
 /** @typedef {{ readonly file: string, readonly formatted: string, readonly path: string }} Write */
 /** @typedef {{ readonly getOptions: () => import("oxfmt").FormatConfig, readonly log: Logger, readonly root: string, readonly targets: readonly string[], readonly useIndex: boolean }} ApplyContext */
 /** @typedef {{ readonly getOptions: () => import("oxfmt").FormatConfig, readonly log: Logger, readonly root: string, readonly targets: readonly string[] }} CollectContext */
+/** @typedef {{ readonly getOptions: () => import("oxfmt").FormatConfig, readonly log: Logger, readonly root: string }} WriteContext */
 
 const { prepareFile } = formatStagedFormat,
   { repositoryPath, stagedFiles, writeFormattedFiles } = formatStagedGit,
@@ -19,12 +20,14 @@ const { prepareFile } = formatStagedFormat,
   {
     applyFormatting,
     classifyOxfmtFile,
+    collectNextWrite,
     collectWrites,
     hasStagedTargets,
     logSkipped,
     logWriteSummary,
     mainFiles,
     oxfmtTargets,
+    prependWrite,
   } = {
     /**
     @param {ApplyContext} context
@@ -66,23 +69,32 @@ const { prepareFile } = formatStagedFormat,
       return isOxfmtSupported(file) && !isIgnored(file);
     },
     /**
+    @param {WriteContext} context
+    @param {readonly string[]} targets
+    @param {number} index
+    @returns {Promise<readonly Write[] | undefined>}
+    */
+    collectNextWrite: async (context, targets, index) => {
+      if (index >= targets.length) {
+        return [];
+      }
+      const file = targets[index],
+        path = resolve(context.root, file),
+        prepared = await prepareFile(path, file, context);
+      if (!prepared.ok) {
+        return void 0;
+      }
+      return prependWrite(
+        prepared.write,
+        await collectNextWrite(context, targets, index + 1),
+      );
+    },
+    /**
     @param {CollectContext} context
     @returns {Promise<readonly Write[] | undefined>}
     */
-    collectWrites: async ({ getOptions, log, root, targets }) => {
-      /** @type {Write[]} */
-      const writes = [];
-      for (const file of targets) {
-        const path = resolve(root, file),
-          // eslint-disable-next-line eslint/no-await-in-loop -- Stop at the first failure and log files in order.
-          prepared = await prepareFile(path, file, { getOptions, log });
-        if (!prepared.ok) {
-          return void 0;
-        }
-        if (prepared.write) {
-          writes.push(prepared.write);
-        }
-      }
+    collectWrites: async (context) => {
+      const writes = await collectNextWrite(context, context.targets, 0);
       return writes;
     },
     /**
@@ -156,6 +168,20 @@ const { prepareFile } = formatStagedFormat,
         }
       }
       return { options: resolvedOptions, skipped, targets };
+    },
+    /**
+    @param {Write | undefined} write
+    @param {readonly Write[] | undefined} remaining
+    @returns {readonly Write[] | undefined}
+    */
+    prependWrite: (write, remaining) => {
+      if (remaining === undefined) {
+        return void 0;
+      }
+      if (write === undefined) {
+        return remaining;
+      }
+      return [write, ...remaining];
     },
   },
   moduleExports = {

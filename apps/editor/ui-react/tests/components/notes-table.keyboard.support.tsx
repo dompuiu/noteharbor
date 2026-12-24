@@ -3,6 +3,7 @@ import type DomainTypes from "../../src/types/domain";
 import type { UserEvent } from "@testing-library/user-event";
 import domTypeGuards from "../../src/lib/dom-guards";
 import { expect } from "vitest";
+import runSequentially from "../support/run-sequentially";
 
 const requireElement = function requireElement<T extends Element>(
     element: T | null | undefined,
@@ -83,24 +84,21 @@ const requireElement = function requireElement<T extends Element>(
     user: UserEvent,
     denominations: readonly string[],
   ): Promise<void> {
-    for (const denomination of denominations) {
-      // eslint-disable-next-line eslint/no-await-in-loop -- One user-event instance clicks rows in order.
+    await runSequentially(denominations, async (denomination) => {
       await user.click(
-        // eslint-disable-next-line eslint/no-await-in-loop -- Rows are found in order before each click.
         await screen.findByRole("checkbox", {
           name: `Select ${denomination}`,
         }),
       );
-    }
+    });
   },
   pressKeys = async function pressKeys(
     user: UserEvent,
     keys: readonly string[],
   ): Promise<void> {
-    for (const key of keys) {
-      // eslint-disable-next-line eslint/no-await-in-loop -- Keys go to one user-event instance in order.
+    await runSequentially(keys, async (key) => {
       await user.keyboard(key);
-    }
+    });
   },
   expectFocusState = function expectFocusState(
     focusedRow: LockedHTMLElement,

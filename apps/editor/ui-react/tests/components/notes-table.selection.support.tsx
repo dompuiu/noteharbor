@@ -7,6 +7,7 @@ import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
+import runSequentially from "../support/run-sequentially";
 
 const { makeCollection, makeNote } = fixturesModule,
   { deleteNote, getNotes } = apiModule,
@@ -81,12 +82,11 @@ const { makeCollection, makeNote } = fixturesModule,
     user: ReturnType<typeof userEvent.setup>,
     labels: readonly string[],
   ): Promise<void> {
-    for (const label of labels) {
-      // eslint-disable-next-line eslint/no-await-in-loop -- One user-event instance clicks rows in order.
+    await runSequentially(labels, async (label) => {
       await user.click(
         screen.getByRole("checkbox", { name: `Select ${label}` }),
       );
-    }
+    });
   },
   focusRow = function focusRow(row: LockedHTMLElement): void {
     act(() => {

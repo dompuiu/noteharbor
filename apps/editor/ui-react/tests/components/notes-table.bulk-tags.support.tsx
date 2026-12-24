@@ -8,6 +8,7 @@ import type { UserEvent } from "@testing-library/user-event";
 import apiModule from "../../src/lib/api";
 import domTypeGuards from "../../src/lib/dom-guards";
 import fixturesModule from "../support/fixtures";
+import runSequentially from "../support/run-sequentially";
 import { vi } from "vitest";
 
 var { makeCollection, makeNote, makeTag } = fixturesModule,
@@ -168,12 +169,11 @@ const { mockCanvasTextMetrics } = CanvasMockModule,
   ): Promise<void> {
     await screen.findByText(denominations[0]);
 
-    for (const denomination of denominations) {
-      // eslint-disable-next-line eslint/no-await-in-loop -- One user-event instance clicks rows in order.
+    await runSequentially(denominations, async (denomination) => {
       await user.click(
         screen.getByRole("checkbox", { name: `Select ${denomination}` }),
       );
-    }
+    });
   },
   openTagsPanel = async function openTagsPanel(
     user: UserEvent,
