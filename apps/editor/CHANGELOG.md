@@ -5,6 +5,15 @@ documented in this file.
 
 ## [Unreleased]
 
+## [2.27.0] - 2026-12-25
+
+### Added in 2.27.0
+
+- Position picker: each note row now names its issue date after the catalog
+  number and grade, and omits the separator when the date is missing.
+- Image popover: the plate now sits on a recessed mat frame that hugs the image
+  at Fit and frames the zoomed crop at 1:1 and on the zoom ladder.
+
 ## [2.26.0] - 2026-12-15
 
 ### Added
