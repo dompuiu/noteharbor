@@ -99,17 +99,15 @@ const { noteThumbnailPath } = tableCellsModule,
     return <span className="position-picker-title">{content}</span>;
   },
   PositionSubtitle = function PositionSubtitle({
-    catalogNumber,
-    grade,
+    note,
   }: {
-    readonly catalogNumber: string | undefined;
-    readonly grade: string | undefined;
+    readonly note: DomainTypes.Note;
   }): JSX.Element {
     return (
       <span className="position-picker-subtitle">
-        {[catalogNumber, grade].filter(Boolean).join(" · ") || (
-          <span className="muted">—</span>
-        )}
+        {[note.catalog_number, note.grade, note.issue_date]
+          .filter(Boolean)
+          .join(" · ") || <span className="muted">—</span>}
       </span>
     );
   },
@@ -125,10 +123,7 @@ const { noteThumbnailPath } = tableCellsModule,
         </div>
         <div className="position-picker-label">
           <PositionTitle denomination={note.denomination} />
-          <PositionSubtitle
-            catalogNumber={note.catalog_number}
-            grade={note.grade}
-          />
+          <PositionSubtitle note={note} />
         </div>
       </>
     );
