@@ -183,6 +183,7 @@ const { fileNameFromPath } = slideshowPreviewModule,
         failedSources={properties.failedSources}
         holdFull={properties.holdFull}
         item={item}
+        key={item.kind}
         onFail={properties.onFail}
         onOpen={properties.onOpen}
         onPreload={properties.onPreload}

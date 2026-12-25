@@ -59,18 +59,15 @@ const { shortcutColumns } = keyboardShortcutsGroupsModule,
       </li>
     );
   },
+  shortcutItemKey = function shortcutItemKey(item: ShortcutItemData): string {
+    return `${item.description}|${item.keys.join("+")}`;
+  },
   ShortcutGroupItem = function ShortcutGroupItem({
     item,
   }: {
     readonly item: ShortcutItemData;
   }): JSX.Element {
-    return (
-      <ShortcutItem
-        description={item.description}
-        key={`${item.description}|${item.keys.join("+")}`}
-        keys={item.keys}
-      />
-    );
+    return <ShortcutItem description={item.description} keys={item.keys} />;
   },
   ShortcutGroup = function ShortcutGroup({
     items,
@@ -82,7 +79,7 @@ const { shortcutColumns } = keyboardShortcutsGroupsModule,
         <ul>
           {items.map((item) => {
             const returnValue = (
-              <ShortcutGroupItem item={item} key={item.description} />
+              <ShortcutGroupItem item={item} key={shortcutItemKey(item)} />
             );
             return returnValue;
           })}
