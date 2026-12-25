@@ -5,6 +5,15 @@ documented in this file.
 
 ## [Unreleased]
 
+## [2.27.1] - 2026-12-25
+
+### Fixed in 2.27.1
+
+- Slideshow: the image plates now carry React keys, so a note with two sides no
+  longer logs a missing-key warning.
+- Keyboard shortcuts help: the two Showcase flip entries now use distinct React
+  keys, so opening the help no longer logs a duplicate-key warning.
+
 ## [2.27.0] - 2026-12-25
 
 ### Added in 2.27.0
