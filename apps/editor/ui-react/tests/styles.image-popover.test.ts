@@ -76,22 +76,111 @@ describe("image popover veil", () => {
   });
 });
 
-// The thumbnail fills the well's width and can be letterboxed by the height
-// Cap, so its element box is wider than the bitmap. A box shadow drew a grey
-// Card around the image; the drop shadow follows the drawn pixels instead, so
-// The thumbnail and the settled plate wear the same shadow and it does not
-// Blink on every switch.
-describe("image popover shadow", () => {
-  test("the plate shadow follows the drawn image, not the element box", () => {
+// The mat is sized from the measured fit box, not the full-width well: a
+// Cropped or width-limited plate gets a frame that hugs its drawn rectangle,
+// And the margin around the well keeps the mat clear of the room's edges while
+// Keeping the viewport width stable between Fit and zoom.
+describe("image popover mat well", () => {
+  test("keeps a constant viewport with a margin and isolation", () => {
     expect.hasAssertions();
 
-    const rule = requireMatch(
-      /\.image-popover-image-wrap img\s*\{(?<declarations>[^}]*)\}/,
+    const wrap = requireMatch(
+      /^\.image-popover-image-wrap\s*\{(?<declarations>[^}]*margin:\s*14px[^}]*)\}/m,
     );
 
-    expect(rule).not.toBeNull();
-    expect(rule[1]).toMatch(/filter:\s*drop-shadow\(/);
-    expect(rule[1]).not.toMatch(/box-shadow:/);
+    expect(wrap).not.toBeNull();
+    expect(wrap[1]).toMatch(/isolation:\s*isolate/);
+  });
+});
+
+describe("image popover mat fit box", () => {
+  test("sizes the mat from the measured fit box", () => {
+    expect.hasAssertions();
+
+    const mat = requireMatch(
+      /^\.image-popover-image-wrap::before\s*\{(?<declarations>[^}]*)\}/m,
+    );
+
+    expect(mat).not.toBeNull();
+    expect(mat[1]).toMatch(/background:\s*var\(--surface-4\)/);
+    expect(mat[1]).toMatch(
+      /width:\s*calc\(var\(--image-popover-fit-width\)\s*\+\s*28px\)/,
+    );
+    expect(mat[1]).toMatch(
+      /height:\s*calc\(var\(--image-popover-fit-height\)\s*\+\s*28px\)/,
+    );
+  });
+});
+
+describe("image popover zoomed mat", () => {
+  test("fills the stage opening", () => {
+    expect.hasAssertions();
+
+    const zoomedMat = requireMatch(
+      /^\.image-popover-image-wrap--zoomed::before\s*\{(?<declarations>[^}]*)\}/m,
+    );
+
+    expect(zoomedMat).not.toBeNull();
+    expect(zoomedMat[1]).toMatch(/inset:\s*-14px/);
+    expect(zoomedMat[1]).toMatch(/width:\s*auto/);
+    expect(zoomedMat[1]).toMatch(/height:\s*auto/);
+  });
+});
+
+describe("image popover mat plate", () => {
+  test("yields the image drop shadow to the mat and its fit cap", () => {
+    expect.hasAssertions();
+
+    const image = requireMatch(
+      /^\.image-popover-image-wrap img\s*\{(?<declarations>[^}]*)\}/m,
+    );
+
+    expect(image).not.toBeNull();
+    expect(image[1]).not.toMatch(/filter:\s*drop-shadow\(/);
+    expect(image[1]).toMatch(
+      /max-height:\s*min\(calc\(72vh - 28px\),\s*732px\)/,
+    );
+  });
+});
+
+describe("image popover mat zoomed clip", () => {
+  test("hides overflow inside a plate-coloured opening", () => {
+    expect.hasAssertions();
+
+    const clip = requireMatch(
+      /^\.image-popover-image-wrap--zoomed \.image-popover-image-clip\s*\{(?<declarations>[^}]*)\}/m,
+    );
+
+    expect(clip).not.toBeNull();
+    expect(clip[1]).toMatch(/overflow:\s*hidden/);
+    expect(clip[1]).toMatch(/background:\s*var\(--on-dark-plate\)/);
+  });
+});
+
+describe("image popover mat zoomed edge", () => {
+  test("draws a pointer-transparent hairline over the plate", () => {
+    expect.hasAssertions();
+
+    const edge = requireMatch(
+      /^\.image-popover-image-wrap--zoomed \.image-popover-image-clip::after\s*\{(?<declarations>[^}]*)\}/m,
+    );
+
+    expect(edge).not.toBeNull();
+    expect(edge[1]).toMatch(/box-shadow:\s*inset 0 0 0 1px/);
+    expect(edge[1]).toMatch(/pointer-events:\s*none/);
+  });
+});
+
+describe("image popover mat fit edge", () => {
+  test("seats the fitted plate with a hairline inside the mat", () => {
+    expect.hasAssertions();
+
+    const fitEdge = requireMatch(
+      /^\.image-popover-image-wrap:not\(\.image-popover-image-wrap--zoomed\)\s+\.image-popover-full\s*\{(?<declarations>[^}]*)\}/m,
+    );
+
+    expect(fitEdge).not.toBeNull();
+    expect(fitEdge[1]).toMatch(/box-shadow:\s*0 0 0 1px/);
   });
 });
 

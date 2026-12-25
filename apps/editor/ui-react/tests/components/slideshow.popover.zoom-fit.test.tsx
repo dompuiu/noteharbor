@@ -32,6 +32,7 @@ const {
     expectBackFaceClamped,
     expectFitClearsWell,
     expectFitControls,
+    expectMatMeasurements,
     setupZoomedMeasurement,
   } = imagePopoverZoomFitSupport,
   {
@@ -86,6 +87,7 @@ const {
 
     const image = exerciseZoomInKeepsFitWell();
 
+    expectMatMeasurements();
     exerciseActualSizeStaysInWell();
     expectFitClearsWell(image);
   },

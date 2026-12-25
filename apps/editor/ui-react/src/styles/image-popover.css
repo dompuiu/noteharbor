@@ -284,6 +284,50 @@
   place-items: center;
   min-height: 0;
   max-width: 100%;
+  margin: 14px;
+  isolation: isolate;
+}
+
+/* The recessed mat is the plate's mount: it hugs the measured fit box at Fit
+   and grows to the whole stage opening as a 14px rim around the zoom crop.
+   The pseudo sits behind the plate so the image and its thumbnail still own
+   the painted pixels; the margin keeps the rim clear of the room's edges and
+   keeps the well's viewport width stable between Fit and zoom. */
+.image-popover-image-wrap::before {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: calc(var(--image-popover-fit-width) + 28px);
+  height: calc(var(--image-popover-fit-height) + 28px);
+  border-radius: 4px;
+  background: var(--surface-4);
+  box-shadow:
+    inset 0 0 0 1px var(--on-dark-border),
+    inset 0 2px 12px var(--on-dark-wash-strong),
+    0 1px 0 var(--on-dark-plate);
+  content: "";
+  transform: translate(-50%, -50%);
+}
+
+.image-popover-image-wrap--zoomed::before {
+  inset: -14px;
+  width: auto;
+  height: auto;
+  transform: none;
+}
+
+/* The inner clip is the plate's actual viewport. At Fit it is transparent so
+   the measured mat shows around the drawn image; when zoomed it becomes the
+   recessed opening that crops the lifted plate inside the mat. */
+.image-popover-image-clip {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
 }
 
 .image-popover-empty-state {
@@ -321,18 +365,18 @@
 
 .image-popover-image-wrap img {
   max-width: 100%;
-  max-height: min(72vh, 760px);
+  max-height: min(calc(72vh - 28px), 732px);
   object-fit: contain;
   border-radius: 3px;
-  /* The plate shadow follows the drawn pixels rather than the element box: a
-     thumbnail can be letterboxed inside a wider box while it stands in for the
-     plate, and a box shadow would trace that box as a card around the image.
-     The settled plate and its thumbnail therefore wear the same shadow. */
-  filter: drop-shadow(
-    0 18px 48px color-mix(in srgb, var(--on-dark-text) 20%, transparent)
-  );
   touch-action: none;
   user-select: none;
+}
+
+/* At Fit a hairline sits against the drawn plate so the image reads as seated
+   inside the mat instead of resting on it. */
+.image-popover-image-wrap:not(.image-popover-image-wrap--zoomed)
+  .image-popover-full {
+  box-shadow: 0 0 0 1px var(--on-dark-border-strong);
 }
 
 /* On first open the thumbnail holds the frame until the full plate is
@@ -370,9 +414,24 @@
    only has to clip the overflow. Its height comes from that inline fit
    measurement, never from a rule here: the stage and the panel must share the
    fit view's geometry, so choosing 1:1 or stepping the ladder never resizes
-   the room. */
-.image-popover-image-wrap--zoomed {
+   the room. The clip is the inner opening; the mat around it belongs to the
+   wrap and extends into the wrap's margin. */
+.image-popover-image-wrap--zoomed .image-popover-image-clip {
   overflow: hidden;
+  border-radius: 2px;
+  background: var(--on-dark-plate);
+}
+
+/* Keep a hairline on the opening itself: an inset shadow on the clip would
+   paint under the lifted image, so a pointer-transparent overlay draws it. */
+.image-popover-image-wrap--zoomed .image-popover-image-clip::after {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px var(--on-dark-border-strong);
+  content: "";
+  pointer-events: none;
 }
 
 .image-popover-image-wrap--pannable img {

@@ -16,8 +16,10 @@ const {
       // The well collapsed around a crop of the lifted plate.
       expect(styles).not.toMatch(/\.image-popover-content--zoomed\s*\{/);
 
+      expect(styles).not.toMatch(/\.image-popover-image-wrap--zoomed\s*\{/);
+
       const well = requireMatch(
-        /\.image-popover-image-wrap--zoomed\s*\{(?<declarations>[^}]*)\}/,
+        /\.image-popover-image-wrap--zoomed \.image-popover-image-clip\s*\{(?<declarations>[^}]*)\}/,
       );
 
       expect(well).not.toBeNull();

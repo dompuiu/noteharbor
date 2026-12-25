@@ -224,7 +224,7 @@ const preventImageDrag = function preventImageDrag(
         ref={createWrapReferenceSetter(properties.panZoom.imageWrapRef)}
         style={properties.panZoom.getImageWrapStyle()}
       >
-        {children}
+        <div className="image-popover-image-clip">{children}</div>
       </div>
     );
   },

@@ -89,6 +89,14 @@ const {
     expect(imageWrap()).not.toHaveClass("image-popover-image-wrap--zoomed");
     expect(image.style.position).toBe("");
   },
+  expectMatMeasurements = function expectMatMeasurements(): void {
+    expect(
+      imageWrap().style.getPropertyValue("--image-popover-fit-width"),
+    ).toBe("500px");
+    expect(
+      imageWrap().style.getPropertyValue("--image-popover-fit-height"),
+    ).toBe("250px");
+  },
   setupZoomedMeasurement = function setupZoomedMeasurement(
     image: LockedHTMLImageElement,
   ): void {
@@ -199,6 +207,7 @@ const {
     expectBackFaceClamped,
     expectFitClearsWell,
     expectFitControls,
+    expectMatMeasurements,
     setupZoomedMeasurement,
   };
 

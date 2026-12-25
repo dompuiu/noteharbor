@@ -154,7 +154,7 @@ const {
   imageWrapStyleFor = function imageWrapStyleFor(
     model: Readonly<ImagePanZoomModel>,
   ): CSSProperties | undefined {
-    return getImageWrapStyle(model.zoomed, model.fitSize);
+    return getImageWrapStyle(model.hasImage, model.zoomed, model.fitSize);
   },
   zoomPercentFor = function zoomPercentFor(
     model: Readonly<ImagePanZoomModel>,

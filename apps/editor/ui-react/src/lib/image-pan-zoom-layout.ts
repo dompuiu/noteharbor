@@ -16,6 +16,11 @@ interface ViewportPoint {
   readonly clientY: number;
 }
 
+type ImageWrapStyle = CSSProperties & {
+  readonly "--image-popover-fit-height": string;
+  readonly "--image-popover-fit-width": string;
+};
+
 interface ActualSizeState {
   readonly inert: boolean;
   readonly pressed: boolean;
@@ -174,19 +179,26 @@ const ZOOM_ONE_AND_QUARTER = 1.25,
 
     return names.join(" ");
   },
-  // The zoomed plate keeps the well at the fit box the reader already sees, so
-  // Choosing 1:1 or stepping the ladder crops inside the same frame instead of
-  // Resizing the room. The well sets only that height; the stage keeps supplying
-  // Its width.
+  // The recessed mat is sized from the measured fit box, so the image-wrap
+  // Always exposes that box through custom properties. When zoomed, the wrap
+  // Also keeps the fit height: choosing 1:1 or stepping the ladder crops inside
+  // The same frame instead of resizing the room.
   getImageWrapStyle = function getImageWrapStyle(
+    hasImage: boolean,
     isZoomed: boolean,
     fitSize: Size,
-  ): CSSProperties | undefined {
-    if (!isZoomed || !fitSize.height) {
+  ): ImageWrapStyle | undefined {
+    if (!hasImage || !fitSize.height || !fitSize.width) {
       return undefined;
     }
-
-    return { height: `${fitSize.height}px` };
+    const fitProperties = {
+      "--image-popover-fit-height": `${fitSize.height}px`,
+      "--image-popover-fit-width": `${fitSize.width}px`,
+    };
+    if (isZoomed) {
+      return { ...fitProperties, height: `${fitSize.height}px` };
+    }
+    return fitProperties;
   },
   // The lifted plate is sized and placed from state, so the fit measurement can
   // Strip the lift for one read and put the same attribute back before it
