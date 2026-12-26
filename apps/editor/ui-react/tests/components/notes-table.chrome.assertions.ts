@@ -1,6 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import chromeSupportModule from "./notes-table.chrome.support";
+import documentPositionModule from "../support/document-position";
 import domTypeGuards from "../../src/lib/dom-guards";
 import { expect } from "vitest";
 import filterBarModule from "../support/filter-bar";
@@ -13,6 +14,7 @@ const { filterFieldButton } = filterBarModule,
     requireElement,
     resetViewButton,
   } = chromeSupportModule,
+  { hasFollowingPosition } = documentPositionModule,
   assertLegacyToolbarCopyGone = function assertLegacyToolbarCopyGone(): void {
     expect(
       screen.queryByText(/Drag rows from the handle/),
@@ -62,10 +64,11 @@ const { filterFieldButton } = filterBarModule,
     reset: LockedHTMLElement,
     columns: LockedHTMLElement,
   ): void {
+    const columnsNode = domTypeGuards.requireNode(columns);
+
     expect(
-      reset.compareDocumentPosition(domTypeGuards.requireNode(columns)) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).not.toBe(0);
+      hasFollowingPosition(reset.compareDocumentPosition(columnsNode)),
+    ).toBe(true);
     // It pairs with Columns' icon rather than reading as plain text, and the
     // Tooltip states what it leaves alone.
     expect(reset.querySelector("svg")).not.toBeNull();

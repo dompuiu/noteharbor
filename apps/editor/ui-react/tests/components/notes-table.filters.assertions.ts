@@ -1,5 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
+import documentPositionModule from "../support/document-position";
 import { expect } from "vitest";
 import setupModule from "./notes-table.filters.setup";
 import supportModule from "./notes-table.filters.support";
@@ -12,6 +13,7 @@ const {
     requireElement,
   } = supportModule,
   { chooseField, filterChips, rectMockRef, typeFilterDraft } = setupModule,
+  { hasFollowingPosition } = documentPositionModule,
   expectThreeWrappedUnits = function expectThreeWrappedUnits(
     chips: LockedHTMLElement,
   ): readonly LockedElement[] {
@@ -229,9 +231,9 @@ const {
         "filter field",
       );
 
-    expect(
-      field.compareDocumentPosition(chips) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).not.toBe(0);
+    expect(hasFollowingPosition(field.compareDocumentPosition(chips))).toBe(
+      true,
+    );
     expect(chips.nextElementSibling).toHaveClass("table-rail-actions");
   },
   assertionsModule = {

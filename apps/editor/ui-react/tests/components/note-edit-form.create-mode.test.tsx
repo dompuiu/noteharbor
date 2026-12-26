@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import NoteEditForm from "../../src/components/note-edit-form";
 import apiModule from "../../src/lib/api";
+import documentPositionModule from "../support/document-position";
 import noteEditFormCreateModeSupport from "./note-edit-form.create-mode.support";
 import runWithSetupModule from "../support/run-with-setup";
 
@@ -10,6 +11,7 @@ var { getNote } = apiModule;
 
 const { NoteEditorRoute, firstNotePayload, requireElement, setupTest } =
     noteEditFormCreateModeSupport,
+  { hasFollowingPosition } = documentPositionModule,
   renderCollectionRouteEditor = function renderCollectionRouteEditor(
     noteId?: number | string,
   ): ReturnType<typeof render> {
@@ -32,9 +34,9 @@ const { NoteEditorRoute, firstNotePayload, requireElement, setupTest } =
       name: "Add note",
     });
 
-    expect(
-      eyebrow.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).not.toBe(0);
+    expect(hasFollowingPosition(eyebrow.compareDocumentPosition(title))).toBe(
+      true,
+    );
   },
   expectCollectionEyebrowBeforeTitle =
     function expectCollectionEyebrowBeforeTitle(

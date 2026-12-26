@@ -2,7 +2,7 @@
 //
 // Tests use a synthetic archive and temp binary path, so they never touch the
 // Network or the real user cache.
-import { readFileSync, statSync } from "node:fs";
+import { accessSync, constants, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { expect } from "vitest";
 import { gzipSync } from "node:zlib";
@@ -29,7 +29,6 @@ const TAR_BLOCK_SIZE = 512,
   TAR_VERSION_LENGTH = 2,
   TAR_OCTAL_RADIX = 8,
   TAR_END_ARCHIVE_BYTES = 1024,
-  EXECUTABLE_MASK = 0o111,
   {
     assertDownloadedBinary,
     bufferFromBytes,
@@ -56,7 +55,9 @@ const TAR_BLOCK_SIZE = 512,
       expect(logs[0]).toMatch(/downloading sccache 0\.21\.0/);
 
       if (process.platform !== "win32") {
-        expect(statSync(binary).mode & EXECUTABLE_MASK).not.toBe(0);
+        expect(() => {
+          accessSync(binary, constants.X_OK);
+        }).not.toThrow();
       }
     },
     /**
