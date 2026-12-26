@@ -65,7 +65,7 @@ interface RenameAriaProperties {
   readonly isInvalid: boolean | undefined;
 }
 
-const noop = function noop(): void {},
+const noop = (): void => undefined,
   createFieldReferenceSetter = function createFieldReferenceSetter(
     reference: LockedReferenceObject<LockedHTMLInputElement | null> | undefined,
   ): (element: LockedHTMLInputElement | null) => void {

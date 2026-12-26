@@ -90,7 +90,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     selectedIdsToDelete: readonly number[],
     reportWorkStarted?: () => void,
   ): Promise<void> {
-    const reportStarted = reportWorkStarted ?? ((): void => {});
+    const reportStarted = reportWorkStarted ?? ((): void => undefined);
 
     try {
       // From here the rows are going away, so the bar may say it is working.

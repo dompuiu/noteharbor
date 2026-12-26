@@ -8,8 +8,8 @@ const { ConfirmDialog } = confirmDialogModule,
     onCancel: Mock;
     onConfirm: Mock;
   } {
-    const onCancel = vi.fn((): void => {}),
-      onConfirm = vi.fn((): void => {});
+    const onCancel = vi.fn<() => void>(),
+      onConfirm = vi.fn<() => void>();
     render(
       <ConfirmDialog
         cancelLabel="Keep editing"

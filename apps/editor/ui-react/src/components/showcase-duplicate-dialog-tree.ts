@@ -188,7 +188,7 @@ const { containerNodes } = showcaseTreeModule,
       treeState.treeQueryKey,
     );
     if (selectedId === undefined) {
-      return (): void => {};
+      return (): void => undefined;
     }
     return runTreeLoad({ selectedId, selection, treeState });
   },

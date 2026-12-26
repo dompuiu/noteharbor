@@ -28,8 +28,8 @@ const { requireHtmlElement, reorderCollections } = sidebarSupport,
     return {
       effectAllowed: "",
       getData: vi.fn(() => ""),
-      setData: vi.fn((): void => {}),
-      setDragImage: vi.fn((): void => {}),
+      setData: vi.fn<() => void>(),
+      setDragImage: vi.fn<() => void>(),
     };
   },
   parseHtml = function parseHtml(html: string): readonly Node[] {

@@ -204,7 +204,7 @@ const { createNotesTableModel } = notesTableModelModule,
     useLayoutEffect(() => {
       const scroller = scrollRef.current;
       if (!scroller) {
-        return (): void => {};
+        return (): void => undefined;
       }
       return observeTableWidth(scroller, setTableWidth);
     }, [scrollRef, measureVersion, setTableWidth]);

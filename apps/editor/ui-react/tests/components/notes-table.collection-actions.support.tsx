@@ -8,6 +8,7 @@ import type NotesTableProperties from "../../src/components/notes-table.types";
 import apiModule from "../../src/lib/api";
 import deferred from "../support/deferred";
 import fixturesModule from "../support/fixtures";
+import noop from "../support/noop";
 import type userEvent from "@testing-library/user-event";
 
 const { makeCollection, makeNote } = fixturesModule,
@@ -29,11 +30,11 @@ const { makeCollection, makeNote } = fixturesModule,
     vi.stubGlobal(
       "matchMedia",
       vi.fn().mockReturnValue({
-        addEventListener: () => {},
-        addListener: () => {},
+        addEventListener: noop,
+        addListener: noop,
         matches: false,
-        removeEventListener: () => {},
-        removeListener: () => {},
+        removeEventListener: noop,
+        removeListener: noop,
         toJSON: () => ({}),
       }),
     );

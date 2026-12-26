@@ -128,8 +128,8 @@ const { getNotes, getTags } = apiModule,
   setup = function setup(
     overrides: Readonly<Partial<Parameters<typeof useNotePlacement>[0]>> = {},
   ): PlacementSetup {
-    const setError = vi.fn((): void => {}),
-      setSuggestions = vi.fn((): void => {}),
+    const setError = vi.fn<() => void>(),
+      setSuggestions = vi.fn<() => void>(),
       options = makePlacementOptions(overrides, setError, setSuggestions),
       { result, unmount } = renderHook(() => useNotePlacement(options));
     return { options, result, setError, setSuggestions, unmount };

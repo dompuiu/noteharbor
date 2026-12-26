@@ -87,7 +87,7 @@ const { compactRailWidth, resolveChipLayout } = notesTableViewHelpersModule,
     useEffect(() => {
       const node = railActionsReference.current;
       if (!node || typeof ResizeObserver === "undefined") {
-        return (): void => {};
+        return (): void => undefined;
       }
       return observeRailWidth(node, setRailActionsWidth);
     }, [hasRailChrome]);

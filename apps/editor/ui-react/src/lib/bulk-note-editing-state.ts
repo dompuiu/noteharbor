@@ -163,7 +163,7 @@ const {
         collectionId !== undefined &&
         Number.isInteger(collectionId),
       () => `${collectionId}`,
-      (): undefined => {},
+      (): undefined => undefined,
     );
   },
   usePanelSelectionReset = function usePanelSelectionReset(

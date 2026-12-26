@@ -66,8 +66,8 @@ const { makeImage } = fixturesModule,
         collectionName="All notes"
         currentIndex={currentIndex}
         notes={entries}
-        onChangeIndex={() => {}}
-        onClose={() => {}}
+        onChangeIndex={vi.fn<() => void>()}
+        onClose={vi.fn<() => void>()}
         perNoteCollection
       />
     );
@@ -140,8 +140,8 @@ const { makeImage } = fixturesModule,
         collectionNames={collectionNames}
         currentIndex={0}
         notes={entries}
-        onChangeIndex={() => {}}
-        onClose={() => {}}
+        onChangeIndex={vi.fn<() => void>()}
+        onClose={vi.fn<() => void>()}
         previewKind="front"
       />,
     );
@@ -204,12 +204,12 @@ const { makeImage } = fixturesModule,
         currentIndex={1}
         notes={entries}
         onChangeIndex={onChangeIndex}
-        onClose={() => {}}
+        onClose={vi.fn<() => void>()}
       />,
     );
   },
   inertNextScenario = function inertNextScenario(): void {
-    const onChangeIndex = vi.fn((): void => {});
+    const onChangeIndex = vi.fn<() => void>();
     renderLastNoteSlideshow(onChangeIndex);
 
     expectLastNextTurnInert();

@@ -11,7 +11,7 @@ const renderField = function renderField(
   ): ReturnType<typeof render> {
     return render(
       <TagsField
-        onChange={() => {}}
+        onChange={vi.fn<() => void>()}
         value={["alpha", "beta"]}
         {...properties}
       />,

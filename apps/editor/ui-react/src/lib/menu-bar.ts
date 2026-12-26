@@ -165,7 +165,7 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
       !resolvedBridge ||
       !isMenuToggleSupportedOnPlatform(platformLabel ?? currentPlatformLabel())
     ) {
-      return () => {};
+      return (): void => undefined;
     }
 
     return attachMenuBarListeners(target, resolvedBridge);

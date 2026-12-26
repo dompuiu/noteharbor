@@ -98,7 +98,7 @@ const { ShowcaseTrayActions, ShowcaseTrayHeader } =
       return;
     }
     model.interaction.setReplacing(true);
-    const replace = model.properties.onReplace ?? ((): void => {});
+    const replace = model.properties.onReplace ?? ((): void => undefined);
     try {
       await replace(selected);
     } finally {

@@ -122,9 +122,9 @@ vi.mock(
         const returnValue = {
           getTotalSize: (): number => count * ROW_HEIGHT,
           getVirtualItems: (): never[] => [],
-          measureElement: (): void => {},
-          scrollToIndex: (): void => {},
-          scrollToOffset: (): void => {},
+          measureElement: (): void => undefined,
+          scrollToIndex: (): void => undefined,
+          scrollToOffset: (): void => undefined,
         };
         return returnValue;
       },

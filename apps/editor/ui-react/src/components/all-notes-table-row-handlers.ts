@@ -71,7 +71,7 @@ type NoopRowHandlers = Pick<
   | "onToggleSelection"
 >;
 
-const noop = function noop(): void {},
+const noop = (): void => undefined,
   isInteractiveTarget = function isInteractiveTarget(
     target: LockedEventTarget | undefined,
   ): boolean {

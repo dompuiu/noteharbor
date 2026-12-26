@@ -43,7 +43,7 @@ const {
   },
   exercisePickerGuard = function exercisePickerGuard(): void {
     const input = document.createElement("input"),
-      click = vi.spyOn(input, "click").mockImplementation(() => {}),
+      click = vi.spyOn(input, "click").mockReturnValue(),
       busy = renderHook(() => useArchiveImport(options({ isBusy: true })));
     Reflect.set(busy.result.current.archiveInputRef, "current", input);
     act(() => {
@@ -58,7 +58,7 @@ const {
     expect(input.value).toBe("");
   },
   exerciseFileRequired = async function exerciseFileRequired(): Promise<void> {
-    const setError = vi.fn((_message: string): void => {}),
+    const setError = vi.fn<(message: string) => void>(),
       result = renderImportResult({ setError });
 
     await act(async () => {
@@ -71,7 +71,7 @@ const {
     expect(importArchive).not.toHaveBeenCalled();
   },
   exerciseBusyImport = async function exerciseBusyImport(): Promise<void> {
-    const setError = vi.fn((_message: string): void => {}),
+    const setError = vi.fn<(message: string) => void>(),
       result = renderImportResult({ isBusy: true, setError });
 
     await pickZipAndSubmit(result);
@@ -111,9 +111,9 @@ const {
         mode: "merge",
         success: true,
       });
-      const onImported = vi.fn((): void => {}),
-        setSubmittingArchive = vi.fn((_isSubmitting: boolean): void => {}),
-        onClearResult = vi.fn((): void => {}),
+      const onImported = vi.fn<() => void>(),
+        setSubmittingArchive = vi.fn<(isSubmitting: boolean) => void>(),
+        onClearResult = vi.fn<() => void>(),
         result = renderImportResult({
           onClearResult,
           onImported,
@@ -124,7 +124,7 @@ const {
     },
   exerciseRefusedImport =
     async function exerciseRefusedImport(): Promise<void> {
-      const onImported = vi.fn((): void => {}),
+      const onImported = vi.fn<() => void>(),
         result = renderImportResult({
           onImported,
           requestConfirmation: vi.fn().mockResolvedValue(false),
@@ -140,8 +140,8 @@ const {
     vi.mocked(importArchive).mockRejectedValue(
       new Error("Archive is corrupt."),
     );
-    const setError = vi.fn((_message: string): void => {}),
-      setSubmittingArchive = vi.fn((_isSubmitting: boolean): void => {}),
+    const setError = vi.fn<(message: string) => void>(),
+      setSubmittingArchive = vi.fn<(isSubmitting: boolean) => void>(),
       result = renderImportResult({ setError, setSubmittingArchive });
 
     await pickZipAndSubmit(result);

@@ -75,7 +75,7 @@ const { placesCategory } = showcaseDuplicateModule,
     options: PerformDuplicateRequestOptions,
   ): Promise<void> {
     const { noun, onClose, onDuplicate, setBusy, setError, target } = options,
-      close = onClose ?? ((): void => {});
+      close = onClose ?? ((): void => undefined);
     setBusy(true);
     setError("");
     try {

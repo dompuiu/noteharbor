@@ -13,6 +13,9 @@ const { getCollections, getHealth } = apiModule,
     renderAtInStrictMode,
     setupTest,
   } = routingSupport,
+  pendingCollections = new Promise<ApiTypes.CollectionsPayload>(() => {
+    /* Remains pending. */
+  }),
   runServerFailureTest = async function runServerFailureTest(): Promise<void> {
     vi.mocked(getCollections).mockRejectedValue(connectionError("server"));
     renderAt(CATALOG_ROUTES.collection(1));
@@ -46,9 +49,7 @@ const { getCollections, getHealth } = apiModule,
   runUnsettledLoadTest = async function runUnsettledLoadTest(): Promise<void> {
     // The load never settles: the page must still paint (and no probe run),
     // Which is the regression that gating the shell on /api/health introduced.
-    vi.mocked(getCollections).mockReturnValue(
-      new Promise<ApiTypes.CollectionsPayload>(() => {}),
-    );
+    vi.mocked(getCollections).mockReturnValue(pendingCollections);
     renderAt(CATALOG_ROUTES.collection(1));
 
     await expect(
@@ -87,9 +88,7 @@ const { getCollections, getHealth } = apiModule,
       ).resolves.toBeInTheDocument();
     },
   runStrictModeTest = async function runStrictModeTest(): Promise<void> {
-    vi.mocked(getCollections).mockReturnValue(
-      new Promise<ApiTypes.CollectionsPayload>(() => {}),
-    );
+    vi.mocked(getCollections).mockReturnValue(pendingCollections);
     renderAtInStrictMode(CATALOG_ROUTES.collection(1));
 
     await expect(

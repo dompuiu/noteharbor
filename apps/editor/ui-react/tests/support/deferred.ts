@@ -1,4 +1,4 @@
-const noop = function noop(): void {},
+const noop = (): void => undefined,
   deferred = function deferred<T>(): {
     promise: Promise<T>;
     reject: (error: unknown) => void;

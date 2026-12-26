@@ -87,7 +87,7 @@ const { NEW_COLLECTION_ID } = routesModule,
   ): CollectionDestination {
     const collection = chooseLazy(
       route.isNew,
-      (): undefined => {},
+      (): undefined => undefined,
       () => findCollection(collectionsApi.collections, route.collectionId),
     );
     return {

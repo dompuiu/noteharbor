@@ -13,7 +13,7 @@ const {
     getShowcases,
   } = apiModule,
   { makeCollection, makeNote } = fixturesModule,
-  noopNotesResolver = function noopNotesResolver(): void {},
+  noopNotesResolver = (): void => undefined,
   required = function required<T>(value: T | null | undefined): T {
     if (value === null || value === undefined) {
       throw new Error("Expected value to be present");

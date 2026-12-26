@@ -40,7 +40,7 @@ interface PreloadTimer {
 
 const { getPreloadedImage, preloadImage, preloadImages } =
     imagePreloadCacheModule,
-  noopCleanup = function noopCleanup(): void {},
+  noopCleanup = (): void => undefined,
   // The previous/next sources in a wrapping image sequence, skipping a
   // Neighbour that is the same image as the open one (a note with only one
   // Side) and any missing source.

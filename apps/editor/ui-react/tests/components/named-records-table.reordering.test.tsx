@@ -129,7 +129,7 @@ const {
     expect(screen.getByRole("button", { name: "Rename Alpha" })).toHaveFocus();
   },
   runDropRowReorder = async function runDropRowReorder(): Promise<void> {
-    const onReorder = vi.fn(async () => {}),
+    const onReorder = vi.fn<() => Promise<void>>().mockResolvedValue(),
       { container } = render(<Harness onReorder={onReorder} />),
       handle = screen.getByLabelText("Reorder Alpha"),
       targetRow = rowFor("Gamma"),
@@ -144,7 +144,7 @@ const {
     await expectReorderedRows(container, onReorder);
   },
   runNoopDrop = function runNoopDrop(): void {
-    const onReorder = vi.fn(async () => {});
+    const onReorder = vi.fn<() => Promise<void>>().mockResolvedValue();
     render(<Harness onReorder={onReorder} />);
 
     {
@@ -162,7 +162,7 @@ const {
     expect(onReorder).not.toHaveBeenCalled();
   },
   runPlaceholderHover = function runPlaceholderHover(): void {
-    const onReorder = vi.fn(async () => {}),
+    const onReorder = vi.fn<() => Promise<void>>().mockResolvedValue(),
       { container } = render(<Harness onReorder={onReorder} />),
       handle = screen.getByLabelText("Reorder Alpha"),
       targetRow = rowFor("Gamma"),

@@ -1,12 +1,13 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import TagSuggestionCloud from "../../src/components/note-form/tag-suggestion-cloud";
+import noop from "../support/noop";
 import userEvent from "@testing-library/user-event";
 
 const runChipSurface = function runChipSurface(): void {
     render(
       <TagSuggestionCloud
-        onSelect={() => {}}
+        onSelect={noop}
         selected={[]}
         vocabulary={["alpha", "beta"]}
       />,
@@ -35,7 +36,7 @@ const runChipSurface = function runChipSurface(): void {
   hidesSelected = function hidesSelected(): void {
     render(
       <TagSuggestionCloud
-        onSelect={() => {}}
+        onSelect={noop}
         selected={["alpha"]}
         vocabulary={["alpha", "beta"]}
       />,

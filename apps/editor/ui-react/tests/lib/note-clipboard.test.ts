@@ -241,7 +241,7 @@ describe("clipboard helpers", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      const writeText = vi.fn(async () => {});
+      const writeText = vi.fn<() => Promise<void>>().mockResolvedValue();
       setClipboard({ writeText });
 
       await copyTextToClipboard("hello");

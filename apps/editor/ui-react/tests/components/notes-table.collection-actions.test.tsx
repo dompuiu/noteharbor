@@ -36,7 +36,7 @@ const {
     },
   runRenameInPlaceTest = async function runRenameInPlaceTest(): Promise<void> {
     const user = userEvent.setup(),
-      onRenameCollection = vi.fn(async () => {});
+      onRenameCollection = vi.fn<() => Promise<void>>().mockResolvedValue();
     renderTable({ onRenameCollection });
     await clickRenameCollection(user);
     await renameCollectionInPlace(user);
@@ -49,7 +49,7 @@ const {
   runSaveButtonRenameTest =
     async function runSaveButtonRenameTest(): Promise<void> {
       const user = userEvent.setup(),
-        onRenameCollection = vi.fn(async () => {});
+        onRenameCollection = vi.fn<() => Promise<void>>().mockResolvedValue();
       renderTable({ onRenameCollection });
       await clickRenameCollection(user);
       await expectRenameSaveButtonForm(user);

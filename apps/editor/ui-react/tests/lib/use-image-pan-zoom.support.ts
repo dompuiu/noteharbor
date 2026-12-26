@@ -190,8 +190,8 @@ const IMAGE_FIT_WIDTH = 500,
   pointerTarget = function pointerTarget(): PointerTargetView {
     return {
       hasPointerCapture: vi.fn((): boolean => true),
-      releasePointerCapture: vi.fn((): void => {}),
-      setPointerCapture: vi.fn((): void => {}),
+      releasePointerCapture: vi.fn<() => void>(),
+      setPointerCapture: vi.fn<() => void>(),
     };
   },
   translation = function translation(

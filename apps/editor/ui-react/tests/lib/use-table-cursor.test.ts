@@ -239,11 +239,11 @@ vi.mock("../../src/lib/use-virtualizer", (): VirtualizerModuleMock => {
       const returnValue = {
         getTotalSize: (): number => count * ROW_HEIGHT,
         getVirtualItems: (): VirtualItemMock[] => makeVirtualItems(count),
-        measureElement: (): void => {},
+        measureElement: (): void => undefined,
         scrollToIndex: (...arguments_: readonly unknown[]): void => {
           virtualizerCalls.scrollToIndex(...arguments_);
         },
-        scrollToOffset: (): void => {},
+        scrollToOffset: (): void => undefined,
       };
       return returnValue;
     },

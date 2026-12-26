@@ -68,7 +68,7 @@ const initialPositionModeFor = function initialPositionModeFor(
   ): number | undefined {
     return chooseLazy(
       options.noteId,
-      (): undefined => {},
+      (): undefined => undefined,
       () => options.initialPositionReferenceId,
     );
   },

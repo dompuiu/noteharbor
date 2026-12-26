@@ -107,7 +107,7 @@ const { selectedRunFor } = noteRunsModule,
     const selectionReorderRun = chooseLazy(
         ui.reorderRail,
         () => selectedRunFor(data.notes, ui.selectedIdSet),
-        (): undefined => {},
+        (): undefined => undefined,
       ),
       { rowActionsMenuMapRef, rowHandlers } = useTableRowHandlers(
         buildRowHandlerOptions({ controller, data, interactions, ui }),

@@ -107,8 +107,8 @@ const {
       categories: [makeCategory({ id: 1, name: "Romania" })],
       nodes,
       nodesRef: { current: nodes },
-      placeCreated: vi.fn(async () => {}),
-      refreshCategoryPool: vi.fn(async () => {}),
+      placeCreated: vi.fn<() => Promise<void>>().mockResolvedValue(),
+      refreshCategoryPool: vi.fn<() => Promise<void>>().mockResolvedValue(),
       replaceServerNode: vi.fn(),
       reportActionError: vi.fn(),
       setActionError: vi.fn(),
@@ -130,8 +130,8 @@ const {
       editShellId: undefined,
       nameDialog: undefined,
       replaceNodeId: undefined,
-      setReplaceNodeId: vi.fn((): void => {}),
-      setSiblingTrayNodeId: vi.fn((): void => {}),
+      setReplaceNodeId: vi.fn<() => void>(),
+      setSiblingTrayNodeId: vi.fn<() => void>(),
       siblingTrayNodeId: undefined,
       ...overrides.dialogs,
     };
@@ -199,8 +199,8 @@ const {
     nodes: readonly DomainTypes.ShowcaseNode[],
     overrides: ShowcaseActionTypes["ShowcaseSetupOverrides"],
   ): ShowcaseActionTypes["ShowcaseHarnessResult"] {
-    const toastShow = vi.fn((): void => {}),
-      refreshShowcases = vi.fn(async () => {}),
+    const toastShow = vi.fn<() => void>(),
+      refreshShowcases = vi.fn<() => Promise<void>>().mockResolvedValue(),
       section = document.createElement("section");
     return {
       confirm: buildConfirm(overrides),

@@ -23,6 +23,7 @@ interface ReferenceFieldSetup {
 const MEASURED_HEIGHT = 42,
   SEARCH_DEBOUNCE_MS = 250,
   BLANK_INPUT_WIDTH = 3,
+  noop = (): void => undefined,
   submitAndExpectNotice = function submitAndExpectNotice(
     input: LockedHTMLElement,
     value: string,
@@ -98,10 +99,10 @@ const MEASURED_HEIGHT = 42,
   } {
     FakeResizeObserver.instances = [];
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    const onHeightChange = vi.fn((): void => {}),
+    const onHeightChange = vi.fn<() => void>(),
       { container } = render(
         <TagsField
-          onChange={() => {}}
+          onChange={noop}
           onHeightChange={onHeightChange}
           value={[]}
         />,
@@ -113,12 +114,10 @@ const MEASURED_HEIGHT = 42,
     return { box, onHeightChange };
   },
   setupReferenceField = function setupReferenceField(): ReferenceFieldSetup {
-    const onChange = vi.fn((): void => {}),
-      onCreate = vi.fn((): void => {}),
+    const onChange = vi.fn<() => void>(),
+      onCreate = vi.fn<() => void>(),
       reference = createRef<TagsFieldHandle>(),
-      select = vi
-        .spyOn(HTMLInputElement.prototype, "select")
-        .mockImplementation(() => {});
+      select = vi.spyOn(HTMLInputElement.prototype, "select").mockReturnValue();
     render(
       <TagsField
         onChange={onChange}
@@ -171,8 +170,8 @@ const MEASURED_HEIGHT = 42,
   },
   runDebouncesSearch = function runDebouncesSearch(): void {
     vi.useFakeTimers();
-    const onSearch = vi.fn((): void => {});
-    render(<TagsField onChange={() => {}} onSearch={onSearch} value={[]} />);
+    const onSearch = vi.fn<() => void>();
+    render(<TagsField onChange={noop} onSearch={onSearch} value={[]} />);
 
     fireEvent.change(screen.getByRole("combobox"), {
       target: { value: "  Silver  " },
@@ -184,7 +183,7 @@ const MEASURED_HEIGHT = 42,
     expect(onSearch).toHaveBeenCalledWith("Silver");
   },
   runNotices = function runNotices(): void {
-    const onChange = vi.fn((): void => {});
+    const onChange = vi.fn<() => void>();
     render(
       <TagsField
         maxLength={6}
@@ -198,15 +197,15 @@ const MEASURED_HEIGHT = 42,
     expect(onChange).not.toHaveBeenCalled();
   },
   runPasteAndCommas = function runPasteAndCommas(): void {
-    const onChange = vi.fn((): void => {});
+    const onChange = vi.fn<() => void>();
     render(<TagsField onChange={onChange} value={["alpha"]} />);
     exercisePasteAndCommas(onChange);
 
     expect(onChange).toHaveBeenLastCalledWith([]);
   },
   runSuggestionPicks = function runSuggestionPicks(): void {
-    const onChange = vi.fn((): void => {}),
-      onCreate = vi.fn((): void => {});
+    const onChange = vi.fn<() => void>(),
+      onCreate = vi.fn<() => void>();
     render(
       <TagsField
         onChange={onChange}
@@ -221,7 +220,7 @@ const MEASURED_HEIGHT = 42,
     expect(onCreate).toHaveBeenCalledWith(["new"]);
   },
   runRetainedHighlight = function runRetainedHighlight(): void {
-    const onChange = vi.fn((): void => {});
+    const onChange = vi.fn<() => void>();
     render(
       <TagsField
         onChange={onChange}
@@ -234,7 +233,7 @@ const MEASURED_HEIGHT = 42,
     expect(onChange).toHaveBeenCalledWith(["gamma"]);
   },
   runEscapeDoubleClick = function runEscapeDoubleClick(): void {
-    render(<TagsField onChange={() => {}} value={[]} vocabulary={["gamma"]} />);
+    render(<TagsField onChange={noop} value={[]} vocabulary={["gamma"]} />);
     const input = screen.getByRole("combobox");
 
     fireEvent.change(input, { target: { value: "g" } });
@@ -250,10 +249,10 @@ const MEASURED_HEIGHT = 42,
     expectTagListOpen();
   },
   runArrowDownParent = function runArrowDownParent(): void {
-    const onArrowDown = vi.fn((): void => {});
+    const onArrowDown = vi.fn<() => void>();
     render(
       <TagsField
-        onChange={() => {}}
+        onChange={noop}
         onArrowDown={onArrowDown}
         value={[]}
         vocabulary={["gamma"]}

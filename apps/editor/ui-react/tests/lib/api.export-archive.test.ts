@@ -62,7 +62,7 @@ const FIRST_SHOWCASE_ID = 10,
     // Try to navigate the document on every export.
     testState.download = vi
       .spyOn(HTMLAnchorElement.prototype, "click")
-      .mockImplementation(() => {});
+      .mockReturnValue();
   },
   desktopArchiveResult = {
     filename: "noteharbor-archive-2026-01-01.zip",

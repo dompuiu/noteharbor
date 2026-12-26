@@ -100,9 +100,7 @@ const { exportArchive } = apiModule,
   runCancelledSaveDialog =
     async function runCancelledSaveDialog(): Promise<void> {
       const user = userEvent.setup();
-      vi.mocked(exportArchive).mockImplementation(
-        async (): Promise<undefined> => {},
-      );
+      vi.mocked(exportArchive).mockResolvedValue(void 0);
       renderImportScreen();
 
       await screen.findByText("Archive Import and Export");

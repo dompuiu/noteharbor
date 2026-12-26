@@ -18,7 +18,7 @@ const options = [
     render(
       <SelectField
         ariaLabel="Position"
-        onChange={() => {}}
+        onChange={vi.fn<() => void>()}
         options={options}
         value="start"
       />,
@@ -72,7 +72,7 @@ const options = [
     render(
       <SelectField
         ariaLabel="Category"
-        onChange={() => {}}
+        onChange={vi.fn<() => void>()}
         options={options}
         renderOptionAction={(option) => {
           const returnValue = (
@@ -190,7 +190,7 @@ const options = [
     clickAndBlurExpectClosed(input);
   },
   freeTextScenario = function freeTextScenario(): void {
-    const onChange = vi.fn((): void => {});
+    const onChange = vi.fn<() => void>();
     render(
       <SelectField
         ariaLabel="Category"
@@ -209,7 +209,7 @@ const options = [
     }
   },
   enterKeyScenario = function enterKeyScenario(): void {
-    const onChange = vi.fn((): void => {}),
+    const onChange = vi.fn<() => void>(),
       { rerender } = renderCategorySelect(onChange, positionOptions),
       input = screen.getByRole("combobox", { name: "Category" });
 
@@ -226,8 +226,8 @@ const options = [
     expectEscapeClosesFreeTextList(input);
   },
   deleteOptionScenario = function deleteOptionScenario(): void {
-    const onChange = vi.fn((): void => {}),
-      onDeleteOption = vi.fn((): void => {});
+    const onChange = vi.fn<() => void>(),
+      onDeleteOption = vi.fn<() => void>();
     renderDeleteCategoryField(onChange, onDeleteOption);
     {
       const input = screen.getByRole("combobox", { name: "Category" });

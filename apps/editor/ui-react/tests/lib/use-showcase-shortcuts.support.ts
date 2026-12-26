@@ -65,9 +65,9 @@ const { makeShowcaseNode } = fixturesModule,
       drillDepth: 0,
       enabled: true,
       nodesRef: { current: [] },
-      onAddAfter: vi.fn((): void => {}),
-      onNavigateUp: vi.fn((): void => {}),
-      onShowHelp: vi.fn((): void => {}),
+      onAddAfter: vi.fn<() => void>(),
+      onNavigateUp: vi.fn<() => void>(),
+      onShowHelp: vi.fn<() => void>(),
       sectionRef: { current: undefined },
       ...overrides,
     };
@@ -145,7 +145,7 @@ const { makeShowcaseNode } = fixturesModule,
       section = mountSection(card),
       noteNode = makeShowcaseNode({ id: 3, node_type: "note", note_id: 3 }),
       parent = makeGroupNode([noteNode]),
-      onAddAfter = vi.fn((): void => {});
+      onAddAfter = vi.fn<() => void>();
     renderShortcuts({
       nodesRef: { current: [parent] },
       onAddAfter,
@@ -170,8 +170,8 @@ const { makeShowcaseNode } = fixturesModule,
     const card = makeCard(NOTE_NODE_ID),
       section = mountSection(card),
       sidebarButton = appendSidebarButton(),
-      onShowHelp = vi.fn((): void => {}),
-      onNavigateUp = vi.fn((): void => {});
+      onShowHelp = vi.fn<() => void>(),
+      onNavigateUp = vi.fn<() => void>();
     renderShortcuts({
       drillDepth: 2,
       nodesRef: { current: [] },
@@ -203,8 +203,8 @@ const { makeShowcaseNode } = fixturesModule,
       drillDepth: 0,
       enabled: isEnabled,
       nodesRef: { current: [] },
-      onAddAfter: vi.fn((): void => {}),
-      onNavigateUp: vi.fn((): void => {}),
+      onAddAfter: vi.fn<() => void>(),
+      onNavigateUp: vi.fn<() => void>(),
       onShowHelp,
       sectionRef: { current: section },
     };
@@ -214,7 +214,7 @@ const { makeShowcaseNode } = fixturesModule,
     onShowHelp: Mock;
     rerender: (properties?: { readonly enabled: boolean }) => void;
   } {
-    const onShowHelp = vi.fn((): void => {}),
+    const onShowHelp = vi.fn<() => void>(),
       section = mountSection(makeCard(NOTE_NODE_ID)),
       { rerender } = renderHook(
         ({ enabled }: { readonly enabled: boolean }) => {

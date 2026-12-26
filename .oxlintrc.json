@@ -149,8 +149,7 @@
     "eslint/no-else-return": "error",
     "eslint/no-empty": "error",
     "eslint/no-empty-character-class": "error",
-    // No-op DOM and test callback stubs are intentionally empty.
-    "eslint/no-empty-function": "off",
+    "eslint/no-empty-function": "error",
     "eslint/no-empty-pattern": "error",
     "eslint/no-empty-static-block": "error",
     "eslint/no-eq-null": "error",

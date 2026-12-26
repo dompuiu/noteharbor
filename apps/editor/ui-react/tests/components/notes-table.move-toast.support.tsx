@@ -246,7 +246,7 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
     vi.spyOn(globalThis, "setTimeout").mockImplementation((callback, delay) => {
       if (delay === MOVE_TOAST_DURATION_MS) {
         dismissTimers.push(callback);
-        return realSetTimeout(() => {}, 0);
+        return realSetTimeout((): void => undefined, 0);
       }
 
       return realSetTimeout(callback, delay);

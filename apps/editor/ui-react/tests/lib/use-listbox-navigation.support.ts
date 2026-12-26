@@ -153,10 +153,10 @@ const { makeKeyboardEvent } = fixturesModule,
     rerender: () => void,
   ): ListboxCallbacks {
     return {
-      onEscape: vi.fn((): void => {}),
-      onOpen: vi.fn((): void => {}),
-      onPick: vi.fn((): void => {}),
-      onTab: vi.fn((): void => {}),
+      onEscape: vi.fn<() => void>(),
+      onOpen: vi.fn<() => void>(),
+      onPick: vi.fn<() => void>(),
+      onTab: vi.fn<() => void>(),
       rerender,
     };
   },
@@ -205,8 +205,8 @@ const { makeKeyboardEvent } = fixturesModule,
     key: string,
     isShiftKey = false,
   ): PressResult {
-    const preventDefault = vi.fn((): void => {}),
-      stopPropagation = vi.fn((): void => {}),
+    const preventDefault = vi.fn<() => void>(),
+      stopPropagation = vi.fn<() => void>(),
       event = makeKeyboardEvent({
         key,
         preventDefault,

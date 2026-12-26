@@ -28,10 +28,10 @@ const { makeCollection, makeShowcase } = fixturesModule,
       collections,
       exportingArchive: false,
       isBusy: false,
-      onClearResult: vi.fn((): void => {}),
-      onExported: vi.fn((): void => {}),
-      setError: vi.fn((): void => {}),
-      setExportingArchive: vi.fn((): void => {}),
+      onClearResult: vi.fn<() => void>(),
+      onExported: vi.fn<() => void>(),
+      setError: vi.fn<() => void>(),
+      setExportingArchive: vi.fn<() => void>(),
       showcases,
       ...overrides,
     };
@@ -179,7 +179,7 @@ const { makeCollection, makeShowcase } = fixturesModule,
     async function runExportSelectionScenario(): Promise<void> {
       await runWithSetupModule(setupTest, async () => {
         mockSuccessfulExport();
-        const onExported = vi.fn((): void => {}),
+        const onExported = vi.fn<() => void>(),
           { result } = renderArchiveHook(options({ onExported }));
 
         await runCurrentExport(result);
@@ -197,10 +197,8 @@ const { makeCollection, makeShowcase } = fixturesModule,
   runDismissedDialogScenario =
     async function runDismissedDialogScenario(): Promise<void> {
       await runWithSetupModule(setupTest, async () => {
-        vi.mocked(exportArchive).mockImplementation(
-          async (): Promise<undefined> => {},
-        );
-        const onExported = vi.fn((): void => {}),
+        vi.mocked(exportArchive).mockResolvedValue(void 0);
+        const onExported = vi.fn<() => void>(),
           { result } = renderArchiveHook(options({ onExported }));
 
         await runCurrentExport(result);
@@ -211,7 +209,7 @@ const { makeCollection, makeShowcase } = fixturesModule,
   runBusyServerScenario =
     async function runBusyServerScenario(): Promise<void> {
       await runWithSetupModule(setupTest, async () => {
-        const setError = vi.fn((): void => {}),
+        const setError = vi.fn<() => void>(),
           { result } = renderArchiveHook(
             options({ busyMessage: "busy now", isBusy: true, setError }),
           );
@@ -225,7 +223,7 @@ const { makeCollection, makeShowcase } = fixturesModule,
   runMissingCollectionScenario =
     async function runMissingCollectionScenario(): Promise<void> {
       await runWithSetupModule(setupTest, async () => {
-        const setError = vi.fn((): void => {}),
+        const setError = vi.fn<() => void>(),
           { result } = renderArchiveHook(options({ setError }));
 
         toggleCollectionOff(result, 1);
@@ -241,7 +239,7 @@ const { makeCollection, makeShowcase } = fixturesModule,
     async function runFailedExportScenario(): Promise<void> {
       await runWithSetupModule(setupTest, async () => {
         vi.mocked(exportArchive).mockRejectedValue(new Error("disk full"));
-        const setError = vi.fn((): void => {}),
+        const setError = vi.fn<() => void>(),
           { result } = renderArchiveHook(options({ setError }));
 
         await runCurrentExport(result);

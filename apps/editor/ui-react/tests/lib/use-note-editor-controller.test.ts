@@ -21,7 +21,7 @@ const { OUT_OF_RANGE_EDITOR_POSITION, route, setup, setupTest } =
       const { result, options } = setup(route(), {
           confirmOpenRef: { current: true },
         }),
-        action = vi.fn((): void => {});
+        action = vi.fn<() => void>();
       act(() => {
         result.current.guardEditorExit(action);
       });
@@ -43,7 +43,7 @@ const { OUT_OF_RANGE_EDITOR_POSITION, route, setup, setupTest } =
   exerciseDirtyExitConfirm =
     async function exerciseDirtyExitConfirm(): Promise<void> {
       const { result, options } = setup(route()),
-        action = vi.fn((): void => {});
+        action = vi.fn<() => void>();
       options.requestConfirmation.mockResolvedValueOnce(false);
       act(() => {
         result.current.handleEditorDirtyChange(true);

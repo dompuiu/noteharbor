@@ -90,15 +90,21 @@ const { LAST_VISITED_ROUTE_STORAGE_KEY, LastVisitedRouteSync } =
       .fn()
       .mockResolvedValue("/catalog/collections/1/view");
     vi.stubGlobal("noteHarborDesktop", {
-      getLastVisitedRoute: vi.fn(async (): Promise<undefined> => {}),
+      getLastVisitedRoute: vi
+        .fn<() => Promise<undefined>>()
+        .mockResolvedValue(void 0),
       setLastVisitedRoute,
     });
     return setLastVisitedRoute;
   },
   stubSetOnlyBridge = function stubSetOnlyBridge(): ReturnType<typeof vi.fn> {
-    const setLastVisitedRoute = vi.fn(async () => {});
+    const setLastVisitedRoute = vi
+      .fn<() => Promise<void>>()
+      .mockResolvedValue();
     vi.stubGlobal("noteHarborDesktop", {
-      getLastVisitedRoute: vi.fn(async (): Promise<undefined> => {}),
+      getLastVisitedRoute: vi
+        .fn<() => Promise<undefined>>()
+        .mockResolvedValue(void 0),
       setLastVisitedRoute,
     });
     return setLastVisitedRoute;
@@ -144,7 +150,7 @@ const { LAST_VISITED_ROUTE_STORAGE_KEY, LastVisitedRouteSync } =
       .mockResolvedValue("/catalog/import-export");
     vi.stubGlobal("noteHarborDesktop", {
       getLastVisitedRoute,
-      setLastVisitedRoute: vi.fn(async () => {}),
+      setLastVisitedRoute: vi.fn<() => Promise<void>>().mockResolvedValue(),
     });
 
     renderWithSync(["/"]);

@@ -83,7 +83,7 @@ const { tagsColumnKey } = tableColumnsModule,
       visibleTagSuggestionPosition = chooseLazy(
         isVisible,
         () => state.tagSuggestionPosition,
-        (): undefined => {},
+        (): undefined => undefined,
       );
     return {
       tagListVisible: isVisible,

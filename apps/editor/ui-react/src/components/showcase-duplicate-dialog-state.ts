@@ -172,7 +172,7 @@ const {
       onDuplicate: properties.onDuplicate,
       resolvedOnClose: chooseLazy(
         values.busy,
-        (): undefined => {},
+        (): undefined => undefined,
         () => properties.onClose,
       ),
       selectedShowcaseName: showcases.find(

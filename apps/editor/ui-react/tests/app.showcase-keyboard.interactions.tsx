@@ -47,7 +47,7 @@ const {
       height,
       left,
       right: left + CARD_WIDTH,
-      toJSON: (): void => {},
+      toJSON: (): void => undefined,
       top,
       width: CARD_WIDTH,
       x: left,

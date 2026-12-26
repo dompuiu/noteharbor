@@ -132,7 +132,7 @@ const DEFAULT_ROW_HEIGHT = 40,
   makeDragCallbacks = function makeDragCallbacks(): DragCallbacks {
     return {
       onError: vi.fn<() => void>(),
-      onReorder: vi.fn(async () => {}),
+      onReorder: vi.fn<() => Promise<void>>().mockResolvedValue(),
       releaseFocusLatch: vi.fn<() => void>(),
     };
   },

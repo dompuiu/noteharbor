@@ -31,9 +31,9 @@ const { clearAppData } = apiModule,
     return {
       busyMessage: "busy now",
       isBusy: false,
-      onClearResult: vi.fn((): void => {}),
+      onClearResult: vi.fn<() => void>(),
       requestConfirmation: vi.fn().mockResolvedValue(true),
-      setError: vi.fn((): void => {}),
+      setError: vi.fn<() => void>(),
       ...overrides,
     };
   },
@@ -52,8 +52,8 @@ const { clearAppData } = apiModule,
         expect.hasAssertions();
 
         await runWithSetupModule(setupTest, async () => {
-          const onClearResult = vi.fn((): void => {});
-          vi.mocked(clearAppData).mockImplementation(async () => {});
+          const onClearResult = vi.fn<() => void>();
+          vi.mocked(clearAppData).mockResolvedValue(void 0);
           await renderAndClear({ onClearResult });
 
           expect(clearAppData).toHaveBeenCalled();
@@ -80,7 +80,7 @@ const { clearAppData } = apiModule,
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        const setError = vi.fn((): void => {});
+        const setError = vi.fn<() => void>();
         await renderAndClear({ isBusy: true, setError });
 
         expect(setError).toHaveBeenCalledWith("busy now");
@@ -96,7 +96,7 @@ const { clearAppData } = apiModule,
         vi.mocked(clearAppData).mockRejectedValue(
           new Error("disk is read-only"),
         );
-        const setError = vi.fn((): void => {}),
+        const setError = vi.fn<() => void>(),
           result = await renderAndClear({ setError });
 
         expect(setError).toHaveBeenCalledWith("disk is read-only");

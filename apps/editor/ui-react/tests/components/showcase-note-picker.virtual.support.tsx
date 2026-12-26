@@ -49,7 +49,7 @@ const {
           collections={collections}
           node={makeShowcaseNode({ children: [], id: 10, name: "Group" })}
           onAdd={vi.fn()}
-          onClose={(): void => {}}
+          onClose={(): void => undefined}
           {...properties}
         />
       </MemoryRouter>,

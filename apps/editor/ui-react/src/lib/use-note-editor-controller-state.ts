@@ -72,7 +72,7 @@ const { isCreateRoute, isEditNoteRoute } = tableRouteModule,
     return chooseLazy(
       isEditNoteRoute(currentRoute),
       () => currentRoute.noteId,
-      (): undefined => {},
+      (): undefined => undefined,
     );
   },
   existingNoteId = function existingNoteId(

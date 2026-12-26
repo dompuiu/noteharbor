@@ -4,6 +4,7 @@ import type { ComponentProps } from "react";
 import type DomainTypes from "../../src/types/domain";
 import Slideshow from "../../src/components/slideshow";
 import fixturesModule from "../support/fixtures";
+import noop from "../support/noop";
 
 const { makeImage, makeNote } = fixturesModule,
   DETAIL_VALUE_COUNT = 4,
@@ -44,8 +45,8 @@ const { makeImage, makeNote } = fixturesModule,
       <Slideshow
         currentIndex={0}
         notes={[entry]}
-        onChangeIndex={() => {}}
-        onClose={() => {}}
+        onChangeIndex={noop}
+        onClose={noop}
         {...properties}
       />,
     );
@@ -167,8 +168,8 @@ const { makeImage, makeNote } = fixturesModule,
         <Slideshow
           currentIndex={0}
           notes={[first, second]}
-          onChangeIndex={() => {}}
-          onClose={() => {}}
+          onChangeIndex={vi.fn<() => void>()}
+          onClose={vi.fn<() => void>()}
         />,
       );
 

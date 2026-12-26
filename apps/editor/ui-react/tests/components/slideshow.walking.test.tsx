@@ -46,7 +46,7 @@ const {
         currentIndex={currentIndex}
         notes={notes}
         onChangeIndex={onChangeIndex}
-        onClose={() => {}}
+        onClose={vi.fn<() => void>()}
       />
     );
   },
@@ -59,7 +59,7 @@ const {
   heldArrowKeyMovesOnce = (): void => {
     vi.useFakeTimers();
 
-    const onChangeIndex = vi.fn((): void => {}),
+    const onChangeIndex = vi.fn<() => void>(),
       entries = [note({ id: 1 }), note({ id: 2 }), note({ id: 3 })];
 
     slideshow({ properties: { notes: entries, onChangeIndex } });
@@ -79,7 +79,7 @@ const {
   homeKeyCancelsPendingMove = (): void => {
     vi.useFakeTimers();
 
-    const onChangeIndex = vi.fn((): void => {}),
+    const onChangeIndex = vi.fn<() => void>(),
       entries = [note({ id: 1 }), note({ id: 2 }), note({ id: 3 })],
       { rerender } = render(slideshowElement(0, entries, onChangeIndex));
 
@@ -100,7 +100,7 @@ const {
     expect(document.querySelector(".slide-plate-full")).not.toBeNull();
 
     pressArrowKey();
-    setup.rerender(slideshowElement(1, setup.notes, () => {}));
+    setup.rerender(slideshowElement(1, setup.notes, vi.fn<() => void>()));
 
     expect(document.querySelector(".slide-plate-full")).toBeNull();
     expect(document.querySelector(".image-loading-spinner")).toBeNull();

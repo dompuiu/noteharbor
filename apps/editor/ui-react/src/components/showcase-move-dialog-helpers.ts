@@ -141,7 +141,7 @@ const { findNodeById, findNodeIdPath } = showcaseTreeModule,
     onClose: () => void,
   ): () => void {
     if (isSaving) {
-      return () => {};
+      return (): void => undefined;
     }
     return onClose;
   },

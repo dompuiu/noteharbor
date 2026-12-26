@@ -217,7 +217,7 @@ const useShowcaseReorderStates =
       ...state,
       clear: setup.clear,
       clearDropTarget: (): void => {
-        state.setDropTarget((): undefined => {});
+        state.setDropTarget((): undefined => undefined);
       },
       clearSpring: references.clearSpring,
       clearSpringForNode: references.clearSpringForNode,

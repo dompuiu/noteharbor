@@ -173,7 +173,7 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
     );
     return returnValue;
   },
-  noop = function noop(): void {},
+  noop = (): void => undefined,
   isTrue = function isTrue(): boolean {
     return true;
   },
@@ -222,7 +222,7 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
   setup = function setup(
     overrides: Readonly<SidebarSetupOverrides> = {},
   ): SidebarSetupResult {
-    const toastShow = vi.fn((): void => {}),
+    const toastShow = vi.fn<() => void>(),
       options = createSidebarOptions(overrides, toastShow),
       { result, unmount, rerender } = renderHook(
         () => useSidebarController(options),

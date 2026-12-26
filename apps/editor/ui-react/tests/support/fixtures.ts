@@ -150,7 +150,7 @@ const makeTag = function makeTag(
       ...overrides,
     };
   },
-  noop = function noop(): void {},
+  noop = (): void => undefined,
   isAlwaysFalse = function isAlwaysFalse(): boolean {
     return false;
   },

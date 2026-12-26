@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import Slideshow from "../../src/components/slideshow";
 import fixturesModule from "../support/fixtures";
+import noop from "../support/noop";
 import slideshowSupport from "./slideshow.support";
 
 const { makeImage } = fixturesModule,
@@ -59,8 +60,8 @@ const { makeImage } = fixturesModule,
       <Slideshow
         currentIndex={currentIndex}
         notes={notes}
-        onChangeIndex={() => {}}
-        onClose={() => {}}
+        onChangeIndex={noop}
+        onClose={noop}
       />
     );
   },
@@ -100,7 +101,7 @@ const { makeImage } = fixturesModule,
     expectReloadedNextPlate(firstFull);
   },
   popoverScanScenario = async function popoverScanScenario(): Promise<void> {
-    const decode = vi.fn(async () => {});
+    const decode = vi.fn<() => Promise<void>>().mockResolvedValue();
     HTMLImageElement.prototype.decode = decode;
 
     try {
@@ -130,7 +131,7 @@ const { makeImage } = fixturesModule,
     expect(document.querySelector(".slide-plate-full")).toBeNull();
   },
   scrapedSummaryScenario = function scrapedSummaryScenario(): void {
-    const onOpenPreview = vi.fn((): void => {});
+    const onOpenPreview = vi.fn<() => void>();
 
     slideshow({
       noteOverrides: {

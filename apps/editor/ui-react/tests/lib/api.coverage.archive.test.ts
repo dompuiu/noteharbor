@@ -121,9 +121,7 @@ const {
     async function runOmittedHeaderFallback(): Promise<void> {
       URL.createObjectURL = vi.fn(() => "blob:mock");
       URL.revokeObjectURL = vi.fn<(url: string) => void>();
-      vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(
-        () => {},
-      );
+      vi.spyOn(HTMLAnchorElement.prototype, "click").mockReturnValue();
       vi.stubGlobal("setTimeout", vi.fn());
       const headerValues = new Map([
         ["x-noteharbor-omitted-showcases", "not-json"],

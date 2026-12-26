@@ -38,7 +38,7 @@ const DEFAULT_INTERVAL_MS = 200,
   },
   requestMove = function requestMove(view: PacedMoveView): void {
     act(() => {
-      view.current.requestMove(() => {});
+      view.current.requestMove(vi.fn<() => void>());
     });
   },
   advanceAndMove = function advanceAndMove(
@@ -47,7 +47,7 @@ const DEFAULT_INTERVAL_MS = 200,
   ): void {
     act(() => {
       vi.advanceTimersByTime(milliseconds);
-      view.current.requestMove(() => {});
+      view.current.requestMove(vi.fn<() => void>());
     });
   },
   exerciseSingleTap = function exerciseSingleTap(): void {

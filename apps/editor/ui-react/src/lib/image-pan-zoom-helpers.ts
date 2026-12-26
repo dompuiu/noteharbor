@@ -8,7 +8,7 @@ interface PlateResizeOptions {
 }
 
 const { ZOOM_EPSILON } = imagePanZoomLayoutModule,
-  noopCleanup = function noopCleanup(): void {},
+  noopCleanup = (): void => undefined,
   measureBoxRect = function measureBoxRect(
     image: LockedHTMLImageElement,
     isZoomedNow: boolean,

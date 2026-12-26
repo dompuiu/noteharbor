@@ -40,9 +40,9 @@ const ROW_HEIGHT = 43,
       const returnValue = {
         getTotalSize: (): number => count * ROW_HEIGHT,
         getVirtualItems: (): readonly VirtualItem[] => makeVirtualItems(count),
-        measureElement: (): void => {},
-        scrollToIndex: (): void => {},
-        scrollToOffset: (): void => {},
+        measureElement: (): void => undefined,
+        scrollToIndex: (): void => undefined,
+        scrollToOffset: (): void => undefined,
       };
       return returnValue;
     },

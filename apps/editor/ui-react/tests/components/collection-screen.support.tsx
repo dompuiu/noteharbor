@@ -41,7 +41,7 @@ const { CATALOG_ROUTES } = routesModule,
       deleteCollection: vi.fn(),
       discardPendingCollection: vi.fn(),
       markDisconnected: vi.fn<(reason: unknown) => void>(),
-      refreshCollections: vi.fn(async () => {}),
+      refreshCollections: vi.fn<() => Promise<void>>().mockResolvedValue(),
       renameCollection: vi.fn(),
       reorderCollections: vi.fn().mockResolvedValue([]),
       setCollectionNoteCount:

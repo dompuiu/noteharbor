@@ -194,9 +194,9 @@ vi.mock("../../src/lib/use-virtualizer", (): VirtualizerModule => {
           const items = buildVirtualItems(count, ROW_HEIGHT);
           return items;
         },
-        measureElement: (): void => {},
-        scrollToIndex: (): void => {},
-        scrollToOffset: (): void => {},
+        measureElement: (): void => undefined,
+        scrollToIndex: (): void => undefined,
+        scrollToOffset: (): void => undefined,
       };
       return value;
     },

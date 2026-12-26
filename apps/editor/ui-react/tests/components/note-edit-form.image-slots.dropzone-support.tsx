@@ -8,9 +8,7 @@ interface ClickRecorder {
 }
 
 const mockImageClick = function mockImageClick(): Mock<() => void> {
-    return vi
-      .spyOn(HTMLInputElement.prototype, "click")
-      .mockImplementation(() => {});
+    return vi.spyOn(HTMLInputElement.prototype, "click").mockReturnValue();
   },
   expectSinglePickerClick = function expectSinglePickerClick(
     click: ClickRecorder,

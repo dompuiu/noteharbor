@@ -20,7 +20,7 @@ const { getAllNotes } = apiModule,
   { makeShowcaseNode } = fixturesModule,
   { collections, note, requireElement, setupTest } = showcasePickerSupport,
   renderStandalone = function renderStandalone(
-    onClose: () => void = vi.fn((): void => {}),
+    onClose: () => void = vi.fn<() => void>(),
   ): void {
     render(
       <MemoryRouter>
@@ -44,7 +44,7 @@ const { getAllNotes } = apiModule,
   },
   closeScrimScenario = async function closeScrimScenario(): Promise<void> {
     vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
-    const onClose = vi.fn((): void => {});
+    const onClose = vi.fn<() => void>();
     renderStandalone(onClose);
 
     await clickDialogHeading();

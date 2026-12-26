@@ -49,10 +49,12 @@ const {
     setTableState: Mock<() => Promise<void>>;
   } {
     const bridge = {
-      clearCollectionTableStates: vi.fn(async () => {}),
+      clearCollectionTableStates: vi
+        .fn<() => Promise<void>>()
+        .mockResolvedValue(),
       getTableStates: vi.fn().mockResolvedValue({}),
-      removeTableState: vi.fn(async () => {}),
-      setTableState: vi.fn(async () => {}),
+      removeTableState: vi.fn<() => Promise<void>>().mockResolvedValue(),
+      setTableState: vi.fn<() => Promise<void>>().mockResolvedValue(),
       ...overrides,
     };
 

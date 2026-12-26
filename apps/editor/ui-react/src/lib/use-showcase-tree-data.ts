@@ -135,7 +135,7 @@ const { getCategories, getShowcaseTree } = apiModule,
     callbacks: Readonly<ShowcaseTreeLoadCallbacks>,
   ): () => void {
     if (!isValidShowcaseId(showcaseId)) {
-      return () => {};
+      return (): void => undefined;
     }
     let isActive = true;
     void fetchShowcaseTree(showcaseId, callbacks, () => isActive);

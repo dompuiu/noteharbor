@@ -51,7 +51,7 @@ const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
           embedded
           node={makeShowcaseNode({ id: 10, name: "Pick 22a" })}
           onAdd={vi.fn()}
-          onClose={vi.fn((): void => {})}
+          onClose={vi.fn<() => void>()}
           {...properties}
         />
       </MemoryRouter>,

@@ -3,7 +3,7 @@ import type { JSX } from "react";
 import { render } from "@testing-library/react";
 import useTableRowHandlers from "../../src/lib/use-table-row-handlers";
 
-const noop = function noop(): void {},
+const noop = (): void => undefined,
   deleteNote = vi.fn(async () => {
     await Promise.resolve();
     return true;

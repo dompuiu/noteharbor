@@ -9,7 +9,7 @@ const options = [
     { label: "End of collection", value: "end" },
   ],
   Harness = function Harness({
-    onChange = (): void => {},
+    onChange = (): void => undefined,
   }: HarnessProperties): JSX.Element {
     const [value, setValue] = useState<string | number>("start");
 

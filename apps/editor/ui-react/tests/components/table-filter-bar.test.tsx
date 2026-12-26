@@ -201,9 +201,7 @@ const { getTableColumn, tagsColumnKey } = tableColumnsModule,
     expect(screen.queryByLabelText("Edit Denomination filter")).toBeNull();
   },
   runDownArrowBlurs = function runDownArrowBlurs(): void {
-    const blur = vi
-      .spyOn(HTMLInputElement.prototype, "blur")
-      .mockImplementation(() => {});
+    const blur = vi.spyOn(HTMLInputElement.prototype, "blur").mockReturnValue();
     renderBar({ hasRows: false });
     {
       const input = screen.getByLabelText("Filter Catalog");

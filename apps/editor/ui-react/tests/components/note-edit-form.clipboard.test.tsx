@@ -114,7 +114,7 @@ const { getNote, getNotes, getTags } = apiModule,
   ].join("\t"),
   runCopyDraft = async function runCopyDraft(): Promise<void> {
     const user = userEvent.setup(),
-      writeText = vi.fn(async () => {});
+      writeText = vi.fn<() => Promise<void>>().mockResolvedValue();
     setClipboard({ writeText });
     await renderLoadedForm();
     {

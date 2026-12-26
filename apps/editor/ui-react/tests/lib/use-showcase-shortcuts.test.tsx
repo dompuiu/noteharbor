@@ -49,9 +49,9 @@ const {
           drillDepth: 0,
           enabled: true,
           nodesRef: { current: [] },
-          onAddAfter: vi.fn((): void => {}),
-          onNavigateUp: vi.fn((): void => {}),
-          onShowHelp: vi.fn((): void => {}),
+          onAddAfter: vi.fn<() => void>(),
+          onNavigateUp: vi.fn<() => void>(),
+          onShowHelp: vi.fn<() => void>(),
           sectionRef: { current: undefined },
         });
         return returnValue;

@@ -149,8 +149,8 @@ const { catalogEntryIdentity, normalizeCatalogEntry } = showcaseTreeModule,
   submitShellEntries = async function submitShellEntries(
     properties: SubmitShellOptions,
   ): Promise<void> {
-    const add = properties.onAdd ?? ((): void => {}),
-      close = properties.onClose ?? ((): void => {});
+    const add = properties.onAdd ?? ((): void => undefined),
+      close = properties.onClose ?? ((): void => undefined);
     properties.setBusy(true);
     properties.setError("");
     try {

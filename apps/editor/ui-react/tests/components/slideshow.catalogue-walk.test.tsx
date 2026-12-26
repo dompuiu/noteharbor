@@ -34,8 +34,8 @@ const { makeImage } = fixturesModule,
         <Slideshow
           currentIndex={0}
           notes={[note()]}
-          onChangeIndex={() => {}}
-          onClose={() => {}}
+          onChangeIndex={vi.fn<() => void>()}
+          onClose={vi.fn<() => void>()}
           onCopy={onCopy}
         />
       </ToastProvider>,
@@ -48,8 +48,8 @@ const { makeImage } = fixturesModule,
       <Slideshow
         currentIndex={0}
         notes={[note()]}
-        onChangeIndex={() => {}}
-        onClose={() => {}}
+        onChangeIndex={vi.fn<() => void>()}
+        onClose={vi.fn<() => void>()}
         onCopy={onCopy}
       />,
     );
@@ -66,7 +66,7 @@ const { makeImage } = fixturesModule,
     });
   },
   endKeyScenario = function endKeyScenario(): void {
-    const onChangeIndex = vi.fn((): void => {});
+    const onChangeIndex = vi.fn<() => void>();
 
     slideshow({
       properties: {
@@ -80,7 +80,7 @@ const { makeImage } = fixturesModule,
     expect(onChangeIndex).toHaveBeenCalledWith(2);
   },
   failedPlateSkipScenario = function failedPlateSkipScenario(): void {
-    const onOpenPreview = vi.fn((): void => {});
+    const onOpenPreview = vi.fn<() => void>();
 
     slideshow({
       noteOverrides: { images: [missingFrontThumb(), backThumb()] },
@@ -108,7 +108,7 @@ const { makeImage } = fixturesModule,
   },
   copyToastScenario = async function copyToastScenario(): Promise<void> {
     const user = userEvent.setup(),
-      onCopy = vi.fn((): void => {});
+      onCopy = vi.fn<() => void>();
     renderToastSlideshow(onCopy);
 
     await user.click(screen.getByRole("button", { name: "Copy fields" }));
@@ -122,7 +122,7 @@ const { makeImage } = fixturesModule,
   },
   failedCopyScenario = async function failedCopyScenario(): Promise<void> {
     const user = userEvent.setup(),
-      onCopy = vi.fn((): void => {}),
+      onCopy = vi.fn<() => void>(),
       writeText = vi
         .spyOn(navigator.clipboard, "writeText")
         .mockRejectedValue(new Error("denied"));

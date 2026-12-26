@@ -63,7 +63,7 @@ const { PathnameProbe, renderTable, setupTest } = collectionActionsSupport,
   runDeleteCollectionTest =
     async function runDeleteCollectionTest(): Promise<void> {
       const user = userEvent.setup(),
-        onDeleteCollection = vi.fn(async () => {});
+        onDeleteCollection = vi.fn<() => Promise<void>>().mockResolvedValue();
       renderTable({ onDeleteCollection, onRenameCollection: vi.fn() });
       await openCollectionMenu(user);
       await user.click(

@@ -10,6 +10,7 @@ import {
 import type DomainTypes from "../../src/types/domain";
 import Slideshow from "../../src/components/slideshow";
 import fixturesModule from "../support/fixtures";
+import noop from "../support/noop";
 import slideshowSupport from "./slideshow.support";
 
 interface MissingSideController {
@@ -71,8 +72,8 @@ const { makeImage } = fixturesModule,
       <Slideshow
         currentIndex={currentIndex}
         notes={notes}
-        onChangeIndex={() => {}}
-        onClose={() => {}}
+        onChangeIndex={noop}
+        onClose={noop}
         previewKind={previewKind}
       />
     );
@@ -148,8 +149,8 @@ const { makeImage } = fixturesModule,
       <Slideshow
         currentIndex={0}
         notes={properties.entries}
-        onChangeIndex={() => {}}
-        onClose={() => {}}
+        onChangeIndex={noop}
+        onClose={noop}
         onClosePreview={properties.onClosePreview}
         onEdit={properties.onEdit}
         onMovePreview={properties.onMovePreview}
@@ -164,9 +165,9 @@ const { makeImage } = fixturesModule,
   },
   setupMissingSidePreview =
     function setupMissingSidePreview(): MissingSideController {
-      const onClosePreview = vi.fn((_id: number): void => {}),
-        onEdit = vi.fn((_id: number): void => {}),
-        onMovePreview = vi.fn((_offset: number): void => {}),
+      const onClosePreview = vi.fn<(id: number) => void>(),
+        onEdit = vi.fn<(id: number) => void>(),
+        onMovePreview = vi.fn<(offset: number) => void>(),
         entries = missingSideEntries(),
         rendered = renderMissingSidePreview({
           entries,

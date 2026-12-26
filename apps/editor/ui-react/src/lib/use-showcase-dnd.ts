@@ -39,7 +39,7 @@ const { findNodeById, isDragState } = showcaseScreenModule,
   ): number {
     const level = chooseLazy(
         levelId === undefined,
-        (): undefined => {},
+        (): undefined => undefined,
         () => findNodeById(nodes, levelId),
       ),
       siblings = chooseLazy(

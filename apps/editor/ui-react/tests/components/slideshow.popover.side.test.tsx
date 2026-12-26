@@ -118,14 +118,14 @@ const {
     expect(screen.queryByRole("button", { name: "Edit note" })).toBeNull();
   },
   noImageAnnouncementScenario = function noImageAnnouncementScenario(): void {
-    renderMissingBackWithoutEditor(() => {});
+    renderMissingBackWithoutEditor(vi.fn<() => void>());
 
     expect(
       document.querySelector('.image-popover-announcer[role="status"]'),
     ).toHaveTextContent("1 leu - 100, Back, image 1 of 3, no image");
   },
   missingPlateScenario = async function missingPlateScenario(): Promise<void> {
-    render(popover({ onEdit: () => {} }));
+    render(popover({ onEdit: vi.fn<() => void>() }));
     await finishDecode(FRONT_1);
 
     fireEvent.error(fullImage());

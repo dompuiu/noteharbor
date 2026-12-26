@@ -26,7 +26,7 @@ const { api, MISSING_NOTE_ID } = vi.hoisted(() => {
     };
     return returnValue;
   }),
-  noopResolve = function noopResolve(): void {},
+  noopResolve = (): void => undefined,
   deferReorderResponse = function deferReorderResponse(): (
     value: unknown,
   ) => void {

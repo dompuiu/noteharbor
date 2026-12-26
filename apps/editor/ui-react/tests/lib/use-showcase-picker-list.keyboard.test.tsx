@@ -99,7 +99,7 @@ const virtual = {
     const list = makeShell(),
       first = makeRow(rect({ bottom: 160, top: 120 })),
       second = makeRow(rect({ bottom: 200, top: 160 })),
-      click = vi.fn((): void => {});
+      click = vi.fn<() => void>();
     second.checkbox.addEventListener("click", click);
     {
       const { result } = setup({ list });

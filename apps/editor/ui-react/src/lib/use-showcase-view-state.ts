@@ -77,7 +77,7 @@ const { CARD_FILTERS, showcaseMeterAria } = showcaseScreenModule,
       currentNode = currentPath.at(-1) ?? undefined,
       displayNode = chooseLazy(
         currentNode?.node_type === "category",
-        (): undefined => {},
+        (): undefined => undefined,
         () => currentNode,
       ),
       displayPath = chooseLazy(

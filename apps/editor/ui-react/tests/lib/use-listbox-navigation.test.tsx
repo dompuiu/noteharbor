@@ -151,7 +151,7 @@ const { setup } = listboxNavigationSupport,
 
       const nav = setup(),
         element = document.createElement("button"),
-        scrollIntoView = vi.fn((): void => {});
+        scrollIntoView = vi.fn<() => void>();
       element.scrollIntoView = scrollIntoView;
 
       nav.result.current.scrollOptionIntoView(element);

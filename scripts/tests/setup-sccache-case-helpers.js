@@ -153,7 +153,9 @@ const { ensureSccache, extractTarGzFile, sccacheRelease } = setupSccache,
       return binary;
     },
     /** @returns {undefined} */
-    noop: () => {},
+    noop: () => {
+      /* No-op. */
+    },
     /**
     @param {{ readonly push: (line: string) => unknown }} logs
     @returns {(line: string) => void}

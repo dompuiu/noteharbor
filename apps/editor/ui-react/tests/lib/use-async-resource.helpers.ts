@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
+import deferred from "../support/deferred";
 import { expect } from "vitest";
 import useAsyncResource from "../../src/lib/use-async-resource";
 
@@ -27,17 +28,7 @@ interface PromiseHookOptions<T> {
   readonly suppressError?: (error: unknown) => boolean;
 }
 
-const noop = function noop(): void {},
-  deferred = function deferred<T>(): Deferred<T> {
-    let resolve: (value: T) => void = noop,
-      reject: (reason: unknown) => void = noop;
-    const promise = new Promise<T>((resource, rej) => {
-      resolve = resource;
-      reject = rej;
-    });
-    return { promise, reject, resolve };
-  },
-  reloadResource = function reloadResource(result: {
+const reloadResource = function reloadResource(result: {
     readonly current: { readonly reload: () => void };
   }): void {
     act(() => {

@@ -146,7 +146,7 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
         layout={options.layout}
         menu={groupingMenu}
         node={node}
-        onOpen={options.onOpen ?? ((): void => {})}
+        onOpen={options.onOpen ?? ((): void => undefined)}
       />,
     );
   },

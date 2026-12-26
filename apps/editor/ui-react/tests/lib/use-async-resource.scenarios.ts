@@ -126,7 +126,7 @@ const {
   },
   runUndefinedRequestScenario =
     async function runUndefinedRequestScenario(): Promise<void> {
-      const load = vi.fn((): undefined => {}),
+      const load = vi.fn<() => undefined>(),
         { result } = renderResourceHook(load, { initial: [] });
 
       await waitForLoadingFinished(result);

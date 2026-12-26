@@ -26,7 +26,7 @@ const { getAllNotes } = apiModule,
     pickerSupportModule,
   escapeScenario = async function escapeScenario(): Promise<void> {
     vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
-    const onClose = vi.fn((): void => {});
+    const onClose = vi.fn<() => void>();
     {
       const user = userEvent.setup();
 
@@ -41,7 +41,7 @@ const { getAllNotes } = apiModule,
   backdropScenario = async function backdropScenario(): Promise<void> {
     vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
 
-    const onClose = vi.fn((): void => {}),
+    const onClose = vi.fn<() => void>(),
       user = userEvent.setup(),
       dialog = await renderAndOpenPicker({ onClose });
 

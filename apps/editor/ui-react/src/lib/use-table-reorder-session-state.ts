@@ -180,7 +180,9 @@ const { reorderNotes: saveNotesOrder } = apiModule,
       void saveNotesOrder(
         pending.notes.map((note) => note.id),
         pending.collectionId,
-      ).catch(() => {});
+      ).catch(() => {
+        /* Persistence failure is not reported here. */
+      });
     }
   },
   useUnmountSave = function useUnmountSave(state: SessionState): void {

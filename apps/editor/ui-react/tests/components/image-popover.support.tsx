@@ -2,6 +2,7 @@ import type { ComponentProps, JSX } from "react";
 import { act, fireEvent } from "@testing-library/react";
 import ImagePopover from "../../src/components/image-popover";
 import domTypeGuards from "../../src/lib/dom-guards";
+import noop from "../support/noop";
 
 type ImagePopoverProperties = ComponentProps<typeof ImagePopover>;
 
@@ -36,11 +37,11 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     counterTotal: 3,
     noteKey: 1,
     noteLabel: "1 leu - 100",
-    onClose: () => {},
-    onJump: () => {},
-    onNext: () => {},
-    onPrevious: () => {},
-    onSelectSide: () => {},
+    onClose: noop,
+    onJump: noop,
+    onNext: noop,
+    onPrevious: noop,
+    onSelectSide: noop,
     placeholderText: "No image yet.",
     side: "front",
     src: FRONT_1,

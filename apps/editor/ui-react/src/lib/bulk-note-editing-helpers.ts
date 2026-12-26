@@ -90,7 +90,7 @@ const { getTags } = apiModule,
     setters: Readonly<TagVocabularySetters>,
   ): () => void {
     if (tagFetchKey === undefined || collectionId === undefined) {
-      return (): void => {};
+      return (): void => undefined;
     }
 
     let isActive = true;

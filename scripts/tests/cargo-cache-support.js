@@ -187,7 +187,9 @@ const { join, resolve } = nodePath,
       return returnValue;
     },
     /** @returns {undefined} */
-    noInstall: () => {},
+    noInstall: () => {
+      /* No-op. */
+    },
     /** @param {string} leaf */
     testDirectoryCases: (leaf) => {
       const returnValue = [

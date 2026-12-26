@@ -95,7 +95,7 @@ describe("anchored popover missing focus target", () => {
     expect.hasAssertions();
 
     const user = userEvent.setup();
-    render(<Harness initialFocus={(): undefined => {}} />);
+    render(<Harness initialFocus={(): undefined => undefined} />);
 
     await user.click(trigger());
 

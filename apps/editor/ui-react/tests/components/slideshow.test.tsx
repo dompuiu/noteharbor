@@ -41,15 +41,15 @@ const { makeImage } = fixturesModule,
       <Slideshow
         currentIndex={0}
         notes={entries}
-        onChangeIndex={() => {}}
-        onClose={() => {}}
+        onChangeIndex={vi.fn<() => void>()}
+        onClose={vi.fn<() => void>()}
         onMovePreview={onMovePreview}
         previewKind={previewKind}
       />
     );
   },
   zoomFacesScenario = async function zoomFacesScenario(): Promise<void> {
-    const decode = vi.fn(async () => {});
+    const decode = vi.fn<() => Promise<void>>().mockResolvedValue();
     HTMLImageElement.prototype.decode = decode;
 
     try {
@@ -59,7 +59,7 @@ const { makeImage } = fixturesModule,
     }
   },
   sideToggleScenario = async function sideToggleScenario(): Promise<void> {
-    const onMovePreview = vi.fn((): void => {}),
+    const onMovePreview = vi.fn<() => void>(),
       entries = [faceNote()],
       { rerender } = render(renderPreview(entries, onMovePreview, "front"));
 

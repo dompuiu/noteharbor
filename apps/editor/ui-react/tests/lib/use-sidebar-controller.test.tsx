@@ -127,7 +127,7 @@ const { OUT_OF_RANGE_CURSOR_INDEX, key, requireStopIndex, setup, setupTest } =
   verifyLeavesAndBlursWhenNoPage =
     function verifyLeavesAndBlursWhenNoPage(): void {
       const { result } = setup(),
-        blur = vi.spyOn(document.body, "blur").mockImplementation(() => {});
+        blur = vi.spyOn(document.body, "blur").mockReturnValue();
 
       act(() => {
         result.current.handleLinkClick("/elsewhere");
