@@ -1,3 +1,5 @@
+"use no memo";
+
 import { type JSX, forwardRef } from "react";
 import DEFAULT_SUGGESTION_LIMIT from "../lib/tag-suggestions";
 import HighlightMatch from "./highlight-match";

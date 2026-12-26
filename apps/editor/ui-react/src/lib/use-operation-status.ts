@@ -1,3 +1,5 @@
+"use no memo";
+
 import { type Dispatch, type SetStateAction, useEffect, useState } from "react";
 import type ApiTypes from "../types/api";
 import apiModule from "./api";

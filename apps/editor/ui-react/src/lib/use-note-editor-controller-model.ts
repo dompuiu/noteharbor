@@ -1,3 +1,5 @@
+"use no memo";
+
 import { useEffect, useEffectEvent } from "react";
 import type UseNoteEditorControllerModelTypes from "./use-note-editor-controller-model-types";
 import editorActionsModule from "./use-note-editor-controller-actions";

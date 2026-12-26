@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX } from "react";
 import ShowcaseDialog from "./showcase-dialog";
 import showcaseDuplicateChoicesModule from "./showcase-duplicate-choices";

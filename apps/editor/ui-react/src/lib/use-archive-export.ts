@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { Dispatch, SetStateAction } from "react";
 import type DomainTypes from "../types/domain";
 import archiveExportRunModule from "./archive-export-run";

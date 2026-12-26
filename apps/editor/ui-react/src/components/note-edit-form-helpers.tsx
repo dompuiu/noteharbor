@@ -1,3 +1,5 @@
+"use no memo";
+
 import noteScrapeModule, {
   type ScrapeProgress,
   type ScrapeSummary,

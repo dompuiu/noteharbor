@@ -1,3 +1,5 @@
+"use no memo";
+
 import { type JSX, useEffect } from "react";
 import { BrowserRouter } from "react-router-dom";
 import appShellModule from "./components/app-shell";

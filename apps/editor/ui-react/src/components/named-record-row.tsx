@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { ComponentProps, JSX } from "react";
 import type { NamedRecord } from "../lib/named-records";
 import type NamedRecordRowTypes from "./named-record-row-types";

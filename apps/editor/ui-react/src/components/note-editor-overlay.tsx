@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { ComponentProps, JSX } from "react";
 import NoteEditForm from "./note-edit-form";
 import type { SaveSuccessHandler } from "../lib/note-form";

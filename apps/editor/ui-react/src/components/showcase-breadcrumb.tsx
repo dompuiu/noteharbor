@@ -5,6 +5,8 @@
 // And never have their own level, so there is nowhere to jump to
 // (presentation spec §6).
 //
+"use no memo";
+
 import type DomainTypes from "../types/domain";
 import type { JSX } from "react";
 

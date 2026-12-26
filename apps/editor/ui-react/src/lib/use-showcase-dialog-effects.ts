@@ -1,3 +1,5 @@
+"use no memo";
+
 import showcaseScreenModule from "./showcase-screen";
 import { useEffect } from "react";
 

@@ -1,3 +1,5 @@
+"use no memo";
+
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type DomainTypes from "../types/domain";
 import apiModule from "../lib/api";

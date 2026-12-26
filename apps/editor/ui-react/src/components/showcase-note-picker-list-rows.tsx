@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { CSSProperties, ComponentProps, JSX, ReactNode } from "react";
 import type DomainTypes from "../types/domain";
 import type ShowcaseNotePickerListTypes from "./showcase-note-picker-list-types";

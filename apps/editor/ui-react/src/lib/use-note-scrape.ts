@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { Dispatch, SetStateAction } from "react";
 import noteScrapeModule, { type ScrapePlan } from "./note-scrape";
 import type { NoteFormState } from "./note-form";

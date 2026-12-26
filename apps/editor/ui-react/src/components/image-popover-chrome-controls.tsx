@@ -1,3 +1,5 @@
+"use no memo";
+
 import type ImagePopoverChromeTypes from "./image-popover-chrome-types";
 import type { JSX } from "react";
 

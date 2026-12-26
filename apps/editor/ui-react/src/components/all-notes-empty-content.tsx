@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX } from "react";
 import { Link } from "react-router-dom";
 import routesModule from "../lib/routes";

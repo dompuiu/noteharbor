@@ -1,3 +1,5 @@
+"use no memo";
+
 import namedRecordsModule, {
   type NamedRecord,
   type NamedRecordsColumn,

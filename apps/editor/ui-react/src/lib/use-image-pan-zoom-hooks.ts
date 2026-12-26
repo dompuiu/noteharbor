@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { Offset, ViewportPoint } from "./image-pan-zoom-layout";
 import {
   useEffect,

@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { ComponentProps, JSX } from "react";
 import listboxChromeModule from "../lib/listbox-chrome";
 import selectFieldHelpersModule from "./select-field-helpers";

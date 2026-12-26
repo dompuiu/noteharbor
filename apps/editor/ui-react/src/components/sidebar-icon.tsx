@@ -1,3 +1,5 @@
+"use no memo";
+
 import sidebarModelModule, {
   type IconName,
   type SidebarItem,

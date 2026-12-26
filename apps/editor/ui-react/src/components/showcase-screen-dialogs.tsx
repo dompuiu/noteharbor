@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX } from "react";
 import type ShowcaseScreenDialogsTypes from "./showcase-screen-dialogs-types";
 import showcaseScreenDialogsPartsModule from "./showcase-screen-dialogs-parts";

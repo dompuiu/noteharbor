@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { CSSProperties, JSX } from "react";
 import { createPortal } from "react-dom";
 import selectOptionRow from "./select-field-option-row";

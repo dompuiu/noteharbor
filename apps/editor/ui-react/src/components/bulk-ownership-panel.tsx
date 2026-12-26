@@ -1,3 +1,5 @@
+"use no memo";
+
 import { type ComponentProps, type JSX, useId, useRef, useState } from "react";
 import BulkOwnershipOption from "./bulk-ownership-option";
 import BulkPanel from "./bulk-panel";

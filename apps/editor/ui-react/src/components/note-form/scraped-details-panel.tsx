@@ -1,3 +1,5 @@
+"use no memo";
+
 import type DomainTypes from "../../types/domain";
 import type { JSX } from "react";
 import noteFormModule from "../../lib/note-form";

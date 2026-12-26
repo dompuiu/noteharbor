@@ -1,3 +1,5 @@
+"use no memo";
+
 import keyboardModule, { type Direction } from "./keyboard";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import trapTabKey from "./dialog-focus";

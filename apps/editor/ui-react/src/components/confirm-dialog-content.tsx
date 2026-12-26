@@ -1,3 +1,5 @@
+"use no memo";
+
 import { type JSX, useEffect, useId, useRef } from "react";
 import domTypeGuards from "../lib/dom-guards";
 

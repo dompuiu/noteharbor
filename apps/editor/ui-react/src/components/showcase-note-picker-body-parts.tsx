@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { ComponentProps, JSX } from "react";
 import TableFilterBar, { type TableFilterBarHandle } from "./table-filter-bar";
 import ShowcaseNotePickerActions from "./showcase-note-picker-actions";

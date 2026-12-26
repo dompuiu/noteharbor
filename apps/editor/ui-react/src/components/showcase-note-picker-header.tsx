@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { CSSProperties, JSX } from "react";
 
 interface ShowcaseNotePickerHeaderProperties {

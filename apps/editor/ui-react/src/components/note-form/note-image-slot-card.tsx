@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { ImageSlot } from "../../lib/note-form";
 import type { JSX } from "react";
 import type ReadonlyNoteImages from "./note-image-slot-types";

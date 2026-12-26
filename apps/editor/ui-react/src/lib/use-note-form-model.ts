@@ -1,3 +1,5 @@
+"use no memo";
+
 import noteFormModule, {
   type NoteDraftImages,
   type NoteFormState,

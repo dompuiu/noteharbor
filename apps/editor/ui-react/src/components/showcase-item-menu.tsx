@@ -1,3 +1,5 @@
+"use no memo";
+
 import buildShowcaseItemActions, {
   type ShowcaseItemMenuActionsInput,
 } from "../lib/showcase-item-menu-actions";

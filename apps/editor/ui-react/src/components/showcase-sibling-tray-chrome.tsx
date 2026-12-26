@@ -1,3 +1,5 @@
+"use no memo";
+
 import CloseIcon from "./close-icon";
 import type DomainTypes from "../types/domain";
 import type { JSX } from "react";

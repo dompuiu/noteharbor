@@ -1,3 +1,5 @@
+"use no memo";
+
 import type ApiTypes from "../types/api";
 import type DomainTypes from "../types/domain";
 import type { JSX } from "react";

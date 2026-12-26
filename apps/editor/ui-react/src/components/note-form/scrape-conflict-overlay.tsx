@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX } from "react";
 import type { NoteScrapeController } from "../../lib/use-note-scrape";
 import scrapeConflictOverlayPartsModule from "./scrape-conflict-overlay-parts";

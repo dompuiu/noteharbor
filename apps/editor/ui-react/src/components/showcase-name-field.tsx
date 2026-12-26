@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { ComponentProps, JSX } from "react";
 import SelectField, { type SelectOption } from "./select-field";
 import type DomainTypes from "../types/domain";

@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX, MouseEventHandler } from "react";
 
 // The chevron that says a tag field is a combobox. It leaves focus where it

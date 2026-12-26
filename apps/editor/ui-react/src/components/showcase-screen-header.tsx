@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { ActionMenuItem } from "../lib/showcase-screen";
 import ActionsMenu from "./actions-menu";
 import type DomainTypes from "../types/domain";

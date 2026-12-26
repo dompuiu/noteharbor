@@ -1,3 +1,5 @@
+"use no memo";
+
 import type ApiTypes from "../types/api";
 import archiveFilesModule from "./archive-files";
 import { useState } from "react";

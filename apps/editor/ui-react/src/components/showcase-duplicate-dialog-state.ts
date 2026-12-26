@@ -1,3 +1,5 @@
+"use no memo";
+
 import type DomainTypes from "../types/domain";
 import type { DuplicateTreeState } from "../lib/showcase-duplicate";
 import chooseLazy from "../lib/choose-lazy";

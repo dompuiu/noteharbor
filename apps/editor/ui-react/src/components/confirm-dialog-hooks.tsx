@@ -1,3 +1,5 @@
+"use no memo";
+
 import { type JSX, useRef, useState } from "react";
 import type UiTypes from "../types/ui";
 import confirmDialogContentModule from "./confirm-dialog-content";

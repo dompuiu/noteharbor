@@ -1,3 +1,5 @@
+"use no memo";
+
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import type DomainTypes from "../types/domain";
 

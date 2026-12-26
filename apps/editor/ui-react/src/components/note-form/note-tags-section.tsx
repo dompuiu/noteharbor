@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { InputHTMLAttributes, JSX } from "react";
 import TagSuggestionCloud from "./tag-suggestion-cloud";
 import tagsFieldModule from "../tags-field";

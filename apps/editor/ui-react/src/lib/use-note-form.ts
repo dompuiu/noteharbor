@@ -1,3 +1,5 @@
+"use no memo";
+
 import type UseNoteFormModelTypes from "./use-note-form-model-types";
 import type UseNoteFormResult from "./use-note-form-types";
 import noteFormActionsModule from "./use-note-form-actions";

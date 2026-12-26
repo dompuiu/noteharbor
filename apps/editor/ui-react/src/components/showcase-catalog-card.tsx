@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { ComponentProps, JSX } from "react";
 import catalogCardLayoutsModule from "./showcase-catalog-card-layouts";
 import useCatalogCardState from "./showcase-catalog-card-state";

@@ -1,3 +1,5 @@
+"use no memo";
+
 import { type Dispatch, type SetStateAction, useRef, useState } from "react";
 import type DomainTypes from "../types/domain";
 import showcaseTreeModule from "../lib/showcase-tree";

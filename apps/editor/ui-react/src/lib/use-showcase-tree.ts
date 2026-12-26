@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import type DomainTypes from "../types/domain";
 import type ShowcaseTreeActionTypes from "./use-showcase-tree-actions-types";

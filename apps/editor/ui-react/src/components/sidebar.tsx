@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { ComponentProps, JSX } from "react";
 import type SidebarRowTypes from "./sidebar-row-types";
 import collectionsModule from "../lib/collections";

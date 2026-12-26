@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX, ReactNode } from "react";
 import ActionsMenu from "./actions-menu";
 import type DomainTypes from "../types/domain";

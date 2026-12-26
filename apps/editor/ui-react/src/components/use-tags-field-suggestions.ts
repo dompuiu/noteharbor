@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { CSSProperties, Dispatch, SetStateAction } from "react";
 import floatingListModule from "../lib/floating-list";
 import tagsFieldHelpersModule from "./tags-field-helpers";

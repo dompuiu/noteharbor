@@ -1,3 +1,5 @@
+"use no memo";
+
 import { type JSX, useEffect } from "react";
 import ModalBackdrop from "./modal-backdrop";
 import keyboardShortcutsGroupsModule from "./keyboard-shortcuts-groups";

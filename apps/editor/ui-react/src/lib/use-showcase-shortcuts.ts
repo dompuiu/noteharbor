@@ -1,3 +1,5 @@
+"use no memo";
+
 import { useEffect, useEffectEvent } from "react";
 import type DomainTypes from "../types/domain";
 import showcaseScreenModule from "./showcase-screen";

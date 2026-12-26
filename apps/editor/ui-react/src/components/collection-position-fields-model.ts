@@ -1,3 +1,5 @@
+"use no memo";
+
 import type CollectionPositionFieldsTypes from "./collection-position-fields.types";
 import type DomainTypes from "../types/domain";
 import noteFormModule from "../lib/note-form";

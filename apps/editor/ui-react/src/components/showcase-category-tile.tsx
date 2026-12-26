@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX } from "react";
 import ShowcaseGhostAdd from "./showcase-ghost-add";
 

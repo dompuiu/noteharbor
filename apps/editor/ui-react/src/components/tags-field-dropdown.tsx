@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { CSSProperties, JSX, ReactPortal } from "react";
 import HighlightMatch from "./highlight-match";
 import { createPortal } from "react-dom";

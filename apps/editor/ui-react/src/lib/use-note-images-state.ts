@@ -1,3 +1,5 @@
+"use no memo";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ImagePreviewData } from "./use-note-images-types";
 import type { ImageSlot } from "./note-form";

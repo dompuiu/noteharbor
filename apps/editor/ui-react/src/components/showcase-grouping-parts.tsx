@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX, ReactNode } from "react";
 import type DomainTypes from "../types/domain";
 import showcaseTreeModule from "../lib/showcase-tree";

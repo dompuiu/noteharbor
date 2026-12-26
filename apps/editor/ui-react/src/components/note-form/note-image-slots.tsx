@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX } from "react";
 import NoteImageSlotCard from "./note-image-slot-card";
 import type ReadonlyNoteImages from "./note-image-slot-types";

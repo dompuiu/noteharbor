@@ -1,3 +1,5 @@
+"use no memo";
+
 import type UseNoteEditorControllerModelTypes from "./use-note-editor-controller-model-types";
 import noteEditorControllerModelModule from "./use-note-editor-controller-model";
 

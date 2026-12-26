@@ -1,3 +1,5 @@
+"use no memo";
+
 import { useEffect, useId, useRef, useState } from "react";
 import type DomainTypes from "../types/domain";
 import type { PositionMode } from "../lib/note-form";

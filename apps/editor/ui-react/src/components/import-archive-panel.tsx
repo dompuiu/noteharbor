@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { ComponentProps, JSX } from "react";
 import type ImportArchivePanelTypes from "./import-archive-panel-types";
 import importArchivePanelPartsModule from "./import-archive-panel-parts";

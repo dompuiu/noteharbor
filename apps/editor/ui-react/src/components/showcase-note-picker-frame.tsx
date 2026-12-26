@@ -1,3 +1,5 @@
+"use no memo";
+
 import CloseIcon from "./close-icon";
 import type { JSX } from "react";
 import ModalBackdrop from "./modal-backdrop";

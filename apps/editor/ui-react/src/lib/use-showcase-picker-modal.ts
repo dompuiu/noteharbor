@@ -1,3 +1,5 @@
+"use no memo";
+
 import editableElementModule from "./editable-element";
 import useFocusTrap from "./use-focus-trap";
 import useWindowShortcuts from "./use-window-shortcuts";

@@ -1,3 +1,5 @@
+"use no memo";
+
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import bulkPanelLayoutModule from "./bulk-panel-layout";
 

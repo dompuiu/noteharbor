@@ -1,3 +1,5 @@
+"use no memo";
+
 import { type Dispatch, type SetStateAction, useState } from "react";
 import type { NamedRecord } from "./named-records";
 import type NamedRecordsEditingTypes from "./named-records-editing-types";

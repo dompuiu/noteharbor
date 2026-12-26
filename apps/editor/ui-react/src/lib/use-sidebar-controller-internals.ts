@@ -1,3 +1,5 @@
+"use no memo";
+
 import sidebarModelModule, { type RowTarget } from "./sidebar-model";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useRef, useState } from "react";

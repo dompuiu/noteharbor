@@ -1,3 +1,5 @@
+"use no memo";
+
 import useArchiveExport, {
   type ArchiveResult,
 } from "../lib/use-archive-export";

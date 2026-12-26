@@ -1,3 +1,5 @@
+"use no memo";
+
 import { type RefObject, useRef } from "react";
 import tableRouteModule, { type TableRoute } from "./table-route";
 import type DomainTypes from "../types/domain";

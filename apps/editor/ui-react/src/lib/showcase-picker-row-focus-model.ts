@@ -1,3 +1,5 @@
+"use no memo";
+
 import { useEffect, useEffectEvent, useRef } from "react";
 import type DomainTypes from "../types/domain";
 import type { ScrollToOptions } from "@tanstack/react-virtual";

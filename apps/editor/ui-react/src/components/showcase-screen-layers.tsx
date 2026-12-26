@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX } from "react";
 import type ShowcaseScreenLayersTypes from "./showcase-screen-layers-types";
 import showcaseScreenLayersPartsModule from "./showcase-screen-layers-parts";

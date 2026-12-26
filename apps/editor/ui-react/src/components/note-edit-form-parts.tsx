@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { ComponentProps, JSX } from "react";
 import ImagePopover from "./image-popover";
 import NoteEditorFormFields from "./note-edit-form-fields";

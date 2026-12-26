@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX, ReactNode } from "react";
 import type CollectionPositionFieldsTypes from "./collection-position-fields.types";
 import type { PositionMode } from "../lib/note-form";

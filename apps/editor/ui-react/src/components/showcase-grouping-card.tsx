@@ -1,3 +1,5 @@
+"use no memo";
+
 import { type ComponentProps, type JSX, useId } from "react";
 import type DomainTypes from "../types/domain";
 import resolveGroupingCover from "../lib/showcase-covers";

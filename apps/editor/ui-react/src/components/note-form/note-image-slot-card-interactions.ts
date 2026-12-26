@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { ImageSlot } from "../../lib/note-form";
 import type ReadonlyNoteImages from "./note-image-slot-types";
 import domTypeGuards from "../../lib/dom-guards";

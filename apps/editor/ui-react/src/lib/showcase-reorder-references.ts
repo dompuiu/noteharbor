@@ -1,3 +1,5 @@
+"use no memo";
+
 import { type Dispatch, type SetStateAction, useEffect, useRef } from "react";
 import type DomainTypes from "../types/domain";
 import type ShowcaseReorderContext from "./showcase-reorder-context";

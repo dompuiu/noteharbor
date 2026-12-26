@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { ChangeEventHandler, JSX, MouseEventHandler } from "react";
 import FieldLabel from "./field-label";
 import noteFormModule from "../../lib/note-form";

@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX } from "react";
 import SelectFieldView from "./select-field-view";
 import selectFieldControllerModule from "./select-field-controller";

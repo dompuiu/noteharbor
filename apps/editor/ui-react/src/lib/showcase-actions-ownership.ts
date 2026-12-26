@@ -1,3 +1,5 @@
+"use no memo";
+
 import showcaseScreenModule, { type CardFilter } from "./showcase-screen";
 import { useEffect, useRef } from "react";
 import type DomainTypes from "../types/domain";

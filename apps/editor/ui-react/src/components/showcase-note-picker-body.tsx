@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX } from "react";
 import type ShowcaseNotePickerBodyTypes from "./showcase-note-picker-body-types";
 import showcaseNotePickerBodyPartsModule from "./showcase-note-picker-body-parts";

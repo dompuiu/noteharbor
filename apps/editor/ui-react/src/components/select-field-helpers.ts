@@ -1,3 +1,5 @@
+"use no memo";
+
 import listboxChromeModule from "../lib/listbox-chrome";
 import { useState } from "react";
 

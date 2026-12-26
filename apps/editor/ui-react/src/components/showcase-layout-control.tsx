@@ -1,3 +1,5 @@
+"use no memo";
+
 import { type JSX, useId } from "react";
 import catalogLayoutModule from "../lib/catalog-layout";
 

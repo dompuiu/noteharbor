@@ -1,3 +1,5 @@
+"use no memo";
+
 import { type Dispatch, type SetStateAction, useId, useRef } from "react";
 import type {
   NoteFormState,

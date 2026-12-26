@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX } from "react";
 import type { SidebarItem } from "../lib/sidebar-model";
 import type SidebarRowTypes from "./sidebar-row-types";

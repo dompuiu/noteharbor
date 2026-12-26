@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX } from "react";
 import TableCard from "./table-card";
 import tableLoadBodiesModule from "./table-load-bodies";

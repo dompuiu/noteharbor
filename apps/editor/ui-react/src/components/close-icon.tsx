@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX } from "react";
 
 const DEFAULT_CLOSE_ICON_SIZE = 16,

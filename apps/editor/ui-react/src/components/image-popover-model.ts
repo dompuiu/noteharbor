@@ -1,3 +1,5 @@
+"use no memo";
+
 import { type CSSProperties, useId, useLayoutEffect, useRef } from "react";
 import imagePopoverChromeModule from "./image-popover-chrome";
 import useImagePanZoom from "../lib/use-image-pan-zoom";

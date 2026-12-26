@@ -1,3 +1,5 @@
+"use no memo";
+
 import DEFAULT_SUGGESTION_LIMIT from "../../lib/tag-suggestions";
 import type { JSX } from "react";
 

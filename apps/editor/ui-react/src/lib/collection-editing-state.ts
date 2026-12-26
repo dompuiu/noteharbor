@@ -1,3 +1,5 @@
+"use no memo";
+
 import { useEffect, useRef, useState } from "react";
 import type DomainTypes from "../types/domain";
 import chooseLazy from "./choose-lazy";

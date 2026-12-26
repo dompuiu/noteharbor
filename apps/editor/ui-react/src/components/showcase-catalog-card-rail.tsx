@@ -1,3 +1,5 @@
+"use no memo";
+
 import type CatalogCardImage from "./showcase-catalog-card-image";
 import type CatalogGradeValue from "./showcase-catalog-card-grade-value";
 import type { JSX } from "react";

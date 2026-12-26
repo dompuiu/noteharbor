@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { AddTarget, NameDialogState } from "./showcase-screen";
 import { type Dispatch, type SetStateAction, useRef, useState } from "react";
 

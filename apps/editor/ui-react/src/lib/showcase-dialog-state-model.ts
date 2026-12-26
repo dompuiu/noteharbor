@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { AddMode, AddTarget, NameDialogState } from "./showcase-screen";
 import type { Dispatch, SetStateAction } from "react";
 import type DomainTypes from "../types/domain";

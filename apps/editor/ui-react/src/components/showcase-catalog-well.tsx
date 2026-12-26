@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX } from "react";
 
 // The recessed "no specimen yet" well a catalog position shows before its first

@@ -1,3 +1,5 @@
+"use no memo";
+
 import type DomainTypes from "../types/domain";
 import type ShowcaseScreenModelTypes from "./showcase-screen-model-types";
 import routesModule from "../lib/routes";

@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { CSSProperties, ComponentProps, JSX } from "react";
 import SelectFieldDropdown from "./select-field-dropdown";
 import TagSuggestionsToggle from "./tag-suggestions-toggle";

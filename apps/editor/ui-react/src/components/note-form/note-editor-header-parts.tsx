@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { ComponentProps, JSX } from "react";
 import type DomainTypes from "../../types/domain";
 import { Link } from "react-router-dom";

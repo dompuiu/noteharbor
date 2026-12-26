@@ -1,3 +1,5 @@
+"use no memo";
+
 import type selectFieldControllerModule from "./select-field-controller";
 import selectFieldHelpersModule from "./select-field-helpers";
 import selectFieldKeyboardModule from "./select-field-keyboard";

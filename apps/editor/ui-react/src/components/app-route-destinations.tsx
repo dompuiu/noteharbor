@@ -1,3 +1,5 @@
+"use no memo";
+
 import { Navigate, useLocation, useParams } from "react-router-dom";
 import type DomainTypes from "../types/domain";
 import EmptyCatalogPanel from "./app-empty-catalog";

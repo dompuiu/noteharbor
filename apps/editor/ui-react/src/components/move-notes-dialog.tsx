@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { ComponentProps, JSX } from "react";
 import MoveNotesDialogForm from "./move-notes-dialog-form";
 import moveNotesDialogModelModule from "./move-notes-dialog-model";

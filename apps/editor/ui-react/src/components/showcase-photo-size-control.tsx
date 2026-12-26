@@ -1,3 +1,5 @@
+"use no memo";
+
 import { type JSX, useId } from "react";
 import photoSizeModule from "../lib/photo-size";
 

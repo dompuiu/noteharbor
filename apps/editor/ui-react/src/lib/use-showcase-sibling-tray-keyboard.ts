@@ -1,3 +1,5 @@
+"use no memo";
+
 import type DomainTypes from "../types/domain";
 import domTypeGuards from "./dom-guards";
 import resolveListboxMove from "./listbox-move";

@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { CSSProperties, JSX } from "react";
 import catalogLayoutModule from "../lib/catalog-layout";
 import photoSizeModule from "../lib/photo-size";

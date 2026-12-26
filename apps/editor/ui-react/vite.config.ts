@@ -27,6 +27,10 @@ export default defineConfig({
     // Caching. Vite injects all chunks into index.html automatically; no
     // Lazy() or Suspense changes, so runtime behavior is identical.
     rolldownOptions: {
+      // React Compiler consumes module-level "use no memo" before bundling.
+      // Dropping the directive afterward is harmless, so silence the
+      // Per-file warning about it.
+      checks: { moduleLevelDirective: false },
       output: {
         codeSplitting: {
           groups: [

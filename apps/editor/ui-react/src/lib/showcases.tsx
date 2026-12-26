@@ -1,3 +1,5 @@
+"use no memo";
+
 import { type JSX, createContext, useContext } from "react";
 import type DomainTypes from "../types/domain";
 import showcasesStateModule from "./showcases-state";

@@ -1,3 +1,5 @@
+"use no memo";
+
 import APP_VERSION from "../lib/version";
 import type { JSX } from "react";
 import SidebarRow from "./sidebar-row";

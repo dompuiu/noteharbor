@@ -1,3 +1,5 @@
+"use no memo";
+
 import { useMemo, useState } from "react";
 import type BulkTagTypes from "./bulk-tag-model.types";
 import type DomainTypes from "../types/domain";

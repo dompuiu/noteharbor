@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX, ReactPortal } from "react";
 import CloseIcon from "./close-icon";
 import bulkPanelModelModule from "./bulk-panel-model";

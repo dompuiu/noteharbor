@@ -1,3 +1,5 @@
+"use no memo";
+
 import showcaseDuplicateModule, {
   type DuplicateTreeState,
 } from "../lib/showcase-duplicate";

@@ -1,3 +1,5 @@
+"use no memo";
+
 import { useEffect, useRef } from "react";
 import type { SaveIntent } from "./note-form";
 import editableElementModule from "./editable-element";

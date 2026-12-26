@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { ComponentProps, JSX } from "react";
 import type DomainTypes from "../types/domain";
 import type ShowcaseTrayNoteCardTypes from "./showcase-tray-note-card-types";

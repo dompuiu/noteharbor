@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { CSSProperties, JSX } from "react";
 import type ShowcaseMoveDialogTypes from "./showcase-move-dialog.types";
 import showcaseMoveDialogHelpersModule from "./showcase-move-dialog-helpers";

@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX } from "react";
 
 // The shared modal shell: a dismissible scrim holding one dialog panel. A

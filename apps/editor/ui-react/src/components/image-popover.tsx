@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX } from "react";
 import imagePopoverModelModule from "./image-popover-model";
 import imagePopoverPartsModule from "./image-popover-parts";

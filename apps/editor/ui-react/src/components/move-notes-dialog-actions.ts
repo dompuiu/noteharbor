@@ -1,3 +1,5 @@
+"use no memo";
+
 import type DomainTypes from "../types/domain";
 import type { PositionMode } from "../lib/note-form";
 import apiModule from "../lib/api";

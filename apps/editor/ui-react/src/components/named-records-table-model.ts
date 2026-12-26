@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { FocusRequest, NamedRecord } from "../lib/named-records";
 import { useRef, useState } from "react";
 import type NamedRecordsTableTypes from "./named-records-table-types";

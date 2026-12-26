@@ -1,3 +1,5 @@
+"use no memo";
+
 import { type CSSProperties, useLayoutEffect } from "react";
 import imagePanZoomControllerStateModule from "./image-pan-zoom-controller-state";
 import imagePanZoomLayoutModule from "./image-pan-zoom-layout";

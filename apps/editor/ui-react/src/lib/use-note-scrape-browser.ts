@@ -1,5 +1,7 @@
 // Scrape browser readiness, polling, and retry state for the note scrape hook.
 
+"use no memo";
+
 import { useEffect, useEffectEvent, useRef } from "react";
 import type ApiTypes from "../types/api";
 import desktopBridgeModule from "./desktop-bridge";

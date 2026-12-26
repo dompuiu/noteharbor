@@ -1,3 +1,5 @@
+"use no memo";
+
 import { useEffect, useEffectEvent } from "react";
 
 interface UseDismissOnOutsideClickOptions {

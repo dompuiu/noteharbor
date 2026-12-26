@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX } from "react";
 import ShowcaseCanvas from "./showcase-canvas";
 import ShowcaseFilterRail from "./showcase-filter-rail";

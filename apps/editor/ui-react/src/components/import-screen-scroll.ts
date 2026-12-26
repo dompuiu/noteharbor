@@ -1,3 +1,5 @@
+"use no memo";
+
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import importScreenLayoutPartsModule from "./import-screen-layout-parts";
 

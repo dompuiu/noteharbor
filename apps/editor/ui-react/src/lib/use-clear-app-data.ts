@@ -1,3 +1,5 @@
+"use no memo";
+
 import type UiTypes from "../types/ui";
 import apiModule from "./api";
 import assignLocation from "./navigation";

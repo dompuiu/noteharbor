@@ -1,3 +1,5 @@
+"use no memo";
+
 import { type JSX, useEffect, useRef } from "react";
 import type ApiTypes from "../types/api";
 

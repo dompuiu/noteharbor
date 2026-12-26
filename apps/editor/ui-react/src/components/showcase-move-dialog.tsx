@@ -1,3 +1,5 @@
+"use no memo";
+
 import { type JSX, useState } from "react";
 import type DomainTypes from "../types/domain";
 import ShowcaseDialog from "./showcase-dialog";

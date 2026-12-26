@@ -1,3 +1,5 @@
+"use no memo";
+
 import type DomainTypes from "../types/domain";
 import type UiTypes from "../types/ui";
 import chooseLazy from "../lib/choose-lazy";

@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX, ReactNode } from "react";
 import type { ArchiveResult } from "../lib/use-archive-export";
 import archiveGlyphsModule from "./archive-glyphs";

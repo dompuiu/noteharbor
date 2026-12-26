@@ -1,3 +1,5 @@
+"use no memo";
+
 import type CollectionEditingTypes from "./use-collection-editing-types";
 import collectionEditingActionHelpersModule from "./use-collection-editing-action-helpers";
 import stateModule from "./collection-editing-state";

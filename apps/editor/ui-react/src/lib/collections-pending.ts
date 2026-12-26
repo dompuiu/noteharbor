@@ -1,3 +1,5 @@
+"use no memo";
+
 import { type Dispatch, type SetStateAction, useRef, useState } from "react";
 import type DomainTypes from "../types/domain";
 import type PendingCollection from "./collection-pending-types";

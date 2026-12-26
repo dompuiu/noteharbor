@@ -1,3 +1,5 @@
+"use no memo";
+
 import {
   type ComponentProps,
   type ComponentRef,

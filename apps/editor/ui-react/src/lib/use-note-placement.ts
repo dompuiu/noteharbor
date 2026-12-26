@@ -1,3 +1,5 @@
+"use no memo";
+
 import type DomainTypes from "../types/domain";
 import type { PositionMode } from "./note-form";
 import useNotePlacementHelpersModule from "./use-note-placement-helpers";

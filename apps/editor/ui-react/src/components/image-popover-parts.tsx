@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { ComponentProps, JSX } from "react";
 import ImagePopoverSurface from "./image-popover-surface";
 import ModalBackdrop from "./modal-backdrop";

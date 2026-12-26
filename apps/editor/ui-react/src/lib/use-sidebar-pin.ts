@@ -1,3 +1,5 @@
+"use no memo";
+
 import sidebarPinModule from "./sidebar-pin";
 import { useState } from "react";
 

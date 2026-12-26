@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { CSSProperties, JSX } from "react";
 import TagSuggestionsToggle from "./tag-suggestions-toggle";
 import TagsFieldChipsScroll from "./tags-field-chips";

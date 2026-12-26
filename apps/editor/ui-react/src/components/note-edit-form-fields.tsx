@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { ComponentProps, JSX } from "react";
 import noteEditFormSectionsModule from "./note-edit-form-sections";
 

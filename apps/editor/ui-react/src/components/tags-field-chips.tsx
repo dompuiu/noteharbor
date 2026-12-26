@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { InputHTMLAttributes, JSX } from "react";
 import ChipRemoveButton from "./chip-remove-button";
 import listboxChromeModule from "../lib/listbox-chrome";

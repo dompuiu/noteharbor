@@ -1,3 +1,5 @@
+"use no memo";
+
 import type DomainTypes from "../types/domain";
 import ExportArchivePanel from "./export-archive-panel";
 import ImportArchivePanel from "./import-archive-panel";

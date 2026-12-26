@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { ConflictDecision, ScrapeConflict } from "../../lib/note-scrape";
 import type { JSX } from "react";
 import type { NoteScrapeController } from "../../lib/use-note-scrape";

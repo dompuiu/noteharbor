@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX, ReactElement } from "react";
 import menuIconGlyphsAModule from "./menu-icon-glyphs-a";
 import menuIconGlyphsBModule from "./menu-icon-glyphs-b";

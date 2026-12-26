@@ -1,3 +1,5 @@
+"use no memo";
+
 import { type Dispatch, type SetStateAction, useRef, useState } from "react";
 import type { NamedRecord, NamedRecordDropTarget } from "./named-records";
 import reorderIdsModule, { type DropPlacement } from "./reorder-ids";

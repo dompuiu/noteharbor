@@ -1,3 +1,5 @@
+"use no memo";
+
 import type ImportArchivePanelTypes from "./import-archive-panel-types";
 import type { JSX } from "react";
 

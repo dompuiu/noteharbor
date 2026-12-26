@@ -1,3 +1,4 @@
+"use no memo";
 import type {
   ComponentProps,
   Dispatch,
@@ -296,5 +297,4 @@ const { CollectionPositionFields } = collectionPositionFieldsModule,
     NoteTagsSectionView,
     NoteUrlSection,
   };
-
 export default noteEditFormSectionsModule;

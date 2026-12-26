@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { ComponentProps, JSX } from "react";
 import AnchoredPopover from "./anchored-popover";
 import type DomainTypes from "../types/domain";

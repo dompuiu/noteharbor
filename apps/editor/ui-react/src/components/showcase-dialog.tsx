@@ -1,3 +1,5 @@
+"use no memo";
+
 import { type JSX, useEffect, useId, useRef } from "react";
 import ModalBackdrop from "./modal-backdrop";
 import useFocusTrap from "../lib/use-focus-trap";

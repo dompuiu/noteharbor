@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { ComponentProps, JSX } from "react";
 import type ShowcaseSpringDrawerTypes from "./showcase-spring-drawer-types";
 import SpringDrawerContent from "./showcase-spring-drawer-rows";

@@ -1,3 +1,5 @@
+"use no memo";
+
 import ActionsMenu from "../actions-menu";
 import type { ImageSlot } from "../../lib/note-form";
 import type { JSX } from "react";

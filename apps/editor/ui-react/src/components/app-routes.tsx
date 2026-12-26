@@ -1,3 +1,5 @@
+"use no memo";
+
 import { Navigate, Route, Routes } from "react-router-dom";
 import AllNotesScreen from "./all-notes-screen";
 import type ApiTypes from "../types/api";

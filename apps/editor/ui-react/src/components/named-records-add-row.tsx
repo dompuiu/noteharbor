@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { NamedRecord, NamedRecordsColumn } from "../lib/named-records";
 import type { JSX } from "react";
 

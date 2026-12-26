@@ -1,3 +1,5 @@
+"use no memo";
+
 import type BulkTagTypes from "./bulk-tag-model.types";
 import type { JSX } from "react";
 

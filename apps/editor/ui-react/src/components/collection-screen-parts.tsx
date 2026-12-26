@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { ComponentProps, JSX } from "react";
 import { Link } from "react-router-dom";
 import NotesTable from "./notes-table";

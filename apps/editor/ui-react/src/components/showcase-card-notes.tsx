@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX } from "react";
 
 // The free-text the collector wrote on the card. One block serves both leaves:

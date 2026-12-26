@@ -1,3 +1,5 @@
+"use no memo";
+
 import { type ComponentProps, type JSX, forwardRef } from "react";
 import AnchoredPopover from "./anchored-popover";
 import MenuIcon from "./menu-icon";

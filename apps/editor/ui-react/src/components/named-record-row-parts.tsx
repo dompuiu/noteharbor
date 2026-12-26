@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX, ReactNode } from "react";
 import type { NamedRecord } from "../lib/named-records";
 

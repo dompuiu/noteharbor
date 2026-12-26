@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX } from "react";
 import type ShowcaseItemsGridTypes from "./showcase-items-grid-types";
 import type ShowcaseReorderController from "../lib/showcase-reorder-controller";

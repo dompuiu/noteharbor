@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { CursorStop, RowScope, RowTarget } from "./sidebar-model";
 import { useEffect, useEffectEvent } from "react";
 import type DomainTypes from "../types/domain";

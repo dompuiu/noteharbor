@@ -1,3 +1,5 @@
+"use no memo";
+
 import showcaseTrayNoteCardModule, {
   type NoteImage,
 } from "./showcase-tray-note-card";

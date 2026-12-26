@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX } from "react";
 import ScrapeConflictOverlay from "./note-form/scrape-conflict-overlay";
 import noteEditFormHelpersModule from "./note-edit-form-helpers";

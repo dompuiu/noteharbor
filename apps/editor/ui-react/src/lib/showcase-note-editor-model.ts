@@ -1,3 +1,5 @@
+"use no memo";
+
 import { useEffect, useEffectEvent, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type DomainTypes from "../types/domain";

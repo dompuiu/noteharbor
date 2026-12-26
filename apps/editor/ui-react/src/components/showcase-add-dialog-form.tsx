@@ -1,3 +1,5 @@
+"use no memo";
+
 import { type Dispatch, type JSX, type SetStateAction, useState } from "react";
 
 interface GroupingNameFormProperties {

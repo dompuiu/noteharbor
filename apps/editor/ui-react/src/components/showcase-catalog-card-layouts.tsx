@@ -1,3 +1,4 @@
+"use no memo";
 import type { ComponentProps, JSX } from "react";
 import type DomainTypes from "../types/domain";
 import ShowcaseCardNotes from "./showcase-card-notes";
@@ -296,5 +297,4 @@ const { resolveActivationLabel } = showcaseCatalogCardHelpers,
   catalogCardLayoutsModule = {
     CatalogCardContent,
   };
-
 export default catalogCardLayoutsModule;

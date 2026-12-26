@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { TableFilterBarHandle } from "./table-filter-bar";
 import { useEffect } from "react";
 import useShowcasePickerModal from "../lib/use-showcase-picker-modal";

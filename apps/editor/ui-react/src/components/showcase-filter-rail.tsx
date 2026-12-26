@@ -1,3 +1,5 @@
+"use no memo";
+
 import showcaseScreenModule, {
   type CardFilter,
   type MeterAria,

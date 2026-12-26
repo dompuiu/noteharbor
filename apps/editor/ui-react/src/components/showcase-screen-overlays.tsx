@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX } from "react";
 import type ShowcaseScreenOverlaysTypes from "./showcase-screen-overlays-types";
 import showcaseScreenOverlaysPartsModule from "./showcase-screen-overlays-parts";

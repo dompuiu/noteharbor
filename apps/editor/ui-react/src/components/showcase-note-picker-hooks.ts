@@ -1,3 +1,5 @@
+"use no memo";
+
 import { useRef, useState } from "react";
 import type DomainTypes from "../types/domain";
 import type ShowcaseNotePickerTypes from "./showcase-note-picker-types";

@@ -1,3 +1,5 @@
+"use no memo";
+
 import { useNavigate, useParams } from "react-router-dom";
 import { useRef, useState } from "react";
 import type { CardFilter } from "../lib/showcase-screen";

@@ -1,3 +1,5 @@
+"use no memo";
+
 import type { JSX } from "react";
 import type ShowcaseSiblingTrayTypes from "./showcase-sibling-tray-types";
 import SiblingTraySurface from "./showcase-sibling-tray-parts";
