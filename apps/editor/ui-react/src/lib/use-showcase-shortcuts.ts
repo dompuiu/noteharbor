@@ -27,25 +27,17 @@ type CardShortcut = NonNullable<
 const { SHOWCASE_CARD_SELECTOR } = showcaseScreenModule,
   {
     cardFocusBaseIndex,
-    cardIndex,
     cardNode,
     cardShortcut,
+    cardStopsFor,
     isShowcaseShortcutEvent,
-    pageStep,
+    pageStepForStops,
     parentNodeFor,
+    stopIndexForActive,
   } = useShowcaseShortcutsHelpersModule,
   // ── Keyboard navigation ─────────────────────────────────────────────────
   // The canvas owns one window-level key map. Overlays and editable fields take
   // The keys first, then the map walks the card stops the way the screen reads.
-  cardElements = function cardElements(
-    context: Readonly<UseShowcaseShortcutsOptions>,
-  ): readonly HTMLElement[] {
-    const root = context.sectionRef.current;
-    if (!root) {
-      return [];
-    }
-    return [...root.querySelectorAll<HTMLElement>(SHOWCASE_CARD_SELECTOR)];
-  },
   focusedCard = function focusedCard(
     context: Readonly<UseShowcaseShortcutsOptions>,
   ): HTMLElement | undefined {
@@ -64,48 +56,54 @@ const { SHOWCASE_CARD_SELECTOR } = showcaseScreenModule,
       undefined
     );
   },
+  focusedStopIndex = function focusedStopIndex(
+    context: Readonly<UseShowcaseShortcutsOptions>,
+    stops: ReturnType<typeof cardStopsFor>,
+  ): number {
+    return stopIndexForActive(stops, focusedCard(context));
+  },
+  focusStopAt = function focusStopAt(
+    context: Readonly<UseShowcaseShortcutsOptions>,
+    index: number,
+  ): void {
+    const stops = cardStopsFor(context.sectionRef.current),
+      clamped = Math.min(Math.max(index, 0), stops.length - 1);
+    if (stops.length > 0) {
+      stops[clamped]?.focus();
+    }
+  },
   focusCardAt = function focusCardAt(
     context: Readonly<UseShowcaseShortcutsOptions>,
     index: number,
   ): void {
-    const cards = cardElements(context);
-    if (cards.length === 0) {
-      return;
-    }
-    {
-      const clamped = Math.min(Math.max(index, 0), cards.length - 1);
-      cards[clamped]?.focus();
-    }
+    focusStopAt(context, index);
   },
   moveCardFocus = function moveCardFocus(
     context: Readonly<UseShowcaseShortcutsOptions>,
     offset: number,
   ): void {
-    const cards = cardElements(context);
-    if (cards.length === 0) {
-      return;
-    }
-    {
-      const current = focusedCard(context),
-        currentIndex = cardIndex(cards, current),
-        baseIndex = cardFocusBaseIndex(currentIndex, offset),
-        nextIndex = Math.min(Math.max(baseIndex + offset, 0), cards.length - 1);
-      cards[nextIndex]?.focus();
+    const stops = cardStopsFor(context.sectionRef.current),
+      currentIndex = focusedStopIndex(context, stops),
+      baseIndex = cardFocusBaseIndex(currentIndex, offset),
+      nextIndex = Math.min(Math.max(baseIndex + offset, 0), stops.length - 1);
+    if (stops.length > 0) {
+      stops[nextIndex]?.focus();
     }
   },
   pageCardFocus = function pageCardFocus(
     context: Readonly<UseShowcaseShortcutsOptions>,
     direction: number,
   ): void {
-    const cards = cardElements(context);
-    if (cards.length === 0) {
-      return;
-    }
-    {
-      const current = focusedCard(context),
-        currentIndex = cardIndex(cards, current),
-        baseIndex = Math.max(currentIndex, 0);
-      focusCardAt(context, baseIndex + direction * pageStep(cards));
+    const stops = cardStopsFor(context.sectionRef.current),
+      currentIndex = focusedStopIndex(context, stops),
+      baseIndex = Math.max(currentIndex, 0),
+      step = pageStepForStops(stops, currentIndex),
+      nextIndex = Math.min(
+        Math.max(baseIndex + direction * step, 0),
+        stops.length - 1,
+      );
+    if (stops.length > 0) {
+      stops[nextIndex]?.focus();
     }
   },
   doesAddAfterFocusedCard = function doesAddAfterFocusedCard(
@@ -159,7 +157,7 @@ const { SHOWCASE_CARD_SELECTOR } = showcaseScreenModule,
     },
     last: (context, event) => {
       event.preventDefault();
-      focusCardAt(context, cardElements(context).length - 1);
+      focusCardAt(context, cardStopsFor(context.sectionRef.current).length - 1);
     },
     next: (context, event) => {
       event.preventDefault();

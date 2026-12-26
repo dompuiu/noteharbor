@@ -8,10 +8,14 @@ interface ShowcaseItemsGridProperties extends ShowcaseGridActionProperties {
   readonly onRenameGrouping: (node: DomainTypes.ShowcaseNode) => void;
 }
 
-interface ShowcaseItemsGridContentProperties extends ShowcaseItemsGridProperties {
+interface ShowcaseCellGridProperties extends ShowcaseItemsGridProperties {
   readonly canDuplicate: boolean;
   readonly catalogLayout: string;
   readonly reorderEnabled: boolean;
+}
+
+interface ShowcaseItemsGridContentProperties {
+  readonly grid: ShowcaseCellGridProperties;
   readonly reorder: ShowcaseReorderController;
 }
 
@@ -22,46 +26,46 @@ interface ShowcaseNodeMenuFlags {
 
 interface ShowcaseNodeMenuProperties {
   readonly flags: ShowcaseNodeMenuFlags;
-  readonly grid: ShowcaseItemsGridContentProperties;
+  readonly grid: ShowcaseCellGridProperties;
   readonly node: DomainTypes.ShowcaseNode;
-}
-
-interface ShowcaseCellProperties {
-  readonly grid: ShowcaseItemsGridContentProperties;
-  readonly node: DomainTypes.ShowcaseNode;
-}
-
-interface ShowcaseNodeDrawerProperties {
-  readonly node: DomainTypes.ShowcaseNode;
-  readonly reorder: ShowcaseReorderController;
 }
 
 interface ShowcaseCardContentProperties {
-  readonly grid: ShowcaseItemsGridContentProperties;
+  readonly grid: ShowcaseCellGridProperties;
   readonly grip: LockedReactNode;
   readonly menu: LockedReactNode;
   readonly node: DomainTypes.ShowcaseNode;
 }
 
-interface ShowcaseCellContentProperties {
-  readonly grid: ShowcaseItemsGridContentProperties;
-  readonly label: string | undefined;
-  readonly menu: LockedReactNode;
-  readonly node: DomainTypes.ShowcaseNode;
-}
+type ReorderActions = ShowcaseReorderController["actions"];
+type ReorderDropTarget = NonNullable<ShowcaseReorderController["dropTarget"]>;
+type ReorderDrawerTarget = NonNullable<
+  ShowcaseReorderController["drawerTarget"]
+>;
+type ReorderPlacement = ReorderDropTarget["placement"];
 
-interface ShowcaseGroupingCellContentProperties extends ShowcaseCellContentProperties {
+interface ShowcaseGridItemProperties {
+  readonly actions: ReorderActions;
+  readonly drawerDraggedId: number | undefined;
+  readonly drawerTarget: ReorderDrawerTarget | undefined;
+  readonly dropPlacement: ReorderPlacement | undefined;
+  readonly grid: ShowcaseCellGridProperties;
+  readonly isDragged: boolean;
+  readonly isDrawerOpen: boolean;
   readonly isSpringing: boolean;
+  readonly node: DomainTypes.ShowcaseNode;
 }
 
 export default interface ShowcaseItemsGridTypes {
   readonly ShowcaseItemsGridProperties: ShowcaseItemsGridProperties;
+  readonly ShowcaseCellGridProperties: ShowcaseCellGridProperties;
   readonly ShowcaseItemsGridContentProperties: ShowcaseItemsGridContentProperties;
   readonly ShowcaseNodeMenuFlags: ShowcaseNodeMenuFlags;
   readonly ShowcaseNodeMenuProperties: ShowcaseNodeMenuProperties;
-  readonly ShowcaseCellProperties: ShowcaseCellProperties;
-  readonly ShowcaseNodeDrawerProperties: ShowcaseNodeDrawerProperties;
   readonly ShowcaseCardContentProperties: ShowcaseCardContentProperties;
-  readonly ShowcaseCellContentProperties: ShowcaseCellContentProperties;
-  readonly ShowcaseGroupingCellContentProperties: ShowcaseGroupingCellContentProperties;
+  readonly ShowcaseGridItemProperties: ShowcaseGridItemProperties;
+  readonly ReorderActions: ReorderActions;
+  readonly ReorderDropTarget: ReorderDropTarget;
+  readonly ReorderDrawerTarget: ReorderDrawerTarget;
+  readonly ReorderPlacement: ReorderPlacement;
 }

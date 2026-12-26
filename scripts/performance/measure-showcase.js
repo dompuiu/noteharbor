@@ -21,22 +21,32 @@ const {
     IMAGE_SETTLE_TIMEOUT_MS,
     READY_TIMEOUT_MS,
     SHOWCASE_CARD_SELECTOR,
+    SHOWCASE_CELL_SELECTOR,
+    SHOWCASE_DRAG_OVER_STEPS,
     SHOWCASE_SCROLL_DURATION_MS,
     SHOWCASE_SCROLL_SELECTOR,
     SHOWCASE_SCROLL_STEP_PX,
+    SHOWCASE_VIRTUAL_GRID_SELECTOR,
   } = measureConstantsModule,
   {
+    clearCommits,
     createContext,
     createMeasuredPage,
     ignoreFailure,
     parkMouse,
+    readCommits,
     readHeap,
     settleQuiet,
   } = measureBrowserModule,
-  { waitForShowcaseCardsInPage, waitForShowcaseImagesInPage } =
-    measurePageInteractionsModule,
+  {
+    endShowcaseDragInPage,
+    moveShowcaseDragOverInPage,
+    startShowcaseDragInPage,
+    waitForShowcaseCardsInPage,
+    waitForShowcaseImagesInPage,
+  } = measurePageInteractionsModule,
   { waitForTableReady } = measureLoadModule,
-  { lastLcp, longTaskSummary, ttiAt } = measureTimingModule,
+  { commitSummary, lastLcp, longTaskSummary, ttiAt } = measureTimingModule,
   { measureScroll } = measureScrollModule,
   { roundTo } = metricsModule;
 
@@ -51,6 +61,7 @@ const waitForShowcaseCards = async function waitForShowcaseCards(page, plan) {
     {
       expected: plan.showcaseCards,
       selector: SHOWCASE_CARD_SELECTOR,
+      virtualSelector: SHOWCASE_VIRTUAL_GRID_SELECTOR,
     },
     { polling: "raf", timeout: READY_TIMEOUT_MS },
   );
@@ -74,10 +85,13 @@ const waitForShowcaseImages = async function waitForShowcaseImages(page) {
 @returns {Promise<{ readonly performanceState: PerfState, readonly readyAt: number }>}
 */
 const loadShowcase = async function loadShowcase({ baseUrl, page, plan }) {
-  await page.goto(`${baseUrl}/portfolio/showcases/${plan.showcase.id}/view`, {
-    timeout: READY_TIMEOUT_MS,
-    waitUntil: "domcontentloaded",
-  });
+  await page.goto(
+    `${baseUrl}/portfolio/showcases/${plan.showcase.id}/view?perf`,
+    {
+      timeout: READY_TIMEOUT_MS,
+      waitUntil: "domcontentloaded",
+    },
+  );
   const readyAt = await waitForShowcaseCards(page, plan);
   await waitForShowcaseImages(page);
   const performanceState = await settleQuiet(page);
@@ -109,20 +123,26 @@ const showcaseTimingMetrics = function showcaseTimingMetrics({
 };
 
 /**
-@param {{ readonly heap: { readonly domNodes: number, readonly jsHeapUsedMb: number }, readonly imageCount: number, readonly performanceState: PerfState, readonly readyAt: number, readonly scroll: import("./measure-types.js").ScrollSummary }} input
+@param {{ readonly dragOver: { readonly commitCount: number, readonly maxMs: number, readonly renderedCards: number }, readonly heap: { readonly domNodes: number, readonly jsHeapUsedMb: number }, readonly imageCount: number, readonly performanceState: PerfState, readonly readyAt: number, readonly renderedCards: number, readonly scroll: import("./measure-types.js").ScrollSummary }} input
 @returns {Record<string, number>}
 */
 const showcaseMetrics = function showcaseMetrics({
+  dragOver,
   heap,
   imageCount,
   performanceState,
   readyAt,
+  renderedCards,
   scroll,
 }) {
   return {
     showcaseDomNodes: heap.domNodes,
+    showcaseDragOverCommitCount: dragOver.commitCount,
+    showcaseDragOverCommitMaxMs: dragOver.maxMs,
+    showcaseDragOverRenderedCards: dragOver.renderedCards,
     showcaseImageRequests: imageCount,
     showcaseJsHeapMb: heap.jsHeapUsedMb,
+    showcaseRenderedCards: renderedCards,
     ...showcaseTimingMetrics({ performanceState, readyAt, scroll }),
   };
 };
@@ -138,6 +158,30 @@ const measureShowcaseScroll = async function measureShowcaseScroll(page) {
     selector: SHOWCASE_SCROLL_SELECTOR,
     step: SHOWCASE_SCROLL_STEP_PX,
   });
+};
+
+/**
+@param {Page} page
+@returns {Promise<{ readonly commitCount: number, readonly maxMs: number, readonly renderedCards: number }>}
+*/
+const measureShowcaseDragOver = async function measureShowcaseDragOver(page) {
+  await page.evaluate(startShowcaseDragInPage, SHOWCASE_CELL_SELECTOR);
+  await clearCommits(page);
+  await page.evaluate(moveShowcaseDragOverInPage, {
+    cellSelector: SHOWCASE_CELL_SELECTOR,
+    steps: SHOWCASE_DRAG_OVER_STEPS,
+  });
+  const commits = await readCommits(page);
+  await page.evaluate(endShowcaseDragInPage, SHOWCASE_CELL_SELECTOR);
+  let renderedCards = 0;
+  for (const commit of commits) {
+    renderedCards = Math.max(renderedCards, commit.rows);
+  }
+  return {
+    commitCount: commits.length,
+    maxMs: commitSummary(commits).maxMs,
+    renderedCards,
+  };
 };
 
 /**
@@ -168,12 +212,16 @@ const loadShowcasePage = async function loadShowcasePage({
 const measureShowcaseOnPage = async function measureShowcaseOnPage(options) {
   const { heap, imageCount, page, performanceState, readyAt } =
     await loadShowcasePage(options);
+  const renderedCards = await page.locator(SHOWCASE_CARD_SELECTOR).count();
+  const dragOver = await measureShowcaseDragOver(page);
   const scroll = await measureShowcaseScroll(page);
   return showcaseMetrics({
+    dragOver,
     heap,
     imageCount,
     performanceState,
     readyAt,
+    renderedCards,
     scroll,
   });
 };

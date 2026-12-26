@@ -4,6 +4,7 @@ import showcaseImagesModule from "../../src/lib/showcase-images";
 
 const {
     firstAvailableNoteImage,
+    firstThumbnailNoteImage,
     pickBackImage,
     pickNoteImage,
     versionedImagePath,
@@ -68,7 +69,69 @@ const {
       "/api/images/notes/1/back-thumb.jpg?v=rev-2",
     );
     expect(pickBackImage(note)).toBe("");
+  },
+  frontFullBackThumbNote = makeNote({
+    images: [
+      makeImage({
+        localPath: "/api/images/notes/3/front.jpg",
+        type: "front",
+        variant: "full",
+      }),
+      makeImage({
+        localPath: "/api/images/notes/3/back-thumb.jpg",
+        type: "back",
+        variant: "thumbnail",
+      }),
+    ],
+    updated_at: "v3",
+  }),
+  fullScanOnlyNote = makeNote({
+    images: [
+      makeImage({
+        localPath: "/api/images/notes/4/front.jpg",
+        type: "front",
+        variant: "full",
+      }),
+    ],
+  }),
+  expectFrontThumbnail = function expectFrontThumbnail(): void {
+    expect(firstThumbnailNoteImage(note)).toStrictEqual({
+      path: "/api/images/notes/1/front-thumb.jpg?v=rev-1",
+      type: "front",
+      variant: "thumbnail",
+    });
+  },
+  expectBackThumbnailFallback = function expectBackThumbnailFallback(): void {
+    expect(firstThumbnailNoteImage(frontFullBackThumbNote)).toStrictEqual({
+      path: "/api/images/notes/3/back-thumb.jpg?v=v3",
+      type: "back",
+      variant: "thumbnail",
+    });
+  },
+  expectFullScansSkipped = function expectFullScansSkipped(): void {
+    expect(firstThumbnailNoteImage(fullScanOnlyNote)).toBeUndefined();
+    expect(firstThumbnailNoteImage(makeNote({ images: [] }))).toBeUndefined();
   };
+
+describe("firstThumbnailNoteImage", () => {
+  test("returns the front thumbnail and ignores the full scan", () => {
+    expect.hasAssertions();
+
+    expectFrontThumbnail();
+  });
+
+  test("falls back to a back thumbnail when no front thumbnail exists", () => {
+    expect.hasAssertions();
+
+    expectBackThumbnailFallback();
+  });
+
+  test("returns undefined when only full scans exist", () => {
+    expect.hasAssertions();
+
+    expectFullScansSkipped();
+  });
+});
 
 describe("versionedImagePath", () => {
   test("appends the note version to cache-bust", () => {

@@ -8,6 +8,7 @@ import type ShowcaseScreenStageTypes from "./showcase-screen-stage-types";
 import ShowcaseStatus from "./showcase-status";
 import showcaseScreenStageHeaderProperties from "./showcase-screen-stage-header-properties";
 import showcaseScreenStageProperties from "./showcase-screen-stage-properties";
+import useShowcaseStagePropertiesModule from "./use-showcase-stage-properties";
 
 type ShowcaseScreenStageProperties =
   ShowcaseScreenStageTypes["ShowcaseScreenStageProperties"];
@@ -23,10 +24,10 @@ const {
   } = showcaseScreenStageHeaderProperties,
   {
     stageCanvasDataProperties,
-    stageCanvasHandlerProperties,
     stageFilterDataProperties,
     stageFilterHandlerProperties,
   } = showcaseScreenStageProperties,
+  { useShowcaseStageProperties } = useShowcaseStagePropertiesModule,
   StageHeader = function StageHeader({
     properties,
   }: StagePartProperties): JSX.Element {
@@ -55,10 +56,11 @@ const {
   StageCanvas = function StageCanvas({
     properties,
   }: StagePartProperties): JSX.Element {
+    const stage = useShowcaseStageProperties(properties);
     return (
       <ShowcaseCanvas
-        {...stageCanvasDataProperties(properties)}
-        {...stageCanvasHandlerProperties(properties)}
+        {...stageCanvasDataProperties(properties, stage.gridProperties)}
+        {...stage.canvasHandlers}
       />
     );
   },

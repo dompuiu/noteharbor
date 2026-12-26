@@ -79,14 +79,17 @@ const resetTableScrollInPage = function resetTableScrollInPage() {
 };
 
 /**
-@param {{ readonly expected: number, readonly selector: string }} options
+@param {{ readonly expected: number, readonly selector: string, readonly virtualSelector: string }} options
 @returns {number | false}
 */
 const waitForShowcaseCardsInPage = function waitForShowcaseCardsInPage({
   expected,
   selector,
+  virtualSelector,
 }) {
-  if (document.querySelectorAll(selector).length === expected) {
+  const count = document.querySelectorAll(selector).length,
+    isVirtual = document.querySelector(virtualSelector) !== null;
+  if (count > 0 && count <= expected && (isVirtual || count === expected)) {
     return performance.now();
   }
   return false;
@@ -102,11 +105,95 @@ const waitForShowcaseImagesInPage = function waitForShowcaseImagesInPage(
   return images.length > 0 && images.every((image) => image.complete);
 };
 
+/** @param {string} selector @returns {Promise<void>} */
+const startShowcaseDragInPage = async function startShowcaseDragInPage(
+  selector,
+) {
+  const source = [...document.querySelectorAll(selector)].find(
+    (cell) => cell instanceof HTMLElement,
+  );
+  if (source === undefined) {
+    throw new Error("showcase drag source is missing");
+  }
+  const dataTransfer = new DataTransfer();
+  source.dispatchEvent(
+    new DragEvent("dragstart", {
+      bubbles: true,
+      cancelable: true,
+      dataTransfer,
+    }),
+  );
+  await new Promise((resolve) => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(resolve);
+    });
+  });
+};
+
+/**
+@param {{ readonly cellSelector: string, readonly steps: number }} options
+@returns {Promise<void>}
+*/
+const moveShowcaseDragOverInPage = async function moveShowcaseDragOverInPage(
+  options,
+) {
+  const cells = [...document.querySelectorAll(options.cellSelector)].filter(
+    (cell) => cell instanceof HTMLElement,
+  );
+  if (cells.length < 2) {
+    throw new Error("showcase drag targets are missing");
+  }
+  const TARGET_WINDOW = 8,
+    TARGET_OFFSET = 2,
+    LEFT_RATIO = 0.1,
+    MIDDLE_RATIO = 0.5,
+    dataTransfer = new DataTransfer();
+  /** @param {number} index @returns {void} */
+  const dispatchStep = function dispatchStep(index) {
+    const target = cells[(index % TARGET_WINDOW) + TARGET_OFFSET] ?? cells[1],
+      bounds = target.getBoundingClientRect();
+    target.dispatchEvent(
+      new DragEvent("dragover", {
+        bubbles: true,
+        cancelable: true,
+        clientX: bounds.left + bounds.width * LEFT_RATIO,
+        clientY: bounds.top + bounds.height * MIDDLE_RATIO,
+        dataTransfer,
+      }),
+    );
+  };
+  /** @param {number} index @returns {Promise<void>} */
+  const moveStep = async function moveStep(index) {
+    if (index >= options.steps) {
+      return;
+    }
+    dispatchStep(index);
+    await new Promise((resolve) => {
+      requestAnimationFrame(resolve);
+    });
+    await moveStep(index + 1);
+  };
+  await moveStep(0);
+};
+
+/** @param {string} selector @returns {void} */
+const endShowcaseDragInPage = function endShowcaseDragInPage(selector) {
+  const source = [...document.querySelectorAll(selector)].find(
+    (cell) => cell instanceof HTMLElement,
+  );
+  if (source instanceof HTMLElement) {
+    source.dispatchEvent(new Event("dragend", { bubbles: true }));
+  }
+};
+
 const measurePageInteractionsModule = {
+  endShowcaseDragInPage,
   focusRowAtInPage,
   isDragRowSwappedInPage,
+  moveShowcaseDragOverInPage,
   resetTableScrollInPage,
   selectionClickInPage,
+  startShowcaseDragInPage,
   uncheckSelectionInPage,
   waitForShowcaseCardsInPage,
   waitForShowcaseImagesInPage,

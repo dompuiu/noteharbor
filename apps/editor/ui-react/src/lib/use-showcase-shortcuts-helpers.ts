@@ -1,4 +1,8 @@
+import showcaseGridFocusModule, {
+  type ShowcaseCardStop,
+} from "./showcase-grid-focus";
 import type DomainTypes from "../types/domain";
+import domTypeGuards from "./dom-guards";
 import editableElementModule from "./editable-element";
 import showcaseScreenModule from "./showcase-screen";
 import showcaseTreeModule from "./showcase-tree";
@@ -17,6 +21,7 @@ type CardShortcut =
 // Precedence, so the walk, the page jumps, the add key and Escape cannot
 // Disagree with the help sheet.
 const { findNodeById } = showcaseScreenModule,
+  { listShowcaseStops, stopIndexForCard } = showcaseGridFocusModule,
   { findParentId } = showcaseTreeModule,
   { isEditableElement } = editableElementModule,
   cardShortcutByKey = new Map<string, CardShortcut>([
@@ -57,33 +62,49 @@ const { findNodeById } = showcaseScreenModule,
     }
     return 1;
   },
+  pageColumns = function pageColumns(rects: readonly LockedDOMRect[]): number {
+    const firstTop = rects[0].top;
+    return (
+      rects.filter((rect) => Math.abs(rect.top - firstTop) < 1).length || 1
+    );
+  },
+  sortedTops = function sortedTops(rects: readonly LockedDOMRect[]): number[] {
+    const tops = [...new Set(rects.map((rect) => Math.round(rect.top)))];
+    tops.sort((left, right) => left - right);
+    return tops;
+  },
   pageStep = function pageStep(cards: readonly LockedHTMLElement[]): number {
     if (cards.length < 2) {
       return 1;
     }
 
     const rects = cards.map((card) => card.getBoundingClientRect()),
-      firstTop = rects[0].top,
-      columns =
-        rects.filter((rect: LockedDOMRect) => Math.abs(rect.top - firstTop) < 1)
-          .length || 1;
-    {
-      const tops = [
-        ...new Set(rects.map((rect: LockedDOMRect) => Math.round(rect.top))),
-      ];
-      tops.sort((left, right) => left - right);
+      columns = pageColumns(rects),
+      tops = sortedTops(rects);
 
-      return Math.max(1, pageRowsPerPage(pagePitch(tops, rects)) * columns);
-    }
+    return Math.max(1, pageRowsPerPage(pagePitch(tops, rects)) * columns);
   },
-  cardIndex = function cardIndex(
-    cards: readonly LockedHTMLElement[],
-    current: LockedHTMLElement | undefined,
-  ): number {
-    if (current) {
-      return cards.indexOf(current);
+  stopElements = function stopElements(
+    stops: readonly ShowcaseCardStop[],
+  ): LockedHTMLElement[] {
+    const elements: LockedHTMLElement[] = [];
+    for (const entry of stops) {
+      if (entry.element) {
+        elements.push(entry.element);
+      }
     }
-    return -1;
+    return elements;
+  },
+  pageStepForStops = function pageStepForStops(
+    stops: readonly ShowcaseCardStop[],
+    index: number,
+  ): number {
+    const stop = stops.at(index),
+      controllerStep = stop?.controller?.pageStep();
+    if (controllerStep !== undefined) {
+      return controllerStep;
+    }
+    return pageStep(stopElements(stops));
   },
   cardFocusBaseIndex = function cardFocusBaseIndex(
     currentIndex: number,
@@ -154,14 +175,30 @@ const { findNodeById } = showcaseScreenModule,
     }
     return true;
   },
+  cardStopsFor = function cardStopsFor(
+    root: LockedElement | null | undefined,
+  ): readonly ShowcaseCardStop[] {
+    if (!root) {
+      return [];
+    }
+    return listShowcaseStops(domTypeGuards.requireElement(root));
+  },
+  stopIndexForActive = function stopIndexForActive(
+    stops: readonly ShowcaseCardStop[],
+    activeCard: LockedHTMLElement | undefined,
+  ): number {
+    return stopIndexForCard(stops, activeCard);
+  },
   useShowcaseShortcutsHelpersModule = {
     cardFocusBaseIndex,
-    cardIndex,
     cardNode,
     cardShortcut,
+    cardStopsFor,
     isShowcaseShortcutEvent,
     pageStep,
+    pageStepForStops,
     parentNodeFor,
+    stopIndexForActive,
   };
 
 export default useShowcaseShortcutsHelpersModule;

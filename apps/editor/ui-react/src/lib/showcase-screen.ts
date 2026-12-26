@@ -1,6 +1,8 @@
 import type ApiTypes from "../types/api";
 import type DomainTypes from "../types/domain";
 import type ShowcaseScreenDragTypes from "./showcase-screen-drag-types";
+import domTypeGuards from "./dom-guards";
+import showcaseGridFocusModule from "./showcase-grid-focus";
 import showcaseScreenDragLabelsModule from "./showcase-screen-drag-labels";
 
 // ── Local view-model types ────────────────────────────────────────────────
@@ -95,6 +97,8 @@ interface ActionMenuItem {
 // Ghost add cards at each level. Keeping it in one place stops the keyboard
 // Walk and the click target from drifting apart.
 const { dragOutcomeLabel, findNodeById } = showcaseScreenDragLabelsModule,
+  { parseShowcaseNodeIdSelector, isShowcaseGridNodeRevealed } =
+    showcaseGridFocusModule,
   SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
   CARD_FILTERS: CardFilterOption[] = [
     { label: "All", value: "all" },
@@ -140,6 +144,34 @@ const { dragOutcomeLabel, findNodeById } = showcaseScreenDragLabelsModule,
   // The frame can also carry the collector somewhere else first — opening a
   // Card's actions menu, say — so the hand-off only fires while focus is still
   // Where the change left it, or on the body once the old control is gone.
+  hasFocusedDirectShowcaseControl = function hasFocusedDirectShowcaseControl(
+    section: LockedHTMLElement,
+    selector: string,
+  ): boolean {
+    const direct = section.querySelector<HTMLElement>(selector);
+    if (direct) {
+      direct.focus();
+      return true;
+    }
+    return false;
+  },
+  revealShowcaseControlTarget = function revealShowcaseControlTarget(
+    sectionReference: LockedReferenceObject<LockedHTMLElement | null>,
+    selector: string,
+  ): void {
+    const section = sectionReference.current,
+      nodeId = parseShowcaseNodeIdSelector(selector);
+    if (!section || hasFocusedDirectShowcaseControl(section, selector)) {
+      return;
+    }
+    if (nodeId !== undefined) {
+      isShowcaseGridNodeRevealed(
+        domTypeGuards.requireElement(section),
+        nodeId,
+        selector,
+      );
+    }
+  },
   focusShowcaseControl = function focusShowcaseControl(
     sectionReference: LockedReferenceObject<LockedHTMLElement | null>,
     selector: string,
@@ -152,8 +184,7 @@ const { dragOutcomeLabel, findNodeById } = showcaseScreenDragLabelsModule,
       if (focused !== document.body && focused !== focusedWhenScheduled) {
         return;
       }
-
-      sectionReference.current?.querySelector<HTMLElement>(selector)?.focus();
+      revealShowcaseControlTarget(sectionReference, selector);
     });
   },
   // The card stop for one tree node. Focus hand-offs build this in several

@@ -19,7 +19,9 @@ interface ShowcaseGridProperties {
   readonly catalogLayout?: string;
   readonly children: LockedReactNode;
   readonly elementClass?: string;
+  readonly gridRef?: (element: LockedHTMLElement | null) => void;
   readonly size?: string;
+  readonly virtualized?: boolean;
 }
 
 const { minWidthForPhotoSize, normalizePhotoSize } = photoSizeModule,
@@ -47,18 +49,28 @@ const { minWidthForPhotoSize, normalizePhotoSize } = photoSizeModule,
       "--showcase-card-min": `${minWidthForPhotoSize(size)}px`,
     };
   },
+  resolveVirtualizedFlag = function resolveVirtualizedFlag(
+    isVirtualized: boolean | undefined,
+  ): string | undefined {
+    if (isVirtualized === true) {
+      return "true";
+    }
+    return undefined;
+  },
   ShowcaseGrid = function ShowcaseGrid(
     properties: ShowcaseGridProperties,
   ): JSX.Element {
-    const size = properties.size ?? "small";
+    const size = properties.size ?? "small",
+      catalogLayout = resolveCatalogLayout(properties.catalogLayout),
+      virtualized = resolveVirtualizedFlag(properties.virtualized);
     return (
       <div
         className={resolveShowcaseGridClassName(properties.elementClass ?? "")}
-        data-catalog-layout={
-          resolveCatalogLayout(properties.catalogLayout) ?? undefined
-        }
+        data-catalog-layout={catalogLayout ?? undefined}
         data-photo-size={normalizePhotoSize(size)}
+        data-showcase-virtual-grid={virtualized}
         data-testid="showcase-grid"
+        ref={properties.gridRef}
         style={resolveShowcaseGridStyle(size)}
       >
         {properties.children}

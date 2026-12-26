@@ -8,6 +8,7 @@ import ConnectionError from "./connection-error";
 import type DomainTypes from "../types/domain";
 import ImportScreen from "./import-screen";
 import type { JSX } from "react";
+import ShowcasePerformanceBoundary from "./showcase-performance-boundary";
 import ShowcaseScreen from "./showcase-screen";
 import appRouteDestinationsModule from "./app-route-destinations";
 import routesModule from "../lib/routes";
@@ -121,11 +122,18 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
       />
     );
   },
+  ShowcaseRoute = function ShowcaseRoute(): JSX.Element {
+    return (
+      <ShowcasePerformanceBoundary>
+        <ShowcaseScreen />
+      </ShowcasePerformanceBoundary>
+    );
+  },
   showcaseRoutes = function showcaseRoutes(): JSX.Element {
     return (
       <>
         <Route
-          element={<ShowcaseScreen />}
+          element={<ShowcaseRoute />}
           path={SHOWCASE_ROUTES.showcase(":id")}
         />
         <Route

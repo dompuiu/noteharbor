@@ -18,6 +18,10 @@ interface ShowcaseViewOptions {
   readonly setAnnouncement: (message: string) => void;
 }
 
+type ShowcaseViewDerivedOptions = Readonly<
+  Pick<ShowcaseViewOptions, "cardFilter" | "nodes">
+>;
+
 interface ShowcaseLocationView {
   readonly hash: string;
   readonly pathname: string;
@@ -154,7 +158,7 @@ const { CARD_FILTERS, showcaseMeterAria } = showcaseScreenModule,
     return ownedPercentValue;
   },
   resolveFilterAndMetrics = function resolveFilterAndMetrics(
-    options: Readonly<ShowcaseViewOptions>,
+    options: Readonly<ShowcaseViewDerivedOptions>,
     drill: Readonly<ShowcaseDrillState>,
   ): { readonly filter: ShowcaseFilterState; readonly metrics: LevelMetrics } {
     const displayChildren = drill.displayNode?.children ?? options.nodes,
@@ -167,8 +171,8 @@ const { CARD_FILTERS, showcaseMeterAria } = showcaseScreenModule,
     return { filter, metrics };
   },
   resolveViewDerived = function resolveViewDerived(
-    options: Readonly<ShowcaseViewOptions>,
-    location: Readonly<ShowcaseLocationView>,
+    options: Readonly<ShowcaseViewDerivedOptions>,
+    location: Readonly<Pick<ShowcaseLocationView, "search">>,
   ): ShowcaseViewDerived {
     const entryNode = resolveEntryNode(location.search),
       drill = resolveShowcaseDrill(options.nodes, entryNode),

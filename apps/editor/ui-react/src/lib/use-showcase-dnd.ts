@@ -1,5 +1,5 @@
-import { type Dispatch, type SetStateAction, useState } from "react";
 import showcaseScreenModule, { type DragState } from "./showcase-screen";
+import { useLayoutEffect, useMemo, useReducer, useRef } from "react";
 import type DomainTypes from "../types/domain";
 import chooseLazy from "./choose-lazy";
 import showcaseTreeModule from "./showcase-tree";
@@ -13,10 +13,17 @@ interface UseShowcaseDndOptions {
   ) => Promise<boolean> | undefined;
 }
 
+interface DragStore {
+  readonly getSnapshot: () => DragState | undefined;
+  readonly setDragState: (next: DragState | undefined) => void;
+  readonly subscribe: (listener: () => void) => () => void;
+}
+
 interface ShowcaseDndResult {
-  readonly dragState: DragState | undefined;
+  readonly getSnapshot: () => DragState | undefined;
   readonly handleDragState: (next: unknown) => void;
-  readonly handleDropAtLevel: (levelId: number | undefined) => void;
+  readonly handleDropAtLevel: (levelId?: number) => void;
+  readonly subscribe: (listener: () => void) => () => void;
 }
 
 // Drag state for the canvas. The grids own the move itself; this hook keeps
@@ -25,12 +32,39 @@ interface ShowcaseDndResult {
 const { findNodeById, isDragState } = showcaseScreenModule,
   { appendPositionFor } = showcaseTreeModule,
   resolveDragState = function resolveDragState(
-    next: unknown,
+    next?: unknown,
   ): DragState | undefined {
     if (isDragState(next)) {
       return next;
     }
     return undefined;
+  },
+  notifyDragListeners = function notifyDragListeners(
+    listeners: Readonly<Set<() => void>>,
+  ): void {
+    for (const listener of listeners) {
+      listener();
+    }
+  },
+  createDragStore = function createDragStore(): DragStore {
+    let dragState: DragState | undefined = resolveDragState();
+    const listeners = new Set<() => void>();
+    return {
+      getSnapshot: (): DragState | undefined => dragState,
+      setDragState: (next): void => {
+        if (next === dragState) {
+          return;
+        }
+        dragState = next;
+        notifyDragListeners(listeners);
+      },
+      subscribe: (listener): (() => void) => {
+        listeners.add(listener);
+        return (): void => {
+          listeners.delete(listener);
+        };
+      },
+    };
   },
   appendDropPosition = function appendDropPosition(
     nodes: readonly DomainTypes.ShowcaseNode[],
@@ -51,39 +85,84 @@ const { findNodeById, isDragState } = showcaseScreenModule,
   },
   // The ancestor rail's drop: append to the chosen level, which is the only
   // Outdent gesture when the target level's cards are not on screen.
-  createDropAtLevelHandler = function createDropAtLevelHandler(
-    dragState: DragState | undefined,
-    options: UseShowcaseDndOptions,
-    setDragState: Dispatch<SetStateAction<DragState | undefined>>,
-  ): (levelId: number | undefined) => void {
-    return function handleDropAtLevel(levelId: number | undefined): void {
-      if (dragState?.sourceId === undefined) {
-        return;
-      }
-      const position = appendDropPosition(
-        options.nodesRef.current,
+  dropAtLevel = function dropAtLevel(
+    store: Readonly<DragStore>,
+    optionsReference: LockedReferenceObject<UseShowcaseDndOptions>,
+    levelId: number | undefined,
+  ): void {
+    const dragState = store.getSnapshot();
+    if (dragState?.sourceId === undefined) {
+      return;
+    }
+    store.setDragState(undefined);
+    void optionsReference.current.onMoveNode(
+      dragState.sourceId,
+      levelId,
+      appendDropPosition(
+        optionsReference.current.nodesRef.current,
         levelId,
         dragState.sourceId,
-      );
-      setDragState(undefined);
-      void options.onMoveNode(dragState.sourceId, levelId, position);
-    };
+      ),
+    );
+  },
+  ignoreDragAction = function ignoreDragAction(state: DragStore): DragStore {
+    return state;
+  },
+  useDragStore = function useDragStore(): DragStore {
+    const [store] = useReducer(ignoreDragAction, undefined, createDragStore);
+    return store;
+  },
+  useLatestDndOptions = function useLatestDndOptions(
+    options: UseShowcaseDndOptions,
+  ): LockedReferenceObject<UseShowcaseDndOptions> {
+    const reference = useRef(options);
+    useLayoutEffect(() => {
+      Reflect.set(reference, "current", options);
+    });
+    return reference;
+  },
+  useDragStatePublisher = function useDragStatePublisher(
+    store: Readonly<DragStore>,
+  ): { readonly handleDragState: (next: unknown) => void } {
+    return useMemo(() => {
+      const returnValue = {
+        handleDragState: (next: unknown): void => {
+          store.setDragState(resolveDragState(next));
+        },
+      };
+      return returnValue;
+    }, [store]);
+  },
+  useLevelDropHandler = function useLevelDropHandler(
+    store: Readonly<DragStore>,
+    optionsReference: LockedReferenceObject<UseShowcaseDndOptions>,
+  ): { readonly handleDropAtLevel: (levelId: number | undefined) => void } {
+    return useMemo(() => {
+      const returnValue = {
+        handleDropAtLevel: (levelId: number | undefined): void => {
+          dropAtLevel(store, optionsReference, levelId);
+        },
+      };
+      return returnValue;
+    }, [optionsReference, store]);
   },
   useShowcaseDnd = function useShowcaseDnd(
     options: UseShowcaseDndOptions,
   ): ShowcaseDndResult {
-    const [dragState, setDragState] = useState<DragState | undefined>();
-    return {
-      dragState,
-      handleDragState: (next: unknown): void => {
-        setDragState(resolveDragState(next));
-      },
-      handleDropAtLevel: createDropAtLevelHandler(
-        dragState,
-        options,
-        setDragState,
-      ),
-    };
+    const store = useDragStore(),
+      optionsReference = useLatestDndOptions(options),
+      { handleDragState } = useDragStatePublisher(store),
+      { handleDropAtLevel } = useLevelDropHandler(store, optionsReference),
+      result = useMemo(() => {
+        const returnValue: ShowcaseDndResult = {
+          getSnapshot: store.getSnapshot,
+          handleDragState,
+          handleDropAtLevel,
+          subscribe: store.subscribe,
+        };
+        return returnValue;
+      }, [handleDragState, handleDropAtLevel, store]);
+    return result;
   };
 
 export default useShowcaseDnd;

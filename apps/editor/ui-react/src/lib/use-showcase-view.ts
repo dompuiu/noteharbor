@@ -1,77 +1,45 @@
 "use no memo";
 
-import showcaseScreenModule, {
-  type CardFilter,
-  type CardFilterOption,
-  type MeterAria,
-} from "./showcase-screen";
-import showcaseTreeModule, { type CatalogCounts } from "./showcase-tree";
-import { useEffect, useEffectEvent, useRef } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type DomainTypes from "../types/domain";
+import type ShowcaseViewTypes from "./showcase-view-types";
+import domTypeGuards from "./dom-guards";
 import routesModule from "./routes";
+import showcaseGridFocusModule from "./showcase-grid-focus";
+import showcaseScreenModule from "./showcase-screen";
+import showcaseTreeModule from "./showcase-tree";
 import showcaseViewHelpersModule from "./showcase-view-helpers";
 import showcaseViewState from "./use-showcase-view-state";
 
-interface UseShowcaseViewOptions {
-  readonly nodes: readonly DomainTypes.ShowcaseNode[];
-  readonly loading: boolean;
-  readonly cardFilter: CardFilter;
-  readonly showcaseId: number;
-  readonly showcaseName: string;
-  readonly sectionRef: LockedReferenceObject<LockedHTMLElement | null>;
-  readonly setAnnouncement: (message: string) => void;
-}
-
-interface ShowcaseLocationView {
-  readonly hash: string;
-  readonly pathname: string;
-  readonly search: string;
-}
-
-interface ShowcaseViewDisplayFields {
-  readonly activeFilter: CardFilterOption;
-  readonly announcedCount: number;
-  readonly displayNode: DomainTypes.ShowcaseNode | undefined;
-  readonly displayPath: readonly DomainTypes.ShowcaseNode[];
-  readonly filterActive: boolean;
-  readonly filterEmpty: boolean;
-  readonly filteredDisplayChildren: readonly DomainTypes.ShowcaseNode[];
-  readonly isRootExpanded: boolean;
-}
-
-interface ShowcaseViewMetricFields {
-  readonly levelTotals: CatalogCounts;
-  readonly meterAria: MeterAria;
-  readonly navigateTo: (targetIndex: number) => void;
-  readonly openNode: (node: DomainTypes.ShowcaseNode | undefined) => void;
-  readonly ownedPercent: number;
-  readonly urlDrillIds: readonly number[];
-}
-
-interface UseShowcaseViewResult
-  extends ShowcaseViewDisplayFields, ShowcaseViewMetricFields {}
-
-interface ShowcaseViewContext {
-  readonly derived: ShowcaseViewDerived;
-  readonly drillKey: string;
-  readonly location: ShowcaseLocationView;
-  readonly navigate: ReturnType<typeof useNavigate>;
-  readonly options: Readonly<UseShowcaseViewOptions>;
-  readonly restoreFocusReference: LockedReferenceObject<number | undefined>;
-}
-
-type ShowcaseViewDerived = ReturnType<typeof resolveViewDerived>;
+type ShowcaseViewContext = ShowcaseViewTypes["ShowcaseViewContext"];
+type ShowcaseViewDerived = ShowcaseViewTypes["ShowcaseViewDerived"];
+type ShowcaseViewDisplayFields = ShowcaseViewTypes["ShowcaseViewDisplayFields"];
+type ShowcaseViewMetricFields = ShowcaseViewTypes["ShowcaseViewMetricFields"];
+type UseShowcaseViewOptions = ShowcaseViewTypes["UseShowcaseViewOptions"];
+type UseShowcaseViewResult = ShowcaseViewTypes["UseShowcaseViewResult"];
 
 // What the URL and the filter make of the tree: the drilled level, its cards,
 // The counts and meter, and the live-region sentence. The keyboard hand-off
 // After a level jump lives here too, because both read the same path.
 const { showcaseCardSelector } = showcaseScreenModule,
+  { isShowcaseGridNodeRevealed } = showcaseGridFocusModule,
   { SHOWCASE_ROUTES, showcaseNodeSearch } = routesModule,
   { resolveNavigateTargetId, searchWithoutNode, showcaseAnnouncement } =
     showcaseViewHelpersModule,
   { calculateOwnedPercent, isFilterEmptyState, resolveViewDerived } =
     showcaseViewState,
+  hasFocusedExistingCard = function hasFocusedExistingCard(
+    section: LockedHTMLElement,
+    selector: string,
+  ): boolean {
+    const card = section.querySelector<HTMLElement>(selector);
+    if (card) {
+      card.focus();
+      return true;
+    }
+    return false;
+  },
   openShowcaseNode = function openShowcaseNode(
     context: Readonly<ShowcaseViewContext>,
     node: DomainTypes.ShowcaseNode | undefined,
@@ -150,10 +118,16 @@ const { showcaseCardSelector } = showcaseScreenModule,
     sectionReference: Readonly<LockedReferenceObject<LockedHTMLElement | null>>,
     nodeId: number,
   ): void {
-    const card = sectionReference.current?.querySelector<HTMLElement>(
-      showcaseCardSelector(nodeId),
+    const section = sectionReference.current,
+      selector = showcaseCardSelector(nodeId);
+    if (!section || hasFocusedExistingCard(section, selector)) {
+      return;
+    }
+    isShowcaseGridNodeRevealed(
+      domTypeGuards.requireElement(section),
+      nodeId,
+      selector,
     );
-    card?.focus();
   },
   restorePendingCardFocus = function restorePendingCardFocus(
     context: Readonly<ShowcaseViewContext>,
@@ -278,13 +252,23 @@ const { showcaseCardSelector } = showcaseScreenModule,
       ...buildViewMetricResult(context),
     };
   },
+  useDerivedView = function useDerivedView(
+    options: Readonly<UseShowcaseViewOptions>,
+    search: string,
+  ): ShowcaseViewDerived {
+    const { cardFilter, nodes } = options;
+    return useMemo(
+      () => resolveViewDerived({ cardFilter, nodes }, { search }),
+      [cardFilter, nodes, search],
+    );
+  },
   useShowcaseView = function useShowcaseView(
     options: Readonly<UseShowcaseViewOptions>,
   ): UseShowcaseViewResult {
     const location = useLocation(),
       navigate = useNavigate(),
       restoreFocusReference = useRef<number | undefined>(undefined),
-      derived = resolveViewDerived(options, location),
+      derived = useDerivedView(options, location.search),
       context: ShowcaseViewContext = {
         derived,
         drillKey: derived.drill.urlDrillIds.join("/"),

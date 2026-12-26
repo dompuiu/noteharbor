@@ -5,8 +5,8 @@ import type DomainTypes from "../types/domain";
 import ShowcaseGridItemMenu from "./showcase-grid-item-menu";
 import type ShowcaseItemsGridTypes from "./showcase-items-grid-types";
 
-type ShowcaseItemsGridContentProperties =
-  ShowcaseItemsGridTypes["ShowcaseItemsGridContentProperties"];
+type ShowcaseCellGridProperties =
+  ShowcaseItemsGridTypes["ShowcaseCellGridProperties"];
 type ShowcaseNodeMenuFlags = ShowcaseItemsGridTypes["ShowcaseNodeMenuFlags"];
 type ShowcaseNodeMenuProperties =
   ShowcaseItemsGridTypes["ShowcaseNodeMenuProperties"];
@@ -48,7 +48,7 @@ type MenuActionProperties = Pick<
 >;
 
 const moveShowcaseNode = function moveShowcaseNode(
-    grid: ShowcaseItemsGridContentProperties,
+    grid: ShowcaseCellGridProperties,
     node: DomainTypes.ShowcaseNode,
     direction: number,
   ): void {
@@ -68,7 +68,7 @@ const moveShowcaseNode = function moveShowcaseNode(
     grid.onReorder(grid.parent?.id ?? undefined, ids);
   },
   createMoveNode = function createMoveNode(
-    grid: ShowcaseItemsGridContentProperties,
+    grid: ShowcaseCellGridProperties,
   ): (node: DomainTypes.ShowcaseNode, direction: number) => void {
     return (node, direction) => {
       moveShowcaseNode(grid, node, direction);
@@ -76,7 +76,7 @@ const moveShowcaseNode = function moveShowcaseNode(
   },
   menuCoreProperties = function menuCoreProperties(
     flags: ShowcaseNodeMenuFlags,
-    grid: ShowcaseItemsGridContentProperties,
+    grid: ShowcaseCellGridProperties,
     node: DomainTypes.ShowcaseNode,
   ): MenuCoreProperties {
     return {
@@ -92,7 +92,7 @@ const moveShowcaseNode = function moveShowcaseNode(
     };
   },
   menuNoteProperties = function menuNoteProperties(
-    grid: ShowcaseItemsGridContentProperties,
+    grid: ShowcaseCellGridProperties,
   ): MenuNoteProperties {
     return {
       onAddGroupingAfter: grid.onAddGroupingAfter,
@@ -107,7 +107,7 @@ const moveShowcaseNode = function moveShowcaseNode(
     };
   },
   menuActionProperties = function menuActionProperties(
-    grid: ShowcaseItemsGridContentProperties,
+    grid: ShowcaseCellGridProperties,
   ): MenuActionProperties {
     return {
       onOpenGrouping: grid.onOpenGrouping,
@@ -134,7 +134,7 @@ const moveShowcaseNode = function moveShowcaseNode(
     );
   },
   showcaseNodeMenu = function showcaseNodeMenu(
-    grid: ShowcaseItemsGridContentProperties,
+    grid: ShowcaseCellGridProperties,
     node: DomainTypes.ShowcaseNode,
     flags: ShowcaseNodeMenuFlags,
   ): JSX.Element {

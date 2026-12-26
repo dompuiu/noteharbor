@@ -241,20 +241,21 @@ const { CatalogCardFrame } = showcaseCatalogCardFrameModule,
     properties: CardPhotoProperties,
     visibility: CardPhotoVisibility,
   ): JSX.Element | undefined {
-    return renderOptionalCardFace(
-      visibility.frontPath,
-      properties.label,
-      visibility.frontVisible,
-    );
+    if (!visibility.frontVisible) {
+      return undefined;
+    }
+    return renderOptionalCardFace(visibility.frontPath, properties.label);
   },
   renderCardPhotoBack = function renderCardPhotoBack(
     properties: CardPhotoProperties,
     visibility: CardPhotoVisibility,
   ): JSX.Element | undefined {
+    if (!visibility.backVisible) {
+      return undefined;
+    }
     return renderOptionalCardFace(
       properties.backPath,
       resolveBackFaceAlt(properties.swapped, properties.label),
-      visibility.backVisible,
     );
   },
   CardPhoto = function CardPhoto(properties: CardPhotoProperties): JSX.Element {

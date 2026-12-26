@@ -121,13 +121,28 @@ const { isCatalogEntry } = showcaseTreeModule,
       </svg>
     );
   },
+  GroupingCoverPhoto = function GroupingCoverPhoto({
+    coverPath,
+  }: {
+    readonly coverPath: string;
+  }): JSX.Element {
+    return (
+      <img
+        alt=""
+        className="showcase-grouping-photo"
+        decoding="async"
+        loading="lazy"
+        src={coverPath}
+      />
+    );
+  },
   GroupingCover = function GroupingCover({
     coverPath,
   }: {
     readonly coverPath: string | undefined;
   }): JSX.Element {
     if (coverPath !== undefined && coverPath !== "") {
-      return <img alt="" className="showcase-grouping-photo" src={coverPath} />;
+      return <GroupingCoverPhoto coverPath={coverPath} />;
     }
 
     return (

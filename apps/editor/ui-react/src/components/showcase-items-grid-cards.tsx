@@ -7,8 +7,8 @@ import ShowcaseGroupingCard from "./showcase-grouping-card";
 import type ShowcaseItemsGridTypes from "./showcase-items-grid-types";
 import type ShowcaseReorderableCellTypes from "./showcase-reorderable-cell-types";
 
-type ShowcaseItemsGridContentProperties =
-  ShowcaseItemsGridTypes["ShowcaseItemsGridContentProperties"];
+type ShowcaseCellGridProperties =
+  ShowcaseItemsGridTypes["ShowcaseCellGridProperties"];
 type ShowcaseCardContentProperties =
   ShowcaseItemsGridTypes["ShowcaseCardContentProperties"];
 type ReorderableCellRender =
@@ -54,7 +54,7 @@ const ShowcaseCatalogEntryCard = function ShowcaseCatalogEntryCard({
     );
   },
   openGroupingHandler = function openGroupingHandler(
-    grid: ShowcaseItemsGridContentProperties,
+    grid: ShowcaseCellGridProperties,
     node: DomainTypes.ShowcaseNode,
   ): () => void {
     return () => {
@@ -62,7 +62,7 @@ const ShowcaseCatalogEntryCard = function ShowcaseCatalogEntryCard({
     };
   },
   renderCatalogEntryCard = function renderCatalogEntryCard(
-    grid: ShowcaseItemsGridContentProperties,
+    grid: ShowcaseCellGridProperties,
     node: DomainTypes.ShowcaseNode,
   ): CardRender {
     return function renderCatalogCell({
@@ -81,7 +81,7 @@ const ShowcaseCatalogEntryCard = function ShowcaseCatalogEntryCard({
     };
   },
   renderNoteCard = function renderNoteCard(
-    grid: ShowcaseItemsGridContentProperties,
+    grid: ShowcaseCellGridProperties,
     node: DomainTypes.ShowcaseNode,
   ): CardRender {
     return function renderNoteCell({
@@ -95,7 +95,7 @@ const ShowcaseCatalogEntryCard = function ShowcaseCatalogEntryCard({
     };
   },
   renderGroupingCard = function renderGroupingCard(
-    grid: ShowcaseItemsGridContentProperties,
+    grid: ShowcaseCellGridProperties,
     node: DomainTypes.ShowcaseNode,
     isSpringing: boolean,
   ): CardRender {

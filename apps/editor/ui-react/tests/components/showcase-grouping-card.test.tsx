@@ -4,7 +4,8 @@ import fixturesModule from "../support/fixtures";
 import showcaseGroupingCardSupport from "./showcase-grouping-card.support";
 import userEvent from "@testing-library/user-event";
 
-const { makeCatalogEntry, makeShowcaseNode } = fixturesModule,
+const { makeCatalogEntry, makeImage, makeNote, makeShowcaseNode } =
+    fixturesModule,
   {
     FIRST_NOTE_NODE_ID,
     SECOND_NOTE_NODE_ID,
@@ -74,6 +75,18 @@ const { makeCatalogEntry, makeShowcaseNode } = fixturesModule,
       { onOpen },
     );
   },
+  checkGroupingCoverImage = function checkGroupingCoverImage(
+    card: LockedHTMLElement,
+  ): void {
+    const image = card.querySelector("img");
+
+    expect(image).toHaveAttribute(
+      "src",
+      "/api/images/notes/100/front-thumbnail.jpg?v=rev-100",
+    );
+    expect(image).toHaveAttribute("loading", "lazy");
+    expect(image).toHaveAttribute("decoding", "async");
+  },
   folioHeaderScenario = function folioHeaderScenario(): void {
     const { container } = renderCard(groupingNode([noteNode()])),
       card = getGroupingButton();
@@ -108,16 +121,33 @@ const { makeCatalogEntry, makeShowcaseNode } = fixturesModule,
     expect(container.querySelector(".showcase-grouping-empty")).not.toBeNull();
     expect(container.querySelector("img")).toBeNull();
   },
+  fullScanOnlyNote = makeNote({
+    id: 101,
+    images: [
+      makeImage({
+        localPath: "/api/images/notes/101/front.jpg",
+        type: "front",
+        variant: "full",
+      }),
+    ],
+    updated_at: "rev-101",
+  }),
+  fullScanCoverScenario = function fullScanCoverScenario(): void {
+    const { container } = renderCard(
+      groupingNode([noteNode(FIRST_NOTE_NODE_ID, fullScanOnlyNote)]),
+    );
+
+    expect(container.querySelector("img")).toBeNull();
+    expect(screen.getByText("No cover")).toBeVisible();
+  },
   coverOpenScenario = async function coverOpenScenario(): Promise<void> {
     const onOpen = vi.fn<() => void>(),
       { container } = renderResolvedCoverGrouping(onOpen),
       card = getGroupingButton();
 
     expect(within(card).getByText("1 leu - Tip 1 (1915-1938)")).toBeVisible();
-    expect(card.querySelector("img")).toHaveAttribute(
-      "src",
-      "/api/images/notes/100/front-thumbnail.jpg?v=rev-100",
-    );
+
+    checkGroupingCoverImage(card);
 
     await userEvent.click(card);
 
@@ -148,6 +178,12 @@ const { makeCatalogEntry, makeShowcaseNode } = fixturesModule,
       expect.hasAssertions();
 
       await coverOpenScenario();
+    });
+
+    test("a grouping cover never falls back to a full scan", () => {
+      expect.hasAssertions();
+
+      fullScanCoverScenario();
     });
   };
 

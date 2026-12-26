@@ -14,6 +14,10 @@ const IMAGE_SLOTS: [string, string][] = [
     ["back", "thumbnail"],
     ["back", "full"],
   ],
+  THUMBNAIL_SLOTS: [string, string][] = [
+    ["front", "thumbnail"],
+    ["back", "thumbnail"],
+  ],
   versionedImagePath = function versionedImagePath(
     path: string | undefined,
     version: unknown,
@@ -48,10 +52,11 @@ const IMAGE_SLOTS: [string, string][] = [
   // The first resolvable image, in the presentation order: front (thumbnail, then
   // Full), then back (thumbnail, then full). Returns `{ path, type, variant }` so
   // The card knows which side it is showing, or undefined when the note has none.
-  firstAvailableNoteImage = function firstAvailableNoteImage(
+  firstNoteImageIn = function firstNoteImageIn(
     note: DomainTypes.Note | undefined,
+    slots: readonly (readonly [string, string])[],
   ): { path: string; type: string; variant: string } | undefined {
-    for (const [type, variant] of IMAGE_SLOTS) {
+    for (const [type, variant] of slots) {
       const path = pickNoteImage(note, type, variant);
 
       if (path) {
@@ -60,6 +65,18 @@ const IMAGE_SLOTS: [string, string][] = [
     }
 
     return undefined;
+  },
+  firstAvailableNoteImage = function firstAvailableNoteImage(
+    note: DomainTypes.Note | undefined,
+  ): { path: string; type: string; variant: string } | undefined {
+    return firstNoteImageIn(note, IMAGE_SLOTS);
+  },
+  // Card photos stay on thumbnails alone. A note without a thumbnail waits for
+  // The flip or preview instead of pulling a full-size scan onto every card.
+  firstThumbnailNoteImage = function firstThumbnailNoteImage(
+    note: DomainTypes.Note | undefined,
+  ): { path: string; type: string; variant: string } | undefined {
+    return firstNoteImageIn(note, THUMBNAIL_SLOTS);
   },
   // The back face's path, thumbnail first with a full-size fallback. The flip
   // Control only exists when this is a distinct back beside a front.
@@ -72,6 +89,7 @@ const IMAGE_SLOTS: [string, string][] = [
   },
   showcaseImagesModule = {
     firstAvailableNoteImage,
+    firstThumbnailNoteImage,
     pickBackImage,
     pickNoteImage,
     versionedImagePath,

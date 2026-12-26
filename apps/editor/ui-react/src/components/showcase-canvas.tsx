@@ -1,6 +1,6 @@
 "use no memo";
 
-import type { ComponentProps, JSX } from "react";
+import { type ComponentProps, type JSX, memo } from "react";
 import ShowcaseItemsGrid, {
   type ShowcaseItemsGridProps as ShowcaseItemsGridProperties,
 } from "./showcase-items-grid";
@@ -168,7 +168,7 @@ const ShowAllCardsButton = function ShowAllCardsButton(
   },
   // The canvas below the rail: the empty invitations, the drill breadcrumb, and
   // The level's cards. A Category level expands inline; a Grouping level drills.
-  ShowcaseCanvas = function ShowcaseCanvas(
+  ShowcaseCanvasRender = function ShowcaseCanvasRender(
     properties: ShowcaseCanvasProperties,
   ): JSX.Element {
     if (properties.showEmpty) {
@@ -186,6 +186,7 @@ const ShowAllCardsButton = function ShowAllCardsButton(
         {resolveCanvasContent(properties)}
       </>
     );
-  };
+  },
+  ShowcaseCanvas = memo(ShowcaseCanvasRender);
 
 export default ShowcaseCanvas;

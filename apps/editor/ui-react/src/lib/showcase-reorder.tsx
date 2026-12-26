@@ -13,6 +13,7 @@ import type ShowcaseReorderController from "./showcase-reorder-controller";
 import createDragHandlers from "./showcase-reorder-drag";
 import createDrawerHandlers from "./showcase-reorder-drawer";
 import createDropHandlers from "./showcase-reorder-drop";
+import showcaseReorderActionsModule from "./use-showcase-reorder-actions";
 import useShowcaseReorderReferences from "./showcase-reorder-references";
 
 type ReorderDropTarget = NonNullable<ShowcaseReorderContext["dropTarget"]>;
@@ -242,28 +243,28 @@ const useShowcaseReorderStates =
       springId: state.springId,
     };
   },
-  createShowcaseReorderController = function createShowcaseReorderController(
-    options: UseShowcaseReorderOptions,
-    setup: ShowcaseReorderSetup,
-  ): ShowcaseReorderController {
-    const context = buildShowcaseReorderContext(options, setup),
-      dragHandlers = createDragHandlers(context),
-      dropHandlers = createDropHandlers(context),
-      drawerHandlers = createDrawerHandlers(context);
-
+  buildShowcaseReorderActions = function buildShowcaseReorderActions(
+    context: ShowcaseReorderContext,
+  ): ShowcaseReorderController["actions"] {
     return {
-      ...buildShowcaseControllerState(setup.state, setup.clear),
-      ...dragHandlers,
-      ...dropHandlers,
-      ...drawerHandlers,
+      clear: context.clear,
+      ...createDragHandlers(context),
+      ...createDropHandlers(context),
+      ...createDrawerHandlers(context),
     };
   },
+  { useReorderActions } = showcaseReorderActionsModule,
   useShowcaseReorder = function useShowcaseReorder(
     options: UseShowcaseReorderOptions,
   ): ShowcaseReorderController {
-    const setup = useShowcaseReorderSetup(options);
-
-    return createShowcaseReorderController(options, setup);
+    const setup = useShowcaseReorderSetup(options),
+      context = buildShowcaseReorderContext(options, setup),
+      actions = useReorderActions(buildShowcaseReorderActions(context));
+    return {
+      ...buildShowcaseControllerState(setup.state, setup.clear),
+      ...actions,
+      actions,
+    };
   };
 
 export default useShowcaseReorder;

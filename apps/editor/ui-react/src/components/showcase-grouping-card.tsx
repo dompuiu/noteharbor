@@ -17,7 +17,7 @@ interface ShowcaseGroupingCardProperties {
 
 interface GroupingCardData {
   readonly contents: string;
-  readonly coverImage: ReturnType<typeof firstAvailableNoteImage>;
+  readonly coverImage: ReturnType<typeof firstThumbnailNoteImage>;
   readonly isRail: boolean;
   readonly total: number;
 }
@@ -44,7 +44,7 @@ type GroupingCardButtonProperties = Omit<
   "children" | "className" | "type"
 > & { readonly "data-showcase-node-id": number };
 
-const { firstAvailableNoteImage } = showcaseImagesModule,
+const { firstThumbnailNoteImage } = showcaseImagesModule,
   { GroupingContent, GroupingCover, countContents, groupingContents } =
     showcaseGroupingPartsModule,
   createClassSuffix = function createClassSuffix(
@@ -99,7 +99,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     const counts = countContents(properties.node.children);
     return {
       contents: groupingContents(counts),
-      coverImage: firstAvailableNoteImage(
+      coverImage: firstThumbnailNoteImage(
         resolveGroupingCover(properties.node),
       ),
       isRail: (properties.layout ?? "labels") === "rail",

@@ -221,8 +221,21 @@ const { PerformanceOverlayPanel } = tablePerformanceOverlayPanelModule,
       </>
     );
   },
+  ShowcasePerformanceOverlay = function ShowcasePerformanceOverlay({
+    children,
+  }: {
+    readonly children: LockedReactNode;
+  }): JSX.Element {
+    const model = usePerformanceModel();
+    return (
+      <Profiler id="showcase" onRender={model.handleProfilerRender}>
+        {children}
+      </Profiler>
+    );
+  },
   tablePerformanceOverlayModule = {
     PERF_ROWS_KEY,
+    ShowcasePerformanceOverlay,
     TablePerformanceOverlay,
   } as const;
 

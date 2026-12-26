@@ -85,7 +85,7 @@ const {
     resolveNotesDescriptionId,
     text,
   } = showcaseCatalogCardHelpers,
-  { firstAvailableNoteImage, pickBackImage } = showcaseImagesModule,
+  { firstThumbnailNoteImage, pickBackImage } = showcaseImagesModule,
   { isCatalogEntry, nodeCatalogState } = showcaseTreeModule,
   resolveCatalogCardSource = function resolveCatalogCardSource(
     node: DomainTypes.ShowcaseNode,
@@ -130,7 +130,7 @@ const {
   ): CatalogCardModel {
     const source = resolveCatalogCardSource(node),
       notes = resolveCatalogCardNotes(node, notesId),
-      image = firstAvailableNoteImage(node.note),
+      image = firstThumbnailNoteImage(node.note),
       backPath = pickBackImage(node.note),
       state = nodeCatalogState(node) ?? "unseen",
       hasDistinctBack = image?.type === "front" && Boolean(backPath);

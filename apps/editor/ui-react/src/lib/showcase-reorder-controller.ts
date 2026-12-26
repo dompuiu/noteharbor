@@ -13,12 +13,8 @@ interface ReorderDrawerTarget {
   readonly placement: ReorderPlacement;
 }
 
-export default interface ShowcaseReorderController {
+interface ReorderActions {
   readonly clear: () => void;
-  readonly draggedId: number | undefined;
-  readonly drawerId: number | undefined;
-  readonly drawerTarget: ReorderDrawerTarget | undefined;
-  readonly dropTarget: ReorderDropTarget | undefined;
   readonly handleDragLeave: (
     event: LockedReactDragEvent<LockedHTMLElement>,
     nodeId: number,
@@ -70,5 +66,13 @@ export default interface ShowcaseReorderController {
     targetId: number,
     { children }?: { readonly children?: readonly DomainTypes.ShowcaseNode[] },
   ) => void;
+}
+
+export default interface ShowcaseReorderController extends ReorderActions {
+  readonly actions: ReorderActions;
+  readonly draggedId: number | undefined;
+  readonly drawerId: number | undefined;
+  readonly drawerTarget: ReorderDrawerTarget | undefined;
+  readonly dropTarget: ReorderDropTarget | undefined;
   readonly springId: number | undefined;
 }

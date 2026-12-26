@@ -1,17 +1,16 @@
 import type { ComponentProps } from "react";
-import type DomainTypes from "../types/domain";
 import type ShowcaseCanvas from "./showcase-canvas";
 import type ShowcaseFilterRail from "./showcase-filter-rail";
 import type ShowcaseScreenStageTypes from "./showcase-screen-stage-types";
 import catalogLayoutModule from "../lib/catalog-layout";
 import photoSizeModule from "../lib/photo-size";
 import showcaseScreenHelpersModule from "./showcase-screen-helpers";
-import showcaseScreenStageGridModule from "./showcase-screen-stage-grid";
 
 type ShowcaseScreenStageProperties =
   ShowcaseScreenStageTypes["ShowcaseScreenStageProperties"];
 type FilterRailProperties = ComponentProps<typeof ShowcaseFilterRail>;
 type CanvasProperties = ComponentProps<typeof ShowcaseCanvas>;
+type GridProperties = CanvasProperties["gridProps"];
 type FilterDataKeys =
   | "cardFilter"
   | "catalogLayout"
@@ -38,17 +37,10 @@ type CanvasDataKeys =
   | "nodes"
   | "showcaseName"
   | "showEmpty";
-type CanvasHandlerKeys =
-  | "onMoveCategory"
-  | "onNavigate"
-  | "onOpenAddCategory"
-  | "onRename"
-  | "onShowAllCards";
 
 const { isCatalogLayout } = catalogLayoutModule,
   { isPhotoSize } = photoSizeModule,
   { slideshowTitleFor } = showcaseScreenHelpersModule,
-  { stageGridProperties } = showcaseScreenStageGridModule,
   createPhotoSizeChangeHandler = function createPhotoSizeChangeHandler(
     properties: ShowcaseScreenStageProperties,
   ): (value: string) => void {
@@ -107,22 +99,9 @@ const { isCatalogLayout } = catalogLayoutModule,
       onOpenPresentation: createOpenPresentationHandler(properties),
     };
   },
-  createShowAllCardsHandler = function createShowAllCardsHandler(
-    properties: ShowcaseScreenStageProperties,
-  ): () => void {
-    return (): void => {
-      properties.setCardFilter("all");
-    };
-  },
-  createMoveCategoryHandler = function createMoveCategoryHandler(
-    properties: ShowcaseScreenStageProperties,
-  ): (node: DomainTypes.ShowcaseNode, direction: number) => void {
-    return (node, direction): void => {
-      void properties.actions.handleMoveCategory(node, direction);
-    };
-  },
   stageCanvasDataProperties = function stageCanvasDataProperties(
     properties: ShowcaseScreenStageProperties,
+    gridProperties: GridProperties,
   ): Pick<CanvasProperties, CanvasDataKeys> {
     return {
       activeFilter: properties.view.activeFilter,
@@ -130,27 +109,15 @@ const { isCatalogLayout } = catalogLayoutModule,
       displayPath: properties.view.displayPath,
       filterEmpty: properties.view.filterEmpty,
       filteredDisplayChildren: properties.view.filteredDisplayChildren,
-      gridProps: stageGridProperties(properties),
+      gridProps: gridProperties,
       isRootExpanded: properties.view.isRootExpanded,
       nodes: properties.nodes,
       showEmpty: properties.nodes.length === 0,
       showcaseName: properties.showcaseName,
     };
   },
-  stageCanvasHandlerProperties = function stageCanvasHandlerProperties(
-    properties: ShowcaseScreenStageProperties,
-  ): Pick<CanvasProperties, CanvasHandlerKeys> {
-    return {
-      onMoveCategory: createMoveCategoryHandler(properties),
-      onNavigate: properties.view.navigateTo,
-      onOpenAddCategory: properties.dialogs.openAddCategory,
-      onRename: properties.dialogs.openRename,
-      onShowAllCards: createShowAllCardsHandler(properties),
-    };
-  },
   showcaseScreenStageProperties = {
     stageCanvasDataProperties,
-    stageCanvasHandlerProperties,
     stageFilterDataProperties,
     stageFilterHandlerProperties,
   };

@@ -1,6 +1,11 @@
 "use no memo";
 
-import type { ComponentProps, JSX } from "react";
+import {
+  type ComponentProps,
+  type JSX,
+  useMemo,
+  useSyncExternalStore,
+} from "react";
 import type DomainTypes from "../types/domain";
 import ShowcaseDragDock from "./showcase-drag-dock";
 import ShowcaseScreenDialogs from "./showcase-screen-dialogs";
@@ -91,23 +96,25 @@ const { dragOutcomeLabel } = showcaseScreenModule,
   },
   dragDockProperties = function dragDockProperties(
     properties: ShowcaseScreenLayersProperties,
+    dragState: Parameters<typeof dragOutcomeLabel>[0],
   ): ComponentProps<typeof ShowcaseDragDock> {
     return {
       displayPath: properties.view.displayPath,
       onDropAtLevel: properties.dnd.handleDropAtLevel,
-      outcomeLabel: dragOutcomeLabel(
-        properties.dnd.dragState,
-        properties.nodes,
-      ),
+      outcomeLabel: dragOutcomeLabel(dragState, properties.nodes),
     };
   },
   ShowcaseDragDockSlot = function ShowcaseDragDockSlot({
     properties,
   }: LayerSlotProperties): JSX.Element | undefined {
-    if (properties.dnd.dragState === undefined) {
+    const dragState = useSyncExternalStore(
+      properties.dnd.subscribe,
+      properties.dnd.getSnapshot,
+    );
+    if (dragState === undefined) {
       return undefined;
     }
-    return <ShowcaseDragDock {...dragDockProperties(properties)} />;
+    return <ShowcaseDragDock {...dragDockProperties(properties, dragState)} />;
   },
   closeDialogHandler = function closeDialogHandler(
     close: (value?: undefined) => void,
@@ -178,6 +185,7 @@ const { dragOutcomeLabel } = showcaseScreenModule,
   },
   overlayViewProperties = function overlayViewProperties(
     properties: ShowcaseScreenLayersProperties,
+    showcaseNoteIds: readonly number[],
   ): Pick<OverlayProperties, OverlayViewKeys> {
     return {
       activePreviewItem: properties.preview.activePreviewItem,
@@ -188,7 +196,7 @@ const { dragOutcomeLabel } = showcaseScreenModule,
       previewItems: properties.preview.previewItems,
       previewOpen: properties.preview.previewOpen,
       showcaseName: properties.showcaseName,
-      showcaseNoteIds: collectShowcaseNoteIds(properties.nodes),
+      showcaseNoteIds,
     };
   },
   overlayDialogProperties = function overlayDialogProperties(
@@ -256,9 +264,13 @@ const { dragOutcomeLabel } = showcaseScreenModule,
   ShowcaseScreenOverlaysSlot = function ShowcaseScreenOverlaysSlot({
     properties,
   }: LayerSlotProperties): JSX.Element {
+    const showcaseNoteIds = useMemo(
+      () => collectShowcaseNoteIds(properties.nodes),
+      [properties.nodes],
+    );
     return (
       <ShowcaseScreenOverlays
-        {...overlayViewProperties(properties)}
+        {...overlayViewProperties(properties, showcaseNoteIds)}
         {...overlayDialogProperties(properties)}
         {...overlayDirectActionProperties(properties)}
         {...overlayPreviewActionProperties(properties)}

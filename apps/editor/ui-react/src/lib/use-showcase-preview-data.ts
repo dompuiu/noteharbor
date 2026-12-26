@@ -272,21 +272,15 @@ const {
     nodes: readonly DomainTypes.ShowcaseNode[],
     sectionReference: LockedReferenceObject<LockedHTMLElement | null>,
   ): ShowcasePresentationResult {
-    const presentationNotes = catalogPresentationNotes(nodes),
-      presentationState = usePresentationState(),
-      context: PresentationContext = {
-        presentReturnNodeIdReference:
-          presentationState.presentReturnNodeIdReference,
-        presentationNotes,
-        setPresentIndex: presentationState.setPresentIndex,
-      },
-      actions = createPresentationActions(context);
-    usePresentationFocusReturn(presentationState, sectionReference);
-    return buildPresentationResult(
-      presentationNotes,
-      presentationState,
-      actions,
-    );
+    const notes = useMemo(() => catalogPresentationNotes(nodes), [nodes]),
+      state = usePresentationState(),
+      actions = createPresentationActions({
+        presentReturnNodeIdReference: state.presentReturnNodeIdReference,
+        presentationNotes: notes,
+        setPresentIndex: state.setPresentIndex,
+      });
+    usePresentationFocusReturn(state, sectionReference);
+    return buildPresentationResult(notes, state, actions);
   },
   showcasePreviewDataModule = {
     clearPreviewParameter,

@@ -53,8 +53,12 @@ dev build's prop-diff timeline logging does not dominate the measurements; the
   over 1800 ms of `requestAnimationFrame` scrolling, and three slideshow
   `ArrowRight` steps. Every step records interaction latency, commit measures
   and image requests.
-- **Showcase**: load the 500-card showcase, count image requests, DOM nodes,
-  heap, long tasks, and scroll FPS over 1500 ms.
+- **Showcase**: load the virtualized 500-card showcase (ready when the first
+  visible window and its images mount), count rendered cards, image requests,
+  DOM nodes, heap, long tasks, and scroll FPS over 1500 ms. A six-step
+  drag-over pass across the visible cards records React commits, max commit
+  time, and the most cards any one drag-over commit rendered, proving the
+  non-target cards stay out of the update.
 - **Image requests**: count requests to `/api/images/` during the initial
   table load, table scroll, slideshow steps, and showcase load.
 
@@ -125,15 +129,16 @@ still failing structural regressions.
 - Scroll and memory: table scroll FPS at least 6 (5k) or 5 (20k), showcase
   scroll FPS at least 12, table heap at most 150 MB (5k) or 200 MB (20k),
   showcase heap at most 160 MB, showcase long task total at most 7 s.
-- Showcase: image requests stay between 490 and 550, DOM nodes between
-  15000 and 40000, ready at most 8 s (5k) or 10 s (20k), TTI at most 10 s or
-  12 s.
+- Showcase: rendered cards stay between 1 and 60, image requests between 1
+  and 120, DOM nodes between 500 and 12000, drag-over commits at most 14 with
+  max commit time at most 250 ms and at most 6 cards rendered per drag-over
+  commit, ready at most 8 s (5k) or 10 s (20k), TTI at most 10 s or 12 s.
 
 ## Baseline
 
 Captured on Linux x64, Node v26.13.1, Playwright 1.65.2 with Chromium
 159.0.8154.6 at 4x CPU throttle (`docs/performance-baseline.json` contains
-all 49 metrics per size). Values are machine dependent; compare deltas on the
+every metric per size). Values are machine dependent; compare deltas on the
 same machine.
 
 ### 5000 notes (4000 in the primary collection)
@@ -146,9 +151,10 @@ same machine.
   561 ms, slideshow step max 31.2 ms.
 - Scroll and images: table scroll 18 FPS with p95 frame 66.7 ms, 132 scroll
   image requests, max 1 image request per slideshow step.
-- Showcase: ready 2398.1 ms, TTI 3314.1 ms, LCP 1204 ms, 500 image requests,
-  21523 DOM nodes, 54.64 MB heap, scroll 42.7 FPS, 8 long tasks totaling
-  2143 ms.
+- Showcase: ready 1358.4 ms, TTI 1358.4 ms, LCP 1048 ms, 30 rendered cards,
+  30 image requests, 1950 DOM nodes, 15.54 MB heap, scroll 27.4 FPS with p95
+  frame 66.7 ms, 12 drag-over commits with 6.1 ms max rendering 2 cards,
+  4 long tasks totaling 543 ms.
 
 ### 20000 notes (16000 in the primary collection)
 
@@ -160,6 +166,7 @@ same machine.
   990 ms, slideshow step max 33 ms.
 - Scroll and images: table scroll 16.9 FPS with p95 frame 66.7 ms, 124 scroll
   image requests, max 1 image request per slideshow step.
-- Showcase: ready 2530.6 ms, TTI 3309.7 ms, LCP 1108 ms, 500 image requests,
-  21751 DOM nodes, 55.66 MB heap, scroll 41.5 FPS, 7 long tasks totaling
-  2233 ms.
+- Showcase: ready 1596.4 ms, TTI 1596.4 ms, LCP 1200 ms, 30 rendered cards,
+  30 image requests, 2226 DOM nodes, 15.79 MB heap, scroll 26.4 FPS with p95
+  frame 66.7 ms, 10 drag-over commits with 9.5 ms max rendering 2 cards,
+  4 long tasks totaling 629 ms.
