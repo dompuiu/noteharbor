@@ -8,7 +8,6 @@ import domTypeGuards from "./dom-guards";
 import routesModule from "./routes";
 import showcaseGridFocusModule from "./showcase-grid-focus";
 import showcaseScreenModule from "./showcase-screen";
-import showcaseTreeModule from "./showcase-tree";
 import showcaseViewHelpersModule from "./showcase-view-helpers";
 import showcaseViewState from "./use-showcase-view-state";
 
@@ -76,12 +75,7 @@ const { showcaseCardSelector } = showcaseScreenModule,
     ) {
       return false;
     }
-    return (
-      showcaseTreeModule.findNodeIdPath(
-        context.options.nodes,
-        Number(context.derived.entryNode),
-      ).length === 0
-    );
+    return !context.derived.entryNodeFound;
   },
   clearStaleNodeParameter = function clearStaleNodeParameter(
     context: Readonly<ShowcaseViewContext>,

@@ -3,7 +3,7 @@
 import type DomainTypes from "../types/domain";
 import showcaseImagesModule from "./showcase-images";
 import showcaseNoteLabelsModule from "./showcase-note-labels";
-import showcaseTreeModule from "./showcase-tree";
+import showcaseTreeIndexModule from "./showcase-tree-index";
 import textValue from "./text";
 
 interface ShowcasePreviewNote {
@@ -38,26 +38,25 @@ interface ShowcasePreviewItem {
   readonly thumb: string;
 }
 // Depth-first visible notes. Returns [{ nodeId, note }] in display order.
-const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
-  { pickNoteImage } = showcaseImagesModule,
+const { pickNoteImage } = showcaseImagesModule,
   { showcaseNoteDisplayParts } = showcaseNoteLabelsModule,
   collectShowcasePreviewNotes = function collectShowcasePreviewNotes(
     nodes: readonly DomainTypes.ShowcaseNode[] | undefined,
   ): readonly ShowcasePreviewNote[] {
     const out: ShowcasePreviewNote[] = [],
-      nodesToVisit = nodes ?? [];
-    for (const node of nodesToVisit) {
-      if (node.node_type === "note") {
-        if (node.note) {
-          out.push({ nodeId: node.id, note: node.note });
+      visit = (list: readonly DomainTypes.ShowcaseNode[] | undefined): void => {
+        if (!list) {
+          return;
         }
-      } else if (
-        (node.node_type === "grouping" || node.node_type === "category") &&
-        countNoteNodes([node]) > 0
-      ) {
-        out.push(...collectShowcasePreviewNotes(node.children));
-      }
-    }
+        for (const node of list) {
+          if (node.node_type === "note" && node.note) {
+            out.push({ nodeId: node.id, note: node.note });
+          } else if (node.node_type !== "note") {
+            visit(node.children);
+          }
+        }
+      };
+    visit(nodes);
     return out;
   },
   fullSource = function fullSource(
@@ -260,12 +259,14 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
     return querySearchSuffix(parameters);
   },
   // The drilled level containing the preview node: its deepest grouping ancestor.
+  { buildShowcaseTreeIndex, findNodeByIdFromIndex, findNodeIdPathFromIndex } =
+    showcaseTreeIndexModule,
   findGroupingAncestor = function findGroupingAncestor(
-    nodes: readonly DomainTypes.ShowcaseNode[],
+    index: Readonly<ReturnType<typeof buildShowcaseTreeIndex>>,
     ancestors: readonly number[],
   ): number | undefined {
-    for (let index = ancestors.length - 1; index >= 0; index -= 1) {
-      const ancestor = findNodeById(nodes, ancestors[index]);
+    for (let position = ancestors.length - 1; position >= 0; position -= 1) {
+      const ancestor = findNodeByIdFromIndex(index, ancestors[position]);
       if (ancestor?.node_type === "grouping") {
         return ancestor.id;
       }
@@ -277,11 +278,12 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
       nodes: readonly DomainTypes.ShowcaseNode[],
       previewNodeId: number,
     ): number | undefined {
-      const path = findNodeIdPath(nodes, previewNodeId);
+      const index = buildShowcaseTreeIndex(nodes),
+        path = findNodeIdPathFromIndex(index, previewNodeId);
       if (path.length === 0) {
         return undefined;
       }
-      return findGroupingAncestor(nodes, path.slice(0, -1));
+      return findGroupingAncestor(index, path.slice(0, -1));
     },
   showcasePreviewModule = {
     buildShowcasePreviewSearch,

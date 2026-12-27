@@ -1,5 +1,5 @@
 import type DomainTypes from "../types/domain";
-import showcaseTreeWalkModule from "./showcase-tree-walk";
+import showcaseTreeIndexModule from "./showcase-tree-index";
 
 type ShowcaseCountSource =
   | Readonly<
@@ -10,7 +10,11 @@ type ShowcaseCountSource =
     >
   | Readonly<Record<string, unknown>>;
 
-const { findNodeById, findNodeIdForNote } = showcaseTreeWalkModule,
+const {
+    buildShowcaseTreeIndex,
+    findNodeByIdFromIndex,
+    findNodeIdForNoteFromIndex,
+  } = showcaseTreeIndexModule,
   // The Note's owned flag as the tree currently holds it. An ownership write
   // Reads this, not the render-time Note, so a second write (Undo) reverts from
   // The live value rather than from the value before the first write.
@@ -18,21 +22,12 @@ const { findNodeById, findNodeIdForNote } = showcaseTreeWalkModule,
     nodes: readonly DomainTypes.ShowcaseNode[],
     noteId: number,
   ): boolean | undefined {
-    const nodeId = findNodeIdForNote(nodes, noteId);
-
+    const index = buildShowcaseTreeIndex(nodes),
+      nodeId = findNodeIdForNoteFromIndex(index, noteId);
     if (nodeId === undefined) {
       return undefined;
     }
-
-    {
-      const node = findNodeById(nodes, nodeId);
-
-      if (!node) {
-        return undefined;
-      }
-
-      return node.note?.owned;
-    }
+    return findNodeByIdFromIndex(index, nodeId)?.note?.owned;
   },
   // The showcase list row's sidebar count. A catalog showcase prints owned over
   // Total entries; a presentation-only showcase keeps its note count. `undefined`

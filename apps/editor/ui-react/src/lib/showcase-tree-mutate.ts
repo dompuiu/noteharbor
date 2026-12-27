@@ -1,5 +1,5 @@
 import type DomainTypes from "../types/domain";
-import showcaseTreeWalkModule from "./showcase-tree-walk";
+import showcaseTreeIndexModule from "./showcase-tree-index";
 
 type NodeUpdate = (node: DomainTypes.ShowcaseNode) => DomainTypes.ShowcaseNode;
 
@@ -15,7 +15,11 @@ interface MoveNodeTreeOptions {
   readonly parentId: number | undefined;
 }
 
-const { findNodeById, findNodeIdPath } = showcaseTreeWalkModule,
+const {
+    buildShowcaseTreeIndex,
+    findNodeByIdFromIndex,
+    findNodeIdPathFromIndex,
+  } = showcaseTreeIndexModule,
   isNodeListChanged = function isNodeListChanged(
     previous: readonly DomainTypes.ShowcaseNode[],
     next: readonly DomainTypes.ShowcaseNode[],
@@ -136,23 +140,29 @@ const { findNodeById, findNodeIdPath } = showcaseTreeWalkModule,
   },
   // Apply a batch of just-added children under their parent, anywhere in the tree,
   // From the server's rows — no full refetch.
+  // oxlint-disable-next-line eslint/max-lines-per-function -- structural walk mirrors the other tree mutators.
   appendChildren = function appendChildren(
     nodes: readonly DomainTypes.ShowcaseNode[],
     parentId: number,
     added: readonly DomainTypes.ShowcaseNode[],
   ): readonly DomainTypes.ShowcaseNode[] {
-    return nodes.map((node) => {
+    const next = nodes.map((node) => {
       if (node.id === parentId) {
         return { ...node, children: [...node.children, ...added] };
       }
-      if (node.children.length > 0) {
-        return {
-          ...node,
-          children: appendChildren(node.children, parentId, added),
-        };
+      if (node.children.length === 0) {
+        return node;
       }
-      return node;
+      const children = appendChildren(node.children, parentId, added);
+      if (children === node.children) {
+        return node;
+      }
+      return { ...node, children };
     });
+    if (isNodeListChanged(nodes, next)) {
+      return next;
+    }
+    return nodes;
   },
   removeNodeTree = function removeNodeTree(
     nodes: readonly DomainTypes.ShowcaseNode[],
@@ -213,14 +223,14 @@ const { findNodeById, findNodeIdPath } = showcaseTreeWalkModule,
     });
   },
   canMoveNodeToParent = function canMoveNodeToParent(
-    nodes: readonly DomainTypes.ShowcaseNode[],
+    index: Readonly<ReturnType<typeof buildShowcaseTreeIndex>>,
     nodeId: number,
     parentId: number | undefined,
   ): boolean {
     if (parentId === undefined) {
       return true;
     }
-    return !findNodeIdPath(nodes, parentId).includes(nodeId);
+    return !findNodeIdPathFromIndex(index, parentId).includes(nodeId);
   },
   // Reparent one node without refetching: remove it from wherever it sits, then
   // Insert it under `parentId` at the final index.
@@ -228,8 +238,9 @@ const { findNodeById, findNodeIdPath } = showcaseTreeWalkModule,
     nodes: readonly DomainTypes.ShowcaseNode[],
     { index, nodeId, parentId }: MoveNodeTreeOptions,
   ): readonly DomainTypes.ShowcaseNode[] {
-    const node = findNodeById(nodes, nodeId);
-    if (!node || !canMoveNodeToParent(nodes, nodeId, parentId)) {
+    const treeIndex = buildShowcaseTreeIndex(nodes),
+      node = findNodeByIdFromIndex(treeIndex, nodeId);
+    if (!node || !canMoveNodeToParent(treeIndex, nodeId, parentId)) {
       return nodes;
     }
     return insertNodeTree(removeNodeTree(nodes, nodeId), {

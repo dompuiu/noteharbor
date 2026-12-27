@@ -7,6 +7,7 @@ import showcaseTreeModule, { type CatalogCounts } from "./showcase-tree";
 import type DomainTypes from "../types/domain";
 import PERCENT_SCALE from "./percent";
 import chooseLazy from "./choose-lazy";
+import showcaseTreeIndexModule from "./showcase-tree-index";
 
 interface ShowcaseViewOptions {
   readonly nodes: readonly DomainTypes.ShowcaseNode[];
@@ -52,51 +53,69 @@ interface LevelMetrics {
 interface ShowcaseViewDerived {
   readonly drill: ShowcaseDrillState;
   readonly entryNode: string | null;
+  readonly entryNodeFound: boolean;
   readonly filter: ShowcaseFilterState;
   readonly metrics: LevelMetrics;
 }
 
 const { CARD_FILTERS, showcaseMeterAria } = showcaseScreenModule,
-  { catalogCounts, filterCatalogTree, findNodeIdPath, findNodePath } =
-    showcaseTreeModule,
+  { catalogCounts, filterCatalogTree } = showcaseTreeModule,
+  { buildShowcaseTreeIndex, findNodeIdPathFromIndex } = showcaseTreeIndexModule,
   resolveEntryNode = function resolveEntryNode(search: string): string | null {
     const parameters = new URLSearchParams(search);
     return parameters.get("node");
   },
   resolveUrlDrillIds = function resolveUrlDrillIds(
-    nodes: readonly DomainTypes.ShowcaseNode[],
+    index: Readonly<ReturnType<typeof buildShowcaseTreeIndex>>,
     entryNode: string | null,
   ): readonly number[] {
     return chooseLazy(
       entryNode,
-      () => findNodeIdPath(nodes, Number(entryNode)),
+      () => findNodeIdPathFromIndex(index, Number(entryNode)),
       () => [],
     );
   },
+  resolveDrillPathNodes = function resolveDrillPathNodes(
+    index: Readonly<ReturnType<typeof buildShowcaseTreeIndex>>,
+    urlDrillIds: readonly number[],
+  ): readonly DomainTypes.ShowcaseNode[] {
+    const currentPath: DomainTypes.ShowcaseNode[] = [];
+    for (const id of urlDrillIds) {
+      const entry = index.byId[id],
+        expectedParent = currentPath.at(-1)?.id;
+      if (!entry || entry.parentId !== expectedParent) {
+        break;
+      }
+      currentPath.push(entry.node);
+    }
+    return currentPath;
+  },
   resolveDrillPath = function resolveDrillPath(
-    nodes: readonly DomainTypes.ShowcaseNode[],
+    index: Readonly<ReturnType<typeof buildShowcaseTreeIndex>>,
     urlDrillIds: readonly number[],
   ): ShowcaseDrillPath {
-    const currentPath = findNodePath(nodes, urlDrillIds),
-      currentNode = currentPath.at(-1) ?? undefined,
+    const currentPath = resolveDrillPathNodes(index, urlDrillIds),
+      currentNode = currentPath.at(-1),
       displayNode = chooseLazy(
         currentNode?.node_type === "category",
         (): undefined => undefined,
         () => currentNode,
-      ),
-      displayPath = chooseLazy(
+      );
+    return {
+      displayNode,
+      displayPath: chooseLazy(
         displayNode,
         () => currentPath,
         () => [],
-      );
-    return { displayNode, displayPath };
+      ),
+    };
   },
   resolveShowcaseDrill = function resolveShowcaseDrill(
-    nodes: readonly DomainTypes.ShowcaseNode[],
+    index: Readonly<ReturnType<typeof buildShowcaseTreeIndex>>,
     entryNode: string | null,
   ): ShowcaseDrillState {
-    const urlDrillIds = resolveUrlDrillIds(nodes, entryNode),
-      path = resolveDrillPath(nodes, urlDrillIds);
+    const urlDrillIds = resolveUrlDrillIds(index, entryNode),
+      path = resolveDrillPath(index, urlDrillIds);
     return {
       displayNode: path.displayNode,
       displayPath: path.displayPath,
@@ -175,9 +194,16 @@ const { CARD_FILTERS, showcaseMeterAria } = showcaseScreenModule,
     location: Readonly<Pick<ShowcaseLocationView, "search">>,
   ): ShowcaseViewDerived {
     const entryNode = resolveEntryNode(location.search),
-      drill = resolveShowcaseDrill(options.nodes, entryNode),
+      index = buildShowcaseTreeIndex(options.nodes),
+      drill = resolveShowcaseDrill(index, entryNode),
       { filter, metrics } = resolveFilterAndMetrics(options, drill);
-    return { drill, entryNode, filter, metrics };
+    return {
+      drill,
+      entryNode,
+      entryNodeFound: Boolean(entryNode) && drill.urlDrillIds.length > 0,
+      filter,
+      metrics,
+    };
   },
   showcaseViewState = {
     calculateOwnedPercent,
