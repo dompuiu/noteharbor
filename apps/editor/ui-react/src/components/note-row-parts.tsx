@@ -1,5 +1,5 @@
+import { type JSX, useState } from "react";
 import type DomainTypes from "../types/domain";
-import type { JSX } from "react";
 import NoteRowCell from "./note-row-cells";
 import type TableViewTypes from "../types/table-view";
 import noteRowHelpersModule from "./note-row-helpers";
@@ -65,27 +65,9 @@ const { noteRowLabel } = noteRowModelModule,
     mergeRowMarks,
     resolveAriaCurrent,
     resolveAriaKeyshortcuts,
-    resolveRowStateClass,
+    resolveRowClassName,
     toDragHandler,
   } = noteRowHelpersModule,
-  resolveRowClassName = function resolveRowClassName(
-    properties: NoteRowProperties,
-    isZebra: boolean,
-  ): string {
-    return [
-      "table-row-link",
-      resolveRowStateClass(isZebra, "table-row-link--zebra"),
-      resolveRowStateClass(properties.isDragging, "table-row-link--dragging"),
-      resolveRowStateClass(properties.isSelected, "table-row-link--selected"),
-      resolveRowStateClass(properties.isActive, "table-row-link--active"),
-      resolveRowStateClass(
-        properties.isFindCurrent,
-        "table-row-link--find-current",
-      ),
-    ]
-      .filter(Boolean)
-      .join(" ");
-  },
   createRowBlurHandler = function createRowBlurHandler(
     properties: NoteRowProperties,
   ): (event: LockedReactFocusEvent<LockedHTMLTableRowElement>) => void {
@@ -229,14 +211,53 @@ const { noteRowLabel } = noteRowModelModule,
       </>
     );
   },
+  createRowFocusWithinHandler = function createRowFocusWithinHandler(
+    setIsFocusWithin: (isFocusWithin: boolean) => void,
+  ): (event: LockedReactFocusEvent<LockedHTMLTableRowElement>) => void {
+    return function handleRowFocusWithin(event): void {
+      const { target } = event;
+      setIsFocusWithin(
+        target instanceof HTMLElement && target.matches(":focus-visible"),
+      );
+    };
+  },
+  createRowBlurWithinHandler = function createRowBlurWithinHandler(
+    setIsFocusWithin: (isFocusWithin: boolean) => void,
+  ): (event: LockedReactFocusEvent<LockedHTMLTableRowElement>) => void {
+    return function handleRowBlurWithin(event): void {
+      const { currentTarget, relatedTarget } = event;
+      if (
+        !(relatedTarget instanceof Node) ||
+        !currentTarget.contains(relatedTarget)
+      ) {
+        setIsFocusWithin(false);
+      }
+    };
+  },
+  buildNoteRowClassName = function buildNoteRowClassName(
+    properties: NoteRowProperties,
+    isFocusWithin: boolean,
+  ): string {
+    return resolveRowClassName({
+      isActive: properties.isActive,
+      isDragging: properties.isDragging,
+      isFindCurrent: properties.isFindCurrent,
+      isFocusWithin,
+      isSelected: properties.isSelected,
+      isZebra: properties.index % 2 === 1,
+      showGutter: properties.showGutter,
+    });
+  },
   NoteRowElement = function NoteRowElement(
     properties: NoteRowProperties,
   ): JSX.Element {
-    const isZebra = properties.index % 2 === 1;
+    const [isFocusWithin, setIsFocusWithin] = useState(false);
     return (
       <tr
         {...buildRowAttributes(properties)}
-        className={resolveRowClassName(properties, isZebra)}
+        className={buildNoteRowClassName(properties, isFocusWithin)}
+        onBlurCapture={createRowBlurWithinHandler(setIsFocusWithin)}
+        onFocusCapture={createRowFocusWithinHandler(setIsFocusWithin)}
         ref={createRowReference(properties)}
       >
         <NoteRowColumns {...properties} />

@@ -13,6 +13,43 @@ const { highlightTerms } = tableCellsModule,
     }
     return undefined;
   },
+  rowClassStates = function rowClassStates(options: {
+    readonly isActive: boolean;
+    readonly isDragging: boolean;
+    readonly isFindCurrent: boolean;
+    readonly isFocusWithin: boolean;
+    readonly isSelected: boolean;
+    readonly isZebra: boolean;
+    readonly showGutter: boolean;
+  }): readonly (readonly [boolean, string])[] {
+    return [
+      [options.isZebra, "table-row-link--zebra"],
+      [options.isDragging, "table-row-link--dragging"],
+      [options.isSelected, "table-row-link--selected"],
+      [options.isActive, "table-row-link--active"],
+      [options.isFindCurrent, "table-row-link--find-current"],
+      [options.isFocusWithin, "table-row-link--focus-within"],
+      [options.showGutter, "table-row-link--with-gutter"],
+    ];
+  },
+  resolveRowClassName = function resolveRowClassName(options: {
+    readonly isActive: boolean;
+    readonly isDragging: boolean;
+    readonly isFindCurrent: boolean;
+    readonly isFocusWithin: boolean;
+    readonly isSelected: boolean;
+    readonly isZebra: boolean;
+    readonly showGutter: boolean;
+  }): string {
+    return [
+      "table-row-link",
+      ...rowClassStates(options).map(([isOn, name]) =>
+        resolveRowStateClass(isOn, name),
+      ),
+    ]
+      .filter(Boolean)
+      .join(" ");
+  },
   resolveAriaCurrent = function resolveAriaCurrent(
     isFindCurrent: boolean,
   ): "true" | undefined {
@@ -130,6 +167,7 @@ const { highlightTerms } = tableCellsModule,
     resolveCellAttributes,
     resolveOrderTitle,
     resolvePlainDataContent,
+    resolveRowClassName,
     resolveRowStateClass,
     toDragHandler,
   };

@@ -61,7 +61,7 @@ describe("table styles 5", () => {
 
     expect(states).not.toBeNull();
     expect(states[0]).toMatch(/:focus-visible/);
-    expect(states[0]).toMatch(/:has\(:focus-visible\)/);
+    expect(states[0]).toMatch(/\.table-row-link--focus-within/);
     expect(states[0]).toMatch(/\.table-row-link--active/);
     expect(states[0]).toMatch(/\.table-row-link--selected/);
   });
@@ -104,7 +104,7 @@ describe("table styles 8", () => {
 
     expect(pinned).not.toBeNull();
     expect(pinned[0]).toMatch(/:focus-visible/);
-    expect(pinned[0]).toMatch(/:has\(:focus-visible\)/);
+    expect(pinned[0]).toMatch(/\.table-row-link--focus-within/);
     expect(pinned[0]).toMatch(/\.table-row-link--active/);
   });
 });

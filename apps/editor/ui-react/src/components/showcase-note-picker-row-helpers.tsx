@@ -78,7 +78,7 @@ const { firstAvailableNoteImage, pickNoteImage } = showcaseImagesModule,
     image: LockNode<ReturnType<typeof firstAvailableNoteImage>>,
   ): JSX.Element {
     if (image) {
-      return <img alt="" loading="lazy" src={image.path} />;
+      return <img alt="" decoding="async" loading="lazy" src={image.path} />;
     }
     return <span className="showcase-note-row-thumb-empty">No image</span>;
   },

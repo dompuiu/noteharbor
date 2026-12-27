@@ -128,25 +128,21 @@ describe("table styles 6", () => {
   });
 });
 
-// The thumbnail bubble is absolutely positioned inside the pinned thumbnail
-// Cell. A pinned cell is its own stacking context, so without lifting the
-// Cell the bubble slips under the catalog number in the same row and under
-// The pinned cells of the rows below. The header must stay above it.
-// The bubble hangs off the pinned thumbnail cell, so it needs the cell's
-// Stacking context lifted above the pinned cells of the rows below it.
+// The preview is portaled outside table rows. It must stay above row cells but
+// Below the sticky header.
 describe("table styles 7", () => {
-  test("the thumbnail preview clears the pinned columns but not the header", () => {
+  test("the thumbnail preview stays below the header", () => {
     expect.hasAssertions();
 
-    const cell = expectCssBlock(
-        /\.table-row-link:has\(\.table-thumb-preview\.is-visible\) > \.table-thumb-cell\s*\{(?<declarations>[^}]*)\}/,
+    const preview = expectCssBlock(
+        /\.table-thumb-preview\s*\{(?<declarations>[^}]*)\}/,
       ),
-      cellZ = Number(/z-index:\s*(?<zIndex>\d+)/.exec(cell[1])?.[1]),
+      previewZ = Number(/z-index:\s*(?<zIndex>\d+)/.exec(preview[1])?.[1]),
       thead = expectCssBlock(/\nthead\s*\{(?<declarations>[^}]*)\}/),
       theadZ = Number(/z-index:\s*(?<zIndex>\d+)/.exec(thead[1])?.[1]);
 
-    expect(cellZ).toBeGreaterThan(2);
-    expect(theadZ).toBeGreaterThan(cellZ);
+    expect(previewZ).toBeGreaterThan(2);
+    expect(previewZ).toBeLessThan(theadZ);
   });
 });
 

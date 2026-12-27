@@ -17,7 +17,7 @@ const {
             group: 0,
             patterns: [
               /:focus-visible/,
-              /:has\(:focus-visible\)/,
+              /\.table-row-link--focus-within/,
               /\.table-row-link--active/,
             ],
           },

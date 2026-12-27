@@ -68,7 +68,9 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
         className={thumbPreviewClassName(properties.previewVisible)}
         style={thumbPreviewStyle(properties.previewOffsetY)}
       >
-        {properties.previewVisible && <img alt="" src={view.previewPath} />}
+        {properties.previewVisible && (
+          <img alt="" decoding="async" src={view.previewPath} />
+        )}
       </span>
     );
   },

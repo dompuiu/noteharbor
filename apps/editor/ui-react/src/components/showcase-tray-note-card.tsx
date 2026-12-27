@@ -54,7 +54,15 @@ const { showcaseNoteTitleParts } = showcaseNoteLabelsModule,
     readonly image: NoteImage | undefined;
   }): JSX.Element {
     if (image) {
-      return <img alt="" draggable="false" src={image.path} />;
+      return (
+        <img
+          alt=""
+          decoding="async"
+          draggable="false"
+          loading="lazy"
+          src={image.path}
+        />
+      );
     }
     return <span className="showcase-tray-no-image">No image</span>;
   },

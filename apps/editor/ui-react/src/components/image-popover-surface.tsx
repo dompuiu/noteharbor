@@ -145,7 +145,7 @@ const preventImageDrag = function preventImageDrag(
       <img
         alt={properties.alt}
         className="image-popover-full"
-        decoding="sync"
+        decoding="async"
         {...createFullImageAttributes(properties, displayedSource)}
         ref={createImageReferenceSetter(properties.panZoom.imageRef)}
         src={displayedSource}

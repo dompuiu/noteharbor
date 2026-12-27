@@ -213,7 +213,7 @@ describe("table styles 9", () => {
     );
 
     expect(ring).not.toBeNull();
-    expect(ring[0]).toMatch(/:has\(:focus-visible\)/);
+    expect(ring[0]).toMatch(/\.table-row-link--focus-within/);
     expect(ring[0]).toMatch(/\.table-row-link--active/);
   });
 });

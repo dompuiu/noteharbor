@@ -130,6 +130,7 @@ const floatingThumbClass =
       >
         <img
           alt=""
+          decoding="async"
           onError={properties.onError}
           src={properties.frontThumb ?? undefined}
         />

@@ -497,7 +497,8 @@ td.table-col-id {
   background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-md);
-  z-index: 20;
+  /* Above row cells, below the sticky header. */
+  z-index: 3;
   pointer-events: none;
 }
 
@@ -522,14 +523,8 @@ td.table-col-id {
   object-fit: contain;
 }
 
-/* The bubble is absolutely positioned inside the pinned thumbnail cell, and a
-   pinned cell is its own stacking context. Without this lift the bubble would
-   slide under the catalog number in the same row and under the pinned cells of
-   the rows below, which also paint at z-index 2. The header keeps the top
-   layer (see `thead`), so a row scrolling beneath it still disappears. */
-.table-row-link:has(.table-thumb-preview.is-visible) > .table-thumb-cell {
-  z-index: 3;
-}
+/* The floating preview is portaled outside the row. No row-level selector is
+   needed when the preview opens. */
 
 .table-row-link {
   cursor: pointer;
@@ -552,7 +547,7 @@ td.table-col-id {
    same frame as the cell paint. */
 .table-row-link--zebra:hover,
 .table-row-link--zebra:focus-visible,
-.table-row-link--zebra:has(:focus-visible),
+.table-row-link--zebra.table-row-link--focus-within,
 .table-row-link--zebra.table-row-link--active,
 .table-row-link--zebra.table-row-link--selected,
 .table-row-link--zebra.table-row-link--find-current {
@@ -576,30 +571,31 @@ td.table-col-id {
    text. The gutter cell is exempted below: it continues the row tint under
    the scrollbar, but the ring still ends at the last content cell.
 
-   `:has(:focus-visible)` keeps the ring on while Tab moves focus onto a
-   control inside the row (checkbox, denomination link, action buttons). It
-   keys off `:focus-visible` rather than `:focus-within` so the ring stays a
-   keyboard affordance and does not linger after a mouse click. The row's own
-   `:focus-visible` rule is still needed: `:has()` only looks at descendants.
+   The `table-row-link--focus-within` class keeps the ring on while Tab
+   moves focus onto a control inside the row (checkbox, denomination link,
+   action buttons). It is set only when the focused element matches
+   `:focus-visible`, so the ring stays a keyboard affordance and does not
+   linger after a mouse click. The row's own `:focus-visible` rule is still
+   needed for focus on the row itself.
 
    `.table-row-link--active` extends the same paint to the row that owns
    the keyboard cursor, since programmatic focus (slideshow Close button,
    virtualized remount) does not match `:focus-visible`. */
 .table-row-link:hover > td,
 .table-row-link:focus-visible > td,
-.table-row-link:has(:focus-visible) > td,
+.table-row-link--focus-within > td,
 .table-row-link--active > td {
   background-color: var(--accent-soft);
 }
 
 .table-row-link:focus-visible,
-.table-row-link:has(:focus-visible),
+.table-row-link--focus-within,
 .table-row-link--active {
   outline: none;
 }
 
 .table-row-link:focus-visible > td,
-.table-row-link:has(:focus-visible) > td,
+.table-row-link--focus-within > td,
 .table-row-link--active > td,
 .table-row-link--find-current > td {
   box-shadow:
@@ -608,7 +604,7 @@ td.table-col-id {
 }
 
 .table-row-link:focus-visible > td:first-child,
-.table-row-link:has(:focus-visible) > td:first-child,
+.table-row-link--focus-within > td:first-child,
 .table-row-link--active > td:first-child,
 .table-row-link--find-current > td:first-child {
   box-shadow:
@@ -617,16 +613,18 @@ td.table-col-id {
     inset 1px 0 0 var(--accent);
 }
 
-/* The ring closes on the last content cell. When a body gutter follows it,
-   that cell is no longer :last-child, so `:has(+ ...)` closes it too. */
+/* The ring closes on the last content cell. When a gutter follows it, the
+   content cell is second from the end. */
 .table-row-link:focus-visible > td:last-child,
-.table-row-link:has(:focus-visible) > td:last-child,
+.table-row-link--focus-within > td:last-child,
 .table-row-link--active > td:last-child,
 .table-row-link--find-current > td:last-child,
-.table-row-link:focus-visible > td:has(+ td.table-gutter-cell),
-.table-row-link:has(:focus-visible) > td:has(+ td.table-gutter-cell),
-.table-row-link--active > td:has(+ td.table-gutter-cell),
-.table-row-link--find-current > td:has(+ td.table-gutter-cell) {
+.table-row-link--with-gutter:focus-visible > td:nth-last-child(2),
+.table-row-link--with-gutter.table-row-link--focus-within
+  > td:nth-last-child(2),
+.table-row-link--with-gutter.table-row-link--active > td:nth-last-child(2),
+.table-row-link--with-gutter.table-row-link--find-current
+  > td:nth-last-child(2) {
   box-shadow:
     inset 0 1px 0 var(--accent),
     inset 0 -1px 0 var(--accent),
@@ -634,7 +632,7 @@ td.table-col-id {
 }
 
 .table-row-link:focus-visible > td.table-gutter-cell,
-.table-row-link:has(:focus-visible) > td.table-gutter-cell,
+.table-row-link--focus-within > td.table-gutter-cell,
 .table-row-link--active > td.table-gutter-cell,
 .table-row-link--find-current > td.table-gutter-cell {
   box-shadow: none;
@@ -714,7 +712,7 @@ thead .table-sticky-cell {
 
 .table-row-link:hover > .table-sticky-cell,
 .table-row-link:focus-visible > .table-sticky-cell,
-.table-row-link:has(:focus-visible) > .table-sticky-cell,
+.table-row-link--focus-within > .table-sticky-cell,
 .table-row-link--active > .table-sticky-cell {
   background-color: var(--surface);
   background-image: linear-gradient(var(--accent-soft), var(--accent-soft));
@@ -724,14 +722,14 @@ thead .table-sticky-cell {
    adds its own inset ring above, so the two states stay distinguishable. */
 .table-row-link--selected:hover > td,
 .table-row-link--selected:focus-visible > td,
-.table-row-link--selected:has(:focus-visible) > td,
+.table-row-link--selected.table-row-link--focus-within > td,
 .table-row-link--selected.table-row-link--active > td {
   background-color: var(--row-selected);
 }
 
 .table-row-link--selected:hover > .table-sticky-cell,
 .table-row-link--selected:focus-visible > .table-sticky-cell,
-.table-row-link--selected:has(:focus-visible) > .table-sticky-cell,
+.table-row-link--selected.table-row-link--focus-within > .table-sticky-cell,
 .table-row-link--selected.table-row-link--active > .table-sticky-cell {
   background-color: var(--surface);
   background-image: linear-gradient(var(--row-selected), var(--row-selected));
@@ -759,7 +757,7 @@ thead .table-sticky-cell {
    the focus ring continuous where it crosses the cell edge. */
 .table-row-link--selected > td.drag-cell::before,
 .table-row-link:focus-visible > td.drag-cell::before,
-.table-row-link:has(:focus-visible) > td.drag-cell::before,
+.table-row-link--focus-within > td.drag-cell::before,
 .table-row-link--active > td.drag-cell::before {
   content: "";
   position: absolute;
@@ -777,7 +775,7 @@ thead .table-sticky-cell {
    row's wider accent sits underneath it on the same pseudo-element, so the
    two share the left edge without either hiding the other. */
 .table-row-link:focus-visible > td.drag-cell::before,
-.table-row-link:has(:focus-visible) > td.drag-cell::before,
+.table-row-link--focus-within > td.drag-cell::before,
 .table-row-link--active > td.drag-cell::before {
   box-shadow:
     inset 0 1px 0 var(--accent),
