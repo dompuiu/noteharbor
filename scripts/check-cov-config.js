@@ -1,7 +1,7 @@
 // Configuration and types for Rust editor coverage floors and exemptions.
+import { fileURLToPath, pathToFileURL } from "node:url";
 import cargoCache from "./cargo-cache.js";
 import { createHash } from "node:crypto";
-import { fileURLToPath } from "node:url";
 import nodePath from "node:path";
 
 /** @typedef {{ readonly count: number, readonly covered: number }} LineCounts */
@@ -29,7 +29,7 @@ const { resolveTargetDirectory } = cargoCache,
   RATCHET_TOLERANCE = 0.5,
   ROOT = fileURLToPath(new URL("..", import.meta.url)),
   BASELINE_PATH = new URL("coverage-baseline.json", import.meta.url),
-  STAMP_PATH = new URL("../target/coverage-stamp.json", import.meta.url),
+  STAMP_PATH = pathToFileURL(join(ROOT, "target", "coverage-stamp.json")),
   PERCENT_SCALE = 100,
   DECIMAL_ROUNDING_SCALE = 10,
   RATCHET_EPSILON = 1e-9,

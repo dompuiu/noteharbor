@@ -1,5 +1,5 @@
 // Configuration and types for React editor UI coverage floors and exemptions.
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import nodePath from "node:path";
 
 /** @typedef {{ readonly count: number, readonly covered: number }} LineCounts */
@@ -32,7 +32,7 @@ const { join, relative } = nodePath,
   REPORT_DIR = join(ROOT, "target", "ui-coverage"),
   REPORT_PATH = join(REPORT_DIR, "coverage-summary.json"),
   BASELINE_PATH = new URL("ui-coverage-baseline.json", import.meta.url),
-  STAMP_PATH = new URL("../target/ui-coverage-stamp.json", import.meta.url),
+  STAMP_PATH = pathToFileURL(join(ROOT, "target", "ui-coverage-stamp.json")),
   KEY_PATHS = [
     "apps/editor/ui-react",
     "pnpm-lock.yaml",
