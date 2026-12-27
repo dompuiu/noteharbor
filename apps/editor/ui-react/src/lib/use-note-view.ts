@@ -185,23 +185,15 @@ const {
     options: UseNoteViewOptions,
   ): PaintedNoteViewState {
     const columns = useNoteViewColumns(options.visibleColumnKeys),
-      orderedNotes = useOrderedNotes(options, columns.searchColumns),
-      paintedView = useMemo<PaintedNoteView>(
-        () => ({ conditions: options.conditions, notes: orderedNotes }),
-        [options.conditions, orderedNotes],
-      );
+      orderedNotes = useOrderedNotes(options, columns.searchColumns);
     return {
       columns,
       orderedNotes,
-      paintedView,
+      paintedView: useMemo<PaintedNoteView>(
+        () => ({ conditions: options.conditions, notes: orderedNotes }),
+        [options.conditions, orderedNotes],
+      ),
     };
-  },
-  useDeferredNoteViewFor = function useDeferredNoteViewFor(
-    painted: PaintedNoteViewState,
-    notes: readonly DomainTypes.Note[],
-    removedNoteIds: readonly number[],
-  ): DeferredNoteViewResult {
-    return useDeferredNoteView(painted.paintedView, { notes, removedNoteIds });
   },
   deriveReorderState = function deriveReorderState(
     options: UseNoteViewOptions,
@@ -242,25 +234,20 @@ const {
   // And filtered rows, and the deferred copy the rows render from. Inputs, chips
   // And counts stay instant while the heavy row set lands in a background
   // Render.
-  useNoteView = function useNoteView({
-    conditions,
-    notes,
-    removedNoteIds = EMPTY_REMOVED_NOTE_IDS,
-    sortDirection,
-    sortKey,
-    visibleColumnKeys,
-  }: UseNoteViewOptions): NoteViewResult {
-    const options = {
-        conditions,
-        notes,
+  useNoteView = function useNoteView(
+    options: UseNoteViewOptions,
+  ): NoteViewResult {
+    const removedNoteIds = options.removedNoteIds ?? EMPTY_REMOVED_NOTE_IDS,
+      normalized = { ...options, removedNoteIds },
+      painted = usePaintedNoteView(normalized);
+    return buildNoteViewResult(
+      normalized,
+      painted,
+      useDeferredNoteView(painted.paintedView, {
+        notes: options.notes,
         removedNoteIds,
-        sortDirection,
-        sortKey,
-        visibleColumnKeys,
-      },
-      painted = usePaintedNoteView(options),
-      deferredView = useDeferredNoteViewFor(painted, notes, removedNoteIds);
-    return buildNoteViewResult(options, painted, deferredView);
+      }),
+    );
   };
 
 export default useNoteView;

@@ -205,10 +205,8 @@ const pruneSelectedIds = function pruneSelectedIds(
   },
   createSelectionStateResult = function createSelectionStateResult(
     scope: SelectionScope,
-    selectedIdSet: Readonly<Set<number>>,
-  ): SelectionStateResult {
+  ): Omit<SelectionStateResult, "selectedIdSet"> {
     return {
-      selectedIdSet,
       selectedIds: scope.selectedIds,
       selectedIdsRef: scope.references.selectedIdsReference,
       selectionTabArmedRef: scope.references.selectionTabArmedReference,
@@ -281,7 +279,7 @@ const pruneSelectedIds = function pruneSelectedIds(
         options.orderedNotes,
       ),
       ...derived,
-      ...createSelectionStateResult(scope, derived.selectedIdSet),
+      ...createSelectionStateResult(scope),
     };
   };
 
