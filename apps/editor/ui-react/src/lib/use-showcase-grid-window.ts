@@ -33,7 +33,9 @@ const { registerShowcaseGridController } = showcaseGridFocusModule,
     refreshGridWindow,
     syncGridWindowScroll,
   } = showcaseGridWindowSyncModule,
-  noOpCleanup = function noOpCleanup(): void {},
+  noOpCleanup = function noOpCleanup(): void {
+    return;
+  },
   createMeasurements = function createMeasurements(): GridWindowMeasurements {
     return {
       columns: { current: DEFAULT_COLUMNS },
@@ -121,7 +123,7 @@ const { registerShowcaseGridController } = showcaseGridFocusModule,
     return chooseLazy(
       isEnabled,
       () => gridWindow,
-      (): undefined => {},
+      (): undefined => undefined,
     );
   },
   runLayoutSync = function runLayoutSync(

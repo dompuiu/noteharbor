@@ -21,6 +21,9 @@ const items: readonly PreviewItem[] = [
       thumb: "/back.jpg",
     },
   ],
+  onFail = vi.fn<(source: string) => void>(),
+  onOpen = vi.fn<(kind: string, trigger: LockedHTMLButtonElement) => void>(),
+  onPreload = vi.fn<(item: PreviewItem) => void>(),
   noKeyWarningScenario = function noKeyWarningScenario(): void {
     const consoleError = vi.spyOn(console, "error");
 
@@ -29,9 +32,9 @@ const items: readonly PreviewItem[] = [
         failedSources={new Set()}
         holdFull={false}
         items={items}
-        onFail={() => {}}
-        onOpen={() => {}}
-        onPreload={() => {}}
+        onFail={onFail}
+        onOpen={onOpen}
+        onPreload={onPreload}
         readOnly
       />,
     );

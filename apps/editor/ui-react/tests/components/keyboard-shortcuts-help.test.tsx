@@ -2,10 +2,13 @@ import { describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import KeyboardShortcutsHelp from "../../src/components/keyboard-shortcuts-help";
 
-const noKeyWarningScenario = function noKeyWarningScenario(): void {
+const noop = function noop(): void {
+    return;
+  },
+  noKeyWarningScenario = function noKeyWarningScenario(): void {
     const consoleError = vi.spyOn(console, "error");
 
-    render(<KeyboardShortcutsHelp onClose={() => {}} />);
+    render(<KeyboardShortcutsHelp onClose={noop} />);
 
     expect(
       screen.getByRole("dialog", { name: "Keyboard shortcuts" }),
