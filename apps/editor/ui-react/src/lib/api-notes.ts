@@ -42,47 +42,53 @@ const { buildNoteRequestOptions } = formModule,
   ): readonly DomainTypes.Note[] {
     return notes ?? [];
   },
-  resolveNoteCollectionId = function resolveNoteCollectionId(
-    collectionId: number | undefined,
-    fallback: number,
-  ): number {
-    return collectionId ?? fallback;
+  // The All notes screen's single data seam. It reads every collection in one
+  // Request, then adds the collection name/order the screen uses for grouping
+  // And display. `fields` narrows the server payload.
+  allNotesCollectionMeta = function allNotesCollectionMeta(
+    collections: readonly DomainTypes.Collection[],
+  ): ReadonlyMap<number, { readonly index: number; readonly name: string }> {
+    const meta = new Map<
+      number,
+      { readonly index: number; readonly name: string }
+    >();
+    for (const [index, collection] of collections.entries()) {
+      meta.set(collection.id, { index: index + 1, name: collection.name });
+    }
+    return meta;
   },
-  // The All notes screen's single data seam. There is no cross-collection server
-  // Endpoint yet, so this fans out one request per collection and flattens the
-  // Results in sidebar order. Each note carries the collection it came from, so
-  // The screen never has to join the two lists itself. `fields` narrows every
-  // Per-collection request (see `allNotesListFields`). A future
-  // `GET /api/notes?scope=all` replaces only this function.
   allNotesCollectionNote = function allNotesCollectionNote(
     note: DomainTypes.Note,
-    collection: DomainTypes.Collection,
-    index: number,
+    collection: { readonly index: number; readonly name: string },
   ): DomainTypes.Note {
-    const returnValue = {
+    return {
       ...note,
       collection: collection.name,
-      collection_id: resolveNoteCollectionId(note.collection_id, collection.id),
       collection_name: collection.name,
-      collection_order: index + 1,
+      collection_order: collection.index,
     };
-    return returnValue;
   },
+  // oxlint-disable-next-line max-lines-per-function -- fetch, decode, enrich
   getAllNotes = async function getAllNotes(
     collections: readonly DomainTypes.Collection[],
     fields?: readonly string[],
   ): Promise<ApiTypes.NotesPayload> {
-    const perCollection = await Promise.all(
-      collections.map(async (collection, index) => {
-        const payload = await getNotes(collection.id, fields);
-
-        return readNotesValue(payload.notes).map((note) =>
-          allNotesCollectionNote(note, collection, index),
-        );
-      }),
-    );
-
-    return { notes: perCollection.flat() };
+    if (collections.length === 0) {
+      return { notes: [] };
+    }
+    const response = await request(
+        `/api/notes?scope=all${fieldsQuery(fields).replace("?", "&")}`,
+      ),
+      payload = await handleResponse<ApiTypes.NotesPayload>(response),
+      meta = allNotesCollectionMeta(collections),
+      notes: DomainTypes.Note[] = [];
+    for (const note of readNotesValue(payload.notes)) {
+      const collection = meta.get(note.collection_id);
+      if (collection) {
+        notes.push(allNotesCollectionNote(note, collection));
+      }
+    }
+    return { notes };
   },
   reorderNotes = async function reorderNotes(
     ids: readonly number[],

@@ -20,20 +20,15 @@ const { getAllNotes } = apiModule,
       status,
     };
   },
-  makeResponses = function makeResponses(): Record<string, unknown> {
-    return {
-      "/api/collections/1/notes": jsonResponse(HTTP_OK_STATUS, {
-        notes: [
-          { catalog_number: "Fr. 2300", id: 1 },
-          { catalog_number: "Fr. 500", id: 2 },
-        ],
-      }),
-      "/api/collections/2/notes": jsonResponse(HTTP_OK_STATUS, {
-        notes: [{ catalog_number: "P-22a", id: 3 }],
-      }),
-    };
-  },
-  flattenedNotes = [
+  collections = [
+    makeCollection({ id: 1, name: "Serban's Notes" }),
+    makeCollection({ id: 2, name: "Vault" }),
+  ],
+  serverNotes = [
+    { catalog_number: "Fr. 2300", collection_id: 1, id: 1 },
+    { catalog_number: "P-22a", collection_id: 2, id: 3 },
+  ],
+  expectedNotes = [
     {
       catalog_number: "Fr. 2300",
       collection: "Serban's Notes",
@@ -43,14 +38,6 @@ const { getAllNotes } = apiModule,
       id: 1,
     },
     {
-      catalog_number: "Fr. 500",
-      collection: "Serban's Notes",
-      collection_id: 1,
-      collection_name: "Serban's Notes",
-      collection_order: 1,
-      id: 2,
-    },
-    {
       catalog_number: "P-22a",
       collection: "Vault",
       collection_id: 2,
@@ -58,94 +45,40 @@ const { getAllNotes } = apiModule,
       collection_order: 2,
       id: 3,
     },
-  ],
-  projectedUrls = [
-    "/api/collections/1/notes?fields=id,catalog_number",
-    "/api/collections/2/notes?fields=id,catalog_number",
-  ],
-  expectFlattenedNotes = function expectFlattenedNotes(
-    payload: Awaited<ReturnType<typeof getAllNotes>>,
-  ): void {
-    expect(payload.notes).toStrictEqual(flattenedNotes);
-  },
-  runFansOut = async function runFansOut(): Promise<void> {
-    const responsesByUrl = makeResponses(),
-      fetchMock = vi.fn((url: string) => responsesByUrl[url]);
-    vi.stubGlobal("fetch", fetchMock);
-
-    {
-      const payload = await getAllNotes([
-        makeCollection(makeCollection({ id: 1, name: "Serban's Notes" })),
-        makeCollection(makeCollection({ id: 2, name: "Vault" })),
-      ]);
-
-      expectFlattenedNotes(payload);
-    }
-
-    expect(
-      fetchMock.mock.calls.map(([url]: readonly [string, unknown?]) => url),
-    ).toStrictEqual(["/api/collections/1/notes", "/api/collections/2/notes"]);
-  },
-  makeFailedResponses = function makeFailedResponses(): Record<
-    string,
-    unknown
-  > {
-    return {
-      "/api/collections/1/notes": jsonResponse(HTTP_OK_STATUS, {
-        notes: [{ id: 1 }],
-      }),
-      "/api/collections/2/notes": jsonResponse(
-        HTTP_INTERNAL_SERVER_ERROR_STATUS,
-        { error: "boom" },
-      ),
-    };
-  },
-  runFailingCollection = async function runFailingCollection(): Promise<void> {
-    const responsesByUrl = makeFailedResponses();
-    vi.stubGlobal(
-      "fetch",
-      vi.fn((url: string) => responsesByUrl[url]),
-    );
-
-    await expect(
-      getAllNotes([
-        makeCollection({ id: 1, name: "One" }),
-        makeCollection({ id: 2, name: "Two" }),
-      ]),
-    ).rejects.toThrow("boom");
-  },
-  runProjection = async function runProjection(): Promise<void> {
-    const fetchMock = vi.fn((_url: string, _options?: unknown) =>
-      jsonResponse(HTTP_OK_STATUS, { notes: [] }),
-    );
-    vi.stubGlobal("fetch", fetchMock);
-
-    await getAllNotes(
-      [
-        makeCollection({ id: 1, name: "One" }),
-        makeCollection({ id: 2, name: "Two" }),
-      ],
-      ["id", "catalog_number"],
-    );
-
-    expect(
-      fetchMock.mock.calls.map(([url]: readonly [string, unknown?]) => url),
-    ).toStrictEqual(projectedUrls);
-  };
+  ];
 
 describe("getAllNotes", () => {
-  test("fans out per collection and flattens in sidebar order with collection context", async () => {
+  test("fetches all notes once and adds collection context", async () => {
     expect.hasAssertions();
 
-    await runFansOut();
+    const fetchMock = vi.fn(() => {
+      const body = { notes: serverNotes };
+      return jsonResponse(HTTP_OK_STATUS, body);
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    // oxlint-disable-next-line one-var -- separated by side effect
+    const payload = await getAllNotes(collections);
+
+    expect(payload.notes).toStrictEqual(expectedNotes);
+    expect(fetchMock).toHaveBeenCalledWith("/api/notes?scope=all");
   });
 });
 
 describe("getAllNotes part 2", () => {
-  test("rejects the whole list when one collection fails", async () => {
+  test("rejects when the request fails", async () => {
     expect.hasAssertions();
 
-    await runFailingCollection();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => {
+        const body = { error: "boom" };
+        return jsonResponse(HTTP_INTERNAL_SERVER_ERROR_STATUS, body);
+      }),
+    );
+
+    await expect(getAllNotes(collections)).rejects.toThrow("boom");
   });
 });
 
@@ -162,9 +95,19 @@ describe("getAllNotes part 3", () => {
 });
 
 describe("getAllNotes part 4", () => {
-  test("a field projection narrows every per-collection request", async () => {
+  test("a field projection narrows the request", async () => {
     expect.hasAssertions();
 
-    await runProjection();
+    const fetchMock = vi.fn(() => {
+      const body = { notes: [] as unknown[] };
+      return jsonResponse(HTTP_OK_STATUS, body);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await getAllNotes(collections, ["id", "catalog_number"]);
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/notes?scope=all&fields=id,catalog_number",
+    );
   });
 });

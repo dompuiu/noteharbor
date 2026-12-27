@@ -23,8 +23,8 @@ use crate::{
 
 use super::{
     image_pipeline::{body_fields, build_next_images, form_to_value, read_multipart, UploadedFile},
-    model::{get_note, get_note_in_collection, list_notes, list_tags, Note},
-    projection::{list_notes_projected, Projection},
+    model::{get_note, get_note_in_collection, list_all_notes, list_notes, list_tags, Note},
+    projection::{list_all_notes_projected, list_notes_projected, Projection},
     writes::{
         create_note_row, delete_note_row, move_notes_row, normalize_tag_list, normalize_tags,
         parse_owned, reorder_notes_row, sanitize_payload, sibling_notes, update_note_row,
@@ -347,7 +347,12 @@ async fn list_notes_handler(
     Query(params): Query<Vec<(String, String)>>,
 ) -> Result<Response, crate::error::AppError> {
     let raw = captures(collection);
-    let collection_id = resolve_collection_id(&state.pool, raw.first().cloned()).await?;
+    let scope_all = query_values(&params, "scope").as_deref() == Some("all");
+    let collection_id = if scope_all {
+        None
+    } else {
+        Some(resolve_collection_id(&state.pool, raw.first().cloned()).await?)
+    };
     let projection = match query_values(&params, "fields") {
         None => None,
         Some(raw_fields) => match Projection::parse(&raw_fields) {
@@ -355,10 +360,19 @@ async fn list_notes_handler(
             Err(message) => return Ok(bad_request(&message)),
         },
     };
-    let body = db::with_conn(&state.pool, move |conn| match projection {
-        Some(projection) => list_notes_projected(conn, collection_id, &projection)
+    let body = db::with_conn(&state.pool, move |conn| match (scope_all, projection) {
+        (true, Some(projection)) => {
+            list_all_notes_projected(conn, &projection).map(|notes| json!({ "notes": notes }))
+        }
+        (true, None) => list_all_notes(conn).map(|notes| json!({ "notes": notes })),
+        (false, Some(projection)) => list_notes_projected(
+            conn,
+            collection_id.expect("collection id resolved"),
+            &projection,
+        )
+        .map(|notes| json!({ "notes": notes })),
+        (false, None) => list_notes(conn, collection_id.expect("collection id resolved"))
             .map(|notes| json!({ "notes": notes })),
-        None => list_notes(conn, collection_id).map(|notes| json!({ "notes": notes })),
     })
     .await?;
     Ok(ok(body))

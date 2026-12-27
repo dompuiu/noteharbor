@@ -82,10 +82,9 @@ const {
   photoSizeGroup = function photoSizeGroup(): Pick<typeof screen, "getByRole"> {
     return within(screen.getByRole("group", { name: "Photo size" }));
   },
-  gridMinWidth = function gridMinWidth(): string {
-    return screen
-      .getAllByTestId("showcase-grid")[0]
-      .style.getPropertyValue("--showcase-card-min");
+  gridMinWidth = async function gridMinWidth(): Promise<string> {
+    const grid = await screen.findByTestId("showcase-grid");
+    return grid.style.getPropertyValue("--showcase-card-min");
   },
   reloadShowcase = function reloadShowcase(
     view: { readonly unmount: () => void },
@@ -110,7 +109,7 @@ const {
     expect(
       photoSizeGroup().getByRole("radio", { name: "Large" }),
     ).toBeChecked();
-    expect(gridMinWidth()).toBe("480px");
+    await expect(gridMinWidth()).resolves.toBe("480px");
   },
   offersThreeSizes = async function offersThreeSizes(): Promise<void> {
     await runWithSetupModule(setupTest, async () => {
@@ -125,7 +124,7 @@ const {
       expect(
         within(group).getByRole("radio", { name: "Large" }),
       ).not.toBeChecked();
-      expect(gridMinWidth()).toBe("200px");
+      await expect(gridMinWidth()).resolves.toBe("200px");
     });
   },
   resizesAndRemembers = async function resizesAndRemembers(): Promise<void> {
@@ -136,7 +135,7 @@ const {
       await screen.findByRole("group", { name: "Photo size" });
       await choosePhotoSize(user, "Large");
 
-      expect(gridMinWidth()).toBe("480px");
+      await expect(gridMinWidth()).resolves.toBe("480px");
       expect(localStorage.getItem(PHOTO_SIZE_STORAGE_KEY)).toBe("large");
 
       // Simulate a reload: remount against the same browser storage.
@@ -151,7 +150,7 @@ const {
       await screen.findByRole("group", { name: "Photo size" });
       await choosePhotoSize(user, "Medium");
 
-      expect(gridMinWidth()).toBe("320px");
+      await expect(gridMinWidth()).resolves.toBe("320px");
     });
   },
   unknownValueFallsBackToSmall =
@@ -164,7 +163,7 @@ const {
         expect(
           photoSizeGroup().getByRole("radio", { name: "Small" }),
         ).toBeChecked();
-        expect(gridMinWidth()).toBe("200px");
+        await expect(gridMinWidth()).resolves.toBe("200px");
       });
     },
   printsSizeLetters = async function printsSizeLetters(): Promise<void> {

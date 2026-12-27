@@ -229,6 +229,29 @@ pub(super) fn list_notes(conn: &Connection, collection_id: i64) -> Result<Vec<No
     Ok(attach_tags(notes, &tag_map(conn, Some(collection_id))?))
 }
 
+pub(super) fn list_all_notes(conn: &Connection) -> Result<Vec<Note>, DbError> {
+    let fields = NOTE_FIELDS
+        .split(',')
+        .map(|field| format!("n.{}", field.trim()))
+        .collect::<Vec<_>>()
+        .join(
+            ",
+    ",
+        );
+    let sql = format!(
+        "SELECT {fields} FROM banknotes n
+         JOIN collections c ON c.id = n.collection_id
+         ORDER BY c.display_order ASC, c.id ASC, n.display_order ASC, n.id ASC"
+    );
+    let mut stmt = conn.prepare(&sql).map_err(classify)?;
+    let notes = stmt
+        .query_map([], map_note)
+        .map_err(classify)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(classify)?;
+    Ok(attach_tags(notes, &tag_map(conn, None)?))
+}
+
 /// Unscoped lookup (mirrors `getNoteById(id)` without a collection).
 pub(super) fn get_note(conn: &Connection, id: i64) -> Result<Option<Note>, DbError> {
     let sql = format!("SELECT {NOTE_FIELDS} FROM banknotes WHERE id = ?1");

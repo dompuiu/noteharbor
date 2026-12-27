@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import allNotesColumnsModule from "./lib/all-notes-columns";
 import appModule from "./app";
+import isDesktopRuntime from "./lib/app-mode";
 import notesTableStateModule from "./lib/notes-table-state";
 
 import "./styles/tokens.css";
@@ -46,24 +47,34 @@ const { App } = appModule,
   },
   container = document.querySelector("#root"),
   root = ReactDOM.createRoot(requireRootElement(container ?? undefined)),
+  renderState = { key: 0 },
   renderApp = function renderApp(): void {
     root.render(
       <React.StrictMode>
-        <App />
+        <App key={renderState.key} />
       </React.StrictMode>,
     );
-  };
+  },
+  hydrateDesktopPreferences =
+    async function hydrateDesktopPreferences(): Promise<void> {
+      await Promise.all([
+        hydrateDesktopTableStates(),
+        hydrateDesktopAllNotesTableState(),
+      ]);
+      if (!isDesktopRuntime) {
+        return;
+      }
+      renderState.key += 1;
+      renderApp();
+    };
 
 // The desktop shell's `localStorage` origin changes with the embedded server's
-// Port, so the saved table structures are restored from the file-backed
-// Preferences before the first render reads them.
+// Port, so saved table structures are restored from file-backed preferences.
+// Render first, then hydrate; on desktop remount once so the first table read
+// Sees restored values.
+renderApp();
 try {
-  await Promise.all([
-    hydrateDesktopTableStates(),
-    hydrateDesktopAllNotesTableState(),
-  ]);
+  await hydrateDesktopPreferences();
 } catch {
   // The app still renders when desktop preference hydration fails.
-} finally {
-  renderApp();
 }

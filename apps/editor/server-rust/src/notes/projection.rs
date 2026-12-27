@@ -222,6 +222,45 @@ pub(super) fn list_notes_projected(
         .collect())
 }
 
+pub(super) fn list_all_notes_projected(
+    conn: &Connection,
+    projection: &Projection,
+) -> Result<Vec<Value>, DbError> {
+    let sql = format!(
+        "SELECT {} FROM banknotes n
+         JOIN collections c ON c.id = n.collection_id
+         ORDER BY c.display_order ASC, c.id ASC, n.display_order ASC, n.id ASC",
+        projection
+            .columns
+            .iter()
+            .map(|column| format!("n.{column}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+    let mut stmt = conn.prepare(&sql).map_err(classify)?;
+    let rows = stmt
+        .query_map([], |row| projected_note(row, projection))
+        .map_err(classify)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(classify)?;
+    if !projection.fields.contains(&ProjectedField::Tags) {
+        return Ok(rows.into_iter().map(|(_, value)| value).collect());
+    }
+    let tags = tag_map(conn, None)?;
+    Ok(rows
+        .into_iter()
+        .map(|(id, mut value)| {
+            if let Value::Object(map) = &mut value {
+                map.insert(
+                    "tags".to_owned(),
+                    json!(tags.get(&id).cloned().unwrap_or_default()),
+                );
+            }
+            value
+        })
+        .collect())
+}
+
 #[cfg(test)]
 mod tests;
 

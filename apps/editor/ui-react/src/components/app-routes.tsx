@@ -1,15 +1,15 @@
 "use no memo";
 
+import { type JSX, Suspense, lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import AllNotesScreen from "./all-notes-screen";
+import type AllNotesScreenDefault from "./all-notes-screen";
 import type ApiTypes from "../types/api";
-import CollectionScreen from "./collection-screen";
+import type CollectionScreenDefault from "./collection-screen";
 import ConnectionError from "./connection-error";
 import type DomainTypes from "../types/domain";
-import ImportScreen from "./import-screen";
-import type { JSX } from "react";
+import type ImportScreenDefault from "./import-screen";
 import ShowcasePerformanceBoundary from "./showcase-performance-boundary";
-import ShowcaseScreen from "./showcase-screen";
+import type ShowcaseScreenDefault from "./showcase-screen";
 import appRouteDestinationsModule from "./app-route-destinations";
 import routesModule from "../lib/routes";
 
@@ -34,6 +34,37 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
     NoteEditorDestination,
     ShowcaseEditRedirect,
   } = appRouteDestinationsModule,
+  loadAllNotesScreen = async function loadAllNotesScreen(): Promise<{
+    default: typeof AllNotesScreenDefault;
+  }> {
+    return import("./all-notes-screen");
+  },
+  loadCollectionScreen = async function loadCollectionScreen(): Promise<{
+    default: typeof CollectionScreenDefault;
+  }> {
+    return import("./collection-screen");
+  },
+  loadImportScreen = async function loadImportScreen(): Promise<{
+    default: typeof ImportScreenDefault;
+  }> {
+    return import("./import-screen");
+  },
+  loadShowcaseScreen = async function loadShowcaseScreen(): Promise<{
+    default: typeof ShowcaseScreenDefault;
+  }> {
+    return import("./showcase-screen");
+  },
+  AllNotesScreen = lazy(loadAllNotesScreen),
+  CollectionScreen = lazy(loadCollectionScreen),
+  ImportScreen = lazy(loadImportScreen),
+  ShowcaseScreen = lazy(loadShowcaseScreen),
+  routeFallback = (
+    <section className="screen-stack narrow-stack">
+      <div className="panel">
+        <p className="muted">Loading…</p>
+      </div>
+    </section>
+  ),
   DisconnectedContent = function DisconnectedContent({
     options,
   }: {
@@ -71,8 +102,6 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
       </>
     );
   },
-  // Retired with the sidebar collections: old bookmarks land on the collections
-  // Home, which resolves to the first collection.
   catalogRetiredRoute = function catalogRetiredRoute(): JSX.Element {
     return (
       <Route
@@ -159,14 +188,16 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
       return <DisconnectedContent options={options} />;
     }
     return (
-      <Routes>
-        {catalogCollectionRoutes()}
-        {catalogRetiredRoute()}
-        {catalogImportRoute(options)}
-        {catalogNoteEditorRoute(options)}
-        {showcaseRoutes()}
-        {catalogWildcardRoute()}
-      </Routes>
+      <Suspense fallback={routeFallback}>
+        <Routes>
+          {catalogCollectionRoutes()}
+          {catalogRetiredRoute()}
+          {catalogImportRoute(options)}
+          {catalogNoteEditorRoute(options)}
+          {showcaseRoutes()}
+          {catalogWildcardRoute()}
+        </Routes>
+      </Suspense>
     );
   };
 

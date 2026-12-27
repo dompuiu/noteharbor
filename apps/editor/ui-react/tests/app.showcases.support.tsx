@@ -55,9 +55,8 @@ const { CATALOG_ROUTES, SHOWCASE_ROUTES } = routesModule,
   openRenameForm = async function openRenameForm(
     user: UserEvent,
   ): Promise<HTMLElement> {
-    await screen.findByRole("link", { name: "Summer" });
     await user.click(
-      screen.getByRole("button", { name: "Rename showcase: Summer" }),
+      await screen.findByRole("button", { name: "Rename showcase: Summer" }),
     );
     return screen.getByLabelText("Showcase name");
   },
