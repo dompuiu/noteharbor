@@ -154,8 +154,10 @@ const { valueToString } = noteViewValuesModule,
     right: SortEntry,
     sortDirection: DomainTypes.SortDirection,
   ): number {
-    let result = rowSortCollator.compare(left.text, right.text);
-    if (left.value !== right.value) {
+    let result = 0;
+    if (left.value === right.value) {
+      result = rowSortCollator.compare(left.text, right.text);
+    } else {
       result = Number(left.value) - Number(right.value);
     }
 

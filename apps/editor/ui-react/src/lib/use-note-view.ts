@@ -34,17 +34,6 @@ interface NoteViewColumns {
   readonly visibleColumns: readonly DomainTypes.TableColumn[];
 }
 
-interface PaintedNoteViewState {
-  readonly columns: NoteViewColumns;
-  readonly orderedNotes: readonly DomainTypes.Note[];
-  readonly paintedView: PaintedNoteView;
-}
-
-interface ReorderState {
-  readonly isReorderRail: boolean;
-  readonly reorderHint: string | undefined;
-}
-
 interface NoteViewResult {
   readonly deferredConditions: readonly DomainTypes.FilterCondition[];
   readonly deferredOrderedNotes: readonly DomainTypes.Note[];
@@ -168,86 +157,57 @@ const {
     searchColumns: readonly DomainTypes.TableColumn[],
   ): readonly DomainTypes.Note[] {
     const { conditions, notes, sortDirection, sortKey } = options;
+    // oxlint-disable-next-line react/preserve-manual-memoization, eslint/arrow-body-style, unicorn-js/consistent-arrow-return-style -- T258: memoize filter/sort work
+    // oxfmt-ignore
+    return useMemo(() => applyNoteView(notes, { conditions, searchColumns, sortDirection, sortKey }), [conditions, notes, searchColumns, sortDirection, sortKey]);
+  },
+  useReorderHintValue = function useReorderHintValue(
+    deferredView: DeferredNoteViewResult,
+    isReorderRail: boolean,
+  ): string | undefined {
+    const noteCount = deferredView.deferredOrderedNotes.length,
+      conditionCount = deferredView.deferredConditions.length;
+    // oxlint-disable-next-line react/preserve-manual-memoization -- T258: stable hint value
     return useMemo(
-      // oxlint-disable-next-line arrow-body-style, unicorn-js/consistent-arrow-return-style -- explicit memo body for O(N) budget
-      () => {
-        return applyNoteView(notes, {
-          conditions,
-          searchColumns,
-          sortDirection,
-          sortKey,
-        });
-      },
-      [conditions, notes, searchColumns, sortDirection, sortKey],
+      () => reorderHintFor(noteCount, conditionCount, isReorderRail),
+      [conditionCount, isReorderRail, noteCount],
     );
-  },
-  usePaintedNoteView = function usePaintedNoteView(
-    options: UseNoteViewOptions,
-  ): PaintedNoteViewState {
-    const columns = useNoteViewColumns(options.visibleColumnKeys),
-      orderedNotes = useOrderedNotes(options, columns.searchColumns);
-    return {
-      columns,
-      orderedNotes,
-      paintedView: useMemo<PaintedNoteView>(
-        () => ({ conditions: options.conditions, notes: orderedNotes }),
-        [options.conditions, orderedNotes],
-      ),
-    };
-  },
-  deriveReorderState = function deriveReorderState(
-    options: UseNoteViewOptions,
-    deferredView: DeferredNoteViewResult,
-  ): ReorderState {
-    const isDefaultOrder =
-        options.sortKey === defaultSortKey && options.sortDirection === "asc",
-      isReorderRail =
-        deferredView.deferredConditions.length === 0 && isDefaultOrder;
-    return {
-      isReorderRail,
-      reorderHint: reorderHintFor(
-        deferredView.deferredOrderedNotes.length,
-        deferredView.deferredConditions.length,
-        isReorderRail,
-      ),
-    };
-  },
-  buildNoteViewResult = function buildNoteViewResult(
-    options: UseNoteViewOptions,
-    painted: PaintedNoteViewState,
-    deferredView: DeferredNoteViewResult,
-  ): NoteViewResult {
-    const reorderState = deriveReorderState(options, deferredView);
-    return {
-      deferredConditions: deferredView.deferredConditions,
-      deferredOrderedNotes: deferredView.deferredOrderedNotes,
-      lastVisibleDataColumnKey: painted.columns.lastVisibleDataColumnKey,
-      orderedNotes: painted.orderedNotes,
-      reorderHint: reorderState.reorderHint,
-      reorderRail: reorderState.isReorderRail,
-      rowsPending: deferredView.rowsPending,
-      searchColumns: painted.columns.searchColumns,
-      visibleColumns: painted.columns.visibleColumns,
-    };
   },
   // The table's view of the list: the columns it searches and paints, the sorted
   // And filtered rows, and the deferred copy the rows render from. Inputs, chips
   // And counts stay instant while the heavy row set lands in a background
   // Render.
+  // eslint-disable-next-line max-lines-per-function -- hook composes memoized view pieces
   useNoteView = function useNoteView(
     options: UseNoteViewOptions,
   ): NoteViewResult {
     const removedNoteIds = options.removedNoteIds ?? EMPTY_REMOVED_NOTE_IDS,
-      normalized = { ...options, removedNoteIds },
-      painted = usePaintedNoteView(normalized);
-    return buildNoteViewResult(
-      normalized,
-      painted,
-      useDeferredNoteView(painted.paintedView, {
+      columns = useNoteViewColumns(options.visibleColumnKeys),
+      orderedNotes = useOrderedNotes(options, columns.searchColumns),
+      paintedView = useMemo<PaintedNoteView>(
+        () => ({ conditions: options.conditions, notes: orderedNotes }),
+        [options.conditions, orderedNotes],
+      ),
+      deferredView = useDeferredNoteView(paintedView, {
         notes: options.notes,
         removedNoteIds,
       }),
-    );
-  };
+      isDefaultOrder =
+        options.sortKey === defaultSortKey && options.sortDirection === "asc",
+      isReorderRail =
+        deferredView.deferredConditions.length === 0 && isDefaultOrder,
+      reorderHint = useReorderHintValue(deferredView, isReorderRail);
 
+    return {
+      deferredConditions: deferredView.deferredConditions,
+      deferredOrderedNotes: deferredView.deferredOrderedNotes,
+      lastVisibleDataColumnKey: columns.lastVisibleDataColumnKey,
+      orderedNotes,
+      reorderHint,
+      reorderRail: isReorderRail,
+      rowsPending: deferredView.rowsPending,
+      searchColumns: columns.searchColumns,
+      visibleColumns: columns.visibleColumns,
+    };
+  };
 export default useNoteView;

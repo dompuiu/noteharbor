@@ -1,7 +1,9 @@
-import tableSlideshowViewModule, {
-  type PendingSlideshowLanding,
-  type UseTableSlideshowOptions,
+// oxlint-disable eslint/sort-imports -- import order conflicts with formatter
+import type {
+  PendingSlideshowLanding,
+  UseTableSlideshowOptions,
 } from "./table-slideshow-view";
+import type tableSlideshowViewModule from "./table-slideshow-view";
 import { useEffect, useEffectEvent } from "react";
 import tableSlideshowActionsModule from "./use-table-slideshow-actions";
 import tableSlideshowRouteModule from "./use-table-slideshow-route";
@@ -45,18 +47,14 @@ type PendingSlideshowLandingReference = LockedReferenceObject<
   PendingSlideshowLanding | undefined
 >;
 
-const { buildSlideshowContextNotes } = tableSlideshowViewModule,
-  { syncSlideshowRoute } = tableSlideshowSyncModule,
+const { syncSlideshowRoute } = tableSlideshowSyncModule,
   { createActions } = tableSlideshowActionsModule,
   { createNavigation, createSlideshowView } = tableSlideshowRouteModule,
   createSlideshowModel = function createSlideshowModel(
     options: UseTableSlideshowOptions,
+    slideshowContextNotes: SlideshowContextNotes,
   ): SlideshowModel {
-    const slideshowContextNotes = buildSlideshowContextNotes(
-        options.currentRoute,
-        options.notes,
-      ),
-      view = createSlideshowView(options, slideshowContextNotes),
+    const view = createSlideshowView(options, slideshowContextNotes),
       navigation = createNavigation(options);
 
     return {

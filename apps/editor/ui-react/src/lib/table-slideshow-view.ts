@@ -1,3 +1,5 @@
+/* oxlint-disable eslint/max-lines -- slideshow view keeps related route/view helpers */
+// oxlint-disable eslint/max-lines -- slideshow view keeps related route/view helpers
 import tableRouteModule, { type TableRoute } from "./table-route";
 import type DomainTypes from "../types/domain";
 import noteViewModule from "./note-view";
@@ -93,6 +95,26 @@ const { conditionsFromRoute, hasSlideshowContext } = tableRouteModule,
 
     return "asc";
   },
+  resolveSlideshowContextParameters =
+    function resolveSlideshowContextParameters(currentRoute: TableRoute):
+      | {
+          readonly conditions: readonly DomainTypes.FilterCondition[];
+          readonly sortDirection: DomainTypes.SortDirection;
+          readonly sortKey: string;
+        }
+      | undefined {
+      if (
+        currentRoute.kind !== "slideshow" ||
+        !hasSlideshowContext(currentRoute)
+      ) {
+        return undefined;
+      }
+      return {
+        conditions: conditionsFromRoute(currentRoute),
+        sortDirection: resolveSlideshowSortDirection(currentRoute),
+        sortKey: resolveSlideshowContextSortKey(currentRoute),
+      };
+    },
   resolveSlideshowBaseNotes = function resolveSlideshowBaseNotes(
     currentRoute: SlideshowRoute,
     orderedNotes: readonly DomainTypes.Note[],
@@ -118,20 +140,15 @@ const { conditionsFromRoute, hasSlideshowContext } = tableRouteModule,
     currentRoute: TableRoute,
     notes: readonly DomainTypes.Note[],
   ): readonly DomainTypes.Note[] | undefined {
-    if (
-      currentRoute.kind !== "slideshow" ||
-      !hasSlideshowContext(currentRoute)
-    ) {
+    const context = resolveSlideshowContextParameters(currentRoute);
+    if (!context) {
       return undefined;
     }
-    const contextConditions = conditionsFromRoute(currentRoute),
-      contextSortKey = resolveSlideshowContextSortKey(currentRoute),
-      contextSortDirection = resolveSlideshowSortDirection(currentRoute);
     return applyNoteView(notes, {
-      conditions: contextConditions,
+      conditions: context.conditions,
       searchColumns: dataColumns,
-      sortDirection: contextSortDirection,
-      sortKey: contextSortKey,
+      sortDirection: context.sortDirection,
+      sortKey: context.sortKey,
     });
   },
   resolveSlideshowBase = function resolveSlideshowBase(
@@ -283,6 +300,7 @@ const { conditionsFromRoute, hasSlideshowContext } = tableRouteModule,
     buildSlideshowContextNotes,
     deriveSlideshowView,
     resolveSlideshowCollectionId,
+    resolveSlideshowContextParameters,
   };
 
 // eslint-disable-next-line import/no-named-export -- Named type exports: the module default is its runtime value.
