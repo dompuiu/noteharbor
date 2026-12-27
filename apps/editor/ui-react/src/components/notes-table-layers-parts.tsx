@@ -49,11 +49,10 @@ interface NotesTableLayersProperties {
   readonly slideshowOpen: boolean;
   readonly thumbPreview:
     | {
-        readonly left: number | undefined;
         readonly noteId: number;
-        readonly top: number | undefined;
       }
     | undefined;
+  readonly thumbPreviewRef: LockedReferenceObject<LockedHTMLElement | null>;
   readonly totalNotesInEditorList: number;
 }
 
@@ -113,26 +112,34 @@ type NoteEditorCallbackProperties = Pick<
 
 interface FloatingThumbPortalProperties {
   readonly frontThumb: string | undefined;
-  readonly left: number;
   readonly onError: () => void;
-  readonly top: number;
+  readonly thumbPreviewRef: LockedReferenceObject<LockedHTMLElement | null>;
 }
 
 const floatingThumbClass =
     "table-thumb-preview table-thumb-preview--floating is-visible",
-  FloatingThumbPortal = function FloatingThumbPortal(
-    properties: FloatingThumbPortalProperties,
-  ): JSX.Element {
+  // oxlint-disable-next-line max-lines-per-function -- small portal with ref positioning
+  FloatingThumbPortal = function FloatingThumbPortal({
+    frontThumb,
+    onError,
+    thumbPreviewRef,
+  }: Readonly<FloatingThumbPortalProperties>): JSX.Element {
+    const setPreviewReference = (element: LockedHTMLElement | null): void => {
+      Reflect.set(thumbPreviewRef, "current", element);
+      if (element?.style.transform !== "") {
+        return;
+      }
+      Reflect.set(element.style, "left", "0px");
+      Reflect.set(element.style, "top", "0px");
+      Reflect.set(element.style, "transform", "translate(-9999px, -9999px)");
+    };
     return createPortal(
-      <span
-        className={floatingThumbClass}
-        style={{ left: properties.left, top: properties.top }}
-      >
+      <span className={floatingThumbClass} ref={setPreviewReference}>
         <img
           alt=""
           decoding="async"
-          onError={properties.onError}
-          src={properties.frontThumb ?? undefined}
+          onError={onError}
+          src={frontThumb ?? undefined}
         />
       </span>,
       document.body,
@@ -142,15 +149,14 @@ const floatingThumbClass =
     properties: NotesTableLayersProperties,
   ): JSX.Element | undefined {
     const { thumbPreview } = properties;
-    if (thumbPreview?.top === undefined || thumbPreview.left === undefined) {
+    if (thumbPreview === undefined) {
       return undefined;
     }
     return (
       <FloatingThumbPortal
         frontThumb={properties.frontThumb}
-        left={thumbPreview.left}
         onError={properties.onThumbPreviewError}
-        top={thumbPreview.top}
+        thumbPreviewRef={properties.thumbPreviewRef}
       />
     );
   },

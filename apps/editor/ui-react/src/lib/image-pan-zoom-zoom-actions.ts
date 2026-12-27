@@ -17,13 +17,17 @@ interface ZoomActionsDependencies {
   readonly fitSize: Size;
   readonly fullLoaded: boolean;
   readonly hasImage: boolean;
+  readonly imageReference: LockedReferenceObject<LockedHTMLImageElement | null>;
   readonly liveViewportSize: () => Size;
+  readonly naturalSize: Size;
   readonly offsetReference: LockedReferenceObject<Offset>;
   readonly setOffset: (value: Offset) => void;
   readonly setIsDragging: (isValue: boolean) => void;
   readonly setZoomScale: (value: number) => void;
   readonly syncViewportSize: (nextViewportSize: Size) => void;
+  readonly zoomFrameReference: LockedReferenceObject<number | undefined>;
   readonly zoomScale: number;
+  readonly zoomScaleReference: LockedReferenceObject<number>;
   readonly zoomed: boolean;
 }
 
@@ -48,11 +52,84 @@ interface ZoomTarget {
 
 const { lowerZoomScale } = imagePanZoomHelpersModule,
   { POPOVER_ZOOM_LEVELS, ZOOM_EPSILON } = imagePanZoomLayoutModule,
+  cancelZoomFrame = function cancelZoomFrame(
+    dependencies: ZoomActionsDependencies,
+  ): void {
+    const frameId = dependencies.zoomFrameReference.current;
+    if (frameId === undefined) {
+      return;
+    }
+    cancelAnimationFrame(frameId);
+    Reflect.set(dependencies.zoomFrameReference, "current", undefined);
+  },
+  clearZoomStyle = function clearZoomStyle(
+    image: LockedHTMLImageElement,
+  ): void {
+    Reflect.set(image.style, "height", "");
+    Reflect.set(image.style, "left", "");
+    Reflect.set(image.style, "maxHeight", "");
+    Reflect.set(image.style, "maxWidth", "");
+    Reflect.set(image.style, "position", "");
+    Reflect.set(image.style, "top", "");
+    Reflect.set(image.style, "transform", "");
+    Reflect.set(image.style, "width", "");
+  },
+  setZoomStyle = function setZoomStyle(options: {
+    readonly image: LockedHTMLImageElement;
+    readonly naturalSize: Size;
+    readonly nextScale: number;
+    readonly offset: Offset;
+  }): void {
+    const { image, naturalSize, nextScale, offset } = options;
+    Reflect.set(image.style, "height", `${naturalSize.height * nextScale}px`);
+    Reflect.set(image.style, "left", "0px");
+    Reflect.set(image.style, "maxHeight", "none");
+    Reflect.set(image.style, "maxWidth", "none");
+    Reflect.set(image.style, "position", "absolute");
+    Reflect.set(image.style, "top", "0px");
+    Reflect.set(
+      image.style,
+      "transform",
+      `translate(${offset.x}px, ${offset.y}px)`,
+    );
+    Reflect.set(image.style, "width", `${naturalSize.width * nextScale}px`);
+  },
+  applyZoomStyle = function applyZoomStyle(
+    dependencies: ZoomActionsDependencies,
+    nextScale: number,
+    offset: Offset,
+  ): void {
+    const image = dependencies.imageReference.current;
+    if (image === null) {
+      return;
+    }
+    if (nextScale <= 0) {
+      clearZoomStyle(image);
+      return;
+    }
+    setZoomStyle({
+      image,
+      naturalSize: dependencies.naturalSize,
+      nextScale,
+      offset,
+    });
+  },
+  commitZoomStateNow = function commitZoomStateNow(
+    dependencies: ZoomActionsDependencies,
+    nextScale: number,
+    offset: Offset,
+  ): void {
+    cancelZoomFrame(dependencies);
+    Reflect.set(dependencies.zoomScaleReference, "current", nextScale);
+    Reflect.set(dependencies.offsetReference, "current", offset);
+    dependencies.setZoomScale(nextScale);
+    dependencies.setOffset(offset);
+  },
   resetZoom = function resetZoom(dependencies: ZoomActionsDependencies): void {
-    dependencies.setZoomScale(0);
-    dependencies.setOffset({ x: 0, y: 0 });
-    dependencies.setIsDragging(false);
     Reflect.set(dependencies.dragReference, "current", undefined);
+    applyZoomStyle(dependencies, 0, { x: 0, y: 0 });
+    commitZoomStateNow(dependencies, 0, { x: 0, y: 0 });
+    dependencies.setIsDragging(false);
   },
   getNextZoomScale = function getNextZoomScale(
     dependencies: ZoomActionsDependencies,
@@ -62,7 +139,6 @@ const { lowerZoomScale } = imagePanZoomHelpersModule,
       (level) => dependencies.fitScale * level,
     );
     let currentScale = dependencies.fitScale;
-
     if (dependencies.zoomed) {
       currentScale = dependencies.zoomScale;
     }
@@ -79,20 +155,20 @@ const { lowerZoomScale } = imagePanZoomHelpersModule,
     origin: Offset,
     scale: number,
   ): Offset {
-    return {
-      x: (point.x - origin.x) / scale,
-      y: (point.y - origin.y) / scale,
-    };
+    return { x: (point.x - origin.x) / scale, y: (point.y - origin.y) / scale };
   },
   commitZoom = function commitZoom(
     dependencies: ZoomActionsDependencies,
     nextScale: number,
     commit: ZoomCommit,
   ): void {
-    dependencies.setZoomScale(nextScale);
-    dependencies.setOffset(
-      dependencies.clampOffset(commit.offset, nextScale, commit.viewport),
+    const offset = dependencies.clampOffset(
+      commit.offset,
+      nextScale,
+      commit.viewport,
     );
+    applyZoomStyle(dependencies, nextScale, offset);
+    commitZoomStateNow(dependencies, nextScale, offset);
   },
   zoomFromFit = function zoomFromFit(
     dependencies: ZoomActionsDependencies,
@@ -103,14 +179,12 @@ const { lowerZoomScale } = imagePanZoomHelpersModule,
         x: (context.viewport.width - dependencies.fitSize.width) / 2,
         y: (context.viewport.height - dependencies.fitSize.height) / 2,
       },
-      anchorPoint = scalePoint(context.point, fitOrigin, dependencies.fitScale),
-      offset = {
+      anchorPoint = scalePoint(context.point, fitOrigin, dependencies.fitScale);
+    commitZoom(dependencies, nextScale, {
+      offset: {
         x: context.viewport.width / 2 - anchorPoint.x * nextScale,
         y: context.viewport.height / 2 - anchorPoint.y * nextScale,
-      };
-
-    commitZoom(dependencies, nextScale, {
-      offset,
+      },
       viewport: context.viewport,
     });
   },
@@ -119,18 +193,16 @@ const { lowerZoomScale } = imagePanZoomHelpersModule,
     nextScale: number,
     context: ZoomTarget,
   ): void {
-    const currentOffset = dependencies.offsetReference.current,
-      naturalPoint = scalePoint(
-        context.point,
-        currentOffset,
-        dependencies.zoomScale,
-      ),
-      offset = {
+    const naturalPoint = scalePoint(
+      context.point,
+      dependencies.offsetReference.current,
+      dependencies.zoomScale,
+    );
+    commitZoom(dependencies, nextScale, {
+      offset: {
         x: context.point.x - naturalPoint.x * nextScale,
         y: context.point.y - naturalPoint.y * nextScale,
-      };
-    commitZoom(dependencies, nextScale, {
-      offset,
+      },
       viewport: context.viewport,
     });
   },
@@ -144,7 +216,6 @@ const { lowerZoomScale } = imagePanZoomHelpersModule,
         x: viewport.width / 2,
         y: viewport.height / 2,
       };
-
     dependencies.syncViewportSize(viewport);
 
     if (dependencies.zoomed) {
@@ -153,8 +224,7 @@ const { lowerZoomScale } = imagePanZoomHelpersModule,
     }
     zoomFromFit(dependencies, nextScale, { point, viewport });
   },
-  // A step up needs this scan's measured fit; a step back only needs the zoom
-  // Already held, so it still works while the next scan loads.
+  // A step up needs fit measurement; a step back works while the next scan loads.
   zoomToScale = function zoomToScale(
     dependencies: ZoomActionsDependencies,
     nextScale: number,
@@ -183,16 +253,6 @@ const { lowerZoomScale } = imagePanZoomHelpersModule,
       anchor,
     );
   },
-  zoomInStep = function zoomInStep(
-    dependencies: ZoomActionsDependencies,
-  ): void {
-    changeZoomBy(dependencies, 1);
-  },
-  zoomOutStep = function zoomOutStep(
-    dependencies: ZoomActionsDependencies,
-  ): void {
-    changeZoomBy(dependencies, -1);
-  },
   toggleZoomAt = function toggleZoomAt(
     dependencies: ZoomActionsDependencies,
     event: ViewportPoint,
@@ -203,9 +263,10 @@ const { lowerZoomScale } = imagePanZoomHelpersModule,
     }
     changeZoomBy(dependencies, 1, dependencies.anchorInViewport(event));
   },
-  createZoomViewActions = function createZoomViewActions(
+  // oxlint-disable-next-line max-lines-per-function -- small action map
+  useZoomActions = function useZoomActions(
     dependencies: ZoomActionsDependencies,
-  ): Pick<ZoomActions, "changeZoom" | "resetZoom" | "toggleZoom" | "zoomTo"> {
+  ): ZoomActions {
     return {
       changeZoom: (direction, anchor): void => {
         changeZoomBy(dependencies, direction, anchor);
@@ -216,29 +277,15 @@ const { lowerZoomScale } = imagePanZoomHelpersModule,
       toggleZoom: (event): void => {
         toggleZoomAt(dependencies, event);
       },
+      zoomIn: (): void => {
+        changeZoomBy(dependencies, 1);
+      },
+      zoomOut: (): void => {
+        changeZoomBy(dependencies, -1);
+      },
       zoomTo: (nextScale, anchor): void => {
         zoomToScale(dependencies, nextScale, anchor);
       },
-    };
-  },
-  createZoomStepActions = function createZoomStepActions(
-    dependencies: ZoomActionsDependencies,
-  ): Pick<ZoomActions, "zoomIn" | "zoomOut"> {
-    return {
-      zoomIn: (): void => {
-        zoomInStep(dependencies);
-      },
-      zoomOut: (): void => {
-        zoomOutStep(dependencies);
-      },
-    };
-  },
-  useZoomActions = function useZoomActions(
-    dependencies: ZoomActionsDependencies,
-  ): ZoomActions {
-    return {
-      ...createZoomStepActions(dependencies),
-      ...createZoomViewActions(dependencies),
     };
   },
   imagePanZoomZoomActionsModule = {

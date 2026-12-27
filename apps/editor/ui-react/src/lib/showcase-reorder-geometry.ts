@@ -180,8 +180,8 @@ const EDGE_RATIO = 0.24,
       scroller.scrollBy(0, AUTO_SCROLL_STEP);
     }
   },
-  scrollWindowForDrag = function scrollWindowForDrag(
-    event: LockedReactDragEvent<LockedHTMLElement>,
+  scrollWindowForClientY = function scrollWindowForClientY(
+    clientY: number,
   ): void {
     if (
       typeof window.scrollBy !== "function" ||
@@ -191,7 +191,7 @@ const EDGE_RATIO = 0.24,
     }
     nudgeScroller({
       bottom: window.innerHeight,
-      clientY: event.clientY,
+      clientY,
       scroller: globalThis,
       top: 0,
     });
@@ -199,19 +199,19 @@ const EDGE_RATIO = 0.24,
   autoScroll = function autoScroll(
     event: LockedReactDragEvent<LockedHTMLElement>,
   ): void {
-    const scroller = scrollableAncestor(event.currentTarget);
-
-    if (scroller) {
-      const bounds = scroller.getBoundingClientRect();
+    const { clientY, currentTarget } = event,
+      scroller = scrollableAncestor(currentTarget),
+      bounds = scroller?.getBoundingClientRect();
+    if (scroller && bounds) {
       nudgeScroller({
         bottom: bounds.bottom,
-        clientY: event.clientY,
+        clientY,
         scroller,
         top: bounds.top,
       });
       return;
     }
-    scrollWindowForDrag(event);
+    scrollWindowForClientY(clientY);
   },
   showcaseReorderGeometryModule = {
     SPRING_DELAY_MS,

@@ -1,15 +1,13 @@
 import {
   type Dispatch,
   type SetStateAction,
-  useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
 
 interface ThumbPreviewState {
   readonly noteId: number;
-  readonly top: number | undefined;
-  readonly left: number | undefined;
 }
 
 interface ThumbPreviewPosition {
@@ -18,6 +16,7 @@ interface ThumbPreviewPosition {
 }
 
 interface SyncThumbPreviewOptions {
+  readonly previewRef: LockedReferenceObject<LockedHTMLElement | null>;
   readonly setThumbPreviewState: Dispatch<
     SetStateAction<ThumbPreviewState | undefined>
   >;
@@ -36,6 +35,7 @@ interface ThumbPreviewResources {
   readonly elementMapReference: LockedReferenceObject<
     Readonly<Map<number, LockedHTMLElement>>
   >;
+  readonly previewReference: LockedReferenceObject<LockedHTMLElement | null>;
   readonly setThumbPreviewState: Dispatch<
     SetStateAction<ThumbPreviewState | undefined>
   >;
@@ -51,6 +51,7 @@ interface ThumbPreviewHandle {
   readonly thumbPreviewElementMapRef: LockedReferenceObject<
     Readonly<Map<number, LockedHTMLElement>>
   >;
+  readonly thumbPreviewRef: LockedReferenceObject<LockedHTMLElement | null>;
   readonly thumbPreviewState: ThumbPreviewState | undefined;
 }
 
@@ -99,48 +100,20 @@ const THUMB_PREVIEW_MARGIN = 8,
       top: thumbPreviewTop(thumbBounds, scrollerBounds, headerBottom),
     };
   },
-  withThumbPreviewPosition = function withThumbPreviewPosition(
-    current: ThumbPreviewState | undefined,
-    previewNoteId: number,
-    position: ThumbPreviewPosition,
-  ): ThumbPreviewState | undefined {
-    if (!current || current.noteId !== previewNoteId) {
-      return current;
-    }
-
-    if (current.top === position.top && current.left === position.left) {
-      return current;
-    }
-
-    return { ...current, ...position };
-  },
-  attachThumbPreviewListeners = function attachThumbPreviewListeners(
-    scrollerElement: LockedHTMLElement,
-    update: () => void,
-  ): () => void {
-    scrollerElement.addEventListener("scroll", update, {
-      passive: true,
-    });
-    window.addEventListener("resize", update);
-
-    return () => {
-      scrollerElement.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
-  },
-  setThumbPreviewPosition = function setThumbPreviewPosition(
-    options: SyncThumbPreviewOptions,
-    previewNoteId: number,
+  applyThumbPreviewPosition = function applyThumbPreviewPosition(
+    previewElement: LockedHTMLElement | null,
     position: ThumbPreviewPosition,
   ): void {
-    options.setThumbPreviewState((current): ThumbPreviewState | undefined => {
-      const returnValue = withThumbPreviewPosition(
-        current,
-        previewNoteId,
-        position,
-      );
-      return returnValue;
-    });
+    if (previewElement === null) {
+      return;
+    }
+    Reflect.set(previewElement.style, "left", "0px");
+    Reflect.set(previewElement.style, "top", "0px");
+    Reflect.set(
+      previewElement.style,
+      "transform",
+      `translate(${position.left}px, ${position.top}px)`,
+    );
   },
   repositionThumbPreview = function repositionThumbPreview(
     options: SyncThumbPreviewOptions,
@@ -155,24 +128,38 @@ const THUMB_PREVIEW_MARGIN = 8,
       return;
     }
 
-    setThumbPreviewPosition(
-      options,
-      previewNoteId,
+    applyThumbPreviewPosition(
+      options.previewRef.current,
       computeThumbPreviewPosition(thumbElement, scroller),
     );
   },
+  // oxlint-disable-next-line max-lines-per-function -- small rAF-throttled scroll/resize sync
   startThumbPreviewSync = function startThumbPreviewSync(
     options: SyncThumbPreviewOptions,
     previewNoteId: number,
     scroller: LockedHTMLElement,
   ): () => void {
-    const updateThumbPreviewPosition =
-      function updateThumbPreviewPosition(): void {
+    // eslint-disable-next-line init-declarations -- frame is assigned by the first scheduled scroll/resize event
+    let frameId: number | undefined;
+    const update = (): void => {
         repositionThumbPreview(options, previewNoteId, scroller);
+      },
+      scheduleUpdate = (): void => {
+        frameId ??= requestAnimationFrame(() => {
+          frameId = undefined;
+          update();
+        });
       };
-
-    updateThumbPreviewPosition();
-    return attachThumbPreviewListeners(scroller, updateThumbPreviewPosition);
+    update();
+    scroller.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate);
+    return (): void => {
+      if (frameId !== undefined) {
+        cancelAnimationFrame(frameId);
+      }
+      scroller.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+    };
   },
   syncThumbPreviewPosition = function syncThumbPreviewPosition(
     options: SyncThumbPreviewOptions,
@@ -189,40 +176,45 @@ const THUMB_PREVIEW_MARGIN = 8,
   useThumbPreviewResources =
     function useThumbPreviewResources(): ThumbPreviewResources {
       const elementMapReference = useRef(new Map<number, LockedHTMLElement>()),
+        previewReference = useRef<LockedHTMLElement | null>(null),
         [thumbPreviewState, setThumbPreviewState] = useState<
           ThumbPreviewState | undefined
         >();
 
       return {
         elementMapReference,
+        previewReference,
         setThumbPreviewState,
         thumbPreviewState,
       };
     },
+  // oxlint-disable-next-line max-lines-per-function -- small effect wiring scroll/resize sync
   useThumbPreviewSyncEffect = function useThumbPreviewSyncEffect(
     tableScrollReference: LockedReferenceObject<LockedHTMLElement | null>,
     resources: ThumbPreviewResources,
   ): void {
-    useEffect(() => {
-      const returnValue = syncThumbPreviewPosition({
+    // oxlint-disable-next-line arrow-body-style -- explicit return keeps this multiline hook under max-lines
+    useLayoutEffect(() => {
+      return syncThumbPreviewPosition({
+        previewRef: resources.previewReference,
         setThumbPreviewState: resources.setThumbPreviewState,
         state: resources.thumbPreviewState,
         tableScrollRef: tableScrollReference,
         thumbPreviewElementMapRef: resources.elementMapReference,
       });
-      return returnValue;
     }, [
       resources.elementMapReference,
+      resources.previewReference,
       resources.setThumbPreviewState,
-      tableScrollReference,
       resources.thumbPreviewState,
+      tableScrollReference,
     ]);
   },
   showThumbPreviewFor = function showThumbPreviewFor(
     resources: ThumbPreviewResources,
     noteId: number,
   ): void {
-    resources.setThumbPreviewState({ left: undefined, noteId, top: undefined });
+    resources.setThumbPreviewState({ noteId });
   },
   hideThumbPreviewFor = function hideThumbPreviewFor(
     resources: ThumbPreviewResources,
@@ -247,6 +239,7 @@ const THUMB_PREVIEW_MARGIN = 8,
         showThumbPreviewFor(resources, noteId);
       },
       thumbPreviewElementMapRef: resources.elementMapReference,
+      thumbPreviewRef: resources.previewReference,
       thumbPreviewState: resources.thumbPreviewState,
     };
   },

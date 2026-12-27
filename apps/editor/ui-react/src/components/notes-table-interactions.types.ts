@@ -116,14 +116,7 @@ export default interface NotesTableInteractionsResult {
     SetStateAction<{ readonly noteIds: readonly number[] } | undefined>
   >;
   readonly setThumbPreviewState: Dispatch<
-    SetStateAction<
-      | {
-          readonly noteId: number;
-          readonly top: number | undefined;
-          readonly left: number | undefined;
-        }
-      | undefined
-    >
+    SetStateAction<{ readonly noteId: number } | undefined>
   >;
   readonly showThumbPreview: (noteId: number) => void;
   readonly slideshowFilterConditions: readonly DomainTypes.FilterCondition[];
@@ -144,13 +137,8 @@ export default interface NotesTableInteractionsResult {
   readonly thumbPreviewElementMapRef: LockedReferenceObject<
     Readonly<Map<number, LockedHTMLElement>>
   >;
-  readonly thumbPreviewState:
-    | {
-        readonly noteId: number;
-        readonly top: number | undefined;
-        readonly left: number | undefined;
-      }
-    | undefined;
+  readonly thumbPreviewRef: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly thumbPreviewState: { readonly noteId: number } | undefined;
   readonly toggleOwnershipPanel: () => void;
   readonly toggleTagsPanel: () => void;
   readonly totalNotesInEditorList: number;

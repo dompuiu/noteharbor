@@ -17,6 +17,7 @@ type LayersSlideshowProperties = Pick<
   | "slideshowIndex"
   | "slideshowOpen"
   | "thumbPreview"
+  | "thumbPreviewRef"
 >;
 type LayersEditorProperties = Pick<
   LayersProperties,
@@ -125,6 +126,7 @@ const { resolveFrontThumb } = notesTableResolversModule,
       slideshowIndex: interactions.slideshowIndex,
       slideshowOpen: interactions.slideshowOpen,
       thumbPreview: interactions.thumbPreviewState,
+      thumbPreviewRef: interactions.thumbPreviewRef,
     };
   },
   buildLayersEditorProperties = function buildLayersEditorProperties(

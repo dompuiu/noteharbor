@@ -16,6 +16,8 @@ interface PanActionsDependencies {
   ) => Offset;
   readonly dragReference: LockedReferenceObject<DragState | undefined>;
   readonly effectiveOffset: Offset;
+  readonly imageReference: LockedReferenceObject<LockedHTMLImageElement | null>;
+  readonly offsetReference: LockedReferenceObject<Offset>;
   readonly overflowX: number;
   readonly overflowY: number;
   readonly pannable: boolean;
@@ -39,6 +41,26 @@ interface PanActions {
 }
 
 const PAN_OVERFLOW_FRACTION = 0.05,
+  applyImageOffset = function applyImageOffset(
+    image: LockedHTMLImageElement | null,
+    offset: Offset,
+  ): void {
+    if (image === null) {
+      return;
+    }
+    Reflect.set(
+      image.style,
+      "transform",
+      `translate(${offset.x}px, ${offset.y}px)`,
+    );
+  },
+  commitOffset = function commitOffset(
+    dependencies: PanActionsDependencies,
+    offset: Offset,
+  ): void {
+    Reflect.set(dependencies.offsetReference, "current", offset);
+    applyImageOffset(dependencies.imageReference.current, offset);
+  },
   panOffsetBy = function panOffsetBy(
     dependencies: PanActionsDependencies,
     deltaX: number,
@@ -48,13 +70,13 @@ const PAN_OVERFLOW_FRACTION = 0.05,
       return;
     }
 
-    dependencies.setOffset((currentOffset) => {
-      const base = dependencies.clampOffset(currentOffset);
-      return dependencies.clampOffset({
+    const base = dependencies.clampOffset(dependencies.offsetReference.current),
+      nextOffset = dependencies.clampOffset({
         x: base.x + deltaX,
         y: base.y + deltaY,
       });
-    });
+    commitOffset(dependencies, nextOffset);
+    dependencies.setOffset(nextOffset);
   },
   panDirection = function panDirection(direction: Direction): Offset {
     if (direction === "left") {
@@ -105,17 +127,18 @@ const PAN_OVERFLOW_FRACTION = 0.05,
     event: LockedReactPointerEvent<LockedHTMLImageElement>,
   ): void {
     const drag = dependencies.dragReference.current;
-
-    if (!drag || drag.pointerId !== event.pointerId) {
+    if (drag?.pointerId !== event.pointerId) {
       return;
     }
-
-    dependencies.setOffset(
-      dependencies.clampOffset({
+    // oxlint-disable-next-line one-var -- nextOffset depends on drag after the pointer-id guard
+    const nextOffset = dependencies.clampOffset({
         x: drag.offset.x + event.clientX - drag.x,
         y: drag.offset.y + event.clientY - drag.y,
       }),
-    );
+      { current: image } = dependencies.imageReference;
+    Reflect.set(dependencies.offsetReference, "current", nextOffset);
+    applyImageOffset(image, nextOffset);
+    dependencies.setOffset(nextOffset);
   },
   handlePointerUp = function handlePointerUp(
     dependencies: PanActionsDependencies,
@@ -131,6 +154,7 @@ const PAN_OVERFLOW_FRACTION = 0.05,
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
     Reflect.set(dependencies.dragReference, "current", undefined);
+    dependencies.setOffset(dependencies.offsetReference.current);
     dependencies.setIsDragging(false);
   },
   usePanActions = function usePanActions(

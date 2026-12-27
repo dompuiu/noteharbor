@@ -22,10 +22,16 @@ interface WheelZoomOptions {
 
 interface ZoomResetOptions {
   readonly dragRef: { readonly current: unknown };
+  readonly imageRef: {
+    readonly current: LockedHTMLImageElement | null;
+  };
   readonly noteKey: number;
+  readonly offsetReference: LockedReferenceObject<Offset>;
   readonly setIsDragging: (isValue: boolean) => void;
   readonly setOffset: (value: Offset) => void;
   readonly setZoomScale: (value: number) => void;
+  readonly zoomFrameReference: LockedReferenceObject<number | undefined>;
+  readonly zoomScaleReference: LockedReferenceObject<number>;
 }
 
 interface PlateMeasurementOptions {
@@ -79,19 +85,57 @@ const { doesMarkSourceMeasured, noopCleanup, observePlateResize } =
       [options.displayedSrc, options.imageRef],
     );
   },
+  clearZoomImageStyle = function clearZoomImageStyle(
+    image: LockedHTMLImageElement | null,
+  ): void {
+    if (image === null) {
+      return;
+    }
+    Reflect.set(image.style, "height", "");
+    Reflect.set(image.style, "left", "");
+    Reflect.set(image.style, "maxHeight", "");
+    Reflect.set(image.style, "maxWidth", "");
+    Reflect.set(image.style, "position", "");
+    Reflect.set(image.style, "top", "");
+    Reflect.set(image.style, "transform", "");
+    Reflect.set(image.style, "width", "");
+  },
+  clearZoomFrame = function clearZoomFrame(
+    zoomFrameReference: LockedReferenceObject<number | undefined>,
+  ): void {
+    const frameId = zoomFrameReference.current;
+    if (frameId === undefined) {
+      return;
+    }
+    cancelAnimationFrame(frameId);
+    Reflect.set(zoomFrameReference, "current", undefined);
+  },
+  resetZoomTransientState = function resetZoomTransientState(
+    options: ZoomResetOptions,
+  ): void {
+    Reflect.set(options.dragRef, "current", undefined);
+    clearZoomFrame(options.zoomFrameReference);
+    Reflect.set(options.zoomScaleReference, "current", 0);
+    Reflect.set(options.offsetReference, "current", { x: 0, y: 0 });
+    clearZoomImageStyle(options.imageRef.current);
+  },
   useZoomResetOnNoteChange = function useZoomResetOnNoteChange(
     options: ZoomResetOptions,
   ): void {
-    const [zoomedNoteKey, setZoomedNoteKey] = useState(options.noteKey);
+    const [zoomedNoteKey, setZoomedNoteKey] = useState(options.noteKey),
+      resetOnNoteChange = useEffectEvent((): void => {
+        resetZoomTransientState(options);
+      });
     if (zoomedNoteKey !== options.noteKey) {
       setZoomedNoteKey(options.noteKey);
       options.setZoomScale(0);
       options.setOffset({ x: 0, y: 0 });
       options.setIsDragging(false);
     }
+    // Reset is keyed to note identity.
     useLayoutEffect(() => {
-      Reflect.set(options.dragRef, "current", undefined);
-    }, [options.dragRef, options.noteKey]);
+      resetOnNoteChange();
+    }, [options.noteKey]);
   },
   hasMeasuredPlateSource = function hasMeasuredPlateSource(
     options: PlateMeasurementOptions,

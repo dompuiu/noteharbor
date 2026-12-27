@@ -31,6 +31,7 @@ interface ImagePanZoomReferences {
   readonly imageReference: LockedReferenceObject<LockedHTMLImageElement | null>;
   readonly imageWrapReference: LockedReferenceObject<LockedHTMLDivElement | null>;
   readonly offsetReference: LockedReferenceObject<Offset>;
+  readonly zoomFrameReference: LockedReferenceObject<number | undefined>;
   readonly zoomScaleReference: LockedReferenceObject<number>;
 }
 
@@ -108,12 +109,14 @@ const { createClampOffset } = imagePanZoomGeometryModule,
         imageWrapReference = useRef<HTMLDivElement | null>(null),
         dragReference = useRef<DragState | undefined>(undefined),
         offsetReference = useRef<Offset>({ x: 0, y: 0 }),
+        zoomFrameReference = useRef<number | undefined>(undefined),
         zoomScaleReference = useRef(0);
       return {
         dragReference,
         imageReference,
         imageWrapReference,
         offsetReference,
+        zoomFrameReference,
         zoomScaleReference,
       };
     },

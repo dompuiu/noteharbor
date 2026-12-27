@@ -45,6 +45,7 @@ type PreviewInteractionsResult = Pick<
   | "slideshowRoute"
   | "slideshowRouteActive"
   | "thumbPreviewElementMapRef"
+  | "thumbPreviewRef"
   | "thumbPreviewState"
 >;
 

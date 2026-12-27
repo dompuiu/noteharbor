@@ -5,6 +5,8 @@ import {
   type SetStateAction,
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
+  useRef,
   useState,
 } from "react";
 import type DomainTypes from "../types/domain";
@@ -14,6 +16,7 @@ import createDragHandlers from "./showcase-reorder-drag";
 import createDrawerHandlers from "./showcase-reorder-drawer";
 import createDropHandlers from "./showcase-reorder-drop";
 import showcaseReorderActionsModule from "./use-showcase-reorder-actions";
+import showcaseReorderDropTargetDomModule from "./showcase-reorder-drop-target-dom";
 import useShowcaseReorderReferences from "./showcase-reorder-references";
 
 type ReorderDropTarget = NonNullable<ShowcaseReorderContext["dropTarget"]>;
@@ -64,39 +67,69 @@ interface ShowcaseReorderSetup {
   readonly state: ShowcaseReorderStates;
 }
 
-interface ShowcaseReorderControllerState {
-  readonly clear: () => void;
-  readonly draggedId: number | undefined;
-  readonly drawerId: number | undefined;
-  readonly drawerTarget: ReorderDrawerTarget | undefined;
-  readonly dropTarget: ReorderDropTarget | undefined;
-  readonly springId: number | undefined;
-}
-
-// Drag state for one level. HTML5 `draggable`, `dataTransfer`, and the order
-// Targets mirror the old reorder hook; a container's middle adds a spring that
-// Opens its children as precise drop rows, and the owner applies the move.
-const useShowcaseReorderStates =
-    function useShowcaseReorderStates(): ShowcaseReorderStates {
-      const [draggedId, setDraggedId] = useState<number | undefined>(),
-        [dropTarget, setDropTarget] = useState<ReorderDropTarget | undefined>(),
-        [drawerId, setDrawerId] = useState<number | undefined>(),
-        [springId, setSpringId] = useState<number | undefined>(),
-        [drawerTarget, setDrawerTarget] = useState<ReorderDrawerTarget>();
-
-      return {
-        draggedId,
-        drawerId,
-        drawerTarget,
-        dropTarget,
-        setDraggedId,
-        setDrawerId,
-        setDrawerTarget,
-        setDropTarget,
-        setSpringId,
-        springId,
+const { resolveDropTarget, syncDropTargetDom } =
+    showcaseReorderDropTargetDomModule,
+  // oxlint-disable-next-line max-lines-per-function -- coordinates ref + React state for drop target sync
+  useDropTargetState = function useDropTargetState(
+    onChange: LockedReferenceObject<(() => void) | undefined>,
+  ): {
+    readonly dropTarget: ReorderDropTarget | undefined;
+    readonly dropTargetReference: LockedReferenceObject<
+      ReorderDropTarget | undefined
+    >;
+    readonly setDropTarget: Dispatch<
+      SetStateAction<ReorderDropTarget | undefined>
+    >;
+  } {
+    const [dropTarget, setDropTarget] = useState<
+        ReorderDropTarget | undefined
+      >(),
+      dropTargetReference = useRef<ReorderDropTarget | undefined>(undefined),
+      updateDropTarget = (
+        value: SetStateAction<ReorderDropTarget | undefined>,
+      ): void => {
+        const next = resolveDropTarget(value, dropTargetReference.current);
+        if (
+          dropTargetReference.current?.nodeId === next?.nodeId &&
+          dropTargetReference.current?.placement === next?.placement
+        ) {
+          return;
+        }
+        syncDropTargetDom(dropTargetReference.current, next);
+        Reflect.set(dropTargetReference, "current", next);
+        setDropTarget(next);
+        onChange.current?.();
       };
-    },
+    return { dropTarget, dropTargetReference, setDropTarget: updateDropTarget };
+  },
+  // oxlint-disable-next-line max-lines-per-function -- bundles drag/drop state refs and setters
+  useShowcaseReorderStates = function useShowcaseReorderStates(
+    onDropTargetChange: LockedReferenceObject<(() => void) | undefined>,
+  ): ShowcaseReorderStates & {
+    readonly dropTargetReference: LockedReferenceObject<
+      ReorderDropTarget | undefined
+    >;
+  } {
+    const [draggedId, setDraggedId] = useState<number | undefined>(),
+      { dropTarget, dropTargetReference, setDropTarget } =
+        useDropTargetState(onDropTargetChange),
+      [drawerId, setDrawerId] = useState<number | undefined>(),
+      [springId, setSpringId] = useState<number | undefined>(),
+      [drawerTarget, setDrawerTarget] = useState<ReorderDrawerTarget>();
+    return {
+      draggedId,
+      drawerId,
+      drawerTarget,
+      dropTarget,
+      dropTargetReference,
+      setDraggedId,
+      setDrawerId,
+      setDrawerTarget,
+      setDropTarget,
+      setSpringId,
+      springId,
+    };
+  },
   useShowcaseReorderBindings = function useShowcaseReorderBindings(
     options: UseShowcaseReorderOptions,
     state: ShowcaseReorderStates,
@@ -111,29 +144,36 @@ const useShowcaseReorderStates =
     });
   },
   buildDragState = function buildDragState(
-    state: ShowcaseReorderStates,
+    state: ShowcaseReorderStates & {
+      readonly dropTargetReference?: LockedReferenceObject<
+        ReorderDropTarget | undefined
+      >;
+    },
   ): ShowcaseDragState {
     return {
       drawerId: state.drawerId,
       drawerTarget: state.drawerTarget,
       sourceId: state.draggedId,
       springId: state.springId,
-      target: state.dropTarget,
+      target: state.dropTargetReference?.current ?? state.dropTarget,
     };
   },
+  // oxlint-disable-next-line max-lines-per-function -- effect reports drag state changes to parent
   useShowcaseDragStateEffect = function useShowcaseDragStateEffect(
-    state: ShowcaseReorderStates,
+    state: ShowcaseReorderStates & {
+      readonly dropTargetReference: LockedReferenceObject<
+        ReorderDropTarget | undefined
+      >;
+    },
     onDragState: ((state?: ShowcaseDragState) => void) | undefined,
   ): void {
     const notifyDragState = useEffectEvent(() => {
       onDragState?.(buildDragState(state));
     });
-
     useEffect(() => {
       notifyDragState();
     }, [
       state.draggedId,
-      state.dropTarget,
       state.drawerId,
       state.drawerTarget,
       state.springId,
@@ -172,39 +212,36 @@ const useShowcaseReorderStates =
     }
     clear();
   },
-  watchShowcaseEscape = function watchShowcaseEscape(
-    state: ShowcaseReorderStates,
-    clear: () => void,
-  ): () => void {
-    const handleKeyDown = function handleKeyDown(
-      event: LockedDOMKeyboardEvent,
-    ): void {
-      handleShowcaseEscapeKey(event, state, clear);
-    };
-
-    if (state.draggedId !== undefined) {
-      addEventListener("keydown", handleKeyDown);
-    }
-    return (): void => {
-      removeEventListener("keydown", handleKeyDown);
-    };
-  },
   useShowcaseEscapeEffect = function useShowcaseEscapeEffect(
     state: ShowcaseReorderStates,
     clear: () => void,
   ): void {
-    const startWatching = useEffectEvent(() =>
-      watchShowcaseEscape(state, clear),
-    );
-
+    const startWatching = useEffectEvent(() => {
+      const handleKeyDown = (event: LockedDOMKeyboardEvent): void => {
+        handleShowcaseEscapeKey(event, state, clear);
+      };
+      if (state.draggedId !== undefined) {
+        addEventListener("keydown", handleKeyDown);
+      }
+      return (): void => {
+        removeEventListener("keydown", handleKeyDown);
+      };
+    });
     useEffect(() => startWatching(), [clear, state.draggedId, state.drawerId]);
   },
   useShowcaseReorderSetup = function useShowcaseReorderSetup(
     options: UseShowcaseReorderOptions,
   ): ShowcaseReorderSetup {
-    const state = useShowcaseReorderStates(),
+    const onDropTargetChange = useRef<(() => void) | undefined>(undefined),
+      state = useShowcaseReorderStates(onDropTargetChange),
       references = useShowcaseReorderBindings(options, state),
       clear = createShowcaseClear(state, references.clearSpring);
+
+    useLayoutEffect(() => {
+      onDropTargetChange.current = (): void => {
+        options.onDragState?.(buildDragState(state));
+      };
+    });
 
     useShowcaseDragStateEffect(state, options.onDragState);
     useShowcaseEscapeEffect(state, clear);
@@ -230,38 +267,25 @@ const useShowcaseReorderStates =
       startSpring: references.startSpring,
     };
   },
-  buildShowcaseControllerState = function buildShowcaseControllerState(
-    state: ShowcaseReorderStates,
-    clear: () => void,
-  ): ShowcaseReorderControllerState {
-    return {
-      clear,
-      draggedId: state.draggedId,
-      drawerId: state.drawerId,
-      drawerTarget: state.drawerTarget,
-      dropTarget: state.dropTarget,
-      springId: state.springId,
-    };
-  },
-  buildShowcaseReorderActions = function buildShowcaseReorderActions(
-    context: ShowcaseReorderContext,
-  ): ShowcaseReorderController["actions"] {
-    return {
-      clear: context.clear,
-      ...createDragHandlers(context),
-      ...createDropHandlers(context),
-      ...createDrawerHandlers(context),
-    };
-  },
   { useReorderActions } = showcaseReorderActionsModule,
+  // oxlint-disable-next-line max-lines-per-function -- composes setup/context/actions
   useShowcaseReorder = function useShowcaseReorder(
     options: UseShowcaseReorderOptions,
   ): ShowcaseReorderController {
     const setup = useShowcaseReorderSetup(options),
       context = buildShowcaseReorderContext(options, setup),
-      actions = useReorderActions(buildShowcaseReorderActions(context));
+      actions = useReorderActions({
+        clear: context.clear,
+        ...createDragHandlers(context),
+        ...createDropHandlers(context),
+        ...createDrawerHandlers(context),
+      });
     return {
-      ...buildShowcaseControllerState(setup.state, setup.clear),
+      draggedId: setup.state.draggedId,
+      drawerId: setup.state.drawerId,
+      drawerTarget: setup.state.drawerTarget,
+      dropTarget: setup.state.dropTarget,
+      springId: setup.state.springId,
       ...actions,
       actions,
     };

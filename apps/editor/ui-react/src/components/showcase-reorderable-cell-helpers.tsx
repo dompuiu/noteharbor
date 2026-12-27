@@ -5,7 +5,6 @@ import type DomainTypes from "../types/domain";
 import type ShowcaseReorderableCellTypes from "./showcase-reorderable-cell-types";
 
 type ReorderCellHandlers = ShowcaseReorderableCellTypes["reorderCellHandlers"];
-type ReorderDropTarget = ShowcaseReorderableCellTypes["reorderDropTarget"];
 type ReorderableCellRender =
   ShowcaseReorderableCellTypes["reorderableCellRender"];
 type ShowcaseReorderHandle =
@@ -22,7 +21,7 @@ interface ReorderCellClassNameOptions {
   readonly embedded: boolean;
   readonly enabled: boolean;
   readonly nodeId: number;
-  readonly placement: ReorderDropTarget["placement"] | undefined;
+  readonly placement: "before" | "after" | "into" | undefined;
   readonly springing: boolean;
 }
 
@@ -61,17 +60,7 @@ interface ReorderCellTitleProperties {
   readonly title: string | undefined;
 }
 
-const reorderDropPlacement = function reorderDropPlacement(
-    isEnabled: boolean,
-    dropTarget: ReorderDropTarget | undefined,
-    nodeId: number,
-  ): ReorderDropTarget["placement"] | undefined {
-    if (isEnabled && dropTarget?.nodeId === nodeId) {
-      return dropTarget.placement;
-    }
-    return undefined;
-  },
-  reorderClassFlag = function reorderClassFlag(
+const reorderClassFlag = function reorderClassFlag(
     isActive: boolean,
     name: string,
   ): string {
@@ -271,7 +260,6 @@ const reorderDropPlacement = function reorderDropPlacement(
     reorderCellContent,
     reorderCellGrip,
     reorderCellHandlers,
-    reorderDropPlacement,
   };
 
 export default showcaseReorderableCellHelpersModule;

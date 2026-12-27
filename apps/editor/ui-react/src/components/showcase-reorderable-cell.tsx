@@ -38,6 +38,7 @@ interface ReorderCellSurfaceProperties {
   readonly handlers: ReorderCellHandlers;
   readonly isEnabled: boolean;
   readonly isSpringing: boolean;
+  readonly nodeId: number;
 }
 
 // One grid cell in the always-editable showcase canvas. The whole item is the
@@ -58,7 +59,6 @@ const {
     reorderCellContent,
     reorderCellGrip,
     reorderCellHandlers,
-    reorderDropPlacement,
   } = showcaseReorderableCellHelpersModule,
   reorderCellHandlersFor = function reorderCellHandlersFor(
     properties: ShowcaseReorderableCellProperties,
@@ -79,6 +79,21 @@ const {
       });
     return { handlers, isEnabled };
   },
+  dropPlacementFor = function dropPlacementFor(
+    isEnabled: boolean,
+    nodeId: number,
+    dropTarget:
+      | {
+          readonly nodeId: number;
+          readonly placement: "before" | "after" | "into";
+        }
+      | undefined,
+  ): "before" | "after" | "into" | undefined {
+    if (isEnabled && dropTarget?.nodeId === nodeId) {
+      return dropTarget.placement;
+    }
+    return undefined;
+  },
   reorderCellClassFor = function reorderCellClassFor(
     properties: ShowcaseReorderableCellProperties,
     isEnabled: boolean,
@@ -90,7 +105,7 @@ const {
       embedded: properties.embedded ?? false,
       enabled: isEnabled,
       nodeId: properties.nodeId,
-      placement: reorderDropPlacement(isEnabled, dropTarget, properties.nodeId),
+      placement: dropPlacementFor(isEnabled, properties.nodeId, dropTarget),
       springing: properties.springing ?? false,
     });
   },
@@ -124,6 +139,7 @@ const {
     return (
       <div
         className={properties.elementClass}
+        data-reorder-node-id={properties.nodeId}
         draggable={properties.isEnabled}
         onDragEnd={properties.handlers.onDragEnd}
         onDragLeave={properties.handlers.onDragLeave}
@@ -146,6 +162,7 @@ const {
         handlers={handlers}
         isEnabled={isEnabled}
         isSpringing={properties.springing === true}
+        nodeId={properties.nodeId}
       >
         {reorderCellContentFor(properties, isEnabled)}
         {properties.drawer}

@@ -2,6 +2,7 @@ import { useId, useMemo, useRef, useState } from "react";
 import type DomainTypes from "../types/domain";
 import type TableFilterBarTypes from "./table-filter-bar.types";
 import filterCommitModeModule from "../lib/filter-commit-mode";
+import tableColumnModelModule from "../lib/table-column-model";
 import tableFiltersModule from "../lib/table-filters";
 import tagsFieldModule from "./tags-field";
 
@@ -54,6 +55,7 @@ type ReferenceFields = Pick<
 >;
 
 const { rankTagSuggestions } = tagsFieldModule,
+  { tagsColumnKey } = tableColumnModelModule,
   { commitConditions, parseFilterInput } = tableFiltersModule,
   {
     commitModeLabel,
@@ -128,17 +130,21 @@ const { rankTagSuggestions } = tagsFieldModule,
   },
   useTagMatches = function useTagMatches(
     filterDraft: string,
+    filterField: DomainTypes.FilterField,
     tagNames: readonly string[],
   ): readonly string[] {
     return useMemo(() => {
-      const returnValue = rankTagSuggestions({
+      if (filterField !== tagsColumnKey) {
+        return [];
+      }
+      return rankTagSuggestions({
         query: filterDraft,
         selectedKeys: new Set(),
         vocabulary: tagNames,
       });
-      return returnValue;
-    }, [filterDraft, tagNames]);
+    }, [filterDraft, filterField, tagNames]);
   },
+  // oxlint-disable-next-line max-lines-per-function -- composes existing filter bar state slices
   useFilterBarState = function useFilterBarState(
     options: UseFilterBarStateOptions,
   ): FilterBarState {
@@ -147,7 +153,11 @@ const { rankTagSuggestions } = tagsFieldModule,
       commitFields = useCommitModeFields(),
       tagFields = useTagFields(),
       references = useFilterBarReferences(),
-      tagMatches = useTagMatches(draftFields.filterDraft, options.tagNames);
+      tagMatches = useTagMatches(
+        draftFields.filterDraft,
+        draftFields.filterField,
+        options.tagNames,
+      );
     return {
       ...commitFields,
       ...conditionFields,
