@@ -87,11 +87,16 @@ type NotesTableUiProperties = Readonly<
 interface UiStateSources {
   readonly collectionResult: ReturnType<typeof useCollectionUiState>;
   readonly flags: ReturnType<typeof useUiFlags>;
-  readonly viewResult: ReturnType<typeof useNoteViewAndSelection>;
+  readonly selectionResult: ReturnType<typeof useSelectionState>;
+  readonly viewResult: ReturnType<typeof useNoteViewState>;
 }
 
-const { useCollectionUiState, useNoteViewAndSelection, useUiFlags } =
-    notesTableUiHookPartsModule,
+const {
+    useCollectionUiState,
+    useNoteViewState,
+    useSelectionState,
+    useUiFlags,
+  } = notesTableUiHookPartsModule,
   useUiStateSources = function useUiStateSources(
     properties: NotesTableUiProperties,
     data: Readonly<ReturnType<typeof useNotesTableData>>,
@@ -101,8 +106,9 @@ const { useCollectionUiState, useNoteViewAndSelection, useUiFlags } =
         properties,
         flags.requestConfirmation,
       ),
-      viewResult = useNoteViewAndSelection(data);
-    return { collectionResult, flags, viewResult };
+      viewResult = useNoteViewState(data),
+      selectionResult = useSelectionState(data, viewResult.orderedNotes);
+    return { collectionResult, flags, selectionResult, viewResult };
   },
   createFocusTableAnchorHandler = function createFocusTableAnchorHandler(
     data: Readonly<ReturnType<typeof useNotesTableData>>,
@@ -140,12 +146,13 @@ const { useCollectionUiState, useNoteViewAndSelection, useUiFlags } =
     return {
       ...sources.collectionResult,
       ...sources.flags,
+      ...sources.selectionResult,
       ...sources.viewResult,
       canMoveNotes,
       focusTableAnchor: createFocusTableAnchorHandler(data),
       resetTableState: createResetTableStateHandler(
         data,
-        sources.viewResult.setSelectedIds,
+        sources.selectionResult.setSelectedIds,
       ),
     };
   };

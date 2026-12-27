@@ -90,19 +90,33 @@ const { createNotesTableModel } = notesTableModelModule,
       onFocusAnchor?.();
     };
   },
+  useNotesById = function useNotesById(
+    rows: readonly DomainTypes.Note[],
+  ): Readonly<Map<number, DomainTypes.Note>> {
+    return useMemo(() => new Map(rows.map((note) => [note.id, note])), [rows]);
+  },
+  // eslint-disable-next-line max-lines-per-function -- explicit memo keeps data/layout deps visible
   useNotesTableModel = function useNotesTableModel(
     options: UseNotesTableOptions,
     core: NotesTableCore,
   ): NotesTableModel {
     const { columns, conditions, rows, searchColumns } = options,
-      { tableWidth, vScrollVisible } = core;
-    return useMemo((): NotesTableModel => {
-      const model = createNotesTableModel(
-        { columns, conditions, rows, searchColumns },
+      { tableWidth, vScrollVisible } = core,
+      notesById = useNotesById(rows);
+    // oxlint-disable-next-line arrow-body-style, unicorn-js/consistent-arrow-return-style -- explicit memo keeps row-model cache tied to data identity
+    return useMemo(() => {
+      return createNotesTableModel(
+        { columns, conditions, notesById, searchColumns },
         { isVScrollVisible: vScrollVisible, tableWidth },
       );
-      return model;
-    }, [columns, conditions, tableWidth, vScrollVisible, rows, searchColumns]);
+    }, [
+      columns,
+      conditions,
+      notesById,
+      searchColumns,
+      tableWidth,
+      vScrollVisible,
+    ]);
   },
   createTableFindOptions = function createTableFindOptions(
     options: UseNotesTableOptions,

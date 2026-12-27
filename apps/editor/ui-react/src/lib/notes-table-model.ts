@@ -7,7 +7,7 @@ import tableColumnsModule from "./table-columns";
 interface NotesTableModelOptions {
   readonly columns: readonly DomainTypes.TableColumn[];
   readonly conditions: readonly DomainTypes.FilterCondition[];
-  readonly rows: readonly DomainTypes.Note[];
+  readonly notesById: Readonly<Map<number, DomainTypes.Note>>;
   readonly searchColumns: readonly DomainTypes.TableColumn[];
 }
 
@@ -86,19 +86,7 @@ const { cellClass, stickyCellAttributes } = tableCellsModule,
       stickyRightByColumn: stickyRightOffsets(options.columns, columnWidths),
     };
   },
-  createNoteEntry = function createNoteEntry(
-    note: DomainTypes.Note,
-  ): readonly [number, DomainTypes.Note] {
-    const entry: readonly [number, DomainTypes.Note] = [note.id, note];
-    return entry;
-  },
-  createNotesById = function createNotesById(
-    rows: readonly DomainTypes.Note[],
-  ): Map<number, DomainTypes.Note> {
-    return new Map(rows.map((note) => createNoteEntry(note)));
-  },
-  // The lazy model cache answers by note id, so it needs an id lookup. That
-  // One pass is cheap next to a row model and survives a geometry change.
+  // The lazy model cache answers by note id; the caller keeps map lifetime.
   createRowModelLookupForTable = function createRowModelLookupForTable(
     options: NotesTableModelOptions,
     layout: StickyColumnLayout,
@@ -109,7 +97,7 @@ const { cellClass, stickyCellAttributes } = tableCellsModule,
       conditions: options.conditions,
       firstPinnedEndColumnKey: layout.firstPinnedEndColumnKey,
       lastStickyColumnKey: layout.lastStickyColumnKey,
-      notesById: createNotesById(options.rows),
+      notesById: options.notesById,
       searchColumns: options.searchColumns,
       stickyLeftByColumn: layout.stickyLeftByColumn,
       stickyRightByColumn: layout.stickyRightByColumn,

@@ -50,10 +50,11 @@ type ConfirmationUiProperties = Pick<
   "confirmDialog" | "confirmOpen" | "confirmOpenRef" | "requestConfirmation"
 >;
 
-type NoteViewAndSelectionState = ReturnType<typeof useNoteView> &
-  ReturnType<typeof useTableSelection> & {
-    readonly setRemovedNoteIds: Dispatch<SetStateAction<readonly number[]>>;
-  };
+type NoteViewState = ReturnType<typeof useNoteView> & {
+  readonly setRemovedNoteIds: Dispatch<SetStateAction<readonly number[]>>;
+};
+
+type TableSelectionState = ReturnType<typeof useTableSelection>;
 
 const { useConfirmation } = confirmDialogModule,
   useConfirmationUiState =
@@ -136,20 +137,28 @@ const { useConfirmation } = confirmDialogModule,
       visibleColumnKeys: data.visibleColumnKeys,
     };
   },
-  useNoteViewAndSelection = function useNoteViewAndSelection(
+  useNoteViewState = function useNoteViewState(
     data: Readonly<ReturnType<typeof useNotesTableData>>,
-  ): NoteViewAndSelectionState {
-    const [removedNoteIds, setRemovedNoteIds] = useState<readonly number[]>([]),
-      viewState = useNoteView(buildNoteViewOptions(data, removedNoteIds)),
-      selectionState = useTableSelection({
-        notes: data.notes,
-        orderedNotes: viewState.orderedNotes,
-      });
-    return { ...selectionState, ...viewState, setRemovedNoteIds };
+  ): NoteViewState {
+    const [removedNoteIds, setRemovedNoteIds] = useState<readonly number[]>([]);
+    return {
+      ...useNoteView(buildNoteViewOptions(data, removedNoteIds)),
+      setRemovedNoteIds,
+    };
+  },
+  useSelectionState = function useSelectionState(
+    data: Readonly<ReturnType<typeof useNotesTableData>>,
+    orderedNotes: readonly DomainTypes.Note[],
+  ): TableSelectionState {
+    return useTableSelection({
+      notes: data.notes,
+      orderedNotes,
+    });
   },
   notesTableUiHookPartsModule = {
     useCollectionUiState,
-    useNoteViewAndSelection,
+    useNoteViewState,
+    useSelectionState,
     useUiFlags,
   };
 

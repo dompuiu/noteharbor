@@ -66,6 +66,7 @@ const {
     tableColumns,
   } = tableColumnsModule,
   { applyNoteView } = noteViewModule,
+  EMPTY_REMOVED_NOTE_IDS: readonly number[] = [],
   resolveLastVisibleDataColumnKey = function resolveLastVisibleDataColumnKey(
     visibleColumnKeys: readonly string[],
   ): string | undefined {
@@ -96,22 +97,31 @@ const {
     }
     return notes;
   },
+  useNoteIdSet = function useNoteIdSet(
+    notes: readonly DomainTypes.Note[],
+  ): Readonly<Set<number>> {
+    return useMemo(() => new Set(notes.map((note) => note.id)), [notes]);
+  },
+  useRemovedIdSet = function useRemovedIdSet(
+    removedNoteIds: readonly number[],
+  ): Readonly<Set<number>> {
+    return useMemo(() => new Set(removedNoteIds), [removedNoteIds]);
+  },
   // A note moved off this table leaves the urgent list at once, but the
   // Deferred row set can still carry it while the toast is already on screen.
   // Prune explicitly removed notes that are gone from the urgent list so a
   // Moved row never trails its own confirmation; return the deferred list
   // Untouched otherwise so ordinary edits and filter changes stay deferred.
-  deriveDeferredNoteView = function deriveDeferredNoteView(
+  useDeferredNoteView = function useDeferredNoteView(
     paintedView: PaintedNoteView,
-    deferredView: PaintedNoteView,
     options: DeferredNoteViewOptions,
   ): DeferredNoteViewResult {
-    const liveNoteIds = new Set(options.notes.map((note) => note.id)),
-      removedIds = new Set(options.removedNoteIds),
-      deferredOrderedNotes = pruneDeferredNotes(
-        deferredView.notes,
-        liveNoteIds,
-        removedIds,
+    const deferredView = useDeferredValue(paintedView),
+      liveNoteIds = useNoteIdSet(options.notes),
+      removedIds = useRemovedIdSet(options.removedNoteIds),
+      deferredOrderedNotes = useMemo(
+        () => pruneDeferredNotes(deferredView.notes, liveNoteIds, removedIds),
+        [deferredView.notes, liveNoteIds, removedIds],
       );
 
     return {
@@ -119,17 +129,6 @@ const {
       deferredOrderedNotes,
       rowsPending: deferredView !== paintedView,
     };
-  },
-  useDeferredNoteView = function useDeferredNoteView(
-    paintedView: PaintedNoteView,
-    notes: readonly DomainTypes.Note[],
-    removedNoteIds: readonly number[],
-  ): DeferredNoteViewResult {
-    const deferredView = useDeferredValue(paintedView);
-    return deriveDeferredNoteView(paintedView, deferredView, {
-      notes,
-      removedNoteIds,
-    });
   },
   reorderHintFor = function reorderHintFor(
     noteCount: number,
@@ -151,16 +150,6 @@ const {
   // Derive the row pass's search columns here instead of reusing the value
   // Returned by the view: that keeps the returned columns keyed only to the
   // Visible column choice, so a filter change does not re-render every note row.
-  deriveOrderedNotes = function deriveOrderedNotes(
-    options: UseNoteViewOptions,
-  ): readonly DomainTypes.Note[] {
-    return applyNoteView(options.notes, {
-      conditions: options.conditions,
-      searchColumns: searchColumnsFor(options.visibleColumnKeys),
-      sortDirection: options.sortDirection,
-      sortKey: options.sortKey,
-    });
-  },
   useNoteViewColumns = function useNoteViewColumns(
     visibleColumnKeys: readonly string[],
   ): NoteViewColumns {
@@ -174,15 +163,37 @@ const {
       return columns;
     }, [visibleColumnKeys]);
   },
+  useOrderedNotes = function useOrderedNotes(
+    options: UseNoteViewOptions,
+    searchColumns: readonly DomainTypes.TableColumn[],
+  ): readonly DomainTypes.Note[] {
+    const { conditions, notes, sortDirection, sortKey } = options;
+    return useMemo(
+      // oxlint-disable-next-line arrow-body-style, unicorn-js/consistent-arrow-return-style -- explicit memo body for O(N) budget
+      () => {
+        return applyNoteView(notes, {
+          conditions,
+          searchColumns,
+          sortDirection,
+          sortKey,
+        });
+      },
+      [conditions, notes, searchColumns, sortDirection, sortKey],
+    );
+  },
   usePaintedNoteView = function usePaintedNoteView(
     options: UseNoteViewOptions,
   ): PaintedNoteViewState {
     const columns = useNoteViewColumns(options.visibleColumnKeys),
-      orderedNotes = deriveOrderedNotes(options);
+      orderedNotes = useOrderedNotes(options, columns.searchColumns),
+      paintedView = useMemo<PaintedNoteView>(
+        () => ({ conditions: options.conditions, notes: orderedNotes }),
+        [options.conditions, orderedNotes],
+      );
     return {
       columns,
       orderedNotes,
-      paintedView: { conditions: options.conditions, notes: orderedNotes },
+      paintedView,
     };
   },
   useDeferredNoteViewFor = function useDeferredNoteViewFor(
@@ -190,7 +201,7 @@ const {
     notes: readonly DomainTypes.Note[],
     removedNoteIds: readonly number[],
   ): DeferredNoteViewResult {
-    return useDeferredNoteView(painted.paintedView, notes, removedNoteIds);
+    return useDeferredNoteView(painted.paintedView, { notes, removedNoteIds });
   },
   deriveReorderState = function deriveReorderState(
     options: UseNoteViewOptions,
@@ -234,7 +245,7 @@ const {
   useNoteView = function useNoteView({
     conditions,
     notes,
-    removedNoteIds = [],
+    removedNoteIds = EMPTY_REMOVED_NOTE_IDS,
     sortDirection,
     sortKey,
     visibleColumnKeys,

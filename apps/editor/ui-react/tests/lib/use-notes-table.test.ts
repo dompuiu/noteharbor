@@ -42,6 +42,7 @@ const { makeNote } = fixturesModule,
   notes = function notes(count: number): readonly DomainTypes.Note[] {
     return Array.from({ length: count }, (_, index) => note(index + 1));
   },
+  EMPTY_CONDITIONS: readonly DomainTypes.FilterCondition[] = [],
   renderTable = function renderTable(
     rows: readonly DomainTypes.Note[],
   ): RenderHookResult<ReturnType<typeof useNotesTable>, unknown> {
@@ -49,7 +50,7 @@ const { makeNote } = fixturesModule,
       const returnValue = useNotesTable({
         allRows: rows,
         columns: tableColumns,
-        conditions: [],
+        conditions: EMPTY_CONDITIONS,
         hasActiveFilters: false,
         rows,
         searchColumns: dataColumns,
@@ -112,6 +113,24 @@ const { makeNote } = fixturesModule,
         expect(vi.mocked(buildNoteRowModel)).not.toHaveBeenCalled();
       });
     });
+  },
+  registerStableLookupTest = function registerStableLookupTest(): void {
+    test("same data keeps the row-model lookup stable across rerenders", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, () => {
+        const rows = notes(LARGE_ROW_COUNT),
+          { rerender, result } = renderTable(rows),
+          firstLookup = result.current.rowModelsByNoteId;
+
+        result.current.rowModelsByNoteId.get(1);
+        rerender();
+        rerender();
+
+        expect(result.current.rowModelsByNoteId).toBe(firstLookup);
+        expect(vi.mocked(buildNoteRowModel)).toHaveBeenCalledTimes(1);
+      });
+    });
   };
 
 vi.mock(
@@ -148,4 +167,5 @@ vi.mock("../../src/lib/note-row-model", async (importOriginal) => {
 describe("useNotesTable row models", () => {
   registerCachedRowModelTest();
   registerMissingRowTest();
+  registerStableLookupTest();
 });

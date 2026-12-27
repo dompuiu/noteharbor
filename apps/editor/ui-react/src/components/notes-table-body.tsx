@@ -1,20 +1,20 @@
+/* oxlint-disable sort-imports -- import groups follow existing file convention */
+import { type JSX, useMemo } from "react";
+import collectTagNames from "../lib/tag-names";
+import tableColumnsModule from "../lib/table-columns";
+import type DomainTypes from "../types/domain";
+import type TableViewTypes from "../types/table-view";
+import type UiTypes from "../types/ui";
 import CollectionHeading, {
   type CollectionHeadingProperties,
 } from "./collection-heading";
-import type DomainTypes from "../types/domain";
-import type { JSX } from "react";
+import notesTableBodyPartsModule from "./notes-table-body-parts";
 import type NotesTableBodyModels from "./notes-table-body-models";
 import NotesTableBodyOverlays from "./notes-table-body-overlays";
 import type NotesTableBodyTypes from "./notes-table-body-types";
-import type TableViewTypes from "../types/table-view";
-import type UiTypes from "../types/ui";
-import collectTagNames from "../lib/tag-names";
-import notesTableBodyPartsModule from "./notes-table-body-parts";
 import notesTableBodyViewModule from "./notes-table-body-view";
-import tableColumnsModule from "../lib/table-columns";
 
 type TableModel = NotesTableBodyTypes["TableModel"];
-type NotesTableBodyPage = NotesTableBodyTypes["NotesTableBodyPage"];
 
 interface ContainerModel {
   readonly hasActiveFilters: boolean;
@@ -79,9 +79,15 @@ const { defaultSortKey } = tableColumnsModule,
   isTableViewEmpty = function isTableViewEmpty(table: TableModel): boolean {
     return table.rowsCount === 0 && table.rows.length === 0;
   },
-  buildNotesTableBodyPage = function buildNotesTableBodyPage(
+  useTagNames = function useTagNames(
+    notes: readonly DomainTypes.Note[],
+  ): readonly string[] {
+    return useMemo(() => collectTagNames(notes), [notes]);
+  },
+  buildPage = function buildPage(
     properties: NotesTableBodyProperties,
-  ): NotesTableBodyPage {
+    tagNames: readonly string[],
+  ): NotesTableBodyTypes["NotesTableBodyPage"] {
     const isLoadingNotes = areNotesLoading(properties.container),
       { container, table } = properties;
     return {
@@ -94,13 +100,13 @@ const { defaultSortKey } = tableColumnsModule,
       resolvedFooterSummary: resolveFooterSummary(container.notesCount),
       sortLabel: resolveSortLabel(table.sortKey),
       sortWord: resolveSortWord(table.sortDirection),
-      tagNames: collectTagNames(container.notes),
+      tagNames,
     };
   },
   NotesTableBody = function NotesTableBody(
     properties: NotesTableBodyProperties,
   ): JSX.Element {
-    const page = buildNotesTableBodyPage(properties);
+    const page = buildPage(properties, useTagNames(properties.container.notes));
     return (
       <div className="screen-body" inert={properties.inert}>
         <NotesTableBodyOverlays {...properties} />

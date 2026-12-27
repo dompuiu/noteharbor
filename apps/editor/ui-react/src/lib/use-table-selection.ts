@@ -4,6 +4,7 @@ import {
   type SetStateAction,
   useEffect,
   useEffectEvent,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -185,25 +186,6 @@ const pruneSelectedIds = function pruneSelectedIds(
     }
     addVisibleNotesToSelection(scope, orderedNotes);
   },
-  createSelectionDerivedValues = function createSelectionDerivedValues(
-    options: UseTableSelectionOptions,
-    selectedIdSet: SelectionIdSet,
-  ): SelectionDerivedValues {
-    // The bulk Tag panel counts and writes against the whole selection, not only
-    // The rows a filter or sort currently shows: a selection made before
-    // Filtering must still be honoured.
-    const selectedNotes = options.notes.filter((note) =>
-        selectedIdSet.has(note.id),
-      ),
-      allVisibleSelected =
-        options.orderedNotes.length > 0 &&
-        options.orderedNotes.every((note) => selectedIdSet.has(note.id)),
-      someVisibleSelected = options.orderedNotes.some((note) =>
-        selectedIdSet.has(note.id),
-      );
-
-    return { allVisibleSelected, selectedNotes, someVisibleSelected };
-  },
   createSelectionActions = function createSelectionActions(
     scope: SelectionScope,
     isAllVisibleSelected: boolean,
@@ -233,38 +215,74 @@ const pruneSelectedIds = function pruneSelectedIds(
       setSelectedIds: scope.setSelectedIds,
     };
   },
-  createSelectionResult = function createSelectionResult(
+  useSelectedIdSet = function useSelectedIdSet(
+    selectedIds: readonly number[],
+  ): Readonly<Set<number>> {
+    return useMemo(() => new Set(selectedIds), [selectedIds]);
+  },
+  useSelectedNotes = function useSelectedNotes(
+    notes: readonly DomainTypes.Note[],
+    selectedIdSet: SelectionIdSet,
+  ): DomainTypes.Note[] {
+    return useMemo(
+      // The bulk Tag panel counts and writes against the whole selection, not only
+      // The rows a filter or sort currently shows: a selection made before
+      // Filtering must still be honoured.
+      () => notes.filter((note) => selectedIdSet.has(note.id)),
+      [notes, selectedIdSet],
+    );
+  },
+  useVisibleSelectionState = function useVisibleSelectionState(
+    orderedNotes: readonly DomainTypes.Note[],
+    selectedIdSet: SelectionIdSet,
+  ): Pick<
+    SelectionDerivedValues,
+    "allVisibleSelected" | "someVisibleSelected"
+  > {
+    return useMemo(() => {
+      const isAllVisibleSelected =
+          orderedNotes.length > 0 &&
+          orderedNotes.every((note) => selectedIdSet.has(note.id)),
+        isSomeVisibleSelected = orderedNotes.some((note) =>
+          selectedIdSet.has(note.id),
+        );
+      return {
+        allVisibleSelected: isAllVisibleSelected,
+        someVisibleSelected: isSomeVisibleSelected,
+      };
+    }, [orderedNotes, selectedIdSet]);
+  },
+  useSelectionDerived = function useSelectionDerived(
     options: UseTableSelectionOptions,
-    scope: SelectionScope,
-  ): UseTableSelectionResult {
-    const selectedIdSet = new Set(scope.selectedIds),
-      derived = createSelectionDerivedValues(options, selectedIdSet),
-      actions = createSelectionActions(
-        scope,
-        derived.allVisibleSelected,
-        options.orderedNotes,
-      );
-
+    selectedIds: readonly number[],
+  ): SelectionDerivedValues & {
+    readonly selectedIdSet: Readonly<Set<number>>;
+  } {
+    const selectedIdSet = useSelectedIdSet(selectedIds);
     return {
-      ...actions,
-      ...derived,
-      ...createSelectionStateResult(scope, selectedIdSet),
+      selectedIdSet,
+      selectedNotes: useSelectedNotes(options.notes, selectedIdSet),
+      ...useVisibleSelectionState(options.orderedNotes, selectedIdSet),
     };
   },
   useTableSelection = function useTableSelection(
     options: UseTableSelectionOptions,
   ): UseTableSelectionResult {
     const references = useSelectionReferences(),
-      values = useSelectionValues(),
-      scope: SelectionScope = {
-        references,
-        selectedIds: values.selectedIds,
-        setSelectedIds: values.setSelectedIds,
-      };
-
-    useSelectionArmingEffect(references, values.selectedIds);
-    usePrunedSelectedIds(options.notes, values.setSelectedIds);
-    return createSelectionResult(options, scope);
+      { selectedIds, setSelectedIds } = useSelectionValues(),
+      derived = useSelectionDerived(options, selectedIds),
+      scope: SelectionScope = { references, selectedIds, setSelectedIds };
+    useSelectionArmingEffect(references, selectedIds);
+    usePrunedSelectedIds(options.notes, setSelectedIds);
+    return {
+      ...createSelectionActions(
+        scope,
+        derived.allVisibleSelected,
+        options.orderedNotes,
+      ),
+      ...derived,
+      ...createSelectionStateResult(scope, derived.selectedIdSet),
+    };
   };
 
 export default useTableSelection;
