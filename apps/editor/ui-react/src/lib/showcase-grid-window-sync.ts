@@ -156,6 +156,7 @@ const { DEFAULT_ROW_HEIGHT, buildGridWindow, isSameGridWindow, overscanFor } =
       viewportTop: viewport.localTop,
     });
   },
+  MAX_BUFFERED_ROW_SHIFT = 2,
   isGridWindowShiftBuffered = function isGridWindowShiftBuffered(
     current: Readonly<ShowcaseGridWindowTypes["GridWindowState"]>,
     next: Readonly<ShowcaseGridWindowTypes["GridWindowState"]>,
@@ -168,7 +169,10 @@ const { DEFAULT_ROW_HEIGHT, buildGridWindow, isSameGridWindow, overscanFor } =
     if (startDiff === 0 && endDiff === 0) {
       return false;
     }
-    return Math.abs(startDiff) <= 1 && Math.abs(endDiff) <= 1;
+    return (
+      Math.abs(startDiff) <= MAX_BUFFERED_ROW_SHIFT &&
+      Math.abs(endDiff) <= MAX_BUFFERED_ROW_SHIFT
+    );
   },
   shouldKeepCurrentGridWindow = function shouldKeepCurrentGridWindow(
     options: Readonly<GridWindowSyncOptions>,
