@@ -315,8 +315,12 @@ describe("table shortcuts hook", () => {
       [slideshowActive, setSlideshowActive] = createSignal(false),
       [editorOverlayOpen, setEditorOverlayOpen] = createSignal(false),
       [allowCreateNote, setAllowCreateNote] = createSignal(true),
+      [canRenameCollection, setCanRenameCollection] = createSignal(false),
+      [isCollectionEditing, setIsCollectionEditing] = createSignal(false),
       [reorderRail, setReorderRail] = createSignal(false),
       [canReorder, setCanReorder] = createSignal(false),
+      cancelCollectionEdit = vi.fn<() => void>(),
+      startCollectionRename = vi.fn<() => void>(),
       activeNote: { current: number | undefined } = { current: absentNoteId() },
       escapeResumeNoteIdReference: { current: number | undefined } = {
         current: absentNoteId(),
@@ -338,6 +342,7 @@ describe("table shortcuts hook", () => {
       options = {
         allowCreateNote,
         bulkBarRef: { current: bulkBar },
+        canRenameCollection,
         canReorder,
         clearFilters: vi.fn<() => void>(),
         clearRowCursor: vi.fn<() => void>(),
@@ -355,6 +360,8 @@ describe("table shortcuts hook", () => {
         focusTableAnchor: vi.fn<() => void>(),
         focusedRowIdRef: focusedRowIdReference,
         hasActiveFilters,
+        isCollectionEditing,
+        onCancelCollectionEdit: cancelCollectionEdit,
         onKeyboardReorder: vi.fn<(direction: number) => void>(),
         onReorderBlock: vi.fn<(hint: string | undefined) => void>(),
         openCreateNote: vi.fn<() => void>(),
@@ -372,6 +379,7 @@ describe("table shortcuts hook", () => {
         setShowShortcutsHelp: vi.fn<(isOpen: boolean) => void>(),
         showShortcutsHelp,
         slideshowActive,
+        startCollectionRename,
         tableFocusAnchorRef: { current: anchor },
         tableScreenRef: { current: screen },
         tableShellRef: { current: shell },
@@ -769,6 +777,26 @@ describe("table shortcuts hook", () => {
     expect(options.find.handleShortcut).not.toHaveBeenCalled();
 
     globalMenu.remove();
+    // Collection edit Escape and rename shortcut work outside a focused row.
+    // They yield when focus is within a row.
+    anchor.focus();
+    setCanRenameCollection(true);
+    setIsCollectionEditing(true);
+    flushStagedWrites();
+    dispatch(document.body, "Escape");
+    dispatch(document.body, "e");
+
+    expect(cancelCollectionEdit).toHaveBeenCalledTimes(1);
+    expect(startCollectionRename).toHaveBeenCalledTimes(1);
+
+    options.focusedRowIdRef.current = 1;
+    rowButton.focus();
+    dispatch(document.body, "Escape");
+    dispatch(rowButton, "e");
+
+    expect(cancelCollectionEdit).toHaveBeenCalledTimes(1);
+    expect(startCollectionRename).toHaveBeenCalledTimes(1);
+
     rendered.unmount();
     modal.remove();
     random.remove();

@@ -96,6 +96,21 @@ const { createCollection, deleteCollection, getCollections } = apiModule,
   ): reason is ApiTypes.ConnectionReason {
     return reason === "server" || reason === "database";
   },
+  findNextCollection = function findNextCollection(
+    collections: readonly DomainTypes.Collection[],
+    collectionId: number,
+  ): DomainTypes.Collection | undefined {
+    const index = collections.findIndex(
+      (collection) => collection.id === collectionId,
+    );
+    if (index !== -1) {
+      const next = collections.at(index + 1) ?? collections.at(index - 1);
+      if (next !== undefined && next.id !== collectionId) {
+        return next;
+      }
+    }
+    return collections.find((collection) => collection.id !== collectionId);
+  },
   createCollectionsValue =
     function createCollectionsValue(): CollectionsContextValue {
       let failureVersion = 0;
@@ -218,11 +233,7 @@ const { createCollection, deleteCollection, getCollections } = apiModule,
           collectionId: number,
         ): Promise<{ nextCollectionId: number | undefined }> {
           const collections = [...state.collections],
-            index = collections.findIndex(
-              (collection) => collection.id === collectionId,
-            ),
-            nextCollection =
-              collections.at(index + 1) ?? collections.at(index - 1);
+            nextCollection = findNextCollection(collections, collectionId);
           await deleteCollection(collectionId);
           setState((draft) => {
             draft.collections = draft.collections.filter(

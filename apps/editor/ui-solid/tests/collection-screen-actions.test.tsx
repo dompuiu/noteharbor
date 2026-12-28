@@ -484,7 +484,13 @@ describe("collection screen loads", () => {
         "edit",
       );
 
-      expect(screen.getByText("Collection edit screen")).toBeInTheDocument();
+      expect(
+        screen.getByRole("textbox", { name: "Collection name" }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Cancel" }),
+      ).toBeInTheDocument();
 
       createdCollection.unmount();
     }

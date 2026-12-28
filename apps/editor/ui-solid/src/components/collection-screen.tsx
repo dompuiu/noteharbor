@@ -11,6 +11,7 @@ import { useLocation, useNavigate, useParams } from "@solidjs/router";
 import AddNoteButton from "./add-note-button";
 import BulkOwnershipPanel from "./bulk-ownership-panel";
 import BulkTagPanel from "./bulk-tag-panel";
+import CollectionHeading from "./collection-heading";
 import type DomainTypes from "../types/domain";
 import type { JSX } from "@solidjs/web";
 import NoteEditForm from "./note-edit-form";
@@ -26,6 +27,7 @@ import confirmDialogModule from "./confirm-dialog";
 import connectionModule from "../lib/connection";
 import copyNoteDetailsModule from "../lib/copy-note-details";
 import errorMessage from "../lib/error-message";
+import isCollectionRouteMissing from "../lib/collection-route";
 import noteViewModule from "../lib/note-view";
 import routesModule from "../lib/routes";
 import tableColumnsModule from "../lib/table-columns";
@@ -34,6 +36,7 @@ import tableRouteModule from "../lib/table-route";
 import tableViewStateModule from "../lib/table-view-state";
 import tagNamesModule from "../lib/tag-names";
 import toastModule from "./toast";
+import useCollectionEditing from "../lib/use-collection-editing";
 import useNoteView from "../lib/use-note-view";
 import useNotesTable from "../lib/use-notes-table";
 import useTableFocusGlue from "../lib/use-table-focus-glue";
@@ -405,6 +408,27 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         );
       },
       collection = createMemo(collectionMemo),
+      collectionEditing = useCollectionEditing({
+        beginPendingCollection: collections.beginPendingCollection,
+        collection,
+        collectionId: parametersCollectionId,
+        collections: () => collections.collections,
+        confirm: confirmation.confirm,
+        confirmOpen: () => confirmation.isOpen,
+        createCollection: collections.createCollection,
+        deleteCollection: collections.deleteCollection,
+        discardPendingCollection: collections.discardPendingCollection,
+        editMode: () => properties.mode === "edit",
+        isNew: isNewCollection,
+        loadingCollections: () => collections.loadingCollections,
+        navigate: (to) => {
+          navigate(to);
+        },
+        pendingCollection: () => collections.pendingCollection,
+        renameCollection: collections.renameCollection,
+        toastHost: toast,
+        updatePendingCollectionName: collections.updatePendingCollectionName,
+      }),
       [notes, setNotes] = createSignal<readonly DomainTypes.Note[]>([]),
       [loading, setLoading] = createSignal(true),
       [loadError, setLoadError] = createSignal(""),
@@ -1312,16 +1336,17 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         toggleColumnVisibility(key, tableState.state());
       },
       hideableDataColumns = hideableColumns,
-      collectionName = (): string => collection()?.name ?? "Collection",
+      collectionName = (): string => collectionEditing.currentName,
       loadErrorText = (): string => collections.collectionsError || loadError(),
       isLoading = (): boolean => collections.loadingCollections || loading(),
       isNotFound = function isNotFound(): boolean {
-        return (
-          !collections.loadingCollections &&
-          !collections.collectionsError &&
-          parametersCollectionId() !== undefined &&
-          collection() === undefined
-        );
+        return isCollectionRouteMissing({
+          collection: collection(),
+          collectionId: Number(parameters.id),
+          collectionsError: collections.collectionsError,
+          isNew: isNewCollection(),
+          loadingCollections: collections.loadingCollections,
+        });
       },
       canResetView = function canResetView(): boolean {
         return (
@@ -1624,7 +1649,16 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
     useTableShortcuts({
       allowCreateNote: () => !isNewCollection(),
       bulkBarRef: bulkBarReference,
+      canRenameCollection: (): boolean => {
+        const hasCollection = collection() !== undefined;
+        return (
+          hasCollection &&
+          properties.mode !== "edit" &&
+          !collectionEditing.renamingCollection
+        );
+      },
       canReorder: reorderRail,
+      cancelCollectionRename: collectionEditing.cancelCollectionRename,
       clearFilters: (): void => {
         setConditions([]);
       },
@@ -1647,6 +1681,11 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       },
       focusedRowIdRef: table.cursor.focusedRowIdRef,
       hasActiveFilters: () => conditions().length > 0,
+      isCollectionEditing: (): boolean => {
+        const isEditMode = properties.mode === "edit";
+        return isEditMode && !isNewCollection();
+      },
+      onCancelCollectionEdit: collectionEditing.handleCancel,
       onKeyboardReorder: handleKeyboardReorder,
       onReorderBlock: (hint) => {
         if (hint !== undefined && hint.length > 0) {
@@ -1665,10 +1704,13 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         }
       },
       orderedNotes,
+      renamingCollection: (): boolean => collectionEditing.renamingCollection,
       reorderHint,
       reorderRail,
       reorderSaveInFlightRef: reorderSaveInFlightReference,
       rowActionsMenuMapRef,
+      savingCollectionRename: (): boolean =>
+        collectionEditing.savingCollectionRename,
       selectAllRef: selectAllReference,
       selectedIdsRef: selection.selectedIdsRef,
       selectionTabArmedRef: selection.selectionTabArmedRef,
@@ -1677,6 +1719,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       },
       showShortcutsHelp,
       slideshowActive: isSlideshowOpen,
+      startCollectionRename: collectionEditing.startCollectionRename,
       tableFocusAnchorRef: focusAnchorReference,
       tableScreenRef: tableScreenReference,
       tableShellRef: tableShellReference,
@@ -1691,38 +1734,31 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
     });
 
     return (
-      <Show
-        fallback={<div>Collection edit screen</div>}
-        when={!isNewCollection()}
+      <section
+        class={`screen-stack showcase-screen collection-screen collection-screen--${properties.mode}`}
+        ref={(element: LockedHTMLElement | null): void => {
+          tableScreenReference.current = element;
+        }}
       >
-        <section
-          class={`screen-stack showcase-screen collection-screen collection-screen--${properties.mode}`}
-          ref={(element: LockedHTMLElement | null): void => {
-            tableScreenReference.current = element;
-          }}
-        >
-          <Show when={isNotFound()}>
-            <div class="panel">
-              <div class="showcase-empty-box">
-                <p class="showcase-empty-title">Collection not found.</p>
-                <p class="showcase-empty-text muted">
-                  This collection no longer exists.
-                </p>
-                <div class="showcase-empty-actions">
-                  <a class="button" href={CATALOG_ROUTES.collections}>
-                    View collections
-                  </a>
-                </div>
+        <Show when={isNotFound()}>
+          <div class="panel">
+            <div class="showcase-empty-box">
+              <p class="showcase-empty-title">Collection not found.</p>
+              <p class="showcase-empty-text muted">
+                This collection no longer exists.
+              </p>
+              <div class="showcase-empty-actions">
+                <a class="button" href={CATALOG_ROUTES.collections}>
+                  View collections
+                </a>
               </div>
             </div>
-          </Show>
-          <Show when={!isNotFound()}>
+          </div>
+        </Show>
+        <Show when={!isNotFound()}>
+          <section class="screen-stack">
             <div class="screen-body" inert={isInertBody()}>
-              <div class="panel-heading panel-heading--compact">
-                <div class="panel-heading-copy">
-                  <h1>{collectionName()}</h1>
-                </div>
-              </div>
+              <CollectionHeading model={collectionEditing} />
               <Show when={loadErrorText()}>
                 <div class="panel">
                   <TableLoadErrorBody
@@ -1788,6 +1824,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
                         onClick={(): void => {
                           openCreateNote();
                         }}
+                        shortcut="a"
                       />
                     </Show>
                   }
@@ -1810,161 +1847,161 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
                 />
               </Show>
             </div>
-          </Show>
-          <Show when={isCreatingNote()}>
-            <section class="edit-note-overlay">
-              <div class="edit-note-overlay-frame">
-                <NoteEditForm
-                  cancelLabel="Close"
-                  noteId={undefined}
-                  onCancel={closeOverlayEditor}
-                  onDirtyChange={(isDirty) => {
-                    editorDirtyReference.current = isDirty;
-                  }}
-                  onImagePreviewChange={(isOpen) => {
-                    imagePreviewOpenReference.current = isOpen;
-                  }}
-                  onSaveSuccess={handleCreateSaved}
-                  overlay
-                  selectedCollectionId={currentCollectionId()}
-                  showCounter={false}
-                />
-              </div>
-            </section>
-          </Show>
-          <Show when={editingNoteId()}>
-            <section class="edit-note-overlay">
-              <div class="edit-note-overlay-frame">
-                <NoteEditForm
-                  cancelLabel="Close"
-                  noteId={editingNoteId()}
-                  onCancel={closeOverlayEditor}
-                  onDirtyChange={(isDirty) => {
-                    editorDirtyReference.current = isDirty;
-                  }}
-                  onImagePreviewChange={(isOpen) => {
-                    imagePreviewOpenReference.current = isOpen;
-                  }}
-                  onSaveSuccess={handleEditorSaved}
-                  overlay
-                  selectedCollectionId={currentCollectionId()}
-                  shortcutsDisabled={isConfirmOpen()}
-                  showCounter={false}
-                />
-              </div>
-            </section>
-          </Show>
-          <Show when={isSlideshowOpen()}>
-            <section
-              aria-label="Slideshow"
-              class="slideshow-screen slideshow-screen--overlay"
-              data-note-id={slideshowNote()?.id}
-              inert={resolveInert(editingNoteId() !== undefined)}
+          </section>
+        </Show>
+        <Show when={isCreatingNote()}>
+          <section class="edit-note-overlay">
+            <div class="edit-note-overlay-frame">
+              <NoteEditForm
+                cancelLabel="Close"
+                noteId={undefined}
+                onCancel={closeOverlayEditor}
+                onDirtyChange={(isDirty) => {
+                  editorDirtyReference.current = isDirty;
+                }}
+                onImagePreviewChange={(isOpen) => {
+                  imagePreviewOpenReference.current = isOpen;
+                }}
+                onSaveSuccess={handleCreateSaved}
+                overlay
+                selectedCollectionId={currentCollectionId()}
+                showCounter={false}
+              />
+            </div>
+          </section>
+        </Show>
+        <Show when={editingNoteId()}>
+          <section class="edit-note-overlay">
+            <div class="edit-note-overlay-frame">
+              <NoteEditForm
+                cancelLabel="Close"
+                noteId={editingNoteId()}
+                onCancel={closeOverlayEditor}
+                onDirtyChange={(isDirty) => {
+                  editorDirtyReference.current = isDirty;
+                }}
+                onImagePreviewChange={(isOpen) => {
+                  imagePreviewOpenReference.current = isOpen;
+                }}
+                onSaveSuccess={handleEditorSaved}
+                overlay
+                selectedCollectionId={currentCollectionId()}
+                shortcutsDisabled={isConfirmOpen()}
+                showCounter={false}
+              />
+            </div>
+          </section>
+        </Show>
+        <Show when={isSlideshowOpen()}>
+          <section
+            aria-label="Slideshow"
+            class="slideshow-screen slideshow-screen--overlay"
+            data-note-id={slideshowNote()?.id}
+            inert={resolveInert(editingNoteId() !== undefined)}
+          >
+            <div class="slideshow-screen-body">
+              <p>{slideshowNote()?.denomination}</p>
+              <button onClick={closeSlideshow} type="button">
+                Close slideshow
+              </button>
+              <button onClick={slideshowEditHandler} type="button">
+                Edit note
+              </button>
+            </div>
+          </section>
+        </Show>
+        <Show when={tagsOpen() && selectedNotes().length > 0}>
+          <BulkTagPanel
+            anchor={bulkBarReference.current ?? undefined}
+            error={tagsError()}
+            notes={selectedNotes()}
+            onApply={(change): void => {
+              void applyTags(change);
+            }}
+            onClearAll={(tagNames): void => {
+              void clearAllTags(tagNames);
+            }}
+            onClose={(): void => {
+              setTagsOpen(false);
+            }}
+            saving={tagsSaving()}
+            vocabulary={tagVocabulary()}
+            vocabularyError={tagVocabularyError()}
+            vocabularyLoading={tagVocabularyLoading()}
+          />
+        </Show>
+        <Show when={ownershipOpen() && selectedNotes().length > 0}>
+          <BulkOwnershipPanel
+            anchor={bulkBarReference.current ?? undefined}
+            error={ownershipError()}
+            notes={selectedNotes()}
+            onApply={(isOwned): void => {
+              void applyOwnership(isOwned);
+            }}
+            onClose={(): void => {
+              setOwnershipOpen(false);
+            }}
+            saving={ownershipSaving()}
+          />
+        </Show>
+        <Show when={moveIds() !== undefined}>
+          <section class="modal-backdrop">
+            <div
+              aria-label="Move notes"
+              aria-modal="true"
+              class="confirm-dialog move-notes-dialog"
+              role="dialog"
             >
-              <div class="slideshow-screen-body">
-                <p>{slideshowNote()?.denomination}</p>
-                <button onClick={closeSlideshow} type="button">
-                  Close slideshow
-                </button>
-                <button onClick={slideshowEditHandler} type="button">
-                  Edit note
-                </button>
-              </div>
-            </section>
-          </Show>
-          <Show when={tagsOpen() && selectedNotes().length > 0}>
-            <BulkTagPanel
-              anchor={bulkBarReference.current ?? undefined}
-              error={tagsError()}
-              notes={selectedNotes()}
-              onApply={(change): void => {
-                void applyTags(change);
-              }}
-              onClearAll={(tagNames): void => {
-                void clearAllTags(tagNames);
-              }}
-              onClose={(): void => {
-                setTagsOpen(false);
-              }}
-              saving={tagsSaving()}
-              vocabulary={tagVocabulary()}
-              vocabularyError={tagVocabularyError()}
-              vocabularyLoading={tagVocabularyLoading()}
-            />
-          </Show>
-          <Show when={ownershipOpen() && selectedNotes().length > 0}>
-            <BulkOwnershipPanel
-              anchor={bulkBarReference.current ?? undefined}
-              error={ownershipError()}
-              notes={selectedNotes()}
-              onApply={(isOwned): void => {
-                void applyOwnership(isOwned);
-              }}
-              onClose={(): void => {
-                setOwnershipOpen(false);
-              }}
-              saving={ownershipSaving()}
-            />
-          </Show>
-          <Show when={moveIds() !== undefined}>
-            <section class="modal-backdrop">
-              <div
-                aria-label="Move notes"
-                aria-modal="true"
-                class="confirm-dialog move-notes-dialog"
-                role="dialog"
-              >
-                <h2 class="confirm-dialog-title">Move notes</h2>
-                <p class="confirm-dialog-body">
-                  Choose the collection that should receive{" "}
-                  {selectedScopeWord(moveIds()?.length ?? 0)}.
+              <h2 class="confirm-dialog-title">Move notes</h2>
+              <p class="confirm-dialog-body">
+                Choose the collection that should receive{" "}
+                {selectedScopeWord(moveIds()?.length ?? 0)}.
+              </p>
+              <label class="note-form-field">
+                <span class="note-form-label">Destination</span>
+                <select
+                  aria-label="Destination collection"
+                  onChange={(event): void => {
+                    const value = Number(event.currentTarget.value);
+                    setMoveTargetId(parsePositiveInteger(value));
+                  }}
+                  value={moveTargetId() ?? ""}
+                >
+                  <option value="">Choose a collection…</option>
+                  <For
+                    each={collections.collections.filter(
+                      (entry) => entry.id !== currentCollectionId(),
+                    )}
+                  >
+                    {renderCollectionOption}
+                  </For>
+                </select>
+              </label>
+              <Show when={moveError()}>
+                <p class="error-text" role="alert">
+                  {moveError()}
                 </p>
-                <label class="note-form-field">
-                  <span class="note-form-label">Destination</span>
-                  <select
-                    aria-label="Destination collection"
-                    onChange={(event): void => {
-                      const value = Number(event.currentTarget.value);
-                      setMoveTargetId(parsePositiveInteger(value));
-                    }}
-                    value={moveTargetId() ?? ""}
-                  >
-                    <option value="">Choose a collection…</option>
-                    <For
-                      each={collections.collections.filter(
-                        (entry) => entry.id !== currentCollectionId(),
-                      )}
-                    >
-                      {renderCollectionOption}
-                    </For>
-                  </select>
-                </label>
-                <Show when={moveError()}>
-                  <p class="error-text" role="alert">
-                    {moveError()}
-                  </p>
-                </Show>
-                <div class="confirm-dialog-actions">
-                  <button class="button" onClick={closeMove} type="button">
-                    Cancel
-                  </button>
-                  <button
-                    class="button button-primary"
-                    disabled={moveTargetId() === undefined || moveSaving()}
-                    onClick={(): void => {
-                      void applyMove();
-                    }}
-                    type="button"
-                  >
-                    {moveButtonLabel(moveSaving())}
-                  </button>
-                </div>
+              </Show>
+              <div class="confirm-dialog-actions">
+                <button class="button" onClick={closeMove} type="button">
+                  Cancel
+                </button>
+                <button
+                  class="button button-primary"
+                  disabled={moveTargetId() === undefined || moveSaving()}
+                  onClick={(): void => {
+                    void applyMove();
+                  }}
+                  type="button"
+                >
+                  {moveButtonLabel(moveSaving())}
+                </button>
               </div>
-            </section>
-          </Show>
-          {confirmation.dialog}
-        </section>
-      </Show>
+            </div>
+          </section>
+        </Show>
+        {confirmation.dialog}
+      </section>
     );
   };
 

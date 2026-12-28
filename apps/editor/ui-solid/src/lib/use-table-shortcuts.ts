@@ -10,7 +10,9 @@ interface FilterBarFocus {
 interface TableShortcutsOptions {
   readonly allowCreateNote: Accessor<boolean>;
   readonly bulkBarRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+  readonly canRenameCollection?: Accessor<boolean>;
   readonly canReorder: Accessor<boolean>;
+  readonly cancelCollectionRename?: () => void;
   readonly clearFilters: () => void;
   readonly clearRowCursor: () => void;
   readonly clearSelection: () => void;
@@ -27,8 +29,11 @@ interface TableShortcutsOptions {
   readonly focusTableAnchor: () => void;
   readonly focusedRowIdRef: LockedReferenceObject<number | undefined>;
   readonly hasActiveFilters: Accessor<boolean>;
+  readonly isCollectionEditing?: Accessor<boolean>;
+  readonly onCancelCollectionEdit?: () => void;
   readonly onKeyboardReorder: (direction: number) => void;
   readonly onReorderBlock: (hint: string | undefined) => void;
+  readonly renamingCollection?: Accessor<boolean>;
   readonly openCreateNote: () => void;
   readonly openCreateNoteAfter: (noteId: number) => void;
   readonly openEditor: (noteId: number) => void;
@@ -45,7 +50,9 @@ interface TableShortcutsOptions {
   readonly selectedIdsRef: LockedReferenceObject<readonly number[]>;
   readonly setShowShortcutsHelp: (isOpen: boolean) => void;
   readonly showShortcutsHelp: Accessor<boolean>;
+  readonly savingCollectionRename?: Accessor<boolean>;
   readonly slideshowActive: Accessor<boolean>;
+  readonly startCollectionRename?: () => void;
   readonly tableFocusAnchorRef: LockedReferenceObject<LockedHTMLElement | null>;
   readonly tableScreenRef: LockedReferenceObject<LockedHTMLElement | null>;
   readonly tableShellRef: LockedReferenceObject<LockedHTMLDivElement | null>;
@@ -586,6 +593,66 @@ const MODAL_SELECTOR =
       isFocusWithin: element?.contains(document.activeElement) === true,
     };
   },
+  didHandleRenameEscapeKey = function didHandleRenameEscapeKey(
+    context: Readonly<KeyDownContext>,
+  ): boolean {
+    const { event, options } = context;
+    if (event.key !== "Escape" || !(options.renamingCollection?.() ?? false)) {
+      return false;
+    }
+    if (!(options.savingCollectionRename?.() ?? false)) {
+      event.preventDefault();
+      options.cancelCollectionRename?.();
+    }
+    return true;
+  },
+  didHandleCollectionEditEscape = function didHandleCollectionEditEscape(
+    context: Readonly<KeyDownContext>,
+  ): boolean {
+    const { options } = context,
+      state = focusedStateFor(options);
+    if (
+      context.event.key !== "Escape" ||
+      context.isEditable ||
+      !(options.isCollectionEditing?.() ?? false) ||
+      options.onCancelCollectionEdit === undefined
+    ) {
+      return false;
+    }
+    if (state.isFocusWithin) {
+      return false;
+    }
+    context.event.preventDefault();
+    options.onCancelCollectionEdit();
+    return true;
+  },
+  didHandleCollectionRenameKey = function didHandleCollectionRenameKey(
+    context: Readonly<KeyDownContext>,
+  ): boolean {
+    const { options } = context,
+      state = focusedStateFor(options);
+    if (
+      context.event.key !== "e" ||
+      context.isEditable ||
+      !(options.canRenameCollection?.() ?? false)
+    ) {
+      return false;
+    }
+    if (state.isFocusWithin) {
+      return false;
+    }
+    context.event.preventDefault();
+    options.startCollectionRename?.();
+    return true;
+  },
+  didHandleCollectionShortcuts = function didHandleCollectionShortcuts(
+    context: Readonly<KeyDownContext>,
+  ): boolean {
+    if (didHandleCollectionEditEscape(context)) {
+      return true;
+    }
+    return didHandleCollectionRenameKey(context);
+  },
   didHandleCreateNoteKey = function didHandleCreateNoteKey(
     context: Readonly<KeyDownContext>,
   ): boolean {
@@ -746,11 +813,13 @@ const MODAL_SELECTOR =
       didHandleEarlyShortcut(context) ||
       didHandleModifierKey(context) ||
       didHandleHelpOrFilterKey(context) ||
+      didHandleRenameEscapeKey(context) ||
       didHandleSelectionEscapeKey(context) ||
       didHandleRowEscapeKey(context) ||
       didHandleTabTrapKey(context) ||
       didHandleHeaderEscapeKey(context) ||
       didHandleNonEditableKeys(context) ||
+      didHandleCollectionShortcuts(context) ||
       didHandleCreateNoteKey(context) ||
       didHandleRowActionsKey(context) ||
       didHandleRowFocusedKey(context);
