@@ -139,7 +139,7 @@ const {
         hints: [
           {
             label: "Fix",
-            text: "move the import or add a commented exception in scripts/dependency-cruiser.js",
+            text: "move the import or add a commented exception in scripts/dependency-cruiser-rules.js or the app config",
           },
           { label: "Rerun", text: "pnpm run lint:editor:ui:arch" },
         ],

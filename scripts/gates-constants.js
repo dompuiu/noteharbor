@@ -2,12 +2,13 @@
 const { nodeModules } = {
     /**
     @param {string} message
+    @param {string} [path]
     @returns {GateDep}
     */
-    nodeModules: (message) => {
+    nodeModules: (message, path = "node_modules") => {
       const returnValue = {
         missing: { install: "pnpm install", message },
-        path: "node_modules",
+        path,
         tool: "node_modules",
       };
       return returnValue;
@@ -46,21 +47,26 @@ const { nodeModules } = {
     "*.tsx",
     "package.json",
     "apps/editor/ui-react/package.json",
+    "apps/editor/ui-solid/package.json",
     "pnpm-lock.yaml",
     ".oxlintrc.json",
     "knip.json",
     "scripts/dependency-cruiser.js",
+    "scripts/dependency-cruiser-rules.js",
+    "scripts/dependency-cruiser-solid.js",
     "apps/editor/ui-react/tsconfig.json",
+    "apps/editor/ui-solid/tsconfig.json",
+    "apps/editor/ui-solid/vite.config.ts",
   ],
   UI_DEPS = [
-    {
-      missing: {
-        install: "pnpm install",
-        message: "UI dependencies are not installed; cannot run the UI gate.",
-      },
-      path: "apps/editor/ui-react/node_modules",
-      tool: "node_modules",
-    },
+    nodeModules(
+      "UI dependencies are not installed; cannot run the UI gate.",
+      "apps/editor/ui-react/node_modules",
+    ),
+    nodeModules(
+      "UI dependencies are not installed; cannot run the UI gate.",
+      "apps/editor/ui-solid/node_modules",
+    ),
   ],
   UI_BANNER = "UI changes staged, running the UI gates",
   DART_PATHS = ["*.dart"],

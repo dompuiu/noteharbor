@@ -11,6 +11,7 @@ import checkUiCovValues from "./check-ui-cov-values.js";
 
 const {
     EXEMPTIONS,
+    LABEL,
     METRIC_NAME_WIDTH,
     METRIC_PERCENT_WIDTH,
     PER_FILE_FLOOR,
@@ -70,7 +71,7 @@ const {
         rows.push(`${name} ${percent.toFixed(1)}%`);
       }
       console.log(
-        `UI coverage: green for this tree (${rows.join(", ")}) at ${stamp.at}`,
+        `UI coverage (${LABEL}): green for this tree (${rows.join(", ")}) at ${stamp.at}`,
       );
     },
     /** @param {readonly Exemption[]} unmatchedExemptions */
@@ -89,7 +90,7 @@ const {
     @returns {number}
     */
     report: (rows, files) => {
-      console.log("TypeScript UI line coverage (editor_ui_react)");
+      console.log(`TypeScript UI line coverage (${LABEL})`);
       const { failed, ratchetFailures } = reportRows(rows);
       reportRatchetFailures(ratchetFailures);
       return failed + reportPerFileFailures(files) + reportExemptions(files);

@@ -11,7 +11,8 @@ read-only Flutter Viewer that imports exported archives.
 ## Stack
 
 - Editor backend: Rust, Axum, and SQLite through `rusqlite`
-- Editor frontend: React, React Router, and Vite
+- Editor frontend: React and React Router for the default app, plus a parallel
+  Solid 2 app scaffold in `apps/editor/ui-solid`, both built with Vite
 - Desktop editor: Tauri 2 with the Rust server embedded
 - Viewer: Flutter
 - Scraping: Rust and `chromiumoxide`, attached over CDP to an existing browser
@@ -22,7 +23,8 @@ read-only Flutter Viewer that imports exported archives.
 
 - `apps/editor/server-rust`: Axum server, SQLite schema, archive handling,
   scraping, and tests
-- `apps/editor/ui-react`: React editor
+- `apps/editor/ui-react`: default React editor UI
+- `apps/editor/ui-solid`: parallel Solid editor UI scaffold
 - `apps/editor/desktop-tauri`: Tauri shell around the server and web build
 - `apps/viewer/flutter`: read-only Flutter viewer
 
@@ -57,10 +59,22 @@ instance over CDP.
 pnpm dev
 ```
 
-This starts the Rust API on `127.0.0.1:3002` and Vite on `localhost:5173`.
-When port 3002 is busy, the API binds an ephemeral port and
-`scripts/development.js` passes the bound port to Vite for the `/api` proxy. An
-explicitly set `PORT` fails instead of falling back when taken.
+This starts the Rust API on `127.0.0.1:3002` and Vite on `localhost:5173` for
+the default React app. When port 3002 is busy, the API binds an ephemeral port
+and `scripts/development.js` passes the bound port to Vite for the `/api`
+proxy. An explicitly set `PORT` fails instead of falling back when taken.
+
+Select the Solid scaffold instead with either form:
+
+```bash
+NOTE_HARBOR_UI=solid pnpm dev
+pnpm dev -- --ui solid
+```
+
+`NOTE_HARBOR_UI=solid` also selects the Solid app for `dev:editor:tauri`, the
+`build:editor:tauri:*` commands, the Rust server's default web dist, and the
+Tauri shell when no explicit `NOTE_HARBOR_WEB_DIST_DIR` is set. React remains
+the default everywhere.
 
 ### Checks
 
@@ -105,12 +119,22 @@ commit gate drill.
 
 ### Build the editor
 
-Build the web app and serve it from the Rust server:
+Build the default React web app and serve it from the Rust server:
 
 ```bash
 pnpm --filter editor_ui_react build
 NOTE_HARBOR_SERVE_WEB_DIST=true cargo run -p editor_server_rust
 ```
+
+Build and serve the parallel Solid scaffold:
+
+```bash
+pnpm --filter editor_ui_solid build
+NOTE_HARBOR_UI=solid NOTE_HARBOR_SERVE_WEB_DIST=true cargo run -p editor_server_rust
+```
+
+`NOTE_HARBOR_WEB_DIST_DIR` still overrides the `NOTE_HARBOR_UI` choice, so an
+explicit dist path wins over both defaults.
 
 Build the Tauri package:
 
@@ -126,9 +150,11 @@ pnpm build:editor:tauri:linux
 pnpm build:editor:tauri:macos
 ```
 
-The Tauri package builds the React UI, embeds the Rust server and web app, and
-copies a bundled data directory into the user data folder when its database is
-newer.
+The Tauri package builds the selected UI (React by default), embeds the Rust
+server and web app, and copies a bundled data directory into the user data
+folder when its database is newer. Set `NOTE_HARBOR_UI=solid` or pass
+`-- --ui solid` to the Tauri commands to build and launch the Solid scaffold
+with `src-tauri/tauri.solid.conf.json`.
 
 ### Run and build the viewer
 
@@ -160,8 +186,11 @@ Server variables:
   with the target page open
 - `NOTE_HARBOR_DATA_DIR`, default `data`: data root containing `banknotes.db`
   and `images/`
-- `NOTE_HARBOR_WEB_DIST_DIR`, default `apps/editor/ui-react/dist`: static web
-  build directory
+- `NOTE_HARBOR_UI`, default `react`: selects `react` or `solid` for UI dev,
+  builds, Tauri launch, and the server web dist default
+- `NOTE_HARBOR_WEB_DIST_DIR`, default `apps/editor/ui-react/dist` (or
+  `apps/editor/ui-solid/dist` when `NOTE_HARBOR_UI=solid`): static web build
+  directory
 - `NOTE_HARBOR_SERVE_WEB_DIST`, default false: serve the built web app
 
 Desktop process variables:

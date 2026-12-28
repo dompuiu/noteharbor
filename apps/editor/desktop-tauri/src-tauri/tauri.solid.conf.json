@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "build": {
+    "frontendDist": "../../ui-solid/dist"
+  },
+  "bundle": {
+    "resources": {
+      "../../ui-react/dist": null,
+      "../../ui-solid/dist": "web-dist"
+    }
+  }
+}

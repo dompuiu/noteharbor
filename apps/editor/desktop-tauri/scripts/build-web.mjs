@@ -1,12 +1,14 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn, spawnSync } from "node:child_process";
+import editorUiApp from "../../../../scripts/editor-ui-app.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const webDir = path.resolve(__dirname, "../../ui-react");
+const uiApp = editorUiApp.resolveUiApp({ arguments_: process.argv.slice(2) });
+const webDir = path.resolve(__dirname, "../../../..", uiApp.directory);
 const pnpmExecPath = process.env.npm_execpath;
-// `--watch` keeps vite rebuilding dist on every ui-react save, so the Tauri
+// `--watch` keeps vite rebuilding dist on every selected UI save, so the Tauri
 // dev shell (which serves dist from disk, not the Vite dev server) picks up
 // changes after a window reload. Release builds stay one-shot.
 const watch = process.argv.includes("--watch");

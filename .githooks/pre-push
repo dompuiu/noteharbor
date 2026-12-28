@@ -7,10 +7,11 @@
 # pushed, not the working tree: remote..local for an existing remote ref, or
 # the commits not reachable from any remote for a new ref.
 #
-# Rust coverage runs when those commits touch the Rust workspace files. UI
-# coverage runs when they touch apps/editor/ui-react, pnpm-lock.yaml, or the
-# root package.json. Rust runs first, so a Rust failure stops the push before
-# the UI suite starts.
+# Rust coverage runs when those commits touch the Rust workspace files. React
+# UI coverage runs when they touch apps/editor/ui-react, pnpm-lock.yaml, or the
+# root package.json. Solid UI coverage runs when they touch
+# apps/editor/ui-solid, pnpm-lock.yaml, or the root package.json. Rust runs
+# first, so a Rust failure stops the push before the UI suites start.
 #
 # For each gate, the cheap status command runs first and skips the full run
 # when its stamp matches the tree. The stamp hashes the working tree, so it is
@@ -56,6 +57,7 @@ tree_clean() {
 head_sha=$(git rev-parse --verify HEAD 2>/dev/null || true)
 rust_touched=0
 ui_touched=0
+solid_ui_touched=0
 can_use_stamp=1
 
 while read -r local_ref local_sha remote_ref remote_sha; do
@@ -83,6 +85,10 @@ while read -r local_ref local_sha remote_ref remote_sha; do
         'apps/editor/ui-react' 'pnpm-lock.yaml' 'package.json'; then
         ui_touched=1
     fi
+    if paths_touched "$local_sha" "$remote_sha" \
+        'apps/editor/ui-solid' 'pnpm-lock.yaml' 'package.json'; then
+        solid_ui_touched=1
+    fi
 done
 
 if [ "${SKIP_COV:-}" = "1" ]; then
@@ -90,7 +96,7 @@ if [ "${SKIP_COV:-}" = "1" ]; then
     exit 0
 fi
 
-[ "$rust_touched" -eq 1 ] || [ "$ui_touched" -eq 1 ] || exit 0
+[ "$rust_touched" -eq 1 ] || [ "$ui_touched" -eq 1 ] || [ "$solid_ui_touched" -eq 1 ] || exit 0
 
 run_rust=0
 if [ "$rust_touched" -eq 1 ]; then
@@ -152,6 +158,36 @@ if [ "$run_ui" -eq 1 ]; then
         echo "" >&2
         echo "pre-push: UI coverage failed; push aborted." >&2
         echo "  Rerun:  pnpm test:editor:ui:cov" >&2
+        echo "  Bypass: SKIP_COV=1 git push (or git push --no-verify)" >&2
+        exit "$status"
+    fi
+fi
+
+run_solid_ui=0
+if [ "$solid_ui_touched" -eq 1 ]; then
+    if [ "$can_use_stamp" -eq 1 ] && tree_clean \
+        'apps/editor/ui-solid' 'pnpm-lock.yaml' 'package.json'; then
+        echo "pre-push: pushed commits touch the Solid UI, checking the coverage stamp"
+        if pnpm test:editor:ui-solid:cov:status; then
+            echo "pre-push: Solid UI coverage stamp matches; skipping the full test:editor:ui-solid:cov run"
+        else
+            echo "pre-push: Solid UI coverage stamp is missing or stale, running pnpm test:editor:ui-solid:cov"
+            run_solid_ui=1
+        fi
+    else
+        echo "pre-push: pushed commit is not HEAD or the Solid UI tree is dirty," \
+            "running pnpm test:editor:ui-solid:cov"
+        run_solid_ui=1
+    fi
+fi
+
+if [ "$run_solid_ui" -eq 1 ]; then
+    status=0
+    pnpm test:editor:ui-solid:cov || status=$?
+    if [ "$status" -ne 0 ]; then
+        echo "" >&2
+        echo "pre-push: Solid UI coverage failed; push aborted." >&2
+        echo "  Rerun:  pnpm test:editor:ui-solid:cov" >&2
         echo "  Bypass: SKIP_COV=1 git push (or git push --no-verify)" >&2
         exit "$status"
     fi

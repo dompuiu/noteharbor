@@ -2,6 +2,11 @@
   "workspaces": {
     "apps/editor/ui-react": {
       "entry": ["src/main.tsx", "vite.config.ts"]
+    },
+    "apps/editor/ui-solid": {
+      "entry": ["src/main.tsx", "vite.config.ts"],
+      // Pinned for the next migration step; routes are not wired in the scaffold.
+      "ignoreDependencies": ["@solidjs/router"]
     }
   }
 }

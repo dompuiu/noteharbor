@@ -8,6 +8,20 @@ fn default_web_dist_dir_resolves_to_sibling_ui_dist() {
         "unexpected default: {}",
         dir.display()
     );
+    assert_eq!(
+        ServerConfig::web_dist_dir_for_app(None),
+        dir,
+        "React stays the default when no UI app is selected"
+    );
+    assert_eq!(
+        ServerConfig::web_dist_dir_for_app(Some("react")),
+        dir,
+        "an explicit react selection keeps the React dist"
+    );
+    assert!(
+        ServerConfig::web_dist_dir_for_app(Some(" SOLID ")).ends_with("apps/editor/ui-solid/dist"),
+        "the solid selector opts into the Solid dist"
+    );
 }
 
 #[test]

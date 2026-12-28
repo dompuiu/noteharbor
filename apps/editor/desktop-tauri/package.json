@@ -4,13 +4,13 @@
   "version": "2.27.2",
   "description": "Tauri-packaged Note Harbor Editor",
   "scripts": {
-    "dev": "tauri dev",
-    "build": "tauri build",
+    "dev": "node ./scripts/run-tauri.mjs dev",
+    "build": "node ./scripts/run-tauri.mjs build",
     "build:web": "node ./scripts/build-web.mjs",
     "build:web:watch": "node ./scripts/build-web.mjs --watch",
-    "build:windows": "tauri build --bundles nsis",
-    "build:linux": "tauri build --bundles appimage",
-    "build:macos": "tauri build --bundles app,dmg"
+    "build:windows": "node ./scripts/run-tauri.mjs build --bundles nsis",
+    "build:linux": "node ./scripts/run-tauri.mjs build --bundles appimage",
+    "build:macos": "node ./scripts/run-tauri.mjs build --bundles app,dmg"
   },
   "devDependencies": {
     "@tauri-apps/api": "^2",

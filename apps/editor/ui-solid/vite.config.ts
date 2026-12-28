@@ -1,0 +1,47 @@
+import { defineConfig } from "vitest/config";
+import { fileURLToPath } from "node:url";
+import solid from "@solidjs/vite-plugin";
+
+import packageJson from "./package.json" with { type: "json" };
+
+const { version: appVersion } = packageJson,
+  DEFAULT_API_PORT = 3002,
+  resolveApiPort = function resolveApiPort(
+    noteHarborPort: string | undefined,
+    port: string | undefined,
+  ): string | number {
+    if (noteHarborPort !== undefined && noteHarborPort.length > 0) {
+      return noteHarborPort;
+    }
+    if (port !== undefined && port.length > 0) {
+      return port;
+    }
+    return DEFAULT_API_PORT;
+  },
+  apiPort = resolveApiPort(process.env.NOTE_HARBOR_API_PORT, process.env.PORT);
+
+export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(appVersion),
+  },
+  plugins: [solid()],
+  server: {
+    port: 5174,
+    proxy: {
+      "/api": `http://localhost:${apiPort}`,
+    },
+  },
+  test: {
+    coverage: {
+      include: ["src/**/*.{ts,tsx}"],
+      provider: "v8",
+      reporter: ["json-summary"],
+      reportsDirectory: fileURLToPath(
+        new URL("../../../target/ui-solid-coverage", import.meta.url),
+      ),
+    },
+    environment: "jsdom",
+    pool: "vmThreads",
+    setupFiles: "./tests/support/setup.ts",
+  },
+});

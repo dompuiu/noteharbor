@@ -25,6 +25,12 @@ fn load_config() -> Value {
     serde_json::from_str(&raw).expect("tauri.conf.json is valid JSON")
 }
 
+fn load_solid_config() -> Value {
+    let raw = std::fs::read_to_string(src_tauri_dir().join("tauri.solid.conf.json"))
+        .expect("tauri.solid.conf.json reads");
+    serde_json::from_str(&raw).expect("tauri.solid.conf.json is valid JSON")
+}
+
 fn bundle(config: &Value) -> &Value {
     config
         .get("bundle")
@@ -85,6 +91,33 @@ fn frontend_dist_and_build_hook_reuse_tauri_web_build() {
         build.get("beforeBuildCommand").and_then(Value::as_str),
         Some("pnpm --dir . build:web"),
         "packaged UI must reuse desktop-tauri build:web (VITE_DESKTOP_RUNTIME=true)",
+    );
+}
+
+#[test]
+fn solid_config_swaps_frontend_dist_and_web_dist_resource() {
+    let config = load_solid_config();
+    let build = config
+        .get("build")
+        .expect("tauri.solid.conf.json has a build section");
+    assert_eq!(
+        build.get("frontendDist").and_then(Value::as_str),
+        Some("../../ui-solid/dist"),
+        "the Solid config points Tauri at the parallel UI build",
+    );
+    let resources = bundle(&config)
+        .get("resources")
+        .and_then(Value::as_object)
+        .expect("tauri.solid.conf.json maps bundle resources");
+    assert_eq!(
+        resources.get("../../ui-solid/dist").and_then(Value::as_str),
+        Some("web-dist"),
+        "the Solid dist maps to the packaged web-dist directory",
+    );
+    assert_eq!(
+        resources.get("../../ui-react/dist"),
+        Some(&Value::Null),
+        "a null React entry removes it from the base resource map when Tauri merges configs",
     );
 }
 

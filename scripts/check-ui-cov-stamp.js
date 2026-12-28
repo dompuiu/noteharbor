@@ -18,7 +18,8 @@ import nodePath from "node:path";
 /** @typedef {import("./check-ui-cov-config.js").CoverageRow} CoverageRow */
 /** @typedef {import("./check-ui-cov-config.js").CoverageStamp} CoverageStamp */
 
-const { BASELINE_PATH, KEY_PATHS, ROOT, STAMP_PATH } = checkUiCovConfig,
+const { BASELINE_PATH, COMMAND, KEY_PATHS, ROOT, STAMP_PATH } =
+    checkUiCovConfig,
   { numberRecord, stampFrom } = checkUiCovHelpers,
   { reportStatusError } = checkUiCovReport,
   { baselineChangeLabel, round1 } = checkUiCovValues,
@@ -82,7 +83,7 @@ const { BASELINE_PATH, KEY_PATHS, ROOT, STAMP_PATH } = checkUiCovConfig,
     readStamp: () => {
       if (!existsSync(STAMP_PATH)) {
         reportStatusError(
-          "UI coverage: no stamp for this worktree. Run pnpm test:editor:ui:cov.",
+          `UI coverage: no stamp for this worktree. Run pnpm ${COMMAND}.`,
         );
         return void 0;
       }

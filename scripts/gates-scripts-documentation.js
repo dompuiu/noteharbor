@@ -107,6 +107,7 @@ const { SCRIPTS_BANNER, SCRIPTS_DEPS, SCRIPTS_PATHS, nodeModules } =
       paths: [
         "apps/editor/server-rust/src/**",
         "apps/editor/ui-react/src/**",
+        "apps/editor/ui-solid/src/**",
         "apps/viewer/flutter/lib/**",
       ],
       script: "lint:dup",

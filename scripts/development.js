@@ -8,6 +8,7 @@
 // Automatic port pick (5173, 5174, ...).
 
 import { createInterface } from "node:readline";
+import editorUiApp from "./editor-ui-app.js";
 import { spawn } from "node:child_process";
 
 /** @typedef {import("node:child_process").ChildProcess} ChildProcess */
@@ -19,6 +20,7 @@ const isWindows = process.platform === "win32",
   EXIT_POLL_INTERVAL_MS = 100,
   /** @type {Set<ChildProcess>} */
   children = new Set(),
+  uiApp = editorUiApp.resolveUiApp({ arguments_: process.argv.slice(2) }),
   state =
     /** @type {{ apiPort: string | undefined, isShuttingDown: boolean }} */ ({
       apiPort: undefined,
@@ -83,7 +85,7 @@ const isWindows = process.platform === "win32",
     },
     /** @returns {void} */
     launchUi: () => {
-      const ui = start("pnpm", ["--filter", "editor_ui_react", "dev"], {
+      const ui = start("pnpm", ["--filter", uiApp.packageName, "dev"], {
         env: { NOTE_HARBOR_API_PORT: state.apiPort },
       });
       ui.on("exit", (code, signal) => {

@@ -17,6 +17,7 @@ const {
     OVERALL_FLOOR,
     PER_FILE_FLOOR,
     PER_FILE_MIN_LINES,
+    SHORT_FILE_PATTERN,
   } = checkUiCovConfig,
   { baselineValue, linePercent } = checkUiCovValues,
   {
@@ -138,7 +139,10 @@ const {
         .map((file) => {
           /** @type {FileFailure} */
           const failure = {
-            filename: normalizePath(file.filename).replace(/.*ui-react\//, ""),
+            filename: normalizePath(file.filename).replace(
+              SHORT_FILE_PATTERN,
+              "",
+            ),
             ...file.summary.lines,
             percent: linePercent(file.summary.lines),
           };

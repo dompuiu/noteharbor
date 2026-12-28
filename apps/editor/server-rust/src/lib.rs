@@ -1,4 +1,4 @@
-//! Axum editor backend: serves the static React UI plus `/api/*`.
+//! Axum editor backend: serves the selected static editor UI plus `/api/*`.
 //!
 //! Slices so far: skeleton (config, health, static/SPA, 404s, 503 mapping),
 //! SQLite foundation (pool, migrations) with collections + operations-status
@@ -50,6 +50,8 @@ pub const DEFAULT_WRITE_GATE_TIMEOUT: Duration = Duration::from_secs(5);
 /// `ROOT_DIR` depth: the crate manifest sits at `apps/editor/server-rust/`,
 /// so `../../..` lands on the repo root.
 pub const DEFAULT_WEB_DIST_DIR: &str = "apps/editor/ui-react/dist";
+pub const SOLID_WEB_DIST_DIR: &str = "apps/editor/ui-solid/dist";
+pub const UI_APP_ENV: &str = "NOTE_HARBOR_UI";
 pub const DEFAULT_DATA_DIR: &str = "data";
 
 /// Serializes the few unit tests that mutate process environment variables.
@@ -74,7 +76,21 @@ impl ServerConfig {
     }
 
     pub fn default_web_dist_dir() -> PathBuf {
-        Self::repo_root().join(DEFAULT_WEB_DIST_DIR)
+        Self::web_dist_dir_for_app(None)
+    }
+
+    /// Selects the web dist directory for `NOTE_HARBOR_UI`. React stays the
+    /// default; `solid` opts into the parallel Solid editor build.
+    pub fn web_dist_dir_for_app(ui_app: Option<&str>) -> PathBuf {
+        let relative = match ui_app
+            .map(str::trim)
+            .map(str::to_ascii_lowercase)
+            .as_deref()
+        {
+            Some("solid") => SOLID_WEB_DIST_DIR,
+            _ => DEFAULT_WEB_DIST_DIR,
+        };
+        Self::repo_root().join(relative)
     }
 
     pub fn default_data_dir() -> PathBuf {
@@ -92,7 +108,10 @@ impl ServerConfig {
     pub fn from_env() -> Self {
         let web_dist_dir = env::var("NOTE_HARBOR_WEB_DIST_DIR")
             .map(PathBuf::from)
-            .unwrap_or_else(|_| Self::default_web_dist_dir());
+            .unwrap_or_else(|_| {
+                let ui_app = env::var(UI_APP_ENV).ok();
+                Self::web_dist_dir_for_app(ui_app.as_deref())
+            });
         let data_dir = env::var("NOTE_HARBOR_DATA_DIR")
             .map(PathBuf::from)
             .unwrap_or_else(|_| Self::default_data_dir());

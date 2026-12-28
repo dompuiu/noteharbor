@@ -68,13 +68,23 @@ is missing.
 
 ### UI checks
 
-`pnpm lint:editor:ui:dead` runs Knip on the React app and fails on unused
-files, exports, types, and dependencies. `pnpm lint:editor:ui:arch` runs
-dependency-cruiser on `apps/editor/ui-react/src` and
-`apps/editor/ui-react/tests` with rules in `scripts/dependency-cruiser.js`. It
-checks cycles, imports outside `src`, and layer boundaries, including
-type-only imports. The workspace uses TypeScript 7.1 or newer because
+`pnpm lint:editor:ui:dead` runs Knip on both UI apps and fails on unused files,
+exports, types, and dependencies. The Solid workspace ignores `@solidjs/router`
+until routes move off the scaffold; the dependency is pinned for the next
+migration step. `pnpm lint:editor:ui:arch` runs dependency-cruiser on both apps
+with rules in `scripts/dependency-cruiser-rules.js` and the app configs
+`scripts/dependency-cruiser.js` and `scripts/dependency-cruiser-solid.js`. It
+checks cycles, imports outside `src`, cross-app imports, and layer boundaries,
+including type-only imports. The workspace uses TypeScript 7.1 or newer because
 dependency-cruiser reads the compiler API that TypeScript 7.0 lacks.
+
+`pnpm lint:editor:ui:oxlint` runs one shared `.oxlintrc.json` over both apps.
+The shared rules cover ESLint, Oxc, TypeScript, jsx-a11y, import, unicorn, and
+vitest. Two overrides scope the framework rules: `apps/editor/ui-react/**`
+enables the React plugin and React Compiler rules, and
+`apps/editor/ui-solid/**` loads `eslint-plugin-solid` with
+`settings.solid.version = 2` and explicitly listed Solid 2 rules. React rules
+never run on the Solid app and Solid rules never run on the React app.
 
 `pnpm lint:docs` checks tracked Markdown with Oxfmt and markdownlint.
 `pnpm lint:docs -- --staged` checks staged Markdown blobs in the index.
@@ -85,10 +95,11 @@ unstaged.
 `scripts/stylelint-config.js`; Oxfmt still owns CSS formatting.
 `pnpm lint:css -- --staged` checks staged CSS blobs in the index.
 
-`pnpm lint:dup` runs jscpd on React TypeScript and TSX source, Rust server
-source, and Flutter viewer library source. It ignores tests, test helpers, and
-blocks under 100 tokens. It fails above 0.57% duplicated lines and writes a
-JSON report to `.jscpd/jscpd-report.json`.
+`pnpm lint:dup` runs jscpd on React and Solid TypeScript and TSX source, Rust
+server source, and Flutter viewer library source. Cross-app clones between the
+two editor UIs count against the same 0.57% threshold; the scaffold copies
+styles and public assets, not TS source. It ignores tests, test helpers, and
+blocks under 100 tokens, and writes a JSON report to `.jscpd/jscpd-report.json`.
 
 ### Gate drill
 
@@ -181,26 +192,32 @@ the rows in that file and writes `target/coverage-stamp.json`.
 Each worktree gets its own instrumented target under `coverage/` in the gate
 cache so parallel runs do not merge profiles.
 
-The React UI has its own gate:
+Each editor UI app has its own coverage gate:
 
 ```bash
 pnpm test:editor:ui:cov
 pnpm test:editor:ui:cov:status
 pnpm clean:editor:ui:cov
+pnpm test:editor:ui-solid:cov
+pnpm test:editor:ui-solid:cov:status
+pnpm clean:editor:ui-solid:cov
 ```
 
-`test:editor:ui:cov` runs `vitest run --coverage` in
-`apps/editor/ui-react` and fails below the absolute floors or when a row falls
-more than 0.5 points below `scripts/ui-coverage-baseline.json`. A green run
-raises the rows and writes `target/ui-coverage-stamp.json`. The report goes to
-`target/ui-coverage/`. Floors and exemptions live in
-`scripts/check-ui-cov.js`. Never lower a floor or widen an exemption to make a
-run pass.
+`test:editor:ui:cov` runs `vitest run --coverage` in `apps/editor/ui-react`
+against `scripts/ui-coverage-baseline.json`. `test:editor:ui-solid:cov` runs
+the same check for `apps/editor/ui-solid` against
+`scripts/ui-solid-coverage-baseline.json`. Both fail below their absolute
+floors or when a row falls more than 0.5 points below baseline, raise rows on a
+green run, write a per-app stamp under `target/`, and keep reports under
+`target/`. Floors and exemptions live in `scripts/check-ui-cov-config.js`; React
+keeps its existing floors and baseline. Never lower a floor or widen an
+exemption to make a run pass.
 
 The pre-push hook runs the Rust gate when pushed commits touch
-`apps/editor/server-rust/`, `Cargo.toml`, or `Cargo.lock`. It runs the UI gate
-when they touch `apps/editor/ui-react/`, `pnpm-lock.yaml`, or the root
-`package.json`. Rust runs first. Each gate tries its status command first and
+`apps/editor/server-rust/`, `Cargo.toml`, or `Cargo.lock`. It runs the React UI
+gate when they touch `apps/editor/ui-react/`, `pnpm-lock.yaml`, or the root
+`package.json`, and the Solid UI gate for `apps/editor/ui-solid/` with the same
+shared triggers. Rust runs first. Each gate tries its status command first and
 skips the full run when the stamp matches. The stamp hashes the working tree,
 so the hook trusts it only when every pushed commit is HEAD and that gate's
 working tree is clean. Otherwise it runs the full suite for any matching push.
@@ -210,9 +227,11 @@ instrumented run compiles every dependency and takes minutes.
 
 ## Tauri builds and desktop Chrome
 
-The Tauri package builds the React UI and embeds the Rust server and web app.
-The shell copies a bundled data directory into the app data folder when its
-database is newer. On Windows and macOS, the packaged app launches a CDP-enabled
+The Tauri package builds the selected UI (React by default) and embeds the
+Rust server and web app. `NOTE_HARBOR_UI=solid` or `-- --ui solid` selects the
+Solid scaffold and the `tauri.solid.conf.json` config override. The shell
+copies a bundled data directory into the app data folder when its database is
+newer. On Windows and macOS, the packaged app launches a CDP-enabled
 Chrome when Auto Populate needs one and the configured CDP endpoint is not
 reachable. Set `NOTE_HARBOR_CHROME_PATH` when Chrome is not at a standard
 install location. Linux builds use the manual CDP setup below.

@@ -12,6 +12,7 @@ fn clear_env() {
         "PORT",
         "NOTE_HARBOR_SERVE_WEB_DIST",
         "NOTE_HARBOR_WEB_DIST_DIR",
+        "NOTE_HARBOR_UI",
         "NOTE_HARBOR_DATA_DIR",
     ] {
         std::env::remove_var(name);
@@ -52,6 +53,16 @@ fn from_env_reads_every_override() {
     assert_eq!(defaults.port, DEFAULT_PORT);
     assert!(!defaults.port_explicit);
     assert!(!defaults.serve_web_dist);
+    assert_eq!(defaults.web_dist_dir, ServerConfig::default_web_dist_dir());
+
+    std::env::set_var("NOTE_HARBOR_UI", "solid");
+    let solid = ServerConfig::from_env();
+    assert!(
+        solid.web_dist_dir.ends_with("apps/editor/ui-solid/dist"),
+        "unexpected solid dist: {}",
+        solid.web_dist_dir.display()
+    );
+    clear_env();
 }
 
 #[test]

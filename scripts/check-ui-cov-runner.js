@@ -9,8 +9,16 @@ import { execFileSync } from "node:child_process";
 /** @typedef {import("./check-ui-cov-config.js").CoverageFile} CoverageFile */
 /** @typedef {import("./check-ui-cov-config.js").CoverageRow} CoverageRow */
 
-const { REPORT_DIR, REPORT_PATH, ROOT, STAMP_PATH, UI_ROOT, join, relative } =
-    checkUiCovConfig,
+const {
+    REPORT_DIR,
+    REPORT_PATH,
+    ROOT,
+    SOURCE_PATH_MARKER,
+    STAMP_PATH,
+    UI_ROOT,
+    join,
+    relative,
+  } = checkUiCovConfig,
   { buildRows, isRecord, normalizePath } = checkUiCovHelpers,
   { report } = checkUiCovReport,
   { readBaseline, removeStamp, updateBaseline, writeStamp } = checkUiCovStamp,
@@ -77,7 +85,7 @@ const { REPORT_DIR, REPORT_PATH, ROOT, STAMP_PATH, UI_ROOT, join, relative } =
       return (
         filename !== "total" &&
         hasLines &&
-        normalizePath(filename).includes("/apps/editor/ui-react/")
+        normalizePath(filename).includes(SOURCE_PATH_MARKER)
       );
     },
     /** @returns {{ files: readonly CoverageFile[], rows: readonly CoverageRow[] }} */

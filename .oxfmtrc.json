@@ -22,6 +22,7 @@
     "apps/viewer/flutter/ios/Runner/Assets.xcassets",
     "apps/viewer/flutter/macos/Runner/Assets.xcassets",
     "apps/viewer/flutter/web",
-    "pnpm-lock.yaml"
+    "pnpm-lock.yaml",
+    "apps/editor/ui-solid/dist"
   ]
 }

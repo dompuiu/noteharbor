@@ -113,16 +113,14 @@ pub fn resolve_bundled_data_dir(resource_dir: Option<&Path>) -> PathBuf {
 }
 
 /// Where the embedded server's static UI comes from: explicit env first,
-/// then the packaged `web-dist` resource, then the dev `ui-react/dist`.
+/// then the packaged `web-dist` resource, then the selected dev dist.
 pub fn resolve_web_dist_dir(resource_dir: Option<&Path>) -> PathBuf {
     let env_override = std::env::var("NOTE_HARBOR_WEB_DIST_DIR")
         .ok()
         .map(PathBuf::from);
-    paths::resolve_web_dist_dir(
-        env_override.as_deref(),
-        resource_dir,
-        &editor_server_rust::ServerConfig::default_web_dist_dir(),
-    )
+    let ui_app = std::env::var(editor_server_rust::UI_APP_ENV).ok();
+    let dev_fallback = editor_server_rust::ServerConfig::web_dist_dir_for_app(ui_app.as_deref());
+    paths::resolve_web_dist_dir(env_override.as_deref(), resource_dir, &dev_fallback)
 }
 
 fn read_saved_window_state(app: &tauri::AppHandle) -> window_state::WindowState {
