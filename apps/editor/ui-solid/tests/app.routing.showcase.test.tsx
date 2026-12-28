@@ -10,7 +10,7 @@ const { CATALOG_ROUTES, currentPath, renderAt, setupTest } = routingSupport,
     renderAt(CATALOG_ROUTES.allNotes);
 
     await expect(
-      screen.findByText("All notes screen"),
+      screen.findByRole("heading", { name: "All notes" }),
     ).resolves.toBeInTheDocument();
     expect(currentPath()).toBe(CATALOG_ROUTES.allNotes);
   },

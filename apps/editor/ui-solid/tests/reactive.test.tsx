@@ -125,6 +125,15 @@ const {
 
     expect(seen).toStrictEqual([1, 2]);
   },
+  expectDragStoreNotifies = function expectDragStoreNotifies(
+    store: {
+      readonly getSnapshot: () => { readonly id: number } | undefined;
+    },
+    seen: readonly (number | undefined)[],
+  ): void {
+    expect(store.getSnapshot()).toStrictEqual({ id: 1 });
+    expect(seen).toStrictEqual([1, 1]);
+  },
   runDragStore = async function runDragStore(): Promise<void> {
     const store = createDragStore<{ readonly id: number }>(),
       seen: (number | undefined)[] = [],
@@ -134,12 +143,12 @@ const {
 
     expect(store.getSnapshot()).toBeUndefined();
 
+    store.setSnapshot(undefined);
     store.setSnapshot({ id: 1 });
     store.setSnapshot({ id: 1 });
     await resolveStagedWrites();
 
-    expect(store.getSnapshot()).toStrictEqual({ id: 1 });
-    expect(seen).toStrictEqual([1, 1]);
+    expectDragStoreNotifies(store, seen);
 
     unsubscribe();
     store.setSnapshot(undefined);

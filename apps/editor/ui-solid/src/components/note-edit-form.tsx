@@ -1,8 +1,16 @@
 import type { JSX } from "@solidjs/web";
 
 interface NoteEditFormProperties {
+  readonly cancelLabel?: string;
   readonly noteId?: number | string;
+  readonly onCancel?: () => void;
+  readonly onDirtyChange?: (isDirty: boolean) => void;
+  readonly onImagePreviewChange?: (isOpen: boolean) => void;
+  readonly onSaveSuccess?: (result: { readonly intent: string }) => void;
+  readonly overlay?: boolean;
   readonly selectedCollectionId?: number;
+  readonly shortcutsDisabled?: boolean;
+  readonly showCounter?: boolean;
 }
 
 const resolveNoteId = function resolveNoteId(

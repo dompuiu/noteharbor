@@ -222,9 +222,7 @@ const { createCollection, deleteCollection, getCollections } = apiModule,
               (collection) => collection.id === collectionId,
             ),
             nextCollection =
-              collections.at(index + 1) ??
-              collections.at(index - 1) ??
-              collections.find((collection) => collection.id !== collectionId);
+              collections.at(index + 1) ?? collections.at(index - 1);
           await deleteCollection(collectionId);
           setState((draft) => {
             draft.collections = draft.collections.filter(

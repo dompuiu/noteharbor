@@ -8,6 +8,7 @@ import tagsFieldModule from "../src/components/tags-field";
 const { HighlightMatch, TagsField } = tagsFieldModule,
   { flushStagedWrites } = solidHarness,
   BOTTOM_OFFSET = 4,
+  PREFIX_MATCH_COUNT = 3,
   TOP_OFFSET = 34,
   renderField = function renderField(
     properties: {
@@ -285,7 +286,7 @@ describe("tags field blur and paste boundaries", () => {
   test("ranks prefix matches before contains matches", () => {
     expect.hasAssertions();
 
-    renderField({ value: [], vocabulary: ["alpha", "beta"] });
+    renderField({ value: [], vocabulary: ["alpha", "beta", "gamma"] });
     fireEvent.input(screen.getByRole("combobox"), {
       target: { value: "a" },
     });
@@ -293,8 +294,11 @@ describe("tags field blur and paste boundaries", () => {
 
     const options = screen.getAllByRole("option");
 
-    expect(options[0]).toHaveTextContent("alpha");
-    expect(options[1]).toHaveTextContent("beta");
+    expect(
+      options
+        .slice(0, PREFIX_MATCH_COUNT)
+        .map((option: LockedElement) => option.textContent),
+    ).toStrictEqual(["alpha", "beta", "gamma"]);
   });
 });
 

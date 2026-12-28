@@ -6,6 +6,7 @@ import useListboxNavigation from "../../src/lib/use-listbox-navigation";
 
 interface Setup {
   readonly closedArrow?: "openAtValue" | "openAndMove" | "downOnly";
+  readonly hasOnTab?: boolean;
   readonly highlighted?: number;
   readonly homeEnd?: boolean;
   readonly isOpen?: boolean;
@@ -37,6 +38,14 @@ const DEFAULT_OPTION_COUNT = 3,
       onOpen = vi.fn<() => void>(),
       onPick = vi.fn<(index: number) => void>(),
       onTab = vi.fn<() => void>(),
+      tabHandler = function tabHandler(): (() => void) | undefined {
+        if (initial.hasOnTab === false) {
+          return undefined;
+        }
+        return (): void => {
+          onTab();
+        };
+      },
       hook = renderHook(() => {
         const [highlighted, setHighlighted] = createSignal(
             initial.highlighted ?? 0,
@@ -56,9 +65,7 @@ const DEFAULT_OPTION_COUNT = 3,
             onPick: (index): void => {
               onPick(index);
             },
-            onTab: (): void => {
-              onTab();
-            },
+            onTab: tabHandler(),
             optionCount: (): number =>
               initial.optionCount ?? DEFAULT_OPTION_COUNT,
             setHighlighted: (update): void => {

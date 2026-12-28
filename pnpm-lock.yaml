@@ -132,6 +132,9 @@ importers:
       '@solidjs/web':
         specifier: ^2.0.6
         version: 2.0.6(solid-js@2.0.6)
+      '@tanstack/virtual-core':
+        specifier: 3.18.0
+        version: 3.18.0
       solid-js:
         specifier: ^2.0.6
         version: 2.0.6

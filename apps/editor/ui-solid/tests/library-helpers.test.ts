@@ -287,6 +287,14 @@ describe("menu navigation", () => {
 
     expect(first).toHaveFocus();
 
+    menuNavigation(
+      new KeyboardEvent("keydown", { key: "ArrowDown" }),
+      undefined,
+      '[role="menuitem"]',
+    );
+
+    expect(first).toHaveFocus();
+
     panel.remove();
   });
 });

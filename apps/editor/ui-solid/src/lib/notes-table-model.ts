@@ -1,0 +1,178 @@
+import type DomainTypes from "../types/domain";
+import type TableViewTypes from "../types/table-view";
+import noteRowModelModule from "./note-row-model";
+import noteViewModule from "./note-view";
+import tableCellsModule from "./table-cells";
+import tableColumnsModule from "./table-columns";
+
+interface NotesModelOptions {
+  readonly columns: readonly DomainTypes.TableColumn[];
+  readonly conditions: readonly DomainTypes.FilterCondition[];
+  readonly notesById: Readonly<Map<number, DomainTypes.Note>>;
+  readonly searchColumns: readonly DomainTypes.TableColumn[];
+}
+
+interface NotesModelDimensions {
+  readonly isVScrollVisible: boolean;
+  readonly tableWidth: number | undefined;
+}
+
+interface NotesModel {
+  readonly columnWidths: Readonly<Record<string, number>>;
+  readonly rowModelsByNoteId: {
+    readonly get: (noteId: number) => TableViewTypes.NoteRowModel | undefined;
+  };
+  readonly tableCellAttributes: (
+    column: DomainTypes.TableColumn,
+  ) => TableViewTypes.StickyCellAttributes;
+  readonly totalColumnCount: number;
+}
+
+interface StickyOptions {
+  readonly firstPinnedEndColumnKey: string | undefined;
+  readonly lastStickyColumnKey: string | undefined;
+  readonly stickyLeftByColumn: Readonly<Record<string, number>>;
+  readonly stickyRightByColumn: Readonly<Record<string, number>>;
+}
+
+interface TableGeometry {
+  readonly columnWidths: Readonly<Record<string, number>>;
+  readonly stickyOptions: Readonly<StickyOptions>;
+}
+
+interface RowCache {
+  readonly get: (noteId: number) => TableViewTypes.NoteRowModel | undefined;
+  readonly set: (noteId: number, row: TableViewTypes.NoteRowModel) => unknown;
+}
+
+interface RowSource {
+  readonly buildRow: (note: DomainTypes.Note) => TableViewTypes.NoteRowModel;
+  readonly cache: RowCache;
+  readonly notesById: Readonly<Map<number, DomainTypes.Note>>;
+}
+
+type RowModelsByNoteId = NotesModel["rowModelsByNoteId"];
+
+const { buildNoteRowModel } = noteRowModelModule,
+  { marksForNote } = noteViewModule,
+  { cellClass, stickyCellAttributes } = tableCellsModule,
+  DEFAULT_TABLE_WIDTH = 1200,
+  SCROLLBAR_GUTTER = 14,
+  scrollbarGutter = function scrollbarGutter(
+    isVScrollVisible: boolean,
+  ): number {
+    if (isVScrollVisible) {
+      return SCROLLBAR_GUTTER;
+    }
+    return 0;
+  },
+  stickyOptionsFor = function stickyOptionsFor(
+    columns: readonly DomainTypes.TableColumn[],
+    columnWidths: Readonly<Record<string, number>>,
+  ): Readonly<StickyOptions> {
+    return {
+      firstPinnedEndColumnKey: tableColumnsModule.firstPinnedEndKey(columns),
+      lastStickyColumnKey: tableColumnsModule.lastStickyKey(columns),
+      stickyLeftByColumn: tableColumnsModule.stickyOffsets(
+        columns,
+        columnWidths,
+      ),
+      stickyRightByColumn: tableColumnsModule.stickyRightOffsets(
+        columns,
+        columnWidths,
+      ),
+    };
+  },
+  geometryFor = function geometryFor(
+    columns: readonly DomainTypes.TableColumn[],
+    dimensions: Readonly<NotesModelDimensions>,
+  ): TableGeometry {
+    const width = Math.max(
+        dimensions.tableWidth ?? DEFAULT_TABLE_WIDTH,
+        DEFAULT_TABLE_WIDTH,
+      ),
+      gutter = scrollbarGutter(dimensions.isVScrollVisible),
+      columnWidths = tableColumnsModule.tableColumnWidths(
+        columns,
+        width,
+        gutter,
+      );
+    return {
+      columnWidths,
+      stickyOptions: stickyOptionsFor(columns, columnWidths),
+    };
+  },
+  buildRowModel = function buildRowModel(
+    options: Readonly<NotesModelOptions>,
+    geometry: Readonly<TableGeometry>,
+    note: DomainTypes.Note,
+  ): TableViewTypes.NoteRowModel {
+    return buildNoteRowModel({
+      ...geometry.stickyOptions,
+      columnWidths: geometry.columnWidths,
+      columns: options.columns,
+      marks: marksForNote(note, options.conditions, {
+        searchColumns: options.searchColumns,
+      }),
+      note,
+    });
+  },
+  cachedRowFor = function cachedRowFor(
+    noteId: number,
+    source: Readonly<RowSource>,
+  ): TableViewTypes.NoteRowModel | undefined {
+    let row = source.cache.get(noteId);
+    if (row === undefined) {
+      const note = source.notesById.get(noteId);
+      if (note === undefined) {
+        return undefined;
+      }
+      row = source.buildRow(note);
+      source.cache.set(noteId, row);
+    }
+    return row;
+  },
+  rowModelsFor = function rowModelsFor(
+    options: Readonly<NotesModelOptions>,
+    geometry: Readonly<TableGeometry>,
+  ): RowModelsByNoteId {
+    const cache: RowCache = new Map<number, TableViewTypes.NoteRowModel>();
+    return {
+      get: function get(
+        noteId: number,
+      ): TableViewTypes.NoteRowModel | undefined {
+        return cachedRowFor(noteId, {
+          buildRow: (note) => buildRowModel(options, geometry, note),
+          cache,
+          notesById: options.notesById,
+        });
+      },
+    };
+  },
+  cellAttributesFor = function cellAttributesFor(
+    column: DomainTypes.TableColumn,
+    geometry: Readonly<TableGeometry>,
+  ): TableViewTypes.StickyCellAttributes {
+    return stickyCellAttributes(
+      column,
+      cellClass(column),
+      geometry.stickyOptions,
+    );
+  },
+  createNotesTableModel = function createNotesTableModel(
+    options: Readonly<NotesModelOptions>,
+    dimensions: Readonly<NotesModelDimensions>,
+  ): NotesModel {
+    const geometry = geometryFor(options.columns, dimensions),
+      rowModelsByNoteId = rowModelsFor(options, geometry);
+    return {
+      columnWidths: geometry.columnWidths,
+      rowModelsByNoteId,
+      tableCellAttributes: (column) => cellAttributesFor(column, geometry),
+      totalColumnCount:
+        options.columns.length + Number(dimensions.isVScrollVisible),
+    };
+  },
+  notesTableModelModule = { createNotesTableModel };
+
+export default notesTableModelModule;

@@ -13,6 +13,7 @@
   "dependencies": {
     "@solidjs/router": "^2.0.1",
     "@solidjs/web": "^2.0.6",
+    "@tanstack/virtual-core": "3.18.0",
     "solid-js": "^2.0.6"
   },
   "devDependencies": {

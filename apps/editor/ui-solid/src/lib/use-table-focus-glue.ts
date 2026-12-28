@@ -1,0 +1,218 @@
+/* oxlint-disable eslint/max-lines-per-function, typescript/prefer-readonly-parameter-types -- Focus glue owns selection, order, scroll and deferral effects around one table cursor. */
+import { type Accessor, createEffect, onSettled } from "solid-js";
+import type DomainTypes from "../types/domain";
+import type TableViewTypes from "../types/table-view";
+
+interface TableFocusGlueOptions {
+  readonly allVisibleSelected: Accessor<boolean>;
+  readonly clearRowCursor: () => void;
+  readonly cursor: TableViewTypes.TableCursor;
+  readonly deferredAnchorFocusRef: LockedReferenceObject<boolean>;
+  readonly deferredRowFocusNoteIdRef: LockedReferenceObject<number | undefined>;
+  readonly escapeResumeNoteIdRef: LockedReferenceObject<number | undefined>;
+  readonly focusRestoreNoteIdRef: LockedReferenceObject<number | undefined>;
+  readonly focusRowByNoteId: (noteId: number | undefined) => void;
+  readonly focusTableAnchor: () => void;
+  readonly lastRowFocusNoteIdRef: LockedReferenceObject<number | undefined>;
+  readonly loading: Accessor<boolean>;
+  readonly orderKey: Accessor<string>;
+  readonly orderedNotes: Accessor<readonly DomainTypes.Note[]>;
+  readonly resetColumnScroll: () => void;
+  readonly scrollResetKey: Accessor<string>;
+  readonly selectAllRef: LockedReferenceObject<LockedHTMLInputElement | null>;
+  readonly selectionTabArmedRef: LockedReferenceObject<boolean>;
+  readonly slideshowActive: Accessor<boolean>;
+  readonly someVisibleSelected: Accessor<boolean>;
+  readonly tableFocusAnchorRef: LockedReferenceObject<LockedHTMLElement | null>;
+  readonly tableScrollRef: LockedReferenceObject<LockedHTMLDivElement | null>;
+}
+
+const shouldKeepRowCursor = function shouldKeepRowCursor(
+    event: FocusEvent,
+    target: LockedHTMLElement,
+  ): boolean {
+    return (
+      target.closest("tr.table-row-link") !== null ||
+      document.activeElement === document.body ||
+      event.target === document.body
+    );
+  },
+  selectionStateFor = function selectionStateFor(
+    options: Readonly<TableFocusGlueOptions>,
+  ): { readonly all: boolean; readonly some: boolean } {
+    return {
+      all: options.allVisibleSelected(),
+      some: options.someVisibleSelected(),
+    };
+  },
+  focusStateFor = function focusStateFor(
+    options: Readonly<TableFocusGlueOptions>,
+  ): {
+    readonly loading: boolean;
+    readonly notes: readonly DomainTypes.Note[];
+  } {
+    return {
+      loading: options.loading(),
+      notes: options.orderedNotes(),
+    };
+  },
+  scheduleFocusRow = function scheduleFocusRow(
+    noteId: number,
+    focusRowByNoteId: (noteId: number | undefined) => void,
+  ): () => void {
+    const frame = requestAnimationFrame(() => {
+      focusRowByNoteId(noteId);
+    });
+    return (): void => {
+      cancelAnimationFrame(frame);
+    };
+  },
+  restoreSlideshowFocus = function restoreSlideshowFocus(
+    options: Readonly<TableFocusGlueOptions>,
+    cursor: TableViewTypes.TableCursor,
+  ): (() => void) | undefined {
+    const noteId = cursor.lastActiveNoteIdRef.current;
+    if (
+      noteId === undefined ||
+      options.orderedNotes().every((note) => note.id !== noteId)
+    ) {
+      return undefined;
+    }
+    return scheduleFocusRow(noteId, (id) => {
+      options.focusRowByNoteId(id);
+    });
+  },
+  useTableFocusGlue = function useTableFocusGlue(
+    options: Readonly<TableFocusGlueOptions>,
+  ): void {
+    const {
+        cursor,
+        deferredAnchorFocusRef,
+        deferredRowFocusNoteIdRef,
+        escapeResumeNoteIdRef,
+        lastRowFocusNoteIdRef,
+        tableFocusAnchorRef,
+      } = options,
+      clearOrderFocus = function clearOrderFocus(): void {
+        cursor.cancelPendingFocus();
+        Reflect.set(deferredRowFocusNoteIdRef, "current", undefined);
+        Reflect.set(deferredAnchorFocusRef, "current", false);
+        Reflect.set(lastRowFocusNoteIdRef, "current", undefined);
+        options.clearRowCursor();
+      },
+      applyDeferredRowFocus = function applyDeferredRowFocus(
+        noteId: number,
+        notes: readonly DomainTypes.Note[],
+      ): void {
+        Reflect.set(deferredRowFocusNoteIdRef, "current", undefined);
+        if (notes.some((note) => note.id === noteId)) {
+          options.focusRowByNoteId(noteId);
+          return;
+        }
+        if (notes.length === 0) {
+          options.focusTableAnchor();
+        }
+      },
+      applyDeferredFocus = function applyDeferredFocus(state: {
+        readonly loading: boolean;
+        readonly notes: readonly DomainTypes.Note[];
+      }): void {
+        if (state.loading) {
+          return;
+        }
+        const noteId = deferredRowFocusNoteIdRef.current;
+        if (noteId !== undefined) {
+          applyDeferredRowFocus(noteId, state.notes);
+          return;
+        }
+        if (!deferredAnchorFocusRef.current) {
+          return;
+        }
+        Reflect.set(deferredAnchorFocusRef, "current", false);
+        options.focusTableAnchor();
+      },
+      handleFocusIn = function handleFocusIn(event: FocusEvent): void {
+        const { target } = event;
+        if (
+          !(target instanceof HTMLElement) ||
+          target.closest(".table-bulk-bar") !== null ||
+          target.closest("#app-sidebar") !== null
+        ) {
+          return;
+        }
+        Reflect.set(options.selectionTabArmedRef, "current", false);
+        if (target !== tableFocusAnchorRef.current) {
+          Reflect.set(escapeResumeNoteIdRef, "current", undefined);
+        }
+        if (shouldKeepRowCursor(event, target)) {
+          return;
+        }
+        options.clearRowCursor();
+      };
+
+    createEffect(
+      () => selectionStateFor(options),
+      (selection) => {
+        const element = options.selectAllRef.current;
+        if (element) {
+          Reflect.set(
+            element,
+            "indeterminate",
+            selection.some && !selection.all,
+          );
+        }
+      },
+    );
+
+    createEffect(
+      () => options.orderKey(),
+      () => {
+        clearOrderFocus();
+        cursor.rowVirtualizer.scrollToOffset(0);
+      },
+    );
+
+    createEffect(
+      () => ({ key: options.scrollResetKey(), loading: options.loading() }),
+      (state) => {
+        if (state.loading) {
+          return;
+        }
+        options.resetColumnScroll();
+        const scroller = options.tableScrollRef.current;
+        if (scroller) {
+          Reflect.set(scroller, "scrollTop", 0);
+        }
+        cursor.rowVirtualizer.scrollToOffset(0);
+      },
+    );
+
+    createEffect(
+      () => focusStateFor(options),
+      (state) => {
+        applyDeferredFocus(state);
+      },
+    );
+
+    let wasSlideshowActive = options.slideshowActive();
+    createEffect(
+      () => options.slideshowActive(),
+      (active) => {
+        const wasActive = wasSlideshowActive;
+        wasSlideshowActive = active;
+        if (!wasActive || active) {
+          return (): void => undefined;
+        }
+        return restoreSlideshowFocus(options, cursor);
+      },
+    );
+
+    onSettled((): (() => void) => {
+      document.addEventListener("focusin", handleFocusIn);
+      return (): void => {
+        document.removeEventListener("focusin", handleFocusIn);
+      };
+    });
+  };
+
+export default useTableFocusGlue;

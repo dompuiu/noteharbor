@@ -9,7 +9,7 @@ import routesModule from "../src/lib/routes";
 import shellModule from "../src/components/app-shell";
 import { vi } from "vitest";
 
-const { getCollections, getHealth, getShowcases } = apiModule,
+const { getAllNotes, getCollections, getHealth, getShowcases } = apiModule,
   { CATALOG_ROUTES } = routesModule,
   { Shell } = shellModule,
   { PreferencesContext } = preferencesModule,
@@ -72,6 +72,9 @@ const { getCollections, getHealth, getShowcases } = apiModule,
     localStorage.clear();
     delete globalThis.noteHarborDesktop;
     vi.mocked(getHealth).mockResolvedValue({ connected: true });
+    if (typeof getAllNotes === "function") {
+      vi.mocked(getAllNotes).mockResolvedValue({ notes: [] });
+    }
     vi.mocked(getCollections).mockResolvedValue({
       collections: [makeCollection({ id: 1, name: "Default" })],
     });

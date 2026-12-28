@@ -1,0 +1,1947 @@
+/* oxlint-disable eslint/max-lines-per-function, eslint/max-lines, eslint/max-statements, vitest/max-expects, typescript/prefer-readonly-parameter-types -- Collection screen integration tests drive router, API mocks, overlays, selection, bulk panels and keyboard reorder flows. */
+import {
+  createRouter,
+  defineRoutes,
+  memoryHistory,
+  useLocation,
+  useNavigate,
+} from "@solidjs/router";
+import { describe, expect, test, vi } from "vitest";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@solidjs/testing-library";
+import CollectionScreen from "../src/components/collection-screen";
+import type DomainTypes from "../src/types/domain";
+import type { JSX } from "@solidjs/web";
+import apiModule from "../src/lib/api";
+import collectionsModule from "../src/lib/collections";
+import fakeResizeObserver from "./support/fake-resize-observer";
+import fixturesModule from "./support/fixtures";
+import solidHarness from "./support/solid-harness";
+import toastModule from "../src/components/toast";
+
+vi.mock("../src/lib/api", async () => {
+  const { default: apiMock } = await import("./app.routing.api-mock");
+  return { default: apiMock };
+});
+vi.mock("../src/lib/use-virtualizer", async () => {
+  const { default: virtualizerModule } =
+    await import("./support/solid-virtualizer");
+  return { default: virtualizerModule.default };
+});
+vi.mock("../src/components/note-edit-form", () => {
+  const testId = "collection-editor",
+    MockNoteEditForm = function MockNoteEditForm(properties: {
+      readonly cancelLabel?: string;
+      readonly noteId?: number | string;
+      readonly onCancel?: () => void;
+      readonly onDirtyChange?: (isDirty: boolean) => void;
+      readonly onImagePreviewChange?: (isOpen: boolean) => void;
+      readonly onSaveSuccess?: (result: { readonly intent: string }) => void;
+      readonly overlay?: boolean;
+      readonly selectedCollectionId?: number;
+      readonly shortcutsDisabled?: boolean;
+      readonly showCounter?: boolean;
+    }): JSX.Element {
+      return (
+        <div
+          data-selected-collection-id={String(properties.selectedCollectionId)}
+          data-shortcuts-disabled={String(
+            properties.shortcutsDisabled ?? false,
+          )}
+          data-testid={testId}
+          data-note-id={String(properties.noteId)}
+        >
+          <button
+            onClick={() => properties.onDirtyChange?.(true)}
+            type="button"
+          >
+            Make dirty
+          </button>
+          <button
+            onClick={() => properties.onDirtyChange?.(false)}
+            type="button"
+          >
+            Make clean
+          </button>
+          <button
+            onClick={() => properties.onImagePreviewChange?.(true)}
+            type="button"
+          >
+            Open preview
+          </button>
+          <button
+            onClick={() => properties.onImagePreviewChange?.(false)}
+            type="button"
+          >
+            Close preview
+          </button>
+          <button
+            onClick={() => properties.onSaveSuccess?.({ intent: "close" })}
+            type="button"
+          >
+            Save editor
+          </button>
+          <button
+            onClick={() => properties.onSaveSuccess?.({ intent: "stay" })}
+            type="button"
+          >
+            Save stay
+          </button>
+          <button onClick={() => properties.onCancel?.()} type="button">
+            Cancel editor
+          </button>
+        </div>
+      );
+    };
+  return { default: MockNoteEditForm };
+});
+
+const {
+    deleteNote,
+    getCollections,
+    getNotes,
+    getTags,
+    moveNotes,
+    reorderNotes,
+    updateNotesOwned,
+    updateNotesTags,
+  } = apiModule,
+  { CollectionsProvider } = collectionsModule,
+  { ToastProvider } = toastModule,
+  { makeCollection, makeNote, makeTag } = fixturesModule,
+  { flushStagedWrites, resolveStagedWrites } = solidHarness,
+  clipboardWrite = vi.fn<(text: string) => Promise<void>>(),
+  DEFAULT_SETTLE_TICKS = 4,
+  LOADED_SETTLE_TICKS = 6,
+  ROW_COUNT = 3,
+  THIRD_NOTE_ID = 3,
+  STALE_SETTLE_TICKS = 3,
+  TAG_ID_BASE = 100,
+  SLIDESHOW_CLOSE_DELAY_MS = 20,
+  buildCollections =
+    function buildCollections(): readonly DomainTypes.Collection[] {
+      return [
+        makeCollection({ id: 1, name: "Default", note_count: ROW_COUNT }),
+        makeCollection({ id: 2, name: "Archive", note_count: 0 }),
+      ];
+    },
+  buildNotes = function buildNotes(): readonly DomainTypes.Note[] {
+    return [
+      makeNote({
+        catalog_number: "C1",
+        collection_id: 1,
+        denomination: "10 Lei",
+        display_order: 1,
+        grade: "XF 40",
+        grading_company: "PMG",
+        id: 1,
+        issue_date: "2020-01-02",
+        owned: true,
+        serial: "S1",
+        tags: [makeTag({ id: 1, name: "silver" })],
+        url: "https://example.com/1",
+      }),
+      makeNote({
+        catalog_number: "C2",
+        collection_id: 1,
+        denomination: "2 Lei",
+        display_order: 2,
+        id: 2,
+        owned: false,
+        serial: "S2",
+        tags: [
+          makeTag({ id: 1, name: "silver" }),
+          makeTag({ id: 2, name: "rare" }),
+        ],
+      }),
+      makeNote({
+        catalog_number: "C3",
+        collection_id: 1,
+        denomination: "1 Leu",
+        display_order: THIRD_NOTE_ID,
+        id: THIRD_NOTE_ID,
+        owned: false,
+        serial: "S3",
+      }),
+    ];
+  },
+  LocationProbe = function LocationProbe(): JSX.Element {
+    const location = useLocation();
+    return (
+      <output data-testid="location">
+        {location.pathname}
+        {location.search}
+        {location.hash}
+      </output>
+    );
+  },
+  NavProbe = function NavProbe(): JSX.Element {
+    const navigate = useNavigate();
+    return (
+      <button
+        onClick={() => {
+          navigate("/catalog/collections/2/view");
+        }}
+        type="button"
+      >
+        Go to Archive
+      </button>
+    );
+  },
+  delay = async function delay(milliseconds: number): Promise<void> {
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, milliseconds);
+    });
+  },
+  settleTicks = async function settleTicks(remaining: number): Promise<void> {
+    if (remaining <= 0) {
+      return;
+    }
+    await Promise.resolve();
+    await delay(0);
+    flushStagedWrites();
+    await settleTicks(remaining - 1);
+  },
+  settle = async function settle(times = DEFAULT_SETTLE_TICKS): Promise<void> {
+    await settleTicks(times);
+    await resolveStagedWrites();
+    flushStagedWrites();
+  },
+  requireValue = function requireValue<Value>(
+    value: Value | null | undefined,
+  ): Value {
+    if (value === null || value === undefined) {
+      throw new Error("Expected value");
+    }
+    return value;
+  },
+  requireActiveHtmlElement = function requireActiveHtmlElement(): HTMLElement {
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement)) {
+      throw new TypeError("Expected active HTML element");
+    }
+    return active;
+  },
+  blurActiveElement = function blurActiveElement(): void {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement) {
+      active.blur();
+    }
+  },
+  focusTableAnchor = function focusTableAnchor(): void {
+    requireValue(
+      document.querySelector<HTMLElement>(".table-focus-anchor"),
+    ).focus();
+  },
+  routerChildren = function routerChildren(
+    properties: Readonly<{ children?: ReadonlyContent }>,
+  ): JSX.Element {
+    return <>{properties.children}</>;
+  },
+  renderCollection = function renderCollection(
+    path: string,
+    mode: "edit" | "view" = "view",
+  ): ReturnType<typeof render> {
+    const Page = function Page(): JSX.Element {
+        return (
+          <ToastProvider>
+            <CollectionsProvider>
+              <LocationProbe />
+              <NavProbe />
+              <CollectionScreen mode={mode} />
+            </CollectionsProvider>
+          </ToastProvider>
+        );
+      },
+      Router = createRouter({
+        history: memoryHistory(path),
+        routes: defineRoutes([
+          { component: Page, path: "/catalog/collections/:id/:mode" },
+        ]),
+        scrollRestoration: false,
+      });
+    return render(() => <Router>{routerChildren}</Router>);
+  },
+  setupApi = function setupApi(): void {
+    vi.clearAllMocks();
+    clipboardWrite.mockReset();
+    clipboardWrite.mockResolvedValue();
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: clipboardWrite },
+    });
+    localStorage.clear();
+    delete globalThis.noteHarborDesktop;
+    vi.stubGlobal("ResizeObserver", fakeResizeObserver);
+    vi.mocked(getCollections).mockResolvedValue({
+      collections: buildCollections(),
+    });
+    vi.mocked(getNotes).mockResolvedValue({ notes: buildNotes() });
+    vi.mocked(getTags).mockResolvedValue({
+      tags: [
+        makeTag({ id: 1, name: "silver" }),
+        makeTag({ id: 2, name: "rare" }),
+        makeTag({ id: 3, name: "gold" }),
+      ],
+    });
+    vi.mocked(deleteNote).mockResolvedValue({ note: makeNote() });
+    vi.mocked(reorderNotes).mockImplementation(async (ids, collectionId) => {
+      await Promise.resolve();
+      const originals = buildNotes();
+      return {
+        notes: ids.map((id, index) => {
+          const original =
+            originals.find((note) => note.id === id) ?? makeNote({ id });
+          return {
+            ...original,
+            collection_id: collectionId ?? 1,
+            display_order: index + 1,
+          };
+        }),
+      };
+    });
+    vi.mocked(updateNotesOwned).mockImplementation(
+      async (collectionId, ids, isOwned) => {
+        await Promise.resolve();
+        return {
+          notes: ids.map((id) => {
+            const ownedNote = makeNote({
+              collection_id: collectionId,
+              id,
+              owned: isOwned,
+            });
+            return ownedNote;
+          }),
+        };
+      },
+    );
+    vi.mocked(updateNotesTags).mockImplementation(async ({ add, noteIds }) => {
+      await Promise.resolve();
+      return {
+        notes: noteIds.map((id) => {
+          const tags = add.map((name, index) =>
+            makeTag({ id: index + TAG_ID_BASE, name }),
+          );
+          return makeNote({ id, tags });
+        }),
+      };
+    });
+    vi.mocked(moveNotes).mockImplementation(
+      async ({ ids, targetCollectionId }) => {
+        await Promise.resolve();
+        return {
+          notes: ids.map((id) =>
+            makeNote({ collection_id: targetCollectionId, id }),
+          ),
+        };
+      },
+    );
+  },
+  notesForCollection = function notesForCollection(collectionId?: number): {
+    readonly notes: readonly DomainTypes.Note[];
+  } {
+    if (collectionId === 2) {
+      return {
+        notes: [
+          makeNote({
+            collection_id: 2,
+            denomination: "Archive Only",
+            display_order: 1,
+            id: 4,
+          }),
+        ],
+      };
+    }
+    return { notes: buildNotes() };
+  },
+  waitLoaded = async function waitLoaded(): Promise<void> {
+    await settle(LOADED_SETTLE_TICKS);
+    await waitFor(() => {
+      expect(
+        screen.queryByText("Reading this collection on this device."),
+      ).toBeNull();
+    });
+    flushStagedWrites();
+  },
+  rowTexts = function rowTexts(): readonly string[] {
+    return [...document.querySelectorAll("tr.table-row-link")].map(
+      (row) => row.textContent,
+    );
+  },
+  filterCatalog = async function filterCatalog(value: string): Promise<void> {
+    const input = screen.getByRole("searchbox", { name: "Filter Catalog" });
+    fireEvent.input(input, { target: { value } });
+    flushStagedWrites();
+    fireEvent.keyDown(input, { key: "Enter" });
+    await settle();
+  },
+  filterBySerial = async function filterBySerial(value: string): Promise<void> {
+    fireEvent.click(screen.getByRole("button", { name: /Filter field:/ }));
+    await settle();
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Serial" }));
+    await settle();
+    const input = screen.getByRole("searchbox", { name: "Filter Serial" });
+    fireEvent.input(input, { target: { value } });
+    flushStagedWrites();
+    fireEvent.keyDown(input, { key: "Enter" });
+    await settle();
+  },
+  findInView = async function findInView(value: string): Promise<void> {
+    fireEvent.click(screen.getByRole("button", { name: /Find in this view/ }));
+    await settle();
+    const input = screen.getByRole("searchbox", {
+      name: "Find notes in this view",
+    });
+    fireEvent.input(input, { target: { value } });
+    await settle();
+  },
+  closeFind = async function closeFind(): Promise<void> {
+    fireEvent.keyDown(
+      screen.getByRole("searchbox", { name: "Find notes in this view" }),
+      { key: "Escape" },
+    );
+    await settle();
+  },
+  pressAltArrow = async function pressAltArrow(
+    row: HTMLTableRowElement,
+    key: string,
+  ): Promise<void> {
+    row.focus();
+    flushStagedWrites();
+    fireEvent.keyDown(row, { altKey: true, key });
+    await settle();
+  },
+  menuItem = function menuItem(text: string): HTMLElement {
+    return requireValue(
+      screen.getAllByRole("menuitem").find((item) => {
+        const content = item.textContent;
+        if (text === "Open") {
+          return content.startsWith("Open") && !content.includes("source");
+        }
+        return content.includes(text);
+      }),
+    );
+  },
+  dragEvent = function dragEvent(
+    type: string,
+    extra: Readonly<Record<string, unknown>> = {},
+  ): Event {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    for (const [key, value] of Object.entries(extra)) {
+      Object.defineProperty(event, key, { configurable: true, value });
+    }
+    return event;
+  },
+  handles = function handles(): NodeListOf<HTMLButtonElement> {
+    return document.querySelectorAll("button.drag-handle");
+  },
+  rows = function rows(): NodeListOf<HTMLTableRowElement> {
+    return document.querySelectorAll("tr.table-row-link");
+  },
+  toJSON = function toJSON(): Record<string, never> {
+    return {};
+  },
+  makeRowRect = function makeRowRect(): DOMRect {
+    return {
+      bottom: 40,
+      height: 40,
+      left: 0,
+      right: 100,
+      toJSON,
+      top: 0,
+      width: 100,
+      x: 0,
+      y: 0,
+    };
+  };
+
+describe("collection screen loads", () => {
+  test("covers not found, new collection, collection and note load errors, empty modes, filter-empty and collection switch", async () => {
+    expect.hasAssertions();
+
+    {
+      setupApi();
+      const notFound = renderCollection("/catalog/collections/99/view");
+      await waitLoaded();
+
+      expect(screen.getByText("Collection not found.")).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "View collections" }),
+      ).toHaveAttribute("href", "/catalog/collections");
+
+      notFound.unmount();
+    }
+
+    {
+      setupApi();
+      const createdCollection = renderCollection(
+        "/catalog/collections/new/edit",
+        "edit",
+      );
+
+      expect(screen.getByText("Collection edit screen")).toBeInTheDocument();
+
+      createdCollection.unmount();
+    }
+
+    {
+      setupApi();
+      vi.mocked(getCollections)
+        .mockRejectedValueOnce(new Error("collections down"))
+        .mockResolvedValueOnce({ collections: buildCollections() });
+      const collectionError = renderCollection("/catalog/collections/1/view");
+      await waitLoaded();
+
+      expect(screen.getByText("collections down")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      await waitLoaded();
+
+      expect(
+        screen.getByRole("heading", { name: "Default" }),
+      ).toBeInTheDocument();
+
+      collectionError.unmount();
+    }
+
+    {
+      setupApi();
+      vi.mocked(getNotes)
+        .mockRejectedValueOnce(new Error("notes down"))
+        .mockResolvedValueOnce({ notes: buildNotes() });
+      const notesError = renderCollection("/catalog/collections/1/view");
+      await waitLoaded();
+
+      expect(screen.getByText("notes down")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+      await waitLoaded();
+
+      expect(rowTexts()).toHaveLength(ROW_COUNT);
+
+      notesError.unmount();
+    }
+
+    {
+      setupApi();
+      vi.mocked(getNotes).mockResolvedValue({ notes: [] });
+      const emptyView = renderCollection("/catalog/collections/2/view");
+      await waitLoaded();
+
+      expect(
+        screen.getByText("No notes in this collection yet."),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Add the first note" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Import / Export" }),
+      ).toHaveAttribute("href", "/catalog/import-export");
+
+      fireEvent.click(
+        screen.getByRole("button", { name: "Add the first note" }),
+      );
+      await settle();
+
+      expect(screen.getByTestId("location")).toHaveTextContent("#new");
+      expect(screen.getByTestId("collection-editor")).toHaveAttribute(
+        "data-note-id",
+        "undefined",
+      );
+      expect(screen.getByTestId("collection-editor")).toHaveAttribute(
+        "data-selected-collection-id",
+        "2",
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "Cancel editor" }));
+      await settle();
+
+      expect(screen.getByTestId("location")).not.toHaveTextContent("#new");
+
+      emptyView.unmount();
+    }
+
+    {
+      setupApi();
+      vi.mocked(getNotes).mockResolvedValue({ notes: [] });
+      const emptyEdit = renderCollection("/catalog/collections/1/edit", "edit");
+      await waitLoaded();
+
+      expect(
+        screen.getByText("No notes in this collection yet."),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Add the first note" }),
+      ).toBeNull();
+      expect(screen.queryByRole("button", { name: "Add note" })).toBeNull();
+
+      emptyEdit.unmount();
+    }
+
+    {
+      setupApi();
+      vi.mocked(getNotes).mockResolvedValue({ notes: [buildNotes()[0]] });
+      const filterEmpty = renderCollection("/catalog/collections/1/view");
+      await waitLoaded();
+      await filterCatalog("ZZZ");
+
+      expect(
+        screen.getByText("No notes match the active filters."),
+      ).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
+      await settle();
+
+      expect(rowTexts()).toHaveLength(1);
+
+      await filterCatalog("ZZZ");
+
+      expect(
+        screen.getByText("No notes match the active filters."),
+      ).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+      await settle();
+
+      expect(rowTexts()).toHaveLength(1);
+
+      filterEmpty.unmount();
+    }
+
+    {
+      setupApi();
+      vi.mocked(getNotes).mockImplementation(async (collectionId?: number) => {
+        await Promise.resolve();
+        return notesForCollection(collectionId);
+      });
+      const switched = renderCollection("/catalog/collections/1/view");
+      await waitLoaded();
+      await filterCatalog("C1");
+      fireEvent.click(
+        screen.getByRole("checkbox", { name: "Select all visible rows" }),
+      );
+      flushStagedWrites();
+
+      expect(
+        screen.getByRole("region", { name: "Selection actions" }),
+      ).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Go to Archive" }));
+      await waitLoaded();
+
+      expect(screen.getByTestId("location")).toHaveTextContent(
+        "/catalog/collections/2/view",
+      );
+      expect(
+        screen.getByRole("heading", { name: "Archive" }),
+      ).toBeInTheDocument();
+      expect(rowTexts()[0]).toContain("Archive Only");
+      expect(
+        screen.queryByRole("region", { name: "Selection actions" }),
+      ).toBeNull();
+      expect(
+        screen.queryByRole("button", { name: /Edit Catalog filter/ }),
+      ).toBeNull();
+
+      switched.unmount();
+    }
+  });
+
+  test("sorts, filters, toggles columns, finds, resets and opens keyboard shortcuts", async () => {
+    expect.hasAssertions();
+
+    {
+      setupApi();
+      const rendered = renderCollection("/catalog/collections/1/view");
+      await waitLoaded();
+
+      expect(
+        screen.getByRole("heading", { name: "Default" }),
+      ).toBeInTheDocument();
+
+      // Sort Denomination ascending, descending and back ascending.
+      fireEvent.click(screen.getByRole("button", { name: "Denomination" }));
+      await settle();
+
+      expect(
+        screen.getByRole("columnheader", { name: /Denomination/ }),
+      ).toHaveAttribute("aria-sort", "ascending");
+      expect(rowTexts()[0]).toContain("1 Leu");
+
+      fireEvent.click(screen.getByRole("button", { name: "Denomination" }));
+      await settle();
+
+      expect(rowTexts()[0]).toContain("10 Lei");
+
+      // Filter by serial, then hide sorted/filtered columns.
+      await filterBySerial("S1");
+
+      expect(rowTexts()).toHaveLength(1);
+      expect(
+        screen.getByRole("button", { name: "Edit Serial filter S1" }),
+      ).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Columns" }));
+      await settle();
+      fireEvent.click(screen.getByRole("checkbox", { name: "Serial" }));
+      await settle();
+
+      expect(
+        screen.queryByRole("button", { name: "Edit Serial filter S1" }),
+      ).toBeNull();
+      expect(rowTexts()).toHaveLength(ROW_COUNT);
+
+      fireEvent.click(screen.getByRole("checkbox", { name: "Denomination" }));
+      await settle();
+
+      expect(screen.getByTestId("location")).toBeInTheDocument();
+      expect(
+        document.querySelector(".table-footer-summary")?.textContent,
+      ).toContain("sorted by # ascending");
+      expect(rowTexts()[0]).toContain("C1");
+
+      fireEvent.click(screen.getByRole("checkbox", { name: "Denomination" }));
+      await settle();
+      fireEvent.click(screen.getByRole("checkbox", { name: "Serial" }));
+      await settle();
+
+      expect(
+        screen.getByRole("columnheader", { name: /Serial/ }),
+      ).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Columns" }));
+      await settle();
+      // Find bar with matches, stepping, no matches, search all, escape close.
+      await findInView("Lei");
+
+      expect(screen.getByText("1 of 2")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Next match" }));
+      await settle();
+
+      expect(screen.getByText("2 of 2")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Close find" }));
+      await settle();
+      await filterCatalog("C2");
+
+      expect(rowTexts()).toHaveLength(1);
+
+      await findInView("C3");
+
+      expect(screen.getByText("No matches in this view")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Search all notes" }));
+      await settle();
+
+      expect(rowTexts()).toHaveLength(ROW_COUNT);
+
+      await closeFind();
+
+      expect(
+        screen.queryByRole("searchbox", { name: "Find notes in this view" }),
+      ).toBeNull();
+
+      // Selection plus Reset view clears filters, selection and sort.
+      fireEvent.click(screen.getByRole("button", { name: "Denomination" }));
+      await settle();
+      fireEvent.click(
+        screen.getByRole("checkbox", { name: "Select all visible rows" }),
+      );
+      flushStagedWrites();
+
+      expect(
+        screen.getByRole("region", { name: "Selection actions" }),
+      ).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Reset view" }));
+      await settle();
+
+      expect(
+        screen.queryByRole("region", { name: "Selection actions" }),
+      ).toBeNull();
+      expect(
+        document.querySelector(".table-footer-summary")?.textContent,
+      ).toContain("sorted by # ascending");
+
+      // Shortcuts help opens by ? and closes by button or Escape.
+      fireEvent.keyDown(document.body, { key: "?" });
+      await settle();
+
+      expect(
+        screen.getByRole("dialog", { name: "Keyboard shortcuts" }),
+      ).toBeInTheDocument();
+
+      fireEvent.click(
+        screen.getByRole("button", { name: "Close keyboard shortcuts" }),
+      );
+      await settle();
+      fireEvent.keyDown(document.body, { key: "?" });
+      await settle();
+      fireEvent.keyDown(document.body, { key: "Escape" });
+      await settle();
+
+      expect(
+        screen.queryByRole("dialog", { name: "Keyboard shortcuts" }),
+      ).toBeNull();
+
+      rendered.unmount();
+    }
+  });
+
+  test("covers selection bulk reorder, tags, ownership, move and delete flows", async () => {
+    expect.hasAssertions();
+
+    {
+      setupApi();
+      const rendered = renderCollection("/catalog/collections/1/view");
+      await waitLoaded();
+      // Select all, cancel plural delete confirmation, then clear selection.
+      fireEvent.click(
+        screen.getByRole("checkbox", { name: "Select all visible rows" }),
+      );
+      flushStagedWrites();
+
+      expect(
+        screen.getByRole("region", { name: "Selection actions" }),
+      ).toHaveTextContent("3 selected");
+
+      fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+      await settle();
+      {
+        const pluralDialog = screen.getByRole("dialog", {
+            name: "Delete 3 selected notes?",
+          }),
+          selectionActions = screen.getByRole("region", {
+            name: "Selection actions",
+          });
+        fireEvent.click(
+          within(selectionActions).getByRole("button", { name: "Delete" }),
+        );
+        await settle();
+
+        expect(
+          screen.getByRole("dialog", { name: "Delete 3 selected notes?" }),
+        ).toBeInTheDocument();
+
+        fireEvent.click(
+          within(pluralDialog).getByRole("button", { name: "Cancel" }),
+        );
+        await settle();
+      }
+      fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
+      flushStagedWrites();
+      // Select two rows and move the block down with reorder success, failure and fallback.
+      fireEvent.click(screen.getByRole("checkbox", { name: "Select 10 Lei" }));
+      fireEvent.click(screen.getByRole("checkbox", { name: "Select 2 Lei" }));
+      flushStagedWrites();
+      {
+        const bulk = screen.getByRole("region", { name: "Selection actions" });
+
+        expect(
+          within(bulk).getByRole("button", {
+            name: "Move 2 selected notes down",
+          }),
+        ).toBeEnabled();
+
+        fireEvent.click(
+          within(bulk).getByRole("button", {
+            name: "Move 2 selected notes down",
+          }),
+        );
+        await settle();
+
+        expect(reorderNotes).toHaveBeenCalledWith([THIRD_NOTE_ID, 1, 2], 1);
+        expect(rowTexts()[0]).toContain("1 Leu");
+
+        vi.mocked(reorderNotes).mockRejectedValueOnce(
+          new Error("reorder fail"),
+        );
+        fireEvent.click(
+          within(bulk).getByRole("button", {
+            name: "Move 2 selected notes up",
+          }),
+        );
+        await settle();
+
+        expect(screen.getByRole("alert")).toHaveTextContent("reorder fail");
+
+        vi.mocked(reorderNotes).mockResolvedValueOnce({ notes: [] });
+        fireEvent.click(
+          within(bulk).getByRole("button", {
+            name: "Move 2 selected notes up",
+          }),
+        );
+        await settle();
+      }
+      // Tags panel: add/remove apply, clear-all cancel/confirm, vocabulary and apply failures.
+      fireEvent.click(screen.getByRole("button", { name: "Tags…" }));
+      await settle();
+      {
+        const tagsDialog = screen.getByRole("dialog", { name: "Tags" }),
+          tagInput = within(tagsDialog).getByRole("combobox", {
+            name: "Add a tag",
+          });
+        fireEvent.input(tagInput, { target: { value: "gold" } });
+        flushStagedWrites();
+        fireEvent.keyDown(tagInput, { key: "Enter" });
+        flushStagedWrites();
+        fireEvent.click(
+          within(tagsDialog).getByRole("button", {
+            name: "Remove silver from the selected notes",
+          }),
+        );
+        flushStagedWrites();
+        fireEvent.click(
+          within(tagsDialog).getByRole("button", { name: "Apply to 2 notes" }),
+        );
+        await settle();
+
+        expect(updateNotesTags).toHaveBeenCalledWith({
+          add: ["gold"],
+          collectionId: 1,
+          noteIds: [1, 2],
+          remove: ["silver"],
+        });
+        expect(screen.queryByRole("dialog", { name: "Tags" })).toBeNull();
+      }
+
+      // Clear all tags: cancel then confirm.
+      fireEvent.click(screen.getByRole("button", { name: "Tags…" }));
+      await settle();
+      {
+        const tagsDialog2 = screen.getByRole("dialog", { name: "Tags" });
+        fireEvent.click(
+          within(tagsDialog2).getByRole("button", { name: "Clear all tags…" }),
+        );
+        await settle();
+        {
+          const clearDialog = screen.getByRole("dialog", {
+            name: "Remove all tags from 2 notes?",
+          });
+          fireEvent.click(
+            within(clearDialog).getByRole("button", { name: "Cancel" }),
+          );
+          await settle();
+        }
+        fireEvent.click(
+          within(tagsDialog2).getByRole("button", { name: "Clear all tags…" }),
+        );
+        await settle();
+        {
+          const clearDialog2 = screen.getByRole("dialog", {
+            name: "Remove all tags from 2 notes?",
+          });
+          fireEvent.click(
+            within(clearDialog2).getByRole("button", {
+              name: "Remove all tags",
+            }),
+          );
+          await settle();
+        }
+
+        expect(updateNotesTags).toHaveBeenLastCalledWith({
+          add: [],
+          collectionId: 1,
+          noteIds: [1, 2],
+          remove: ["silver", "rare"],
+        });
+      }
+
+      // Vocabulary load error still opens the panel.
+      vi.mocked(getTags).mockRejectedValueOnce(new Error("tag load fail"));
+      fireEvent.click(screen.getByRole("button", { name: "Tags…" }));
+      await settle();
+      {
+        const failedTagsDialog = screen.getByRole("dialog", { name: "Tags" });
+
+        expect(failedTagsDialog).toHaveTextContent("Suggestions unavailable");
+
+        fireEvent.click(
+          within(failedTagsDialog).getByRole("button", { name: "Cancel" }),
+        );
+        await settle();
+      }
+      // Apply failure keeps the panel open with error.
+      vi.mocked(updateNotesTags).mockRejectedValueOnce(
+        new Error("tags apply fail"),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Tags…" }));
+      await settle();
+      {
+        const errorTagsDialog = screen.getByRole("dialog", { name: "Tags" }),
+          errorTagInput = within(errorTagsDialog).getByRole("combobox", {
+            name: "Add a tag",
+          });
+        fireEvent.input(errorTagInput, { target: { value: "gold" } });
+        flushStagedWrites();
+        fireEvent.keyDown(errorTagInput, { key: "Enter" });
+        flushStagedWrites();
+        fireEvent.click(
+          within(errorTagsDialog).getByRole("button", {
+            name: "Apply to 2 notes",
+          }),
+        );
+        await settle();
+
+        expect(within(errorTagsDialog).getByRole("alert")).toHaveTextContent(
+          "tags apply fail",
+        );
+
+        fireEvent.click(
+          within(errorTagsDialog).getByRole("button", { name: "Cancel" }),
+        );
+        await settle();
+      }
+      // Ownership success and failure.
+      fireEvent.click(screen.getByRole("button", { name: "Ownership…" }));
+      await settle();
+      {
+        const ownershipDialog = screen.getByRole("dialog", {
+          name: "Ownership",
+        });
+        fireEvent.click(
+          within(ownershipDialog).getByRole("radio", { name: "Owned" }),
+        );
+        flushStagedWrites();
+        fireEvent.click(
+          within(ownershipDialog).getByRole("button", {
+            name: "Apply to 2 notes",
+          }),
+        );
+        await settle();
+
+        expect(updateNotesOwned).toHaveBeenCalledWith(1, [1, 2], true);
+        expect(screen.queryByRole("dialog", { name: "Ownership" })).toBeNull();
+      }
+
+      vi.mocked(updateNotesOwned).mockRejectedValueOnce(new Error("own fail"));
+      fireEvent.click(screen.getByRole("button", { name: "Ownership…" }));
+      await settle();
+      {
+        const errorOwnershipDialog = screen.getByRole("dialog", {
+          name: "Ownership",
+        });
+        fireEvent.click(
+          within(errorOwnershipDialog).getByRole("radio", { name: "Unowned" }),
+        );
+        flushStagedWrites();
+        fireEvent.click(
+          within(errorOwnershipDialog).getByRole("button", {
+            name: "Apply to 2 notes",
+          }),
+        );
+        await settle();
+
+        expect(
+          within(errorOwnershipDialog).getByRole("alert"),
+        ).toHaveTextContent("own fail");
+
+        fireEvent.click(
+          within(errorOwnershipDialog).getByRole("button", { name: "Cancel" }),
+        );
+        await settle();
+      }
+      fireEvent.click(screen.getByRole("button", { name: "Ownership…" }));
+      await settle();
+      {
+        const unownedDialog = screen.getByRole("dialog", {
+          name: "Ownership",
+        });
+        fireEvent.click(
+          within(unownedDialog).getByRole("radio", { name: "Unowned" }),
+        );
+        flushStagedWrites();
+        fireEvent.click(
+          within(unownedDialog).getByRole("button", {
+            name: "Apply to 2 notes",
+          }),
+        );
+        await settle();
+
+        expect(updateNotesOwned).toHaveBeenLastCalledWith(1, [1, 2], false);
+      }
+      // Move selection: failure then success.
+      fireEvent.click(screen.getByRole("button", { name: "Move to…" }));
+      await settle();
+      {
+        const moveDialog = screen.getByRole("dialog", { name: "Move notes" });
+        fireEvent.change(
+          within(moveDialog).getByRole("combobox", {
+            name: "Destination collection",
+          }),
+          { target: { value: "" } },
+        );
+        flushStagedWrites();
+        fireEvent.change(
+          within(moveDialog).getByRole("combobox", {
+            name: "Destination collection",
+          }),
+          { target: { value: "2" } },
+        );
+        flushStagedWrites();
+        vi.mocked(moveNotes).mockRejectedValueOnce(new Error("move fail"));
+        fireEvent.click(
+          within(moveDialog).getByRole("button", { name: "Move" }),
+        );
+        await settle();
+
+        expect(within(moveDialog).getByRole("alert")).toHaveTextContent(
+          "move fail",
+        );
+
+        fireEvent.click(
+          within(moveDialog).getByRole("button", { name: "Move" }),
+        );
+        await settle();
+
+        expect(moveNotes).toHaveBeenCalledWith({
+          ids: [1, 2],
+          sourceCollectionId: 1,
+          targetCollectionId: 2,
+        });
+        expect(screen.queryByRole("dialog", { name: "Move notes" })).toBeNull();
+        expect(rowTexts()).toHaveLength(1);
+      }
+
+      // Row move cancel and bulk delete single: error then success.
+      fireEvent.click(
+        screen.getAllByRole("button", { name: /Actions for/ })[0],
+      );
+      await settle();
+      fireEvent.click(menuItem("Move to…"));
+      await settle();
+      {
+        const singleMoveDialog = screen.getByRole("dialog", {
+          name: "Move notes",
+        });
+
+        expect(singleMoveDialog).toHaveTextContent(
+          "Choose the collection that should receive this note.",
+        );
+
+        fireEvent.click(
+          within(singleMoveDialog).getByRole("button", { name: "Cancel" }),
+        );
+        await settle();
+      }
+      fireEvent.click(screen.getByRole("checkbox", { name: "Select 1 Leu" }));
+      flushStagedWrites();
+      vi.mocked(deleteNote).mockRejectedValueOnce(new Error("delete fail"));
+      fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+      await settle();
+      {
+        const singleDeleteDialog = screen.getByRole("dialog", {
+          name: "Delete 1 selected note?",
+        });
+        fireEvent.click(
+          within(singleDeleteDialog).getByRole("button", { name: "Delete" }),
+        );
+        await settle();
+
+        expect(rowTexts()).toHaveLength(1);
+      }
+
+      fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+      await settle();
+      {
+        const singleDeleteDialog2 = screen.getByRole("dialog", {
+          name: "Delete 1 selected note?",
+        });
+        fireEvent.click(
+          within(singleDeleteDialog2).getByRole("button", { name: "Delete" }),
+        );
+        await settle();
+
+        expect(rowTexts()).toHaveLength(0);
+        expect(
+          screen.getByText("No notes in this collection yet."),
+        ).toBeInTheDocument();
+      }
+
+      rendered.unmount();
+    }
+  });
+
+  test("covers row actions, single delete, editor and slideshow overlays, reorder and escape handling", async () => {
+    expect.hasAssertions();
+
+    {
+      setupApi();
+      const rendered = renderCollection("/catalog/collections/1/view");
+      await waitLoaded();
+      // Copy details success and failure from the row actions menu.
+      {
+        const firstActions = screen.getByRole("button", {
+          name: "Actions for 10 Lei",
+        });
+        fireEvent.click(firstActions);
+        await settle();
+        fireEvent.click(menuItem("Copy details"));
+        await settle();
+
+        expect(clipboardWrite).toHaveBeenCalledWith(
+          "C1\t10 Lei\t2020-01-02\tPMG\tXF 40\tS1\thttps://example.com/1",
+        );
+        await expect(
+          screen.findByText("Note details copied"),
+        ).resolves.toBeInTheDocument();
+
+        clipboardWrite.mockRejectedValueOnce(new Error("clipboard fail"));
+        fireEvent.click(firstActions);
+        await settle();
+        fireEvent.click(menuItem("Copy details"));
+        await settle();
+
+        await expect(
+          screen.findByText("clipboard fail"),
+        ).resolves.toBeInTheDocument();
+
+        // Row action Open opens the slideshow; Edit opens the overlay editor.
+        fireEvent.click(firstActions);
+        await settle();
+        fireEvent.click(menuItem("Open"));
+        await settle();
+
+        expect(screen.getByTestId("location")).toHaveTextContent(
+          "#slideshow/1",
+        );
+        expect(
+          screen.getByRole("region", { name: "Slideshow" }),
+        ).toHaveAttribute("data-note-id", "1");
+
+        fireEvent.click(screen.getByRole("button", { name: "Edit note" }));
+        await settle();
+
+        expect(screen.getByTestId("location")).toHaveTextContent(
+          "overlay=edit",
+        );
+        expect(screen.getByTestId("collection-editor")).toHaveAttribute(
+          "data-note-id",
+          "1",
+        );
+
+        // Escape inside the overlay is ignored; body Escape triggers dirty guard.
+        fireEvent.keyDown(
+          requireValue(
+            document.querySelector<HTMLElement>(".edit-note-overlay"),
+          ),
+          {
+            key: "Escape",
+          },
+        );
+        await settle();
+
+        expect(screen.getByTestId("collection-editor")).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("button", { name: "Make dirty" }));
+        fireEvent.click(screen.getByRole("button", { name: "Open preview" }));
+        fireEvent.keyDown(document.body, { key: "Escape" });
+        await settle();
+
+        expect(screen.getByTestId("collection-editor")).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole("button", { name: "Close preview" }));
+        fireEvent.keyDown(document.body, { key: "Escape" });
+        await settle();
+        {
+          const discardDialog = screen.getByRole("dialog", {
+            name: "Discard changes?",
+          });
+          // Repeated close attempts while a confirmation is open are ignored.
+          fireEvent.click(
+            screen.getByRole("button", { name: "Cancel editor" }),
+          );
+          await settle();
+
+          expect(screen.getByTestId("collection-editor")).toBeInTheDocument();
+
+          fireEvent.click(
+            within(discardDialog).getByRole("button", { name: "Keep editing" }),
+          );
+          await settle();
+
+          expect(screen.getByTestId("collection-editor")).toBeInTheDocument();
+        }
+
+        fireEvent.click(screen.getByRole("button", { name: "Cancel editor" }));
+        await settle();
+        {
+          const discardDialog2 = screen.getByRole("dialog", {
+            name: "Discard changes?",
+          });
+          fireEvent.click(
+            within(discardDialog2).getByRole("button", { name: "Discard" }),
+          );
+          await settle();
+        }
+
+        expect(screen.queryByTestId("collection-editor")).toBeNull();
+        expect(screen.getByTestId("location")).not.toHaveTextContent("#");
+
+        // Save stay reloads and keeps editor; Save closes and toasts.
+        vi.mocked(getNotes).mockClear();
+        fireEvent.click(
+          screen.getByRole("button", { name: "Actions for 10 Lei" }),
+        );
+        flushStagedWrites();
+        fireEvent.click(menuItem("Edit"));
+        await settle();
+        fireEvent.click(screen.getByRole("button", { name: "Save stay" }));
+        await settle();
+
+        expect(screen.getByTestId("collection-editor")).toBeInTheDocument();
+        expect(getNotes).toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole("button", { name: "Save editor" }));
+        await settle();
+
+        expect(screen.queryByTestId("collection-editor")).toBeNull();
+        await expect(
+          screen.findByText("Note saved"),
+        ).resolves.toBeInTheDocument();
+      }
+
+      // Create from Add note: dirty confirmation and save.
+      vi.mocked(getNotes).mockClear();
+      fireEvent.click(screen.getByRole("button", { name: "Add note" }));
+      await settle();
+
+      expect(screen.getByTestId("collection-editor")).toHaveAttribute(
+        "data-note-id",
+        "undefined",
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "Make dirty" }));
+      fireEvent.click(screen.getByRole("button", { name: "Cancel editor" }));
+      await settle();
+      {
+        const createDiscard = screen.getByRole("dialog", {
+          name: "Discard changes?",
+        });
+        fireEvent.click(
+          within(createDiscard).getByRole("button", { name: "Discard" }),
+        );
+        await settle();
+      }
+
+      expect(screen.queryByTestId("collection-editor")).toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: "Add note" }));
+      await settle();
+      fireEvent.click(screen.getByRole("button", { name: "Save editor" }));
+      await settle();
+
+      expect(screen.queryByTestId("collection-editor")).toBeNull();
+      expect(getNotes).toHaveBeenCalled();
+
+      // Create overlay preview callbacks.
+      fireEvent.click(screen.getByRole("button", { name: "Add note" }));
+      await settle();
+      fireEvent.click(screen.getByRole("button", { name: "Open preview" }));
+      fireEvent.click(screen.getByRole("button", { name: "Close preview" }));
+      fireEvent.click(screen.getByRole("button", { name: "Make clean" }));
+      fireEvent.click(screen.getByRole("button", { name: "Cancel editor" }));
+      await settle();
+
+      expect(screen.queryByTestId("collection-editor")).toBeNull();
+
+      // Insert note below opens create with after hash and clean cancel closes.
+      {
+        const secondActions = screen.getByRole("button", {
+          name: "Actions for 2 Lei",
+        });
+        fireEvent.click(secondActions);
+        await settle();
+        fireEvent.click(menuItem("Insert note below"));
+        await settle();
+
+        expect(screen.getByTestId("location")).toHaveTextContent(
+          "#new?after=2",
+        );
+
+        fireEvent.click(screen.getByRole("button", { name: "Make clean" }));
+        fireEvent.click(screen.getByRole("button", { name: "Cancel editor" }));
+        await settle();
+        // Move dialog closes on Escape.
+        fireEvent.click(secondActions);
+        await settle();
+        fireEvent.click(menuItem("Move to…"));
+        await settle();
+
+        expect(
+          screen.getByRole("dialog", { name: "Move notes" }),
+        ).toBeInTheDocument();
+
+        fireEvent.keyDown(document.body, { key: "Escape" });
+        await settle();
+
+        expect(screen.queryByRole("dialog", { name: "Move notes" })).toBeNull();
+      }
+
+      // Row action reorder down/up changes order and updates footer hint.
+      {
+        const thirdActions = screen.getByRole("button", {
+          name: "Actions for 1 Leu",
+        });
+        fireEvent.click(thirdActions);
+        await settle();
+        fireEvent.click(menuItem("Move up"));
+        await settle();
+
+        expect(reorderNotes).toHaveBeenCalledWith([1, THIRD_NOTE_ID, 2], 1);
+        expect(rowTexts()[1]).toContain("1 Leu");
+        expect(
+          document.querySelector(".table-footer-hint")?.textContent,
+        ).toContain("Drag the handle");
+
+        fireEvent.click(
+          screen.getByRole("button", { name: "Actions for 1 Leu" }),
+        );
+        await settle();
+        fireEvent.click(menuItem("Move down"));
+        await settle();
+
+        expect(reorderNotes).toHaveBeenLastCalledWith([1, 2, THIRD_NOTE_ID], 1);
+      }
+
+      // Keyboard Alt+Arrow reorders the focused row.
+      {
+        const firstRow = requireValue(
+          document.querySelector<HTMLElement>("tr.table-row-link"),
+        );
+        firstRow.focus();
+        flushStagedWrites();
+        fireEvent.keyDown(firstRow, { altKey: true, key: "ArrowDown" });
+        await settle();
+
+        expect(reorderNotes).toHaveBeenCalledWith([2, 1, THIRD_NOTE_ID], 1);
+      }
+
+      // Slideshow row click and Escape close.
+      fireEvent.click(screen.getByText("C1"));
+      await settle();
+
+      expect(screen.getByRole("region", { name: "Slideshow" })).toHaveAttribute(
+        "data-note-id",
+        "1",
+      );
+
+      fireEvent.keyDown(document.body, { key: "Escape" });
+      await settle();
+      await delay(SLIDESHOW_CLOSE_DELAY_MS);
+      await settle();
+
+      expect(screen.queryByRole("region", { name: "Slideshow" })).toBeNull();
+
+      // Single row delete cancel, failure and success.
+      fireEvent.click(
+        screen.getByRole("button", { name: "Actions for 10 Lei" }),
+      );
+      await settle();
+      fireEvent.click(menuItem("Delete"));
+      await settle();
+      {
+        const deleteNoteDialog = screen.getByRole("dialog", {
+          name: "Delete note?",
+        });
+        fireEvent.click(
+          within(deleteNoteDialog).getByRole("button", { name: "Cancel" }),
+        );
+        await settle();
+      }
+
+      expect(screen.getByText("10 Lei")).toBeInTheDocument();
+
+      vi.mocked(deleteNote).mockRejectedValueOnce(
+        new Error("single delete fail"),
+      );
+      fireEvent.click(
+        screen.getByRole("button", { name: "Actions for 10 Lei" }),
+      );
+      await settle();
+      fireEvent.click(menuItem("Delete"));
+      await settle();
+      {
+        const deleteNoteDialog2 = screen.getByRole("dialog", {
+          name: "Delete note?",
+        });
+        fireEvent.click(
+          within(deleteNoteDialog2).getByRole("button", { name: "Delete" }),
+        );
+        await settle();
+      }
+
+      await expect(
+        screen.findByText("single delete fail"),
+      ).resolves.toBeInTheDocument();
+
+      fireEvent.click(
+        screen.getByRole("button", { name: "Actions for 10 Lei" }),
+      );
+      await settle();
+      fireEvent.click(menuItem("Delete"));
+      await settle();
+      {
+        const deleteNoteDialog3 = screen.getByRole("dialog", {
+          name: "Delete note?",
+        });
+        fireEvent.click(
+          within(deleteNoteDialog3).getByRole("button", { name: "Delete" }),
+        );
+        await settle();
+      }
+
+      expect(rowTexts()).toHaveLength(2);
+      await expect(
+        screen.findByText("Note deleted"),
+      ).resolves.toBeInTheDocument();
+
+      rendered.unmount();
+    }
+  });
+
+  test("covers tag filtering, drag reorder, keyboard commands, bulk tab handoff and repaint errors", async () => {
+    expect.hasAssertions();
+
+    {
+      setupApi();
+      const rendered = renderCollection("/catalog/collections/1/view");
+      await waitLoaded();
+      // Tag cell click filters rows.
+      fireEvent.click(screen.getAllByRole("button", { name: "silver" })[0]);
+      await settle();
+
+      expect(rowTexts()).toHaveLength(2);
+
+      fireEvent.click(screen.getByRole("button", { name: "Reset view" }));
+      await settle();
+
+      expect(rowTexts()).toHaveLength(ROW_COUNT);
+
+      // Drag reorder: self drop is ignored, then drop onto another row reorders.
+      {
+        const transfer = {
+          effectAllowed: "",
+          setData: vi.fn(),
+          setDragImage: vi.fn(),
+        };
+        handles()[0].dispatchEvent(
+          dragEvent("dragstart", { dataTransfer: transfer }),
+        );
+        flushStagedWrites();
+        rows()[0].dispatchEvent(dragEvent("drop"));
+        await settle();
+
+        expect(reorderNotes).not.toHaveBeenCalled();
+
+        handles()[0].dispatchEvent(
+          dragEvent("dragstart", { dataTransfer: transfer }),
+        );
+        flushStagedWrites();
+        rows()[1].getBoundingClientRect = makeRowRect;
+        rows()[1].dispatchEvent(dragEvent("dragover", { clientY: 30 }));
+        flushStagedWrites();
+        rows()[1].dispatchEvent(dragEvent("drop", { clientY: 30 }));
+        await settle();
+
+        expect(reorderNotes).toHaveBeenCalledWith([2, 1, THIRD_NOTE_ID], 1);
+      }
+
+      // Sort non-default blocks keyboard reorder with an info toast.
+      fireEvent.click(screen.getByRole("button", { name: "Denomination" }));
+      await settle();
+      {
+        const firstRow = requireValue(rows().item(0));
+        firstRow.focus();
+        flushStagedWrites();
+        fireEvent.keyDown(firstRow, { altKey: true, key: "ArrowDown" });
+        await settle();
+        await waitFor(() => {
+          expect(
+            screen.getAllByText("Sort by # ascending to reorder").length,
+          ).toBeGreaterThan(0);
+        });
+      }
+      fireEvent.click(screen.getByRole("button", { name: "Reset view" }));
+      await settle();
+      // Keyboard delete opens confirm; keyboard create opens overlay and clean cancel closes.
+      {
+        const firstRow = requireValue(rows().item(0));
+        firstRow.focus();
+        flushStagedWrites();
+        fireEvent.keyDown(firstRow, { key: "d" });
+        await settle();
+        {
+          const keyDeleteDialog = screen.getByRole("dialog", {
+            name: "Delete note?",
+          });
+          fireEvent.click(
+            within(keyDeleteDialog).getByRole("button", { name: "Cancel" }),
+          );
+          await settle();
+        }
+        fireEvent.keyDown(firstRow, { key: "a" });
+        await settle();
+
+        expect(screen.getByTestId("location")).toHaveTextContent("#new?after=");
+
+        fireEvent.click(screen.getByRole("button", { name: "Cancel editor" }));
+        await settle();
+      }
+      // Escape on filter anchor clears active filter.
+      await filterCatalog("C1");
+      focusTableAnchor();
+      flushStagedWrites();
+      fireEvent.keyDown(
+        requireValue(
+          document.querySelector<HTMLElement>(".table-focus-anchor"),
+        ),
+        { key: "Escape" },
+      );
+      await settle();
+
+      expect(rowTexts()).toHaveLength(ROW_COUNT);
+
+      // Non-contiguous selection blocks reorder; boundary moves are ignored.
+      {
+        const callsBefore = vi.mocked(reorderNotes).mock.calls.length;
+        fireEvent.click(screen.getByRole("checkbox", { name: "Select 2 Lei" }));
+        fireEvent.click(screen.getByRole("checkbox", { name: "Select 1 Leu" }));
+        flushStagedWrites();
+
+        expect(
+          screen.getByRole("region", { name: "Selection actions" }),
+        ).toHaveTextContent("Select a continuous range to reorder");
+
+        await pressAltArrow(requireValue(rows().item(0)), "ArrowDown");
+
+        expect(vi.mocked(reorderNotes)).toHaveBeenCalledTimes(callsBefore);
+
+        fireEvent.click(
+          screen.getByRole("button", { name: "Clear selection" }),
+        );
+        flushStagedWrites();
+        fireEvent.click(screen.getByRole("checkbox", { name: "Select 2 Lei" }));
+        flushStagedWrites();
+        await pressAltArrow(requireValue(rows().item(0)), "ArrowUp");
+
+        expect(vi.mocked(reorderNotes)).toHaveBeenCalledTimes(callsBefore);
+
+        fireEvent.click(
+          screen.getByRole("button", { name: "Clear selection" }),
+        );
+        flushStagedWrites();
+        await pressAltArrow(requireValue(rows().item(2)), "ArrowDown");
+
+        expect(vi.mocked(reorderNotes)).toHaveBeenCalledTimes(callsBefore);
+      }
+
+      // Bulk bar Tab handoff focuses last/first rows.
+      {
+        fireEvent.click(screen.getByRole("checkbox", { name: "Select 2 Lei" }));
+        flushStagedWrites();
+        const bulk = screen.getByRole("region", { name: "Selection actions" }),
+          bulkButtons = [
+            ...bulk.querySelectorAll<HTMLButtonElement>(
+              "button:not([disabled]):not([tabindex='-1'])",
+            ),
+          ];
+        bulkButtons[0].focus();
+        flushStagedWrites();
+        fireEvent.keyDown(bulk, { key: "Tab", shiftKey: true });
+        await settle();
+
+        expect(requireActiveHtmlElement().dataset.index).toBe("2");
+
+        requireValue(bulkButtons.at(-1)).focus();
+        flushStagedWrites();
+        fireEvent.keyDown(bulk, { key: "Tab" });
+        await settle();
+
+        expect(requireActiveHtmlElement().dataset.index).toBe("0");
+      }
+
+      // Tags button toggles an open panel closed, and repaint failure surfaces.
+      fireEvent.click(screen.getByRole("button", { name: "Tags…" }));
+      await settle();
+
+      expect(screen.getByRole("dialog", { name: "Tags" })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Tags…" }));
+      await settle();
+
+      expect(screen.queryByRole("dialog", { name: "Tags" })).toBeNull();
+
+      vi.mocked(getNotes).mockRejectedValueOnce(new Error("repaint fail"));
+      fireEvent.click(screen.getByRole("button", { name: "Tags…" }));
+      await settle();
+      {
+        const repaintTagsDialog = screen.getByRole("dialog", { name: "Tags" }),
+          repaintInput = within(repaintTagsDialog).getByRole("combobox", {
+            name: "Add a tag",
+          });
+        fireEvent.input(repaintInput, { target: { value: "gold" } });
+        flushStagedWrites();
+        fireEvent.keyDown(repaintInput, { key: "Enter" });
+        flushStagedWrites();
+        fireEvent.click(
+          within(repaintTagsDialog).getByRole("button", {
+            name: "Apply to 1 note",
+          }),
+        );
+        await settle();
+
+        expect(screen.getByRole("alert")).toHaveTextContent("repaint fail");
+      }
+
+      rendered.unmount();
+    }
+  });
+
+  test("covers compact menu, scroll handoff, focus restoration, selection edges and connection reasons", async () => {
+    expect.hasAssertions();
+
+    {
+      setupApi();
+      const rendered = renderCollection("/catalog/collections/1/view");
+      await waitLoaded();
+      // Tag field suggestions read the note tag vocabulary.
+      {
+        fireEvent.click(screen.getByRole("button", { name: /Filter field:/ }));
+        await settle();
+        fireEvent.click(screen.getByRole("menuitemradio", { name: "Tags" }));
+        await settle();
+        const tagsFilter = screen.getByRole("searchbox", {
+          name: "Filter Tags",
+        });
+        fireEvent.input(tagsFilter, { target: { value: "si" } });
+        await settle();
+        fireEvent.keyDown(tagsFilter, { key: "Escape" });
+        await settle();
+      }
+      fireEvent.click(screen.getByRole("button", { name: /Filter field:/ }));
+      await settle();
+      fireEvent.click(screen.getByRole("menuitemradio", { name: "Catalog" }));
+      await settle();
+      // Filter ArrowDown hands off to the first row.
+      {
+        const filterInput = screen.getByRole("searchbox", {
+          name: "Filter Catalog",
+        });
+        fireEvent.keyDown(filterInput, { key: "ArrowDown" });
+        await settle();
+      }
+      // Closing find with no match restores focus to the table anchor.
+      await findInView("zzz");
+      await closeFind();
+      // Escape in bulk bar without an active row returns focus to the anchor.
+      focusTableAnchor();
+      flushStagedWrites();
+      fireEvent.click(screen.getByRole("checkbox", { name: "Select 2 Lei" }));
+      flushStagedWrites();
+      fireEvent.keyDown(
+        screen.getByRole("region", { name: "Selection actions" }),
+        {
+          key: "Escape",
+        },
+      );
+      await settle();
+
+      expect(
+        screen.queryByRole("region", { name: "Selection actions" }),
+      ).toBeNull();
+
+      // Scrollbar handoff triggers TableSurface scroll and navigation callbacks.
+      {
+        const frames: FrameRequestCallback[] = [],
+          raf = vi
+            .spyOn(globalThis, "requestAnimationFrame")
+            .mockImplementation((callback) => {
+              frames.push(callback);
+              return frames.length;
+            }),
+          caf = vi.spyOn(globalThis, "cancelAnimationFrame").mockReturnValue(),
+          scroller = requireValue(
+            document.querySelector<HTMLElement>(".table-scroll-x"),
+          );
+        Object.defineProperties(scroller, {
+          clientHeight: {
+            configurable: true,
+            value: 400,
+          },
+          clientWidth: {
+            configurable: true,
+            value: 300,
+          },
+          scrollHeight: {
+            configurable: true,
+            value: 1200,
+          },
+          scrollTop: {
+            configurable: true,
+            value: 0,
+            writable: true,
+          },
+          scrollWidth: {
+            configurable: true,
+            value: 800,
+          },
+        });
+        scroller.dispatchEvent(new Event("scroll"));
+        frames.at(-1)?.(0);
+        await settle();
+        {
+          const scrollbar = screen.getByRole("scrollbar", {
+            name: "Scroll notes table vertically",
+          });
+          fireEvent.keyDown(scrollbar, { key: "End" });
+          fireEvent.keyDown(scrollbar, { key: "Home" });
+          fireEvent.keyDown(scrollbar, { key: "PageDown" });
+          fireEvent.keyDown(scrollbar, { key: "PageUp" });
+          await settle();
+        }
+        raf.mockRestore();
+        caf.mockRestore();
+      }
+      // Hidden selection with no visible selected rows ignores keyboard reorder.
+      fireEvent.click(screen.getByRole("checkbox", { name: "Select 2 Lei" }));
+      flushStagedWrites();
+      await filterCatalog("C1");
+      await pressAltArrow(
+        requireValue(
+          document.querySelector<HTMLTableRowElement>("tr.table-row-link"),
+        ),
+        "ArrowDown",
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
+      flushStagedWrites();
+      fireEvent.click(
+        screen.getByRole("button", { name: /Edit Catalog filter/ }),
+      );
+      flushStagedWrites();
+      {
+        const editFilter = screen.getByRole("textbox", {
+          name: "Edit Catalog filter",
+        });
+        fireEvent.input(editFilter, { target: { value: "" } });
+        flushStagedWrites();
+        fireEvent.keyDown(editFilter, { key: "Enter" });
+        await settle();
+      }
+      // Enter on a focused row checkbox opens the slideshow.
+      {
+        const rowCheckbox = screen.getByRole("checkbox", {
+            name: "Select 2 Lei",
+          }),
+          rowElement = requireValue(
+            rowCheckbox.closest<HTMLTableRowElement>("tr"),
+          );
+        fireEvent.click(rowCheckbox);
+        flushStagedWrites();
+        rowElement.focus();
+        flushStagedWrites();
+        rowCheckbox.focus();
+        flushStagedWrites();
+        fireEvent.keyDown(rowCheckbox, { key: "Enter" });
+        await settle();
+      }
+
+      expect(screen.getByRole("region", { name: "Slideshow" })).toHaveAttribute(
+        "data-note-id",
+        "2",
+      );
+
+      fireEvent.keyDown(document.body, { key: "Escape" });
+      await settle();
+      fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
+      flushStagedWrites();
+      // Create shortcut without a focused row opens create overlay.
+      blurActiveElement();
+      fireEvent.keyDown(document.body, { key: "a" });
+      await settle();
+
+      expect(screen.getByTestId("location")).toHaveTextContent("#new");
+
+      fireEvent.click(screen.getByRole("button", { name: "Open preview" }));
+      fireEvent.click(screen.getByRole("button", { name: "Close preview" }));
+      fireEvent.click(screen.getByRole("button", { name: "Make clean" }));
+      fireEvent.click(screen.getByRole("button", { name: "Cancel editor" }));
+      await settle();
+      // Deleting a selected row filters it out of the selection set.
+      fireEvent.click(screen.getByRole("checkbox", { name: "Select 10 Lei" }));
+      flushStagedWrites();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Actions for 10 Lei" }),
+      );
+      await settle();
+      fireEvent.click(menuItem("Delete"));
+      await settle();
+      {
+        const deleteDialog = screen.getByRole("dialog", {
+          name: "Delete note?",
+        });
+        fireEvent.click(
+          within(deleteDialog).getByRole("button", { name: "Delete" }),
+        );
+        await settle();
+      }
+
+      expect(
+        screen.queryByRole("region", { name: "Selection actions" }),
+      ).toBeNull();
+
+      rendered.unmount();
+    }
+
+    // Connection failure reasons are promoted instead of displayed locally.
+    {
+      setupApi();
+      vi.mocked(getNotes).mockRejectedValueOnce(
+        Object.assign(new Error("offline"), { reason: "server" }),
+      );
+      const connectionFailure = renderCollection("/catalog/collections/1/view");
+      await waitLoaded();
+
+      expect(screen.queryByText("Couldn’t load notes.")).toBeNull();
+
+      connectionFailure.unmount();
+    }
+
+    // A late failure from a previous collection is ignored.
+    {
+      setupApi();
+      const { promise, reject } = Promise.withResolvers<never>();
+      vi.mocked(getNotes)
+        .mockImplementationOnce(async () => {
+          await Promise.resolve();
+          return promise;
+        })
+        .mockResolvedValueOnce({
+          notes: [
+            makeNote({ collection_id: 2, denomination: "Archive note", id: 9 }),
+          ],
+        });
+      {
+        const stale = renderCollection("/catalog/collections/1/view");
+        await settle(STALE_SETTLE_TICKS);
+        fireEvent.click(screen.getByRole("button", { name: "Go to Archive" }));
+        await waitLoaded();
+        reject(new Error("late failure"));
+        await settle();
+
+        expect(
+          screen.getByRole("heading", { name: "Archive" }),
+        ).toBeInTheDocument();
+        expect(screen.queryByText("late failure")).toBeNull();
+
+        stale.unmount();
+      }
+    }
+  });
+});

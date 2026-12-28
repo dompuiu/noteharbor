@@ -129,6 +129,18 @@ describe("confirm dialog focus trap", () => {
 
     expect(cancel).toHaveFocus();
   });
+
+  test("ignores Tab when the dialog has no focusable buttons", () => {
+    expect.hasAssertions();
+
+    renderDialog();
+    screen.getByRole("button", { name: "Keep editing" }).remove();
+    screen.getByRole("button", { name: "Discard" }).remove();
+
+    expect(() => {
+      pressKey("Tab");
+    }).not.toThrow();
+  });
 });
 
 describe("confirm dialog detail", () => {

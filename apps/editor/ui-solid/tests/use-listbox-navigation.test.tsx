@@ -162,6 +162,11 @@ describe("useListboxNavigation", () => {
     nav.setOpen(false);
 
     expect(nav.press("Tab").handled).toBe(false);
+
+    const noTab = setup({ hasOnTab: false });
+
+    expect(noTab.press("Tab").handled).toBe(false);
+    expect(noTab.onTab).not.toHaveBeenCalled();
   });
 
   test("scrolls the highlighted option into view without a browser API", () => {
