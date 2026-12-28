@@ -5,6 +5,13 @@ documented in this file.
 
 ## [Unreleased]
 
+## [2.27.2] - 2026-12-27
+
+### Fixed in 2.27.2
+
+- Note editor: the add/edit form now shows fields in the original order, with
+  Date after Denomination and before Catalog #.
+
 ## [2.27.1] - 2026-12-25
 
 ### Fixed in 2.27.1
