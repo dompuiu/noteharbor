@@ -1186,7 +1186,7 @@ describe("collection screen loads", () => {
         await settle();
 
         expect(clipboardWrite).toHaveBeenCalledWith(
-          "C1\t10 Lei\t2020-01-02\tPMG\tXF 40\tS1\thttps://example.com/1",
+          "10 Lei\t2020-01-02\tC1\tPMG\tXF 40\t\tS1\thttps://example.com/1\tsilver\t",
         );
         await expect(
           screen.findByText("Note details copied"),

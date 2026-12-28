@@ -198,9 +198,15 @@ const shouldKeepRowCursor = function shouldKeepRowCursor(
     createEffect(
       () => options.slideshowActive(),
       (active) => {
-        const wasActive = wasSlideshowActive;
+        const wasActive = wasSlideshowActive,
+          restoreNoteId = options.focusRestoreNoteIdRef.current;
         wasSlideshowActive = active;
         if (!wasActive || active) {
+          return (): void => undefined;
+        }
+        if (restoreNoteId !== undefined) {
+          Reflect.set(options.focusRestoreNoteIdRef, "current", undefined);
+          options.focusRowByNoteId(restoreNoteId);
           return (): void => undefined;
         }
         return restoreSlideshowFocus(options, cursor);

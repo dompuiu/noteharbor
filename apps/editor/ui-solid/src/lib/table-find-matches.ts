@@ -38,6 +38,7 @@ const { matchesSearchQuery } = tableColumnsModule,
     return [
       note.id,
       marksForNote(note, [condition], {
+        normalized: true,
         searchColumns: options.searchColumns,
       }),
     ];

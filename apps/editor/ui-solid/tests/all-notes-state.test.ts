@@ -465,7 +465,7 @@ const {
       execCommand = vi.fn(() => true);
 
     expect(formatNoteAsTsvRow(note)).toBe(
-      "Fr. 1\t1 Leu\t2024\tPMG\t65\tSER-1\thttps://example.com",
+      "1 Leu\t2024\tFr. 1\tPMG\t65\t\tSER-1\thttps://example.com\t\t",
     );
 
     vi.stubGlobal("navigator", { clipboard: { writeText } });

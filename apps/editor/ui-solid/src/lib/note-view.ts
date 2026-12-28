@@ -63,8 +63,14 @@ interface FilterNotesOptions {
 interface AddMarksOptions {
   readonly condition: DomainTypes.FilterCondition;
   readonly note: DomainTypes.Note;
+  readonly normalized?: boolean;
   readonly output: Readonly<Record<string, readonly string[] | undefined>>;
   readonly terms: readonly DomainTypes.TableColumn[];
+}
+
+interface MarksForNoteOptions {
+  readonly normalized?: boolean;
+  readonly searchColumns: readonly DomainTypes.TableColumn[];
 }
 
 type ColumnLookup = (key: string) => DomainTypes.TableColumn | undefined;
@@ -796,6 +802,19 @@ const { columnSearchMatches, getTableColumn, noteField } = tableColumnsModule,
   ): readonly DomainTypes.TableColumn[] {
     return terms.filter((column) => columnSearchMatches(note, column, term));
   },
+  addNormalizedMark = function addNormalizedMark(
+    options: Readonly<AddMarksOptions>,
+    column: DomainTypes.TableColumn,
+    term: string,
+  ): void {
+    if (options.normalized !== true || column.normalize === undefined) {
+      return;
+    }
+    const normalizedTerm = column.normalize(term).trim();
+    if (normalizedTerm !== "" && normalizedTerm !== term) {
+      addMark(options.output, column.key, normalizedTerm);
+    }
+  },
   addSearchMarks = function addSearchMarks(options: AddMarksOptions): void {
     const termsToMark = options.condition.value
       .toLowerCase()
@@ -809,6 +828,7 @@ const { columnSearchMatches, getTableColumn, noteField } = tableColumnsModule,
       );
       for (const column of matchingColumns) {
         addMark(options.output, column.key, term);
+        addNormalizedMark(options, column, term);
       }
     }
   },
@@ -829,14 +849,18 @@ const { columnSearchMatches, getTableColumn, noteField } = tableColumnsModule,
   marksForNote = function marksForNote(
     note: DomainTypes.Note,
     conditions: readonly DomainTypes.FilterCondition[] | undefined,
-    {
-      searchColumns,
-    }: { readonly searchColumns: readonly DomainTypes.TableColumn[] },
+    { normalized = false, searchColumns }: MarksForNoteOptions,
   ): Record<string, readonly string[]> {
     const output: Record<string, string[]> = {};
     if (conditions !== undefined) {
       for (const condition of conditions) {
-        addMarks({ condition, note, output, terms: searchColumns });
+        addMarks({
+          condition,
+          normalized,
+          note,
+          output,
+          terms: searchColumns,
+        });
       }
     }
     return output;

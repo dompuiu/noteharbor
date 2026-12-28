@@ -153,70 +153,128 @@ const { fieldsQuery, notesBasePath } = pathsModule,
       { note_ids: noteIds, owned: isOwned },
     );
   },
-  isUploadFile = function isUploadFile(value: unknown): boolean {
-    if (typeof File !== "undefined" && value instanceof File) {
-      return true;
-    }
-    return value instanceof Blob;
+  imageFieldNames = new Set([
+    "image_front_full",
+    "image_front_thumbnail",
+    "image_back_full",
+    "image_back_thumbnail",
+  ]),
+  imageDeleteFieldNames = new Set([
+    "delete_image_front_full",
+    "delete_image_front_thumbnail",
+    "delete_image_back_full",
+    "delete_image_back_thumbnail",
+  ]),
+  generatedThumbnailFieldNames = new Set([
+    "generate_image_front_thumbnail_from_full",
+    "generate_image_back_thumbnail_from_full",
+  ]),
+  emptyFlagValues: ReadonlySet<unknown> = new Set<unknown>([
+    undefined,
+    false,
+    0,
+    "",
+  ]),
+  isFileValue = function isFileValue(value: unknown): value is File | Blob {
+    return (
+      (typeof File !== "undefined" && value instanceof File) ||
+      (typeof Blob !== "undefined" && value instanceof Blob)
+    );
   },
-  hasUploadValue = function hasUploadValue(
-    payload: Readonly<ApiTypes.NoteInput>,
-  ): boolean {
-    return Object.values(payload).some((value) => isUploadFile(value));
-  },
-  blobFileName = function blobFileName(key: string): string {
-    if (key.endsWith(".png")) {
-      return key;
-    }
-    return `${key}.png`;
-  },
-  appendArrayEntries = function appendArrayEntries(
+  appendImageFormValue = function appendImageFormValue(
     form: Readonly<FormData>,
     key: string,
-    entries: readonly unknown[],
+    value: LockedFile | Readonly<Blob>,
   ): void {
-    for (const entry of entries) {
-      form.append(key, textValue(entry));
+    const fallbackName = `${key}.png`;
+    let name = "";
+    if ("name" in value && typeof value.name === "string") {
+      ({ name } = value);
     }
+    if (name === "") {
+      form.append(key, value, fallbackName);
+      return;
+    }
+    form.append(key, value, name);
   },
-  appendPrimitiveEntry = function appendPrimitiveEntry(
+  appendFlagFormValue = function appendFlagFormValue(
     form: Readonly<FormData>,
     key: string,
     value: unknown,
   ): void {
-    if (key.endsWith("_delete") || key.startsWith("generate_")) {
-      form.append(key, String(Boolean(value)));
+    let flag = "false";
+    if (value !== null && !emptyFlagValues.has(value)) {
+      flag = "true";
+    }
+    form.append(key, flag);
+  },
+  appendRemainingNoteFormValue = function appendRemainingNoteFormValue(
+    form: Readonly<FormData>,
+    key: string,
+    value: unknown,
+  ): void {
+    if (
+      imageDeleteFieldNames.has(key) ||
+      generatedThumbnailFieldNames.has(key)
+    ) {
+      appendFlagFormValue(form, key, value);
       return;
     }
-    if (typeof value === "object") {
+    if (key === "scraped_data") {
       form.append(key, JSON.stringify(value));
       return;
     }
     form.append(key, textValue(value));
   },
-  appendFormValue = function appendFormValue(
+  appendTagFormValues = function appendTagFormValues(
+    form: Readonly<FormData>,
+    tags: readonly unknown[],
+  ): void {
+    for (const tag of tags) {
+      form.append("tags", textValue(tag));
+    }
+  },
+  appendNonImageNoteFormValue = function appendNonImageNoteFormValue(
     form: Readonly<FormData>,
     key: string,
     value: unknown,
   ): void {
-    if (value instanceof Blob) {
-      form.append(key, value, blobFileName(key));
+    if (key === "tags" && Array.isArray(value)) {
+      appendTagFormValues(form, value);
       return;
     }
-    if (Array.isArray(value)) {
-      appendArrayEntries(form, key, value);
+    appendRemainingNoteFormValue(form, key, value);
+  },
+  appendNoteFormValue = function appendNoteFormValue(
+    form: Readonly<FormData>,
+    key: string,
+    value: unknown,
+  ): void {
+    if (value === null || value === undefined) {
       return;
     }
-    appendPrimitiveEntry(form, key, value);
+    if (imageFieldNames.has(key)) {
+      if (isFileValue(value)) {
+        appendImageFormValue(form, key, value);
+      }
+      return;
+    }
+    appendNonImageNoteFormValue(form, key, value);
+  },
+  hasFormDataFields = function hasFormDataFields(
+    payload: Readonly<ApiTypes.NoteInput>,
+  ): boolean {
+    const hasFields =
+      Object.values(payload).some((value) => isFileValue(value)) ||
+      Object.keys(payload).some((key) => key.endsWith("_url"));
+    return hasFields;
   },
   buildNoteForm = function buildNoteForm(
     payload: Readonly<ApiTypes.NoteInput>,
   ): FormData {
     const form = new FormData();
     for (const [key, value] of Object.entries(payload)) {
-      if (value !== undefined && value !== null) {
-        appendFormValue(form, key, value);
-      }
+      appendNoteFormValue(form, key, value);
     }
     return form;
   },
@@ -225,7 +283,7 @@ const { fieldsQuery, notesBasePath } = pathsModule,
     path: string,
     payload: ApiTypes.NoteInput,
   ): Promise<ApiTypes.NotePayload> {
-    if (!hasUploadValue(payload)) {
+    if (!hasFormDataFields(payload)) {
       return requestJson<ApiTypes.NotePayload>(path, method, payload);
     }
     const form = buildNoteForm(payload);

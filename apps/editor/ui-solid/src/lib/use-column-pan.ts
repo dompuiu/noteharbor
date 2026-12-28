@@ -219,7 +219,7 @@ const COLUMN_SCROLL_STEP = 200,
       },
       canPanColumnsBy = function canPanColumnsBy(delta: number): boolean {
         const target = scroller();
-        if (!target) {
+        if (!target || !isScrollerOverflowing(target)) {
           return false;
         }
         scrollToLeft(
@@ -236,7 +236,7 @@ const COLUMN_SCROLL_STEP = 200,
         isForward: boolean,
       ): boolean {
         const target = scroller();
-        if (!target) {
+        if (!target || !isScrollerOverflowing(target)) {
           return false;
         }
         if (isForward) {

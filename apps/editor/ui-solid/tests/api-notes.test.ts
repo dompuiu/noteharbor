@@ -334,7 +334,8 @@ const {
   },
   runUploadWrite = async function runUploadWrite(): Promise<void> {
     const { fetchMock, sent } = stubUploadFetch(),
-      blob = new Blob(["x"], { type: "image/png" }),
+      frontFile = new File(["front"], "front.png", { type: "image/png" }),
+      backBlob = new Blob(["back"], { type: "image/png" }),
       emptyNull = readNullJson(),
       payload = {
         ...makeNoteInput({
@@ -343,12 +344,15 @@ const {
           scraped_data: { grade: "65" },
           tags: ["silver", "rare"],
         }),
-        "a.png": new File(["x"], "a.png", { type: "image/png" }),
-        "direct.png": blob,
+        delete_image_back_full: false,
+        delete_image_front_full: true,
         empty_null: emptyNull,
-        front_image: blob,
-        generate_back_image: true,
-        image_delete: false,
+        generate_image_back_thumbnail_from_full: false,
+        generate_image_front_thumbnail_from_full: true,
+        image_back_full: backBlob,
+        image_extra_url: "https://example.invalid/extra.jpg",
+        image_front_full: frontFile,
+        image_front_thumbnail: "https://example.invalid/thumb.jpg",
       },
       result = await createNote(payload, 2),
       form = requireFormData(sent[0]);
@@ -361,10 +365,18 @@ const {
     expect(sent).toHaveLength(1);
     expect(form).toBeInstanceOf(FormData);
     expect(form.get("catalog_number")).toBe("Fr. 1");
-    expect(form.get("front_image")).toBeInstanceOf(Blob);
-    expect(form.get("direct.png")).toBeInstanceOf(Blob);
-    expect(form.get("generate_back_image")).toBe("true");
-    expect(form.get("image_delete")).toBe("false");
+    expect(form.get("image_front_full")).toMatchObject({ name: "front.png" });
+    expect(form.get("image_back_full")).toMatchObject({
+      name: "image_back_full.png",
+    });
+    expect(form.has("image_front_thumbnail")).toBe(false);
+    expect(form.get("delete_image_front_full")).toBe("true");
+    expect(form.get("delete_image_back_full")).toBe("false");
+    expect(form.get("generate_image_front_thumbnail_from_full")).toBe("true");
+    expect(form.get("generate_image_back_thumbnail_from_full")).toBe("false");
+    expect(form.get("image_extra_url")).toBe(
+      "https://example.invalid/extra.jpg",
+    );
     expect(form.get("scraped_data")).toBe('{"grade":"65"}');
     expect([...form.getAll("tags")].map(String)).toStrictEqual([
       "silver",
@@ -372,6 +384,18 @@ const {
     ]);
     expect(form.has("denomination")).toBe(false);
     expect(form.has("empty_null")).toBe(false);
+
+    {
+      const urlUpload = stubUploadFetch();
+      await createNote({
+        ...makeNoteInput(),
+        image_extra_url: "https://example.invalid/only-url.jpg",
+      });
+
+      expect(requireFormData(urlUpload.sent[0]).get("image_extra_url")).toBe(
+        "https://example.invalid/only-url.jpg",
+      );
+    }
 
     vi.stubGlobal(
       "fetch",

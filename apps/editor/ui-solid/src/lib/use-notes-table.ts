@@ -1,5 +1,10 @@
 /* oxlint-disable eslint/max-lines-per-function, typescript/prefer-readonly-parameter-types -- Table controller composes cursor, find, column pan and row models around one scroll element. */
-import { type Accessor, createMemo, createSignal, onSettled } from "solid-js";
+import {
+  type Accessor,
+  createEffect,
+  createMemo,
+  createSignal,
+} from "solid-js";
 import type DomainTypes from "../types/domain";
 import type TableViewTypes from "../types/table-view";
 import domTypeGuards from "./dom-guards";
@@ -148,16 +153,19 @@ const createWidthObserver = function createWidthObserver(
         scrollRef: cursor.scrollRef,
       });
 
-    onSettled((): (() => void) | undefined => {
-      const scroller = cursor.scrollRef.current;
-      if (!scroller) {
-        return undefined;
-      }
-      return watchTableWidth(
-        domTypeGuards.requireElement(scroller),
-        setTableWidthValue,
-      );
-    });
+    createEffect(
+      () => options.measureDeps?.() ?? [],
+      () => {
+        const scroller = cursor.scrollRef.current;
+        if (!scroller) {
+          return (): void => undefined;
+        }
+        return watchTableWidth(
+          domTypeGuards.requireElement(scroller),
+          setTableWidthValue,
+        );
+      },
+    );
 
     return {
       columnPan,

@@ -176,6 +176,91 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
   ): DomainTypes.Note {
     return { ...note, display_order: note.display_order ?? index + 1 };
   },
+  collectRemovedOrders = function collectRemovedOrders(
+    noteList: readonly DomainTypes.Note[],
+    removed: Readonly<Set<number>>,
+  ): number[] {
+    return noteList
+      .filter((note) => removed.has(note.id))
+      .map((note) => note.display_order)
+      .filter((order): order is number => order !== undefined);
+  },
+  renumberNote = function renumberNote(
+    note: DomainTypes.Note,
+    removedOrders: readonly number[],
+  ): DomainTypes.Note {
+    const displayOrder = note.display_order;
+    if (displayOrder === undefined) {
+      return note;
+    }
+    {
+      const shift = removedOrders.filter(
+        (removedOrder) => removedOrder < displayOrder,
+      ).length;
+      if (shift > 0) {
+        return { ...note, display_order: displayOrder - shift };
+      }
+      return note;
+    }
+  },
+  dropNotesAndRenumber = function dropNotesAndRenumber(
+    noteList: readonly DomainTypes.Note[],
+    removedIds: readonly number[],
+  ): readonly DomainTypes.Note[] {
+    const removed = new Set(removedIds);
+    if (removed.size === 0) {
+      return noteList;
+    }
+    {
+      const removedOrders = collectRemovedOrders(noteList, removed),
+        remaining = noteList.filter((note) => !removed.has(note.id));
+      if (removedOrders.length === 0) {
+        return remaining;
+      }
+      return remaining.map((note) => renumberNote(note, removedOrders));
+    }
+  },
+  rowNoteIdAfterRemoval = function rowNoteIdAfterRemoval(
+    remaining: readonly DomainTypes.Note[],
+    firstRemovedIndex: number,
+  ): number | undefined {
+    if (firstRemovedIndex === -1 || remaining.length === 0) {
+      return undefined;
+    }
+    const index = Math.min(firstRemovedIndex, remaining.length - 1);
+    return remaining[index].id;
+  },
+  deleteFocusAfterRemoval = function deleteFocusAfterRemoval(
+    noteList: readonly DomainTypes.Note[],
+    removedIds: readonly number[],
+  ): {
+    readonly emptiesView: boolean;
+    readonly rowNoteId: number | undefined;
+  } {
+    const removed = new Set(removedIds),
+      remaining = noteList.filter((note) => !removed.has(note.id)),
+      firstRemovedIndex = noteList.findIndex((note) => removed.has(note.id));
+    return {
+      emptiesView: noteList.length > 0 && remaining.length === 0,
+      rowNoteId: rowNoteIdAfterRemoval(remaining, firstRemovedIndex),
+    };
+  },
+  applyDeleteRemovalFocus = function applyDeleteRemovalFocus(
+    removal: Readonly<{
+      readonly emptiesView: boolean;
+      readonly rowNoteId: number | undefined;
+    }>,
+    anchorFocusReference: LockedReferenceObject<boolean>,
+    rowFocusNoteIdReference: LockedReferenceObject<number | undefined>,
+  ): void {
+    if (removal.emptiesView) {
+      anchorFocusReference.current = true;
+      return;
+    }
+    if (removal.rowNoteId !== undefined) {
+      rowFocusNoteIdReference.current = removal.rowNoteId;
+    }
+  },
   shouldRestoreColumn = function shouldRestoreColumn(
     currentKey: string,
     key: string,
@@ -199,9 +284,11 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
     ids: readonly number[],
     moved: ReadonlySet<number>,
   ): readonly DomainTypes.Note[] {
-    return current.filter(
-      (note) => !ids.includes(note.id) && !moved.has(note.id),
-    );
+    const dropped = new Set(ids);
+    for (const id of moved) {
+      dropped.add(id);
+    }
+    return dropNotesAndRenumber(current, [...dropped]);
   },
   selectedRunFromIndices = function selectedRunFromIndices(
     indices: readonly number[],
@@ -524,16 +611,25 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
           }),
         );
       },
-      closeSlideshow = function closeSlideshow(): void {
-        clearHash();
-      },
       table = useNotesTable({
         allRows: notes,
         columns: visibleColumns,
         conditions,
         hasActiveFilters: () => conditions().length > 0,
+        measureDeps: (): readonly unknown[] => {
+          const dependencies = [
+            collections.loadingCollections,
+            collections.collectionsError,
+            loading(),
+            loadError(),
+          ];
+          return dependencies;
+        },
         onFocusAnchor: (): void => {
           focusAnchorReference.current?.focus({ preventScroll: true });
+        },
+        onPanEnd: (): void => {
+          mouseFocusSuppressReference.current = false;
         },
         onSearchAll: (): void => {
           setConditions([]);
@@ -560,6 +656,15 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
           return current.noteId;
         }
         return undefined;
+      },
+      closeSlideshow = function closeSlideshow(): void {
+        const noteId = slideshowNoteId();
+        if (noteId !== undefined) {
+          focusRestoreNoteIdReference.current = noteId;
+          table.cursor.setActiveNoteId(noteId);
+        }
+        table.columnPan.resetColumnScroll();
+        clearHash();
       },
       slideshowNote = createMemo(() =>
         notes().find((note) => note.id === slideshowNoteId()),
@@ -595,8 +700,9 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         nextNotes: readonly DomainTypes.Note[],
       ): Promise<void> {
         const normalized = nextNotes.map((note, index) =>
-          withDisplayOrder(note, index),
-        );
+            withDisplayOrder(note, index),
+          ),
+          previous = notes();
         setNotes(normalized);
         reorderSaveInFlightReference.current = true;
         try {
@@ -606,6 +712,9 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
           );
           applyReorderPayload(collectionId, normalized, payload);
         } catch (error) {
+          if (parametersCollectionId() === collectionId) {
+            setNotes(previous);
+          }
           setActionError(errorMessage(error));
         } finally {
           reorderSaveInFlightReference.current = false;
@@ -762,15 +871,23 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         if (!confirmed) {
           return;
         }
-        try {
-          await deleteNote(noteId, collectionId);
-          setNotes((current) => current.filter((note) => note.id !== noteId));
-          selection.setSelectedIds((current) =>
-            current.filter((id) => id !== noteId),
-          );
-          showToast("Note deleted");
-        } catch (error) {
-          showToast(errorMessage(error), "danger");
+        {
+          const removal = deleteFocusAfterRemoval(orderedNotes(), [noteId]);
+          try {
+            await deleteNote(noteId, collectionId);
+            setNotes((current) => dropNotesAndRenumber(current, [noteId]));
+            selection.setSelectedIds((current) =>
+              current.filter((id) => id !== noteId),
+            );
+            applyDeleteRemovalFocus(
+              removal,
+              deferredAnchorFocusReference,
+              deferredRowFocusNoteIdReference,
+            );
+            showToast("Note deleted");
+          } catch (error) {
+            showToast(errorMessage(error), "danger");
+          }
         }
       },
       handleDeleteNote = async function handleDeleteNote(
@@ -785,8 +902,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       applyDeletedSelection = function applyDeletedSelection(
         ids: readonly number[],
       ): void {
-        const removed = new Set(ids);
-        setNotes((current) => current.filter((note) => !removed.has(note.id)));
+        setNotes((current) => dropNotesAndRenumber(current, ids));
         selection.clearSelection();
         showToast(`${String(ids.length)} ${pluralNote(ids.length)} deleted`);
       },
@@ -795,11 +911,17 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         collectionId: number,
       ): Promise<void> {
         const deleteRequests = ids.map(async (id) =>
-          deleteNote(id, collectionId),
-        );
+            deleteNote(id, collectionId),
+          ),
+          removal = deleteFocusAfterRemoval(orderedNotes(), ids);
         try {
           await Promise.all(deleteRequests);
           applyDeletedSelection(ids);
+          applyDeleteRemovalFocus(
+            removal,
+            deferredAnchorFocusReference,
+            deferredRowFocusNoteIdReference,
+          );
         } catch (error) {
           showToast(errorMessage(error), "danger");
         }
@@ -1480,10 +1602,17 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       },
       lastRowFocusNoteIdRef: lastRowFocusNoteIdReference,
       loading,
-      orderKey: () => `${collectionKey() ?? "new"}:${route().kind}`,
+      orderKey: function orderKey(): string {
+        return JSON.stringify({
+          collection: collectionKey() ?? "new",
+          conditions: conditions(),
+          sortDirection: sortDirection(),
+          sortKey: sortKey() ?? "",
+        });
+      },
       orderedNotes,
       resetColumnScroll: table.columnPan.resetColumnScroll,
-      scrollResetKey: () => `${collectionKey() ?? "new"}:${route().kind}`,
+      scrollResetKey: () => collectionKey() ?? "new",
       selectAllRef: selectAllReference,
       selectionTabArmedRef: selection.selectionTabArmedRef,
       slideshowActive: isSlideshowOpen,

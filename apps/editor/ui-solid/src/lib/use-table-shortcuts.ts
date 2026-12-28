@@ -382,6 +382,10 @@ const MODAL_SELECTOR =
   ): boolean {
     return (
       context.isTableKeysActive &&
+      context.event.altKey &&
+      !context.event.metaKey &&
+      !context.event.ctrlKey &&
+      !context.event.shiftKey &&
       !context.isEditable &&
       (context.event.key === "ArrowUp" || context.event.key === "ArrowDown") &&
       context.target instanceof Element &&
@@ -556,7 +560,10 @@ const MODAL_SELECTOR =
         context.options.focusTableAnchor();
       }
     }
-    return true;
+    return (
+      context.target === context.options.tableFocusAnchorRef.current ||
+      context.options.hasActiveFilters()
+    );
   },
   didHandleNonEditableKeys = function didHandleNonEditableKeys(
     context: Readonly<KeyDownContext>,
