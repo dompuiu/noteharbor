@@ -69,9 +69,8 @@ is missing.
 ### UI checks
 
 `pnpm lint:editor:ui:dead` runs Knip on both UI apps and fails on unused files,
-exports, types, and dependencies. The Solid workspace ignores `@solidjs/router`
-until routes move off the scaffold; the dependency is pinned for the next
-migration step. `pnpm lint:editor:ui:arch` runs dependency-cruiser on both apps
+exports, types, and dependencies. The Solid workspace uses `@solidjs/router`
+for its routes. `pnpm lint:editor:ui:arch` runs dependency-cruiser on both apps
 with rules in `scripts/dependency-cruiser-rules.js` and the app configs
 `scripts/dependency-cruiser.js` and `scripts/dependency-cruiser-solid.js`. It
 checks cycles, imports outside `src`, cross-app imports, and layer boundaries,

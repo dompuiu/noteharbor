@@ -1,5 +1,9 @@
-import App from "./app";
+import type UiTypes from "./types/ui";
+import appModule from "./app";
+import isDesktopRuntime from "./lib/app-mode";
 import { render } from "@solidjs/web";
+import routeScreensModule from "./components/app-route-screens";
+import tablePreferencesModule from "./lib/table-preferences";
 
 import "./styles/tokens.css";
 import "./styles/layout.css";
@@ -28,10 +32,42 @@ import "./styles/named-records.css";
 import "./styles/all-notes.css";
 import "./styles/showcase-canvas.css";
 
-const container = document.querySelector("#root");
+const { App } = appModule,
+  requireRoot = function requireRoot(element: unknown): Element {
+    if (!(element instanceof Element)) {
+      throw new TypeError("Root element not found");
+    }
+    return element;
+  },
+  { hydrateDesktopAllNotesTableState, hydrateDesktopTableStates } =
+    tablePreferencesModule,
+  { scheduleRoutePrefetch } = routeScreensModule,
+  container = document.querySelector("#root"),
+  startDesktopPreferencesHydration =
+    async function startDesktopPreferencesHydration(): Promise<void> {
+      try {
+        await Promise.all([
+          hydrateDesktopTableStates(),
+          hydrateDesktopAllNotesTableState(),
+        ]);
+      } catch {
+        // The app still renders when desktop preference hydration fails.
+      }
+    },
+  resolvePreferencesReady = function resolvePreferencesReady():
+    | UiTypes.PreferencesReady
+    | undefined {
+    if (!isDesktopRuntime) {
+      return undefined;
+    }
+    return startDesktopPreferencesHydration();
+  },
+  preferencesReady = resolvePreferencesReady();
 
-if (!container) {
-  throw new Error("Root element not found");
-}
-
-render(() => <App />, container);
+// The shell paints immediately; on desktop its route content waits for the
+// File-backed table structures so the first read sees restored values.
+render(
+  () => <App preferencesReady={preferencesReady} />,
+  requireRoot(container),
+);
+scheduleRoutePrefetch();

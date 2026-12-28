@@ -1,12 +1,23 @@
 // eslint-disable-next-line import/no-namespace -- The matchers module exports named matchers only.
 import * as matchers from "@testing-library/jest-dom/matchers";
 import { afterEach, expect, vi } from "vitest";
+import { cleanup } from "@solidjs/testing-library";
 
 expect.extend(matchers);
 
-// @solidjs/testing-library registers its own afterEach cleanup when imported.
+// Jsdom omits window.scrollTo; memory history schedules it after navigation.
+Object.defineProperty(globalThis, "scrollTo", {
+  configurable: true,
+  // eslint-disable-next-line unicorn/no-useless-undefined -- The stub mirrors the DOM void return.
+  value: (): undefined => undefined,
+  writable: true,
+});
+
+// @solidjs/testing-library only auto-registers cleanup when afterEach is a
+// Global; this suite imports it, so clean up explicitly.
 // eslint-disable-next-line vitest/no-hooks, vitest/require-top-level-describe -- Global setup restores mocks after every test file.
 afterEach(() => {
+  cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();
