@@ -154,10 +154,12 @@ const createWidthObserver = function createWidthObserver(
       });
 
     createEffect(
-      () => options.measureDeps?.() ?? [],
       () => {
-        const scroller = cursor.scrollRef.current;
-        if (!scroller) {
+        options.measureDeps?.();
+        return cursor.scrollRef.current;
+      },
+      (scroller) => {
+        if (scroller === null) {
           return (): void => undefined;
         }
         return watchTableWidth(

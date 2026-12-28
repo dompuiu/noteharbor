@@ -133,9 +133,8 @@ const DEFAULT_OVERSCAN = 4,
     return html;
   },
   resolveScrollElement = function resolveScrollElement(
-    scrollReference: LockedReferenceObject<LockedHTMLDivElement | null>,
+    element: LockedHTMLDivElement | null,
   ): HTMLDivElement | null {
-    const element = scrollReference.current;
     if (element === null) {
       // eslint-disable-next-line unicorn/no-null -- TanStack virtualizer uses null for a detached scroll element.
       return null;
@@ -278,6 +277,8 @@ const DEFAULT_OVERSCAN = 4,
     const overscan = options.overscan ?? DEFAULT_OVERSCAN,
       rowHeight = options.rowHeight ?? DEFAULT_ROW_HEIGHT,
       [activeId, setActiveId] = createSignal<number | undefined>(),
+      // Bump when the scroller mounts so the virtualizer and width observer rebind.
+      [scrollElementVersion, setScrollElementVersion] = createSignal(0),
       focusedId: LockedReferenceObject<number | undefined> = {
         current: undefined,
       },
@@ -290,17 +291,29 @@ const DEFAULT_OVERSCAN = 4,
       rowsById: LockedReferenceObject<
         Readonly<Map<number, LockedHTMLElement>>
       > = { current: new Map() },
-      scrollReference: LockedReferenceObject<LockedHTMLDivElement | null> = {
+      scrollElementValue: LockedReferenceObject<LockedHTMLDivElement | null> = {
         // eslint-disable-next-line unicorn/no-null -- DOM reference uses null until the scroller mounts.
         current: null,
       },
+      scrollReference: LockedReferenceObject<LockedHTMLDivElement | null> = {
+        get current(): LockedHTMLDivElement | null {
+          scrollElementVersion();
+          return scrollElementValue.current;
+        },
+        set current(element: LockedHTMLDivElement | null) {
+          scrollElementValue.current = element;
+          setScrollElementVersion((version) => version + 1);
+        },
+      },
       getVirtualizerOptions =
         function getVirtualizerOptions(): VirtualizerOptionsShape {
+          const currentScrollElement: LockedHTMLDivElement | null =
+            scrollReference.current;
           return {
             count: options.rows().length,
             estimateSize: (): number => rowHeight,
             getScrollElement: (): HTMLDivElement | null =>
-              resolveScrollElement(scrollReference),
+              resolveScrollElement(currentScrollElement),
             overscan,
             useFlushSync: false,
           };
