@@ -19,16 +19,17 @@ const NOTE_FIELD_LABELS = {
     url: "URL",
     watermark: "Watermark",
   } as const,
+  // Display and paste order; NOTE_FIELD_LABELS stays sorted for sort-keys.
   NOTE_TEXT_FIELD_NAMES: readonly TextFieldName[] = [
-    "catalog_number",
     "denomination",
-    "grade",
-    "grading_company",
     "issue_date",
-    "notes",
+    "catalog_number",
+    "grading_company",
+    "grade",
+    "watermark",
     "serial",
     "url",
-    "watermark",
+    "notes",
   ],
   TEXT_FIELD_NAMES = new Set<string>(NOTE_TEXT_FIELD_NAMES),
   emptyNoteForm: NoteFormState = {
