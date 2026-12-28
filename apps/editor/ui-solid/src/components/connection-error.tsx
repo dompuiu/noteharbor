@@ -25,32 +25,38 @@ interface ConnectionErrorMessageProperties {
   readonly headingRef: (element: LockedHTMLElement | null) => void;
 }
 
-const COPY = {
-    database: {
+const createConnectionErrorCopy = function createConnectionErrorCopy({
+    body,
+    heading,
+    label,
+  }: Readonly<ConnectionErrorCopy>): ConnectionErrorCopy {
+    return { body, heading, label };
+  },
+  COPY = {
+    database: createConnectionErrorCopy({
       body: "The editor server is running, but its database isn't responding.",
       heading: "Can't reach the database.",
       label: "Database",
-    },
-    generic: {
+    }),
+    generic: createConnectionErrorCopy({
       body: "The editor server answered unexpectedly.",
       heading: "Can't check the connection.",
       label: "Connection",
-    },
-    server: {
+    }),
+    server: createConnectionErrorCopy({
       body: "Start the editor server, then try again.",
       heading: "Can't reach the editor server.",
       label: "Connection",
-    },
+    }),
   },
   REASSURANCE = "Your notes stay on this device and aren't affected.",
   resolveConnectionErrorCopy = function resolveConnectionErrorCopy(
     reason: ApiTypes.ConnectionReason,
   ): ConnectionErrorCopy {
-    const copy = COPY[reason] as
-        | (typeof COPY)[ApiTypes.ConnectionReason]
-        | undefined,
-      { label, heading, body } = copy ?? COPY.generic;
-    return { body, heading, label };
+    if (Object.hasOwn(COPY, reason)) {
+      return COPY[reason];
+    }
+    return COPY.generic;
   },
   resolveRetryLabel = function resolveRetryLabel(isChecking: boolean): string {
     if (isChecking) {

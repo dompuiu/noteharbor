@@ -35,29 +35,35 @@ const loadAllNotesScreen = async function loadAllNotesScreen(): Promise<{
     const module = await import("./showcase-screen");
     return module;
   },
+  routeScreenLoaders = [
+    loadAllNotesScreen,
+    loadCollectionScreen,
+    loadImportScreen,
+    loadNoteEditForm,
+    loadShowcaseScreen,
+  ],
   AllNotesScreen = lazy(loadAllNotesScreen),
   CollectionScreen = lazy(loadCollectionScreen),
   ImportScreen = lazy(loadImportScreen),
   NoteEditForm = lazy(loadNoteEditForm),
   ShowcaseScreen = lazy(loadShowcaseScreen),
   preloadRouteScreens = async function preloadRouteScreens(): Promise<void> {
-    await Promise.all([
-      loadAllNotesScreen(),
-      loadCollectionScreen(),
-      loadImportScreen(),
-      loadNoteEditForm(),
-      loadShowcaseScreen(),
-    ]);
+    await Promise.all(
+      routeScreenLoaders.map(async (loadRouteScreen) => {
+        await loadRouteScreen();
+      }),
+    );
   },
   loadRouteScreens = function loadRouteScreens(): void {
     void preloadRouteScreens().catch(() => false);
   },
   scheduleRoutePrefetch = function scheduleRoutePrefetch(): void {
+    const loadCallback = loadRouteScreens;
     if (typeof requestIdleCallback === "function") {
-      requestIdleCallback(loadRouteScreens, { timeout: 1000 });
+      requestIdleCallback(loadCallback, { timeout: 1000 });
       return;
     }
-    setTimeout(loadRouteScreens, 0);
+    setTimeout(loadCallback, 0);
   },
   routeScreensModule = {
     AllNotesScreen,

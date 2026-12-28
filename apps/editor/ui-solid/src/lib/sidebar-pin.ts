@@ -11,7 +11,8 @@ const sidebarPinStorageKey = "noteharbor.sidebarPinned",
     }
 
     try {
-      return localStorage.getItem(sidebarPinStorageKey) === "true";
+      const storedValue = localStorage.getItem(sidebarPinStorageKey);
+      return storedValue === "true";
     } catch {
       return false;
     }
@@ -23,9 +24,8 @@ const sidebarPinStorageKey = "noteharbor.sidebarPinned",
       return;
     }
 
-    const value = String(isPinned);
     try {
-      localStorage.setItem(sidebarPinStorageKey, value);
+      localStorage.setItem(sidebarPinStorageKey, String(isPinned));
     } catch {
       // The pin is already set in memory; there is nothing else to do.
     }

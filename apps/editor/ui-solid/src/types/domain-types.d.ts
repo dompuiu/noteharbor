@@ -5,38 +5,138 @@
 // Values can contain it.
 
 declare namespace DomainTypes {
-  type JsonValue =
-    | string
-    | number
-    | boolean
-    | null
-    | readonly JsonValue[]
-    | { readonly [key: string]: JsonValue };
+  interface StoredTableState {
+    readonly [key: string]: unknown;
+    readonly sortDirection?: unknown;
+    readonly sortKey?: unknown;
+    readonly visibleColumnKeys?: unknown;
+  }
 
-  type ShowcaseNodeType = "category" | "grouping" | "note" | "catalog_entry";
+  interface VisibleTableState {
+    readonly sortDirection: SortDirection;
+    readonly sortKey: string | undefined;
+    readonly visibleColumnKeys: readonly string[];
+  }
 
-  type SortDirection = "asc" | "desc";
+  interface Showcase {
+    readonly catalog_entry_count: number;
+    readonly category_ids: readonly number[];
+    readonly created_at: string | undefined;
+    readonly display_order: number | undefined;
+    readonly entry_count: number;
+    readonly id: number;
+    readonly name: string;
+    readonly note_count: number;
+    readonly owned_count: number;
+    readonly required_collection_ids: readonly number[];
+    readonly updated_at: string | undefined;
+  }
 
-  type OwnershipState = "owned" | "seen" | "unseen";
+  interface ShowcaseNode {
+    readonly category_id: number | undefined;
+    readonly children: readonly ShowcaseNode[];
+    readonly cover_note: Note | undefined;
+    readonly cover_note_id: number | undefined;
+    readonly entry?: CatalogEntry;
+    readonly id: number;
+    readonly name: string | undefined;
+    readonly node_type: ShowcaseNodeType;
+    readonly note: Note | undefined;
+    readonly note_id: number | undefined;
+    readonly parent_node_id: number | undefined;
+    readonly position: number | undefined;
+    readonly sibling_count?: number;
+  }
 
-  type ColumnKind =
-    | "reorder"
-    | "selection"
-    | "order"
-    | "thumbnail"
-    | "data"
-    | "actions";
+  interface CatalogEntry {
+    readonly catalog_number: string;
+    readonly denomination: string;
+    readonly issue_date: string;
+    readonly notes: string;
+    readonly source: string;
+  }
 
-  type ColumnAlign = "left" | "center" | "right";
+  interface Category {
+    readonly created_at: string | undefined;
+    readonly id: number;
+    readonly name: string;
+    readonly showcase_count: number;
+    readonly updated_at: string | undefined;
+  }
 
-  type ColumnPin = "start" | "end";
+  interface Collection {
+    readonly created_at: string;
+    readonly display_order: number | undefined;
+    readonly id: number;
+    readonly name: string;
+    readonly note_count: number;
+    readonly updated_at: string;
+  }
 
-  type MatchMode =
-    | "includes"
-    | "catalogPrefix"
-    | "catalogFamily"
-    | "startsWith"
-    | undefined;
+  interface Note {
+    readonly catalog_number: string | undefined;
+    /** Added by the All notes collection join; never stored on the server. */
+    readonly collection?: string;
+    readonly collection_id: number;
+    readonly collection_name?: string;
+    readonly collection_order?: number;
+    readonly created_at: string | undefined;
+    readonly denomination: string | undefined;
+    readonly display_order: number | undefined;
+    readonly grade: string | undefined;
+    readonly grading_company: string | undefined;
+    readonly id: number;
+    readonly images: readonly ImageRecord[];
+    readonly issue_date: string | undefined;
+    readonly notes: string | undefined;
+    readonly owned: boolean;
+    readonly scraped_data: JsonValue | undefined;
+    readonly serial: string | undefined;
+    readonly tags: readonly Tag[];
+    readonly updated_at: string | undefined;
+    readonly url: string | undefined;
+    readonly watermark: string | undefined;
+  }
+
+  interface ImageRecord {
+    readonly localPath: string;
+    readonly origin: string;
+    readonly sourceUrl: string | undefined;
+    readonly type: string;
+    readonly variant: string;
+  }
+
+  interface Tag {
+    readonly id: number;
+    readonly name: string;
+  }
+
+  /** One column model entry (Table screen and All notes screen). */
+  interface TableColumn {
+    readonly align: ColumnAlign;
+    readonly filterable: boolean;
+    readonly hideable: boolean;
+    readonly isTags: boolean;
+    readonly key: string;
+    readonly kind: ColumnKind;
+    readonly label: string;
+    readonly matchMode: MatchMode;
+    readonly multiple: boolean;
+    readonly normalize: ((value: string) => string) | undefined;
+    readonly pin?: ColumnPin;
+    readonly slideshowFilter: boolean;
+    readonly sortable: boolean;
+    readonly sortValue?: (note: Note) => number | undefined;
+    readonly sticky: boolean;
+    readonly width: number | undefined;
+  }
+
+  interface FilterCondition {
+    readonly field: FilterField;
+    readonly id: string;
+    readonly negated: boolean;
+    readonly value: string;
+  }
 
   type FilterField =
     | "all"
@@ -49,136 +149,36 @@ declare namespace DomainTypes {
     | "serial"
     | "tags";
 
-  interface FilterCondition {
-    readonly id: string;
-    readonly field: FilterField;
-    readonly value: string;
-    readonly negated: boolean;
-  }
+  type MatchMode =
+    | "includes"
+    | "catalogPrefix"
+    | "catalogFamily"
+    | "startsWith"
+    | undefined;
 
-  /** One column model entry (Table screen and All notes screen). */
-  interface TableColumn {
-    readonly key: string;
-    readonly label: string;
-    readonly kind: ColumnKind;
-    readonly width: number | undefined;
-    readonly align: ColumnAlign;
-    readonly sortable: boolean;
-    readonly sticky: boolean;
-    readonly pin?: ColumnPin;
-    readonly hideable: boolean;
-    readonly filterable: boolean;
-    readonly matchMode: MatchMode;
-    readonly multiple: boolean;
-    readonly normalize: ((value: string) => string) | undefined;
-    readonly isTags: boolean;
-    readonly slideshowFilter: boolean;
-    readonly sortValue?: (note: Note) => number | undefined;
-  }
+  type ColumnPin = "start" | "end";
 
-  interface Tag {
-    readonly id: number;
-    readonly name: string;
-  }
+  type ColumnAlign = "left" | "center" | "right";
 
-  interface ImageRecord {
-    readonly type: string;
-    readonly variant: string;
-    readonly localPath: string;
-    readonly sourceUrl: string | undefined;
-    readonly origin: string;
-  }
+  type ColumnKind =
+    | "reorder"
+    | "selection"
+    | "order"
+    | "thumbnail"
+    | "data"
+    | "actions";
 
-  interface Note {
-    readonly id: number;
-    readonly collection_id: number;
-    readonly display_order: number | undefined;
-    readonly denomination: string | undefined;
-    readonly issue_date: string | undefined;
-    readonly catalog_number: string | undefined;
-    readonly grading_company: string | undefined;
-    readonly grade: string | undefined;
-    readonly watermark: string | undefined;
-    readonly serial: string | undefined;
-    readonly url: string | undefined;
-    readonly notes: string | undefined;
-    readonly owned: boolean;
-    readonly scraped_data: JsonValue | undefined;
-    readonly images: readonly ImageRecord[];
-    readonly created_at: string | undefined;
-    readonly updated_at: string | undefined;
-    readonly tags: readonly Tag[];
-    /** Added by the All notes collection join; never stored on the server. */
-    readonly collection?: string;
-    readonly collection_name?: string;
-    readonly collection_order?: number;
-  }
+  type OwnershipState = "owned" | "seen" | "unseen";
 
-  interface Collection {
-    readonly id: number;
-    readonly name: string;
-    readonly display_order: number | undefined;
-    readonly created_at: string;
-    readonly updated_at: string;
-    readonly note_count: number;
-  }
+  type SortDirection = "asc" | "desc";
 
-  interface Category {
-    readonly id: number;
-    readonly name: string;
-    readonly created_at: string | undefined;
-    readonly updated_at: string | undefined;
-    readonly showcase_count: number;
-  }
+  type ShowcaseNodeType = "category" | "grouping" | "note" | "catalog_entry";
 
-  interface CatalogEntry {
-    readonly catalog_number: string;
-    readonly denomination: string;
-    readonly issue_date: string;
-    readonly source: string;
-    readonly notes: string;
-  }
-
-  interface ShowcaseNode {
-    readonly id: number;
-    readonly node_type: ShowcaseNodeType;
-    readonly name: string | undefined;
-    readonly category_id: number | undefined;
-    readonly parent_node_id: number | undefined;
-    readonly note_id: number | undefined;
-    readonly cover_note_id: number | undefined;
-    readonly position: number | undefined;
-    readonly note: Note | undefined;
-    readonly cover_note: Note | undefined;
-    readonly sibling_count?: number;
-    readonly entry?: CatalogEntry;
-    readonly children: readonly ShowcaseNode[];
-  }
-
-  interface Showcase {
-    readonly id: number;
-    readonly name: string;
-    readonly display_order: number | undefined;
-    readonly created_at: string | undefined;
-    readonly updated_at: string | undefined;
-    readonly note_count: number;
-    readonly entry_count: number;
-    readonly owned_count: number;
-    readonly catalog_entry_count: number;
-    readonly required_collection_ids: readonly number[];
-    readonly category_ids: readonly number[];
-  }
-
-  interface VisibleTableState {
-    readonly sortKey: string | undefined;
-    readonly sortDirection: SortDirection;
-    readonly visibleColumnKeys: readonly string[];
-  }
-
-  interface StoredTableState {
-    readonly sortKey?: unknown;
-    readonly sortDirection?: unknown;
-    readonly visibleColumnKeys?: unknown;
-    readonly [key: string]: unknown;
-  }
+  type JsonValue =
+    | string
+    | number
+    | boolean
+    | null
+    | readonly JsonValue[]
+    | { readonly [key: string]: JsonValue };
 }

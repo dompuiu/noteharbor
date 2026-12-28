@@ -11,13 +11,13 @@ const { Shell } = appShellModule,
   { attachMenuBarToggle } = menuBarModule,
   { PreferencesContext } = preferencesModule,
   { createAppRouter } = appRouterModule,
+  historyNavigationKeys = new Set(["ArrowLeft", "ArrowRight"]),
   blockHistoryKeys = function blockHistoryKeys(
     event: LockedDOMKeyboardEvent,
   ): void {
-    if (
-      event.altKey &&
-      (event.key === "ArrowLeft" || event.key === "ArrowRight")
-    ) {
+    const isHistoryNavigation =
+      event.altKey && historyNavigationKeys.has(event.key);
+    if (isHistoryNavigation) {
       event.preventDefault();
     }
   },

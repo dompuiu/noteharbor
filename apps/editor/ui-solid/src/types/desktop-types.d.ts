@@ -7,18 +7,18 @@ declare var noteHarborDesktop: DesktopTypes.NoteHarborDesktop | undefined;
 
 declare namespace DesktopTypes {
   interface TableStateRecord {
-    readonly sortKey?: string;
-    readonly sortDirection?: string;
-    readonly visibleColumnKeys?: readonly string[];
     readonly [key: string]: unknown;
+    readonly sortDirection?: string;
+    readonly sortKey?: string;
+    readonly visibleColumnKeys?: readonly string[];
   }
 
   /** Mirrors ScrapeBrowserStatus in desktop-tauri/src-tauri/src/chrome.rs. */
   interface ScrapeBrowserStatus {
-    readonly supported: boolean;
     readonly available: boolean;
-    readonly launching: boolean;
     readonly error: string | undefined;
+    readonly launching: boolean;
+    readonly supported: boolean;
   }
 
   /** The legacy selection-only context menu payload the editor still sends. */
@@ -27,40 +27,38 @@ declare namespace DesktopTypes {
   }
 
   interface NoteHarborDesktop {
+    readonly clearCollectionTableStates?: () => Promise<void>;
+
     readonly exportArchive?: (
       collectionIds: readonly number[] | null,
       showcaseIds?: readonly number[],
     ) => Promise<{
       filename: string;
-      path?: string;
       omittedShowcases: readonly string[];
+      path?: string;
     } | null>;
 
+    readonly getLastVisitedRoute?: () => Promise<string | undefined>;
+    readonly getScrapeBrowserStatus?: () => Promise<ScrapeBrowserStatus>;
+    readonly getShowcaseCatalogLayout?: () => Promise<string | undefined>;
+    readonly getShowcasePhotoSize?: () => Promise<string | undefined>;
     readonly getTableStates?: () => Promise<Record<string, TableStateRecord>>;
+    readonly openScrapeBrowser?: () => Promise<ScrapeBrowserStatus>;
+    readonly removeTableState?: (key: string) => Promise<void>;
+
+    readonly setLastVisitedRoute?: (route: string | undefined) => Promise<void>;
+    readonly setShowcaseCatalogLayout?: (
+      layout: string | undefined,
+    ) => Promise<void>;
+    readonly setShowcasePhotoSize?: (size: string | undefined) => Promise<void>;
     readonly setTableState?: (
       key: string,
       state: TableStateRecord,
     ) => Promise<void>;
-    readonly removeTableState?: (key: string) => Promise<void>;
-    readonly clearCollectionTableStates?: () => Promise<void>;
-
-    readonly getLastVisitedRoute?: () => Promise<string | undefined>;
-    readonly setLastVisitedRoute?: (route: string | undefined) => Promise<void>;
-
-    readonly getShowcasePhotoSize?: () => Promise<string | undefined>;
-    readonly setShowcasePhotoSize?: (size: string | undefined) => Promise<void>;
-
-    readonly getShowcaseCatalogLayout?: () => Promise<string | undefined>;
-    readonly setShowcaseCatalogLayout?: (
-      layout: string | undefined,
-    ) => Promise<void>;
-
-    readonly toggleMenuBar?: () => void;
-
-    readonly getScrapeBrowserStatus?: () => Promise<ScrapeBrowserStatus>;
-    readonly openScrapeBrowser?: () => Promise<ScrapeBrowserStatus>;
     readonly showNoteEditorTextMenu?: (
       payload: NoteEditorTextMenuPayload,
     ) => void;
+
+    readonly toggleMenuBar?: () => void;
   }
 }

@@ -9,6 +9,7 @@ import connectionModule from "./connection";
 import errorMessage from "./error-message";
 
 interface CollectionsContextValue {
+  readonly beginPendingCollection: () => void;
   readonly collections: readonly DomainTypes.Collection[];
   readonly collectionsError: string;
   readonly collectionsErrorReason: ApiTypes.ConnectionReason | undefined;
@@ -17,12 +18,10 @@ interface CollectionsContextValue {
   readonly deleteCollection: (
     collectionId: number,
   ) => Promise<{ nextCollectionId: number | undefined }>;
+  readonly discardPendingCollection: () => boolean;
   readonly loadingCollections: boolean;
   readonly markDisconnected: (reason: unknown) => void;
   readonly pendingCollection: PendingCollection | undefined;
-  readonly beginPendingCollection: () => void;
-  readonly updatePendingCollectionName: (name: string) => void;
-  readonly discardPendingCollection: () => boolean;
   readonly refreshCollections: () => Promise<void>;
   readonly renameCollection: (
     collectionId: number,
@@ -35,6 +34,7 @@ interface CollectionsContextValue {
     collectionId: number,
     count: number,
   ) => void;
+  readonly updatePendingCollectionName: (name: string) => void;
 }
 
 interface CollectionsState {

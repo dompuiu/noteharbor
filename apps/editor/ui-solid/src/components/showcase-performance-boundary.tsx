@@ -1,4 +1,11 @@
-import { type Component, Loading, Show, createMemo, lazy } from "solid-js";
+import {
+  type Component,
+  Loading,
+  Show,
+  createMemo,
+  dynamicComponent,
+  lazy,
+} from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { useLocation } from "@solidjs/router";
 
@@ -34,11 +41,11 @@ const createShowcasePerformanceOverlay =
   ShowcasePerformanceFrame = function ShowcasePerformanceFrame(
     properties: ShowcasePerformanceFrameProperties,
   ): JSX.Element {
-    const Overlay = properties.overlay,
-      location = useLocation(),
+    const location = useLocation(),
       requested = createMemo(() =>
         isPerformanceReadoutRequested(location.search),
-      );
+      ),
+      Overlay = dynamicComponent(() => properties.overlay);
     return (
       <Show when={requested()} fallback={<>{properties.children}</>}>
         <Loading fallback={<>{properties.children}</>}>
@@ -47,19 +54,26 @@ const createShowcasePerformanceOverlay =
       </Show>
     );
   },
+  renderShowcasePerformanceFrame = function renderShowcasePerformanceFrame(
+    overlay: Component<ShowcasePerformanceBoundaryProperties>,
+    properties: ShowcasePerformanceBoundaryProperties,
+  ): JSX.Element {
+    return (
+      <ShowcasePerformanceFrame overlay={overlay}>
+        {properties.children}
+      </ShowcasePerformanceFrame>
+    );
+  },
   ShowcasePerformanceBoundary = function ShowcasePerformanceBoundary(
     properties: ShowcasePerformanceBoundaryProperties,
   ): JSX.Element {
-    const Overlay = ShowcasePerformanceOverlay;
-
-    if (!Overlay) {
-      return <>{properties.children}</>;
-    }
-
     return (
-      <ShowcasePerformanceFrame overlay={Overlay}>
-        {properties.children}
-      </ShowcasePerformanceFrame>
+      <Show
+        when={ShowcasePerformanceOverlay}
+        fallback={<>{properties.children}</>}
+      >
+        {(overlay) => renderShowcasePerformanceFrame(overlay(), properties)}
+      </Show>
     );
   };
 

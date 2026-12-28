@@ -26,72 +26,48 @@ declare global {
 
     interface UploadProgressEvent {
       readonly loaded: number | undefined;
-      readonly total: number | undefined;
-      readonly percent: number | undefined;
       readonly phase: UploadPhase;
+      readonly percent: number | undefined;
+      readonly total: number | undefined;
     }
 
     type UploadProgressHandler = (event: UploadProgressEvent) => void;
 
-    interface NoteInput {
-      readonly denomination: string;
-      readonly issue_date: string;
-      readonly catalog_number: string;
-      readonly grading_company: string;
-      readonly grade: string;
-      readonly watermark: string;
-      readonly serial: string;
-      readonly url: string;
-      readonly notes: string;
-      readonly owned: boolean;
-      readonly tags: readonly string[];
-      readonly scraped_data?: DomainTypes.JsonValue;
-      readonly [key: string]:
-        | DomainTypes.JsonValue
-        | LockedFile
-        | Readonly<Blob>
-        | undefined;
+    interface ScrapePreviewResult {
+      readonly images: readonly ScrapePreviewImage[];
+      readonly scraped_data: Readonly<Record<string, unknown>>;
     }
 
-    interface PositionInput {
-      readonly mode: string;
-      readonly referenceId?: number;
+    interface ScrapePreviewImage {
+      readonly sourceUrl: string | undefined;
+      readonly type: string;
+      readonly variant: string;
     }
 
-    interface NotePayload {
-      readonly note: DomainTypes.Note;
+    interface CreateCatalogEntryInput {
+      readonly entry: DomainTypes.CatalogEntry;
+      readonly parentId?: number;
     }
 
-    interface NotesPayload {
-      readonly notes: readonly DomainTypes.Note[];
+    interface ExportArchiveResult {
+      readonly filename: string;
+      readonly omittedShowcases: readonly string[];
+      /** Present when the desktop shell saved the archive to disk. */
+      readonly path?: string;
     }
 
-    interface SiblingPayload {
-      readonly siblings?: readonly DomainTypes.Note[];
+    interface OperationStatus {
+      readonly currentOperation: string;
+      readonly details: DomainTypes.JsonValue | undefined;
+      readonly isBusy: boolean;
+      readonly startedAt: string | undefined;
     }
 
-    interface CollectionsPayload {
-      readonly collections: readonly DomainTypes.Collection[];
+    interface TagsPayload {
+      readonly tags: readonly DomainTypes.Tag[];
     }
 
-    interface CollectionPayload {
-      readonly collection: DomainTypes.Collection;
-    }
-
-    interface ShowcasesPayload {
-      readonly showcases: readonly DomainTypes.Showcase[];
-    }
-
-    interface ShowcasePayload {
-      readonly showcase: DomainTypes.Showcase;
-    }
-
-    interface CategoriesPayload {
-      readonly categories: readonly DomainTypes.Category[];
-    }
-
-    interface ShowcaseTreePayload {
-      readonly showcase_id: number;
+    interface ShowcaseNodesPayload {
       readonly nodes: readonly DomainTypes.ShowcaseNode[];
     }
 
@@ -99,42 +75,66 @@ declare global {
       readonly node: DomainTypes.ShowcaseNode;
     }
 
-    interface ShowcaseNodesPayload {
+    interface ShowcaseTreePayload {
       readonly nodes: readonly DomainTypes.ShowcaseNode[];
+      readonly showcase_id: number;
     }
 
-    interface TagsPayload {
-      readonly tags: readonly DomainTypes.Tag[];
+    interface CategoriesPayload {
+      readonly categories: readonly DomainTypes.Category[];
     }
 
-    interface OperationStatus {
-      readonly currentOperation: string;
-      readonly isBusy: boolean;
-      readonly startedAt: string | undefined;
-      readonly details: DomainTypes.JsonValue | undefined;
+    interface ShowcasePayload {
+      readonly showcase: DomainTypes.Showcase;
     }
 
-    interface ExportArchiveResult {
-      readonly filename: string;
-      /** Present when the desktop shell saved the archive to disk. */
-      readonly path?: string;
-      readonly omittedShowcases: readonly string[];
+    interface ShowcasesPayload {
+      readonly showcases: readonly DomainTypes.Showcase[];
     }
 
-    interface CreateCatalogEntryInput {
-      readonly parentId?: number;
-      readonly entry: DomainTypes.CatalogEntry;
+    interface CollectionPayload {
+      readonly collection: DomainTypes.Collection;
     }
 
-    interface ScrapePreviewImage {
-      readonly type: string;
-      readonly variant: string;
-      readonly sourceUrl: string | undefined;
+    interface CollectionsPayload {
+      readonly collections: readonly DomainTypes.Collection[];
     }
 
-    interface ScrapePreviewResult {
-      readonly scraped_data: Readonly<Record<string, unknown>>;
-      readonly images: readonly ScrapePreviewImage[];
+    interface SiblingPayload {
+      readonly siblings?: readonly DomainTypes.Note[];
+    }
+
+    interface NotesPayload {
+      readonly notes: readonly DomainTypes.Note[];
+    }
+
+    interface NotePayload {
+      readonly note: DomainTypes.Note;
+    }
+
+    interface PositionInput {
+      readonly mode: string;
+      readonly referenceId?: number;
+    }
+
+    interface NoteInput {
+      readonly catalog_number: string;
+      readonly denomination: string;
+      readonly grade: string;
+      readonly grading_company: string;
+      readonly issue_date: string;
+      readonly notes: string;
+      readonly owned: boolean;
+      readonly scraped_data?: DomainTypes.JsonValue;
+      readonly serial: string;
+      readonly tags: readonly string[];
+      readonly url: string;
+      readonly watermark: string;
+      readonly [key: string]:
+        | DomainTypes.JsonValue
+        | LockedFile
+        | Readonly<Blob>
+        | undefined;
     }
   }
 }

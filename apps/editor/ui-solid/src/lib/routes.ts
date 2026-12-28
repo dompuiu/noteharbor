@@ -2,27 +2,34 @@ import textValue from "./text";
 
 const CATALOG_ROUTES = {
     allNotes: "/catalog/all-notes",
-    collection: (id: number | string): string =>
-      `/catalog/collections/${id}/view`,
-    collectionEdit: (id: number | string): string =>
-      `/catalog/collections/${id}/edit`,
+    collection: function collection(id: number | string): string {
+      return `/catalog/collections/${id}/view`;
+    },
+    collectionEdit: function collectionEdit(id: number | string): string {
+      return `/catalog/collections/${id}/edit`;
+    },
     collections: "/catalog/collections",
     importExport: "/catalog/import-export",
-    noteEdit: (id: number | string): string => `/catalog/notes/${id}/edit`,
-    noteSlideshow: (
+    noteEdit: function noteEdit(id: number | string): string {
+      return `/catalog/notes/${id}/edit`;
+    },
+    noteSlideshow: function noteSlideshow(
       collectionId: number | string,
       noteId: number | string,
-    ): string =>
-      `/catalog/collections/${collectionId}/view#slideshow/${noteId}`,
+    ): string {
+      return `/catalog/collections/${collectionId}/view#slideshow/${noteId}`;
+    },
   },
   // The Showcases hub's routes. A showcase is one always-editable view: the
   // Canvas saves each add, rename, remove, and reorder as it happens. The old
   // `edit` segment survives only as a redirect for bookmarks.
   SHOWCASE_ROUTES = {
-    showcase: (id: number | string): string =>
-      `/portfolio/showcases/${id}/view`,
-    showcaseEdit: (id: number | string): string =>
-      `/portfolio/showcases/${id}/edit`,
+    showcase: function showcase(id: number | string): string {
+      return `/portfolio/showcases/${id}/view`;
+    },
+    showcaseEdit: function showcaseEdit(id: number | string): string {
+      return `/portfolio/showcases/${id}/edit`;
+    },
     showcases: "/portfolio/showcases",
   },
   // The retired `new` draft id. `+ New showcase` now posts immediately and opens
@@ -50,25 +57,20 @@ const CATALOG_ROUTES = {
   // Hash so a reload comes back into it: `#edit/<noteId>`. The Table screen and
   // The Showcase canvas share the shape.
   noteEditorHash = function noteEditorHash(noteId: number | string): string {
-    return `#edit/${noteId}`;
+    return `#edit/${String(noteId)}`;
   },
   // The Note id in a `#edit/<noteId>` hash, or undefined for any other hash.
   parseNoteEditorHash = function parseNoteEditorHash(
     hash: unknown,
   ): number | undefined {
-    const [path] = textValue(hash ?? "")
-        .replace(/^#/, "")
-        .split("?", 1),
-      match = /^edit\/(?<noteId>\d+)$/.exec(path);
-    let noteId = 0;
-    if (match) {
-      noteId = Number(match[1]);
+    const normalizedHash = textValue(hash ?? ""),
+      [hashPath] = normalizedHash.replace(/^#/, "").split("?", 1),
+      match = /^edit\/(?<noteId>\d+)$/.exec(hashPath),
+      noteId = Number(match?.[1]);
+    if (!Number.isSafeInteger(noteId) || noteId <= 0) {
+      return undefined;
     }
-
-    if (Number.isSafeInteger(noteId) && noteId > 0) {
-      return noteId;
-    }
-    return undefined;
+    return noteId;
   },
   routesModule = {
     CATALOG_ROUTES,

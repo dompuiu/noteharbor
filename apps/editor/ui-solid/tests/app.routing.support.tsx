@@ -26,40 +26,34 @@ const { getCollections, getHealth, getShowcases } = apiModule,
     return <Shell>{properties.children}</Shell>;
   },
   // eslint-disable-next-line max-lines-per-function -- test harness wires the router, providers, and probe.
-  RoutedShell = function RoutedShell(properties: {
-    readonly path: string;
-    readonly preferencesReady?: UiTypes.PreferencesReady;
-  }): JSX.Element {
-    const Router = createAppRouter(memoryHistory(properties.path));
-
-    return (
-      <PreferencesContext value={{ ready: properties.preferencesReady }}>
-        <Router>
-          {(
-            routeProperties: Readonly<{ readonly children?: ReadonlyContent }>,
-          ) => {
-            const content = (
-              <>
-                <LocationProbe />
-                <RoutedShellContent>
-                  {routeProperties.children}
-                </RoutedShellContent>
-              </>
-            );
-            return content;
-          }}
-        </Router>
-      </PreferencesContext>
-    );
-  },
   renderAt = function renderAt(
     path: string,
     preferencesReady?: UiTypes.PreferencesReady,
   ): ReturnType<typeof render> {
+    // eslint-disable-next-line max-lines-per-function -- test render callback wires the router tree.
     return render(() => {
-      const shell = (
-        <RoutedShell path={path} preferencesReady={preferencesReady} />
-      );
+      const Router = createAppRouter(memoryHistory(path)),
+        shell = (
+          <PreferencesContext value={{ ready: preferencesReady }}>
+            <Router>
+              {(
+                routeProperties: Readonly<{
+                  readonly children?: ReadonlyContent;
+                }>,
+              ) => {
+                const content = (
+                  <>
+                    <LocationProbe />
+                    <RoutedShellContent>
+                      {routeProperties.children}
+                    </RoutedShellContent>
+                  </>
+                );
+                return content;
+              }}
+            </Router>
+          </PreferencesContext>
+        );
       return shell;
     });
   },

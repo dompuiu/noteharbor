@@ -9,21 +9,6 @@ interface RowTarget {
   readonly id: number | string;
 }
 
-interface SidebarItem {
-  readonly icon: IconName;
-  readonly key: string;
-  readonly label: string;
-  readonly to?: string;
-  readonly ariaLabel?: string;
-  readonly count?: number | string;
-  readonly matches?: (pathname: string) => boolean;
-  readonly collectionId?: number | string;
-  readonly showcaseId?: number;
-  readonly pending?: boolean;
-  readonly type?: "action";
-  readonly actionKind?: "new-collection" | "new-showcase";
-}
-
 interface SidebarGroup {
   readonly id: string;
   readonly icon: IconName;
@@ -31,20 +16,29 @@ interface SidebarGroup {
   readonly items: readonly SidebarItem[];
 }
 
+interface SidebarItem {
+  readonly actionKind?: "new-collection" | "new-showcase";
+  readonly ariaLabel?: string;
+  readonly collectionId?: number | string;
+  readonly count?: number | string;
+  readonly icon: IconName;
+  readonly key: string;
+  readonly label: string;
+  readonly matches?: (pathname: string) => boolean;
+  readonly pending?: boolean;
+  readonly showcaseId?: number;
+  readonly to?: string;
+  readonly type?: "action";
+}
+
 const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
   REORDER_FAILURE_MESSAGE = "Couldn't save the new order — it was restored.",
-  ALL_NOTES_ITEM: SidebarItem = {
-    icon: "list",
-    key: "all-notes",
-    label: "All notes",
-    matches: (pathname) => pathname === CATALOG_ROUTES.allNotes,
-    to: CATALOG_ROUTES.allNotes,
-  },
-  IMPORT_EXPORT_ITEM: SidebarItem = {
-    icon: "swap",
-    key: "import-export",
-    label: "Import / Export",
-    to: CATALOG_ROUTES.importExport,
+  NEW_SHOWCASE_ITEM: SidebarItem = {
+    actionKind: "new-showcase",
+    icon: "plus",
+    key: "new-showcase",
+    label: "New showcase",
+    type: "action",
   },
   NEW_COLLECTION_ITEM: SidebarItem = {
     actionKind: "new-collection",
@@ -53,12 +47,18 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     label: "New collection",
     type: "action",
   },
-  NEW_SHOWCASE_ITEM: SidebarItem = {
-    actionKind: "new-showcase",
-    icon: "plus",
-    key: "new-showcase",
-    label: "New showcase",
-    type: "action",
+  IMPORT_EXPORT_ITEM: SidebarItem = {
+    icon: "swap",
+    key: "import-export",
+    label: "Import / Export",
+    to: CATALOG_ROUTES.importExport,
+  },
+  ALL_NOTES_ITEM: SidebarItem = {
+    icon: "list",
+    key: "all-notes",
+    label: "All notes",
+    matches: (pathname) => pathname === CATALOG_ROUTES.allNotes,
+    to: CATALOG_ROUTES.allNotes,
   },
   segmenter = new Intl.Segmenter(),
   isItemActive = function isItemActive(
@@ -108,61 +108,62 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     return undefined;
   },
   railIdentity = function railIdentity(item: SidebarItem): string {
-    if (Number.isFinite(item.count)) {
-      return String(item.count);
+    const { count, label, showcaseId } = item;
+    if (Number.isFinite(count)) {
+      return String(count);
     }
     if (
-      item.showcaseId !== undefined &&
-      typeof item.count === "string" &&
-      item.count.trim()
+      showcaseId !== undefined &&
+      typeof count === "string" &&
+      count.trim().length > 0
     ) {
-      return item.count.replaceAll(/\s+/g, "");
+      return count.replaceAll(/\s+/g, "");
     }
-    return initialsOf(item.label);
+    return initialsOf(label);
   },
   isReorderableItem = function isReorderableItem(item: SidebarItem): boolean {
-    if (item.pending === true) {
-      return false;
-    }
-    return item.showcaseId !== undefined || item.collectionId !== undefined;
+    const isPending = item.pending === true,
+      hasSavedId =
+        item.showcaseId !== undefined || item.collectionId !== undefined;
+    return !isPending && hasSavedId;
   },
   isCollectionPathMatch = function isCollectionPathMatch(
     collectionId: number,
     pathname: string,
   ): boolean {
-    return (
-      pathname === CATALOG_ROUTES.collection(collectionId) ||
-      pathname === CATALOG_ROUTES.collectionEdit(collectionId)
-    );
+    const viewPath = CATALOG_ROUTES.collection(collectionId),
+      editPath = CATALOG_ROUTES.collectionEdit(collectionId);
+    return pathname === viewPath || pathname === editPath;
   },
   collectionSidebarItem = function collectionSidebarItem(
     collection: DomainTypes.Collection,
   ): SidebarItem {
+    const collectionId = collection.id;
     return {
-      collectionId: collection.id,
+      collectionId,
       count: collection.note_count,
       icon: "banknote",
-      key: `collection-${collection.id}`,
+      key: `collection-${collectionId}`,
       label: collection.name,
-      matches: (pathname) => isCollectionPathMatch(collection.id, pathname),
-      to: CATALOG_ROUTES.collection(collection.id),
+      matches: (pathname) => isCollectionPathMatch(collectionId, pathname),
+      to: CATALOG_ROUTES.collection(collectionId),
     };
   },
   draftCollectionSidebarItem =
     function draftCollectionSidebarItem(pendingCollection: {
       readonly name: string;
     }): SidebarItem {
-      const draftLabel = pendingCollection.name.trim() || "Collection";
+      const draftLabel = pendingCollection.name.trim() || "Collection",
+        editPath = CATALOG_ROUTES.collectionEdit(NEW_COLLECTION_ID);
       return {
         ariaLabel: `Unsaved collection: ${draftLabel}`,
         collectionId: NEW_COLLECTION_ID,
         icon: "banknote",
         key: "collection-new",
         label: draftLabel,
-        matches: (pathname) =>
-          pathname === CATALOG_ROUTES.collectionEdit(NEW_COLLECTION_ID),
+        matches: (pathname) => pathname === editPath,
         pending: true,
-        to: CATALOG_ROUTES.collectionEdit(NEW_COLLECTION_ID),
+        to: editPath,
       };
     },
   collectionSidebarItems = function collectionSidebarItems(
@@ -172,10 +173,10 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     const items = collections.map((collection) =>
       collectionSidebarItem(collection),
     );
-    if (pendingCollection) {
-      items.push(draftCollectionSidebarItem(pendingCollection));
+    if (!pendingCollection) {
+      return items;
     }
-    return items;
+    return [...items, draftCollectionSidebarItem(pendingCollection)];
   },
   showcaseSidebarItems = function showcaseSidebarItems(
     showcases: readonly DomainTypes.Showcase[],

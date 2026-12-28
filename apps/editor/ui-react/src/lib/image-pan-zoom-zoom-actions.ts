@@ -65,14 +65,15 @@ const { lowerZoomScale } = imagePanZoomHelpersModule,
   clearZoomStyle = function clearZoomStyle(
     image: LockedHTMLImageElement,
   ): void {
-    Reflect.set(image.style, "height", "");
-    Reflect.set(image.style, "left", "");
-    Reflect.set(image.style, "maxHeight", "");
-    Reflect.set(image.style, "maxWidth", "");
-    Reflect.set(image.style, "position", "");
-    Reflect.set(image.style, "top", "");
-    Reflect.set(image.style, "transform", "");
-    Reflect.set(image.style, "width", "");
+    const imageStyle = image.style;
+    Reflect.set(imageStyle, "height", "");
+    Reflect.set(imageStyle, "left", "");
+    Reflect.set(imageStyle, "maxHeight", "");
+    Reflect.set(imageStyle, "maxWidth", "");
+    Reflect.set(imageStyle, "position", "");
+    Reflect.set(imageStyle, "top", "");
+    Reflect.set(imageStyle, "transform", "");
+    Reflect.set(imageStyle, "width", "");
   },
   setZoomStyle = function setZoomStyle(options: {
     readonly image: LockedHTMLImageElement;

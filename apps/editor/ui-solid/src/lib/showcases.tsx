@@ -6,13 +6,11 @@ import apiModule from "./api";
 import errorMessage from "./error-message";
 
 interface ShowcasesContextValue {
-  readonly showcases: readonly DomainTypes.Showcase[];
-  readonly loadingShowcases: boolean;
-  readonly showcasesError: string;
   readonly createShowcase: (name?: string) => Promise<DomainTypes.Showcase>;
   readonly deleteShowcase: (
     showcaseId: number,
   ) => Promise<{ nextShowcaseId: number | undefined }>;
+  readonly loadingShowcases: boolean;
   readonly refreshShowcases: () => Promise<void>;
   readonly renameShowcase: (
     showcaseId: number,
@@ -21,6 +19,8 @@ interface ShowcasesContextValue {
   readonly reorderShowcases: (
     ids: readonly number[],
   ) => Promise<readonly DomainTypes.Showcase[]>;
+  readonly showcases: readonly DomainTypes.Showcase[];
+  readonly showcasesError: string;
 }
 
 interface ShowcasesState {
