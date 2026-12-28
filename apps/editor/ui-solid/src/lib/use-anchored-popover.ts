@@ -1,0 +1,209 @@
+/* oxlint-disable eslint/max-lines-per-function, typescript/prefer-readonly-parameter-types -- Anchored popover hook owns open state, positioning, and dismissal with mutable element boxes. */
+import {
+  type Accessor,
+  createEffect,
+  createMemo,
+  createSignal,
+} from "solid-js";
+import anchoredPopoverPositionModule from "./anchored-popover-position";
+import anchoredPopoverScrollModule from "./anchored-popover-scroll";
+import { useLocation } from "@solidjs/router";
+
+// Shared open state, positioning, and dismissal for a button-anchored popover.
+interface UseAnchoredPopoverOptions {
+  readonly align?: () => "start" | "end";
+  readonly closeOnRouteChange?: () => boolean;
+  readonly revealOnOpen?: () => boolean;
+}
+
+interface PopoverPosition {
+  readonly left: number;
+  readonly top: number;
+}
+
+interface ElementBox<T> {
+  current?: T;
+}
+
+interface ScrollTargetBox {
+  current: Set<EventTarget>;
+}
+
+interface PopoverDismissContext {
+  readonly buttonReference: ElementBox<LockedHTMLButtonElement>;
+  readonly menuReference: ElementBox<LockedHTMLDivElement>;
+  readonly revealScrollTargetsReference: ScrollTargetBox;
+  readonly setOpen: (isOpen: boolean) => void;
+}
+
+interface PopoverDismissHandlers {
+  readonly handleMove: (event: Event) => void;
+  readonly handleOutsidePress: (event: Event) => void;
+}
+
+interface AnchoredPopoverResult {
+  readonly buttonReference: ElementBox<LockedHTMLButtonElement>;
+  readonly menuReference: ElementBox<LockedHTMLDivElement>;
+  readonly open: Accessor<boolean>;
+  readonly openPopover: () => void;
+  readonly position: Accessor<PopoverPosition | undefined>;
+  readonly setOpen: (isOpen: boolean) => void;
+}
+
+const { positionPopover, positionWhenOpen } = anchoredPopoverPositionModule,
+  { moveAnchorIntoView } = anchoredPopoverScrollModule,
+  isNode = function isNode(
+    target: LockedEventTarget | null | undefined,
+  ): target is Node {
+    return target instanceof Node;
+  },
+  closeOnOutsidePress = function closeOnOutsidePress(
+    event: Event,
+    context: PopoverDismissContext,
+  ): void {
+    if (
+      isNode(event.target) &&
+      context.menuReference.current?.contains(event.target) === true
+    ) {
+      return;
+    }
+    if (
+      isNode(event.target) &&
+      context.buttonReference.current?.contains(event.target) === true
+    ) {
+      return;
+    }
+    context.setOpen(false);
+  },
+  closeOnMove = function closeOnMove(
+    event: Event,
+    context: PopoverDismissContext,
+  ): void {
+    // Ignore the reveal's own first scroll events; a later scroll still closes.
+    const targets = context.revealScrollTargetsReference.current;
+    if (isNode(event.target) && targets.has(event.target)) {
+      targets.delete(event.target);
+      return;
+    }
+    context.setOpen(false);
+  },
+  createPopoverDismissHandlers = function createPopoverDismissHandlers(
+    context: PopoverDismissContext,
+  ): PopoverDismissHandlers {
+    return {
+      handleMove: (event): void => {
+        closeOnMove(event, context);
+      },
+      handleOutsidePress: (event): void => {
+        closeOnOutsidePress(event, context);
+      },
+    };
+  },
+  startPopoverDismiss = function startPopoverDismiss(
+    handlers: PopoverDismissHandlers,
+  ): () => void {
+    const { handleMove, handleOutsidePress } = handlers;
+    document.addEventListener("mousedown", handleOutsidePress);
+    document.addEventListener("touchstart", handleOutsidePress);
+    window.addEventListener("scroll", handleMove, { capture: true });
+    window.addEventListener("resize", handleMove);
+    return (): void => {
+      document.removeEventListener("mousedown", handleOutsidePress);
+      document.removeEventListener("touchstart", handleOutsidePress);
+      window.removeEventListener("scroll", handleMove, true);
+      window.removeEventListener("resize", handleMove);
+    };
+  },
+  useAnchoredPopover = function useAnchoredPopover(
+    options: UseAnchoredPopoverOptions = {},
+  ): AnchoredPopoverResult {
+    const [openSignal, setOpenSignal] = createSignal(false),
+      [rawPosition, setRawPosition] = createSignal<
+        PopoverPosition | undefined
+      >(),
+      buttonReference: ElementBox<LockedHTMLButtonElement> = {},
+      menuReference: ElementBox<LockedHTMLDivElement> = {},
+      revealScrollTargetsReference: ScrollTargetBox = { current: new Set() },
+      location = useLocation(),
+      locationKey = createMemo(
+        () => `${location.pathname}${location.search}${location.hash}`,
+      ),
+      setOpen = function setOpen(isOpen: boolean): void {
+        setOpenSignal(isOpen);
+      },
+      openPopover = function openPopover(): void {
+        if (options.revealOnOpen?.() === true) {
+          revealScrollTargetsReference.current = moveAnchorIntoView(
+            buttonReference.current ?? undefined,
+          );
+        } else {
+          revealScrollTargetsReference.current = new Set();
+        }
+        setOpenSignal(true);
+      },
+      context: PopoverDismissContext = {
+        buttonReference,
+        menuReference,
+        revealScrollTargetsReference,
+        setOpen,
+      },
+      position = createMemo(() =>
+        positionWhenOpen(openSignal(), rawPosition()),
+      ),
+      locationState: { key?: string } = {};
+    createEffect(
+      () => {
+        const routeOptions = {
+          closeOnRouteChange: options.closeOnRouteChange?.() === true,
+          key: locationKey(),
+        };
+        return routeOptions;
+      },
+      (current) => {
+        if (
+          locationState.key !== undefined &&
+          current.key !== locationState.key &&
+          current.closeOnRouteChange
+        ) {
+          setOpen(false);
+        }
+        locationState.key = current.key;
+      },
+    );
+    createEffect(openSignal, (isOpen) => {
+      if (!isOpen) {
+        return (): void => undefined;
+      }
+      return startPopoverDismiss(createPopoverDismissHandlers(context));
+    });
+    createEffect(
+      () => {
+        const positionOptions = {
+          align: options.align?.() ?? "start",
+          open: openSignal(),
+        };
+        return positionOptions;
+      },
+      (current) => {
+        if (!current.open) {
+          return;
+        }
+        const button = buttonReference.current,
+          menu = menuReference.current;
+        if (!button || !menu) {
+          return;
+        }
+        setRawPosition(positionPopover(button, menu, current.align));
+      },
+    );
+    return {
+      buttonReference,
+      menuReference,
+      open: openSignal,
+      openPopover,
+      position,
+      setOpen,
+    };
+  };
+
+export default useAnchoredPopover;
