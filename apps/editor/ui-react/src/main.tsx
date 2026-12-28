@@ -1,9 +1,11 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import type UiTypes from "./types/ui";
 import allNotesColumnsModule from "./lib/all-notes-columns";
 import appModule from "./app";
 import isDesktopRuntime from "./lib/app-mode";
 import notesTableStateModule from "./lib/notes-table-state";
+import routeScreensModule from "./components/app-route-screens";
 
 import "./styles/tokens.css";
 import "./styles/layout.css";
@@ -36,6 +38,7 @@ import domTypeGuards from "./lib/dom-guards";
 const { App } = appModule,
   { hydrateDesktopAllNotesTableState } = allNotesColumnsModule,
   { hydrateDesktopTableStates } = notesTableStateModule,
+  { scheduleRoutePrefetch } = routeScreensModule,
   requireRootElement = function requireRootElement(
     element: LockedElement | undefined,
   ): Element {
@@ -47,34 +50,32 @@ const { App } = appModule,
   },
   container = document.querySelector("#root"),
   root = ReactDOM.createRoot(requireRootElement(container ?? undefined)),
-  renderState = { key: 0 },
-  renderApp = function renderApp(): void {
-    root.render(
-      <React.StrictMode>
-        <App key={renderState.key} />
-      </React.StrictMode>,
-    );
-  },
-  hydrateDesktopPreferences =
-    async function hydrateDesktopPreferences(): Promise<void> {
-      await Promise.all([
-        hydrateDesktopTableStates(),
-        hydrateDesktopAllNotesTableState(),
-      ]);
-      if (!isDesktopRuntime) {
-        return;
+  startDesktopPreferencesHydration =
+    async function startDesktopPreferencesHydration(): Promise<void> {
+      try {
+        await Promise.all([
+          hydrateDesktopTableStates(),
+          hydrateDesktopAllNotesTableState(),
+        ]);
+      } catch {
+        // The app still renders when desktop preference hydration fails.
       }
-      renderState.key += 1;
-      renderApp();
-    };
+    },
+  resolvePreferencesReady = function resolvePreferencesReady():
+    | UiTypes.PreferencesReady
+    | undefined {
+    if (!isDesktopRuntime) {
+      return undefined;
+    }
+    return startDesktopPreferencesHydration();
+  },
+  preferencesReady = resolvePreferencesReady();
 
-// The desktop shell's `localStorage` origin changes with the embedded server's
-// Port, so saved table structures are restored from file-backed preferences.
-// Render first, then hydrate; on desktop remount once so the first table read
-// Sees restored values.
-renderApp();
-try {
-  await hydrateDesktopPreferences();
-} catch {
-  // The app still renders when desktop preference hydration fails.
-}
+// The shell paints immediately; on desktop its route content waits for the
+// File-backed table structures so the first read sees restored values.
+root.render(
+  <React.StrictMode>
+    <App preferencesReady={preferencesReady} />
+  </React.StrictMode>,
+);
+scheduleRoutePrefetch();

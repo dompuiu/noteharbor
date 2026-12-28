@@ -22,10 +22,11 @@ const { version: appVersion } = packageJson,
 
 export default defineConfig({
   build: {
-    // Tauri serves dist from disk, so splitting node_modules and app features
-    // Into separate chunks only silences the >500 kB warning and improves
-    // Caching. Vite injects all chunks into index.html automatically; no
-    // Lazy() or Suspense changes, so runtime behavior is identical.
+    // Tauri serves dist from disk. Split vendor and feature chunks for
+    // Caching, keep modules the shell loads in the shell chunk, and leave lazy
+    // Route screens in feature chunks that load on navigation. Feature groups
+    // Do not capture dependencies recursively so shell modules stay out of
+    // Their chunks.
     rolldownOptions: {
       // React Compiler consumes module-level "use no memo" before bundling.
       // Dropping the directive afterward is harmless, so silence the
@@ -40,21 +41,32 @@ export default defineConfig({
               test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/,
             },
             {
+              // Modules the initial shell imports from feature folders belong
+              // In the shell chunk, not in a lazy route chunk.
+              includeDependenciesRecursively: false,
+              name: "shell",
+              priority: 16,
+              test: /src[\\/](?:components[\\/]showcase-performance-boundary\.tsx|lib[\\/](?:all-notes-columns\.ts|notes-table-state\.ts|showcases(?:-state)?\.tsx?|showcase-note-labels\.ts|showcase-tree(?:-(?:catalog-labels|catalog-state|index|mutate|ownership|walk))?\.ts|table-columns\.ts|table-column-(?:catalog|layout|model|search|values)\.ts|table-view-state\.ts))/,
+            },
+            {
               name: "router",
               priority: 15,
               test: /node_modules[\\/]react-router/,
             },
             {
+              includeDependenciesRecursively: false,
               name: "showcase-picker",
               priority: 14,
               test: /src[\\/](?:components|lib)[\\/](?:showcase-add|showcase-ghost|showcase-note-picker|showcase-sibling|showcase-spring|showcase-tray|use-showcase-picker|use-showcase-sibling)/,
             },
             {
+              includeDependenciesRecursively: false,
               name: "showcase",
               priority: 13,
               test: /src[\\/](?:components|lib)[\\/](?:showcase|use-showcase|slideshow|slide-)/,
             },
             {
+              includeDependenciesRecursively: false,
               name: "table",
               priority: 12,
               test: /src[\\/](?:components|lib)[\\/](?:all-notes|bulk-|column-picker|move-notes|note-row|note-rows|note-runs|notes-table|position-picker|table-|tag-|tags-|use-all-notes|use-notes-table|use-table)/,
@@ -66,6 +78,8 @@ export default defineConfig({
             },
           ],
         },
+        // Keep module initialization valid across the split feature chunks.
+        strictExecutionOrder: true,
       },
     },
   },

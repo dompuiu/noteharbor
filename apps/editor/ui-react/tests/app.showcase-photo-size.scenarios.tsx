@@ -8,6 +8,7 @@ import apiModule from "../src/lib/api";
 import appModule from "../src/app";
 import collectionsModule from "../src/lib/collections";
 import fixturesModule from "./support/fixtures";
+import preloadShowcaseScreen from "./support/preload-showcase-screen";
 import routesModule from "../src/lib/routes";
 import runWithSetupModule from "./support/run-with-setup";
 import showcasesModule from "../src/lib/showcases";
@@ -57,7 +58,8 @@ const {
       showcase_id: 1,
     });
   },
-  setupTest = function setupTest(): void {
+  setupTest = async function setupTest(): Promise<void> {
+    await preloadShowcaseScreen();
     vi.clearAllMocks();
     localStorage.clear();
     mockPhotoSizeBootstrap();

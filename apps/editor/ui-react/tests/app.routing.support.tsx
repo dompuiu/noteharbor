@@ -1,6 +1,7 @@
 import { type JSX, StrictMode } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { render, screen } from "@testing-library/react";
+import type UiTypes from "../src/types/ui";
 import apiModule from "../src/lib/api";
 import appModule from "../src/app";
 import collectionsModule from "../src/lib/collections";
@@ -20,29 +21,40 @@ const { getCollections, getHealth, getShowcases } = apiModule,
     const location = useLocation();
     return <output data-testid="pathname">{location.pathname}</output>;
   },
-  RoutedShellContent = function RoutedShellContent(): JSX.Element {
+  RoutedShellContent = function RoutedShellContent({
+    preferencesReady,
+  }: {
+    readonly preferencesReady?: UiTypes.PreferencesReady;
+  }): JSX.Element {
     return (
       <CollectionsProvider>
         <ShowcasesProvider>
-          <ShellContent />
+          <ShellContent preferencesReady={preferencesReady} />
         </ShowcasesProvider>
       </CollectionsProvider>
     );
   },
   RoutedShell = function RoutedShell({
     path,
+    preferencesReady,
   }: {
     readonly path: string;
+    readonly preferencesReady?: UiTypes.PreferencesReady;
   }): JSX.Element {
     return (
       <MemoryRouter initialEntries={[path]}>
         <LocationProbe />
-        <RoutedShellContent />
+        <RoutedShellContent preferencesReady={preferencesReady} />
       </MemoryRouter>
     );
   },
-  renderAt = function renderAt(path: string): ReturnType<typeof render> {
-    return render(<RoutedShell path={path} />);
+  renderAt = function renderAt(
+    path: string,
+    preferencesReady?: UiTypes.PreferencesReady,
+  ): ReturnType<typeof render> {
+    return render(
+      <RoutedShell path={path} preferencesReady={preferencesReady} />,
+    );
   },
   // Mirrors main.jsx, which mounts the app inside StrictMode. StrictMode runs the
   // Mount effect, its cleanup, then the effect again, which is exactly what used

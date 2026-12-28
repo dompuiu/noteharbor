@@ -2,6 +2,7 @@
 // Confirmation handles without importing components.
 
 declare namespace UiTypes {
+  type PreferencesReady = Readonly<Promise<void>>;
   type ToastTone = "success" | "danger" | "info";
 
   interface ToastAction {

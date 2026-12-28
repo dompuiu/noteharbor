@@ -108,7 +108,7 @@ declare namespace DomainTypes {
     readonly created_at: string | undefined;
     readonly updated_at: string | undefined;
     readonly tags: readonly Tag[];
-    /** Added by the All notes fan-out; never stored on the server. */
+    /** Added by the All notes collection join; never stored on the server. */
     readonly collection?: string;
     readonly collection_name?: string;
     readonly collection_order?: number;

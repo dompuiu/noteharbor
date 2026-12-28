@@ -3,9 +3,12 @@
 //! Behavior notes (ticket 09):
 //! - Notes/tags routers are dual-mounted: `/api/collections/:id/notes|tags`
 //!   and bare `/api/notes|tags` (bare resolves the first collection in
-//!   sidebar order). A bare route on an empty library answers `500
-//!   { error: 'No collections available.' }` — the db-layer throw rendered
-//!   as a response instead of hanging without a response.
+//!   sidebar order). `GET /api/notes?scope=all` lists every collection in
+//!   sidebar order and works on an empty library; any other `scope`, or
+//!   `scope=all` on a collection path, answers `400`. A bare route on an empty
+//!   library answers `500 { error: 'No collections available.' }` — the
+//!   db-layer throw rendered as a response instead of hanging without a
+//!   response.
 //! - Route-level catch semantics are: POST/PUT/reorder/move
 //!   answer any database failure as 400 with the message (404s for unknown
 //!   collections/notes preserved), while GET/DELETE propagate `AppError`

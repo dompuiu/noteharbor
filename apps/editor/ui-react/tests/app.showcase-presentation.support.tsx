@@ -6,6 +6,7 @@ import apiModule from "../src/lib/api";
 import appModule from "../src/app";
 import collectionsModule from "../src/lib/collections";
 import fixturesModule from "./support/fixtures";
+import preloadShowcaseScreen from "./support/preload-showcase-screen";
 import routesModule from "../src/lib/routes";
 import showcasesModule from "../src/lib/showcases";
 import userEvent from "@testing-library/user-event";
@@ -222,7 +223,8 @@ const required = function required<T>(value: T | null | undefined): T {
       await screen.findByRole("button", { name: "Open grouping Sub" }),
     );
   },
-  setupTest = function setupTest(): void {
+  setupTest = async function setupTest(): Promise<void> {
+    await preloadShowcaseScreen();
     vi.clearAllMocks();
     localStorage.clear();
     vi.mocked(getHealth).mockResolvedValue({ connected: true });

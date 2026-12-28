@@ -1,16 +1,14 @@
 "use no memo";
 
-import { type JSX, Suspense, lazy } from "react";
+import { type JSX, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import type AllNotesScreenDefault from "./all-notes-screen";
 import type ApiTypes from "../types/api";
-import type CollectionScreenDefault from "./collection-screen";
 import ConnectionError from "./connection-error";
 import type DomainTypes from "../types/domain";
-import type ImportScreenDefault from "./import-screen";
 import ShowcasePerformanceBoundary from "./showcase-performance-boundary";
-import type ShowcaseScreenDefault from "./showcase-screen";
+import type UiTypes from "../types/ui";
 import appRouteDestinationsModule from "./app-route-destinations";
+import routeScreensModule from "./app-route-screens";
 import routesModule from "../lib/routes";
 
 interface ShellContentOptions {
@@ -22,6 +20,7 @@ interface ShellContentOptions {
   readonly loadingCollections: boolean;
   readonly loadingShowcases: boolean;
   readonly noteEditorCollection: DomainTypes.Collection | undefined;
+  readonly preferencesReady?: UiTypes.PreferencesReady;
   readonly showcases: readonly DomainTypes.Showcase[];
   readonly showcasesError: string;
   readonly showEmptyLibrary: boolean;
@@ -34,30 +33,8 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
     NoteEditorDestination,
     ShowcaseEditRedirect,
   } = appRouteDestinationsModule,
-  loadAllNotesScreen = async function loadAllNotesScreen(): Promise<{
-    default: typeof AllNotesScreenDefault;
-  }> {
-    return import("./all-notes-screen");
-  },
-  loadCollectionScreen = async function loadCollectionScreen(): Promise<{
-    default: typeof CollectionScreenDefault;
-  }> {
-    return import("./collection-screen");
-  },
-  loadImportScreen = async function loadImportScreen(): Promise<{
-    default: typeof ImportScreenDefault;
-  }> {
-    return import("./import-screen");
-  },
-  loadShowcaseScreen = async function loadShowcaseScreen(): Promise<{
-    default: typeof ShowcaseScreenDefault;
-  }> {
-    return import("./showcase-screen");
-  },
-  AllNotesScreen = lazy(loadAllNotesScreen),
-  CollectionScreen = lazy(loadCollectionScreen),
-  ImportScreen = lazy(loadImportScreen),
-  ShowcaseScreen = lazy(loadShowcaseScreen),
+  { AllNotesScreen, CollectionScreen, ImportScreen, ShowcaseScreen } =
+    routeScreensModule,
   routeFallback = (
     <section className="screen-stack narrow-stack">
       <div className="panel">
@@ -83,18 +60,80 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
       />
     );
   },
-  catalogCollectionRoutes = function catalogCollectionRoutes(): JSX.Element {
+  useIsPreferencesHydrated = function useIsPreferencesHydrated(
+    preferencesReady: UiTypes.PreferencesReady,
+  ): boolean {
+    const [isHydrated, setIsHydrated] = useState(false);
+    useEffect(() => {
+      let isCurrent = true;
+      const markHydrated = function markHydrated(): void {
+        if (isCurrent) {
+          setIsHydrated(true);
+        }
+      };
+      void preferencesReady.then(markHydrated).catch(markHydrated);
+      return (): void => {
+        isCurrent = false;
+      };
+    }, [preferencesReady]);
+    return isHydrated;
+  },
+  HydratedTableRoute = function HydratedTableRoute({
+    children,
+    preferencesReady,
+  }: {
+    readonly children: LockedReactElement;
+    readonly preferencesReady: UiTypes.PreferencesReady;
+  }): JSX.Element {
+    const isHydrated = useIsPreferencesHydrated(preferencesReady);
+    if (!isHydrated) {
+      return routeFallback;
+    }
+    return children;
+  },
+  hydratedTableRoute = function hydratedTableRoute(
+    element: LockedReactElement,
+    options: ShellContentOptions,
+  ): JSX.Element {
+    if (!options.preferencesReady) {
+      return element;
+    }
+    return (
+      <HydratedTableRoute preferencesReady={options.preferencesReady}>
+        {element}
+      </HydratedTableRoute>
+    );
+  },
+  collectionScreenRoute = function collectionScreenRoute(
+    mode: "edit" | "view",
+    options: ShellContentOptions,
+  ): JSX.Element {
+    let path = CATALOG_ROUTES.collection(":id");
+    if (mode === "edit") {
+      path = CATALOG_ROUTES.collectionEdit(":id");
+    }
+
+    return (
+      <Route
+        element={hydratedTableRoute(
+          <CollectionScreen key={`collection-${mode}`} mode={mode} />,
+          options,
+        )}
+        path={path}
+      />
+    );
+  },
+  catalogCollectionRoutes = function catalogCollectionRoutes(
+    options: ShellContentOptions,
+  ): JSX.Element {
     return (
       <>
-        <Route element={<AllNotesScreen />} path={CATALOG_ROUTES.allNotes} />
         <Route
-          element={<CollectionScreen key="collection-view" mode="view" />}
-          path={CATALOG_ROUTES.collection(":id")}
+          element={hydratedTableRoute(<AllNotesScreen />, options)}
+          path={CATALOG_ROUTES.allNotes}
         />
-        <Route
-          element={<CollectionScreen key="collection-edit" mode="edit" />}
-          path={CATALOG_ROUTES.collectionEdit(":id")}
-        />
+        {collectionScreenRoute("view", options)}
+        {collectionScreenRoute("edit", options)}
         <Route
           element={<CollectionHomeRedirect />}
           path={CATALOG_ROUTES.collections}
@@ -181,6 +220,22 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
       <Route element={<Navigate replace to={DEFAULT_DESTINATION} />} path="*" />
     );
   },
+  ShellRoutes = function ShellRoutes({
+    options,
+  }: {
+    readonly options: ShellContentOptions;
+  }): JSX.Element {
+    return (
+      <Routes>
+        {catalogCollectionRoutes(options)}
+        {catalogRetiredRoute()}
+        {catalogImportRoute(options)}
+        {catalogNoteEditorRoute(options)}
+        {showcaseRoutes()}
+        {catalogWildcardRoute()}
+      </Routes>
+    );
+  },
   resolveShellContent = function resolveShellContent(
     options: ShellContentOptions,
   ): JSX.Element {
@@ -189,14 +244,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
     }
     return (
       <Suspense fallback={routeFallback}>
-        <Routes>
-          {catalogCollectionRoutes()}
-          {catalogRetiredRoute()}
-          {catalogImportRoute(options)}
-          {catalogNoteEditorRoute(options)}
-          {showcaseRoutes()}
-          {catalogWildcardRoute()}
-        </Routes>
+        <ShellRoutes options={options} />
       </Suspense>
     );
   };

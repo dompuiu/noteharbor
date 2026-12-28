@@ -44,7 +44,8 @@ const { buildNoteRequestOptions } = formModule,
   },
   // The All notes screen's single data seam. It reads every collection in one
   // Request, then adds the collection name/order the screen uses for grouping
-  // And display. `fields` narrows the server payload.
+  // And display. `fields` narrows the server payload; `collection_id` stays in
+  // The request because it is how each row finds its collection context.
   allNotesCollectionMeta = function allNotesCollectionMeta(
     collections: readonly DomainTypes.Collection[],
   ): ReadonlyMap<number, { readonly index: number; readonly name: string }> {
@@ -56,6 +57,18 @@ const { buildNoteRequestOptions } = formModule,
       meta.set(collection.id, { index: index + 1, name: collection.name });
     }
     return meta;
+  },
+  allNotesRequestFields = function allNotesRequestFields(
+    fields: readonly string[] | undefined,
+  ): readonly string[] | undefined {
+    if (
+      fields === undefined ||
+      fields.length === 0 ||
+      fields.includes("collection_id")
+    ) {
+      return fields;
+    }
+    return [...fields, "collection_id"];
   },
   allNotesCollectionNote = function allNotesCollectionNote(
     note: DomainTypes.Note,
@@ -77,16 +90,20 @@ const { buildNoteRequestOptions } = formModule,
       return { notes: [] };
     }
     const response = await request(
-        `/api/notes?scope=all${fieldsQuery(fields).replace("?", "&")}`,
+        `/api/notes?scope=all${fieldsQuery(allNotesRequestFields(fields)).replace("?", "&")}`,
       ),
       payload = await handleResponse<ApiTypes.NotesPayload>(response),
       meta = allNotesCollectionMeta(collections),
       notes: DomainTypes.Note[] = [];
     for (const note of readNotesValue(payload.notes)) {
-      const collection = meta.get(note.collection_id);
-      if (collection) {
-        notes.push(allNotesCollectionNote(note, collection));
-      }
+      const collection = meta.get(note.collection_id),
+        fallbackCollection = {
+          index: collections.length + 1,
+          name: "Unknown collection",
+        };
+      notes.push(
+        allNotesCollectionNote(note, collection ?? fallbackCollection),
+      );
     }
     return { notes };
   },

@@ -1655,6 +1655,95 @@ async fn bare_notes_and_tags_resolve_the_first_collection() {
 }
 
 #[tokio::test]
+async fn all_scope_lists_every_collection_in_sidebar_order_with_tags() {
+    let (_dir, state) = fresh_state();
+    let app = create_app(state);
+    let first = create_collection(app.clone(), "All First").await;
+    let second = create_collection(app.clone(), "All Second").await;
+    let first_id = first["id"].as_i64().unwrap();
+    let second_id = second["id"].as_i64().unwrap();
+    create_note(
+        app.clone(),
+        first_id,
+        json!({ "denomination": "1 Lei", "tags": ["first"] }),
+    )
+    .await;
+    create_note(
+        app.clone(),
+        second_id,
+        json!({ "denomination": "2 Lei", "tags": ["second"] }),
+    )
+    .await;
+
+    let (status, _) = call(
+        app.clone(),
+        "POST",
+        "/api/collections/reorder",
+        Some(json!({ "ids": [second_id, first_id] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+
+    let (status, body) = call(app.clone(), "GET", "/api/notes?scope=all", None).await;
+    assert_eq!(status, StatusCode::OK, "{body:?}");
+    let listed: Vec<&Value> = body["notes"].as_array().unwrap().iter().collect();
+    assert_eq!(listed[0]["denomination"], json!("2 Lei"));
+    assert_eq!(listed[1]["denomination"], json!("1 Lei"));
+    assert_eq!(listed[0]["tags"][0]["name"], json!("second"));
+    assert_eq!(listed[1]["tags"][0]["name"], json!("first"));
+
+    let (status, projected) = call(
+        app,
+        "GET",
+        "/api/notes?scope=all&fields=id,collection_id,denomination,tags",
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{projected:?}");
+    let rows: Vec<&Value> = projected["notes"].as_array().unwrap().iter().collect();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0]["collection_id"], json!(second_id));
+    assert_eq!(rows[0]["tags"][0]["name"], json!("second"));
+    let mut keys: Vec<&str> = rows[0]
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect();
+    keys.sort_unstable();
+    assert_eq!(keys, vec!["collection_id", "denomination", "id", "tags"]);
+}
+
+#[tokio::test]
+async fn all_scope_rejects_scoped_paths_and_unknown_scopes() {
+    let (_dir, state) = fresh_state();
+    let app = create_app(state);
+    let (status, body) = call(app.clone(), "GET", "/api/notes?scope=all", None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, json!({ "notes": [] }));
+
+    let collection = create_collection(app.clone(), "Scoped All").await;
+    let id = collection["id"].as_i64().unwrap();
+
+    let (status, body) = call(
+        app.clone(),
+        "GET",
+        &format!("/api/collections/{id}/notes?scope=all"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        body,
+        json!({ "error": "The all notes scope is only available on /api/notes." })
+    );
+
+    let (status, body) = call(app, "GET", "/api/notes?scope=mine", None).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(body, json!({ "error": "Unknown notes scope." }));
+}
+
+#[tokio::test]
 async fn reorder_route_wins_over_note_id_on_both_mounts() {
     let (_dir, state) = fresh_state();
     let app = create_app(state);

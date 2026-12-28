@@ -2,6 +2,7 @@ import type DomainTypes from "../src/types/domain";
 import FakeResizeObserver from "./support/fake-resize-observer";
 import apiModule from "../src/lib/api";
 import fixturesModule from "./support/fixtures";
+import preloadAllNotesScreen from "./support/preload-all-notes-screen";
 import { vi } from "vitest";
 
 const {
@@ -123,7 +124,8 @@ const {
     vi.mocked(getShowcases).mockResolvedValue({ showcases: [] });
     vi.mocked(getAllNotes).mockResolvedValue({ notes: NOTES });
   },
-  setupTest = function setupTest(): void {
+  setupTest = async function setupTest(): Promise<void> {
+    await preloadAllNotesScreen();
     vi.restoreAllMocks();
     vi.clearAllMocks();
     localStorage.clear();

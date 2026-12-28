@@ -7,6 +7,7 @@ import apiModule from "../src/lib/api";
 import appModule from "../src/app";
 import collectionsModule from "../src/lib/collections";
 import fixturesModule from "./support/fixtures";
+import preloadShowcaseScreen from "./support/preload-showcase-screen";
 import routesModule from "../src/lib/routes";
 import showcasesModule from "../src/lib/showcases";
 import userEvent from "@testing-library/user-event";
@@ -199,7 +200,18 @@ const {
       ],
     };
   },
-  setupTest = function setupTest(): void {
+  mockGroupingTreeState = function mockGroupingTreeState(): void {
+    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      nodes: [summerTree()],
+      showcase_id: 1,
+    });
+    vi.mocked(deleteNode).mockResolvedValue({
+      node: makeShowcaseNode({ id: 20 }),
+    });
+  },
+  setupTest = async function setupTest(): Promise<void> {
+    await preloadShowcaseScreen();
     vi.clearAllMocks();
     vi.mocked(duplicateNode).mockReset();
     localStorage.clear();
@@ -210,14 +222,7 @@ const {
     vi.mocked(getShowcases).mockResolvedValue({
       showcases: [makeShowcase({ id: 1, name: "My showcase" })],
     });
-    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
-    vi.mocked(getShowcaseTree).mockResolvedValue({
-      nodes: [summerTree()],
-      showcase_id: 1,
-    });
-    vi.mocked(deleteNode).mockResolvedValue({
-      node: makeShowcaseNode({ id: 20 }),
-    });
+    mockGroupingTreeState();
   },
   renderShowcaseAtOne = function renderShowcaseAtOne(): void {
     renderAt(SHOWCASE_ROUTES.showcase(1));

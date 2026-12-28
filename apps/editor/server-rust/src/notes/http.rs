@@ -347,7 +347,16 @@ async fn list_notes_handler(
     Query(params): Query<Vec<(String, String)>>,
 ) -> Result<Response, crate::error::AppError> {
     let raw = captures(collection);
-    let scope_all = query_values(&params, "scope").as_deref() == Some("all");
+    let scope_all = match query_values(&params, "scope").as_deref() {
+        None => false,
+        Some("all") if raw.is_empty() => true,
+        Some("all") => {
+            return Ok(bad_request(
+                "The all notes scope is only available on /api/notes.",
+            ));
+        }
+        Some(_) => return Ok(bad_request("Unknown notes scope.")),
+    };
     let collection_id = if scope_all {
         None
     } else {

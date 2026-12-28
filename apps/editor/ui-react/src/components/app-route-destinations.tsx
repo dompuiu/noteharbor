@@ -1,10 +1,11 @@
 "use no memo";
 
-import { type JSX, lazy } from "react";
 import { Navigate, useLocation, useParams } from "react-router-dom";
 import type DomainTypes from "../types/domain";
 import EmptyCatalogPanel from "./app-empty-catalog";
+import type { JSX } from "react";
 import collectionsModule from "../lib/collections";
+import routeScreensModule from "./app-route-screens";
 import routesModule from "../lib/routes";
 
 interface NoteEditorDestinationProperties {
@@ -14,7 +15,7 @@ interface NoteEditorDestinationProperties {
 
 const { CATALOG_ROUTES, NEW_SHOWCASE_ID, SHOWCASE_ROUTES } = routesModule,
   { useCollections } = collectionsModule,
-  NoteEditForm = lazy(async () => import("./note-edit-form")),
+  { NoteEditForm } = routeScreensModule,
   NoteEditorEmptyPanel = function NoteEditorEmptyPanel(): JSX.Element {
     return (
       <EmptyCatalogPanel

@@ -34,10 +34,9 @@ type ShowcaseNotePickerProperties =
 // "Add selected (N)" adds and keeps the popup open; "Add & close" adds and
 // Closes it.
 //
-// Data loading: there is no global notes endpoint, so `getAllNotes` is the one
-// Seam that fans out to the per-collection `GET /api/collections/:id/notes`
-// For every collection the collections provider already loaded, and tags each
-// Note with its collection name so the cross-collection list stays legible.
+// Data loading: `getAllNotes` is the one seam. It reads the cross-collection
+// `GET /api/notes?scope=all` list and adds each note's collection name/order
+// From the collections provider, so the picker stays legible.
 //
 // Embedded is the Add dialog's Notes tab: the finder sits inline below the
 // Dialog's tabs instead of owning a second modal shell. It hides notes already

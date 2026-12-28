@@ -1,7 +1,8 @@
+import { act, screen, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
 import apiModule from "../src/lib/api";
 import fixturesModule from "./support/fixtures";
+import noopModule from "./support/noop";
 import routingSupport from "./app.routing.support";
 import runWithSetupModule from "./support/run-with-setup";
 
@@ -9,6 +10,56 @@ const { getCollections } = apiModule,
   { makeCollection } = fixturesModule,
   { CATALOG_ROUTES, EDITED_NOTE_ID, currentPath, renderAt, setupTest } =
     routingSupport,
+  settlePreferences = async function settlePreferences(
+    finish: () => void,
+  ): Promise<void> {
+    await act(async () => {
+      finish();
+      await Promise.resolve();
+    });
+  },
+  expectShellPainted = async function expectShellPainted(): Promise<void> {
+    await expect(
+      screen.findByRole("link", { name: "All notes" }),
+    ).resolves.toBeInTheDocument();
+    expect(screen.queryByText("Collection view screen")).toBeNull();
+  },
+  expectRoutePainted = async function expectRoutePainted(): Promise<void> {
+    await expect(
+      screen.findByText("Collection view screen"),
+    ).resolves.toBeInTheDocument();
+    expect(currentPath()).toBe("/catalog/collections/1/view");
+  },
+  shellWaitsForPreferences =
+    async function shellWaitsForPreferences(): Promise<void> {
+      const pending: { finish: () => void } = { finish: noopModule },
+        promise = new Promise<void>((resolve) => {
+          pending.finish = resolve;
+        });
+
+      renderAt(CATALOG_ROUTES.collection(1), promise);
+      await expectShellPainted();
+      await settlePreferences(pending.finish);
+      await expectRoutePainted();
+    },
+  importRoutePaintsBeforePreferences =
+    async function importRoutePaintsBeforePreferences(): Promise<void> {
+      const pending: { finish: () => void } = { finish: noopModule },
+        promise = new Promise<void>((resolve) => {
+          pending.finish = resolve;
+        });
+
+      renderAt(CATALOG_ROUTES.importExport, promise);
+      await expectShellPainted();
+
+      await expect(
+        screen.findByText("Import and export screen"),
+      ).resolves.toBeInTheDocument();
+
+      expect(currentPath()).toBe("/catalog/import-export");
+
+      await settlePreferences(pending.finish);
+    },
   collectionsHomeResolvesFirst =
     async function collectionsHomeResolvesFirst(): Promise<void> {
       renderAt(CATALOG_ROUTES.collections);
@@ -198,5 +249,19 @@ describe("unknown routes", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, unknownPathLandsFirst);
+  });
+});
+
+describe("desktop preference hydration", () => {
+  test("the shell paints while route content waits for preferences", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, shellWaitsForPreferences);
+  });
+
+  test("routes that do not read table state paint before preferences settle", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, importRoutePaintsBeforePreferences);
   });
 });

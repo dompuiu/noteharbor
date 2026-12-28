@@ -2,6 +2,7 @@
 
 import { type JSX, useEffect } from "react";
 import { BrowserRouter } from "react-router-dom";
+import type UiTypes from "./types/ui";
 import appShellModule from "./components/app-shell";
 import isDesktopRuntime from "./lib/app-mode";
 import menuBarModule from "./lib/menu-bar";
@@ -44,7 +45,11 @@ const { Shell, ShellContent } = appShellModule,
   useDesktopHistoryKeys = function useDesktopHistoryKeys(): void {
     useEffect(attachHistoryKeyBlocker, []);
   },
-  App = function App(): JSX.Element {
+  App = function App({
+    preferencesReady,
+  }: {
+    readonly preferencesReady?: UiTypes.PreferencesReady;
+  } = {}): JSX.Element {
     useDesktopMenuBar();
 
     // In the desktop WebView Alt+Left/Right would move through the page
@@ -54,7 +59,7 @@ const { Shell, ShellContent } = appShellModule,
 
     return (
       <BrowserRouter>
-        <Shell />
+        <Shell preferencesReady={preferencesReady} />
       </BrowserRouter>
     );
   },

@@ -1,6 +1,12 @@
-import { describe, expect, test, vi } from "vitest";
+import { type Mock, describe, expect, test, vi } from "vitest";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
+
+interface JsonResponse {
+  readonly json: () => Promise<unknown>;
+  readonly ok: boolean;
+  readonly status: number;
+}
 
 const { getAllNotes } = apiModule,
   { makeCollection } = fixturesModule,
@@ -45,7 +51,56 @@ const { getAllNotes } = apiModule,
       collection_order: 2,
       id: 3,
     },
-  ];
+  ],
+  projectionFields = ["id", "catalog_number"],
+  projectedServerNotes = [
+    { catalog_number: "Fr. 2300", collection_id: 1, id: 1 },
+  ],
+  projectedExpectedNotes = [
+    {
+      catalog_number: "Fr. 2300",
+      collection: "Serban's Notes",
+      collection_id: 1,
+      collection_name: "Serban's Notes",
+      collection_order: 1,
+      id: 1,
+    },
+  ],
+  staleServerNotes = [{ collection_id: 9, id: 4 }],
+  staleExpectedNotes = [
+    {
+      collection: "Unknown collection",
+      collection_id: 9,
+      collection_name: "Unknown collection",
+      collection_order: 3,
+      id: 4,
+    },
+  ],
+  stubFetch = function stubFetch(
+    notes: readonly unknown[],
+  ): Mock<() => JsonResponse> {
+    const fetchMock = vi.fn((): JsonResponse => {
+      const body = { notes };
+      return jsonResponse(HTTP_OK_STATUS, body);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  },
+  runProjection = async function runProjection(): Promise<void> {
+    const fetchMock = stubFetch(projectedServerNotes),
+      payload = await getAllNotes(collections, projectionFields);
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/notes?scope=all&fields=id,catalog_number,collection_id",
+    );
+    expect(payload.notes).toStrictEqual(projectedExpectedNotes);
+  },
+  runStaleCollection = async function runStaleCollection(): Promise<void> {
+    stubFetch(staleServerNotes);
+    const payload = await getAllNotes(collections);
+
+    expect(payload.notes).toStrictEqual(staleExpectedNotes);
+  };
 
 describe("getAllNotes", () => {
   test("fetches all notes once and adds collection context", async () => {
@@ -66,7 +121,7 @@ describe("getAllNotes", () => {
   });
 });
 
-describe("getAllNotes part 2", () => {
+describe("getAllNotes request failures", () => {
   test("rejects when the request fails", async () => {
     expect.hasAssertions();
 
@@ -82,7 +137,7 @@ describe("getAllNotes part 2", () => {
   });
 });
 
-describe("getAllNotes part 3", () => {
+describe("getAllNotes empty library", () => {
   test("an empty collection list makes no requests", async () => {
     expect.hasAssertions();
 
@@ -94,20 +149,18 @@ describe("getAllNotes part 3", () => {
   });
 });
 
-describe("getAllNotes part 4", () => {
-  test("a field projection narrows the request", async () => {
+describe("getAllNotes field projection", () => {
+  test("a field projection keeps collection_id so rows still get context", async () => {
     expect.hasAssertions();
 
-    const fetchMock = vi.fn(() => {
-      const body = { notes: [] as unknown[] };
-      return jsonResponse(HTTP_OK_STATUS, body);
-    });
-    vi.stubGlobal("fetch", fetchMock);
+    await runProjection();
+  });
+});
 
-    await getAllNotes(collections, ["id", "catalog_number"]);
+describe("getAllNotes collection fallback", () => {
+  test("a note from a collection missing from the list is kept at the end", async () => {
+    expect.hasAssertions();
 
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/api/notes?scope=all&fields=id,catalog_number",
-    );
+    await runStaleCollection();
   });
 });

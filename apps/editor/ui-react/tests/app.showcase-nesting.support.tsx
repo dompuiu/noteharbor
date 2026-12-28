@@ -6,6 +6,7 @@ import apiModule from "../src/lib/api";
 import appModule from "../src/app";
 import collectionsModule from "../src/lib/collections";
 import fixturesModule from "./support/fixtures";
+import preloadShowcaseScreen from "./support/preload-showcase-screen";
 import showcasesModule from "../src/lib/showcases";
 import { vi } from "vitest";
 
@@ -116,7 +117,8 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
       node_type: "category",
     });
   },
-  setupTest = function setupTest(): void {
+  setupTest = async function setupTest(): Promise<void> {
+    await preloadShowcaseScreen();
     vi.clearAllMocks();
     vi.useRealTimers();
     localStorage.clear();

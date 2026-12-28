@@ -8,6 +8,7 @@ import appModule from "../src/app";
 import collectionsModule from "../src/lib/collections";
 import domTypeGuards from "../src/lib/dom-guards";
 import fixturesModule from "./support/fixtures";
+import preloadShowcaseScreen from "./support/preload-showcase-screen";
 import routesModule from "../src/lib/routes";
 import showcasesModule from "../src/lib/showcases";
 import { vi } from "vitest";
@@ -176,7 +177,8 @@ const {
       showcase_id: 1,
     });
   },
-  setupTest = function setupTest(): void {
+  setupTest = async function setupTest(): Promise<void> {
+    await preloadShowcaseScreen();
     vi.clearAllMocks();
     localStorage.clear();
     setupBaseMocks();

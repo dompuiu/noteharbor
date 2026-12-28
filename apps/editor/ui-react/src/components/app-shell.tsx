@@ -4,6 +4,7 @@ import type ApiTypes from "../types/api";
 import type DomainTypes from "../types/domain";
 import type { JSX } from "react";
 import Sidebar from "./sidebar";
+import type UiTypes from "../types/ui";
 import collectionsModule from "../lib/collections";
 import isEmptyLibrary from "../lib/library-state";
 import lastVisitedRouteModule from "../lib/last-visited-route";
@@ -29,6 +30,10 @@ interface ShellConnectionSnapshot {
   readonly showcasesError: string;
 }
 
+interface ShellProperties {
+  readonly preferencesReady?: UiTypes.PreferencesReady;
+}
+
 type ShellOptions = Parameters<typeof resolveShellContent>[0];
 
 const { CollectionsProvider } = collectionsModule,
@@ -51,6 +56,7 @@ const { CollectionsProvider } = collectionsModule,
   },
   buildShellContentOptions = function buildShellContentOptions(
     shell: ShellConnectionSnapshot,
+    preferencesReady?: UiTypes.PreferencesReady,
   ): ShellOptions {
     return {
       checkingConnection: shell.checkingConnection,
@@ -61,6 +67,7 @@ const { CollectionsProvider } = collectionsModule,
       loadingCollections: shell.loadingCollections,
       loadingShowcases: shell.loadingShowcases,
       noteEditorCollection: firstShellCollection(shell.collections),
+      preferencesReady,
       showEmptyLibrary: isShellLibraryEmpty(shell),
       showcases: shell.showcases,
       showcasesError: shell.showcasesError,
@@ -86,9 +93,11 @@ const { CollectionsProvider } = collectionsModule,
       </div>
     );
   },
-  ShellContent = function ShellContent(): JSX.Element {
+  ShellContent = function ShellContent({
+    preferencesReady,
+  }: ShellProperties = {}): JSX.Element {
     const shell = useShellConnection(),
-      options = buildShellContentOptions(shell),
+      options = buildShellContentOptions(shell, preferencesReady),
       content = resolveShellContent(options);
 
     return (
@@ -101,11 +110,13 @@ const { CollectionsProvider } = collectionsModule,
       </ToastProvider>
     );
   },
-  Shell = function Shell(): JSX.Element {
+  Shell = function Shell({
+    preferencesReady,
+  }: ShellProperties = {}): JSX.Element {
     return (
       <CollectionsProvider>
         <ShowcasesProvider>
-          <ShellContent />
+          <ShellContent preferencesReady={preferencesReady} />
         </ShowcasesProvider>
       </CollectionsProvider>
     );

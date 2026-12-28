@@ -7,7 +7,9 @@ gate and answer `409` when another editor instance holds it past the timeout.
 Notes, tags, and related writes are scoped per collection. Routes without a
 collection prefix use the first collection in `display_order`, then `id`. The
 `/api/collections/:collectionId/...` routes take the same bodies and return the
-same shapes for an explicit collection.
+same shapes for an explicit collection. `GET /api/notes?scope=all` is the
+exception: it lists every collection, ordered by collection `display_order` and
+then each note's `display_order`.
 
 ## Collections
 
@@ -53,10 +55,14 @@ Unavailable databases answer `503` with `{ ok: false }`.
 
 ```text
 GET /api/notes?fields=id,denomination,serial
+GET /api/notes?scope=all&fields=id,collection_id,denomination
 -> { notes: [NoteWithTags or projected objects, ...] }
 ```
 
-The optional `fields` query limits each row to the named fields. It accepts
+`scope=all` lists every collection in sidebar order; it is only valid on
+`/api/notes` and an unknown scope answers `400`. Every other bare `/api/notes`
+call uses the first collection. The optional `fields` query limits each row to
+the named fields. It accepts
 `id`, `collection_id`, `display_order`, `denomination`, `issue_date`,
 `catalog_number`, `grading_company`, `grade`, `watermark`, `serial`, `url`,
 `notes`, `owned`, `scraped_data`, `images`, `created_at`, `updated_at`, and
