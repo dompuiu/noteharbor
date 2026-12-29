@@ -1,6 +1,18 @@
 /* oxlint-disable eslint/max-lines, typescript/prefer-readonly-parameter-types -- Ambient DOM mirrors stay together in one declaration file and match live DOM signatures. */
 // Readonly views of DOM types the Solid editor reads. They expose only the
 // Members the UI needs so parameter contracts stay deeply readonly.
+type LockNode<Value> = Value extends (
+  ...arguments_: readonly never[]
+) => unknown
+  ? Value
+  : Value extends abstract new (...arguments_: readonly never[]) => unknown
+    ? Value
+    : Value extends readonly (infer Item)[]
+      ? readonly LockNode<Item>[]
+      : Value extends object
+        ? { readonly [Key in keyof Value]: LockNode<Value[Key]> }
+        : Value;
+
 type LockedPick<Type, Keys extends keyof Type> = Readonly<Pick<Type, Keys>>;
 
 type LockedDOMRect = Readonly<DOMRect>;
@@ -326,6 +338,11 @@ interface LockedDOMDragEvent<
 > extends LockedDOMMouseEvent<Target> {
   readonly dataTransfer: LockedDataTransfer | null;
 }
+
+type LockedShowcaseDragEvent = LockedDOMDragEvent & {
+  readonly currentTarget: LockedHTMLElement;
+  readonly dataTransfer: LockedDataTransfer;
+};
 
 interface LockedDOMWheelEvent extends LockedDOMMouseEvent {
   readonly deltaY: number;

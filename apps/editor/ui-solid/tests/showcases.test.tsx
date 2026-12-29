@@ -1,6 +1,6 @@
 /* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, eslint/max-statements -- Showcase provider scenarios share fixtures and assertions. */
 import { describe, expect, test, vi } from "vitest";
-import { render, screen, waitFor } from "@solidjs/testing-library";
+import { render, screen, waitFor } from "./support/solid-testing-library";
 import type DomainTypes from "../src/types/domain";
 import type { JSX } from "@solidjs/web";
 import apiModule from "../src/lib/api";

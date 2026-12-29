@@ -3,9 +3,9 @@ import type {
   SelectFieldController,
   SelectFieldProperties,
 } from "./select-field-controller";
+import { Show, onSettled } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import SelectFieldDropdown from "./select-field-dropdown";
-import { Show } from "solid-js";
 import TagSuggestionsToggle from "./tag-suggestions-toggle";
 import ariaBoolean from "../lib/aria";
 import listboxChromeModule from "../lib/listbox-chrome";
@@ -21,6 +21,11 @@ const { ariaControlsFor } = listboxChromeModule,
   SelectFieldInput = function SelectFieldInput(
     properties: SelectFieldViewProperties,
   ): JSX.Element {
+    onSettled((): void => {
+      if (properties.field.autoFocus ?? false) {
+        properties.controller.inputReference.current?.focus();
+      }
+    });
     return (
       <input
         aria-activedescendant={activeDescendantFor(

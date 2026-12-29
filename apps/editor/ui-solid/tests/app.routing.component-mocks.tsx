@@ -27,6 +27,9 @@ const CollectionScreenMock = function CollectionScreenMock(properties: {
       </div>
     );
   },
+  ShowcaseScreenMock = function ShowcaseScreenMock(): JSX.Element {
+    return <div>Showcase screen</div>;
+  },
   componentMocks = {
     collectionScreen: {
       default: CollectionScreenMock,
@@ -56,6 +59,9 @@ const CollectionScreenMock = function CollectionScreenMock(properties: {
     },
     noteEditForm: {
       default: NoteEditFormMock,
+    },
+    showcaseScreen: {
+      default: ShowcaseScreenMock,
     },
   };
 

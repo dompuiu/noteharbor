@@ -1,7 +1,7 @@
 /* oxlint-disable eslint/max-lines-per-function, eslint/max-statements, unicorn/consistent-function-scoping -- Boundary cases render nested routes with shared router helpers. */
 import { createRouter, defineRoutes, memoryHistory } from "@solidjs/router";
 import { describe, expect, test, vi } from "vitest";
-import { render, screen } from "@solidjs/testing-library";
+import { render, screen } from "./support/solid-testing-library";
 import type { JSX } from "@solidjs/web";
 import ShowcasePerformanceBoundary from "../src/components/showcase-performance-boundary";
 import solidHarness from "./support/solid-harness";

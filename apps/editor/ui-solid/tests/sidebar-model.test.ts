@@ -6,7 +6,7 @@ import sidebarModelModule, {
 } from "../src/components/sidebar-model";
 import fixturesModule from "./support/fixtures";
 import sidebarMarkupModule from "../src/components/sidebar-markup";
-import steppedOrder from "../src/lib/sidebar-reorder";
+import sidebarReorderModule from "../src/lib/sidebar-reorder";
 
 const {
     isItemActive,
@@ -15,6 +15,7 @@ const {
     rowTarget,
     sidebarGroups,
   } = sidebarModelModule,
+  { steppedOrder } = sidebarReorderModule,
   { pressedFor, pinTitleFor } = sidebarMarkupModule,
   { makeCollection, makeShowcase } = fixturesModule,
   COLLECTION_ID = 2,

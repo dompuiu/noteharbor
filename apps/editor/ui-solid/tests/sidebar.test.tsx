@@ -170,6 +170,18 @@ vi.mock("../src/lib/api", async () => {
   return { default: apiMock };
 });
 
+vi.mock("../src/components/collection-screen", async () => {
+  const { default: componentMocks } =
+    await import("./app.routing.component-mocks");
+  return componentMocks.collectionScreen;
+});
+
+vi.mock("../src/components/showcase-screen", async () => {
+  const { default: componentMocks } =
+    await import("./app.routing.component-mocks");
+  return componentMocks.showcaseScreen;
+});
+
 describe("sidebar interactions", () => {
   test("opens on hover and focus, closes outside, and toggles pinning", async () => {
     expect.hasAssertions();

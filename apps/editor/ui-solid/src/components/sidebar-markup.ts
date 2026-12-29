@@ -42,6 +42,19 @@ const ariaCurrentFor = function ariaCurrentFor(
     }
     return "Pin sidebar";
   },
+  rowClassNameFor = function rowClassNameFor(
+    dropPlacement: "before" | "after" | undefined,
+    isDragging: boolean,
+  ): string {
+    let suffix = "";
+    if (dropPlacement) {
+      suffix += ` sidebar-row--drop-${dropPlacement}`;
+    }
+    if (isDragging) {
+      suffix += " sidebar-row--dragging";
+    }
+    return `sidebar-row${suffix}`;
+  },
   linkClassFor = function linkClassFor(
     item: SidebarItem,
     isActive: boolean,
@@ -63,6 +76,7 @@ const ariaCurrentFor = function ariaCurrentFor(
     moveLabelFor,
     pinTitleFor,
     pressedFor,
+    rowClassNameFor,
   };
 
 export default sidebarMarkupModule;

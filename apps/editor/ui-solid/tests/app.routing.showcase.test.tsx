@@ -1,6 +1,6 @@
 /* oxlint-disable eslint/max-lines-per-function -- Showcase route cases share the routed shell and redirect assertions. */
 import { describe, expect, test, vi } from "vitest";
-import { screen, waitFor } from "@solidjs/testing-library";
+import { screen, waitFor } from "./support/solid-testing-library";
 import routingSupport from "./app.routing.support";
 import runWithSetupModule from "./support/run-with-setup";
 
@@ -78,6 +78,12 @@ vi.mock("../src/components/note-edit-form", async () => {
   const { default: componentMocks } =
     await import("./app.routing.component-mocks");
   return componentMocks.noteEditForm;
+});
+
+vi.mock("../src/components/showcase-screen", async () => {
+  const { default: componentMocks } =
+    await import("./app.routing.component-mocks");
+  return componentMocks.showcaseScreen;
 });
 
 describe("showcase and all-notes routes", () => {

@@ -14,6 +14,22 @@ const allNotesListFields = [
     "updated_at",
     "tags",
   ] as const,
-  noteFieldsModule = { allNotesListFields };
+  showcasePickerFields = [
+    "id",
+    "collection_id",
+    "display_order",
+    "catalog_number",
+    "denomination",
+    "issue_date",
+    "grading_company",
+    "grade",
+    "serial",
+    "owned",
+    "images",
+    "updated_at",
+    "notes",
+    "tags",
+  ] as const,
+  noteFieldsModule = { allNotesListFields, showcasePickerFields };
 
 export default noteFieldsModule;

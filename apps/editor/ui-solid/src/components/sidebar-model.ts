@@ -1,4 +1,5 @@
 import type DomainTypes from "../types/domain";
+import type { DropPlacement } from "../lib/sidebar-reorder";
 import type { IconName } from "./sidebar-icon";
 import routesModule from "../lib/routes";
 
@@ -7,6 +8,10 @@ type RowScope = "collection" | "showcase";
 interface RowTarget {
   readonly scope: RowScope;
   readonly id: number | string;
+}
+
+interface SidebarDropTarget extends RowTarget {
+  readonly placement: DropPlacement;
 }
 
 interface SidebarGroup {
@@ -237,15 +242,40 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     }
     return { id: item.collectionId ?? "", scope: "collection" };
   },
+  isSameRow = function isSameRow(
+    target: RowTarget | undefined,
+    scope: RowScope,
+    id: number | string,
+  ): boolean {
+    return target?.scope === scope && target.id === id;
+  },
+  dropPlacementFor = function dropPlacementFor(
+    target: SidebarDropTarget | undefined,
+    scope: RowScope,
+    id: number | string,
+  ): DropPlacement | undefined {
+    if (isSameRow(target, scope, id)) {
+      return target?.placement;
+    }
+    return undefined;
+  },
   sidebarModelModule = {
     REORDER_FAILURE_MESSAGE,
+    dropPlacementFor,
     isItemActive,
     isReorderableItem,
+    isSameRow,
     railIdentity,
     rowTarget,
     sidebarGroups,
   };
 
 // eslint-disable-next-line import/no-named-export -- Named type exports: the module default is its runtime value.
-export type { RowScope, SidebarGroup, SidebarItem };
+export type {
+  RowScope,
+  RowTarget,
+  SidebarDropTarget,
+  SidebarGroup,
+  SidebarItem,
+};
 export default sidebarModelModule;

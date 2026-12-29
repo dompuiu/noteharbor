@@ -5,6 +5,8 @@ import {
 } from "@solidjs/router";
 import HydratedTableRoute from "./components/hydrated-table-route";
 import type { JSX } from "@solidjs/web";
+import { Loading } from "solid-js";
+import RouteFallback from "./components/route-fallback";
 import ShowcasePerformanceBoundary from "./components/showcase-performance-boundary";
 import preferencesModule from "./lib/preferences";
 import routeDestinationsModule from "./components/app-route-destinations";
@@ -49,7 +51,9 @@ const { CATALOG_ROUTES, SHOWCASE_ROUTES } = routesModule,
   ShowcaseRoute = function ShowcaseRoute(): JSX.Element {
     return (
       <ShowcasePerformanceBoundary>
-        <ShowcaseScreen />
+        <Loading fallback={<RouteFallback />}>
+          <ShowcaseScreen />
+        </Loading>
       </ShowcasePerformanceBoundary>
     );
   },

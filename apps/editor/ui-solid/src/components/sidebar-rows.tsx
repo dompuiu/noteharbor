@@ -1,3 +1,4 @@
+/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, eslint/no-ternary, eslint/one-var, eslint/prefer-destructuring -- Sidebar rows mirror the React DOM structure, drag states, and row actions. */
 import { For, Match, Show, Switch } from "solid-js";
 import sidebarModelModule, {
   type SidebarGroup as SidebarGroupModel,
@@ -7,8 +8,8 @@ import type { JSX } from "@solidjs/web";
 import type { SidebarController } from "./sidebar-controller";
 import sidebarIconModule from "./sidebar-icon";
 import sidebarMarkupModule from "./sidebar-markup";
+import sidebarReorderModule from "../lib/sidebar-reorder";
 
-/* oxlint-disable eslint/max-lines-per-function -- sidebar rows mirror the React DOM structure. */
 interface SidebarRowProperties {
   readonly controller: SidebarController;
   readonly item: SidebarItem;
@@ -29,10 +30,24 @@ interface MoveButtonsProperties {
   readonly item: SidebarItem;
 }
 
-const { ItemIcon } = sidebarIconModule,
-  { ariaCurrentFor, iconClassFor, linkClassFor, moveGlyphFor, moveLabelFor } =
-    sidebarMarkupModule,
-  { isItemActive, isReorderableItem, railIdentity } = sidebarModelModule,
+const { dropPlacementAt } = sidebarReorderModule,
+  { ItemIcon } = sidebarIconModule,
+  {
+    ariaCurrentFor,
+    iconClassFor,
+    linkClassFor,
+    moveGlyphFor,
+    moveLabelFor,
+    rowClassNameFor,
+  } = sidebarMarkupModule,
+  {
+    dropPlacementFor,
+    isItemActive,
+    isReorderableItem,
+    railIdentity,
+    rowTarget,
+    isSameRow,
+  } = sidebarModelModule,
   RailMark = function RailMark(
     properties: Readonly<{
       readonly item: SidebarItem;
@@ -84,6 +99,7 @@ const { ItemIcon } = sidebarIconModule,
         aria-label={properties.item.ariaLabel ?? properties.item.label}
         class={linkClassFor(properties.item, isActive())}
         data-sidebar-index={properties.stopIndex}
+        draggable="false"
         href={properties.item.to ?? ""}
         onClick={() => {
           properties.controller.linkClick(properties.item.to ?? "");
@@ -150,8 +166,93 @@ const { ItemIcon } = sidebarIconModule,
   ReorderableRow = function ReorderableRow(
     properties: Readonly<SidebarRowProperties>,
   ): JSX.Element {
+    const target = (): ReturnType<typeof rowTarget> =>
+        rowTarget(properties.item),
+      rowClass = (): string => {
+        const targetValue = target();
+        return rowClassNameFor(
+          dropPlacementFor(
+            properties.controller.dropTarget(),
+            targetValue.scope,
+            targetValue.id,
+          ),
+          isSameRow(
+            properties.controller.draggedRow(),
+            targetValue.scope,
+            targetValue.id,
+          ),
+        );
+      },
+      handleDragLeave = (
+        event: LockedDOMDragEvent<LockedHTMLDivElement>,
+      ): void => {
+        const currentTarget = event.currentTarget;
+        if (
+          currentTarget instanceof HTMLElement &&
+          event.relatedTarget instanceof Node &&
+          currentTarget.contains(event.relatedTarget)
+        ) {
+          return;
+        }
+        const targetValue = target();
+        properties.controller.leaveDropTarget(
+          targetValue.scope,
+          targetValue.id,
+        );
+      },
+      handleDragOver = (
+        event: LockedDOMDragEvent<LockedHTMLDivElement>,
+      ): void => {
+        const targetValue = target();
+        properties.controller.updateDropTarget(
+          targetValue.scope,
+          targetValue.id,
+          event,
+        );
+      },
+      handleDragStart = (
+        event: LockedDOMDragEvent<LockedHTMLDivElement>,
+      ): void => {
+        const targetValue = target();
+        properties.controller.startDrag(
+          targetValue.scope,
+          targetValue.id,
+          event,
+        );
+      },
+      handleDrop = (event: LockedDOMDragEvent<LockedHTMLDivElement>): void => {
+        event.preventDefault();
+        const targetValue = target(),
+          currentTarget = event.currentTarget,
+          placement =
+            dropPlacementFor(
+              properties.controller.dropTarget(),
+              targetValue.scope,
+              targetValue.id,
+            ) ??
+            (currentTarget instanceof HTMLElement
+              ? dropPlacementAt(event, currentTarget)
+              : "before");
+        void properties.controller.dropRow(
+          targetValue.scope,
+          targetValue.id,
+          placement,
+        );
+      };
     return (
-      <div class="sidebar-row" data-sidebar-index={properties.stopIndex}>
+      <div
+        class={rowClass()}
+        data-sidebar-index={properties.stopIndex}
+        draggable="true"
+        onDragEnd={(): void => {
+          properties.controller.clearDrag();
+        }}
+        onDragLeave={handleDragLeave}
+        onDragOver={handleDragOver}
+        onDragStart={handleDragStart}
+        onDrop={handleDrop}
+        title="Drag to reorder"
+      >
         <SidebarLink
           controller={properties.controller}
           isReorderable

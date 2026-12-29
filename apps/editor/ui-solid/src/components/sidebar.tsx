@@ -97,7 +97,8 @@ const { ItemIcon } = sidebarIconModule,
         class={[
           "sidebar-dock",
           {
-            "sidebar-dock--open": controller.isOpen(),
+            "sidebar-dock--open":
+              controller.isOpen() || controller.dragActive(),
             "sidebar-dock--pinned": controller.pinned(),
           },
         ]}

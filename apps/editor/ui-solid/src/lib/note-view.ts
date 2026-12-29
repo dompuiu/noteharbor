@@ -279,13 +279,32 @@ const { columnSearchMatches, getTableColumn, noteField } = tableColumnsModule,
     }
     return !/\d/u.test(next);
   },
+  doesCatalogFamilyMatch = function doesCatalogFamilyMatch(
+    candidate: string,
+    needle: string,
+  ): boolean {
+    if (!needle || candidate === needle) {
+      return true;
+    }
+    if (/^[a-z]+$/u.test(needle)) {
+      return candidate.startsWith(needle);
+    }
+    return (
+      candidate.length === needle.length + 1 &&
+      candidate.startsWith(needle) &&
+      /[a-z]/u.test(candidate.slice(-1))
+    );
+  },
   doesScalarMatch = function doesScalarMatch(
     candidate: string,
     needle: string,
     mode: DomainTypes.MatchMode,
   ): boolean {
-    if (mode === "catalogPrefix" || mode === "catalogFamily") {
-      return doesCatalogValueMatch(candidate, needle, mode === "catalogPrefix");
+    if (mode === "catalogPrefix") {
+      return doesCatalogValueMatch(candidate, needle, true);
+    }
+    if (mode === "catalogFamily") {
+      return doesCatalogFamilyMatch(candidate, needle);
     }
     if (mode === "startsWith") {
       return candidate.startsWith(needle);
