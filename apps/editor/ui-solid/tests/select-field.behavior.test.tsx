@@ -150,6 +150,21 @@ describe("select field behaviors", () => {
     ).toBeNull();
   });
 
+  test("free text keeps the draft value as the user types", () => {
+    expect.hasAssertions();
+
+    const onChange = vi.fn<(value: string | number) => void>();
+    renderCategoryField(onChange, options);
+    const fieldElement = categoryInput();
+    typeText(fieldElement, "End of");
+
+    expect(fieldElement).toHaveValue("End of");
+
+    typeText(fieldElement, "no match");
+
+    expect(fieldElement).toHaveValue("no match");
+  });
+
   test("the Enter key chooses the only matching free-text option and leaves plain Enter for forms", () => {
     expect.hasAssertions();
 

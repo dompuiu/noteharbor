@@ -1,6 +1,7 @@
 /* oxlint-disable eslint/max-lines-per-function, eslint/max-lines, eslint/max-statements, vitest/max-expects, typescript/prefer-readonly-parameter-types -- Table surface tests drive spacers, gutter, header selection, scroll and scrollbar callbacks directly. */
 import { describe, expect, test, vi } from "vitest";
 import { fireEvent, screen } from "@solidjs/testing-library";
+import { Errored } from "solid-js";
 import TableSurface from "../src/components/table-surface";
 import fixturesModule from "./support/fixtures";
 import noteRowModelModule from "../src/lib/note-row-model";
@@ -222,16 +223,26 @@ describe("table surface", () => {
     rendered.unmount();
   });
 
-  test("throws for a missing row model", () => {
+  test("surfaces a missing row model through the error boundary", () => {
     expect.hasAssertions();
 
     const properties = makeProperties({
       rowModelsByNoteId: { get: getEmptyRowModel },
     });
 
-    expect(() =>
-      renderInRouter(() => <TableSurface {...properties} />),
-    ).toThrow("Missing row model for note 1");
+    renderInRouter(() => {
+      const result = (
+        <Errored fallback={(error) => <span>{String(error())}</span>}>
+          <TableSurface {...properties} />
+        </Errored>
+      );
+      return result;
+    });
+    flushStagedWrites();
+
+    expect(
+      screen.getByText("Error: Missing row model for note 1"),
+    ).toBeInTheDocument();
   });
 
   test("renders optional chrome and forwards scroll pointer handlers", () => {

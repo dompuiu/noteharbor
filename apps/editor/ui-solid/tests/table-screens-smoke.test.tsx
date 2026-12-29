@@ -167,6 +167,9 @@ const { CollectionsProvider } = collectionsModule,
       screen.getByRole("heading", { name: "Default" }),
     ).toBeInTheDocument();
     expect(screen.queryAllByRole("row").length).toBeGreaterThan(0);
+    expect(document.querySelector(".table-footer-summary")?.textContent).toBe(
+      "Showing 2 of 2 notes · sorted by # ascending",
+    );
 
     second.unmount();
   };

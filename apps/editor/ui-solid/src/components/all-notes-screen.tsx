@@ -30,6 +30,7 @@ import toastModule from "./toast";
 import useAllNotesData from "../lib/use-all-notes-data";
 import useAllNotesKeyboard from "../lib/use-all-notes-keyboard";
 import useAllNotesTableEffects from "../lib/use-all-notes-table-effects";
+import { useLocation } from "@solidjs/router";
 import useNotesTable from "../lib/use-notes-table";
 import useTableRowHandlers from "../lib/use-table-row-handlers";
 import useTableViewState from "../lib/use-table-view-state";
@@ -445,6 +446,7 @@ const { CATALOG_ROUTES } = routesModule,
 
     const collections = useCollections(),
       confirmation = useConfirmation(),
+      location = useLocation(),
       toast = useToastHost(),
       notesData = useAllNotesData({
         collections: () => collections.collections,
@@ -693,11 +695,18 @@ const { CATALOG_ROUTES } = routesModule,
         readonly active: boolean;
         readonly index: number;
         readonly isLoading: boolean;
+        readonly location: {
+          readonly hash: string;
+          readonly pathname: string;
+          readonly search: string;
+        };
       } {
+        const { hash, pathname, search } = location;
         return {
           active: route.slideshowActive(),
           index: slideshowIndex(),
           isLoading: isLoading(),
+          location: { hash, pathname, search },
         };
       },
       canResetView = (): boolean =>
@@ -722,7 +731,7 @@ const { CATALOG_ROUTES } = routesModule,
 
     createEffect(slideshowEffectState, (state) => {
       if (state.active && !state.isLoading && state.index < 0) {
-        route.handleCloseSlideshow();
+        route.handleCloseSlideshow(state.location);
       }
     });
 

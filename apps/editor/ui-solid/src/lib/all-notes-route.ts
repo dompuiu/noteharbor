@@ -57,6 +57,12 @@ interface PendingSearch {
   readonly search: string;
 }
 
+interface RouteLocationSnapshot {
+  readonly hash: string;
+  readonly pathname: string;
+  readonly search: string;
+}
+
 interface PendingSearchState {
   readonly get: () => PendingSearch | undefined;
   readonly set: (pending: PendingSearch | undefined) => void;
@@ -84,7 +90,9 @@ interface AllNotesRoute {
   ) => void;
   readonly handleClearFilters: () => void;
   readonly handleClosePreview: (noteId: number) => void;
-  readonly handleCloseSlideshow: () => void;
+  readonly handleCloseSlideshow: (
+    location?: Readonly<RouteLocationSnapshot>,
+  ) => void;
   readonly handleCollectionChange: (value: string) => void;
   readonly handleConditionsChange: (
     updater: TableViewTypes.ConditionsUpdater,
@@ -359,19 +367,20 @@ const { allNotesDefaultSortKey } = allNotesColumnsModule,
       };
     },
   currentBaseKey = function currentBaseKey(
-    location: Readonly<RouteLocation>,
+    location: Readonly<RouteLocationSnapshot>,
   ): string {
     return `${location.pathname}${location.search}`;
   },
   currentSearchFor = function currentSearchFor(
     context: AllNotesRouteContext,
+    location: Readonly<RouteLocationSnapshot> = context.location,
   ): string {
-    const baseKey = currentBaseKey(context.location),
+    const baseKey = currentBaseKey(location),
       pending = context.pendingSearch.get();
     if (pending?.baseKey === baseKey) {
       return pending.search;
     }
-    return context.location.search;
+    return location.search;
   },
   searchSuffix = function searchSuffix(query: string): string {
     if (query === "") {
@@ -733,8 +742,13 @@ const { allNotesDefaultSortKey } = allNotesColumnsModule,
   },
   handleCloseSlideshow = function handleCloseSlideshow(
     context: AllNotesRouteContext,
+    location: Readonly<RouteLocationSnapshot> = context.location,
   ): void {
-    navigateHash(context, "", true);
+    const query = currentSearchFor(context, location);
+    context.navigate(`${location.pathname}${query}`, {
+      replace: true,
+      scroll: false,
+    });
   },
   handleOpenPreview = function handleOpenPreview(
     context: AllNotesRouteContext,

@@ -71,6 +71,33 @@ describe("column picker", () => {
 
     expect(onToggle).toHaveBeenCalledWith("denomination");
   });
+
+  test("rejects a changed last visible column checkbox", () => {
+    expect.hasAssertions();
+
+    const onToggle = vi.fn<(key: string) => void>();
+    renderInRouter(() => {
+      const result = (
+        <ColumnPicker
+          columns={columns}
+          disabledColumnKey="grade"
+          onToggle={onToggle}
+          visibleColumnKeys={["denomination"]}
+        />
+      );
+      return result;
+    });
+    flushStagedWrites();
+    fireEvent.click(screen.getByRole("button", { name: "Columns" }));
+    flushStagedWrites();
+
+    const grade = screen.getByRole("checkbox", { name: "Grade" });
+    fireEvent.change(grade, { target: { checked: true } });
+    flushStagedWrites();
+
+    expect(grade).not.toBeChecked();
+    expect(onToggle).not.toHaveBeenCalled();
+  });
 });
 
 describe("table overflow menu", () => {

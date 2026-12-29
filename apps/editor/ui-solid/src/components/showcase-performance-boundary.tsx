@@ -69,10 +69,11 @@ const createShowcasePerformanceOverlay =
   ): JSX.Element {
     return (
       <Show
-        when={ShowcasePerformanceOverlay}
         fallback={<>{properties.children}</>}
+        keyed
+        when={ShowcasePerformanceOverlay}
       >
-        {(overlay) => renderShowcasePerformanceFrame(overlay(), properties)}
+        {(overlay) => renderShowcasePerformanceFrame(overlay, properties)}
       </Show>
     );
   };

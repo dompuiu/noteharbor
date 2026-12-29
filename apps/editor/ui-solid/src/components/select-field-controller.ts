@@ -5,7 +5,6 @@ import {
   createMemo,
   createSignal,
 } from "solid-js";
-import chooseLazy from "../lib/choose-lazy";
 import floatingListModule from "../lib/floating-list";
 import reactiveModule from "../lib/reactive";
 import selectFieldHelpersModule from "./select-field-helpers";
@@ -101,14 +100,7 @@ const { estimatedListHeight } = floatingListModule,
       [highlighted, setHighlightedSignal] = createSignal(-1),
       selectedLabel = createMemo(() => labelFor(options(), properties.value)),
       filtered = createMemo(() => matches(options(), filter())),
-      displayValue = createMemo(() => {
-        const value = chooseLazy(
-          properties.freeText ?? false,
-          () => String(properties.value ?? ""),
-          () => input(),
-        );
-        return value;
-      }),
+      displayValue = input,
       containerReference: ElementBox<LockedHTMLDivElement> = {},
       dropdownReference: ElementBox<LockedHTMLDivElement> = {},
       inputReference: ElementBox<LockedHTMLInputElement> = {},

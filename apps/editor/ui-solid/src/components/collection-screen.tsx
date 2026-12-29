@@ -1216,7 +1216,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         const effectiveSort = sortKey() ?? defaultSortKey,
           sortLabel = getTableColumn(effectiveSort)?.label ?? "#",
           selectedCount = selectedIds().length;
-        return `Showing ${String(orderedNotes().length)} of ${String(notes().length)} ${allNotesScreenModel.noteCountLabel(notes().length)} · sorted by ${sortLabel} ${allNotesScreenModel.allNotesSortWord(sortDirection())}${table.find.status()}${selectedSuffix(selectedCount)}`;
+        return `Showing ${String(orderedNotes().length)} of ${allNotesScreenModel.noteCountLabel(notes().length)} · sorted by ${sortLabel} ${allNotesScreenModel.allNotesSortWord(sortDirection())}${table.find.status()}${selectedSuffix(selectedCount)}`;
       },
       tableEmptyContent = function tableEmptyContent(): JSX.Element {
         return (

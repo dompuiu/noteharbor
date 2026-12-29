@@ -13,6 +13,17 @@ Object.defineProperty(globalThis, "scrollTo", {
   writable: true,
 });
 
+// Jsdom logs "Not implemented" when a canvas asks for a context; the tag
+// Planner already falls back to fixed character widths when none exists.
+if (typeof HTMLCanvasElement !== "undefined") {
+  Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+    configurable: true,
+    // eslint-disable-next-line unicorn/no-useless-undefined -- The stub mirrors an unavailable rendering context.
+    value: (): undefined => undefined,
+    writable: true,
+  });
+}
+
 // @solidjs/testing-library only auto-registers cleanup when afterEach is a
 // Global; this suite imports it, so clean up explicitly.
 // eslint-disable-next-line vitest/no-hooks, vitest/require-top-level-describe -- Global setup restores mocks after every test file.

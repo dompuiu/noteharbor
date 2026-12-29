@@ -1,3 +1,4 @@
+/* oxlint-disable eslint/max-lines-per-function -- Column choice keeps its checkbox state and guarded toggle handler together. */
 import AnchoredPopover from "./anchored-popover";
 import type DomainTypes from "../types/domain";
 import { For } from "solid-js";
@@ -30,7 +31,15 @@ const ColumnChoice = function ColumnChoice(properties: {
         <input
           checked={properties.visibleColumnKeys.includes(properties.column.key)}
           disabled={properties.column.key === properties.disabledColumnKey}
-          onChange={(): void => {
+          onChange={(event: LockedDOMInputElementEvent): void => {
+            if (properties.column.key === properties.disabledColumnKey) {
+              Reflect.set(
+                event.currentTarget,
+                "checked",
+                properties.visibleColumnKeys.includes(properties.column.key),
+              );
+              return;
+            }
             properties.onToggle(properties.column.key);
           }}
           type="checkbox"
