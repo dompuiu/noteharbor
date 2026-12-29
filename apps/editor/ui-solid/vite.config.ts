@@ -24,6 +24,12 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(appVersion),
   },
+  optimizeDeps: {
+    // Prebundle the Solid entry points that @solidjs/router's raw .jsx files
+    // Import. Vite then reuses the bundled Solid runtime chunks instead of
+    // Loading duplicate dev files with inline sourcemaps.
+    include: ["@solidjs/web/server-functions", "solid-js/internal"],
+  },
   plugins: [solid()],
   server: {
     port: 5174,
