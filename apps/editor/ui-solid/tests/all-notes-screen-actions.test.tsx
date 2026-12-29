@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/max-lines-per-function, eslint/max-lines, eslint/max-statements, vitest/max-expects, typescript/prefer-readonly-parameter-types -- All notes screen integration tests drive router, API mocks, overlays, filters, find, sort and slideshow flows. */
+/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, eslint/max-statements, eslint/one-var, typescript/prefer-readonly-parameter-types, unicorn/prefer-global-this, vitest/max-expects -- All notes screen integration tests drive router, API mocks, overlays, filters, find, sort and slideshow flows. */
 import {
   createRouter,
   defineRoutes,
@@ -630,7 +630,33 @@ describe("all notes screen actions", () => {
     await settle();
 
     expect(screen.getByTestId("location")).toHaveTextContent("#slideshow/1");
-    expect(screen.getByRole("region", { name: "Slideshow" })).toHaveAttribute(
+    expect(screen.getByRole("dialog", { name: "One Leu" })).toHaveAttribute(
+      "data-note-id",
+      "1",
+    );
+
+    const slideCounter = screen.getByRole("textbox", {
+      name: "Note position",
+    });
+    fireEvent.click(slideCounter);
+    flushStagedWrites();
+    const slideJumpInput = screen.getByRole("textbox", {
+      name: "Note position",
+    });
+    fireEvent.input(slideJumpInput, { target: { value: "2" } });
+    flushStagedWrites();
+    fireEvent.keyDown(slideJumpInput, { key: "Enter" });
+    await settle();
+
+    expect(screen.getByRole("dialog", { name: "Two Leu" })).toHaveAttribute(
+      "data-note-id",
+      "2",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Previous: One Leu" }));
+    await settle();
+
+    expect(screen.getByRole("dialog", { name: "One Leu" })).toHaveAttribute(
       "data-note-id",
       "1",
     );
@@ -707,7 +733,7 @@ describe("all notes screen actions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close slideshow" }));
     await settle();
 
-    expect(screen.queryByRole("region", { name: "Slideshow" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "One Leu" })).toBeNull();
 
     // Create note overlay: open, escape close, reopen, save reload.
     vi.mocked(getAllNotes).mockClear();
@@ -860,16 +886,51 @@ describe("all notes screen actions", () => {
     expect(screen.getByTestId("location")).toHaveTextContent(
       "#slideshow/1/preview/back",
     );
-    expect(screen.getByRole("region", { name: "Slideshow" })).toHaveAttribute(
+    expect(screen.getByRole("dialog", { name: "One Leu" })).toHaveAttribute(
       "data-note-id",
       "1",
     );
+
+    const previewDialog = requireElement(
+      screen
+        .getByRole("button", { name: "Show next image" })
+        .closest<HTMLElement>('[role="dialog"]'),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Show next image" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Show previous image" }),
+    );
+    await settle();
+    const previewPosition = screen.getByRole("spinbutton", {
+      name: "Image position",
+    });
+    fireEvent.click(previewPosition);
+    flushStagedWrites();
+    const previewInput = requireElement(
+      document.querySelector<HTMLInputElement>(
+        'input[aria-label="Image position"]',
+      ),
+    );
+    fireEvent.input(previewInput, { target: { value: "2" } });
+    flushStagedWrites();
+    fireEvent.keyDown(previewInput, { key: "Enter" });
+    await settle();
+    fireEvent.keyDown(window, { key: "End" });
+    fireEvent.keyDown(window, { key: "Home" });
+    await settle();
+
+    expect(previewDialog).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Close preview" }));
+    await settle();
+
+    expect(screen.getByTestId("location")).not.toHaveTextContent("preview");
 
     // Escape closes slideshow unless editing.
     fireEvent.keyDown(document.body, { key: "Escape" });
     await settle();
 
-    expect(screen.queryByRole("region", { name: "Slideshow" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: "One Leu" })).toBeNull();
 
     rendered.unmount();
   });

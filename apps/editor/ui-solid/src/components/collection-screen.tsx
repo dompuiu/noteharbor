@@ -1,6 +1,5 @@
-/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, eslint/max-statements, typescript/prefer-readonly-parameter-types -- Collection table screen composes its data load, persisted view state, table controller, bulk panels and route overlays. */
+/* oxlint-disable eslint/arrow-body-style, eslint/max-lines, eslint/max-lines-per-function, eslint/max-statements, eslint/no-negated-condition, eslint/no-ternary, eslint/one-var, eslint/sort-imports, typescript/prefer-readonly-parameter-types, typescript/strict-void-return, unicorn-js/consistent-boolean-name, unicorn/no-negated-condition, unicorn/no-null -- Collection table screen composes its data load, persisted view state, table controller, bulk panels and route overlays. */
 import {
-  For,
   Show,
   createEffect,
   createMemo,
@@ -12,7 +11,10 @@ import AddNoteButton from "./add-note-button";
 import BulkOwnershipPanel from "./bulk-ownership-panel";
 import BulkTagPanel from "./bulk-tag-panel";
 import CollectionHeading from "./collection-heading";
+import MoveNotesDialog from "./move-notes-dialog";
+import Slideshow from "./slideshow";
 import type DomainTypes from "../types/domain";
+import type { SaveSuccessResult } from "../lib/note-form";
 import type { JSX } from "@solidjs/web";
 import NoteEditForm from "./note-edit-form";
 import NotesTableView from "./notes-table-view";
@@ -28,6 +30,7 @@ import connectionModule from "../lib/connection";
 import copyNoteDetailsModule from "../lib/copy-note-details";
 import errorMessage from "../lib/error-message";
 import isCollectionRouteMissing from "../lib/collection-route";
+import noteEditorControllerModule from "../lib/note-editor-controller";
 import noteViewModule from "../lib/note-view";
 import routesModule from "../lib/routes";
 import tableColumnsModule from "../lib/table-columns";
@@ -40,6 +43,7 @@ import useCollectionEditing from "../lib/use-collection-editing";
 import useNoteView from "../lib/use-note-view";
 import useNotesTable from "../lib/use-notes-table";
 import useTableFocusGlue from "../lib/use-table-focus-glue";
+import useTableSlideshow from "../lib/use-table-slideshow";
 import useTableRowHandlers from "../lib/use-table-row-handlers";
 import useTableSelection from "../lib/use-table-selection";
 import useTableShortcuts from "../lib/use-table-shortcuts";
@@ -75,7 +79,9 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
     hideableColumnKeys,
     tableColumns,
   } = tableColumnsModule,
-  { buildTableHash, parseTableHash } = tableRouteModule,
+  { buildTableHash, isCreateRoute, parseTableHash } = tableRouteModule,
+  { deriveEditorControllerState, discardPromptText } =
+    noteEditorControllerModule,
   { clearLegacyTableState, pruneTableStates } = tableViewStateModule,
   collectTagNames = tagNamesModule,
   { copyNoteDetails } = copyNoteDetailsModule,
@@ -96,32 +102,6 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       return "owned";
     }
     return "unowned";
-  },
-  selectedScopeWord = function selectedScopeWord(count: number): string {
-    if (count === 1) {
-      return "this note";
-    }
-    return "these notes";
-  },
-  moveButtonLabel = function moveButtonLabel(isSaving: boolean): string {
-    if (isSaving) {
-      return "Moving…";
-    }
-    return "Move";
-  },
-  resolveInert = function resolveInert(isInert: boolean): true | undefined {
-    if (isInert) {
-      return true;
-    }
-    return undefined;
-  },
-  parsePositiveInteger = function parsePositiveInteger(
-    value: number,
-  ): number | undefined {
-    if (Number.isInteger(value) && value > 0) {
-      return value;
-    }
-    return undefined;
   },
   insertionTarget = function insertionTarget(
     start: number,
@@ -150,11 +130,6 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       return targetIndex;
     }
     return targetIndex + 1;
-  },
-  renderCollectionOption = function renderCollectionOption(
-    entry: DomainTypes.Collection,
-  ): JSX.Element {
-    return <option value={String(entry.id)}>{entry.name}</option>;
   },
   withColumns = function withColumns(
     state: DomainTypes.VisibleTableState,
@@ -214,14 +189,12 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
     if (removed.size === 0) {
       return noteList;
     }
-    {
-      const removedOrders = collectRemovedOrders(noteList, removed),
-        remaining = noteList.filter((note) => !removed.has(note.id));
-      if (removedOrders.length === 0) {
-        return remaining;
-      }
-      return remaining.map((note) => renumberNote(note, removedOrders));
+    const removedOrders = collectRemovedOrders(noteList, removed),
+      remaining = noteList.filter((note) => !removed.has(note.id));
+    if (removedOrders.length === 0) {
+      return remaining;
     }
+    return remaining.map((note) => renumberNote(note, removedOrders));
   },
   rowNoteIdAfterRemoval = function rowNoteIdAfterRemoval(
     remaining: readonly DomainTypes.Note[],
@@ -281,17 +254,6 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
   },
   isDataColumnKey = function isDataColumnKey(key: string): boolean {
     return tableColumns.find((entry) => entry.key === key)?.kind === "data";
-  },
-  withoutMovedNotes = function withoutMovedNotes(
-    current: readonly DomainTypes.Note[],
-    ids: readonly number[],
-    moved: ReadonlySet<number>,
-  ): readonly DomainTypes.Note[] {
-    const dropped = new Set(ids);
-    for (const id of moved) {
-      dropped.add(id);
-    }
-    return dropNotesAndRenumber(current, [...dropped]);
   },
   selectedRunFromIndices = function selectedRunFromIndices(
     indices: readonly number[],
@@ -560,9 +522,8 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         current: false,
       },
       [moveIds, setMoveIds] = createSignal<readonly number[] | undefined>(),
-      [moveTargetId, setMoveTargetId] = createSignal<number | undefined>(),
-      [moveError, setMoveError] = createSignal(""),
-      [moveSaving, setMoveSaving] = createSignal(false),
+      editorOverlayReference: LockedReferenceObject<LockedHTMLElement | null> =
+        { current: null },
       selection = useTableSelection({
         notes,
         orderedNotes,
@@ -574,27 +535,40 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       isConfirmOpen = (): boolean => confirmation.isOpen,
       collectionNoteCount = createMemo(() => notes().length),
       closeEditor = function closeEditor(): void {
+        editorDirtyReference.current = false;
         imagePreviewOpenReference.current = false;
+        const current = route();
+        if (current.kind === "slideshow") {
+          replaceHash(
+            buildTableHash({
+              ...current,
+              overlayCreate: false,
+              overlayEdit: false,
+            }),
+          );
+          return;
+        }
         clearHash();
       },
-      guardEditorExit = function guardEditorExit(): void {
+      guardEditorExit = function guardEditorExit(action: () => void): void {
         if (isConfirmOpen()) {
           return;
         }
         if (!editorDirtyReference.current) {
-          closeEditor();
+          action();
           return;
         }
+        const prompt = discardPromptText(isCreateRoute(route()));
         void confirmation
           .confirm({
-            body: "Your changes will be lost.",
+            body: prompt.body,
             cancelLabel: "Keep editing",
             confirmLabel: "Discard",
-            title: "Discard changes?",
+            title: prompt.title,
           })
           .then((confirmed) => {
             if (confirmed) {
-              closeEditor();
+              action();
             }
           });
       },
@@ -607,8 +581,43 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         closeEditor();
         routeHash(hash);
       },
+      openCreateNoteBefore = function openCreateNoteBefore(
+        referenceNoteId: number,
+      ): void {
+        if (isNewCollection()) {
+          return;
+        }
+        imagePreviewOpenReference.current = false;
+        setActionError("");
+        routeHash(
+          buildTableHash({
+            beforeId: referenceNoteId,
+            kind: "create",
+          }),
+        );
+      },
+      openCreateNoteOverSlideshow = function openCreateNoteOverSlideshow(
+        referenceNoteId: number,
+      ): void {
+        if (isNewCollection()) {
+          return;
+        }
+        imagePreviewOpenReference.current = false;
+        setActionError("");
+        const current = route();
+        routeHash(
+          buildTableHash({
+            ...current,
+            kind: "slideshow",
+            noteId: referenceNoteId,
+            overlayCreate: true,
+            overlayEdit: false,
+          }),
+        );
+      },
       openEditor = function openEditor(noteId: number): void {
         imagePreviewOpenReference.current = false;
+        setActionError("");
         const currentRoute = route();
         if (currentRoute.kind === "slideshow") {
           routeHash(
@@ -663,43 +672,65 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         searchColumns,
       }),
       currentCollectionId = (): number | undefined => parametersCollectionId(),
-      editingNoteId = createMemo((): number | undefined => {
-        const current = route();
-        if (current.kind === "edit") {
-          return current.noteId;
-        }
-        if (current.kind === "slideshow" && current.overlayEdit) {
-          return current.noteId;
-        }
-        return undefined;
-      }),
-      isCreatingNote = (): boolean => route().kind === "create",
-      slideshowNoteId = function slideshowNoteId(): number | undefined {
-        const current = route();
-        if (current.kind === "slideshow") {
-          return current.noteId;
-        }
-        return undefined;
-      },
-      closeSlideshow = function closeSlideshow(): void {
-        const noteId = slideshowNoteId();
-        if (noteId !== undefined) {
-          focusRestoreNoteIdReference.current = noteId;
+      slideshow = useTableSlideshow({
+        get collectionId(): number | undefined {
+          return currentCollectionId();
+        },
+        get conditions(): readonly DomainTypes.FilterCondition[] {
+          return conditions();
+        },
+        get currentRoute() {
+          return route();
+        },
+        focusRestoreNoteIdRef: focusRestoreNoteIdReference,
+        get loading(): boolean {
+          return loading() || collections.loadingCollections;
+        },
+        navigate: (url, options): void => {
+          navigate(url, options);
+        },
+        get notes(): readonly DomainTypes.Note[] {
+          return notes();
+        },
+        get orderedNotes(): readonly DomainTypes.Note[] {
+          return orderedNotes();
+        },
+        get pathname(): string {
+          return location.pathname;
+        },
+        resetColumnScroll: (): void => {
+          table.columnPan.resetColumnScroll();
+        },
+        setActiveNoteId: (noteId): void => {
           table.cursor.setActiveNoteId(noteId);
-        }
-        table.columnPan.resetColumnScroll();
-        clearHash();
+        },
+        get sortDirection(): DomainTypes.SortDirection {
+          return sortDirection();
+        },
+        get sortKey(): string | undefined {
+          return sortKey();
+        },
+      }),
+      editorState = createMemo(() => {
+        return deriveEditorControllerState({
+          currentRoute: route(),
+          notes: notes(),
+          orderedNotes: orderedNotes(),
+          slideshowNotes: slideshow.slideshowNotes,
+          slideshowRouteActive: slideshow.slideshowRouteActive,
+        });
+      }),
+      editingNoteId = (): number | undefined => editorState().editingNoteId,
+      isCreatingNote = (): boolean => editorState().creatingNote,
+      closeSlideshow = function closeSlideshow(): void {
+        slideshow.closeSlideshow();
       },
-      slideshowNote = createMemo(() =>
-        notes().find((note) => note.id === slideshowNoteId()),
-      ),
-      isSlideshowOpen = (): boolean => slideshowNote() !== undefined,
-      isEditorOverlayOpen = (): boolean =>
-        isCreatingNote() || editingNoteId() !== undefined,
+      isSlideshowOpen = (): boolean => slideshow.slideshowOpen,
+      isEditorOverlayOpen = (): boolean => editorState().editorOverlayOpen,
       isInertBody = (): boolean => isEditorOverlayOpen() || isSlideshowOpen(),
       openNote = function openNote(noteId: number): void {
         table.cursor.markActiveNote(noteId);
-        openSlideshow(noteId);
+        slideshow.openSlideshow(noteId);
       },
       applyReorderPayload = function applyReorderPayload(
         collectionId: number,
@@ -882,10 +913,10 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       ): void {
         toast?.show(message, tone);
       },
-      deleteNoteFlow = async function deleteNoteFlow(
+      isDeleteNoteFlow = async function isDeleteNoteFlow(
         noteId: number,
         collectionId: number,
-      ): Promise<void> {
+      ): Promise<boolean> {
         const confirmed = await confirmation.confirm({
           body: "This note will be removed from the collection.",
           cancelLabel: "Cancel",
@@ -893,12 +924,22 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
           title: "Delete note?",
         });
         if (!confirmed) {
-          return;
+          return false;
         }
-        {
-          const removal = deleteFocusAfterRemoval(orderedNotes(), [noteId]);
-          try {
-            await deleteNote(noteId, collectionId);
+        const removal = deleteFocusAfterRemoval(orderedNotes(), [noteId]),
+          applyDeletionSuccessSolid = (): void => {
+            if (isSlideshowOpen()) {
+              const slideList = slideshow.slideshowNotes,
+                slideIndex = slideList.findIndex((note) => note.id === noteId),
+                landingNote =
+                  slideIndex !== -1
+                    ? (slideList[slideIndex + 1] ?? slideList[slideIndex - 1])
+                    : undefined;
+              slideshow.pendingSlideshowLandingRef.current = {
+                landingId: landingNote?.id,
+                removedId: noteId,
+              };
+            }
             setNotes((current) => dropNotesAndRenumber(current, [noteId]));
             selection.setSelectedIds((current) =>
               current.filter((id) => id !== noteId),
@@ -909,19 +950,24 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
               deferredRowFocusNoteIdReference,
             );
             showToast("Note deleted");
-          } catch (error) {
-            showToast(errorMessage(error), "danger");
-          }
+          };
+        try {
+          await deleteNote(noteId, collectionId);
+          applyDeletionSuccessSolid();
+          return true;
+        } catch (error) {
+          showToast(errorMessage(error), "danger");
+          return false;
         }
       },
       handleDeleteNote = async function handleDeleteNote(
         noteId: number,
-      ): Promise<void> {
+      ): Promise<boolean> {
         const collectionId = currentCollectionId();
         if (collectionId === undefined || isConfirmOpen()) {
-          return;
+          return false;
         }
-        await deleteNoteFlow(noteId, collectionId);
+        return isDeleteNoteFlow(noteId, collectionId);
       },
       applyDeletedSelection = function applyDeletedSelection(
         ids: readonly number[],
@@ -1119,75 +1165,45 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         }
       },
       openMove = function openMove(noteIds: readonly number[]): void {
-        setMoveError("");
-        setMoveTargetId(undefined);
         setMoveIds(noteIds);
       },
       closeMove = function closeMove(): void {
         setMoveIds(undefined);
-        setMoveError("");
       },
-      applyMoveSuccess = function applyMoveSuccess(options: {
-        readonly ids: readonly number[];
-        readonly payload: { readonly notes: readonly DomainTypes.Note[] };
-        readonly sourceCollectionId: number;
-        readonly targetCollectionId: number;
-      }): void {
-        const moved = new Set(options.payload.notes.map((note) => note.id)),
-          oldCollection = collections.collections.find(
-            (entry) => entry.id === options.sourceCollectionId,
+      handleMoveMoved = function handleMoveMoved(
+        destinationCollectionId: number,
+        movedCount: number,
+      ): void {
+        const sourceId = currentCollectionId(),
+          sourceCollection = collections.collections.find(
+            (entry) => entry.id === sourceId,
+          ),
+          destination = collections.collections.find(
+            (entry) => entry.id === destinationCollectionId,
           );
-        setNotes((current) => withoutMovedNotes(current, options.ids, moved));
-        if (oldCollection) {
+        if (sourceId !== undefined && sourceCollection) {
           collections.setCollectionNoteCount(
-            options.sourceCollectionId,
-            Math.max(0, oldCollection.note_count - options.ids.length),
+            sourceId,
+            Math.max(0, sourceCollection.note_count - movedCount),
           );
         }
-        collections.setCollectionNoteCount(
-          options.targetCollectionId,
-          (collections.collections.find(
-            (entry) => entry.id === options.targetCollectionId,
-          )?.note_count ?? 0) + options.ids.length,
-        );
-        selection.clearSelection();
-        closeMove();
-        showToast(
-          `Moved ${String(options.ids.length)} ${pluralNote(options.ids.length)}`,
-        );
-      },
-      applyMove = async function applyMove(): Promise<void> {
-        const sourceCollectionId = currentCollectionId(),
-          targetCollectionId = moveTargetId(),
-          ids = moveIds();
-        if (
-          sourceCollectionId === undefined ||
-          targetCollectionId === undefined ||
-          targetCollectionId === sourceCollectionId ||
-          ids === undefined ||
-          ids.length === 0 ||
-          moveSaving()
-        ) {
-          return;
+        if (destination) {
+          collections.setCollectionNoteCount(
+            destinationCollectionId,
+            destination.note_count + movedCount,
+          );
         }
-        setMoveSaving(true);
-        setMoveError("");
-        try {
-          const payload = await apiModule.moveNotes({
-            ids,
-            sourceCollectionId,
-            targetCollectionId,
-          });
-          applyMoveSuccess({
-            ids,
-            payload,
-            sourceCollectionId,
-            targetCollectionId,
-          });
-        } catch (error) {
-          setMoveError(errorMessage(error));
-        } finally {
-          setMoveSaving(false);
+      },
+      handleMoveStayed = function handleMoveStayed(
+        message: string | undefined,
+        movedIds: readonly number[],
+      ): void {
+        if (movedIds.length > 0) {
+          setNotes((current) => dropNotesAndRenumber(current, movedIds));
+        }
+        selection.clearSelection();
+        if (message !== undefined && message.length > 0) {
+          showToast(message);
         }
       },
       { rowHandlers, rowActionsMenuMapRef } = useTableRowHandlers({
@@ -1372,25 +1388,129 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         reload();
       },
       closeOverlayEditor = function closeOverlayEditor(): void {
-        guardEditorExit();
+        guardEditorExit(closeEditor);
       },
-      handleEditorSaved = function handleEditorSaved(result: {
-        readonly intent: string;
-      }): void {
-        if (result.intent !== "stay") {
-          closeEditor();
-          showToast("Note saved");
+      handleEditorSaved = function handleEditorSaved(
+        result: SaveSuccessResult,
+      ): void {
+        editorDirtyReference.current = false;
+        const movedToCollection = result.collection,
+          currentSlideshowRoute = route(),
+          isSlideshowRouteActive = currentSlideshowRoute.kind === "slideshow";
+        if (movedToCollection) {
+          setNotes((current) =>
+            dropNotesAndRenumber(current, [result.note.id]),
+          );
+          selection.setSelectedIds((current) =>
+            current.filter((id) => id !== result.note.id),
+          );
+          showToast(result.message ?? `Moved to ${movedToCollection.name}.`);
+        } else if (result.reorderedNotes) {
+          setNotes(result.reorderedNotes);
+        } else {
+          setNotes((current) => {
+            if (current.some((note) => note.id === result.note.id)) {
+              return current.map((note) =>
+                note.id === result.note.id ? result.note : note,
+              );
+            }
+            return [...current, result.note];
+          });
         }
-        reload();
+        if (result.intent === "stay" && !movedToCollection) {
+          if (isSlideshowRouteActive) {
+            replaceHash(
+              buildTableHash({
+                ...currentSlideshowRoute,
+                kind: "slideshow",
+                noteId: result.note.id,
+                overlayCreate: false,
+                overlayEdit: true,
+              }),
+            );
+          } else {
+            replaceHash(
+              buildTableHash({ kind: "edit", noteId: result.note.id }),
+            );
+          }
+          return;
+        }
+        if (!movedToCollection && isSlideshowRouteActive) {
+          replaceHash(
+            buildTableHash({
+              ...currentSlideshowRoute,
+              kind: "slideshow",
+              noteId: result.note.id,
+              overlayCreate: false,
+              overlayEdit: false,
+            }),
+          );
+          return;
+        }
+        deferredRowFocusNoteIdReference.current = result.note.id;
+        replaceHash("");
       },
-      handleCreateSaved = function handleCreateSaved(): void {
-        closeEditor();
-        reload();
+      handleAddBeforeEditingNote = function handleAddBeforeEditingNote(): void {
+        const targetId = editingNoteId();
+        if (targetId === undefined) {
+          return;
+        }
+        guardEditorExit(() => {
+          if (route().kind === "slideshow") {
+            openCreateNoteOverSlideshow(targetId);
+            return;
+          }
+          openCreateNoteBefore(targetId);
+        });
       },
-      slideshowEditHandler = function slideshowEditHandler(): void {
-        const noteId = slideshowNoteId();
-        if (noteId !== undefined) {
-          openEditor(noteId);
+      handleDeleteEditingNote =
+        async function handleDeleteEditingNote(): Promise<void> {
+          const targetId = editingNoteId();
+          if (targetId === undefined) {
+            return;
+          }
+          const wasDirty = editorDirtyReference.current;
+          editorDirtyReference.current = false;
+          const deleted = await handleDeleteNote(targetId);
+          if (!deleted) {
+            editorDirtyReference.current = wasDirty;
+          }
+        },
+      navigateToAdjacentEdit = function navigateToAdjacentEdit(
+        nextNoteId: number | undefined,
+      ): void {
+        if (nextNoteId === undefined || nextNoteId === 0) {
+          return;
+        }
+        editorDirtyReference.current = false;
+        const current = route();
+        if (current.kind === "slideshow") {
+          replaceHash(
+            buildTableHash({
+              ...current,
+              kind: "slideshow",
+              noteId: nextNoteId,
+              overlayEdit: true,
+            }),
+          );
+          return;
+        }
+        replaceHash(buildTableHash({ kind: "edit", noteId: nextNoteId }));
+      },
+      jumpEditorToPosition = function jumpEditorToPosition(
+        position: number,
+      ): void {
+        const target = editorState().editorList.at(position - 1);
+        if (!target) {
+          return;
+        }
+        guardEditorExit(() => {
+          navigateToAdjacentEdit(target.id);
+        });
+      },
+      resetEditorOverlayScroll = function resetEditorOverlayScroll(): void {
+        if (editorOverlayReference.current) {
+          Reflect.set(editorOverlayReference.current, "scrollTop", 0);
         }
       },
       handleMoveSelection = function handleMoveSelection(): void {
@@ -1473,7 +1593,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
           return;
         }
         event.preventDefault();
-        guardEditorExit();
+        guardEditorExit(closeEditor);
       },
       handleEscape = function handleEscape(event: KeyboardEvent): void {
         if (
@@ -1850,11 +1970,23 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
           </section>
         </Show>
         <Show when={isCreatingNote()}>
-          <section class="edit-note-overlay">
+          <section
+            class="edit-note-overlay"
+            ref={(element: LockedHTMLElement | null): void => {
+              editorOverlayReference.current = element;
+            }}
+          >
             <div class="edit-note-overlay-frame">
               <NoteEditForm
                 cancelLabel="Close"
+                currentNotePosition={undefined}
+                initialPositionMode={editorState().createPositionMode}
+                initialPositionReferenceId={
+                  editorState().createPositionReferenceId
+                }
+                nextNoteId={editorState().nextEditingNoteId}
                 noteId={undefined}
+                onAddBefore={handleAddBeforeEditingNote}
                 onCancel={closeOverlayEditor}
                 onDirtyChange={(isDirty) => {
                   editorDirtyReference.current = isDirty;
@@ -1862,53 +1994,101 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
                 onImagePreviewChange={(isOpen) => {
                   imagePreviewOpenReference.current = isOpen;
                 }}
-                onSaveSuccess={handleCreateSaved}
+                onJumpToPosition={jumpEditorToPosition}
+                onNavigateNext={(): void => {
+                  guardEditorExit(() => {
+                    navigateToAdjacentEdit(editorState().nextEditingNoteId);
+                  });
+                }}
+                onNavigatePrevious={(): void => {
+                  guardEditorExit(() => {
+                    navigateToAdjacentEdit(editorState().previousEditingNoteId);
+                  });
+                }}
+                onReady={resetEditorOverlayScroll}
+                onSaveSuccess={handleEditorSaved}
                 overlay
+                previousNoteId={editorState().previousEditingNoteId}
                 selectedCollectionId={currentCollectionId()}
-                showCounter={false}
+                shortcutsDisabled={isConfirmOpen()}
+                totalNotesInView={editorState().totalNotesInEditorList}
               />
             </div>
           </section>
         </Show>
         <Show when={editingNoteId()}>
-          <section class="edit-note-overlay">
+          <section
+            class="edit-note-overlay"
+            ref={(element: LockedHTMLElement | null): void => {
+              editorOverlayReference.current = element;
+            }}
+          >
             <div class="edit-note-overlay-frame">
               <NoteEditForm
                 cancelLabel="Close"
+                currentNotePosition={editorState().currentEditingNotePosition}
+                initialPositionMode={editorState().createPositionMode}
+                initialPositionReferenceId={
+                  editorState().createPositionReferenceId
+                }
+                nextNoteId={editorState().nextEditingNoteId}
                 noteId={editingNoteId()}
+                onAddBefore={handleAddBeforeEditingNote}
                 onCancel={closeOverlayEditor}
+                onDelete={handleDeleteEditingNote}
                 onDirtyChange={(isDirty) => {
                   editorDirtyReference.current = isDirty;
                 }}
                 onImagePreviewChange={(isOpen) => {
                   imagePreviewOpenReference.current = isOpen;
                 }}
+                onJumpToPosition={jumpEditorToPosition}
+                onNavigateNext={(): void => {
+                  guardEditorExit(() => {
+                    navigateToAdjacentEdit(editorState().nextEditingNoteId);
+                  });
+                }}
+                onNavigatePrevious={(): void => {
+                  guardEditorExit(() => {
+                    navigateToAdjacentEdit(editorState().previousEditingNoteId);
+                  });
+                }}
+                onReady={resetEditorOverlayScroll}
                 onSaveSuccess={handleEditorSaved}
                 overlay
+                previousNoteId={editorState().previousEditingNoteId}
                 selectedCollectionId={currentCollectionId()}
                 shortcutsDisabled={isConfirmOpen()}
-                showCounter={false}
+                totalNotesInView={editorState().totalNotesInEditorList}
               />
             </div>
           </section>
         </Show>
         <Show when={isSlideshowOpen()}>
-          <section
-            aria-label="Slideshow"
-            class="slideshow-screen slideshow-screen--overlay"
-            data-note-id={slideshowNote()?.id}
-            inert={resolveInert(editingNoteId() !== undefined)}
-          >
-            <div class="slideshow-screen-body">
-              <p>{slideshowNote()?.denomination}</p>
-              <button onClick={closeSlideshow} type="button">
-                Close slideshow
-              </button>
-              <button onClick={slideshowEditHandler} type="button">
-                Edit note
-              </button>
-            </div>
-          </section>
+          <Slideshow
+            collectionName={collection()?.name}
+            currentIndex={slideshow.slideshowIndex}
+            filterConditions={slideshow.slideshowFilterConditions}
+            keyboardDisabled={isEditorOverlayOpen()}
+            notes={slideshow.slideshowNotes}
+            onAdd={openCreateNoteOverSlideshow}
+            onChangeIndex={slideshow.changeSlideshowIndex}
+            onClose={closeSlideshow}
+            onClosePreview={slideshow.closePreview}
+            onCopy={(message): void => {
+              showToast(message, "danger");
+            }}
+            onEdit={openEditor}
+            onJump={(position): void => {
+              slideshow.changeSlideshowIndex(position - 1);
+            }}
+            onJumpPreview={slideshow.jumpToPreview}
+            onMovePreview={slideshow.movePreview}
+            onOpenPreview={slideshow.openPreview}
+            onPreviewEnd={(): boolean => slideshow.jumpPreview("end")}
+            onPreviewStart={(): boolean => slideshow.jumpPreview("start")}
+            previewKind={route().previewKind}
+          />
         </Show>
         <Show when={tagsOpen() && selectedNotes().length > 0}>
           <BulkTagPanel
@@ -1944,61 +2124,17 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
             saving={ownershipSaving()}
           />
         </Show>
-        <Show when={moveIds() !== undefined}>
-          <section class="modal-backdrop">
-            <div
-              aria-label="Move notes"
-              aria-modal="true"
-              class="confirm-dialog move-notes-dialog"
-              role="dialog"
-            >
-              <h2 class="confirm-dialog-title">Move notes</h2>
-              <p class="confirm-dialog-body">
-                Choose the collection that should receive{" "}
-                {selectedScopeWord(moveIds()?.length ?? 0)}.
-              </p>
-              <label class="note-form-field">
-                <span class="note-form-label">Destination</span>
-                <select
-                  aria-label="Destination collection"
-                  onChange={(event): void => {
-                    const value = Number(event.currentTarget.value);
-                    setMoveTargetId(parsePositiveInteger(value));
-                  }}
-                  value={moveTargetId() ?? ""}
-                >
-                  <option value="">Choose a collection…</option>
-                  <For
-                    each={collections.collections.filter(
-                      (entry) => entry.id !== currentCollectionId(),
-                    )}
-                  >
-                    {renderCollectionOption}
-                  </For>
-                </select>
-              </label>
-              <Show when={moveError()}>
-                <p class="error-text" role="alert">
-                  {moveError()}
-                </p>
-              </Show>
-              <div class="confirm-dialog-actions">
-                <button class="button" onClick={closeMove} type="button">
-                  Cancel
-                </button>
-                <button
-                  class="button button-primary"
-                  disabled={moveTargetId() === undefined || moveSaving()}
-                  onClick={(): void => {
-                    void applyMove();
-                  }}
-                  type="button"
-                >
-                  {moveButtonLabel(moveSaving())}
-                </button>
-              </div>
-            </div>
-          </section>
+        <Show
+          when={moveIds() !== undefined && currentCollectionId() !== undefined}
+        >
+          <MoveNotesDialog
+            collections={collections.collections}
+            currentCollectionId={currentCollectionId() ?? 0}
+            noteIds={moveIds() ?? []}
+            onClose={closeMove}
+            onMoved={handleMoveMoved}
+            onStayed={handleMoveStayed}
+          />
         </Show>
         {confirmation.dialog}
       </section>

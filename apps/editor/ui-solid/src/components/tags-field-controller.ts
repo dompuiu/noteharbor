@@ -19,7 +19,9 @@ import useFloatingList from "../lib/use-floating-list";
 import useListboxNavigation from "../lib/use-listbox-navigation";
 
 interface TagsFieldInputProperties {
+  readonly "data-note-editor-context-field"?: string;
   readonly id?: string;
+  readonly onContextMenu?: (event: LockedDOMMouseEvent) => void;
 }
 
 interface TagsFieldHandle {

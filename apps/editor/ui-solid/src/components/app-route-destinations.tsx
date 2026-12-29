@@ -6,6 +6,7 @@ import collectionsModule from "../lib/collections";
 import isEmptyLibrary from "../lib/library-state";
 import routeScreensModule from "./app-route-screens";
 import routesModule from "../lib/routes";
+import showcasesModule from "../lib/showcases";
 
 interface RedirectProperties {
   readonly to: string;
@@ -18,7 +19,8 @@ const {
     SHOWCASE_ROUTES,
   } = routesModule,
   { useCollections } = collectionsModule,
-  { NoteEditForm } = routeScreensModule,
+  { useShowcases } = showcasesModule,
+  { ImportScreen, NoteEditForm } = routeScreensModule,
   NoteEditorEmptyPanel = function NoteEditorEmptyPanel(): JSX.Element {
     return (
       <EmptyCatalogPanel
@@ -164,12 +166,27 @@ const {
       </Switch>
     );
   },
+  ImportScreenRoute = function ImportScreenRoute(): JSX.Element {
+    const collections = useCollections(),
+      showcases = useShowcases();
+    return (
+      <ImportScreen
+        collections={collections.collections}
+        collectionsError={collections.collectionsError}
+        loadingCollections={collections.loadingCollections}
+        loadingShowcases={showcases.loadingShowcases}
+        showcases={showcases.showcases}
+        showcasesError={showcases.showcasesError}
+      />
+    );
+  },
   DefaultRedirect = function DefaultRedirect(): JSX.Element {
     return <Redirect to={DEFAULT_DESTINATION} />;
   },
   appRouteDestinationsModule = {
     CollectionHomeRedirect,
     DefaultRedirect,
+    ImportScreenRoute,
     LegacyShowcaseRedirect,
     NoteEditorDestination,
     ShowcaseEditRedirect,

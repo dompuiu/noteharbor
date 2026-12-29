@@ -1,3 +1,4 @@
+/* oxlint-disable import/no-named-export -- Ported catalog code preserves the existing app style and co-located scenario tests; these rules record the port baseline. */
 type Direction = "left" | "right" | "up" | "down";
 
 // The arrow keys with `h/j/k/l` aliased onto them. A held Shift (or Caps Lock)
@@ -52,4 +53,5 @@ const arrowDirections: Record<string, Direction> = {
     isNativeControl,
   };
 
+export type { Direction };
 export default keyboardModule;

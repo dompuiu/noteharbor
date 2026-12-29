@@ -15,12 +15,12 @@ const { CATALOG_ROUTES, SHOWCASE_ROUTES } = routesModule,
   {
     CollectionHomeRedirect,
     DefaultRedirect,
+    ImportScreenRoute,
     LegacyShowcaseRedirect,
     NoteEditorDestination,
     ShowcaseEditRedirect,
   } = routeDestinationsModule,
-  { AllNotesScreen, CollectionScreen, ImportScreen, ShowcaseScreen } =
-    routeScreensModule,
+  { AllNotesScreen, CollectionScreen, ShowcaseScreen } = routeScreensModule,
   { usePreferencesReady } = preferencesModule,
   AllNotesRoute = function AllNotesRoute(): JSX.Element {
     const preferencesReady = usePreferencesReady();
@@ -62,7 +62,7 @@ const { CATALOG_ROUTES, SHOWCASE_ROUTES } = routesModule,
     },
     { component: CollectionHomeRedirect, path: CATALOG_ROUTES.collections },
     { component: DefaultRedirect, path: "/catalog/banknotes" },
-    { component: ImportScreen, path: CATALOG_ROUTES.importExport },
+    { component: ImportScreenRoute, path: CATALOG_ROUTES.importExport },
     { component: NoteEditorDestination, path: CATALOG_ROUTES.noteEdit(":id") },
     { component: ShowcaseRoute, path: SHOWCASE_ROUTES.showcase(":id") },
     {

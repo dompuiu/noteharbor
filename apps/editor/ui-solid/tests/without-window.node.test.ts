@@ -1,8 +1,15 @@
 // @vitest-environment node
-/* oxlint-disable eslint/max-lines-per-function, eslint/max-statements, vitest/max-expects -- Node environment fallbacks assert several modules together. */
-import { describe, expect, test, vi } from "vitest";
+/* oxlint-disable eslint/max-lines-per-function, eslint/max-statements, eslint/one-var, eslint/sort-imports, vitest/max-expects -- Node environment fallbacks assert several modules together. */ import {
+  describe,
+  expect,
+  test,
+  vi,
+} from "vitest";
+import copyNoteDetailsModule from "../src/lib/copy-note-details";
+import desktopBridgeModule from "../src/lib/desktop-bridge";
 import lastVisitedRouteModule from "../src/lib/last-visited-route";
 import menuBarModule from "../src/lib/menu-bar";
+import assignLocation from "../src/lib/navigation";
 import noop from "./support/noop";
 import sidebarPinModule from "../src/lib/sidebar-pin";
 import tablePreferencesModule from "../src/lib/table-preferences";
@@ -71,6 +78,16 @@ const { readStoredLastVisitedRoute, writeStoredLastVisitedRoute } =
       });
 
     detach();
+
+    expect(desktopBridgeModule.getDesktopBridge()).toBeUndefined();
+
+    const assign = vi.fn();
+    vi.stubGlobal("location", { assign });
+    assignLocation("/catalog/collections");
+
+    expect(assign).toHaveBeenCalledWith("/catalog/collections");
+
+    vi.unstubAllGlobals();
     Reflect.deleteProperty(globalThis, "navigator");
     {
       const detachedWithoutNavigator = attachMenuBarToggle(target, {
@@ -79,6 +96,10 @@ const { readStoredLastVisitedRoute, writeStoredLastVisitedRoute } =
 
       detachedWithoutNavigator();
     }
+
+    await expect(
+      copyNoteDetailsModule.copyTextToClipboard("note"),
+    ).resolves.toBeUndefined();
   };
 
 describe("browser storage outside a window", () => {

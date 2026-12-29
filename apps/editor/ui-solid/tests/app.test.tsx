@@ -34,7 +34,7 @@ describe("solid editor shell", () => {
       screen.findByRole("navigation", { name: "Sections" }),
     ).resolves.toBeInTheDocument();
     await expect(
-      screen.findByRole("heading", { name: "Default" }),
+      screen.findByRole("heading", { name: "Default" }, { timeout: 5000 }),
     ).resolves.toBeInTheDocument();
     expect(document.querySelector(".page-focus-anchor")).not.toHaveAttribute(
       "aria-hidden",

@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/max-lines -- Table route parsing and hash building keep the route shape and URL helpers together. */
+/* oxlint-disable eslint/max-lines, import/no-named-export -- Table route parsing and hash building keep the route shape and URL helpers together. */
 import type DomainTypes from "../types/domain";
 import noteViewModule from "./note-view";
 import routesModule from "./routes";
@@ -26,7 +26,17 @@ interface TableRoute {
   readonly slideshowSortKey: string | undefined;
 }
 
-type RouteInput = Partial<TableRoute> & Pick<TableRoute, "kind">;
+type TableRouteInput = Partial<TableRoute> & Pick<TableRoute, "kind">;
+type TableSlideshowContext = Readonly<
+  Pick<
+    TableRoute,
+    | "slideshowCollectionId"
+    | "slideshowConditions"
+    | "slideshowSortDirection"
+    | "slideshowSortKey"
+  >
+>;
+type RouteInput = TableRouteInput;
 
 type SlideshowRouteFields = Pick<
   TableRoute,
@@ -42,6 +52,8 @@ type SlideshowRouteFields = Pick<
 >;
 
 const previewKindSegmentIndex = 3,
+  previewKinds = ["front", "back"] as const,
+  validPreviewKinds = new Set<string>(previewKinds),
   filterFieldNames = new Set<string>([
     "all",
     "collection_name",
@@ -53,6 +65,25 @@ const previewKindSegmentIndex = 3,
     "serial",
     "tags",
   ]),
+  isCreateRoute = function isCreateRoute(route: TableRoute): boolean {
+    return route.kind === "create" || route.overlayCreate;
+  },
+  isEditNoteRoute = function isEditNoteRoute(route: TableRoute): boolean {
+    return (route.kind === "edit" || route.overlayEdit) && !route.overlayCreate;
+  },
+  hasSlideshowContext = function hasSlideshowContext(
+    route?: TableRoute,
+  ): boolean {
+    return (
+      route?.kind === "slideshow" &&
+      (route.slideshowCollectionId !== undefined ||
+        route.slideshowConditions !== undefined ||
+        route.slideshowFilters !== undefined ||
+        route.slideshowQuery !== undefined ||
+        route.slideshowSortKey !== undefined ||
+        route.slideshowSortDirection !== undefined)
+    );
+  },
   emptyTableRoute = function emptyTableRoute(): TableRoute {
     return {
       afterId: undefined,
@@ -404,7 +435,13 @@ const previewKindSegmentIndex = 3,
     buildTableHash,
     conditionsFromRoute,
     emptyTableRoute,
+    hasSlideshowContext,
+    isCreateRoute,
+    isEditNoteRoute,
     parseTableHash,
+    previewKinds,
+    validPreviewKinds,
   };
 
+export type { TableRoute, TableRouteInput, TableSlideshowContext };
 export default tableRouteModule;

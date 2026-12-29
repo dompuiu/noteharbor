@@ -940,3 +940,28 @@ describe("new collection draft screen", () => {
     rendered.unmount();
   });
 });
+
+describe("new collection save validation", () => {
+  test("reports the save fallback when the created id is not an integer", async () => {
+    expect.hasAssertions();
+
+    setupApi();
+    vi.mocked(createCollection).mockResolvedValueOnce({
+      collection: makeCollection({ id: Number.NaN, name: "Broken" }),
+    });
+    const rendered = renderAt(
+      CATALOG_ROUTES.collectionEdit(NEW_COLLECTION_ID),
+      "edit",
+    );
+    await waitLoaded();
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await settle();
+
+    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
+      "Could not save the collection.",
+    );
+
+    rendered.unmount();
+  });
+});

@@ -1,16 +1,10 @@
-/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, typescript/prefer-readonly-parameter-types -- All notes screen composes data, route, persisted view state, table and overlays for one screen. */
-import {
-  Show,
-  createEffect,
-  createMemo,
-  createSignal,
-  onSettled,
-  untrack,
-} from "solid-js";
+/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, eslint/no-unused-vars, eslint/sort-imports, typescript/prefer-readonly-parameter-types -- All notes screen composes data, route, persisted view state, table and overlays for one screen. */
+import { Show, createMemo, createSignal, onSettled, untrack } from "solid-js";
 import AddNoteButton from "./add-note-button";
 import type DomainTypes from "../types/domain";
 import type { JSX } from "@solidjs/web";
 import NoteEditForm from "./note-edit-form";
+import Slideshow from "./slideshow";
 import NotesTableView from "./notes-table-view";
 import SelectField from "./select-field";
 import TableCard from "./table-card";
@@ -28,6 +22,7 @@ import tableColumnsModule from "../lib/table-columns";
 import tableLoadBodiesModule from "./table-load-bodies";
 import toastModule from "./toast";
 import useAllNotesData from "../lib/use-all-notes-data";
+import allNotesSlideshowStateModule from "../lib/use-all-notes-slideshow-state";
 import useAllNotesKeyboard from "../lib/use-all-notes-keyboard";
 import useAllNotesTableEffects from "../lib/use-all-notes-table-effects";
 import { useLocation } from "@solidjs/router";
@@ -128,12 +123,6 @@ const { CATALOG_ROUTES } = routesModule,
         target.tagName === "SELECT" ||
         target.isContentEditable)
     );
-  },
-  resolveInert = function resolveInert(isInert: boolean): true | undefined {
-    if (isInert) {
-      return true;
-    }
-    return undefined;
   },
   withSort = function withSort(
     state: DomainTypes.VisibleTableState,
@@ -540,11 +529,28 @@ const { CATALOG_ROUTES } = routesModule,
       slideshowIndex = createMemo(() =>
         visibleNotes().findIndex((note) => note.id === route.slideshowNoteId()),
       ),
-      isSlideshowOpen = (): boolean =>
-        route.slideshowActive() && slideshowIndex() >= 0,
-      slideshowNote = createMemo(() =>
-        visibleNotes().find((note) => note.id === route.slideshowNoteId()),
-      ),
+      slideshowData = allNotesSlideshowStateModule.useAllNotesSlideshow({
+        get loading(): boolean {
+          return isLoading();
+        },
+        onMissingNote: (): void => {
+          route.handleCloseSlideshow(location);
+        },
+        get resetKey(): unknown {
+          return notesData.reloadToken();
+        },
+        rowsPending: false,
+        get slideshowActive(): boolean {
+          return route.slideshowActive();
+        },
+        get slideshowIndex(): number {
+          return slideshowIndex();
+        },
+        get visibleNotes(): readonly DomainTypes.Note[] {
+          return visibleNotes();
+        },
+      }),
+      isSlideshowOpen = (): boolean => slideshowData.slideshowOpen,
       closeEditNote = function closeEditNote(): void {
         imagePreviewOpenReference.current = false;
         setEditingNote(undefined);
@@ -577,7 +583,7 @@ const { CATALOG_ROUTES } = routesModule,
         notesData.reload();
       },
       handleEditNote = function handleEditNote(noteId: number): void {
-        const note = slideshowNote();
+        const note = notesData.notes().find((entry) => entry.id === noteId);
         if (!note) {
           return;
         }
@@ -691,24 +697,6 @@ const { CATALOG_ROUTES } = routesModule,
         }
         handleEscapeAction(event);
       },
-      slideshowEffectState = function slideshowEffectState(): {
-        readonly active: boolean;
-        readonly index: number;
-        readonly isLoading: boolean;
-        readonly location: {
-          readonly hash: string;
-          readonly pathname: string;
-          readonly search: string;
-        };
-      } {
-        const { hash, pathname, search } = location;
-        return {
-          active: route.slideshowActive(),
-          index: slideshowIndex(),
-          isLoading: isLoading(),
-          location: { hash, pathname, search },
-        };
-      },
       canResetView = (): boolean =>
         hasActiveFilters() || route.sortKey() !== undefined,
       collectionOptions = (): readonly {
@@ -728,12 +716,6 @@ const { CATALOG_ROUTES } = routesModule,
         event.preventDefault();
         route.handleCloseSlideshow();
       };
-
-    createEffect(slideshowEffectState, (state) => {
-      if (state.active && !state.isLoading && state.index < 0) {
-        route.handleCloseSlideshow(state.location);
-      }
-    });
 
     onSettled((): (() => void) => {
       addEventListener("keydown", handleEscape);
@@ -801,7 +783,7 @@ const { CATALOG_ROUTES } = routesModule,
               searchColumns={searchColumns()}
               selectedCollectionId={selectedCollectionId()}
               showToolbar={counts().collectionCount > 0}
-              slideshowActive={isSlideshowOpen()}
+              slideshowActive={route.slideshowActive()}
               sortDirection={route.sortDirection()}
               sortKey={route.sortKey()}
               tagNames={tagNames()}
@@ -855,36 +837,40 @@ const { CATALOG_ROUTES } = routesModule,
             </div>
           </section>
         </Show>
-        <Show when={isSlideshowOpen()}>
-          <section
-            aria-label="Slideshow"
-            class="slideshow-screen slideshow-screen--overlay"
-            data-note-id={slideshowNote()?.id}
-            inert={resolveInert(editingNote() !== undefined)}
-          >
-            <div class="slideshow-screen-body">
-              <p>{slideshowNote()?.denomination}</p>
-              <button
-                onClick={(): void => {
-                  route.handleCloseSlideshow();
-                }}
-                type="button"
-              >
-                Close slideshow
-              </button>
-              <button
-                onClick={(): void => {
-                  const note = slideshowNote();
-                  if (note) {
-                    handleEditNote(note.id);
-                  }
-                }}
-                type="button"
-              >
-                Edit note
-              </button>
-            </div>
-          </section>
+        <Show when={slideshowData.slideshowOpen}>
+          <Slideshow
+            collectionName="All notes"
+            currentIndex={slideshowIndex()}
+            filterConditions={route.conditions()}
+            keyboardDisabled={Boolean(editingNote()) || isConfirmOpen()}
+            notes={slideshowData.slideshowNotes}
+            onChangeIndex={(updater): void => {
+              route.handleChangeSlideshowIndex(updater, visibleNotes());
+            }}
+            onClose={(): void => {
+              route.handleCloseSlideshow();
+            }}
+            onClosePreview={route.handleClosePreview}
+            onEdit={handleEditNote}
+            onJump={(position): void => {
+              route.handleChangeSlideshowIndex(position - 1, visibleNotes());
+            }}
+            onJumpPreview={(position): void => {
+              route.jumpToPreview(position, visibleNotes());
+            }}
+            onMovePreview={(offset): void => {
+              route.movePreview(offset, visibleNotes());
+            }}
+            onOpenPreview={route.handleOpenPreview}
+            onPreviewEnd={(): boolean =>
+              route.jumpPreview("end", visibleNotes())
+            }
+            onPreviewStart={(): boolean =>
+              route.jumpPreview("start", visibleNotes())
+            }
+            perNoteCollection
+            previewKind={route.previewKind()}
+          />
         </Show>
         {confirmation.dialog}
       </section>

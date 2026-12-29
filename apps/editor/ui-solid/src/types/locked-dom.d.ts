@@ -24,6 +24,7 @@ type LockedCSSStyleDeclaration = LockedPick<
   | "overflowY"
   | "pointerEvents"
   | "position"
+  | "top"
   | "transform"
   | "visibility"
   | "width"
@@ -204,6 +205,19 @@ type LockedHTMLImageElement = LockedHTMLElement &
     | "src"
   >;
 
+type LockedHTMLCanvasElement = LockedHTMLElement &
+  LockedPick<HTMLCanvasElement, "getContext" | "height" | "width"> & {
+    readonly convertToBlob?: (options?: {
+      readonly quality?: number;
+      readonly type?: string;
+    }) => Promise<Blob>;
+    readonly toBlob: (
+      callback: (blob: Readonly<Blob> | null) => void,
+      type?: string,
+      quality?: number,
+    ) => void;
+  };
+
 type LockedHTMLTableRowElement = LockedHTMLElement &
   LockedPick<HTMLTableRowElement, "tabIndex"> & {
     readonly cells: LockedHTMLCollection<LockedHTMLTableCellElement>;
@@ -346,12 +360,20 @@ interface LockedDOMFormEvent extends LockedDOMEvent {
 interface LockedDOMChangeEvent<
   Target = LockedHTMLElement,
 > extends LockedDOMEvent {
+  readonly currentTarget: Target;
   readonly currentTargetTag?: Target;
+}
+
+interface LockedDOMInputFieldEvent<
+  Target = LockedHTMLElement,
+> extends LockedDOMEvent {
+  readonly currentTarget: Target;
 }
 
 interface LockedDOMSubmitEvent<
   Target = LockedHTMLElement,
 > extends LockedDOMEvent {
+  readonly currentTarget: Target;
   readonly currentTargetTag?: Target;
 }
 

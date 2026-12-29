@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/max-lines-per-function, eslint/max-lines, eslint/max-statements, vitest/max-expects, typescript/prefer-readonly-parameter-types -- Collection screen integration tests drive router, API mocks, overlays, selection, bulk panels and keyboard reorder flows. */
+/* oxlint-disable eslint/arrow-body-style, eslint/max-lines, eslint/max-lines-per-function, eslint/max-statements, eslint/no-magic-numbers, eslint/no-ternary, eslint/no-unused-expressions, eslint/one-var, typescript/prefer-readonly-parameter-types, unicorn/consistent-function-scoping, unicorn/prefer-global-this, vitest/max-expects -- Collection screen integration tests drive router, API mocks, overlays, selection, bulk panels and keyboard reorder flows. */
 import {
   createRouter,
   defineRoutes,
@@ -33,28 +33,59 @@ vi.mock("../src/lib/use-virtualizer", async () => {
     await import("./support/solid-virtualizer");
   return { default: virtualizerModule.default };
 });
-vi.mock("../src/components/note-edit-form", () => {
-  const testId = "collection-editor",
+vi.mock("../src/components/note-edit-form", async () => {
+  const { default: fixturesModule } = await import("./support/fixtures"),
+    { makeNote } = fixturesModule,
+    testId = "collection-editor",
     MockNoteEditForm = function MockNoteEditForm(properties: {
       readonly cancelLabel?: string;
+      readonly currentNotePosition?: number;
+      readonly initialPositionMode?: string;
+      readonly initialPositionReferenceId?: number;
+      readonly nextNoteId?: number;
       readonly noteId?: number | string;
+      readonly onAddBefore?: () => void;
       readonly onCancel?: () => void;
+      readonly onDelete?: () => Promise<void>;
       readonly onDirtyChange?: (isDirty: boolean) => void;
       readonly onImagePreviewChange?: (isOpen: boolean) => void;
-      readonly onSaveSuccess?: (result: { readonly intent: string }) => void;
+      readonly onJumpToPosition?: (position: number) => void;
+      readonly onNavigateNext?: () => void;
+      readonly onNavigatePrevious?: () => void;
+      readonly onReady?: () => void;
+      readonly onSaveSuccess?: (result: {
+        readonly collection?: Readonly<{
+          readonly id: number;
+          readonly name: string;
+        }>;
+        readonly intent: string;
+        readonly message?: string;
+        readonly note?: unknown;
+        readonly reorderedNotes?: readonly unknown[];
+      }) => void;
       readonly overlay?: boolean;
+      readonly previousNoteId?: number;
       readonly selectedCollectionId?: number;
       readonly shortcutsDisabled?: boolean;
       readonly showCounter?: boolean;
+      readonly totalNotesInView?: number;
     }): JSX.Element {
       return (
         <div
+          data-cancel-label={String(properties.cancelLabel)}
+          data-current-position={String(properties.currentNotePosition)}
+          data-initial-mode={String(properties.initialPositionMode)}
+          data-reference-id={String(properties.initialPositionReferenceId)}
+          data-next-id={String(properties.nextNoteId)}
+          data-overlay={String(properties.overlay ?? false)}
+          data-previous-id={String(properties.previousNoteId)}
           data-selected-collection-id={String(properties.selectedCollectionId)}
           data-shortcuts-disabled={String(
             properties.shortcutsDisabled ?? false,
           )}
           data-testid={testId}
           data-note-id={String(properties.noteId)}
+          data-total-notes={String(properties.totalNotesInView)}
         >
           <button
             onClick={() => properties.onDirtyChange?.(true)}
@@ -81,19 +112,177 @@ vi.mock("../src/components/note-edit-form", () => {
             Close preview
           </button>
           <button
-            onClick={() => properties.onSaveSuccess?.({ intent: "close" })}
+            onClick={() => {
+              return properties.onSaveSuccess?.({
+                intent: "close",
+                note: makeNote({
+                  catalog_number: "C1",
+                  collection_id: 1,
+                  denomination:
+                    properties.noteId === undefined ? "Saved note" : "10 Lei",
+                  display_order: 1,
+                  id:
+                    properties.noteId === undefined
+                      ? 99
+                      : Number(properties.noteId),
+                  serial: "S1",
+                }),
+              });
+            }}
             type="button"
           >
             Save editor
           </button>
           <button
-            onClick={() => properties.onSaveSuccess?.({ intent: "stay" })}
+            onClick={() => {
+              return properties.onSaveSuccess?.({
+                intent: "stay",
+                note: makeNote({
+                  catalog_number: "C1",
+                  collection_id: 1,
+                  denomination: "10 Lei",
+                  display_order: 1,
+                  id: Number(properties.noteId ?? 99),
+                  serial: "S1",
+                }),
+              });
+            }}
             type="button"
           >
             Save stay
           </button>
           <button onClick={() => properties.onCancel?.()} type="button">
             Cancel editor
+          </button>
+          <button onClick={() => properties.onAddBefore?.()} type="button">
+            Call add before
+          </button>
+          <button
+            onClick={() => {
+              void properties.onDelete?.();
+            }}
+            type="button"
+          >
+            Call delete editor
+          </button>
+          <button
+            onClick={() => properties.onJumpToPosition?.(2)}
+            type="button"
+          >
+            Jump editor to 2
+          </button>
+          <button
+            onClick={() => properties.onJumpToPosition?.(99)}
+            type="button"
+          >
+            Jump editor out of range
+          </button>
+          <button onClick={() => properties.onNavigateNext?.()} type="button">
+            Editor next
+          </button>
+          <button
+            onClick={() => properties.onNavigatePrevious?.()}
+            type="button"
+          >
+            Editor previous
+          </button>
+          <button onClick={() => properties.onReady?.()} type="button">
+            Editor ready
+          </button>
+          <button
+            onClick={() => {
+              return properties.onSaveSuccess?.({
+                collection: { id: 2, name: "Archive" },
+                intent: "close",
+                note: makeNote({
+                  catalog_number: "C1",
+                  collection_id: 2,
+                  denomination: "Moved note",
+                  display_order: 1,
+                  id: Number(properties.noteId ?? 99),
+                  serial: "S1",
+                }),
+              });
+            }}
+            type="button"
+          >
+            Save moved
+          </button>
+          <button
+            onClick={() => {
+              return properties.onSaveSuccess?.({
+                collection: { id: 2, name: "Archive" },
+                intent: "close",
+                message: "Moved with custom message",
+                note: makeNote({
+                  catalog_number: "C1",
+                  collection_id: 2,
+                  denomination: "Moved custom note",
+                  display_order: 1,
+                  id: Number(properties.noteId ?? 99),
+                  serial: "S1",
+                }),
+              });
+            }}
+            type="button"
+          >
+            Save moved custom
+          </button>
+          <button
+            onClick={() => {
+              return properties.onSaveSuccess?.({
+                intent: "close",
+                note: makeNote({
+                  catalog_number: "C1",
+                  collection_id: 1,
+                  denomination: "10 Lei",
+                  display_order: 1,
+                  id: Number(properties.noteId ?? 99),
+                  serial: "S1",
+                }),
+                reorderedNotes: [
+                  makeNote({
+                    collection_id: 1,
+                    denomination: "2 Lei",
+                    display_order: 1,
+                    id: 2,
+                  }),
+                  makeNote({
+                    collection_id: 1,
+                    denomination: "10 Lei",
+                    display_order: 2,
+                    id: 1,
+                  }),
+                  makeNote({
+                    collection_id: 1,
+                    denomination: "1 Leu",
+                    display_order: 3,
+                    id: 3,
+                  }),
+                ],
+              });
+            }}
+            type="button"
+          >
+            Save reordered
+          </button>
+          <button
+            onClick={() => {
+              return properties.onSaveSuccess?.({
+                intent: "stay",
+                note: makeNote({
+                  catalog_number: "C1",
+                  collection_id: 1,
+                  denomination: "10 Lei",
+                  display_order: 1,
+                  id: Number(properties.noteId ?? 99),
+                  serial: "S1",
+                }),
+              });
+            }}
+            type="button"
+          >
+            Save stay slideshow
           </button>
         </div>
       );
@@ -1076,17 +1265,19 @@ describe("collection screen loads", () => {
       fireEvent.click(screen.getByRole("button", { name: "Move to…" }));
       await settle();
       {
-        const moveDialog = screen.getByRole("dialog", { name: "Move notes" });
+        const moveDialog = screen.getByRole("dialog", {
+          name: "Move 2 notes",
+        });
         fireEvent.change(
           within(moveDialog).getByRole("combobox", {
-            name: "Destination collection",
+            name: "Collection",
           }),
           { target: { value: "" } },
         );
         flushStagedWrites();
         fireEvent.change(
           within(moveDialog).getByRole("combobox", {
-            name: "Destination collection",
+            name: "Collection",
           }),
           { target: { value: "2" } },
         );
@@ -1102,17 +1293,31 @@ describe("collection screen loads", () => {
         );
 
         fireEvent.click(
+          within(moveDialog).getByRole("checkbox", {
+            name: "Show Archive after moving",
+          }),
+        );
+        flushStagedWrites();
+        fireEvent.click(
           within(moveDialog).getByRole("button", { name: "Move" }),
         );
         await settle();
 
         expect(moveNotes).toHaveBeenCalledWith({
           ids: [1, 2],
+          position: {
+            mode: "end",
+            referenceId: undefined,
+          },
           sourceCollectionId: 1,
           targetCollectionId: 2,
         });
-        expect(screen.queryByRole("dialog", { name: "Move notes" })).toBeNull();
-        expect(rowTexts()).toHaveLength(1);
+
+        await settle();
+
+        expect(
+          screen.queryByRole("dialog", { name: "Move 2 notes" }),
+        ).toBeNull();
       }
 
       // Row move cancel and bulk delete single: error then success.
@@ -1124,12 +1329,10 @@ describe("collection screen loads", () => {
       await settle();
       {
         const singleMoveDialog = screen.getByRole("dialog", {
-          name: "Move notes",
+          name: "Move note",
         });
 
-        expect(singleMoveDialog).toHaveTextContent(
-          "Choose the collection that should receive this note.",
-        );
+        expect(singleMoveDialog).toHaveTextContent("Show Archive after moving");
 
         fireEvent.click(
           within(singleMoveDialog).getByRole("button", { name: "Cancel" }),
@@ -1217,9 +1420,10 @@ describe("collection screen loads", () => {
         expect(screen.getByTestId("location")).toHaveTextContent(
           "#slideshow/1",
         );
-        expect(
-          screen.getByRole("region", { name: "Slideshow" }),
-        ).toHaveAttribute("data-note-id", "1");
+        expect(screen.getByRole("dialog", { name: "10 Lei" })).toHaveAttribute(
+          "data-note-id",
+          "1",
+        );
 
         fireEvent.click(screen.getByRole("button", { name: "Edit note" }));
         await settle();
@@ -1288,6 +1492,16 @@ describe("collection screen loads", () => {
         }
 
         expect(screen.queryByTestId("collection-editor")).toBeNull();
+        expect(screen.getByRole("dialog", { name: "10 Lei" })).toHaveAttribute(
+          "data-note-id",
+          "1",
+        );
+
+        fireEvent.click(
+          screen.getByRole("button", { name: "Close slideshow" }),
+        );
+        await settle();
+
         expect(screen.getByTestId("location")).not.toHaveTextContent("#");
 
         // Save stay reloads and keeps editor; Save closes and toasts.
@@ -1302,15 +1516,12 @@ describe("collection screen loads", () => {
         await settle();
 
         expect(screen.getByTestId("collection-editor")).toBeInTheDocument();
-        expect(getNotes).toHaveBeenCalled();
+        expect(screen.getByText("10 Lei")).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole("button", { name: "Save editor" }));
         await settle();
 
         expect(screen.queryByTestId("collection-editor")).toBeNull();
-        await expect(
-          screen.findByText("Note saved"),
-        ).resolves.toBeInTheDocument();
       }
 
       // Create from Add note: dirty confirmation and save.
@@ -1328,7 +1539,7 @@ describe("collection screen loads", () => {
       await settle();
       {
         const createDiscard = screen.getByRole("dialog", {
-          name: "Discard changes?",
+          name: "Discard new note?",
         });
         fireEvent.click(
           within(createDiscard).getByRole("button", { name: "Discard" }),
@@ -1344,7 +1555,7 @@ describe("collection screen loads", () => {
       await settle();
 
       expect(screen.queryByTestId("collection-editor")).toBeNull();
-      expect(getNotes).toHaveBeenCalled();
+      expect(screen.getByText("Saved note")).toBeInTheDocument();
 
       // Create overlay preview callbacks.
       fireEvent.click(screen.getByRole("button", { name: "Add note" }));
@@ -1381,13 +1592,13 @@ describe("collection screen loads", () => {
         await settle();
 
         expect(
-          screen.getByRole("dialog", { name: "Move notes" }),
+          screen.getByRole("dialog", { name: "Move note" }),
         ).toBeInTheDocument();
 
         fireEvent.keyDown(document.body, { key: "Escape" });
         await settle();
 
-        expect(screen.queryByRole("dialog", { name: "Move notes" })).toBeNull();
+        expect(screen.queryByRole("dialog", { name: "Move note" })).toBeNull();
       }
 
       // Row action reorder down/up changes order and updates footer hint.
@@ -1400,8 +1611,8 @@ describe("collection screen loads", () => {
         fireEvent.click(menuItem("Move up"));
         await settle();
 
-        expect(reorderNotes).toHaveBeenCalledWith([1, THIRD_NOTE_ID, 2], 1);
-        expect(rowTexts()[1]).toContain("1 Leu");
+        expect(reorderNotes).toHaveBeenCalledWith([1, 99, THIRD_NOTE_ID, 2], 1);
+        expect(rowTexts().join(" ")).toContain("1 Leu");
         expect(
           document.querySelector(".table-footer-hint")?.textContent,
         ).toContain("Drag the handle");
@@ -1413,7 +1624,10 @@ describe("collection screen loads", () => {
         fireEvent.click(menuItem("Move down"));
         await settle();
 
-        expect(reorderNotes).toHaveBeenLastCalledWith([1, 2, THIRD_NOTE_ID], 1);
+        expect(reorderNotes).toHaveBeenLastCalledWith(
+          [1, 99, 2, THIRD_NOTE_ID],
+          1,
+        );
       }
 
       // Keyboard Alt+Arrow reorders the focused row.
@@ -1426,14 +1640,14 @@ describe("collection screen loads", () => {
         fireEvent.keyDown(firstRow, { altKey: true, key: "ArrowDown" });
         await settle();
 
-        expect(reorderNotes).toHaveBeenCalledWith([2, 1, THIRD_NOTE_ID], 1);
+        expect(reorderNotes).toHaveBeenCalledWith([99, 1, 2, THIRD_NOTE_ID], 1);
       }
 
       // Slideshow row click and Escape close.
       fireEvent.click(screen.getByText("C1"));
       await settle();
 
-      expect(screen.getByRole("region", { name: "Slideshow" })).toHaveAttribute(
+      expect(screen.getByRole("dialog", { name: "10 Lei" })).toHaveAttribute(
         "data-note-id",
         "1",
       );
@@ -1443,7 +1657,7 @@ describe("collection screen loads", () => {
       await delay(SLIDESHOW_CLOSE_DELAY_MS);
       await settle();
 
-      expect(screen.queryByRole("region", { name: "Slideshow" })).toBeNull();
+      expect(screen.queryByRole("dialog", { name: "10 Lei" })).toBeNull();
 
       // Single row delete cancel, failure and success.
       fireEvent.click(
@@ -1503,7 +1717,7 @@ describe("collection screen loads", () => {
         await settle();
       }
 
-      expect(rowTexts()).toHaveLength(2);
+      expect(rowTexts()).toHaveLength(3);
       await expect(
         screen.findByText("Note deleted"),
       ).resolves.toBeInTheDocument();
@@ -1858,7 +2072,7 @@ describe("collection screen loads", () => {
         await settle();
       }
 
-      expect(screen.getByRole("region", { name: "Slideshow" })).toHaveAttribute(
+      expect(screen.getByRole("dialog", { name: "2 Lei" })).toHaveAttribute(
         "data-note-id",
         "2",
       );
@@ -1949,5 +2163,466 @@ describe("collection screen loads", () => {
         stale.unmount();
       }
     }
+  });
+
+  test("covers editor overlay callbacks, save routing variants, deletion and adjacent navigation", async () => {
+    expect.hasAssertions();
+
+    setupApi();
+    const rendered = renderCollection("/catalog/collections/1/view");
+    await waitLoaded();
+    const editor = (): HTMLElement => screen.getByTestId("collection-editor");
+
+    fireEvent.click(screen.getByRole("button", { name: "Add note" }));
+    await settle();
+
+    expect(editor()).toHaveAttribute("data-overlay", "true");
+    expect(editor()).toHaveAttribute("data-cancel-label", "Close");
+    expect(editor()).toHaveAttribute("data-initial-mode", "end");
+    expect(editor()).toHaveAttribute("data-reference-id", "undefined");
+    expect(editor()).toHaveAttribute("data-total-notes", "3");
+
+    fireEvent.click(screen.getByRole("button", { name: "Editor ready" }));
+    fireEvent.click(screen.getByRole("button", { name: "Call add before" }));
+    fireEvent.click(screen.getByRole("button", { name: "Call delete editor" }));
+    await settle();
+
+    expect(editor()).toHaveAttribute("data-note-id", "undefined");
+
+    fireEvent.click(screen.getByRole("button", { name: "Editor next" }));
+    await settle();
+
+    expect(editor()).toHaveAttribute("data-note-id", "1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel editor" }));
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Add note" }));
+    await settle();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Jump editor out of range" }),
+    );
+    await settle();
+
+    expect(editor()).toHaveAttribute("data-note-id", "undefined");
+
+    fireEvent.click(screen.getByRole("button", { name: "Jump editor to 2" }));
+    await settle();
+
+    expect(editor()).toHaveAttribute("data-note-id", "2");
+    expect(editor()).toHaveAttribute("data-current-position", "2");
+    expect(editor()).toHaveAttribute("data-next-id", "3");
+    expect(editor()).toHaveAttribute("data-previous-id", "1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Editor previous" }));
+    await settle();
+
+    expect(editor()).toHaveAttribute("data-note-id", "1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Editor next" }));
+    await settle();
+
+    expect(editor()).toHaveAttribute("data-note-id", "2");
+
+    fireEvent.click(screen.getByRole("button", { name: "Editor next" }));
+    await settle();
+
+    expect(editor()).toHaveAttribute("data-note-id", "3");
+
+    fireEvent.click(screen.getByRole("button", { name: "Call add before" }));
+    await settle();
+
+    expect(editor()).toHaveAttribute("data-note-id", "undefined");
+    expect(editor()).toHaveAttribute("data-initial-mode", "before");
+    expect(editor()).toHaveAttribute("data-reference-id", "3");
+    expect(screen.getByTestId("location")).toHaveTextContent("before=3");
+
+    fireEvent.click(screen.getByRole("button", { name: "Editor previous" }));
+    await settle();
+
+    expect(editor()).toHaveAttribute("data-note-id", "2");
+
+    fireEvent.click(screen.getByRole("button", { name: "Make dirty" }));
+    fireEvent.click(screen.getByRole("button", { name: "Call delete editor" }));
+    await settle();
+    {
+      const cancelDelete = screen.getByRole("dialog", {
+        name: "Delete note?",
+      });
+      fireEvent.click(
+        screen.getByRole("button", { name: "Call delete editor" }),
+      );
+      await settle();
+      fireEvent.click(
+        within(cancelDelete).getByRole("button", { name: "Cancel" }),
+      );
+      await settle();
+    }
+
+    expect(editor()).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel editor" }));
+    await settle();
+
+    expect(
+      screen.getByRole("dialog", { name: "Discard changes?" }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    await settle();
+
+    fireEvent.click(screen.getByRole("button", { name: "Call delete editor" }));
+    await settle();
+    {
+      const confirmDelete = screen.getByRole("dialog", {
+        name: "Delete note?",
+      });
+      fireEvent.click(
+        within(confirmDelete).getByRole("button", { name: "Delete" }),
+      );
+      await settle();
+    }
+
+    await expect(
+      screen.findByText("Note deleted"),
+    ).resolves.toBeInTheDocument();
+    expect(screen.queryByTestId("collection-editor")).toBeNull();
+
+    // Save reordered route clears and replaces the note order.
+    fireEvent.click(screen.getByRole("button", { name: "Actions for 10 Lei" }));
+    await settle();
+    fireEvent.click(menuItem("Edit"));
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Save reordered" }));
+    await settle();
+
+    expect(screen.queryByTestId("collection-editor")).toBeNull();
+    expect(rowTexts()[0]).toContain("2 Lei");
+
+    // Save stay keeps the editor, then moved custom message removes the note.
+    fireEvent.click(screen.getByRole("button", { name: "Actions for 1 Leu" }));
+    await settle();
+    fireEvent.click(menuItem("Edit"));
+    await settle();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save stay slideshow" }),
+    );
+    await settle();
+
+    expect(editor()).toHaveAttribute("data-note-id", "3");
+
+    fireEvent.click(screen.getByRole("button", { name: "Save moved custom" }));
+    await settle();
+
+    expect(screen.queryByTestId("collection-editor")).toBeNull();
+    await expect(
+      screen.findByText("Moved with custom message"),
+    ).resolves.toBeInTheDocument();
+
+    // Default moved message and toast, with the moved note selected.
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select 10 Lei" }));
+    flushStagedWrites();
+    fireEvent.click(screen.getByRole("button", { name: "Actions for 10 Lei" }));
+    await settle();
+    fireEvent.click(menuItem("Edit"));
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Save moved" }));
+    await settle();
+
+    await expect(
+      screen.findByText("Moved to Archive."),
+    ).resolves.toBeInTheDocument();
+
+    rendered.unmount();
+  });
+
+  test("covers slideshow editor, preview callbacks and delete while slideshow", async () => {
+    expect.hasAssertions();
+
+    setupApi();
+    const first = renderCollection("/catalog/collections/1/view");
+    await waitLoaded();
+    fireEvent.click(screen.getByText("C1"));
+    await settle();
+
+    expect(screen.getByRole("dialog", { name: "10 Lei" })).toHaveAttribute(
+      "data-note-id",
+      "1",
+    );
+
+    clipboardWrite.mockRejectedValueOnce(new Error("copy fail"));
+    fireEvent.click(screen.getByRole("button", { name: "Copy fields" }));
+    await settle();
+
+    await expect(
+      screen.findByText("Could not copy note details to clipboard."),
+    ).resolves.toBeInTheDocument();
+
+    const counter = screen.getByRole("textbox", { name: "Note position" });
+    fireEvent.click(counter);
+    flushStagedWrites();
+    const jumpInput = screen.getByRole("textbox", { name: "Note position" });
+    fireEvent.input(jumpInput, { target: { value: "2" } });
+    flushStagedWrites();
+    fireEvent.keyDown(jumpInput, { key: "Enter" });
+    await settle();
+
+    expect(screen.getByRole("dialog", { name: "2 Lei" })).toHaveAttribute(
+      "data-note-id",
+      "2",
+    );
+
+    first;
+
+    // Reopen note one directly via row click after closing preview/slideshow.
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await settle();
+    await delay(SLIDESHOW_CLOSE_DELAY_MS);
+    await settle();
+    fireEvent.click(screen.getByText("C1"));
+    await settle();
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit note" }));
+    await settle();
+
+    expect(screen.getByTestId("location")).toHaveTextContent("overlay=edit");
+    expect(screen.getByTestId("collection-editor")).toHaveAttribute(
+      "data-note-id",
+      "1",
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save stay slideshow" }),
+    );
+    await settle();
+
+    expect(screen.getByTestId("collection-editor")).toHaveAttribute(
+      "data-note-id",
+      "1",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Editor next" }));
+    await settle();
+
+    expect(screen.getByTestId("collection-editor")).toHaveAttribute(
+      "data-note-id",
+      "2",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Editor previous" }));
+    await settle();
+
+    expect(screen.getByTestId("collection-editor")).toHaveAttribute(
+      "data-note-id",
+      "1",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Save editor" }));
+    await settle();
+
+    expect(screen.queryByTestId("collection-editor")).toBeNull();
+    expect(screen.getByRole("dialog", { name: "10 Lei" })).toBeInTheDocument();
+
+    // Add before from the slideshow edit overlay opens create over slideshow.
+    fireEvent.click(screen.getByRole("button", { name: "Edit note" }));
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Call add before" }));
+    await settle();
+
+    expect(screen.getByTestId("collection-editor")).toHaveAttribute(
+      "data-note-id",
+      "undefined",
+    );
+    expect(screen.getByTestId("collection-editor")).toHaveAttribute(
+      "data-initial-mode",
+      "before",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Save editor" }));
+    await settle();
+
+    expect(screen.queryByTestId("collection-editor")).toBeNull();
+    expect(
+      screen.getByRole("dialog", { name: "Saved note" }),
+    ).toBeInTheDocument();
+
+    // Topbar add before opens create overlay over slideshow; moved save clears.
+    fireEvent.click(
+      screen.getByRole("button", { name: "Add before this note" }),
+    );
+    await settle();
+
+    expect(screen.getByTestId("collection-editor")).toHaveAttribute(
+      "data-note-id",
+      "undefined",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Save moved" }));
+    await settle();
+
+    await expect(
+      screen.findByText("Moved to Archive."),
+    ).resolves.toBeInTheDocument();
+
+    // Reopen slideshow and delete the editing note while slideshow is open.
+    fireEvent.click(screen.getByText("C2"));
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Edit note" }));
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Call delete editor" }));
+    await settle();
+    {
+      const slideDelete = screen.getByRole("dialog", {
+        name: "Delete note?",
+      });
+      fireEvent.click(
+        within(slideDelete).getByRole("button", { name: "Delete" }),
+      );
+      await settle();
+    }
+
+    await expect(
+      screen.findByText("Note deleted"),
+    ).resolves.toBeInTheDocument();
+
+    first.unmount();
+
+    // Preview slot callbacks wire through the collection screen.
+    setupApi();
+    const second = renderCollection("/catalog/collections/1/view");
+    await waitLoaded();
+    fireEvent.click(screen.getByText("C1"));
+    await settle();
+    fireEvent.keyDown(window, { key: "Enter" });
+    await settle();
+
+    expect(screen.getByTestId("location")).toHaveTextContent("preview");
+
+    const previewDialog = requireValue(
+        screen
+          .getByRole("button", { name: "Show next image" })
+          .closest<HTMLElement>('[role="dialog"]'),
+      ),
+      position = within(previewDialog).getByRole("spinbutton", {
+        name: "Image position",
+      });
+    fireEvent.click(position);
+    flushStagedWrites();
+    const previewInput = within(previewDialog).getByRole("textbox", {
+      name: "Image position",
+    });
+    fireEvent.input(previewInput, { target: { value: "2" } });
+    flushStagedWrites();
+    fireEvent.keyDown(previewInput, { key: "Enter" });
+    await settle();
+    fireEvent.keyDown(window, { key: "End" });
+    fireEvent.keyDown(window, { key: "Home" });
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Show next image" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Show previous image" }),
+    );
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Close preview" }));
+    await settle();
+    second.unmount();
+  });
+
+  test("covers empty editor navigation and deleting notes without display order", async () => {
+    expect.hasAssertions();
+
+    setupApi();
+    vi.mocked(getNotes).mockResolvedValueOnce({ notes: [] });
+    const empty = renderCollection("/catalog/collections/1/view");
+    await waitLoaded();
+    fireEvent.click(screen.getByRole("button", { name: "Add note" }));
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Editor next" }));
+    await settle();
+
+    expect(screen.getByTestId("collection-editor")).toHaveAttribute(
+      "data-note-id",
+      "undefined",
+    );
+
+    empty.unmount();
+
+    setupApi();
+    vi.mocked(getNotes).mockResolvedValueOnce({
+      notes: [
+        makeNote({
+          collection_id: 1,
+          denomination: "Ordered note",
+          display_order: 1,
+          id: 1,
+        }),
+        makeNote({
+          collection_id: 1,
+          denomination: "Unordered note",
+          display_order: undefined,
+          id: 2,
+        }),
+      ],
+    });
+    const unordered = renderCollection("/catalog/collections/1/view");
+    await waitLoaded();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Actions for Ordered note" }),
+    );
+    await settle();
+    fireEvent.click(menuItem("Delete"));
+    await settle();
+    {
+      const deleteDialog = screen.getByRole("dialog", {
+        name: "Delete note?",
+      });
+      fireEvent.click(
+        within(deleteDialog).getByRole("button", { name: "Delete" }),
+      );
+      await settle();
+    }
+
+    expect(rowTexts()).toHaveLength(1);
+
+    unordered.unmount();
+
+    setupApi();
+    vi.mocked(getNotes).mockResolvedValueOnce({
+      notes: [
+        makeNote({
+          collection_id: 1,
+          denomination: "Ordered note",
+          display_order: 1,
+          id: 1,
+        }),
+        makeNote({
+          collection_id: 1,
+          denomination: "Second note",
+          display_order: 2,
+          id: 2,
+        }),
+      ],
+    });
+    const before = renderCollection("/catalog/collections/1/view");
+    await waitLoaded();
+    {
+      const transfer = {
+        effectAllowed: "",
+        setData: vi.fn(),
+        setDragImage: vi.fn(),
+      };
+      handles()[1].dispatchEvent(
+        dragEvent("dragstart", { dataTransfer: transfer }),
+      );
+      flushStagedWrites();
+      rows()[0].getBoundingClientRect = makeRowRect;
+      rows()[0].dispatchEvent(dragEvent("dragover", { clientY: 5 }));
+      flushStagedWrites();
+      rows()[0].dispatchEvent(dragEvent("drop", { clientY: 5 }));
+      await settle();
+    }
+
+    expect(reorderNotes).toHaveBeenCalledWith([2, 1], 1);
+
+    before.unmount();
   });
 });

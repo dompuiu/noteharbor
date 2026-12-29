@@ -536,6 +536,13 @@ const {
     expect(marks.catalog_number).toContain("fr.");
     expect(emptyMarks).toStrictEqual({});
     expect(duplicateMarks.serial).toStrictEqual(["SER-3"]);
+    expect(
+      marksForNote(
+        makeNote({ denomination: "1000 Lei" }),
+        [makeCondition({ field: "all", value: "1000" })],
+        { normalized: true, searchColumns: dataColumns },
+      ).denomination,
+    ).toContain("1,000");
   };
 
 describe("note view conditions and filtering", () => {
