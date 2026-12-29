@@ -876,6 +876,7 @@ describe("all notes slideshow note merging", () => {
       onMissingNote = vi.fn(),
       Harness = function Harness(): JSX.Element {
         state.slideshow = useAllNotesSlideshow({
+          closeLocation: { hash: "", pathname: "/", search: "" },
           loading: false,
           onMissingNote,
           resetKey: "merge",

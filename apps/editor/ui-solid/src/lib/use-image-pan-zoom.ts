@@ -129,18 +129,16 @@ const { createClampOffset } = imagePanZoomGeometryModule,
     readonly offset: Offset;
   }): void {
     const { image, naturalSize, nextScale, offset } = optionsSolid;
-    Reflect.set(image.style, "height", `${naturalSize.height * nextScale}px`);
-    Reflect.set(image.style, "left", "0px");
-    Reflect.set(image.style, "maxHeight", "none");
-    Reflect.set(image.style, "maxWidth", "none");
-    Reflect.set(image.style, "position", "absolute");
-    Reflect.set(image.style, "top", "0px");
-    Reflect.set(
-      image.style,
-      "transform",
-      `translate(${offset.x}px, ${offset.y}px)`,
-    );
-    Reflect.set(image.style, "width", `${naturalSize.width * nextScale}px`);
+    Object.assign(image.style, {
+      height: `${naturalSize.height * nextScale}px`,
+      left: "0px",
+      maxHeight: "none",
+      maxWidth: "none",
+      position: "absolute",
+      top: "0px",
+      transform: `translate(${offset.x}px, ${offset.y}px)`,
+      width: `${naturalSize.width * nextScale}px`,
+    });
   },
   panDirectionSolid = function panDirectionSolid(
     directionSolid: Direction,
@@ -675,14 +673,20 @@ const { createClampOffset } = imagePanZoomGeometryModule,
       },
     );
 
-    let zoomedNoteKeySolid = optionsSolid.noteKey;
+    const zoomedNoteKeyReference: LockedReferenceObject<number | undefined> = {
+      current: undefined,
+    };
     createEffect(
       () => optionsSolid.noteKey,
       (nextKeySolid) => {
-        if (nextKeySolid === zoomedNoteKeySolid) {
+        if (nextKeySolid === zoomedNoteKeyReference.current) {
           return;
         }
-        zoomedNoteKeySolid = nextKeySolid;
+        const isInitialKey = zoomedNoteKeyReference.current === undefined;
+        zoomedNoteKeyReference.current = nextKeySolid;
+        if (isInitialKey) {
+          return;
+        }
         dragReferenceSolid.current = undefined;
         zoomScaleReferenceSolid.current = 0;
         offsetReferenceSolid.current = { x: 0, y: 0 };

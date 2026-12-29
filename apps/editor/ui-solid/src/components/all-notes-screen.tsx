@@ -530,11 +530,22 @@ const { CATALOG_ROUTES } = routesModule,
         visibleNotes().findIndex((note) => note.id === route.slideshowNoteId()),
       ),
       slideshowData = allNotesSlideshowStateModule.useAllNotesSlideshow({
+        get closeLocation(): {
+          readonly hash: string;
+          readonly pathname: string;
+          readonly search: string;
+        } {
+          return {
+            hash: location.hash,
+            pathname: location.pathname,
+            search: location.search,
+          };
+        },
         get loading(): boolean {
           return isLoading();
         },
-        onMissingNote: (): void => {
-          route.handleCloseSlideshow(location);
+        onMissingNote: (missingLocation): void => {
+          route.handleCloseSlideshow(missingLocation);
         },
         get resetKey(): unknown {
           return notesData.reloadToken();

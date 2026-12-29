@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@solidjs/testing-library";
 import { useLocation } from "@solidjs/router";
+import { createMemo } from "solid-js";
 import NoteEditForm from "../src/components/note-edit-form";
 import type { JSX } from "@solidjs/web";
 import type DomainTypes from "../src/types/domain";
@@ -56,18 +57,17 @@ const {
     }),
   ],
   LocationProbe = function LocationProbe(): JSX.Element {
-    const location = useLocation(),
-      state = location.state as
-        | Readonly<{ readonly toast?: string }>
-        | undefined;
+    const location = createMemo(() => useLocation()),
+      state = (): Readonly<{ readonly toast?: string }> | undefined =>
+        location().state as Readonly<{ readonly toast?: string }> | undefined;
     return (
       <>
         <output data-testid="location">
-          {location.pathname}
-          {location.search}
-          {location.hash}
+          {location().pathname}
+          {location().search}
+          {location().hash}
         </output>
-        <output data-testid="location-toast">{state?.toast ?? ""}</output>
+        <output data-testid="location-toast">{state()?.toast ?? ""}</output>
       </>
     );
   },

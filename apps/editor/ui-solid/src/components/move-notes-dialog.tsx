@@ -5,7 +5,6 @@ import {
   createMemo,
   createSignal,
   onSettled,
-  untrack,
 } from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import type { JSX } from "@solidjs/web";
@@ -82,14 +81,12 @@ const { moveNotes } = apiModule,
       dialogReference: { value?: LockedHTMLElement } = {},
       [destinationCollectionId, setDestinationCollectionId] = createSignal<
         number | undefined
-      >(
-        untrack(() => {
-          return firstOtherCollection(
-            properties.collections,
-            properties.currentCollectionId,
-          );
-        })?.id,
-      ),
+      >((): number | undefined => {
+        return firstOtherCollection(
+          properties.collections,
+          properties.currentCollectionId,
+        )?.id;
+      }),
       [positionMode, setPositionMode] = createSignal<PositionMode>("end"),
       [positionReferenceId, setPositionReferenceId] = createSignal<
         number | undefined

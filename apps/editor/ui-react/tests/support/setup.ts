@@ -1,7 +1,8 @@
 // eslint-disable-next-line import/no-namespace -- The matchers module exports named matchers only.
 import * as matchers from "@testing-library/jest-dom/matchers";
-import { afterEach, expect, vi } from "vitest";
+import { afterAll, afterEach, expect, vi } from "vitest";
 import { cleanup } from "@testing-library/react";
+import failOnStderr from "./fail-on-stderr";
 
 expect.extend(matchers);
 
@@ -44,4 +45,10 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();
+  failOnStderr.assertNone("during test");
+});
+
+// eslint-disable-next-line vitest/no-hooks, vitest/require-top-level-describe -- Global setup checks stderr emitted outside a test.
+afterAll(() => {
+  failOnStderr.assertNone("after the test file");
 });

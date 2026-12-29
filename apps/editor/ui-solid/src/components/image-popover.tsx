@@ -427,7 +427,9 @@ const { createDomId } = reactiveModule,
                     <Show when={properties.onEdit !== undefined}>
                       <button
                         class="icon-link"
-                        onClick={properties.onEdit}
+                        onClick={(): void => {
+                          properties.onEdit?.();
+                        }}
                         type="button"
                       >
                         Edit note

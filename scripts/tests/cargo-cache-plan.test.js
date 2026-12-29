@@ -1,8 +1,9 @@
+/* oxlint-disable eslint/max-lines-per-function -- Cargo failure cases assert console output alongside return codes. */
 // Exercise workspace cleaning, cargo failures, and the cargo-cache CLI.
 //
 // `pnpm test:scripts` runs this suite. Shared helpers live in the sibling
 // Support module cargo-cache-support.js.
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import cargoCache from "../cargo-cache.js";
 import cargoCacheCases from "./cargo-cache-cases.js";
 import cargoCacheSupport from "./cargo-cache-support.js";
@@ -21,7 +22,10 @@ const { resolve } = nodePath,
     noInstall,
   } = cargoCacheSupport,
   { cleanWorkspaceMembers, isSccacheAvailable } = cargoCache,
-  { verifyMainCleansMembers } = cargoCacheCases;
+  { verifyMainCleansMembers } = cargoCacheCases,
+  ignoreConsoleError = function ignoreConsoleError() {
+    // Expected error output is asserted through the console spy.
+  };
 
 describe("cargo cache old versions", () => {
   test("sccacheAvailable rejects versions older than 0.21.0", () => {
@@ -111,11 +115,19 @@ describe("cargo cache empty args", () => {
   test("main refuses an empty argument list without spawning", () => {
     expect.hasAssertions();
 
-    const { calls, spawn } = fakeSpawn(),
+    const consoleError = vi
+        .spyOn(console, "error")
+        .mockImplementation(ignoreConsoleError),
+      { calls, spawn } = fakeSpawn(),
       code = main([], { members: [], spawn });
 
     expect(code).toBe(2);
     expect(calls).toHaveLength(0);
+    expect(consoleError).toHaveBeenCalledWith(
+      "cargo-gate: pass cargo arguments, e.g. test --workspace.",
+    );
+
+    consoleError.mockRestore();
   });
 });
 
@@ -123,16 +135,24 @@ describe("cargo cache launch failure", () => {
   test("main reports a cargo launch failure", () => {
     expect.hasAssertions();
 
-    const code = main(["test"], {
-      env: CACHE_ENV,
-      install: noInstall,
-      members: ["a"],
-      spawn: cargoSpawnAfterClean({
-        error: new Error("cargo is not on PATH"),
-      }),
-    });
+    const consoleError = vi
+        .spyOn(console, "error")
+        .mockImplementation(ignoreConsoleError),
+      code = main(["test"], {
+        env: CACHE_ENV,
+        install: noInstall,
+        members: ["a"],
+        spawn: cargoSpawnAfterClean({
+          error: new Error("cargo is not on PATH"),
+        }),
+      });
 
     expect(code).toBe(1);
+    expect(consoleError).toHaveBeenCalledWith(
+      "cargo-gate: cargo is not on PATH",
+    );
+
+    consoleError.mockRestore();
   });
 });
 
@@ -140,14 +160,22 @@ describe("cargo cache signal failure", () => {
   test("main reports a cargo killed by a signal", () => {
     expect.hasAssertions();
 
-    const code = main(["test"], {
-      env: CACHE_ENV,
-      install: noInstall,
-      members: ["a"],
-      spawn: cargoSpawnAfterClean({ signal: "SIGTERM", status: undefined }),
-    });
+    const consoleError = vi
+        .spyOn(console, "error")
+        .mockImplementation(ignoreConsoleError),
+      code = main(["test"], {
+        env: CACHE_ENV,
+        install: noInstall,
+        members: ["a"],
+        spawn: cargoSpawnAfterClean({ signal: "SIGTERM", status: undefined }),
+      });
 
     expect(code).toBe(1);
+    expect(consoleError).toHaveBeenCalledWith(
+      "cargo-gate: cargo was killed by SIGTERM.",
+    );
+
+    consoleError.mockRestore();
   });
 });
 

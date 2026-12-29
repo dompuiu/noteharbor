@@ -3,9 +3,16 @@ import { createEffect, createMemo } from "solid-js";
 import type DomainTypes from "../types/domain";
 import useAllNotesDetailCacheModule from "./use-all-notes-detail-cache";
 
+interface SlideshowCloseLocation {
+  readonly hash: string;
+  readonly pathname: string;
+  readonly search: string;
+}
+
 interface UseAllNotesSlideshowOptions {
+  readonly closeLocation: SlideshowCloseLocation;
   readonly loading: boolean;
-  readonly onMissingNote: () => void;
+  readonly onMissingNote: (location: SlideshowCloseLocation) => void;
   readonly resetKey: unknown;
   readonly rowsPending: boolean;
   readonly slideshowActive: boolean;
@@ -38,10 +45,18 @@ const { useSlideshowDetailCache } = useAllNotesDetailCacheModule,
     options: UseAllNotesSlideshowOptions,
   ): SlideshowOutput {
     const detailCache = useSlideshowDetailCache({
-        resetKey: options.resetKey,
-        slideshowActive: options.slideshowActive,
-        slideshowIndex: options.slideshowIndex,
-        visibleNotes: options.visibleNotes,
+        get resetKey(): unknown {
+          return options.resetKey;
+        },
+        get slideshowActive(): boolean {
+          return options.slideshowActive;
+        },
+        get slideshowIndex(): number {
+          return options.slideshowIndex;
+        },
+        get visibleNotes(): readonly DomainTypes.Note[] {
+          return options.visibleNotes;
+        },
       }),
       slideshowNotes = createMemo(() =>
         mergeSlideshowNotes(detailCache.noteDetails(), options.visibleNotes),
@@ -53,6 +68,7 @@ const { useSlideshowDetailCache } = useAllNotesDetailCacheModule,
     createEffect(
       () => {
         return {
+          closeLocation: options.closeLocation,
           loading: options.loading,
           rowsPending: options.rowsPending,
           slideshowActive: options.slideshowActive,
@@ -64,7 +80,7 @@ const { useSlideshowDetailCache } = useAllNotesDetailCacheModule,
           return;
         }
         if (state.slideshowIndex < 0) {
-          options.onMissingNote();
+          options.onMissingNote(state.closeLocation);
         }
       },
     );
