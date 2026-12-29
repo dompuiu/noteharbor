@@ -4,6 +4,8 @@ type IdSetter = (
   update: (current: readonly number[]) => readonly number[],
 ) => void;
 
+type RequiredCollectionIdsByShowcase = Readonly<Map<number, readonly number[]>>;
+
 interface ExportBlockState {
   readonly blockedExportMessage: string;
   readonly isExportBlocked: boolean;
@@ -11,9 +13,7 @@ interface ExportBlockState {
 
 interface ExportSelectionContext {
   readonly collectionNameById: Readonly<Map<number, string>>;
-  readonly requiredCollectionIdsByShowcaseId: Readonly<
-    Map<number, readonly number[]>
-  >;
+  readonly requiredCollectionIdsByShowcaseId: RequiredCollectionIdsByShowcase;
   readonly selectedExportCollectionIds: readonly number[];
   readonly selectedExportShowcaseIds: readonly number[];
   readonly showcases: readonly DomainTypes.Showcase[];
@@ -21,9 +21,7 @@ interface ExportSelectionContext {
 
 interface ShowcaseToggleOptions {
   readonly checked: boolean;
-  readonly requiredCollectionIdsByShowcaseId: Readonly<
-    Map<number, readonly number[]>
-  >;
+  readonly requiredCollectionIdsByShowcaseId: RequiredCollectionIdsByShowcase;
   readonly setSelectedExportCollectionIds: IdSetter;
   readonly setSelectedExportShowcaseIds: IdSetter;
   readonly showcaseId: number;

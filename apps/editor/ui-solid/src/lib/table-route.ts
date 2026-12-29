@@ -65,6 +65,14 @@ const previewKindSegmentIndex = 3,
     "serial",
     "tags",
   ]),
+  slideshowContextFields: readonly (keyof TableRoute)[] = [
+    "slideshowCollectionId",
+    "slideshowConditions",
+    "slideshowFilters",
+    "slideshowQuery",
+    "slideshowSortKey",
+    "slideshowSortDirection",
+  ],
   isCreateRoute = function isCreateRoute(route: TableRoute): boolean {
     return route.kind === "create" || route.overlayCreate;
   },
@@ -74,15 +82,10 @@ const previewKindSegmentIndex = 3,
   hasSlideshowContext = function hasSlideshowContext(
     route?: TableRoute,
   ): boolean {
-    return (
-      route?.kind === "slideshow" &&
-      (route.slideshowCollectionId !== undefined ||
-        route.slideshowConditions !== undefined ||
-        route.slideshowFilters !== undefined ||
-        route.slideshowQuery !== undefined ||
-        route.slideshowSortKey !== undefined ||
-        route.slideshowSortDirection !== undefined)
-    );
+    if (route?.kind !== "slideshow") {
+      return false;
+    }
+    return slideshowContextFields.some((field) => route[field] !== undefined);
   },
   emptyTableRoute = function emptyTableRoute(): TableRoute {
     return {

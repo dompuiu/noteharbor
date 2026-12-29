@@ -5,17 +5,22 @@ import imagePreloadModule from "./image-preload";
 import noteClipboardModule from "./note-clipboard";
 import slideshowPreviewModule, { type PreviewItem } from "./slideshow-preview";
 
+type SlideshowIndexUpdater = (currentIndex: number) => number;
+type PreviewPreloader = (item: PreviewItem) => void;
+type SlideshowAriaModal = "true" | undefined;
+type SlideshowPreviewCloseHandler = (noteId: number) => void;
+type SlideshowCopyHandler = (message: string) => void;
+type SlideshowMoveRequest = (move: () => void) => void;
+
 interface SlideshowActionsOptions {
   readonly cancelPreviewMove: () => void;
   readonly currentIndex: number;
   readonly note: DomainTypes.Note;
   readonly notesLength: number;
-  readonly onChangeIndex: (
-    updater: number | ((current: number) => number),
-  ) => void;
-  readonly onClosePreview: ((noteId: number) => void) | undefined;
-  readonly onCopy: ((message: string) => void) | undefined;
-  readonly requestRoomMove: (move: () => void) => void;
+  readonly onChangeIndex: (updater: number | SlideshowIndexUpdater) => void;
+  readonly onClosePreview: SlideshowPreviewCloseHandler | undefined;
+  readonly onCopy: SlideshowCopyHandler | undefined;
+  readonly requestRoomMove: SlideshowMoveRequest;
   readonly shellToastRef:
     | LockedReferenceObject<UiTypes.ToastHandle | null>
     | undefined;
@@ -25,12 +30,12 @@ interface SlideshowActions {
   readonly handleCopyNoteDetails: () => Promise<void>;
   readonly leavePreview: () => void;
   readonly moveSlideshow: (offset: number) => void;
-  readonly preloadPreviewItem: (item: PreviewItem) => void;
+  readonly preloadPreviewItem: PreviewPreloader;
 }
 
 interface SlideshowDisplayState {
   readonly previewSequenceIndex: number;
-  readonly resolvedAriaModal: "true" | undefined;
+  readonly resolvedAriaModal: SlideshowAriaModal;
 }
 
 const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,

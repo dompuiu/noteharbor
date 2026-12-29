@@ -19,13 +19,13 @@ type TextFieldName =
   | "url"
   | "watermark";
 
-interface SaveSuccessResult {
-  readonly collection?: DomainTypes.Collection;
-  readonly intent: SaveIntent;
-  readonly message?: string;
-  readonly note: DomainTypes.Note;
-  readonly reorderedNotes?: readonly DomainTypes.Note[];
-}
+type SaveSuccessResult = Readonly<{
+  collection?: DomainTypes.Collection;
+  intent: SaveIntent;
+  message?: string;
+  note: DomainTypes.Note;
+  reorderedNotes?: readonly DomainTypes.Note[];
+}>;
 
 type SaveSuccessHandler = (result: SaveSuccessResult) => void;
 
@@ -58,21 +58,22 @@ interface NoteDraftImages {
   readonly pendingScrapedImages: Readonly<Record<string, string | undefined>>;
 }
 
-interface EditorState extends NoteDraftImages {
+interface NoteFormSnapshot {
+  readonly form: NoteFormState;
+  readonly scrapeDetails: DomainTypes.JsonValue | undefined;
+}
+
+interface EditorState extends NoteDraftImages, NoteFormSnapshot {
   readonly currentImages: readonly DomainTypes.ImageRecord[];
   readonly destinationCollectionId: number | undefined;
-  readonly form: NoteFormState;
   readonly positionMode: PositionMode;
   readonly positionReferenceId: number | undefined;
-  readonly scrapeDetails: DomainTypes.JsonValue | undefined;
 }
 
 interface SaveNoteDraftInput {
   readonly destinationCollectionId: number | undefined;
-  readonly draft: Readonly<Omit<NoteDraftImages, "currentImages">> & {
-    readonly form: NoteFormState;
-    readonly scrapeDetails: DomainTypes.JsonValue | undefined;
-  };
+  readonly draft: Readonly<Omit<NoteDraftImages, "currentImages">> &
+    NoteFormSnapshot;
   readonly isCreateMode: boolean;
   readonly movingToDifferentCollection: boolean;
   readonly noteId: number | string | undefined;

@@ -20,23 +20,23 @@ import slideshowPreviewModule from "../lib/slideshow-preview";
 import tableColumnsModule from "../lib/table-columns";
 import tableFiltersModule from "../lib/table-filters";
 
-interface SlideshowTopbarProperties {
-  readonly collectionName: string;
-  readonly currentIndex: number;
-  readonly filterConditions: readonly DomainTypes.FilterCondition[];
-  readonly note: DomainTypes.Note;
-  readonly noteCollectionName: string;
-  readonly notesLength: number;
-  readonly onAdd?: (noteId: number) => void;
-  readonly onClose: () => void;
-  readonly onCopy: () => void;
-  readonly onEdit?: (noteId: number) => void;
-  readonly onJump?: (position: number) => void;
-  readonly perNoteCollection: boolean;
-  readonly progressPercent: number;
-  readonly readOnly: boolean;
-  readonly walkingCopy: string;
-}
+type SlideshowTopbarProperties = Readonly<{
+  collectionName: string;
+  currentIndex: number;
+  filterConditions: readonly DomainTypes.FilterCondition[];
+  note: DomainTypes.Note;
+  noteCollectionName: string;
+  notesLength: number;
+  onAdd?: (noteId: number) => void;
+  onClose: () => void;
+  onCopy: () => void;
+  onEdit?: (noteId: number) => void;
+  onJump?: (position: number) => void;
+  perNoteCollection: boolean;
+  progressPercent: number;
+  readOnly: boolean;
+  walkingCopy: string;
+}>;
 
 interface SlideImagesProperties {
   readonly failedSources: Readonly<Set<string>>;

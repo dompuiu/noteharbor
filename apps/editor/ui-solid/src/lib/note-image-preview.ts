@@ -1,8 +1,11 @@
 /* oxlint-disable eslint/max-lines-per-function, import/no-named-export, unicorn-js/consistent-arrow-return-style -- Ported catalog code preserves the existing app style and co-located scenario tests; these rules record the port baseline. */
 import noteFormModule, { type ImageSlot, type ThumbSide } from "./note-form";
 
+type PreviewImageRecord = Readonly<Record<string, string>>;
+type ImageSlotType = ImageSlot["type"];
+
 interface ImagePreviewSources {
-  readonly imagePreviews: Readonly<Record<string, string>>;
+  readonly imagePreviews: PreviewImageRecord;
   readonly pendingScrapedImages: Readonly<Record<string, string | undefined>>;
   readonly slotPreviewSrc: (slot: ImageSlot | undefined) => string;
 }
@@ -12,7 +15,7 @@ interface ImagePreviewItem {
   readonly key: string;
   readonly src: string;
   readonly thumb: string;
-  readonly type: ImageSlot["type"];
+  readonly type: ImageSlotType;
 }
 
 interface ImagePreviewData {

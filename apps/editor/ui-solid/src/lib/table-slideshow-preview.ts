@@ -22,16 +22,17 @@ interface PreviewNavigationTarget {
   readonly previewKind: string;
 }
 
-interface PreviewEdgeOptions {
+interface SlideshowPreviewContext {
   readonly currentRoute: SlideshowRoute;
-  readonly edge: "start" | "end";
   readonly slideshowNotes: readonly DomainTypes.Note[];
 }
 
-interface PreviewPositionOptions {
-  readonly currentRoute: SlideshowRoute;
+interface PreviewEdgeOptions extends SlideshowPreviewContext {
+  readonly edge: "start" | "end";
+}
+
+interface PreviewPositionOptions extends SlideshowPreviewContext {
   readonly position: number;
-  readonly slideshowNotes: readonly DomainTypes.Note[];
 }
 
 const { previewKinds } = tableRouteModule,

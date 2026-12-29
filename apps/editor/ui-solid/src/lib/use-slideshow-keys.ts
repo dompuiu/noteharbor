@@ -6,6 +6,9 @@ import type { PreviewItem } from "./slideshow-preview";
 import editableElementModule from "./editable-element";
 import trapTabKey from "./dialog-focus";
 
+type SlideshowNoteAction = (noteId: number) => void;
+type SlideshowPreviewAction = (noteId: number, kind: string) => void;
+
 interface SlideshowKeyOptions {
   readonly cancelMove: () => void;
   readonly currentIndex: number;
@@ -14,17 +17,17 @@ interface SlideshowKeyOptions {
   readonly move: (offset: number) => void;
   readonly note: DomainTypes.Note | undefined;
   readonly notesLength: number;
-  readonly onAdd?: (noteId: number) => void;
+  readonly onAdd?: SlideshowNoteAction;
   readonly onChangeIndex: (position: number) => void;
   readonly onClose: () => void;
-  readonly onEdit?: (noteId: number) => void;
-  readonly onOpenPreview?: (noteId: number, kind: string) => void;
+  readonly onEdit?: SlideshowNoteAction;
+  readonly onOpenPreview?: SlideshowPreviewAction;
   readonly previewItems: readonly PreviewItem[];
   readonly previewOpen: boolean;
   readonly readOnly: boolean;
   readonly screenRef: LockedReferenceObject<LockedHTMLElement | null>;
 }
-type Rule = (
+type SlideshowKeyRule = (
   event: LockedDOMKeyboardEvent,
   direction: Direction | undefined,
   options: SlideshowKeyOptions,
@@ -191,7 +194,7 @@ const KEY_SCROLL_STEP = 80,
     optionsSolid.onOpenPreview?.(optionsSolid.note.id, openableItemSolid.kind);
     return true;
   },
-  slideshowRulesSolid: readonly Rule[] = [
+  slideshowRulesSolid: readonly SlideshowKeyRule[] = [
     shouldHandleEscapeRuleSolid,
     shouldHandleNoteActionRuleSolid,
     shouldHandleHorizontalRuleSolid,

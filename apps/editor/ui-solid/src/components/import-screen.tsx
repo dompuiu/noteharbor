@@ -184,31 +184,24 @@ const { TransferProgressOverlay, ArchiveResultCard } = {
     isLoading: boolean,
     count: number,
   ): string | number {
-    if (isLoading) {
-      return "—";
-    }
-    return count;
+    return isLoading ? "—" : count;
   },
   clearDataLabel = function clearDataLabel(isClearingData: boolean): string {
-    if (isClearingData) {
-      return "Deleting data...";
-    }
-    return "Delete current data";
+    return isClearingData ? "Deleting data..." : "Delete current data";
   },
   scrollFadeClassFor = function scrollFadeClassFor(
     canScrollUp: boolean,
     canScrollDown: boolean,
   ): string {
-    if (canScrollUp) {
-      if (canScrollDown) {
-        return " import-panel-scroll--fade-both";
-      }
-      return " import-panel-scroll--fade-top";
+    let fadeClass = "";
+    if (canScrollUp && canScrollDown) {
+      fadeClass = " import-panel-scroll--fade-both";
+    } else if (canScrollUp) {
+      fadeClass = " import-panel-scroll--fade-top";
+    } else if (canScrollDown) {
+      fadeClass = " import-panel-scroll--fade-bottom";
     }
-    if (canScrollDown) {
-      return " import-panel-scroll--fade-bottom";
-    }
-    return "";
+    return fadeClass;
   },
   updateImportScrollState = function updateImportScrollState(
     element:

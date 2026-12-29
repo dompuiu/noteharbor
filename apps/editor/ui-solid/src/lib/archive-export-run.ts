@@ -14,18 +14,18 @@ interface ArchiveResult {
   readonly selectedShowcaseCount?: number;
 }
 
-interface ArchiveExportRun {
-  readonly blockedExportMessage: string;
-  readonly busyMessage: string;
-  readonly isBusy: boolean;
-  readonly isExportBlocked: boolean;
-  readonly onClearResult: () => void;
-  readonly onExported: (result: ArchiveResult) => void;
-  readonly selectedExportCollectionIds: readonly number[];
-  readonly selectedExportShowcaseIds: readonly number[];
-  readonly setError: (message: string) => void;
-  readonly setExportingArchive: (isExporting: boolean) => void;
-}
+type ArchiveExportRun = Readonly<{
+  blockedExportMessage: string;
+  busyMessage: string;
+  isBusy: boolean;
+  isExportBlocked: boolean;
+  onClearResult: () => void;
+  onExported: (result: ArchiveResult) => void;
+  selectedExportCollectionIds: readonly number[];
+  selectedExportShowcaseIds: readonly number[];
+  setError: (message: string) => void;
+  setExportingArchive: (isExporting: boolean) => void;
+}>;
 
 const { errorMessage } = errorsModule,
   { exportArchive } = apiModule,

@@ -7,10 +7,12 @@ import type DomainTypes from "../types/domain";
 import type { UseTableSlideshowOptions } from "./table-slideshow-view";
 import tableSlideshowPreviewModule from "./table-slideshow-preview";
 
-interface SlideshowView {
-  readonly slideshowNotes: readonly DomainTypes.Note[];
-  readonly slideshowRouteActive: boolean;
-}
+type SlideshowView = Readonly<{
+  slideshowNotes: readonly DomainTypes.Note[];
+  slideshowRouteActive: boolean;
+}>;
+
+type SlideshowIndexUpdater = number | ((currentIndex: number) => number);
 
 type SlideshowRouteBuilder = (
   noteId: number | undefined,
@@ -28,9 +30,7 @@ interface SlideshowNavigation {
 }
 
 interface SlideshowActions {
-  readonly changeSlideshowIndex: (
-    updater: number | ((currentIndex: number) => number),
-  ) => void;
+  readonly changeSlideshowIndex: (updater: SlideshowIndexUpdater) => void;
   readonly closePreview: (noteId: number) => void;
   readonly closeSlideshow: () => void;
   readonly jumpPreview: (edge: "start" | "end") => boolean;
@@ -40,11 +40,11 @@ interface SlideshowActions {
   readonly openSlideshow: (startId?: number) => void;
 }
 
-interface SlideshowActionContext {
-  readonly navigation: SlideshowNavigation;
-  readonly options: UseTableSlideshowOptions;
-  readonly view: SlideshowView;
-}
+type SlideshowActionContext = Readonly<{
+  navigation: SlideshowNavigation;
+  options: UseTableSlideshowOptions;
+  view: SlideshowView;
+}>;
 
 const { emptyTableRoute, validPreviewKinds } = tableRouteModule,
   {
@@ -113,10 +113,8 @@ const { emptyTableRoute, validPreviewKinds } = tableRouteModule,
   },
   createChangeSlideshowIndexSolid = function createChangeSlideshowIndexSolid(
     contextSolid: SlideshowActionContext,
-  ): (updater: number | ((currentIndex: number) => number)) => void {
-    return (
-      updaterSolid: number | ((currentIndex: number) => number),
-    ): void => {
+  ): (updater: SlideshowIndexUpdater) => void {
+    return (updaterSolid: SlideshowIndexUpdater): void => {
       const nextNoteSolid = nextSlideshowNoteTargetSolid(
         contextSolid,
         updaterSolid,

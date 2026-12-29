@@ -12,7 +12,7 @@ type SlideshowView = ReturnType<
   typeof tableSlideshowViewModule.deriveSlideshowView
 >;
 
-type SlideshowRouteBuilder = (
+type SlideshowRouteFactory = (
   noteId: number | undefined,
   overrides?: Readonly<Partial<TableRoute>>,
 ) => TableRouteInput;
@@ -70,7 +70,7 @@ const { buildTableHash, emptyTableRoute, hasSlideshowContext } =
   createSlideshowRouteSolid = function createSlideshowRouteSolid(
     currentRouteSolid: TableRoute,
     optionsSolid: UseTableSlideshowOptions,
-  ): SlideshowRouteBuilder {
+  ): SlideshowRouteFactory {
     const contextSolid =
       slideshowContextFromRouteSolid(currentRouteSolid) ??
       defaultSlideshowContextSolid(optionsSolid);
@@ -99,7 +99,7 @@ const { buildTableHash, emptyTableRoute, hasSlideshowContext } =
     optionsSolid: UseTableSlideshowOptions,
   ): {
     readonly navigateToTableRoute: NavigateToTableRoute;
-    readonly slideshowRoute: SlideshowRouteBuilder;
+    readonly slideshowRoute: SlideshowRouteFactory;
   } {
     const { pathname } = optionsSolid;
     return {

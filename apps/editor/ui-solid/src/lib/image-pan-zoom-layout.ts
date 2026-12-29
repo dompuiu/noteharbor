@@ -20,20 +20,18 @@ interface ActualSizeState {
   readonly pressed: boolean;
   readonly title: string;
 }
-interface ActualSizeStateOptions {
+interface ZoomStateOptions {
   readonly fitScale: number;
   readonly fullLoaded: boolean;
   readonly hasImage: boolean;
-  readonly scale: number;
   readonly zoomed: boolean;
 }
-interface CanZoomInOptions {
-  readonly fitScale: number;
-  readonly fullLoaded: boolean;
-  readonly hasImage: boolean;
+interface ActualSizeStateOptions extends ZoomStateOptions {
+  readonly scale: number;
+}
+interface CanZoomInOptions extends ZoomStateOptions {
   readonly maxZoomScale: number;
   readonly zoomScale: number;
-  readonly zoomed: boolean;
 }
 interface ImageWrapClassNameOptions {
   readonly isDragging: boolean;

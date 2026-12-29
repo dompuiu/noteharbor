@@ -1503,6 +1503,21 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         }
         replaceHash(buildTableHash({ kind: "edit", noteId: nextNoteId }));
       },
+      handleEditorNavigate = function handleEditorNavigate(
+        targetNoteId: number | undefined,
+      ): void {
+        const currentRoute = route();
+        guardEditorExit(() => {
+          navigateToAdjacentEdit(targetNoteId, currentRoute);
+        });
+      },
+      handleEditorNavigateNext = function handleEditorNavigateNext(): void {
+        handleEditorNavigate(editorState().nextEditingNoteId);
+      },
+      handleEditorNavigatePrevious =
+        function handleEditorNavigatePrevious(): void {
+          handleEditorNavigate(editorState().previousEditingNoteId);
+        },
       jumpEditorToPosition = function jumpEditorToPosition(
         position: number,
       ): void {
@@ -1520,6 +1535,54 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         if (editorOverlayReference.current) {
           Reflect.set(editorOverlayReference.current, "scrollTop", 0);
         }
+      },
+      renderNoteEditorOverlay = function renderNoteEditorOverlay(
+        isCreating: boolean,
+      ): JSX.Element {
+        return (
+          <section
+            class="edit-note-overlay"
+            ref={(element: LockedHTMLElement | null): void => {
+              editorOverlayReference.current = element;
+            }}
+          >
+            <div class="edit-note-overlay-frame">
+              <NoteEditForm
+                cancelLabel="Close"
+                currentNotePosition={
+                  isCreating
+                    ? undefined
+                    : editorState().currentEditingNotePosition
+                }
+                initialPositionMode={editorState().createPositionMode}
+                initialPositionReferenceId={
+                  editorState().createPositionReferenceId
+                }
+                nextNoteId={editorState().nextEditingNoteId}
+                noteId={isCreating ? undefined : editingNoteId()}
+                onAddBefore={handleAddBeforeEditingNote}
+                onCancel={closeOverlayEditor}
+                onDelete={isCreating ? undefined : handleDeleteEditingNote}
+                onDirtyChange={(isDirty) => {
+                  editorDirtyReference.current = isDirty;
+                }}
+                onImagePreviewChange={(isOpen) => {
+                  imagePreviewOpenReference.current = isOpen;
+                }}
+                onJumpToPosition={jumpEditorToPosition}
+                onNavigateNext={handleEditorNavigateNext}
+                onNavigatePrevious={handleEditorNavigatePrevious}
+                onReady={resetEditorOverlayScroll}
+                onSaveSuccess={handleEditorSaved}
+                overlay
+                previousNoteId={editorState().previousEditingNoteId}
+                selectedCollectionId={currentCollectionId()}
+                shortcutsDisabled={isConfirmOpen()}
+                totalNotesInView={editorState().totalNotesInEditorList}
+              />
+            </div>
+          </section>
+        );
       },
       handleMoveSelection = function handleMoveSelection(): void {
         const ids = selectedIds();
@@ -1977,109 +2040,8 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
             </div>
           </section>
         </Show>
-        <Show when={isCreatingNote()}>
-          <section
-            class="edit-note-overlay"
-            ref={(element: LockedHTMLElement | null): void => {
-              editorOverlayReference.current = element;
-            }}
-          >
-            <div class="edit-note-overlay-frame">
-              <NoteEditForm
-                cancelLabel="Close"
-                currentNotePosition={undefined}
-                initialPositionMode={editorState().createPositionMode}
-                initialPositionReferenceId={
-                  editorState().createPositionReferenceId
-                }
-                nextNoteId={editorState().nextEditingNoteId}
-                noteId={undefined}
-                onAddBefore={handleAddBeforeEditingNote}
-                onCancel={closeOverlayEditor}
-                onDirtyChange={(isDirty) => {
-                  editorDirtyReference.current = isDirty;
-                }}
-                onImagePreviewChange={(isOpen) => {
-                  imagePreviewOpenReference.current = isOpen;
-                }}
-                onJumpToPosition={jumpEditorToPosition}
-                onNavigateNext={(): void => {
-                  const nextNoteId = editorState().nextEditingNoteId;
-                  const currentRoute = route();
-                  guardEditorExit(() => {
-                    navigateToAdjacentEdit(nextNoteId, currentRoute);
-                  });
-                }}
-                onNavigatePrevious={(): void => {
-                  const previousNoteId = editorState().previousEditingNoteId;
-                  const currentRoute = route();
-                  guardEditorExit(() => {
-                    navigateToAdjacentEdit(previousNoteId, currentRoute);
-                  });
-                }}
-                onReady={resetEditorOverlayScroll}
-                onSaveSuccess={handleEditorSaved}
-                overlay
-                previousNoteId={editorState().previousEditingNoteId}
-                selectedCollectionId={currentCollectionId()}
-                shortcutsDisabled={isConfirmOpen()}
-                totalNotesInView={editorState().totalNotesInEditorList}
-              />
-            </div>
-          </section>
-        </Show>
-        <Show when={editingNoteId()}>
-          <section
-            class="edit-note-overlay"
-            ref={(element: LockedHTMLElement | null): void => {
-              editorOverlayReference.current = element;
-            }}
-          >
-            <div class="edit-note-overlay-frame">
-              <NoteEditForm
-                cancelLabel="Close"
-                currentNotePosition={editorState().currentEditingNotePosition}
-                initialPositionMode={editorState().createPositionMode}
-                initialPositionReferenceId={
-                  editorState().createPositionReferenceId
-                }
-                nextNoteId={editorState().nextEditingNoteId}
-                noteId={editingNoteId()}
-                onAddBefore={handleAddBeforeEditingNote}
-                onCancel={closeOverlayEditor}
-                onDelete={handleDeleteEditingNote}
-                onDirtyChange={(isDirty) => {
-                  editorDirtyReference.current = isDirty;
-                }}
-                onImagePreviewChange={(isOpen) => {
-                  imagePreviewOpenReference.current = isOpen;
-                }}
-                onJumpToPosition={jumpEditorToPosition}
-                onNavigateNext={(): void => {
-                  const nextNoteId = editorState().nextEditingNoteId;
-                  const currentRoute = route();
-                  guardEditorExit(() => {
-                    navigateToAdjacentEdit(nextNoteId, currentRoute);
-                  });
-                }}
-                onNavigatePrevious={(): void => {
-                  const previousNoteId = editorState().previousEditingNoteId;
-                  const currentRoute = route();
-                  guardEditorExit(() => {
-                    navigateToAdjacentEdit(previousNoteId, currentRoute);
-                  });
-                }}
-                onReady={resetEditorOverlayScroll}
-                onSaveSuccess={handleEditorSaved}
-                overlay
-                previousNoteId={editorState().previousEditingNoteId}
-                selectedCollectionId={currentCollectionId()}
-                shortcutsDisabled={isConfirmOpen()}
-                totalNotesInView={editorState().totalNotesInEditorList}
-              />
-            </div>
-          </section>
-        </Show>
+        <Show when={isCreatingNote()}>{renderNoteEditorOverlay(true)}</Show>
+        <Show when={editingNoteId()}>{renderNoteEditorOverlay(false)}</Show>
         <Show when={isSlideshowOpen()}>
           <Slideshow
             collectionName={collection()?.name}

@@ -8,39 +8,31 @@ import type { PendingSlideshowLanding } from "./table-slideshow-view";
 
 type SlideshowRoute = TableRoute;
 
+type NavigateToTableRoute = (
+  nextRoute: TableRouteInput,
+  options?: { readonly replace?: boolean },
+) => void;
+type SlideshowRouteInputFactory = (
+  noteId: number | undefined,
+  overrides?: Readonly<Partial<TableRoute>>,
+) => TableRouteInput;
+
 interface SlideshowSyncContext {
   readonly currentRoute: SlideshowRoute;
   readonly loading: boolean;
-  readonly navigateToTableRoute: (
-    nextRoute: TableRouteInput,
-    options?: { readonly replace?: boolean },
-  ) => void;
+  readonly navigateToTableRoute: NavigateToTableRoute;
   readonly notes: readonly DomainTypes.Note[];
   readonly pendingSlideshowLandingRef: LockedReferenceObject<
     PendingSlideshowLanding | undefined
   >;
   readonly slideshowBaseNotes: readonly DomainTypes.Note[] | undefined;
-  readonly slideshowRoute: (
-    noteId: number | undefined,
-    overrides?: Readonly<Partial<TableRoute>>,
-  ) => TableRouteInput;
+  readonly slideshowRoute: SlideshowRouteInputFactory;
 }
 
-interface SlideshowActiveSyncContext {
-  readonly currentRoute: SlideshowRoute;
-  readonly navigateToTableRoute: (
-    nextRoute: TableRouteInput,
-    options?: { readonly replace?: boolean },
-  ) => void;
-  readonly pendingSlideshowLandingRef: LockedReferenceObject<
-    PendingSlideshowLanding | undefined
-  >;
-  readonly slideshowBaseNotes: readonly DomainTypes.Note[] | undefined;
-  readonly slideshowRoute: (
-    noteId: number | undefined,
-    overrides?: Readonly<Partial<TableRoute>>,
-  ) => TableRouteInput;
-}
+type SlideshowActiveSyncContext = Omit<
+  SlideshowSyncContext,
+  "loading" | "notes"
+>;
 
 const { emptyTableRoute, validPreviewKinds } = tableRouteModule,
   syncCreateSlideshowRouteSolid = function syncCreateSlideshowRouteSolid(

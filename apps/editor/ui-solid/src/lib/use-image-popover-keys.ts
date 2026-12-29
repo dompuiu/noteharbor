@@ -3,13 +3,15 @@ import { onSettled } from "solid-js";
 import keyboardModule, { type Direction } from "./keyboard";
 import trapTabKey from "./dialog-focus";
 
+type PreviewBoundaryHandler = () => boolean | undefined;
+
 interface ImagePopoverKeyOptions {
   readonly keyHeldRef: LockedReferenceObject<boolean>;
   readonly onClose: () => void;
   readonly onNext: () => void;
   readonly onPan: (direction: Direction) => void;
-  readonly onPreviewEnd?: () => boolean | undefined;
-  readonly onPreviewStart?: () => boolean | undefined;
+  readonly onPreviewEnd?: PreviewBoundaryHandler;
+  readonly onPreviewStart?: PreviewBoundaryHandler;
   readonly onPrevious: () => void;
   readonly onResetZoom: () => void;
   readonly onZoomIn: () => void;
@@ -22,7 +24,7 @@ interface ImagePopoverKeyOptions {
   readonly pannable: boolean;
   readonly zoomed: boolean;
 }
-type Rule = (
+type ImagePopoverRule = (
   event: LockedDOMKeyboardEvent,
   direction: Direction | undefined,
   options: ImagePopoverKeyOptions,
@@ -131,7 +133,7 @@ const { directionOf, hasModifierPressed } = keyboardModule,
     }
     return true;
   },
-  imagePopoverRulesSolid: readonly Rule[] = [
+  imagePopoverRulesSolid: readonly ImagePopoverRule[] = [
     shouldHandleEscapeRuleSolid,
     shouldHandleZoomInRuleSolid,
     shouldHandleZoomOutRuleSolid,

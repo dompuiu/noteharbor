@@ -3,6 +3,10 @@ import { Show, createEffect, createSignal } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import domTypeGuards from "../lib/dom-guards";
 
+type NoteCounterVariant = "light" | "dark";
+type NoteCounterValueRole = "textbox" | "spinbutton";
+type CounterJumpHandler = (position: number | undefined) => void;
+
 interface NoteCounterProperties {
   readonly addMode?: boolean;
   readonly canGoNext?: boolean;
@@ -11,7 +15,7 @@ interface NoteCounterProperties {
   readonly countNoun?: string;
   readonly jumpLabel?: string;
   readonly nextLabel?: string;
-  readonly onJump?: (position: number | undefined) => void;
+  readonly onJump?: CounterJumpHandler;
   readonly onNext?: () => void;
   readonly onPrevious?: () => void;
   readonly position?: number;
@@ -19,8 +23,8 @@ interface NoteCounterProperties {
   readonly separator?: string;
   readonly showArrows?: boolean;
   readonly total?: number;
-  readonly valueRole?: "textbox" | "spinbutton";
-  readonly variant?: "light" | "dark";
+  readonly valueRole?: NoteCounterValueRole;
+  readonly variant?: NoteCounterVariant;
 }
 
 const whenEditableSolid = function whenEditableSolid<T>(

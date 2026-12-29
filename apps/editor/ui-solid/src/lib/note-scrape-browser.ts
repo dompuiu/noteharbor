@@ -9,21 +9,21 @@ interface ScrapeBrowserStatusLike {
   readonly available: boolean;
   readonly error: string | undefined;
 }
-interface ScrapeBrowserOpenOptions {
+interface ScrapeBrowserSharedOptions {
   readonly clearScrapeBrowserPollTimer: () => void;
+  readonly scrapeBrowserAvailable: LockedReferenceObject<boolean>;
+}
+interface ScrapeBrowserOpenOptions extends ScrapeBrowserSharedOptions {
   readonly desktopBridge: {
     readonly openScrapeBrowser?: () => Promise<ScrapeBrowserStatusLike>;
   };
   readonly pollForScrapeBrowserAvailability: () => Promise<boolean>;
   readonly refreshScrapeBrowserAvailability: () => Promise<boolean>;
-  readonly scrapeBrowserAvailable: LockedReferenceObject<boolean>;
   readonly showScrapeToast: (message: string) => void;
 }
-interface ScrapeRecoveryOptions {
-  readonly clearScrapeBrowserPollTimer: () => void;
+interface ScrapeRecoveryOptions extends ScrapeBrowserSharedOptions {
   readonly ensureScrapeBrowserReady: () => Promise<boolean>;
   readonly hasDesktopScrapeLauncher: boolean;
-  readonly scrapeBrowserAvailable: LockedReferenceObject<boolean>;
   readonly scrapeBrowserReadyPromise: LockedReferenceObject<
     Readonly<Promise<boolean>> | undefined
   >;

@@ -5,39 +5,43 @@ import noteViewModule from "./note-view";
 import tableColumnsModule from "./table-columns";
 
 type SlideshowRoute = TableRoute;
+type SlideshowNoteList = readonly DomainTypes.Note[];
+type SlideshowFilterConditionList = readonly DomainTypes.FilterCondition[];
+type TableSlideshowNavigate = (
+  url: string,
+  options?: { readonly replace?: boolean },
+) => void;
 
 interface SlideshowBase {
-  readonly baseNotes: readonly DomainTypes.Note[] | undefined;
+  readonly baseNotes: SlideshowNoteList | undefined;
   readonly targetIndex: number;
 }
 
 interface SlideshowViewOptions {
-  readonly conditions: readonly DomainTypes.FilterCondition[];
+  readonly conditions: SlideshowFilterConditionList;
   readonly currentRoute: SlideshowRoute;
   readonly loading: boolean;
-  readonly orderedNotes: readonly DomainTypes.Note[];
-  readonly slideshowContextNotes: readonly DomainTypes.Note[] | undefined;
+  readonly orderedNotes: SlideshowNoteList;
+  readonly slideshowContextNotes: SlideshowNoteList | undefined;
 }
 
-interface SlideshowNotesOptions {
-  readonly baseNotes: readonly DomainTypes.Note[] | undefined;
+interface SlideshowNotesOptions extends SlideshowBase {
   readonly currentRoute: SlideshowRoute;
   readonly loading: boolean;
-  readonly targetIndex: number;
 }
 
 interface SlideshowViewData {
   readonly isSlideshowRouteActive: boolean;
-  readonly slideshowFilterConditions: readonly DomainTypes.FilterCondition[];
+  readonly slideshowFilterConditions: SlideshowFilterConditionList;
   readonly slideshowIndex: number;
-  readonly slideshowNotes: readonly DomainTypes.Note[];
+  readonly slideshowNotes: SlideshowNoteList;
 }
 
 interface SlideshowView {
-  readonly slideshowBaseNotes: readonly DomainTypes.Note[] | undefined;
-  readonly slideshowFilterConditions: readonly DomainTypes.FilterCondition[];
+  readonly slideshowBaseNotes: SlideshowNoteList | undefined;
+  readonly slideshowFilterConditions: SlideshowFilterConditionList;
   readonly slideshowIndex: number;
-  readonly slideshowNotes: readonly DomainTypes.Note[];
+  readonly slideshowNotes: SlideshowNoteList;
   readonly slideshowOpen: boolean;
   readonly slideshowRouteActive: boolean;
 }
@@ -49,16 +53,13 @@ interface PendingSlideshowLanding {
 
 interface UseTableSlideshowOptions {
   readonly collectionId: number | undefined;
-  readonly conditions: readonly DomainTypes.FilterCondition[];
+  readonly conditions: SlideshowFilterConditionList;
   readonly currentRoute: SlideshowRoute;
   readonly focusRestoreNoteIdRef: LockedReferenceObject<number | undefined>;
   readonly loading: boolean;
-  readonly navigate: (
-    url: string,
-    options?: { readonly replace?: boolean },
-  ) => void;
-  readonly notes: readonly DomainTypes.Note[];
-  readonly orderedNotes: readonly DomainTypes.Note[];
+  readonly navigate: TableSlideshowNavigate;
+  readonly notes: SlideshowNoteList;
+  readonly orderedNotes: SlideshowNoteList;
   readonly pathname: string;
   readonly resetColumnScroll: () => void;
   readonly setActiveNoteId: (noteId: number | undefined) => void;
