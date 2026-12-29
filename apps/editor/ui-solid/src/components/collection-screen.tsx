@@ -35,7 +35,7 @@ import noteViewModule from "../lib/note-view";
 import routesModule from "../lib/routes";
 import tableColumnsModule from "../lib/table-columns";
 import tableLoadBodiesModule from "./table-load-bodies";
-import tableRouteModule from "../lib/table-route";
+import tableRouteModule, { type TableRoute } from "../lib/table-route";
 import tableViewStateModule from "../lib/table-view-state";
 import tagNamesModule from "../lib/tag-names";
 import toastModule from "./toast";
@@ -596,24 +596,29 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
           }),
         );
       },
-      openCreateNoteOverSlideshow = function openCreateNoteOverSlideshow(
+      openCreateNoteOverSlideshowAt = function openCreateNoteOverSlideshowAt(
         referenceNoteId: number,
+        currentRoute: TableRoute,
       ): void {
         if (isNewCollection()) {
           return;
         }
         imagePreviewOpenReference.current = false;
         setActionError("");
-        const current = route();
         routeHash(
           buildTableHash({
-            ...current,
+            ...currentRoute,
             kind: "slideshow",
             noteId: referenceNoteId,
             overlayCreate: true,
             overlayEdit: false,
           }),
         );
+      },
+      openCreateNoteOverSlideshow = function openCreateNoteOverSlideshow(
+        referenceNoteId: number,
+      ): void {
+        openCreateNoteOverSlideshowAt(referenceNoteId, route());
       },
       openEditor = function openEditor(noteId: number): void {
         imagePreviewOpenReference.current = false;
@@ -1455,9 +1460,10 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         if (targetId === undefined) {
           return;
         }
+        const currentRoute = route();
         guardEditorExit(() => {
-          if (route().kind === "slideshow") {
-            openCreateNoteOverSlideshow(targetId);
+          if (currentRoute.kind === "slideshow") {
+            openCreateNoteOverSlideshowAt(targetId, currentRoute);
             return;
           }
           openCreateNoteBefore(targetId);
@@ -1478,16 +1484,16 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         },
       navigateToAdjacentEdit = function navigateToAdjacentEdit(
         nextNoteId: number | undefined,
+        currentRoute: TableRoute,
       ): void {
         if (nextNoteId === undefined || nextNoteId === 0) {
           return;
         }
         editorDirtyReference.current = false;
-        const current = route();
-        if (current.kind === "slideshow") {
+        if (currentRoute.kind === "slideshow") {
           replaceHash(
             buildTableHash({
-              ...current,
+              ...currentRoute,
               kind: "slideshow",
               noteId: nextNoteId,
               overlayEdit: true,
@@ -1504,8 +1510,10 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         if (!target) {
           return;
         }
+        const targetId = target.id;
+        const currentRoute = route();
         guardEditorExit(() => {
-          navigateToAdjacentEdit(target.id);
+          navigateToAdjacentEdit(targetId, currentRoute);
         });
       },
       resetEditorOverlayScroll = function resetEditorOverlayScroll(): void {
@@ -1996,13 +2004,17 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
                 }}
                 onJumpToPosition={jumpEditorToPosition}
                 onNavigateNext={(): void => {
+                  const nextNoteId = editorState().nextEditingNoteId;
+                  const currentRoute = route();
                   guardEditorExit(() => {
-                    navigateToAdjacentEdit(editorState().nextEditingNoteId);
+                    navigateToAdjacentEdit(nextNoteId, currentRoute);
                   });
                 }}
                 onNavigatePrevious={(): void => {
+                  const previousNoteId = editorState().previousEditingNoteId;
+                  const currentRoute = route();
                   guardEditorExit(() => {
-                    navigateToAdjacentEdit(editorState().previousEditingNoteId);
+                    navigateToAdjacentEdit(previousNoteId, currentRoute);
                   });
                 }}
                 onReady={resetEditorOverlayScroll}
@@ -2044,13 +2056,17 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
                 }}
                 onJumpToPosition={jumpEditorToPosition}
                 onNavigateNext={(): void => {
+                  const nextNoteId = editorState().nextEditingNoteId;
+                  const currentRoute = route();
                   guardEditorExit(() => {
-                    navigateToAdjacentEdit(editorState().nextEditingNoteId);
+                    navigateToAdjacentEdit(nextNoteId, currentRoute);
                   });
                 }}
                 onNavigatePrevious={(): void => {
+                  const previousNoteId = editorState().previousEditingNoteId;
+                  const currentRoute = route();
                   guardEditorExit(() => {
-                    navigateToAdjacentEdit(editorState().previousEditingNoteId);
+                    navigateToAdjacentEdit(previousNoteId, currentRoute);
                   });
                 }}
                 onReady={resetEditorOverlayScroll}
