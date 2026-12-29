@@ -42,23 +42,23 @@ declare global {
       readonly handleColumnPanPointerEnd: (
         event?: LockedDOMPointerEvent<LockedHTMLDivElement>,
       ) => void;
-      readonly handleColumnPanPointerMove: (
-        event: LockedDOMPointerEvent<LockedHTMLDivElement>,
-      ) => void;
       readonly panColumnsBy: (delta: number) => boolean;
-      readonly panColumnsToEdge: (isForward: boolean) => boolean;
-      readonly resetColumnScroll: () => void;
-      readonly scrollHandlers: ColumnPanScrollHandlers;
       readonly syncColumnScroll: (
         scroller: LockedHTMLDivElement | undefined,
       ) => boolean;
+      readonly handleColumnPanPointerMove: (
+        event: LockedDOMPointerEvent<LockedHTMLDivElement>,
+      ) => void;
+      readonly panColumnsToEdge: (isForward: boolean) => boolean;
+      readonly resetColumnScroll: () => void;
+      readonly scrollHandlers: ColumnPanScrollHandlers;
     }
 
     interface DragState {
-      readonly draggedNoteId: number | undefined;
       readonly dropTarget:
         | { readonly noteId: number; readonly placement: DropPlacement }
         | undefined;
+      readonly draggedNoteId: number | undefined;
     }
 
     interface ActionsMenuHandle {
@@ -66,47 +66,47 @@ declare global {
     }
 
     interface RowHandlers {
-      readonly onActionsRef: (
+      readonly onToggleSelection: (noteId: number) => void;
+      readonly onThumbLeave: (noteId: number) => void;
+      readonly onThumbEnter: (noteId: number) => void;
+      readonly onThumbElement: (
         noteId: number,
-        instance: ActionsMenuHandle | null,
+        element: LockedHTMLElement | null,
       ) => void;
-      readonly onApplyTagFilter: (
-        tagName: string,
-        options?: { readonly replace?: boolean },
-      ) => void;
-      readonly onCopyNote: (note: DomainTypes.Note) => void;
-      readonly onDeleteNote: (noteId: number) => void;
-      readonly onEditNote: (noteId: number) => void;
-      readonly onInsertNoteAfter: (noteId: number) => void;
-      readonly onMoveNote: (noteId: number) => void;
-      readonly onOpenNote: (noteId: number) => void;
-      readonly onReorderNote: (noteId: number, direction: number) => void;
-      readonly onRowBlur: (
+      readonly onRowMouseUp: () => void;
+      readonly onRowMouseDown: () => void;
+      readonly onRowKeyDown: (
         note: DomainTypes.Note,
-        event: LockedDOMFocusEvent,
+        event: LockedDOMKeyboardEvent,
+      ) => void;
+      readonly onRowFocus: (note: DomainTypes.Note) => void;
+      readonly onRowElement: (
+        noteId: number,
+        element: LockedHTMLElement | null,
       ) => void;
       readonly onRowClick: (
         note: DomainTypes.Note,
         event: LockedDOMMouseEvent,
       ) => void;
-      readonly onRowElement: (
-        noteId: number,
-        element: LockedHTMLElement | null,
-      ) => void;
-      readonly onRowFocus: (note: DomainTypes.Note) => void;
-      readonly onRowKeyDown: (
+      readonly onRowBlur: (
         note: DomainTypes.Note,
-        event: LockedDOMKeyboardEvent,
+        event: LockedDOMFocusEvent,
       ) => void;
-      readonly onRowMouseDown: () => void;
-      readonly onRowMouseUp: () => void;
-      readonly onThumbElement: (
+      readonly onReorderNote: (noteId: number, direction: number) => void;
+      readonly onOpenNote: (noteId: number) => void;
+      readonly onMoveNote: (noteId: number) => void;
+      readonly onInsertNoteAfter: (noteId: number) => void;
+      readonly onEditNote: (noteId: number) => void;
+      readonly onDeleteNote: (noteId: number) => void;
+      readonly onCopyNote: (note: DomainTypes.Note) => void;
+      readonly onApplyTagFilter: (
+        tagName: string,
+        options?: { readonly replace?: boolean },
+      ) => void;
+      readonly onActionsRef: (
         noteId: number,
-        element: LockedHTMLElement | null,
+        instance: ActionsMenuHandle | null,
       ) => void;
-      readonly onThumbEnter: (noteId: number) => void;
-      readonly onThumbLeave: (noteId: number) => void;
-      readonly onToggleSelection: (noteId: number) => void;
     }
 
     interface DragRowHandlers {

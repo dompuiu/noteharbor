@@ -10,23 +10,31 @@ interface TagSuggestionProperties {
   readonly vocabulary?: readonly string[];
 }
 
-const resolveTagSuggestionItems = function resolveTagSuggestionItems(
+const isSuggestionMatch = function isSuggestionMatch(
+    tag: string,
+    selectedKeys: Readonly<ReadonlySet<string>>,
+    searchValue: string,
+  ): boolean {
+    const tagKey = tag.toLowerCase();
+    if (selectedKeys.has(tagKey)) {
+      return false;
+    }
+    return searchValue.length === 0 || tagKey.includes(searchValue);
+  },
+  resolveTagSuggestionItems = function resolveTagSuggestionItems(
     properties: TagSuggestionProperties,
   ): readonly string[] {
     const limit = properties.limit ?? DEFAULT_SUGGESTION_LIMIT,
       query = properties.query ?? "",
-      selected = properties.selected ?? [],
+      selectedKeys = new Set(
+        (properties.selected ?? []).map((tag) => tag.toLowerCase()),
+      ),
+      searchValue = query.trim().toLowerCase(),
       vocabulary = properties.vocabulary ?? [],
-      selectedKeys = new Set(selected.map((tag) => tag.toLowerCase())),
-      searchValue = query.trim().toLowerCase();
-    return vocabulary
-      .filter((tag) => {
-        const returnValue =
-          !selectedKeys.has(tag.toLowerCase()) &&
-          (!searchValue || tag.toLowerCase().includes(searchValue));
-        return returnValue;
-      })
-      .slice(0, limit);
+      matches = vocabulary.filter((tag) =>
+        isSuggestionMatch(tag, selectedKeys, searchValue),
+      );
+    return matches.slice(0, limit);
   },
   TagSuggestionButton = function TagSuggestionButton(properties: {
     readonly onSelect: (tag: string) => void;

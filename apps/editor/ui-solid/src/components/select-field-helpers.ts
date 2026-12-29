@@ -13,28 +13,31 @@ const { highlightedClassName } = listboxChromeModule,
     options: readonly SelectOption[],
     value: SelectValue,
   ): string {
-    const match = options.find(
-      (option) => String(option.value) === String(value ?? ""),
-    );
-    return match?.label ?? "";
+    const expectedValue = String(value ?? ""),
+      match = options.find((option) => String(option.value) === expectedValue);
+    if (match === undefined) {
+      return "";
+    }
+    return match.label;
   },
   matches = function matches(
     options: readonly SelectOption[],
     query: string,
   ): readonly SelectOption[] {
     const needle = query.trim().toLowerCase();
-    if (!needle) {
+    if (needle.length === 0) {
       return options;
     }
-    return options.filter((option) =>
-      option.label.toLowerCase().includes(needle),
-    );
+    return options.filter((option) => {
+      const label = option.label.toLowerCase();
+      return label.includes(needle);
+    });
   },
   nextHighlightFor = function nextHighlightFor(count: number): number {
-    if (count > 0) {
-      return 0;
+    if (count <= 0) {
+      return -1;
     }
-    return -1;
+    return 0;
   },
   applyFreeTextChange = function applyFreeTextChange(options: {
     readonly next: string;
@@ -57,26 +60,27 @@ const { highlightedClassName } = listboxChromeModule,
     readonly setInput: (value: string) => void;
     readonly setIsOpen: (isValue: boolean) => void;
   }): void {
+    const nextHighlight = nextHighlightFor(options.nextMatches.length);
     options.setInput(options.next);
     options.setFilter(options.next);
     options.setIsOpen(true);
-    options.setHighlighted(nextHighlightFor(options.nextMatches.length));
+    options.setHighlighted(nextHighlight);
   },
   activeDescendantFor = function activeDescendantFor(
     isOpen: boolean,
     highlighted: number,
     optionId: (index: number) => string,
   ): string | undefined {
-    if (isOpen && highlighted >= 0) {
-      return optionId(highlighted);
+    if (!isOpen || highlighted < 0) {
+      return undefined;
     }
-    return undefined;
+    return optionId(highlighted);
   },
   placeholderFor = function placeholderFor(
     selectedLabel: string,
     placeholder: string,
   ): string | undefined {
-    if (selectedLabel) {
+    if (selectedLabel.length > 0) {
       return undefined;
     }
     return placeholder;
@@ -86,11 +90,11 @@ const { highlightedClassName } = listboxChromeModule,
     highlighted: number,
     isSelected: boolean,
   ): string {
-    let elementClass = `tags-filter-option${highlightedClassName(index === highlighted)}`;
+    const highlightClass = highlightedClassName(index === highlighted);
     if (isSelected) {
-      elementClass += " is-selected";
+      return `tags-filter-option${highlightClass} is-selected`;
     }
-    return elementClass;
+    return `tags-filter-option${highlightClass}`;
   },
   selectFieldHelpersModule = {
     activeDescendantFor,

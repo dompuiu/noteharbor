@@ -6,16 +6,16 @@ const menuOffset = 6,
     buttonRect: LockedDOMRect,
     menuRect: LockedDOMRect,
   ): number {
-    let top = buttonRect.bottom + menuOffset;
-
-    if (top + menuRect.height > window.innerHeight - viewportMargin) {
-      top = Math.max(
+    const preferredTop = buttonRect.bottom + menuOffset,
+      flippedTop = Math.max(
         viewportMargin,
         buttonRect.top - menuRect.height - menuOffset,
-      );
+      ),
+      viewportBottom = window.innerHeight - viewportMargin;
+    if (preferredTop + menuRect.height > viewportBottom) {
+      return flippedTop;
     }
-
-    return top;
+    return preferredTop;
   },
   popoverLeft = function popoverLeft(
     buttonRect: LockedDOMRect,
@@ -23,18 +23,15 @@ const menuOffset = 6,
     align: "start" | "end",
   ): number {
     let desiredLeft = buttonRect.left;
-
     if (align === "end") {
       desiredLeft = buttonRect.right - menuRect.width;
     }
-
-    return Math.min(
-      Math.max(viewportMargin, desiredLeft),
-      Math.max(
+    const minLeft = Math.max(viewportMargin, desiredLeft),
+      maxLeft = Math.max(
         viewportMargin,
         window.innerWidth - menuRect.width - viewportMargin,
-      ),
-    );
+      );
+    return Math.min(minLeft, maxLeft);
   },
   positionPopover = function positionPopover(
     button: LockedHTMLButtonElement,
@@ -42,12 +39,10 @@ const menuOffset = 6,
     align: "start" | "end",
   ): PopoverPosition {
     const buttonRect = button.getBoundingClientRect(),
-      menuRect = menu.getBoundingClientRect();
-
-    return {
-      left: popoverLeft(buttonRect, menuRect, align),
-      top: popoverTop(buttonRect, menuRect),
-    };
+      menuRect = menu.getBoundingClientRect(),
+      left = popoverLeft(buttonRect, menuRect, align),
+      top = popoverTop(buttonRect, menuRect);
+    return { left, top };
   },
   positionWhenOpen = function positionWhenOpen(
     isOpen: boolean,
@@ -56,7 +51,6 @@ const menuOffset = 6,
     if (isOpen) {
       return position;
     }
-
     return undefined;
   },
   anchoredPopoverPositionModule = {

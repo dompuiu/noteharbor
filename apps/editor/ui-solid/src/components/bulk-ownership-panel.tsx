@@ -25,10 +25,10 @@ interface OwnershipOption {
 const OWNERSHIP_PANEL_WIDTH = 360,
   { createDomId } = reactiveModule,
   pluralSuffix = function pluralSuffix(count: number): string {
-    if (count === 1) {
-      return "";
+    if (count !== 1) {
+      return "s";
     }
-    return "s";
+    return "";
   },
   ownershipWord = function ownershipWord(isOwned: boolean): string {
     if (isOwned) {
@@ -39,19 +39,28 @@ const OWNERSHIP_PANEL_WIDTH = 360,
   resolveAnnouncer = function resolveAnnouncer(
     staged: boolean | undefined,
   ): string {
-    if (staged === undefined) {
-      return "";
+    if (staged !== undefined) {
+      return `Selected notes will be marked ${ownershipWord(staged)}.`;
     }
-    return `Selected notes will be marked ${ownershipWord(staged)}.`;
+    return "";
   },
   buildOwnershipOptions = function buildOwnershipOptions(
     ownedCount: number,
     unownedCount: number,
   ): readonly OwnershipOption[] {
-    return [
-      { count: ownedCount, key: "owned", label: "Owned", value: true },
-      { count: unownedCount, key: "unowned", label: "Unowned", value: false },
-    ];
+    const ownedOption: OwnershipOption = {
+        count: ownedCount,
+        key: "owned",
+        label: "Owned",
+        value: true,
+      },
+      unownedOption: OwnershipOption = {
+        count: unownedCount,
+        key: "unowned",
+        label: "Unowned",
+        value: false,
+      };
+    return [ownedOption, unownedOption];
   },
   // The bulk Ownership panel. It stages one state for the whole selection, so
   // The bar carries a single action instead of a pair of buttons that both

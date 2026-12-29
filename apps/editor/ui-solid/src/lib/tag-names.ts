@@ -24,9 +24,10 @@ const sortedTagNames = function sortedTagNames(
     for (const note of allNotes) {
       for (const tag of note.tags) {
         const name = tag.name.trim(),
-          key = name.toLowerCase();
+          key = name.toLowerCase(),
+          isNew = name.length > 0 && !seen.has(key);
 
-        if (name && !seen.has(key)) {
+        if (isNew) {
           seen.set(key, name);
         }
       }

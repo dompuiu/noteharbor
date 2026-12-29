@@ -90,22 +90,22 @@ const { positionPopover, positionWhenOpen } = anchoredPopoverPositionModule,
   createPopoverDismissHandlers = function createPopoverDismissHandlers(
     context: PopoverDismissContext,
   ): PopoverDismissHandlers {
-    return {
-      handleMove: (event): void => {
+    const handleMove = (event: Event): void => {
         closeOnMove(event, context);
       },
-      handleOutsidePress: (event): void => {
+      handleOutsidePress = (event: Event): void => {
         closeOnOutsidePress(event, context);
-      },
-    };
+      };
+    return { handleMove, handleOutsidePress };
   },
   startPopoverDismiss = function startPopoverDismiss(
     handlers: PopoverDismissHandlers,
   ): () => void {
-    const { handleMove, handleOutsidePress } = handlers;
+    const { handleMove, handleOutsidePress } = handlers,
+      scrollOptions = { capture: true };
     document.addEventListener("mousedown", handleOutsidePress);
     document.addEventListener("touchstart", handleOutsidePress);
-    window.addEventListener("scroll", handleMove, { capture: true });
+    window.addEventListener("scroll", handleMove, scrollOptions);
     window.addEventListener("resize", handleMove);
     return (): void => {
       document.removeEventListener("mousedown", handleOutsidePress);

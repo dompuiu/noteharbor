@@ -4,18 +4,18 @@ const ariaControlsFor = function ariaControlsFor(
     isOpen: boolean,
     listboxId: string,
   ): string | undefined {
-    if (isOpen) {
-      return listboxId;
+    if (!isOpen) {
+      return undefined;
     }
-    return undefined;
+    return listboxId;
   },
   highlightedClassName = function highlightedClassName(
     isHighlighted: boolean,
   ): string {
-    if (isHighlighted) {
-      return " is-highlighted";
+    if (!isHighlighted) {
+      return "";
     }
-    return "";
+    return " is-highlighted";
   },
   optionReferenceFor = function optionReferenceFor(
     isHighlighted: boolean,
@@ -23,10 +23,10 @@ const ariaControlsFor = function ariaControlsFor(
       element: LockedHTMLElement | null | undefined,
     ) => void,
   ): ((element: LockedHTMLElement | null | undefined) => void) | undefined {
-    if (isHighlighted) {
-      return scrollOptionIntoView;
+    if (!isHighlighted) {
+      return undefined;
     }
-    return undefined;
+    return scrollOptionIntoView;
   },
   listboxChromeModule = {
     ariaControlsFor,

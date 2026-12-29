@@ -21,19 +21,22 @@ const arrowDirections: Record<string, Direction> = {
   directionOf = function directionOf(event: {
     readonly key: string;
   }): Direction | undefined {
-    let { key } = event;
-    if (event.key.length === 1) {
-      key = event.key.toLowerCase();
+    const { key } = event;
+    let lookupKey = key;
+    if (key.length === 1) {
+      lookupKey = key.toLowerCase();
     }
-
-    return arrowDirections[key];
+    return arrowDirections[lookupKey];
   },
   hasModifierPressed = function hasModifierPressed(event: {
     readonly metaKey: boolean;
     readonly ctrlKey: boolean;
     readonly altKey: boolean;
   }): boolean {
-    return event.metaKey || event.ctrlKey || event.altKey;
+    const hasMeta = event.metaKey,
+      hasControl = event.ctrlKey,
+      hasAlt = event.altKey;
+    return hasMeta || hasControl || hasAlt;
   },
   isNativeControl = function isNativeControl(
     target?: LockedEventTarget,

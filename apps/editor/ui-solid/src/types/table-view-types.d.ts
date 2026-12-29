@@ -68,9 +68,24 @@ declare global {
       readonly step: (direction: number) => void;
     }
 
+    interface TableRowFocusOptions {
+      readonly after?: () => void;
+      readonly pinToTop?: boolean;
+      readonly selector?: string;
+    }
+
     interface TableCursor {
+      readonly rowVirtualizer: TableRowVirtualizer;
+      readonly rowElementMapRef: LockedReferenceObject<
+        Readonly<Map<number, LockedHTMLElement>>
+      >;
+      readonly focusedRowIdRef: LockedReferenceObject<number | undefined>;
+      readonly lastActiveNoteIdRef: LockedReferenceObject<number | undefined>;
+      readonly scrollRef: LockedReferenceObject<LockedHTMLDivElement | null>;
       readonly activeNoteId: Accessor<number | undefined>;
+      readonly topSpacerHeight: Accessor<number>;
       readonly bottomSpacerHeight: Accessor<number>;
+      readonly virtualRows: Accessor<readonly Readonly<VirtualItem>[]>;
       readonly cancelPendingFocus: () => void;
       readonly clearRowCursor: () => void;
       readonly ensureRowVisible: (element: LockedHTMLElement) => void;
@@ -78,14 +93,8 @@ declare global {
       readonly focusLastRow: () => void;
       readonly focusRowByNoteId: (
         noteId: number | undefined,
-        options?: {
-          readonly after?: () => void;
-          readonly pinToTop?: boolean;
-          readonly selector?: string;
-        },
+        options?: TableRowFocusOptions,
       ) => void;
-      readonly focusedRowIdRef: LockedReferenceObject<number | undefined>;
-      readonly lastActiveNoteIdRef: LockedReferenceObject<number | undefined>;
       readonly markActiveNote: (noteId: number) => void;
       readonly moveRowFocus: (
         offset: number,
@@ -105,77 +114,66 @@ declare global {
       ) => void;
       readonly requestFocus: (
         noteId: number | undefined,
-        options?: {
-          readonly after?: () => void;
-          readonly pinToTop?: boolean;
-          readonly selector?: string;
-        },
+        options?: TableRowFocusOptions,
       ) => void;
       readonly revealRow: (noteId: number) => void;
-      readonly rowElementMapRef: LockedReferenceObject<
-        Readonly<Map<number, LockedHTMLElement>>
-      >;
-      readonly rowVirtualizer: TableRowVirtualizer;
-      readonly scrollRef: LockedReferenceObject<LockedHTMLDivElement | null>;
       readonly setActiveNoteId: (
         updater:
           | number
           | undefined
           | ((current: number | undefined) => number | undefined),
       ) => void;
-      readonly topSpacerHeight: Accessor<number>;
-      readonly virtualRows: Accessor<readonly Readonly<VirtualItem>[]>;
     }
 
     interface TableColumnPanView {
-      readonly columnPanAvailable: boolean;
-      readonly scrollHandlers: ColumnPanScrollHandlers;
       readonly syncColumnScroll: (
         scroller: LockedHTMLDivElement | undefined,
       ) => boolean;
+      readonly scrollHandlers: ColumnPanScrollHandlers;
+      readonly columnPanAvailable: boolean;
     }
 
     interface TableCursorView {
-      readonly activeNoteId: number | undefined;
+      readonly virtualRows: readonly { readonly index: number }[];
+      readonly topSpacerHeight: number;
       readonly bottomSpacerHeight: number;
-      readonly focusFirstRow: () => void;
-      readonly focusLastRow: () => void;
-      readonly pageRows: (direction: number) => number | undefined;
+      readonly activeNoteId: number | undefined;
+      readonly scrollRef: LockedReferenceObject<LockedHTMLDivElement | null>;
       readonly rowElementMapRef: LockedReferenceObject<
         Readonly<Map<number, LockedHTMLElement>>
       >;
-      readonly scrollRef: LockedReferenceObject<LockedHTMLDivElement | null>;
-      readonly topSpacerHeight: number;
-      readonly virtualRows: readonly { readonly index: number }[];
+      readonly pageRows: (direction: number) => number | undefined;
+      readonly focusLastRow: () => void;
+      readonly focusFirstRow: () => void;
     }
 
     interface TableFindView {
-      readonly barProps: TableFindBarProperties;
-      readonly currentMatchId: number | undefined;
-      readonly isOpen: boolean;
+      readonly open: () => void;
       readonly marksByNoteId: {
         readonly get: (
           noteId: number,
         ) => Readonly<Record<string, readonly string[]>> | undefined;
       };
-      readonly open: () => void;
+      readonly isOpen: boolean;
+      readonly currentMatchId: number | undefined;
+      readonly barProps: TableFindBarProperties;
     }
 
     interface NotesTableViewTable {
-      readonly columnPan: TableColumnPanView;
-      readonly columnWidths: Readonly<Record<string, number>>;
-      readonly cursor: TableCursorView;
-      readonly find: TableFindView;
-      readonly rowModelsByNoteId: {
-        readonly get: (noteId: number) => NoteRowModel | undefined;
-      };
-      readonly setVScrollVisible: (isVisible: boolean) => void;
+      readonly vScrollVisible: boolean;
+      readonly totalColumnCount: number;
+      readonly tableWidth: number | undefined;
       readonly tableCellAttributes: (
         column: DomainTypes.TableColumn,
       ) => StickyCellAttributes;
-      readonly tableWidth: number | undefined;
-      readonly totalColumnCount: number;
-      readonly vScrollVisible: boolean;
+      readonly setVScrollVisible: (isVisible: boolean) => void;
+      readonly rowModelsByNoteId: {
+        readonly get: (noteId: number) => NoteRowModel | undefined;
+      };
+      readonly find: TableFindView;
+      readonly cursor: TableCursorView;
+      readonly columnWidths: Readonly<Record<string, number>>;
+      readonly columnPan: TableColumnPanView;
     }
   }
 }

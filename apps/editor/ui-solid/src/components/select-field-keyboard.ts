@@ -10,7 +10,6 @@ interface ListboxNavigationKeyHandler {
 
 interface SelectKeyDownOptions {
   readonly choose: (option: SelectOption) => void;
-  readonly event: LockedDOMKeyboardEvent;
   readonly filtered: readonly SelectOption[];
   readonly freeText: boolean;
   readonly highlighted: number;
@@ -19,6 +18,7 @@ interface SelectKeyDownOptions {
   readonly onDeleteOption: ((option: SelectOption) => void) | undefined;
   readonly openList: () => void;
   readonly setHighlighted: (value: number) => void;
+  readonly event: LockedDOMKeyboardEvent;
 }
 
 const doesHandleDeleteKey = function doesHandleDeleteKey(
@@ -26,11 +26,12 @@ const doesHandleDeleteKey = function doesHandleDeleteKey(
   ): boolean {
     const { event, filtered, freeText, highlighted, isOpen, onDeleteOption } =
         options,
-      target = filtered.at(highlighted);
-    if (event.key !== "Delete" || !freeText || !isOpen || highlighted < 0) {
+      target = filtered.at(highlighted),
+      isDelete = event.key === "Delete";
+    if (!isDelete || !freeText || !isOpen || highlighted < 0) {
       return false;
     }
-    if (target && onDeleteOption) {
+    if (target !== undefined && onDeleteOption !== undefined) {
       event.preventDefault();
       options.setHighlighted(-1);
       onDeleteOption(target);
@@ -44,25 +45,26 @@ const doesHandleDeleteKey = function doesHandleDeleteKey(
     if (event.key !== "Enter") {
       return;
     }
-    if (isOpen && filtered.length === 1) {
-      event.preventDefault();
-      options.choose(filtered[0]);
+    if (!isOpen || filtered.length !== 1) {
+      if (!freeText) {
+        event.preventDefault();
+      }
       return;
     }
-    if (!freeText) {
-      event.preventDefault();
-    }
+    event.preventDefault();
+    options.choose(filtered[0]);
   },
   selectKeyDown = function selectKeyDown(options: SelectKeyDownOptions): void {
-    const { event, freeText, isOpen } = options;
-    if (!freeText && !isOpen && event.key === "Enter") {
+    const { event, freeText, isOpen } = options,
+      isClosedEnter = !freeText && !isOpen && event.key === "Enter";
+    if (isClosedEnter) {
       event.preventDefault();
       options.openList();
       return;
     }
     if (
-      options.navigation.handleKeyDown(event) ||
-      doesHandleDeleteKey(options)
+      doesHandleDeleteKey(options) ||
+      options.navigation.handleKeyDown(event)
     ) {
       return;
     }

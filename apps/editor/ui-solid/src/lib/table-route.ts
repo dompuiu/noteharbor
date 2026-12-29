@@ -136,19 +136,24 @@ const previewKindSegmentIndex = 3,
     const normalized = textValue(value ?? "")
       .trim()
       .toLowerCase();
-    if (normalized === "asc" || normalized === "desc") {
-      return normalized;
+    switch (normalized) {
+      case "asc":
+      case "desc": {
+        return normalized;
+      }
+      default: {
+        return undefined;
+      }
     }
-    return undefined;
   },
   parseSlideshowQuery = function parseSlideshowQuery(
     value: unknown,
   ): string | undefined {
     const normalized = textValue(value ?? "").trim();
-    if (normalized === "") {
-      return undefined;
+    if (normalized.length > 0) {
+      return normalized;
     }
-    return normalized;
+    return undefined;
   },
   parseSlideshowConditions = function parseSlideshowConditions(
     parameters: Readonly<URLSearchParams>,

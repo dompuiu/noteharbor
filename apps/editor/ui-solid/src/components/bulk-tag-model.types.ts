@@ -1,27 +1,27 @@
 interface TagUnionRow {
+  readonly name: string;
   readonly count: number;
   readonly key: string;
-  readonly name: string;
 }
 
 interface BulkTagRowProperties {
-  readonly onStageRemoval: (key: string) => void;
-  readonly onUnstageRemoval: (key: string) => void;
   readonly row: TagUnionRow;
-  readonly selectedCount: number;
   readonly staged: boolean;
+  readonly selectedCount: number;
+  readonly onUnstageRemoval: (key: string) => void;
+  readonly onStageRemoval: (key: string) => void;
 }
 
 interface BulkTagListSectionProperties {
-  readonly onStageRemoval: (key: string) => void;
-  readonly onUnstageRemoval: (key: string) => void;
-  readonly rows: readonly TagUnionRow[];
-  readonly selectedCount: number;
   readonly stagedRemove: readonly string[];
+  readonly selectedCount: number;
+  readonly rows: readonly TagUnionRow[];
+  readonly onUnstageRemoval: (key: string) => void;
+  readonly onStageRemoval: (key: string) => void;
 }
 
 export default interface BulkTagTypes {
-  readonly bulkTagListSectionProperties: BulkTagListSectionProperties;
-  readonly bulkTagRowProperties: BulkTagRowProperties;
   readonly tagUnionRow: TagUnionRow;
+  readonly bulkTagRowProperties: BulkTagRowProperties;
+  readonly bulkTagListSectionProperties: BulkTagListSectionProperties;
 }

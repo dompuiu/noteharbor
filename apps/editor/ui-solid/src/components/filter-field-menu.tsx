@@ -45,26 +45,29 @@ const FilterFieldChevron = function FilterFieldChevron(): JSX.Element {
   resolveFilterPopoverClassName = function resolveFilterPopoverClassName(
     popoverClassName: string | undefined,
   ): string {
-    if (popoverClassName !== undefined && popoverClassName.length > 0) {
-      return `table-filter-menu ${popoverClassName}`;
+    if (popoverClassName === undefined || popoverClassName.length === 0) {
+      return "table-filter-menu";
     }
-    return "table-filter-menu";
+    return `table-filter-menu ${popoverClassName}`;
   },
   resolveTriggerClassName = function resolveTriggerClassName(
     isOpen: boolean,
   ): string {
-    if (isOpen) {
-      return "table-filter-field table-filter-field--open";
+    if (!isOpen) {
+      return "table-filter-field";
     }
-    return "table-filter-field";
+    return "table-filter-field table-filter-field--open";
   },
   focusCheckedFilterField = function focusCheckedFilterField(
     panel: LockedHTMLElement,
   ): LockedElement | undefined {
-    return (
-      panel.querySelector('[role="menuitemradio"][aria-checked="true"]') ??
-      undefined
+    const checkedOption = panel.querySelector(
+      '[role="menuitemradio"][aria-checked="true"]',
     );
+    if (checkedOption) {
+      return checkedOption;
+    }
+    return undefined;
   },
   handleFilterFieldKeyDown = function handleFilterFieldKeyDown(
     event: LockedDOMKeyboardEvent,

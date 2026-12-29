@@ -37,18 +37,18 @@ const { allNotesDefaultSortKey } = allNotesColumnsModule,
     return `${String(count)} collections`;
   },
   allNotesSortLabel = function allNotesSortLabel(sortKey: string): string {
-    if (sortKey === allNotesDefaultSortKey) {
-      return "Collection";
+    if (sortKey !== allNotesDefaultSortKey) {
+      return getTableColumn(sortKey)?.label ?? "#";
     }
-    return getTableColumn(sortKey)?.label ?? "#";
+    return "Collection";
   },
   allNotesSortWord = function allNotesSortWord(
     sortDirection: DomainTypes.SortDirection,
   ): string {
-    if (sortDirection === "asc") {
-      return "ascending";
+    if (sortDirection !== "asc") {
+      return "descending";
     }
-    return "descending";
+    return "ascending";
   },
   allNotesSortStatus = function allNotesSortStatus(
     sortKey: string | undefined,
@@ -58,7 +58,8 @@ const { allNotesDefaultSortKey } = allNotesColumnsModule,
     if (sortKey === undefined || sortKey.length === 0) {
       return "";
     }
-    return ` · sorted by ${sortLabel} ${allNotesSortWord(sortDirection)}`;
+    const sortWord = allNotesSortWord(sortDirection);
+    return ` · sorted by ${sortLabel} ${sortWord}`;
   },
   countNotesByCollection = function countNotesByCollection(
     notes: readonly DomainTypes.Note[],

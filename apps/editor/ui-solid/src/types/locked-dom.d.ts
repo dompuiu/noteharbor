@@ -1,47 +1,47 @@
 /* oxlint-disable eslint/max-lines, typescript/prefer-readonly-parameter-types -- Ambient DOM mirrors stay together in one declaration file and match live DOM signatures. */
 // Readonly views of DOM types the Solid editor reads. They expose only the
 // Members the UI needs so parameter contracts stay deeply readonly.
+type LockedPick<Type, Keys extends keyof Type> = Readonly<Pick<Type, Keys>>;
+
 type LockedDOMRect = Readonly<DOMRect>;
 
-type LockedEventTarget = Readonly<
-  Pick<
-    EventTarget,
-    "addEventListener" | "dispatchEvent" | "removeEventListener"
-  >
+type LockedEventTarget = LockedPick<
+  EventTarget,
+  "addEventListener" | "dispatchEvent" | "removeEventListener"
 >;
 
-type LockedCSSStyleDeclaration = Readonly<
-  Pick<
-    CSSStyleDeclaration,
-    | "fontFamily"
-    | "fontSize"
-    | "fontStyle"
-    | "fontWeight"
-    | "getPropertyValue"
-    | "height"
-    | "left"
-    | "maxHeight"
-    | "maxWidth"
-    | "overflowY"
-    | "pointerEvents"
-    | "position"
-    | "transform"
-    | "visibility"
-    | "width"
-    | "zIndex"
-  >
+type LockedCSSStyleDeclaration = LockedPick<
+  CSSStyleDeclaration,
+  | "fontFamily"
+  | "fontSize"
+  | "fontStyle"
+  | "fontWeight"
+  | "getPropertyValue"
+  | "height"
+  | "left"
+  | "maxHeight"
+  | "maxWidth"
+  | "overflowY"
+  | "pointerEvents"
+  | "position"
+  | "transform"
+  | "visibility"
+  | "width"
+  | "zIndex"
 >;
 
 type LockedDOMTokenList = Readonly<DOMTokenList>;
 
-type LockedHTMLCollection<Item> = Readonly<
-  Pick<HTMLCollectionOf<Item>, "item" | "length" | "namedItem">
+type LockedHTMLCollection<Item> = LockedPick<
+  HTMLCollectionOf<Item>,
+  "item" | "length" | "namedItem"
 > & {
   readonly [Symbol.iterator]: () => IterableIterator<Item>;
 };
 
-type LockedNodeList<Item> = Readonly<
-  Pick<NodeListOf<Item>, "forEach" | "item" | "length">
+type LockedNodeList<Item> = LockedPick<
+  NodeListOf<Item>,
+  "forEach" | "item" | "length"
 > & {
   readonly [Symbol.iterator]: () => IterableIterator<Item>;
 };
@@ -49,50 +49,48 @@ type LockedNodeList<Item> = Readonly<
 type LockedFile = Readonly<File>;
 
 interface LockedNode {
+  readonly textContent: string | null;
   readonly childNodes: LockedNodeList<LockedNode>;
   readonly nodeType: number;
   readonly parentElement: LockedHTMLElement | null;
-  readonly textContent: string | null;
 }
 
 interface LockedFileList {
-  readonly [index: number]: LockedFile;
-  readonly [Symbol.iterator]: () => IterableIterator<LockedFile>;
-  readonly item: (index: number) => LockedFile | null;
   readonly length: number;
+  readonly item: (index: number) => LockedFile | null;
+  readonly [Symbol.iterator]: () => IterableIterator<LockedFile>;
+  readonly [index: number]: LockedFile;
 }
 
-type LockedElement = Readonly<
-  Pick<
-    Element,
-    | "addEventListener"
-    | "className"
-    | "clientHeight"
-    | "cloneNode"
-    | "closest"
-    | "compareDocumentPosition"
-    | "contains"
-    | "dispatchEvent"
-    | "getAttribute"
-    | "getBoundingClientRect"
-    | "hasPointerCapture"
-    | "id"
-    | "isConnected"
-    | "matches"
-    | "outerHTML"
-    | "querySelector"
-    | "querySelectorAll"
-    | "releasePointerCapture"
-    | "remove"
-    | "removeAttribute"
-    | "removeEventListener"
-    | "scrollIntoView"
-    | "scrollTo"
-    | "setAttribute"
-    | "setPointerCapture"
-    | "tagName"
-    | "textContent"
-  >
+type LockedElement = LockedPick<
+  Element,
+  | "textContent"
+  | "tagName"
+  | "setPointerCapture"
+  | "setAttribute"
+  | "scrollTo"
+  | "scrollIntoView"
+  | "removeEventListener"
+  | "removeAttribute"
+  | "remove"
+  | "releasePointerCapture"
+  | "querySelectorAll"
+  | "querySelector"
+  | "outerHTML"
+  | "matches"
+  | "isConnected"
+  | "id"
+  | "hasPointerCapture"
+  | "getBoundingClientRect"
+  | "getAttribute"
+  | "dispatchEvent"
+  | "contains"
+  | "compareDocumentPosition"
+  | "closest"
+  | "cloneNode"
+  | "clientHeight"
+  | "className"
+  | "addEventListener"
 > & {
   readonly ["classList"]: LockedDOMTokenList;
   readonly children: LockedHTMLCollection<LockedElement>;
@@ -104,45 +102,43 @@ type LockedElement = Readonly<
 };
 
 type LockedHTMLElement = LockedElement &
-  Readonly<
-    Pick<
-      HTMLElement,
-      | "addEventListener"
-      | "append"
-      | "appendChild"
-      | "before"
-      | "blur"
-      | "childElementCount"
-      | "className"
-      | "clientHeight"
-      | "clientWidth"
-      | "contains"
-      | "dispatchEvent"
-      | "focus"
-      | "getAttribute"
-      | "getBoundingClientRect"
-      | "id"
-      | "isConnected"
-      | "isContentEditable"
-      | "matches"
-      | "offsetHeight"
-      | "offsetWidth"
-      | "remove"
-      | "removeAttribute"
-      | "removeChild"
-      | "removeEventListener"
-      | "replaceChildren"
-      | "scrollBy"
-      | "scrollHeight"
-      | "scrollIntoView"
-      | "scrollTo"
-      | "scrollWidth"
-      | "setAttribute"
-      | "setPointerCapture"
-      | "tabIndex"
-      | "tagName"
-      | "textContent"
-    >
+  LockedPick<
+    HTMLElement,
+    | "textContent"
+    | "tagName"
+    | "tabIndex"
+    | "setPointerCapture"
+    | "setAttribute"
+    | "scrollWidth"
+    | "scrollTo"
+    | "scrollIntoView"
+    | "scrollHeight"
+    | "scrollBy"
+    | "replaceChildren"
+    | "removeEventListener"
+    | "removeChild"
+    | "removeAttribute"
+    | "remove"
+    | "offsetWidth"
+    | "offsetHeight"
+    | "matches"
+    | "isContentEditable"
+    | "isConnected"
+    | "id"
+    | "getBoundingClientRect"
+    | "getAttribute"
+    | "focus"
+    | "dispatchEvent"
+    | "contains"
+    | "clientWidth"
+    | "clientHeight"
+    | "className"
+    | "childElementCount"
+    | "blur"
+    | "before"
+    | "appendChild"
+    | "append"
+    | "addEventListener"
   > & {
     readonly childNodes: LockedNodeList<LockedNode>;
     readonly dataset: Readonly<Record<string, string | undefined>>;
@@ -159,76 +155,70 @@ type LockedHTMLDivElement = LockedHTMLElement & {
 };
 
 type LockedHTMLInputElement = LockedHTMLElement &
-  Readonly<
-    Pick<
-      HTMLInputElement,
-      | "checked"
-      | "click"
-      | "disabled"
-      | "indeterminate"
-      | "name"
-      | "select"
-      | "selectionEnd"
-      | "selectionStart"
-      | "setSelectionRange"
-      | "type"
-      | "value"
-    >
+  LockedPick<
+    HTMLInputElement,
+    | "checked"
+    | "click"
+    | "disabled"
+    | "indeterminate"
+    | "name"
+    | "select"
+    | "selectionEnd"
+    | "selectionStart"
+    | "setSelectionRange"
+    | "type"
+    | "value"
   > & {
     readonly files: LockedFileList | null;
   };
 
 type LockedHTMLButtonElement = LockedHTMLElement &
-  Readonly<Pick<HTMLButtonElement, "click" | "type">>;
+  LockedPick<HTMLButtonElement, "click" | "type">;
 
 type LockedHTMLAnchorElement = LockedHTMLElement &
-  Readonly<Pick<HTMLAnchorElement, "click" | "download" | "href">>;
+  LockedPick<HTMLAnchorElement, "click" | "download" | "href">;
 
 type LockedHTMLTextAreaElement = LockedHTMLElement &
-  Readonly<
-    Pick<
-      HTMLTextAreaElement,
-      | "name"
-      | "select"
-      | "selectionEnd"
-      | "selectionStart"
-      | "setSelectionRange"
-      | "value"
-    >
+  LockedPick<
+    HTMLTextAreaElement,
+    | "name"
+    | "select"
+    | "selectionEnd"
+    | "selectionStart"
+    | "setSelectionRange"
+    | "value"
   >;
 
 type LockedHTMLFormElement = LockedHTMLElement &
-  Readonly<Pick<HTMLFormElement, "requestSubmit">>;
+  LockedPick<HTMLFormElement, "requestSubmit">;
 
 type LockedHTMLImageElement = LockedHTMLElement &
-  Readonly<
-    Pick<
-      HTMLImageElement,
-      | "complete"
-      | "decode"
-      | "decoding"
-      | "fetchPriority"
-      | "naturalHeight"
-      | "naturalWidth"
-      | "src"
-    >
+  LockedPick<
+    HTMLImageElement,
+    | "complete"
+    | "decode"
+    | "decoding"
+    | "fetchPriority"
+    | "naturalHeight"
+    | "naturalWidth"
+    | "src"
   >;
 
 type LockedHTMLTableRowElement = LockedHTMLElement &
-  Readonly<Pick<HTMLTableRowElement, "tabIndex">> & {
+  LockedPick<HTMLTableRowElement, "tabIndex"> & {
     readonly cells: LockedHTMLCollection<LockedHTMLTableCellElement>;
   };
 
 type LockedHTMLTableCellElement = LockedHTMLElement &
-  Readonly<Pick<HTMLTableCellElement, "cellIndex">>;
+  LockedPick<HTMLTableCellElement, "cellIndex">;
 
 type LockedHTMLTableElement = LockedHTMLElement &
-  Readonly<Pick<HTMLTableElement, "createTBody">>;
+  LockedPick<HTMLTableElement, "createTBody">;
 
 type LockedHTMLTableSectionElement = LockedHTMLElement;
 
 type LockedHTMLTableColElement = LockedHTMLElement &
-  Readonly<Pick<HTMLTableColElement, "cloneNode">>;
+  LockedPick<HTMLTableColElement, "cloneNode">;
 
 type LockedHTMLSpanElement = LockedHTMLElement;
 
