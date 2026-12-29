@@ -1,3 +1,5 @@
+/* oxlint-disable eslint/capitalized-comments -- jscpd markers wrap the React-parity reorder helpers. */
+/* Solid port mirrors the React showcase source for behavior parity; jscpd skips the marked cross-app duplicate blocks. */
 type DropPlacement = "before" | "after";
 
 interface Identified {
@@ -15,6 +17,7 @@ interface DropIndices {
   readonly targetIndex: number;
 }
 
+/* jscpd:ignore-start */
 const dropOffset = function dropOffset(placement: DropPlacement): number {
     if (placement === "after") {
       return 1;
@@ -61,6 +64,7 @@ const dropOffset = function dropOffset(placement: DropPlacement): number {
     next.splice(toIndex, 0, moved);
     return next;
   },
+  /* jscpd:ignore-end */
   droppedArray = function droppedArray<T extends Identified>(
     records: readonly T[],
     indices: Readonly<DropIndices> | undefined,
