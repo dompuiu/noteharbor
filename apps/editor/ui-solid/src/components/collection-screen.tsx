@@ -20,6 +20,7 @@ import NoteEditForm from "./note-edit-form";
 import NotesTableView from "./notes-table-view";
 import TableBulkBar from "./table-bulk-bar";
 import TableEmptyContent from "./table-empty-content";
+import TablePerformanceBoundary from "./table-performance-boundary";
 import type { TableFilterBarHandle } from "./table-filter-bar";
 import type TableViewTypes from "../types/table-view";
 import allNotesScreenModel from "../lib/all-notes-screen-model";
@@ -1970,72 +1971,74 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
                     {actionError()}
                   </p>
                 </Show>
-                <NotesTableView
-                  ariaLabel={`${collectionName()} table`}
-                  bulkBar={<CollectionBulkBar model={bulkBarModel} />}
-                  canMove={canMoveNotes()}
-                  canReorder={reorderRail()}
-                  canResetView={canResetView()}
-                  columns={visibleColumns()}
-                  conditions={conditions()}
-                  dragStateRef={dragStateReference}
-                  emptyContent={tableEmptyContent()}
-                  emptyView={orderedNotes().length === 0}
-                  filterBarHandleRef={filterBarReference}
-                  focusAnchorRef={focusAnchorReference}
-                  footerAnnouncer={undefined}
-                  footerHint={footerHint()}
-                  footerStatus={
-                    <Show when={table.find.status()}>
-                      <span class="table-footer-find">
-                        {table.find.status()}
-                      </span>
-                    </Show>
-                  }
-                  footerSummary={footerSummary()}
-                  handlers={rowHandlers}
-                  hideableColumns={hideableDataColumns}
-                  lastVisibleDataColumnKey={lastVisibleDataColumnKey()}
-                  loading={false}
-                  notes={orderedNotes()}
-                  onCloseShortcuts={(): void => {
-                    setShowShortcutsHelp(false);
-                  }}
-                  onConditionsChange={handleConditionsChange}
-                  onFirstRow={table.cursor.focusFirstRow}
-                  onResetView={handleResetView}
-                  onReorder={handleReorder}
-                  onToggleColumn={handleToggleColumn}
-                  railStart={
-                    <Show
-                      when={properties.mode !== "edit" && !isNewCollection()}
-                    >
-                      <AddNoteButton
-                        disabled={isLoading()}
-                        onClick={(): void => {
-                          openCreateNote();
-                        }}
-                        shortcut="a"
-                      />
-                    </Show>
-                  }
-                  reorderRail={reorderRail()}
-                  resetTitle="Clears filters, sort and selection — keeps your columns"
-                  rowsPending={false}
-                  searchColumns={searchColumns()}
-                  selectAllRef={selectAllReference}
-                  selectedIdSet={selectedIdSetValue()}
-                  shellRef={tableShellReference}
-                  showShortcutsHelp={showShortcutsHelp()}
-                  showToolbar={collections.collections.length > 0}
-                  sortDirection={sortDirection()}
-                  sortKey={sortKey()}
-                  table={table}
-                  tagNames={collectTagNames(notes())}
-                  toggleAllVisible={selection.toggleAllVisible}
-                  toggleSort={handleToggleSort}
-                  visibleColumnKeys={visibleColumnKeys()}
-                />
+                <TablePerformanceBoundary>
+                  <NotesTableView
+                    ariaLabel={`${collectionName()} table`}
+                    bulkBar={<CollectionBulkBar model={bulkBarModel} />}
+                    canMove={canMoveNotes()}
+                    canReorder={reorderRail()}
+                    canResetView={canResetView()}
+                    columns={visibleColumns()}
+                    conditions={conditions()}
+                    dragStateRef={dragStateReference}
+                    emptyContent={tableEmptyContent()}
+                    emptyView={orderedNotes().length === 0}
+                    filterBarHandleRef={filterBarReference}
+                    focusAnchorRef={focusAnchorReference}
+                    footerAnnouncer={undefined}
+                    footerHint={footerHint()}
+                    footerStatus={
+                      <Show when={table.find.status()}>
+                        <span class="table-footer-find">
+                          {table.find.status()}
+                        </span>
+                      </Show>
+                    }
+                    footerSummary={footerSummary()}
+                    handlers={rowHandlers}
+                    hideableColumns={hideableDataColumns}
+                    lastVisibleDataColumnKey={lastVisibleDataColumnKey()}
+                    loading={false}
+                    notes={orderedNotes()}
+                    onCloseShortcuts={(): void => {
+                      setShowShortcutsHelp(false);
+                    }}
+                    onConditionsChange={handleConditionsChange}
+                    onFirstRow={table.cursor.focusFirstRow}
+                    onResetView={handleResetView}
+                    onReorder={handleReorder}
+                    onToggleColumn={handleToggleColumn}
+                    railStart={
+                      <Show
+                        when={properties.mode !== "edit" && !isNewCollection()}
+                      >
+                        <AddNoteButton
+                          disabled={isLoading()}
+                          onClick={(): void => {
+                            openCreateNote();
+                          }}
+                          shortcut="a"
+                        />
+                      </Show>
+                    }
+                    reorderRail={reorderRail()}
+                    resetTitle="Clears filters, sort and selection — keeps your columns"
+                    rowsPending={false}
+                    searchColumns={searchColumns()}
+                    selectAllRef={selectAllReference}
+                    selectedIdSet={selectedIdSetValue()}
+                    shellRef={tableShellReference}
+                    showShortcutsHelp={showShortcutsHelp()}
+                    showToolbar={collections.collections.length > 0}
+                    sortDirection={sortDirection()}
+                    sortKey={sortKey()}
+                    table={table}
+                    tagNames={collectTagNames(notes())}
+                    toggleAllVisible={selection.toggleAllVisible}
+                    toggleSort={handleToggleSort}
+                    visibleColumnKeys={visibleColumnKeys()}
+                  />
+                </TablePerformanceBoundary>
               </Show>
             </div>
           </section>

@@ -1111,4 +1111,34 @@ describe("note edit form edit flow", () => {
     guard.unmount();
     vi.unstubAllGlobals();
   });
+
+  test("navigates with the counter arrows and cancels through the button", async () => {
+    expect.hasAssertions();
+
+    const onCancel = vi.fn(),
+      onNavigateNext = vi.fn(),
+      onNavigatePrevious = vi.fn(),
+      { unmount } = renderEditor({
+        currentNotePosition: 2,
+        noteId: 5,
+        nextNoteId: 2,
+        onCancel,
+        onNavigateNext,
+        onNavigatePrevious,
+        previousNoteId: 1,
+        selectedCollectionId: 1,
+        totalNotesInView: 5,
+      });
+    await settle();
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit previous note" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit next note" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(onNavigatePrevious).toHaveBeenCalledTimes(1);
+    expect(onNavigateNext).toHaveBeenCalledTimes(1);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+
+    unmount();
+  });
 });

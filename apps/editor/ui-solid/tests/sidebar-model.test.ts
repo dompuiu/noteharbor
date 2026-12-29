@@ -9,18 +9,22 @@ import sidebarMarkupModule from "../src/components/sidebar-markup";
 import sidebarReorderModule from "../src/lib/sidebar-reorder";
 
 const {
+    activeStopIndex,
+    cursorStopsFor,
     isItemActive,
     isReorderableItem,
     railIdentity,
     rowTarget,
     sidebarGroups,
   } = sidebarModelModule,
-  { steppedOrder } = sidebarReorderModule,
+  { droppedOrder, steppedOrder } = sidebarReorderModule,
   { pressedFor, pinTitleFor } = sidebarMarkupModule,
   { makeCollection, makeShowcase } = fixturesModule,
   COLLECTION_ID = 2,
   SHOWCASE_ID = 3,
   UNKNOWN_ID = 99,
+  EXPECTED_COLLECTION_STOP = 2,
+  THIRD_RECORD_ID = 3,
   runItemActive = function runItemActive(): void {
     const plainItem: SidebarItem = {
         icon: "list",
@@ -148,6 +152,15 @@ const {
     expect(findItem(groups, "showcase-4")?.label).toBe("Empty Count");
 
     {
+      const stops = cursorStopsFor(groups);
+
+      expect(activeStopIndex(stops, "/catalog/collections/5/view")).toBe(
+        EXPECTED_COLLECTION_STOP,
+      );
+      expect(activeStopIndex(stops, "/unmatched")).toBe(0);
+    }
+
+    {
       const namedGroups = sidebarGroups({
         collections: [],
         pendingCollection: { name: "Draft" },
@@ -161,10 +174,51 @@ const {
   runReorderBounds = function runReorderBounds(): void {
     const records = [{ id: 1 }, { id: 2 }];
 
-    expect(steppedOrder(records, 1, -1)).toBeUndefined();
-    expect(steppedOrder(records, 2, 1)).toBeUndefined();
-    expect(steppedOrder(records, UNKNOWN_ID, 1)).toBeUndefined();
-    expect(steppedOrder(records, 1, 1)).toStrictEqual([2, 1]);
+    expect(steppedOrder(records, 1, { direction: -1 })).toBeUndefined();
+    expect(steppedOrder(records, 2, { direction: 1 })).toBeUndefined();
+    expect(steppedOrder(records, UNKNOWN_ID, { direction: 1 })).toBeUndefined();
+    expect(steppedOrder(records, 1, { direction: 1 })).toStrictEqual([2, 1]);
+    expect(
+      steppedOrder(records, 1, { direction: 1, jump: true }),
+    ).toStrictEqual([2, 1]);
+    expect(
+      steppedOrder(records, 2, { direction: -1, jump: true }),
+    ).toStrictEqual([2, 1]);
+    expect(
+      droppedOrder(records, {
+        draggedId: undefined,
+        placement: "before",
+        targetId: 2,
+      }),
+    ).toBeUndefined();
+    expect(
+      droppedOrder(records, {
+        draggedId: 1,
+        placement: "before",
+        targetId: UNKNOWN_ID,
+      }),
+    ).toBeUndefined();
+    expect(
+      droppedOrder(records, {
+        draggedId: 1,
+        placement: "after",
+        targetId: 2,
+      }),
+    ).toStrictEqual([2, 1]);
+    expect(
+      droppedOrder([{ id: 1 }, { id: 2 }, { id: THIRD_RECORD_ID }], {
+        draggedId: 2,
+        placement: "before",
+        targetId: 1,
+      }),
+    ).toStrictEqual([2, 1, THIRD_RECORD_ID]);
+    expect(
+      droppedOrder(records, {
+        draggedId: 1,
+        placement: "before",
+        targetId: 1,
+      }),
+    ).toBeUndefined();
   },
   runMarkup = function runMarkup(): void {
     expect(pressedFor(true)).toBe("true");

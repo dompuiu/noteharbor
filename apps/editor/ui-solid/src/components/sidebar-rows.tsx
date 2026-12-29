@@ -97,12 +97,19 @@ const { dropPlacementAt } = sidebarReorderModule,
       <a
         aria-current={ariaCurrentFor(isActive())}
         aria-label={properties.item.ariaLabel ?? properties.item.label}
-        class={linkClassFor(properties.item, isActive())}
+        class={linkClassFor(
+          properties.item,
+          isActive(),
+          properties.controller.cursorIndex() === properties.stopIndex,
+        )}
         data-sidebar-index={properties.stopIndex}
         draggable="false"
         href={properties.item.to ?? ""}
         onClick={() => {
-          properties.controller.linkClick(properties.item.to ?? "");
+          properties.controller.handleLinkClick(properties.item.to ?? "");
+        }}
+        ref={(element: LockedHTMLElement | null): void => {
+          properties.controller.registerStop(properties.item.key, element);
         }}
         title={properties.item.label}
       >
@@ -272,10 +279,17 @@ const { dropPlacementAt } = sidebarReorderModule,
     return (
       <button
         aria-label={properties.item.label}
-        class={linkClassFor(properties.item, false)}
+        class={linkClassFor(
+          properties.item,
+          false,
+          properties.controller.cursorIndex() === properties.stopIndex,
+        )}
         data-sidebar-index={properties.stopIndex}
         onClick={() => {
           properties.controller.handleAction(properties.item);
+        }}
+        ref={(element: LockedHTMLElement | null): void => {
+          properties.controller.registerStop(properties.item.key, element);
         }}
         title={properties.item.label}
         type="button"

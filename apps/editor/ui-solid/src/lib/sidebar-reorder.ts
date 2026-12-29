@@ -1,6 +1,8 @@
 /* oxlint-disable eslint/capitalized-comments -- jscpd markers wrap the React-parity reorder helpers. */
 /* Solid port mirrors the React showcase source for behavior parity; jscpd skips the marked cross-app duplicate blocks. */
-type DropPlacement = "before" | "after";
+import type SidebarTypes from "../types/sidebar";
+
+type DropPlacement = SidebarTypes.DropPlacement;
 
 interface Identified {
   readonly id: number | string;
@@ -17,8 +19,26 @@ interface DropIndices {
   readonly targetIndex: number;
 }
 
+interface SteppedTargetOptions {
+  readonly direction: number;
+  readonly jump?: boolean;
+}
+
 /* jscpd:ignore-start */
-const dropOffset = function dropOffset(placement: DropPlacement): number {
+const resolveSteppedTarget = function resolveSteppedTarget(
+    length: number,
+    index: number,
+    step: SteppedTargetOptions,
+  ): number {
+    if (step.jump !== true) {
+      return index + step.direction;
+    }
+    if (step.direction < 0) {
+      return 0;
+    }
+    return length - 1;
+  },
+  dropOffset = function dropOffset(placement: DropPlacement): number {
     if (placement === "after") {
       return 1;
     }
@@ -97,11 +117,11 @@ const dropOffset = function dropOffset(placement: DropPlacement): number {
   },
   steppedOrder = function steppedOrder<T extends Identified>(
     records: readonly T[],
-    id: number | string,
-    direction: number,
+    id: number | string | undefined,
+    step: SteppedTargetOptions,
   ): readonly T["id"][] | undefined {
     const fromIndex = records.findIndex((record) => record.id === id),
-      toIndex = fromIndex + direction;
+      toIndex = resolveSteppedTarget(records.length, fromIndex, step);
     if (
       fromIndex === -1 ||
       toIndex < 0 ||

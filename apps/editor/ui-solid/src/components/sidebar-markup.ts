@@ -58,13 +58,27 @@ const ariaCurrentFor = function ariaCurrentFor(
   linkClassFor = function linkClassFor(
     item: SidebarItem,
     isActive: boolean,
+    isCursor: boolean,
   ): JSX.ClassValue {
     return [
       "sidebar-link",
       {
         "sidebar-link--action": item.type === "action",
         "sidebar-link--active": isActive,
+        "sidebar-link--cursor": isCursor,
         "sidebar-link--pending": item.pending === true,
+      },
+    ];
+  },
+  pinClassFor = function pinClassFor(
+    isPinned: boolean,
+    isCursor: boolean,
+  ): JSX.ClassValue {
+    return [
+      "sidebar-pin",
+      {
+        "sidebar-pin--active": isPinned,
+        "sidebar-pin--cursor": isCursor,
       },
     ];
   },
@@ -74,6 +88,7 @@ const ariaCurrentFor = function ariaCurrentFor(
     linkClassFor,
     moveGlyphFor,
     moveLabelFor,
+    pinClassFor,
     pinTitleFor,
     pressedFor,
     rowClassNameFor,

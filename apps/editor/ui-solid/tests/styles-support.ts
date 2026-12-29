@@ -19,6 +19,52 @@ interface MatchGroupExpectation {
 }
 
 const { styles } = stylesSourceModule,
+  braceDelta = function braceDelta(character: string | undefined): number {
+    if (character === "{") {
+      return 1;
+    }
+    if (character === "}") {
+      return -1;
+    }
+    return 0;
+  },
+  findAtRuleEnd = function findAtRuleEnd(
+    source: string,
+    start: number,
+  ): number | undefined {
+    let depth = 0;
+
+    for (
+      let index = source.indexOf("{", start);
+      index < source.length;
+      index += 1
+    ) {
+      depth += braceDelta(source[index]);
+
+      if (depth === 0) {
+        return index;
+      }
+    }
+
+    return undefined;
+  },
+  atRule = function atRule(source: string, header: string): string | undefined {
+    const start = source.indexOf(header);
+
+    if (start === -1) {
+      return undefined;
+    }
+
+    {
+      const end = findAtRuleEnd(source, start);
+
+      if (end === undefined) {
+        return undefined;
+      }
+
+      return source.slice(start, end + 1);
+    }
+  },
   requireMatch = function requireMatch(
     pattern: Readonly<RegExp>,
   ): RegExpMatchArray {
@@ -49,6 +95,11 @@ const { styles } = stylesSourceModule,
     for (const pattern of patterns) {
       expect(value).not.toMatch(pattern);
     }
+  },
+  expectStyleMatches = function expectStyleMatches(
+    patterns: readonly Readonly<RegExp>[],
+  ): void {
+    expectValueMatches(styles, patterns);
   },
   verifyMatch = function verifyMatch(
     match: MatchView,
@@ -158,8 +209,12 @@ const { styles } = stylesSourceModule,
     throw new Error(`Expected a rule for ${selector}`);
   },
   stylesSupportModule = {
+    atRule,
     expectCssBlock,
     expectScrollingBodyReservesRing,
+    expectStyleMatches,
+    requireMatch,
+    styles,
     zIndex,
   };
 

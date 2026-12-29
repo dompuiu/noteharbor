@@ -83,7 +83,9 @@ vitest. Two overrides scope the framework rules: `apps/editor/ui-react/**`
 enables the React plugin and React Compiler rules, and
 `apps/editor/ui-solid/**` loads `eslint-plugin-solid` with
 `settings.solid.version = 2` and explicitly listed Solid 2 rules. React rules
-never run on the Solid app and Solid rules never run on the React app.
+never run on the Solid app and Solid rules never run on the React app. The
+Solid preview is opt-in (`NOTE_HARBOR_UI=solid` or `--ui solid`); React stays
+the default. See the [Solid parity report](solid-parity.md).
 
 `pnpm lint:docs` checks tracked Markdown with Oxfmt and markdownlint.
 `pnpm lint:docs -- --staged` checks staged Markdown blobs in the index.
@@ -96,9 +98,10 @@ unstaged.
 
 `pnpm lint:dup` runs jscpd on React and Solid TypeScript and TSX source, Rust
 server source, and Flutter viewer library source. Cross-app clones between the
-two editor UIs count against the same 0.57% threshold; the scaffold copies
-styles and public assets, not TS source. It ignores tests, test helpers, and
-blocks under 100 tokens, and writes a JSON report to `.jscpd/jscpd-report.json`.
+two editor UIs count against the same 0.57% threshold. The Solid preview ports
+TypeScript logic, markup, and styles from React; shared parity blocks carry
+jscpd ignore comments with reasons. It ignores tests, test helpers, and blocks
+under 100 tokens, and writes a JSON report to `.jscpd/jscpd-report.json`.
 
 ### Gate drill
 
@@ -228,7 +231,7 @@ instrumented run compiles every dependency and takes minutes.
 
 The Tauri package builds the selected UI (React by default) and embeds the
 Rust server and web app. `NOTE_HARBOR_UI=solid` or `-- --ui solid` selects the
-Solid scaffold and the `tauri.solid.conf.json` config override. The shell
+Solid preview and the `tauri.solid.conf.json` config override. The shell
 copies a bundled data directory into the app data folder when its database is
 newer. On Windows and macOS, the packaged app launches a CDP-enabled
 Chrome when Auto Populate needs one and the configured CDP endpoint is not

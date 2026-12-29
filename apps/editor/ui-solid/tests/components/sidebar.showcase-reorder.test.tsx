@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/max-lines-per-function, eslint/sort-imports -- Sidebar reorder scenarios share repository, drag, and focus setup. */
+/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, eslint/sort-imports -- Sidebar reorder scenarios share repository, drag, and focus setup. */
 import act from "../support/solid-act";
 import { fireEvent, screen, waitFor } from "../support/solid-testing-library";
 import { describe, expect, test, vi } from "vitest";
@@ -208,6 +208,43 @@ const {
 
     expect(dock).not.toHaveClass("sidebar-dock--open");
   },
+  dragLeaveAndEndScenario =
+    async function dragLeaveAndEndScenario(): Promise<void> {
+      const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+        row = getSidebarRow("Summer"),
+        child = requireElement(row.querySelector(".sidebar-link")),
+        dock = container.querySelector(".sidebar-dock");
+
+      dispatchDragStart(row, makeDataTransfer());
+
+      expect(dock).toHaveClass("sidebar-dock--open");
+
+      act(() => {
+        row.dispatchEvent(
+          dragEvent("dragleave", {
+            relatedTarget: child,
+          }),
+        );
+      });
+
+      expect(dock).toHaveClass("sidebar-dock--open");
+
+      act(() => {
+        row.dispatchEvent(
+          dragEvent("dragleave", {
+            relatedTarget: document.body,
+          }),
+        );
+      });
+
+      expect(dock).toHaveClass("sidebar-dock--open");
+
+      act(() => {
+        row.dispatchEvent(dragEvent("dragend"));
+      });
+
+      expect(dock).not.toHaveClass("sidebar-dock--open");
+    },
   registerDropTests = function registerDropTests(): void {
     test("dropping one showcase onto another hands the provider the new order", async () => {
       expect.hasAssertions();
@@ -257,5 +294,11 @@ describe("sidebar reorder guards", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, dragCancelScenario);
+  });
+
+  test("keeps the dock through an inner dragleave and closes it on drag end", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, dragLeaveAndEndScenario);
   });
 });

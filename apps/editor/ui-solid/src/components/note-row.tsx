@@ -1,11 +1,12 @@
 /* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, typescript/prefer-readonly-parameter-types -- Note row owns every cell kind, drag feedback, and stable row handlers. */
 import ActionsMenu, { type ActionsMenuItem } from "./actions-menu";
-import { For, Show, createMemo, createSignal } from "solid-js";
+import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 import { type JSX, dynamic } from "@solidjs/web";
 import type DomainTypes from "../types/domain";
 import type TableViewTypes from "../types/table-view";
 import TagsCell from "./tags-cell";
 import noteRowModelModule from "../lib/note-row-model";
+import performanceRowsModule from "../lib/performance-rows";
 import tableCellsModule from "../lib/table-cells";
 import tableColumnsModule from "../lib/table-columns";
 import textValue from "../lib/text";
@@ -30,6 +31,28 @@ interface NoteRowProperties {
   readonly model: () => TableViewTypes.NoteRowModel | undefined;
   readonly note: DomainTypes.Note;
   readonly reorderRail: boolean;
+  readonly showGutter: boolean;
+  readonly totalColumnCount: number;
+}
+
+interface RowRenderSignature {
+  readonly active: boolean;
+  readonly canMove: boolean;
+  readonly canMoveDown: boolean;
+  readonly canMoveUp: boolean;
+  readonly canReorder: boolean;
+  readonly columns: readonly DomainTypes.TableColumn[];
+  readonly dragging: boolean;
+  readonly dropPlacement: TableViewTypes.DropPlacement | undefined;
+  readonly findCurrent: boolean;
+  readonly findMarks: Readonly<Record<string, readonly string[]>> | undefined;
+  readonly handlers: TableViewTypes.RowHandlers &
+    TableViewTypes.DragRowHandlers;
+  readonly index: number;
+  readonly model: TableViewTypes.NoteRowModel | undefined;
+  readonly note: DomainTypes.Note;
+  readonly reorderRail: boolean;
+  readonly selected: boolean;
   readonly showGutter: boolean;
   readonly totalColumnCount: number;
 }
@@ -584,6 +607,36 @@ const { noteRowLabel } = noteRowModelModule,
     );
     return <CellComponent {...properties} />;
   },
+  isSameRowRender = function isSameRowRender(
+    previous: Readonly<RowRenderSignature>,
+    next: Readonly<RowRenderSignature>,
+  ): boolean {
+    return (
+      previous.active === next.active &&
+      previous.canMove === next.canMove &&
+      previous.canMoveDown === next.canMoveDown &&
+      previous.canMoveUp === next.canMoveUp &&
+      previous.canReorder === next.canReorder &&
+      previous.columns === next.columns &&
+      previous.dragging === next.dragging &&
+      previous.dropPlacement === next.dropPlacement &&
+      previous.findCurrent === next.findCurrent &&
+      previous.findMarks === next.findMarks &&
+      previous.handlers === next.handlers &&
+      previous.index === next.index &&
+      previous.model === next.model &&
+      previous.note === next.note &&
+      previous.reorderRail === next.reorderRail &&
+      previous.selected === next.selected &&
+      previous.showGutter === next.showGutter &&
+      previous.totalColumnCount === next.totalColumnCount
+    );
+  },
+  reportRowRender = function reportRowRender(
+    rowSignature: Readonly<RowRenderSignature>,
+  ): void {
+    performanceRowsModule.reportPerformanceRow(rowSignature.note.id);
+  },
   NoteRow = function NoteRow(properties: NoteRowProperties): JSX.Element {
     const [isFocusWithin, setIsFocusWithin] = createSignal(false),
       note = (): DomainTypes.Note => properties.note,
@@ -622,6 +675,34 @@ const { noteRowLabel } = noteRowModelModule,
           rowMarks,
         };
       };
+    if (import.meta.env.DEV) {
+      const buildSignature = function buildSignature(): RowRenderSignature {
+          return {
+            active: properties.isActive(),
+            canMove: properties.canMove,
+            canMoveDown: properties.canMoveDown,
+            canMoveUp: properties.canMoveUp,
+            canReorder: properties.canReorder,
+            columns: properties.columns,
+            dragging: properties.isDragging(),
+            dropPlacement: properties.dropPlacement(),
+            findCurrent: properties.isFindCurrent(),
+            findMarks: properties.findMarks(),
+            handlers: properties.handlers,
+            index: properties.index,
+            model: properties.model(),
+            note: properties.note,
+            reorderRail: properties.reorderRail,
+            selected: properties.isSelected(),
+            showGutter: properties.showGutter,
+            totalColumnCount: properties.totalColumnCount,
+          };
+        },
+        signature = createMemo<RowRenderSignature>(buildSignature, {
+          equals: isSameRowRender,
+        });
+      createEffect(() => signature(), reportRowRender);
+    }
 
     return (
       <>

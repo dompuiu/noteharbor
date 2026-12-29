@@ -11,8 +11,8 @@ read-only Flutter Viewer that imports exported archives.
 ## Stack
 
 - Editor backend: Rust, Axum, and SQLite through `rusqlite`
-- Editor frontend: React and React Router for the default app, plus a parallel
-  Solid 2 app scaffold in `apps/editor/ui-solid`, both built with Vite
+- Editor frontend: React and React Router for the default app, plus a Solid 2
+  parity preview in `apps/editor/ui-solid`, both built with Vite
 - Desktop editor: Tauri 2 with the Rust server embedded
 - Viewer: Flutter
 - Scraping: Rust and `chromiumoxide`, attached over CDP to an existing browser
@@ -24,7 +24,7 @@ read-only Flutter Viewer that imports exported archives.
 - `apps/editor/server-rust`: Axum server, SQLite schema, archive handling,
   scraping, and tests
 - `apps/editor/ui-react`: default React editor UI
-- `apps/editor/ui-solid`: parallel Solid editor UI scaffold
+- `apps/editor/ui-solid`: Solid 2 editor UI parity preview
 - `apps/editor/desktop-tauri`: Tauri shell around the server and web build
 - `apps/viewer/flutter`: read-only Flutter viewer
 
@@ -64,7 +64,7 @@ the default React app. When port 3002 is busy, the API binds an ephemeral port
 and `scripts/development.js` passes the bound port to Vite for the `/api`
 proxy. An explicitly set `PORT` fails instead of falling back when taken.
 
-Select the Solid scaffold instead with either form:
+Select the Solid preview instead with either form:
 
 ```bash
 NOTE_HARBOR_UI=solid pnpm dev
@@ -126,7 +126,7 @@ pnpm --filter editor_ui_react build
 NOTE_HARBOR_SERVE_WEB_DIST=true cargo run -p editor_server_rust
 ```
 
-Build and serve the parallel Solid scaffold:
+Build and serve the Solid preview:
 
 ```bash
 pnpm --filter editor_ui_solid build
@@ -153,8 +153,10 @@ pnpm build:editor:tauri:macos
 The Tauri package builds the selected UI (React by default), embeds the Rust
 server and web app, and copies a bundled data directory into the user data
 folder when its database is newer. Set `NOTE_HARBOR_UI=solid` or pass
-`-- --ui solid` to the Tauri commands to build and launch the Solid scaffold
-with `src-tauri/tauri.solid.conf.json`.
+`-- --ui solid` to the Tauri commands to build and launch the Solid preview
+with `src-tauri/tauri.solid.conf.json`. See the
+[Solid parity report](docs/solid-parity.md) for screen coverage, timing
+instrumentation, and residual risks.
 
 ### Run and build the viewer
 
@@ -204,6 +206,7 @@ Desktop process variables:
 - [HTTP API](docs/api.md)
 - [Editor screens](docs/editor-screens.md)
 - [Development workflow](docs/development.md)
+- [Solid parity report](docs/solid-parity.md)
 - [Performance benchmark](docs/performance.md)
 - [Domain vocabulary](CONTEXT.md)
 - [Architecture decisions](docs/adr/)

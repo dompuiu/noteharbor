@@ -35,51 +35,46 @@ const { createShowcase, getShowcases, reorderShowcases } = apiModule,
       ],
     });
   },
-  runHoverFocusAndPin = async function runHoverFocusAndPin(): Promise<void> {
-    renderAt(CATALOG_ROUTES.collection(COLLECTION_ID));
-    await screen.findByRole("link", { name: "Default" });
-    const dock = requireDock(),
-      link = screen.getByRole("link", { name: "Default" }),
-      pinButton = screen.getByRole("button", { name: "Pin sidebar" });
+  runHoverFocusStaysClosedAndPin =
+    async function runHoverFocusStaysClosedAndPin(): Promise<void> {
+      renderAt(CATALOG_ROUTES.collection(COLLECTION_ID));
+      await screen.findByRole("link", { name: "Default" });
+      const dock = requireDock(),
+        nav = screen.getByRole("navigation", { name: "Sections" }),
+        pinButton = screen.getByRole("button", { name: "Pin sidebar" });
 
-    fireEvent.mouseEnter(dock);
-    flushStagedWrites();
+      fireEvent.mouseEnter(dock);
+      flushStagedWrites();
 
-    expect(dock).toHaveClass("sidebar-dock--open");
+      expect(dock).not.toHaveClass("sidebar-dock--open");
 
-    fireEvent.mouseLeave(dock);
-    flushStagedWrites();
+      fireEvent.click(nav);
+      fireEvent.mouseLeave(dock);
+      flushStagedWrites();
 
-    expect(dock).not.toHaveClass("sidebar-dock--open");
+      expect(dock).not.toHaveClass("sidebar-dock--open");
 
-    fireEvent.focusIn(dock);
-    flushStagedWrites();
+      fireEvent.focusIn(nav);
+      fireEvent.focusOut(nav, { relatedTarget: document.body });
+      flushStagedWrites();
 
-    expect(dock).toHaveClass("sidebar-dock--open");
+      expect(dock).not.toHaveClass("sidebar-dock--open");
 
-    fireEvent.focusOut(dock, { relatedTarget: link });
-    flushStagedWrites();
+      fireEvent.click(pinButton);
+      flushStagedWrites();
 
-    expect(dock).toHaveClass("sidebar-dock--open");
+      expect(dock).toHaveClass("sidebar-dock--pinned");
+      expect(pinButton).toHaveAttribute("aria-pressed", "true");
+      expect(pinButton).toHaveAttribute("title", "Unpin sidebar");
+      expect(localStorage.getItem(sidebarPinStorageKey)).toBe("true");
 
-    fireEvent.focusOut(dock, { relatedTarget: document.body });
-    flushStagedWrites();
+      fireEvent.click(pinButton);
+      flushStagedWrites();
 
-    expect(dock).not.toHaveClass("sidebar-dock--open");
-
-    fireEvent.click(pinButton);
-    flushStagedWrites();
-
-    expect(pinButton).toHaveAttribute("aria-pressed", "true");
-    expect(pinButton).toHaveAttribute("title", "Unpin sidebar");
-    expect(localStorage.getItem(sidebarPinStorageKey)).toBe("true");
-
-    fireEvent.click(pinButton);
-    flushStagedWrites();
-
-    expect(pinButton).toHaveAttribute("aria-pressed", "false");
-    expect(localStorage.getItem(sidebarPinStorageKey)).toBe("false");
-  },
+      expect(dock).not.toHaveClass("sidebar-dock--pinned");
+      expect(pinButton).toHaveAttribute("aria-pressed", "false");
+      expect(localStorage.getItem(sidebarPinStorageKey)).toBe("false");
+    },
   runNewCollection = async function runNewCollection(): Promise<void> {
     renderAt(CATALOG_ROUTES.collection(COLLECTION_ID));
     await screen.findByRole("link", { name: "Default" });
@@ -183,10 +178,10 @@ vi.mock("../src/components/showcase-screen", async () => {
 });
 
 describe("sidebar interactions", () => {
-  test("opens on hover and focus, closes outside, and toggles pinning", async () => {
+  test("stays closed without JavaScript hover state and toggles pinning", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, runHoverFocusAndPin);
+    await runWithSetupModule(setupTest, runHoverFocusStaysClosedAndPin);
   });
 
   test("starts a new collection draft and discards it when leaving", async () => {

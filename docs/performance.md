@@ -6,8 +6,15 @@ by the app, so fixtures and harness code stay out of production bundles.
 
 The jsdom suite in
 `apps/editor/ui-react/tests/components/notes-table.budget.test.tsx` mocks the
-virtualizer and counts row renders. This benchmark complements that fast guard
-with real layout, paint, network, memory and interaction timings.
+virtualizer and counts row renders. The Solid preview has a subset of those
+contracts in
+`apps/editor/ui-solid/tests/notes-table.performance-contracts.test.tsx` that
+observe DOM mutations and reactive row derivations for filter drafts, cursor
+moves, checkbox toggles, and scroll window updates. A separate Solid suite
+covers showcase row reports. Solid also has an opt-in dev `?perf` readout. This
+benchmark complements those fast guards with real layout, paint, network,
+memory and interaction timings; its checked-in baseline remains for the default
+React app (see the [Solid parity report](solid-parity.md)).
 
 ## Fixtures
 

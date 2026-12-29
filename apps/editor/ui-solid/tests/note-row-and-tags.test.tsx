@@ -8,6 +8,7 @@ import TagsCell from "../src/components/tags-cell";
 import fakeResizeObserver from "./support/fake-resize-observer";
 import fixturesModule from "./support/fixtures";
 import noteRowModelModule from "../src/lib/note-row-model";
+import performanceRowsModule from "../src/lib/performance-rows";
 import renderInRouter from "./support/render-in-router";
 import requireElement from "./support/dom";
 import solidHarness from "./support/solid-harness";
@@ -28,6 +29,7 @@ interface NoteRowHarness {
   readonly note: ReturnType<typeof fixturesModule.makeNote>;
   readonly rendered: ReturnType<typeof renderInRouter>;
   readonly row: HTMLElement;
+  readonly setCanMove: Setter<boolean>;
   readonly setDropPlacement: Setter<"after" | "before" | undefined>;
   readonly setFindMarks: Setter<
     Readonly<Record<string, readonly string[]>> | undefined
@@ -55,6 +57,7 @@ interface RenderTagsCellOptions {
 const { buildNoteRowModel } = noteRowModelModule,
   { tableColumns } = tableColumnsModule,
   { makeImage, makeNote, makeTag } = fixturesModule,
+  { PERF_ROWS_KEY } = performanceRowsModule,
   { flushStagedWrites } = solidHarness,
   OPEN_DELAY_BEFORE_MS = 299,
   OPEN_DELAY_MS = 300,
@@ -213,6 +216,7 @@ const { buildNoteRowModel } = noteRowModelModule,
         stickyRightByColumn: { actions: 4 },
       }),
       handlers = makeHandlers(),
+      [canMove, setCanMove] = createSignal(true),
       [dropPlacement, setDropPlacement] = createSignal<
         "after" | "before" | undefined
       >(),
@@ -228,7 +232,7 @@ const { buildNoteRowModel } = noteRowModelModule,
           <table>
             <tbody>
               <NoteRow
-                canMove
+                canMove={canMove()}
                 canMoveDown
                 canMoveUp
                 canReorder
@@ -258,6 +262,7 @@ const { buildNoteRowModel } = noteRowModelModule,
       note,
       rendered,
       row,
+      setCanMove,
       setDropPlacement,
       setFindMarks,
       setIsActive,
@@ -987,5 +992,31 @@ describe("note row", () => {
     expect(rendered.container.textContent).toContain("-");
 
     rendered.unmount();
+  });
+});
+
+describe("note row performance reporting", () => {
+  test("reports a row again when canMove changes", () => {
+    expect.hasAssertions();
+
+    const rows = new Set<number>();
+    Reflect.set(globalThis, PERF_ROWS_KEY, rows);
+    try {
+      const { note, rendered, setCanMove } = createNoteRowHarness();
+      flushStagedWrites();
+
+      expect(rows.has(note.id)).toBe(true);
+
+      rows.clear();
+
+      setCanMove(false);
+      flushStagedWrites();
+
+      expect(rows.has(note.id)).toBe(true);
+
+      rendered.unmount();
+    } finally {
+      Reflect.deleteProperty(globalThis, PERF_ROWS_KEY);
+    }
   });
 });

@@ -1,12 +1,16 @@
-/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, eslint/max-params, eslint/max-statements, eslint/one-var, eslint/prefer-destructuring, unicorn/no-useless-undefined, typescript/prefer-readonly-parameter-types -- Sidebar controller composes navigation, pin, and drag/reorder actions in one reactive controller.  */
+/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, eslint/max-params, eslint/max-statements, eslint/one-var, eslint/prefer-destructuring, unicorn/no-useless-undefined, typescript/prefer-readonly-parameter-types -- Sidebar controller composes navigation, keyboard cursor, pin, and drag/reorder actions in one reactive controller. */
 import {
   type Accessor,
   type Setter,
   createEffect,
   createMemo,
   createSignal,
+  onSettled,
+  untrack,
 } from "solid-js";
 import sidebarModelModule, {
+  type CursorItemStop,
+  type CursorStop,
   type RowScope,
   type RowTarget,
   type SidebarDropTarget,
@@ -20,8 +24,12 @@ import { useLocation, useNavigate } from "@solidjs/router";
 import type UiTypes from "../types/ui";
 import collectionsModule from "../lib/collections";
 import draftMessage from "../lib/draft-messages";
+import editableElementModule from "../lib/editable-element";
 import routesModule from "../lib/routes";
 import showcasesModule from "../lib/showcases";
+import sidebarCursorStopsModule from "../lib/sidebar-cursor-stops";
+import sidebarFocusModule from "../lib/sidebar-focus";
+import sidebarKeysModule from "../lib/sidebar-keys";
 import sidebarPinModule from "../lib/sidebar-pin";
 import toastModule from "./toast";
 
@@ -50,11 +58,23 @@ interface SidebarDragContext {
 }
 
 interface SidebarReorderState {
-  readonly focusRowAfterMove: (
-    scope: RowScope,
-    rowId: number | string | undefined,
-  ) => void;
   readonly inFlight: LockedReferenceObject<boolean>;
+  readonly pendingMoveFocus: LockedReferenceObject<RowTarget | undefined>;
+}
+
+interface SidebarCursorContext {
+  readonly cursorIndex: Accessor<number | undefined>;
+  readonly navReference: LockedReferenceObject<LockedHTMLElement | undefined>;
+  readonly returnFocus: LockedReferenceObject<LockedHTMLElement | undefined>;
+  readonly setCursorIndex: Setter<number | undefined>;
+  readonly stopElements: Map<string, LockedHTMLElement>;
+  readonly stops: Accessor<readonly CursorStop[]>;
+}
+
+interface SidebarCursorLeaveContext {
+  readonly cursor: Readonly<SidebarCursorContext>;
+  readonly pageFocus: () => void;
+  readonly returnFocus: LockedReferenceObject<LockedHTMLElement | undefined>;
 }
 
 interface SidebarDropInput {
@@ -65,6 +85,7 @@ interface SidebarDropInput {
 
 interface SidebarController {
   readonly clearDrag: () => void;
+  readonly cursorIndex: Accessor<number | undefined>;
   readonly dragActive: Accessor<boolean>;
   readonly draggedRow: Accessor<RowTarget | undefined>;
   readonly dropRow: (
@@ -75,24 +96,40 @@ interface SidebarController {
   readonly dropTarget: Accessor<SidebarDropTarget | undefined>;
   readonly groups: Accessor<readonly SidebarGroup[]>;
   readonly handleAction: (item: SidebarItem) => void;
+  readonly handleCursorKey: (
+    event: LockedDOMKeyboardEvent,
+    isInSidebar: boolean,
+  ) => void;
+  readonly handleEscape: (
+    event: LockedDOMKeyboardEvent,
+    isInSidebar: boolean,
+  ) => void;
+  readonly handleLinkClick: (to: string) => void;
+  readonly handleNavBlur: (event: LockedDOMFocusEvent) => void;
+  readonly handlePinClick: () => void;
   readonly isOpen: Accessor<boolean>;
   readonly leaveDropTarget: (scope: RowScope, id: number | string) => void;
-  readonly linkClick: (to: string) => void;
   readonly moveBounds: (item: SidebarItem) => {
     readonly canMoveDown: boolean;
     readonly canMoveUp: boolean;
   };
-  readonly moveRow: (item: SidebarItem, direction: number) => Promise<void>;
+  readonly moveRow: (
+    item: SidebarItem,
+    direction: number,
+    options?: { readonly jump?: boolean },
+  ) => Promise<void>;
   readonly pathname: Accessor<string>;
   readonly pinned: Accessor<boolean>;
-  readonly setFocused: (isFocused: boolean) => void;
-  readonly setHovered: (isHovered: boolean) => void;
+  readonly registerNav: (element: LockedHTMLElement | null) => void;
+  readonly registerStop: (
+    key: string,
+    element: LockedHTMLElement | null,
+  ) => void;
   readonly startDrag: (
     scope: RowScope,
     id: number | string,
     event: LockedDOMDragEvent<LockedHTMLDivElement>,
   ) => void;
-  readonly togglePinned: () => void;
   readonly stopIndex: (key: string) => number;
   readonly updateDropTarget: (
     scope: RowScope,
@@ -107,8 +144,22 @@ const { useCollections } = collectionsModule,
   { dropPlacementAt, droppedOrder, steppedOrder } = sidebarReorderModule,
   { loadSidebarPinned, saveSidebarPinned } = sidebarPinModule,
   { useToastHost } = toastModule,
-  { REORDER_FAILURE_MESSAGE, rowTarget, isSameRow, sidebarGroups } =
-    sidebarModelModule,
+  {
+    REORDER_FAILURE_MESSAGE,
+    activeStopIndex,
+    cursorStopsFor,
+    isReorderableItem,
+    isSameRow,
+    rowTarget,
+    sidebarGroups,
+    stopIndexForRow,
+  } = sidebarModelModule,
+  { stopFromActiveElement, stopFromCursorIndex } = sidebarCursorStopsModule,
+  { doesRestoreReturnFocus, focusPageFallback, isPageFocus, takeReturnFocus } =
+    sidebarFocusModule,
+  { shiftArrowDirection, shouldIgnoreSidebarKey, sidebarKeyCommand } =
+    sidebarKeysModule,
+  { ownsPrintableShortcut } = editableElementModule,
   showSidebarToast = function showSidebarToast(
     handle: UiTypes.ToastHandle | undefined,
     message: string,
@@ -158,44 +209,51 @@ const { useCollections } = collectionsModule,
     state.inFlight.current = false;
     return isLanded;
   },
-  isPageFocus = function isPageFocus(): boolean {
-    const active = document.activeElement,
-      nav = document.querySelector("#app-sidebar");
-    return (
-      active instanceof HTMLElement &&
-      active !== document.body &&
-      nav?.contains(active) !== true
-    );
+  stopElement = function stopElement(
+    cursor: Readonly<SidebarCursorContext>,
+    index: number,
+  ): LockedHTMLElement | undefined {
+    const stop = cursor.stops().at(index);
+    if (!stop) {
+      return undefined;
+    }
+    return cursor.stopElements.get(stop.key);
+  },
+  focusStop = function focusStop(
+    cursor: Readonly<SidebarCursorContext>,
+    index: number,
+  ): void {
+    stopElement(cursor, index)?.focus({ preventScroll: true });
+  },
+  focusRowAfterMoveFor = function focusRowAfterMoveFor(
+    cursor: Readonly<SidebarCursorContext>,
+    scope: RowScope,
+    rowId: number | string | undefined,
+  ): void {
+    const nextIndex = stopIndexForRow(cursor.stops(), scope, rowId);
+    if (nextIndex < 0) {
+      return;
+    }
+    const current = cursor.cursorIndex();
+    if (current === undefined) {
+      focusStop(cursor, nextIndex);
+      return;
+    }
+    if (nextIndex !== current) {
+      cursor.setCursorIndex(nextIndex);
+    }
   },
   reportReorderFailureFor = function reportReorderFailureFor(
     context: Readonly<SidebarActionContext>,
     state: Readonly<SidebarReorderState>,
+    cursor: Readonly<SidebarCursorContext>,
     scope: RowScope,
     rowId: number | string | undefined,
   ): void {
+    state.pendingMoveFocus.current = undefined;
     showSidebarToast(context.toast, REORDER_FAILURE_MESSAGE, "danger");
-    if (!isPageFocus()) {
-      state.focusRowAfterMove(scope, rowId);
-    }
-  },
-  moveRowFor = async function moveRowFor(
-    context: SidebarActionContext,
-    state: Readonly<SidebarReorderState>,
-    item: SidebarItem,
-    direction: number,
-  ): Promise<void> {
-    if (state.inFlight.current) {
-      return;
-    }
-    const target = rowTarget(item),
-      { list, reorder } = scopeFor(context, target.scope),
-      order = steppedOrder(list, target.id, direction);
-    if (!order) {
-      return;
-    }
-    const landed = await requestReorderFor(state, order, reorder);
-    if (landed === false) {
-      reportReorderFailureFor(context, state, target.scope, target.id);
+    if (!isPageFocus(document.activeElement, cursor.navReference.current)) {
+      focusRowAfterMoveFor(cursor, scope, rowId);
     }
   },
   startNewCollection = function startNewCollection(
@@ -300,6 +358,7 @@ const { useCollections } = collectionsModule,
     context: Readonly<SidebarActionContext>,
     drag: Readonly<SidebarDragContext>,
     state: Readonly<SidebarReorderState>,
+    cursor: Readonly<SidebarCursorContext>,
     input: Readonly<SidebarDropInput>,
   ): Promise<void> {
     const dragged = drag.draggedRow();
@@ -320,7 +379,34 @@ const { useCollections } = collectionsModule,
     }
     const landed = await requestReorderFor(state, order, reorder);
     if (landed === false) {
-      reportReorderFailureFor(context, state, input.scope, movedId);
+      reportReorderFailureFor(context, state, cursor, input.scope, movedId);
+    }
+  },
+  moveRowFor = async function moveRowFor(
+    context: SidebarActionContext,
+    state: Readonly<SidebarReorderState>,
+    cursor: Readonly<SidebarCursorContext>,
+    item: SidebarItem,
+    direction: number,
+    isJump: boolean,
+  ): Promise<void> {
+    if (state.inFlight.current) {
+      return;
+    }
+    const target = rowTarget(item),
+      { list, reorder } = scopeFor(context, target.scope),
+      order = steppedOrder(list, target.id, { direction, jump: isJump });
+    if (!order) {
+      return;
+    }
+    state.pendingMoveFocus.current = target;
+    const landed = await requestReorderFor(state, order, reorder);
+    if (landed === true) {
+      return;
+    }
+    state.pendingMoveFocus.current = undefined;
+    if (landed === false) {
+      reportReorderFailureFor(context, state, cursor, target.scope, target.id);
     }
   },
   boundsFor = function boundsFor(
@@ -361,66 +447,12 @@ const { useCollections } = collectionsModule,
       };
     return { pinned, togglePinned };
   },
-  useSidebarOpenState = function useSidebarOpenState(): {
-    readonly isOpen: Accessor<boolean>;
-    readonly setFocused: (isFocused: boolean) => void;
-    readonly setHovered: (isHovered: boolean) => void;
-  } {
-    const [hovered, setHoveredState] = createSignal(false),
-      [focused, setFocusedState] = createSignal(false),
-      isOpen = (): boolean => hovered() || focused();
-    return {
-      isOpen,
-      setFocused: function setFocused(isFocused: boolean): void {
-        setFocusedState(isFocused);
-      },
-      setHovered: function setHovered(isHovered: boolean): void {
-        setHoveredState(isHovered);
-      },
-    };
-  },
-  stopIndexForRow = function stopIndexForRow(
-    groups: readonly SidebarGroup[],
-    scope: RowScope,
-    rowId: number | string | undefined,
-  ): number {
-    if (rowId === undefined) {
-      return 0;
-    }
-    let index = 1;
-    for (const group of groups) {
-      for (const item of group.items) {
-        const target = rowTarget(item);
-        if (target.scope === scope && String(target.id) === String(rowId)) {
-          return index;
-        }
-        index += 1;
-      }
-    }
-    return 0;
-  },
-  focusRowAtIndex = function focusRowAtIndex(index: number): void {
-    if (index === 0) {
-      return;
-    }
-    const rows = document.querySelectorAll(
-      "#app-sidebar a[data-sidebar-index], #app-sidebar button[data-sidebar-index]",
-    );
-    for (const row of rows) {
-      if (
-        row instanceof HTMLElement &&
-        row.dataset.sidebarIndex === String(index)
-      ) {
-        row.focus({ preventScroll: true });
-        return;
-      }
-    }
-  },
   makeDragPointerDownHandler = function makeDragPointerDownHandler(
     drag: Readonly<SidebarDragContext>,
+    navReference: LockedReferenceObject<LockedHTMLElement | undefined>,
   ): (event: Readonly<PointerEvent>) => void {
     return function handleDragPointerDown(event: Readonly<PointerEvent>): void {
-      const nav = document.querySelector("#app-sidebar");
+      const nav = navReference.current;
       if (
         !(event.target instanceof Node) ||
         nav?.contains(event.target) !== true
@@ -430,19 +462,164 @@ const { useCollections } = collectionsModule,
     };
   },
   stopIndexFor = function stopIndexFor(
-    groups: readonly SidebarGroup[],
+    stops: readonly CursorStop[],
     key: string,
   ): number {
-    let index = 1;
-    for (const group of groups) {
-      for (const item of group.items) {
-        if (item.key === key) {
-          return index;
-        }
-        index += 1;
+    const index = stops.findIndex((stop) => stop.key === key);
+    if (index === -1) {
+      return 0;
+    }
+    return index;
+  },
+  leaveCursorFor = function leaveCursorFor(
+    context: Readonly<SidebarCursorLeaveContext>,
+    { restoreFocus = false }: { readonly restoreFocus?: boolean } = {},
+  ): void {
+    context.cursor.setCursorIndex(undefined);
+    const returnFocus = takeReturnFocus(restoreFocus, context.returnFocus);
+    if (returnFocus && doesRestoreReturnFocus(returnFocus)) {
+      return;
+    }
+    focusPageFallback({ focus: context.pageFocus });
+  },
+  openCursorFor = function openCursorFor(
+    context: Readonly<SidebarActionContext>,
+    cursor: Readonly<SidebarCursorContext>,
+  ): void {
+    const active = document.activeElement;
+    if (isPageFocus(active, cursor.navReference.current)) {
+      cursor.returnFocus.current = active;
+    } else {
+      cursor.returnFocus.current = undefined;
+    }
+    cursor.navReference.current?.focus({ preventScroll: true });
+    if (cursor.cursorIndex() !== undefined) {
+      return;
+    }
+    cursor.setCursorIndex(activeStopIndex(cursor.stops(), context.pathname()));
+  },
+  activateItemStop = function activateItemStop(
+    context: Readonly<SidebarActionContext>,
+    item: SidebarItem | undefined,
+  ): void {
+    if (item?.type === "action") {
+      handleActionFor(context, item);
+      return;
+    }
+    if (item?.to === undefined || item.to === "") {
+      return;
+    }
+    discardPendingFor(context, item.to);
+    context.navigate(item.to);
+  },
+  activateCursorStopFor = function activateCursorStopFor(
+    context: Readonly<SidebarActionContext>,
+    cursor: Readonly<SidebarCursorContext>,
+    togglePinned: () => void,
+  ): void {
+    const current = cursor.cursorIndex();
+    if (current === undefined) {
+      return;
+    }
+    const stop = cursor.stops().at(current);
+    if (stop?.kind === "pin") {
+      togglePinned();
+      return;
+    }
+    activateItemStop(context, stop?.item);
+  },
+  stepCursorFor = function stepCursorFor(
+    cursor: Readonly<SidebarCursorContext>,
+    command: "next" | "previous" | "first" | "last",
+  ): void {
+    const count = cursor.stops().length;
+    if (command === "first") {
+      cursor.setCursorIndex(0);
+      return;
+    }
+    if (command === "last") {
+      cursor.setCursorIndex(count - 1);
+      return;
+    }
+    cursor.setCursorIndex((current) => {
+      if (current === undefined) {
+        return 0;
+      }
+      if (command === "next") {
+        return (current + 1 + count) % count;
+      }
+      return (current - 1 + count) % count;
+    });
+  },
+  handleCursorKeyFor = function handleCursorKeyFor(
+    context: Readonly<SidebarActionContext>,
+    cursor: Readonly<SidebarCursorContext>,
+    togglePinned: () => void,
+    event: LockedDOMKeyboardEvent,
+    isInSidebar: boolean,
+  ): void {
+    const command = sidebarKeyCommand(event, {
+      cursorOpen: cursor.cursorIndex() !== undefined,
+      inSidebar: isInSidebar,
+    });
+    if (command === "open") {
+      if (ownsPrintableShortcut(document.activeElement ?? undefined)) {
+        return;
+      }
+      event.preventDefault();
+      openCursorFor(context, cursor);
+      return;
+    }
+    if (command === "none") {
+      return;
+    }
+    event.preventDefault();
+    if (command === "activate") {
+      activateCursorStopFor(context, cursor, togglePinned);
+      return;
+    }
+    stepCursorFor(cursor, command);
+  },
+  keyboardReorderStop = function keyboardReorderStop(
+    cursor: Readonly<SidebarCursorContext>,
+  ): CursorItemStop | undefined {
+    const current = cursor.cursorIndex();
+    if (current !== undefined) {
+      return stopFromCursorIndex(cursor.stops(), current);
+    }
+    return stopFromActiveElement(cursor.stops(), cursor.navReference);
+  },
+  doesHandleJumpFor = function doesHandleJumpFor(
+    context: Readonly<SidebarActionContext>,
+    cursor: Readonly<SidebarCursorContext>,
+    state: Readonly<SidebarReorderState>,
+    direction: number,
+  ): boolean {
+    const stop = keyboardReorderStop(cursor);
+    if (!stop || !isReorderableItem(stop.item)) {
+      return false;
+    }
+    void moveRowFor(context, state, cursor, stop.item, direction, true);
+    return true;
+  },
+  handleEscapeFor = function handleEscapeFor(
+    drag: Readonly<SidebarDragContext>,
+    context: Readonly<SidebarCursorLeaveContext>,
+    event: LockedDOMKeyboardEvent,
+    isInSidebar: boolean,
+  ): void {
+    if (drag.draggedRow() !== undefined) {
+      event.preventDefault();
+      clearDragFor(drag);
+      if (!isInSidebar || context.cursor.cursorIndex() === undefined) {
+        return;
       }
     }
-    return 0;
+    if (!isInSidebar) {
+      return;
+    }
+    event.preventDefault();
+    leaveCursorFor(context, { restoreFocus: true });
   },
   // eslint-disable-next-line max-lines-per-function -- composes the sidebar's hooks and actions.
   createSidebarController = function createSidebarController(
@@ -450,11 +627,17 @@ const { useCollections } = collectionsModule,
   ): SidebarController {
     const context = useSidebarData(),
       { pinned, togglePinned } = useSidebarPinState(),
-      openState = useSidebarOpenState(),
+      [cursorIndex, setCursorIndex] = createSignal<number | undefined>(),
       [draggedRow, setDraggedRow] = createSignal<RowTarget | undefined>(),
       [dropTarget, setDropTarget] = createSignal<
         SidebarDropTarget | undefined
       >(),
+      navReference: LockedReferenceObject<LockedHTMLElement | undefined> = {
+        current: undefined,
+      },
+      returnFocus: LockedReferenceObject<LockedHTMLElement | undefined> = {
+        current: undefined,
+      },
       dragContext: SidebarDragContext = {
         draggedRow,
         dropTarget,
@@ -469,15 +652,70 @@ const { useCollections } = collectionsModule,
         });
         return nextGroups;
       }),
-      focusRowAfterMove = function focusRowAfterMove(
-        scope: RowScope,
-        rowId: number | string | undefined,
-      ): void {
-        focusRowAtIndex(stopIndexForRow(groups(), scope, rowId));
+      stops = createMemo(() => cursorStopsFor(groups())),
+      stopElements = new Map<string, LockedHTMLElement>(),
+      cursorContext: SidebarCursorContext = {
+        cursorIndex,
+        navReference,
+        returnFocus,
+        setCursorIndex,
+        stopElements,
+        stops,
+      },
+      pendingMoveFocus: LockedReferenceObject<RowTarget | undefined> = {
+        current: undefined,
       },
       reorderState: SidebarReorderState = {
-        focusRowAfterMove,
         inFlight: { current: false },
+        pendingMoveFocus,
+      },
+      cursorLeaveContext: SidebarCursorLeaveContext = {
+        cursor: cursorContext,
+        pageFocus: options.focusPage,
+        returnFocus,
+      },
+      handleNavBlur = function handleNavBlur(event: LockedDOMFocusEvent): void {
+        let next: Node | null = document.activeElement;
+        if (event.relatedTarget instanceof Node) {
+          next = event.relatedTarget;
+        }
+        const isFocusLeft =
+          next === null || !event.currentTarget.contains(next);
+        if (cursorIndex() !== undefined && isFocusLeft) {
+          setCursorIndex(undefined);
+        }
+      },
+      handlePinClick = function handlePinClick(): void {
+        if (cursorIndex() !== undefined) {
+          setCursorIndex(0);
+        }
+        togglePinned();
+      },
+      handleLinkClick = function handleLinkClick(to: string): void {
+        discardPendingFor(context, to);
+        leaveCursorFor(cursorLeaveContext);
+      },
+      handleAction = function handleAction(item: SidebarItem): void {
+        handleActionFor(context, item);
+        leaveCursorFor(cursorLeaveContext);
+      },
+      handleCursorKey = function handleCursorKey(
+        event: LockedDOMKeyboardEvent,
+        isInSidebar: boolean,
+      ): void {
+        handleCursorKeyFor(
+          context,
+          cursorContext,
+          togglePinned,
+          event,
+          isInSidebar,
+        );
+      },
+      handleEscape = function handleEscape(
+        event: LockedDOMKeyboardEvent,
+        isInSidebar: boolean,
+      ): void {
+        handleEscapeFor(dragContext, cursorLeaveContext, event, isInSidebar);
       },
       discard = function discard(nextPath: string): void {
         discardPendingFor(context, nextPath);
@@ -486,12 +724,28 @@ const { useCollections } = collectionsModule,
       discard(current);
     });
     createEffect(
+      () => [context.collections.collections, context.showcases.showcases],
+      (): void => {
+        const moved = pendingMoveFocus.current;
+        if (moved === undefined) {
+          return;
+        }
+        pendingMoveFocus.current = undefined;
+        untrack((): void => {
+          focusRowAfterMoveFor(cursorContext, moved.scope, moved.id);
+        });
+      },
+    );
+    createEffect(
       () => dragContext.draggedRow(),
-      (draggedRow: RowTarget | undefined): (() => void) | undefined => {
-        if (draggedRow === undefined) {
+      (draggedRowValue: RowTarget | undefined): (() => void) | undefined => {
+        if (draggedRowValue === undefined) {
           return undefined;
         }
-        const handlePointerDown = makeDragPointerDownHandler(dragContext);
+        const handlePointerDown = makeDragPointerDownHandler(
+          dragContext,
+          navReference,
+        );
         document.addEventListener("pointerdown", handlePointerDown, {
           capture: true,
         });
@@ -500,10 +754,76 @@ const { useCollections } = collectionsModule,
         };
       },
     );
+    createEffect(
+      () => {
+        const stopList = stops(),
+          count = stopList.length,
+          cursor = cursorIndex();
+        let stop: CursorStop | undefined = undefined;
+        if (cursor !== undefined) {
+          stop = stopList.at(cursor);
+        }
+        let element: LockedHTMLElement | undefined = undefined;
+        if (stop !== undefined) {
+          element = stopElements.get(stop.key);
+        }
+        return {
+          count,
+          cursor,
+          element,
+        };
+      },
+      ({ count, cursor, element }): void => {
+        if (cursor === undefined) {
+          return;
+        }
+        if (cursor >= count) {
+          if (count > 0) {
+            setCursorIndex(count - 1);
+          }
+          return;
+        }
+        element?.focus({ preventScroll: true });
+      },
+    );
+    onSettled((): (() => void) => {
+      // eslint-disable-next-line unicorn/consistent-function-scoping -- Listener closes over the controller actions, cursor, and reorder state.
+      const handleKeyDown = function handleKeyDown(
+        event: LockedDOMKeyboardEvent,
+      ): void {
+        if (shouldIgnoreSidebarKey(event)) {
+          return;
+        }
+        const isInSidebar =
+          event.target instanceof Node &&
+          navReference.current?.contains(event.target) === true;
+        if (event.key === "Escape") {
+          handleEscape(event, isInSidebar);
+          return;
+        }
+        if (event.shiftKey) {
+          const direction = shiftArrowDirection(event);
+          if (direction !== undefined && isInSidebar) {
+            if (
+              doesHandleJumpFor(context, cursorContext, reorderState, direction)
+            ) {
+              event.preventDefault();
+            }
+            return;
+          }
+        }
+        handleCursorKey(event, isInSidebar);
+      };
+      addEventListener("keydown", handleKeyDown);
+      return (): void => {
+        removeEventListener("keydown", handleKeyDown);
+      };
+    });
     return {
       clearDrag: function clearDrag(): void {
         clearDragFor(dragContext);
       },
+      cursorIndex,
       dragActive: (): boolean => dragContext.draggedRow() !== undefined,
       draggedRow: dragContext.draggedRow,
       dropRow: async function dropRow(
@@ -511,7 +831,7 @@ const { useCollections } = collectionsModule,
         id: number | string,
         placement: DropPlacement,
       ): Promise<void> {
-        await dropRowFor(context, dragContext, reorderState, {
+        await dropRowFor(context, dragContext, reorderState, cursorContext, {
           id,
           placement,
           scope,
@@ -519,19 +839,19 @@ const { useCollections } = collectionsModule,
       },
       dropTarget: dragContext.dropTarget,
       groups,
-      handleAction: function handleAction(item: SidebarItem): void {
-        handleActionFor(context, item);
-      },
-      isOpen: (): boolean => pinned() || openState.isOpen(),
+      handleAction,
+      handleCursorKey,
+      handleEscape,
+      handleLinkClick,
+      handleNavBlur,
+      handlePinClick,
+      isOpen: (): boolean =>
+        cursorIndex() !== undefined || dragContext.draggedRow() !== undefined,
       leaveDropTarget: function leaveDropTarget(
         scope: RowScope,
         id: number | string,
       ): void {
         leaveDropTargetFor(dragContext, scope, id);
-      },
-      linkClick: function linkClick(to: string): void {
-        discard(to);
-        options.focusPage();
       },
       moveBounds: function moveBounds(item: SidebarItem): {
         readonly canMoveDown: boolean;
@@ -542,13 +862,39 @@ const { useCollections } = collectionsModule,
       moveRow: async function moveRow(
         item: SidebarItem,
         direction: number,
+        moveOptions: { readonly jump?: boolean } = {},
       ): Promise<void> {
-        await moveRowFor(context, reorderState, item, direction);
+        const isJump = moveOptions.jump === true;
+        await moveRowFor(
+          context,
+          reorderState,
+          cursorContext,
+          item,
+          direction,
+          isJump,
+        );
       },
       pathname: context.pathname,
       pinned,
-      setFocused: openState.setFocused,
-      setHovered: openState.setHovered,
+      registerNav: function registerNav(
+        element: LockedHTMLElement | null,
+      ): void {
+        if (element) {
+          navReference.current = element;
+          return;
+        }
+        navReference.current = undefined;
+      },
+      registerStop: function registerStop(
+        key: string,
+        element: LockedHTMLElement | null,
+      ): void {
+        if (element) {
+          stopElements.set(key, element);
+          return;
+        }
+        stopElements.delete(key);
+      },
       startDrag: function startDrag(
         scope: RowScope,
         id: number | string,
@@ -557,9 +903,8 @@ const { useCollections } = collectionsModule,
         startDragFor(dragContext, scope, id, event);
       },
       stopIndex: function stopIndex(key: string): number {
-        return stopIndexFor(groups(), key);
+        return stopIndexFor(stops(), key);
       },
-      togglePinned,
       updateDropTarget: function updateDropTarget(
         scope: RowScope,
         id: number | string,

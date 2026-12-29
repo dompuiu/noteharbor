@@ -1,0 +1,270 @@
+/* oxlint-disable eslint/max-lines-per-function, eslint/max-statements, eslint/one-var, eslint/sort-keys, typescript/no-unsafe-type-assertion, typescript/prefer-readonly-parameter-types, vitest/max-expects, eslint/sort-imports, eslint/arrow-body-style, typescript/explicit-function-return-type, unicorn/no-null, eslint/no-magic-numbers, vitest/padding-around-all, vitest/no-conditional-in-test, unicorn-js/consistent-arrow-return-style -- Notes table view branch tests capture child props and drive rail measurement. */
+import { describe, expect, test, vi } from "vitest";
+import { fireEvent, screen } from "@solidjs/testing-library";
+import type { JSX } from "@solidjs/web";
+import NotesTableView from "../src/components/notes-table-view";
+import fakeResizeObserver from "./support/fake-resize-observer";
+import renderInRouter from "./support/render-in-router";
+import tableColumnsModule from "../src/lib/table-columns";
+import solidHarness from "./support/solid-harness";
+
+const captured = vi.hoisted(() => {
+  return {
+    card: undefined as Record<string, unknown> | undefined,
+    surface: undefined as Record<string, unknown> | undefined,
+    railWidth: 120,
+    railElement: undefined as HTMLElement | undefined,
+  };
+});
+
+vi.mock("../src/components/table-card", () => {
+  return {
+    default: (
+      properties: Readonly<{
+        readonly children?: JSX.Element;
+        readonly railActions?: JSX.Element;
+        readonly railActionsRef?: { current: unknown };
+        readonly railControls?: JSX.Element;
+        readonly shortcuts?: JSX.Element;
+      }>,
+    ): JSX.Element => {
+      captured.card = properties as unknown as Record<string, unknown>;
+      if (properties.railActionsRef !== undefined) {
+        const element = document.createElement("div");
+        element.getBoundingClientRect = (): DOMRect => ({
+          bottom: 20,
+          height: 20,
+          left: 0,
+          right: captured.railWidth,
+          toJSON: () => ({}),
+          top: 0,
+          width: captured.railWidth,
+          x: 0,
+          y: 0,
+        });
+        captured.railElement = element;
+        properties.railActionsRef.current = element;
+      }
+      return (
+        <div>
+          {properties.shortcuts}
+          {properties.railControls}
+          {properties.railActions}
+          {properties.children}
+        </div>
+      );
+    },
+  };
+});
+vi.mock("../src/components/table-surface", () => {
+  return {
+    default: (properties: Record<string, unknown>): JSX.Element => {
+      captured.surface = properties;
+      return <div data-testid="table-surface" />;
+    },
+  };
+});
+vi.mock("../src/components/table-filter-bar", () => {
+  return {
+    default: (): JSX.Element => <div data-testid="table-filter-bar" />,
+  };
+});
+
+const { tableColumns } = tableColumnsModule,
+  { flushStagedWrites } = solidHarness,
+  noop = function noop(): void {
+    return;
+  },
+  makeHandlers = function makeHandlers(): TableViewTypes.RowHandlers {
+    return {
+      onActionsRef: noop,
+      onApplyTagFilter: noop,
+      onCopyNote: noop,
+      onDeleteNote: noop,
+      onEditNote: noop,
+      onInsertNoteAfter: noop,
+      onMoveNote: noop,
+      onOpenNote: noop,
+      onReorderNote: noop,
+      onRowBlur: noop,
+      onRowClick: noop,
+      onRowElement: noop,
+      onRowFocus: noop,
+      onRowKeyDown: noop,
+      onRowMouseDown: noop,
+      onRowMouseUp: noop,
+      onThumbElement: noop,
+      onThumbEnter: noop,
+      onThumbLeave: noop,
+      onToggleSelection: noop,
+    };
+  },
+  makeProperties = function makeProperties(
+    overrides: Readonly<Record<string, unknown>> = {},
+  ) {
+    const scrollHandlers = {
+        onClickCapture: noop,
+        onLostPointerCapture: noop,
+        onMouseDown: noop,
+        onPointerCancel: noop,
+        onPointerDown: noop,
+        onPointerMove: noop,
+        onPointerUp: noop,
+      },
+      table = {
+        columnPan: {
+          columnPanAvailable: (): boolean => false,
+          handleColumnPanClickCapture: noop,
+          handleColumnPanMouseDown: noop,
+          handleColumnPanPointerDown: noop,
+          handleColumnPanPointerEnd: noop,
+          handleColumnPanPointerMove: noop,
+          panColumnsBy: (): boolean => false,
+          panColumnsToEdge: (): boolean => false,
+          resetColumnScroll: noop,
+          scrollHandlers,
+          syncColumnScroll: (): boolean => false,
+        },
+        columnWidths: (): Readonly<Record<string, number>> => ({}),
+        cursor: {
+          activeNoteId: (): undefined => undefined,
+          bottomSpacerHeight: (): number => 0,
+          focusFirstRow: noop,
+          focusLastRow: noop,
+          pageRows: noop,
+          rowElementMapRef: { current: new Map() },
+          scrollRef: { current: null },
+          topSpacerHeight: (): number => 0,
+          virtualRows: (): readonly unknown[] => [],
+        },
+        find: {
+          barProps: (): Readonly<Record<string, unknown>> => ({}),
+          currentMatchId: (): undefined => undefined,
+          isOpen: (): boolean => false,
+          marksByNoteId: (): ReadonlyMap<number, unknown> => new Map(),
+          open: noop,
+        },
+        rowModelsByNoteId: {
+          get: (): undefined => undefined,
+        },
+        setVScrollVisible: noop,
+        tableCellAttributes: (): Readonly<Record<string, unknown>> => ({}),
+        tableWidth: (): number | undefined => 900,
+        totalColumnCount: (): number => tableColumns.length,
+        vScrollVisible: (): boolean => false,
+      } as unknown as Parameters<typeof NotesTableView>[0]["table"];
+    return {
+      canMove: false,
+      canReorder: false,
+      canResetView: true,
+      columns: tableColumns,
+      conditions: [],
+      dragStateRef: {
+        current: { draggedNoteId: undefined, dropTarget: undefined },
+      },
+      emptyContent: <div>empty</div>,
+      emptyView: true,
+      filterBarHandleRef: { current: null },
+      focusAnchorRef: { current: null },
+      footerSummary: "summary",
+      handlers: makeHandlers(),
+      hideableColumns: tableColumns.filter((column) => column.hideable),
+      lastVisibleDataColumnKey: undefined,
+      loading: false,
+      notes: [],
+      onCloseShortcuts: noop,
+      onConditionsChange: noop,
+      onFirstRow: noop,
+      onResetView: vi.fn(),
+      onReorder: noop,
+      onToggleColumn: noop,
+      railStart: <span>rail-start</span>,
+      reorderRail: false,
+      rowsPending: false,
+      searchColumns: tableColumns,
+      selectAllRef: { current: null },
+      selectedIdSet: new Set<number>(),
+      shellRef: { current: null },
+      showShortcutsHelp: false,
+      showToolbar: true,
+      sortDirection: "asc" as const,
+      sortKey: undefined,
+      table,
+      tagNames: [],
+      toggleAllVisible: noop,
+      toggleSort: noop,
+      visibleColumnKeys: [],
+      ...overrides,
+    };
+  };
+
+describe("notes table view branches", () => {
+  test("resolves row elements, hides rail chrome, and handles compact reset", () => {
+    expect.hasAssertions();
+    captured.railWidth = 120;
+    const properties = makeProperties();
+    const rendered = renderInRouter(() => <NotesTableView {...properties} />);
+    flushStagedWrites();
+    const surface = captured.surface as {
+      readonly rowElementFor: (noteId: number) => unknown;
+    };
+    expect(surface.rowElementFor(1)).toBeUndefined();
+
+    // Compact overflow menu forwards reset.
+    fireEvent.click(screen.getByRole("button", { name: "View options" }));
+    flushStagedWrites();
+    const reset = document.querySelector<HTMLButtonElement>(
+      ".table-overflow-reset",
+    );
+    if (!reset) {
+      throw new Error("Expected an overflow reset button");
+    }
+    fireEvent.click(reset);
+    flushStagedWrites();
+    expect(properties.onResetView).toHaveBeenCalledTimes(1);
+    rendered.unmount();
+
+    const hidden = renderInRouter(() => (
+      <NotesTableView {...makeProperties({ showToolbar: false })} />
+    ));
+    flushStagedWrites();
+    const card = captured.card as {
+      readonly railActions?: unknown;
+      readonly railControls?: unknown;
+    };
+    expect(card.railActions).toBeUndefined();
+    expect(card.railControls).toBeUndefined();
+    hidden.unmount();
+  });
+
+  test("pockets stable and missing rail measurements from observers", () => {
+    expect.hasAssertions();
+    vi.stubGlobal("ResizeObserver", fakeResizeObserver);
+    fakeResizeObserver.instances.length = 0;
+    captured.railWidth = 150;
+    const rendered = renderInRouter(() => (
+      <NotesTableView {...makeProperties()} />
+    ));
+    flushStagedWrites();
+    const observer = fakeResizeObserver.instances.at(-1);
+    if (!observer) {
+      throw new Error("Expected a ResizeObserver for the rail actions");
+    }
+    const card = captured.card as {
+      readonly railActionsRef?: { current: unknown };
+    };
+    expect(observer.observed).toHaveLength(1);
+    // Same width takes the stable branch.
+    observer.notify();
+    flushStagedWrites();
+    // Clearing the ref takes the missing-node branch.
+    if (card.railActionsRef) {
+      card.railActionsRef.current = undefined;
+    }
+    expect(() => {
+      observer.notify();
+      flushStagedWrites();
+    }).not.toThrow();
+    rendered.unmount();
+  });
+});

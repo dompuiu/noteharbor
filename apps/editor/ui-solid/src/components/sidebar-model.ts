@@ -1,42 +1,19 @@
+/* oxlint-disable eslint/capitalized-comments, eslint/max-lines -- Sidebar model keeps cursor stops, row targets, and group helpers together for React parity. */
 import type DomainTypes from "../types/domain";
-import type { DropPlacement } from "../lib/sidebar-reorder";
-import type { IconName } from "./sidebar-icon";
+import type SidebarTypes from "../types/sidebar";
 import routesModule from "../lib/routes";
 
-type RowScope = "collection" | "showcase";
-
-interface RowTarget {
-  readonly scope: RowScope;
-  readonly id: number | string;
-}
-
-interface SidebarDropTarget extends RowTarget {
-  readonly placement: DropPlacement;
-}
-
-interface SidebarGroup {
-  readonly id: string;
-  readonly icon: IconName;
-  readonly label: string;
-  readonly items: readonly SidebarItem[];
-}
-
-interface SidebarItem {
-  readonly actionKind?: "new-collection" | "new-showcase";
-  readonly ariaLabel?: string;
-  readonly collectionId?: number | string;
-  readonly count?: number | string;
-  readonly icon: IconName;
-  readonly key: string;
-  readonly label: string;
-  readonly matches?: (pathname: string) => boolean;
-  readonly pending?: boolean;
-  readonly showcaseId?: number;
-  readonly to?: string;
-  readonly type?: "action";
-}
+type DropPlacement = SidebarTypes.DropPlacement;
+type RowScope = SidebarTypes.RowScope;
+type RowTarget = SidebarTypes.RowTarget;
+type SidebarDropTarget = SidebarTypes.SidebarDropTarget;
+type SidebarGroup = SidebarTypes.SidebarGroup;
+type SidebarItem = SidebarTypes.SidebarItem;
+type CursorItemStop = SidebarTypes.CursorItemStop;
+type CursorStop = SidebarTypes.CursorStop;
 
 const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
+  SIDEBAR_PIN_STOP = "pin",
   REORDER_FAILURE_MESSAGE = "Couldn't save the new order — it was restored.",
   NEW_SHOWCASE_ITEM: SidebarItem = {
     actionKind: "new-showcase",
@@ -231,11 +208,55 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     readonly pendingCollection: { readonly name: string } | undefined;
     readonly showcases: readonly DomainTypes.Showcase[];
   }): readonly SidebarGroup[] {
+    /* jscpd:ignore-start */
     return [
       catalogGroup(options.collections, options.pendingCollection),
       showcaseGroup(options.showcases),
     ];
   },
+  cursorStopsFor = function cursorStopsFor(
+    groups: readonly SidebarGroup[],
+  ): readonly CursorStop[] {
+    const stops: CursorStop[] = [{ key: SIDEBAR_PIN_STOP, kind: "pin" }];
+    for (const group of groups) {
+      for (const item of group.items) {
+        stops.push({ item, key: item.key, kind: "item" });
+      }
+    }
+    return stops;
+  },
+  activeStopIndex = function activeStopIndex(
+    stops: readonly CursorStop[],
+    pathname: string,
+  ): number {
+    const index = stops.findIndex((stop) => {
+      const isActive =
+        stop.kind === "item" &&
+        stop.item.type !== "action" &&
+        isItemActive(stop.item, pathname);
+      return isActive;
+    });
+    if (index === -1) {
+      return 0;
+    }
+    return index;
+  },
+  stopIndexForRow = function stopIndexForRow(
+    stops: readonly CursorStop[],
+    scope: RowScope,
+    rowId: number | string | undefined,
+  ): number {
+    return stops.findIndex((stop) => {
+      if (stop.kind !== "item") {
+        return false;
+      }
+      if (scope === "showcase") {
+        return stop.item.showcaseId === rowId;
+      }
+      return stop.item.collectionId === rowId;
+    });
+  },
+  /* jscpd:ignore-end */
   rowTarget = function rowTarget(item: SidebarItem): RowTarget {
     if (item.showcaseId !== undefined) {
       return { id: item.showcaseId, scope: "showcase" };
@@ -261,6 +282,8 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
   },
   sidebarModelModule = {
     REORDER_FAILURE_MESSAGE,
+    activeStopIndex,
+    cursorStopsFor,
     dropPlacementFor,
     isItemActive,
     isReorderableItem,
@@ -268,10 +291,13 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     railIdentity,
     rowTarget,
     sidebarGroups,
+    stopIndexForRow,
   };
 
 // eslint-disable-next-line import/no-named-export -- Named type exports: the module default is its runtime value.
 export type {
+  CursorItemStop,
+  CursorStop,
   RowScope,
   RowTarget,
   SidebarDropTarget,

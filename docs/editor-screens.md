@@ -1,6 +1,9 @@
 # Editor and Viewer screens
 
-Screen names follow [CONTEXT.md](../CONTEXT.md).
+Screen names follow [CONTEXT.md](../CONTEXT.md). The Solid parity preview in
+`apps/editor/ui-solid` ports every Editor screen and flow below; the Viewer
+screens remain Flutter-only. See the [Solid parity report](solid-parity.md)
+for selection and residual risks.
 
 ## Editor navigation
 

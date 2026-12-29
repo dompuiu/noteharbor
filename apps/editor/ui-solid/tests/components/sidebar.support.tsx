@@ -48,6 +48,14 @@ const { CATALOG_ROUTES } = routesModule,
     }
     return domTypeGuards.requireElement(element);
   },
+  requireHtmlElement = function requireHtmlElement(
+    element: LockedElement | null | undefined,
+  ): HTMLElement {
+    if (!(element instanceof HTMLElement)) {
+      throw new TypeError("expected HTMLElement");
+    }
+    return element;
+  },
   TestProviders = function TestProviders(properties: {
     readonly children?: ReadonlyContent;
   }): JSX.Element {
@@ -138,13 +146,21 @@ const { CATALOG_ROUTES } = routesModule,
   },
   sidebarSupport = {
     CATALOG_ROUTES,
+    createCollection,
+    createShowcase,
+    getCollections,
+    getShowcases,
+    makeCollection,
     makeShowcase,
     renderSidebar,
+    reorderCollections,
     reorderShowcases,
     requireElement,
+    requireHtmlElement,
     setupTest,
     showcaseAddButton,
     showcaseLabels,
+    withShowcaseNoteCount,
   };
 
 type SidebarView = ReturnType<typeof render> & {

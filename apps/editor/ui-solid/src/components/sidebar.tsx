@@ -14,7 +14,7 @@ interface SidebarProperties {
 }
 
 const { ItemIcon } = sidebarIconModule,
-  { pinTitleFor, pressedFor } = sidebarMarkupModule,
+  { pinClassFor, pinTitleFor, pressedFor } = sidebarMarkupModule,
   { SidebarGroup } = sidebarRowsModule,
   SidebarBrand = function SidebarBrand(): JSX.Element {
     return (
@@ -38,10 +38,16 @@ const { ItemIcon } = sidebarIconModule,
         <button
           aria-label="Pin sidebar"
           aria-pressed={pressedFor(isPinned())}
-          class={["sidebar-pin", { "sidebar-pin--active": isPinned() }]}
+          class={pinClassFor(
+            isPinned(),
+            properties.controller.cursorIndex() === 0,
+          )}
           data-sidebar-index={0}
           onClick={() => {
-            properties.controller.togglePinned();
+            properties.controller.handlePinClick();
+          }}
+          ref={(element: LockedHTMLElement | null): void => {
+            properties.controller.registerStop("pin", element);
           }}
           title={pinTitleFor(isPinned())}
           type="button"
@@ -64,7 +70,18 @@ const { ItemIcon } = sidebarIconModule,
     }>,
   ): JSX.Element {
     return (
-      <nav aria-label="Sections" class="sidebar" id="app-sidebar" tabindex={-1}>
+      <nav
+        aria-label="Sections"
+        class="sidebar"
+        id="app-sidebar"
+        onFocusOut={(event: LockedDOMFocusEvent): void => {
+          properties.controller.handleNavBlur(event);
+        }}
+        ref={(element: LockedHTMLElement | null): void => {
+          properties.controller.registerNav(element);
+        }}
+        tabindex={-1}
+      >
         <SidebarHead controller={properties.controller} />
         <div class="sidebar-nav">
           <For
@@ -97,29 +114,10 @@ const { ItemIcon } = sidebarIconModule,
         class={[
           "sidebar-dock",
           {
-            "sidebar-dock--open":
-              controller.isOpen() || controller.dragActive(),
+            "sidebar-dock--open": controller.isOpen(),
             "sidebar-dock--pinned": controller.pinned(),
           },
         ]}
-        onFocusIn={() => {
-          controller.setFocused(true);
-        }}
-        onFocusOut={(event: LockedDOMFocusEvent) => {
-          if (
-            event.relatedTarget instanceof Node &&
-            event.currentTarget.contains(event.relatedTarget)
-          ) {
-            return;
-          }
-          controller.setFocused(false);
-        }}
-        onMouseEnter={() => {
-          controller.setHovered(true);
-        }}
-        onMouseLeave={() => {
-          controller.setHovered(false);
-        }}
       >
         <SidebarRail controller={controller} />
       </div>

@@ -1,16 +1,8 @@
 import { Match, Switch } from "solid-js";
 import type { JSX } from "@solidjs/web";
+import type SidebarTypes from "../types/sidebar";
 
-type IconName =
-  | "banknote"
-  | "catalog"
-  | "grid"
-  | "list"
-  | "pin"
-  | "plus"
-  | "reorder"
-  | "showcases"
-  | "swap";
+type IconName = SidebarTypes.IconName;
 
 interface ItemIconProperties {
   readonly elementClass?: string;
@@ -134,6 +126,4 @@ const BanknoteGlyph = function BanknoteGlyph(): JSX.Element {
     ItemIcon,
   };
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export type { IconName };
 export default sidebarIconModule;

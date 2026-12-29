@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/capitalized-comments, eslint/max-lines-per-function, eslint/one-var, eslint/sort-imports, unicorn-js/no-adjacent-block-comments -- Grid cell dispatches one Showcase node to its catalog, note, or grouping card cell. */
+/* oxlint-disable eslint/arrow-body-style, eslint/capitalized-comments, eslint/max-lines-per-function, eslint/one-var, eslint/sort-imports, unicorn-js/no-adjacent-block-comments -- Grid cell dispatches one Showcase node to its catalog, note, or grouping card cell. */
 /* Solid port mirrors the React showcase source for behavior parity; jscpd skips the marked cross-app duplicate blocks. */
 import { Show, type ComponentProps, createEffect, createMemo } from "solid-js";
 /* jscpd:ignore-start */
@@ -12,6 +12,7 @@ import showcaseItemsGridActionsModule from "./showcase-items-grid-actions";
 import showcaseItemsGridCardsModule from "./showcase-items-grid-cards";
 import showcaseItemsGridItemModule from "./showcase-items-grid-item";
 import showcaseItemsGridMenuModule from "./showcase-items-grid-menu";
+import performanceRowsModule from "../lib/performance-rows";
 
 type ShowcaseCellGridProperties =
   ShowcaseItemsGridTypes["ShowcaseCellGridProperties"];
@@ -39,22 +40,9 @@ interface GridItemListOptions {
   readonly grid: ShowcaseCellGridProperties;
   readonly reorder: ShowcaseReorderController;
 }
+/* jscpd:ignore-end */
 
-const reportShowcaseCardRenderSolid = function reportShowcaseCardRenderSolid(
-    /* jscpd:ignore-end */
-    nodeIdSolid: number,
-  ): void {
-    if (!import.meta.env.DEV) {
-      return;
-    }
-    const performanceRowsSolid = (
-      globalThis as typeof globalThis & {
-        __noteHarborPerformanceRows?: Set<number>;
-      }
-    ).__noteHarborPerformanceRows;
-    performanceRowsSolid?.add(nodeIdSolid);
-  },
-  { isCatalogEntry, isContainer, showcaseNodeLabel } =
+const { isCatalogEntry, isContainer, showcaseNodeLabel } =
     showcaseItemsGridActionsModule,
   { renderCatalogEntryCard, renderGroupingCard, renderNoteCard } =
     showcaseItemsGridCardsModule,
@@ -178,12 +166,27 @@ const reportShowcaseCardRenderSolid = function reportShowcaseCardRenderSolid(
   ShowcaseGridItemComponent = function ShowcaseGridItemComponent(
     properties: Readonly<ShowcaseGridItemProperties>,
   ): JSX.Element {
-    createEffect(
-      () => properties.node.id,
-      (nodeIdSolid): void => {
-        reportShowcaseCardRenderSolid(nodeIdSolid);
-      },
-    );
+    if (import.meta.env.DEV) {
+      const renderSignature = createMemo((): ShowcaseGridItemProperties => {
+        return {
+          actions: properties.actions,
+          drawerDraggedId: properties.drawerDraggedId,
+          drawerTarget: properties.drawerTarget,
+          dropPlacement: properties.dropPlacement,
+          grid: properties.grid,
+          isDragged: properties.isDragged,
+          isDrawerOpen: properties.isDrawerOpen,
+          isSpringing: properties.isSpringing,
+          node: properties.node,
+        };
+      });
+      createEffect(
+        () => renderSignature(),
+        (signature: Readonly<ShowcaseGridItemProperties>): void => {
+          performanceRowsModule.reportPerformanceRow(signature.node.id);
+        },
+      );
+    }
     return (
       <Show
         when={isCatalogEntry(properties.node)}

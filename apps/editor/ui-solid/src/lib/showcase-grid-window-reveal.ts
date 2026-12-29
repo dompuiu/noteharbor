@@ -202,16 +202,22 @@ const {
     indexSolid: number,
     selectorSolid: string | undefined,
   ): RevealTarget | undefined {
-    const gridSolid = contextSolid.gridReference.current,
-      itemSolid = contextSolid.items.at(indexSolid);
-    if (!gridSolid || !itemSolid) {
+    const gridSolid = contextSolid.gridReference.current;
+    if (
+      indexSolid < 0 ||
+      indexSolid >= contextSolid.items.length ||
+      !gridSolid
+    ) {
       return undefined;
     }
     return {
       context: contextSolid,
       grid: gridSolid,
       index: indexSolid,
-      selector: resolveRevealSelectorSolid(itemSolid, selectorSolid),
+      selector: resolveRevealSelectorSolid(
+        contextSolid.items[indexSolid],
+        selectorSolid,
+      ),
     };
   },
   isGridItemRevealedSolid = function isGridItemRevealedSolid(
