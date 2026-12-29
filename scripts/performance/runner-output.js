@@ -5,9 +5,19 @@ import metricsModule from "./metrics.js";
 
 /** @typedef {import("./metrics.js").MetricRecord} MetricRecord */
 /** @typedef {import("./runner-types.js").BaselineFile} BaselineFile */
+/** @typedef {import("./runner-types.js").Comparison} Comparison */
+/** @typedef {import("./runner-types.js").ComparisonMetric} ComparisonMetric */
+/** @typedef {import("./runner-types.js").ComparisonTree} ComparisonTree */
+/** @typedef {import("./runner-types.js").ModeName} ModeName */
+/** @typedef {import("./runner-types.js").RunResult} RunResult */
+/** @typedef {import("./runner-types.js").RunTree} RunTree */
 /** @typedef {import("./runner-types.js").RunnerOptions} RunnerOptions */
+/** @typedef {import("./runner-types.js").UiName} UiName */
 
-const { computeDelta } = metricsModule;
+const { computeDelta } = metricsModule,
+  METRIC_WIDTH = 38,
+  VALUE_WIDTH = 12,
+  METRIC_INDENT = "  ";
 
 /**
 @param {number} value
@@ -74,7 +84,153 @@ const printReports = function printReports(fixtures, options, baseline) {
   }
 };
 
+/**
+@param {ComparisonMetric} entry
+@returns {string}
+*/
+const comparisonDeltaText = function comparisonDeltaText(entry) {
+  const { absolute, percent } = entry.delta;
+  if (absolute === undefined) {
+    return "delta n/a";
+  }
+  if (percent === undefined) {
+    return `delta ${signed(absolute)}`;
+  }
+  return `delta ${signed(absolute)} (${signed(percent)}%)`;
+};
+
+/**
+@param {string} name
+@param {ComparisonMetric} entry
+@returns {string}
+*/
+const comparisonRow = function comparisonRow(name, entry) {
+  const reactValue = String(entry.react).padStart(VALUE_WIDTH),
+    solidValue = String(entry.solid).padStart(VALUE_WIDTH);
+  return `  ${name.padEnd(METRIC_WIDTH)} react ${reactValue}  solid ${solidValue}  ${comparisonDeltaText(entry)}`;
+};
+
+/**
+@param {string} ui
+@param {RunResult | undefined} run
+@returns {void}
+*/
+const printRunProblems = function printRunProblems(ui, run) {
+  if (run === undefined) {
+    console.log(`  ${ui}: missing run`);
+    return;
+  }
+  if (run.error !== undefined) {
+    console.log(`  ${ui} error: ${run.error}`);
+  }
+  for (const phase of run.phases) {
+    if (phase.error !== undefined) {
+      console.log(`  ${ui} phase ${phase.name} failed: ${phase.error}`);
+    }
+  }
+};
+
+/**
+@param {string} ui
+@param {RunResult} run
+@returns {void}
+*/
+const printSingleRun = function printSingleRun(ui, run) {
+  console.log(`  ${ui}:`);
+  const names = Object.keys(run.metrics).toSorted((left, right) =>
+    left.localeCompare(right),
+  );
+  for (const name of names) {
+    console.log(`${METRIC_INDENT}${name}: ${run.metrics[name]}`);
+  }
+};
+
+/**
+@param {Comparison} comparison
+@returns {void}
+*/
+const printComparisonMetrics = function printComparisonMetrics(comparison) {
+  for (const [name, entry] of Object.entries(comparison.metrics)) {
+    console.log(comparisonRow(name, entry));
+  }
+};
+
+/**
+@param {{ readonly mode: ModeName, readonly runs: RunTree, readonly size: number, readonly uiNames: readonly UiName[] }} options
+@returns {void}
+*/
+const printSectionProblems = function printSectionProblems({
+  mode,
+  runs,
+  size,
+  uiNames,
+}) {
+  const key = String(size);
+  for (const ui of uiNames) {
+    printRunProblems(ui, runs[ui]?.[mode]?.[key]);
+  }
+};
+
+/**
+@param {{ readonly comparison: Comparison | undefined, readonly mode: ModeName, readonly runs: RunTree, readonly size: number, readonly uiNames: readonly UiName[] }} options
+@returns {void}
+*/
+const printComparisonBody = function printComparisonBody({
+  comparison,
+  mode,
+  runs,
+  size,
+  uiNames,
+}) {
+  if (comparison !== undefined) {
+    printComparisonMetrics(comparison);
+    return;
+  }
+  const key = String(size);
+  for (const ui of uiNames) {
+    const run = runs[ui]?.[mode]?.[key];
+    if (run !== undefined) {
+      printSingleRun(ui, run);
+    }
+  }
+};
+
+/**
+@param {{ readonly comparison: Comparison | undefined, readonly mode: ModeName, readonly runs: RunTree, readonly size: number, readonly uiNames: readonly UiName[] }} options
+@returns {void}
+*/
+const printComparisonSection = function printComparisonSection(options) {
+  console.log(`\nMode ${options.mode} fixture ${options.size}`);
+  printSectionProblems(options);
+  printComparisonBody(options);
+};
+
+/**
+@param {{ readonly comparisons: ComparisonTree, readonly modeNames: readonly ModeName[], readonly runs: RunTree, readonly sizes: readonly number[], readonly uiNames: readonly UiName[] }} options
+@returns {void}
+*/
+const printComparisons = function printComparisons({
+  comparisons,
+  modeNames,
+  runs,
+  sizes,
+  uiNames,
+}) {
+  for (const mode of modeNames) {
+    for (const size of sizes) {
+      printComparisonSection({
+        comparison: comparisons[mode]?.[String(size)],
+        mode,
+        runs,
+        size,
+        uiNames,
+      });
+    }
+  }
+};
+
 const runnerOutputModule = {
+  printComparisons,
   printReports,
 };
 

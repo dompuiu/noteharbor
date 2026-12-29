@@ -3,20 +3,26 @@
 /* eslint-disable typescript/prefer-readonly-parameter-types -- Playwright, SQLite, and child-process handles are mutable APIs. */
 /* eslint-disable eslint/one-var -- Individual JSDoc-annotated declarations keep checkJs types bound to each function. */
 /* eslint-disable eslint/max-statements -- Interaction phases list independent steps. */
+/* eslint-disable eslint/max-lines -- Interaction measurement steps stay together. */
 /* eslint-disable unicorn-js/prefer-dispose, unicorn-js/try-complexity -- Browser handles close in finally blocks. */
 import measureBrowserModule from "./measure-browser.js";
 import measureConstantsModule from "./measure-constants.js";
 import measureLoadModule from "./measure-load.js";
 import measurePageInteractionsModule from "./measure-page-interactions.js";
+import measurePhasesModule from "./measure-phases.js";
 import measureScrollModule from "./measure-scroll.js";
 import measureSlideshowModule from "./measure-slideshow.js";
 import measureTimingModule from "./measure-timing.js";
 import metricsModule from "./metrics.js";
 import processChildrenModule from "./process-children.js";
+import runSequentially from "./sequential.js";
 
 /** @typedef {import("./measure-types.js").FixturePlan} FixturePlan */
 /** @typedef {import("./measure-types.js").MeasuredPage} MeasuredPage */
 /** @typedef {import("./measure-types.js").Page} Page */
+/** @typedef {import("./runner-types.js").PhaseResult} PhaseResult */
+/** @typedef {{ readonly measured: MeasuredPage, readonly page: Page, readonly plan: FixturePlan }} InteractionContext */
+/** @typedef {{ readonly name: string, readonly run: (context: InteractionContext) => Promise<Record<string, number>> }} InteractionStep */
 
 const {
     ACTION_TIMEOUT_MS,
@@ -48,6 +54,8 @@ const {
     uncheckSelectionInPage,
   } = measurePageInteractionsModule,
   { measureScroll } = measureScrollModule,
+  { INTERACTION_PHASE_NAMES, capturePhase, failedPhases, mergePhaseMetrics } =
+    measurePhasesModule,
   { waitForTableReady } = measureLoadModule,
   { measureSlideshow } = measureSlideshowModule,
   { commitSummary } = measureTimingModule,
@@ -94,7 +102,7 @@ const measureCursor = async function measureCursor(page, plan) {
 /**
 @param {Page} page
 @param {FixturePlan} plan
-@returns {Promise<number>}
+@returns {Promise<Record<string, number>>}
 */
 const measureHover = async function measureHover(page, plan) {
   await parkMouse(page);
@@ -114,7 +122,7 @@ const measureHover = async function measureHover(page, plan) {
       timeout: ACTION_TIMEOUT_MS,
     }),
   );
-  return roundTo(duration, 2);
+  return { hoverPreviewMs: roundTo(duration, 2) };
 };
 
 /**
@@ -249,36 +257,52 @@ const prepareInteractionPage = async function prepareInteractionPage(
   await installKeyTiming(page);
 };
 
+/** @type {readonly InteractionStep[]} */
+const INTERACTION_STEPS = [
+  {
+    name: "selection",
+    run: async (context) => measureSelection(context.page, context.plan),
+  },
+  {
+    name: "cursor",
+    run: async (context) => measureCursor(context.page, context.plan),
+  },
+  {
+    name: "hover",
+    run: async (context) => measureHover(context.page, context.plan),
+  },
+  {
+    name: "drag",
+    run: async (context) => measureDrag(context.page, context.plan),
+  },
+  {
+    name: "scroll",
+    run: async (context) => measureScrollPhase(context.page, context.measured),
+  },
+  {
+    name: "slideshow",
+    run: async (context) => measureSlideshow(context.page, context.measured),
+  },
+];
+
 /**
-@param {Page} page
-@param {MeasuredPage} measured
-@param {FixturePlan} plan
-@returns {Promise<Record<string, number>>}
+@param {{ readonly measured: MeasuredPage, readonly page: Page, readonly plan: FixturePlan }} context
+@returns {Promise<{ readonly metrics: Record<string, number>, readonly phases: readonly PhaseResult[] }>}
 */
 const measureInteractionMetrics = async function measureInteractionMetrics(
-  page,
-  measured,
-  plan,
+  context,
 ) {
-  const selection = await measureSelection(page, plan),
-    cursor = await measureCursor(page, plan),
-    hoverMs = await measureHover(page, plan),
-    drag = await measureDrag(page, plan),
-    scroll = await measureScrollPhase(page, measured),
-    slideshow = await measureSlideshow(page, measured);
-  return {
-    ...selection,
-    ...cursor,
-    ...drag,
-    ...scroll,
-    ...slideshow,
-    hoverPreviewMs: hoverMs,
-  };
+  /** @type {PhaseResult[]} */
+  const phases = [];
+  await runSequentially(INTERACTION_STEPS, async (step) => {
+    phases.push(await capturePhase(step.name, async () => step.run(context)));
+  });
+  return { metrics: mergePhaseMetrics(phases), phases };
 };
 
 /**
 @param {{ readonly measured: MeasuredPage, readonly page: Page, readonly plan: FixturePlan, readonly tableUrl: string }} options
-@returns {Promise<Record<string, number>>}
+@returns {Promise<{ readonly metrics: Record<string, number>, readonly phases: readonly PhaseResult[] }>}
 */
 const measureInteractionPhase = async function measureInteractionPhase({
   measured,
@@ -286,8 +310,15 @@ const measureInteractionPhase = async function measureInteractionPhase({
   plan,
   tableUrl,
 }) {
-  await prepareInteractionPage(page, plan, tableUrl);
-  return measureInteractionMetrics(page, measured, plan);
+  try {
+    await prepareInteractionPage(page, plan, tableUrl);
+  } catch (error) {
+    return {
+      metrics: {},
+      phases: failedPhases(INTERACTION_PHASE_NAMES, error),
+    };
+  }
+  return measureInteractionMetrics({ measured, page, plan });
 };
 
 const measureInteractionsModule = {

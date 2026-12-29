@@ -15,6 +15,18 @@ const isWindows = process.platform === "win32",
   children = new Set();
 
 /**
+@param {import("node:stream").Readable} stream
+@returns {{ text: string }}
+*/
+const captureOutput = function captureOutput(stream) {
+  const state = { text: "" };
+  stream.on("data", (chunk) => {
+    state.text += String(chunk);
+  });
+  return state;
+};
+
+/**
 @param {number} milliseconds
 @returns {Promise<void>}
 */
@@ -118,6 +130,7 @@ const spawnChild = function spawnChild(command, arguments_, options) {
 };
 
 const processChildrenModule = {
+  captureOutput,
   sleep,
   spawnChild,
   stopAllProcesses,

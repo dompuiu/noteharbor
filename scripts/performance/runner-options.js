@@ -5,8 +5,10 @@ import nodePath from "node:path";
 
 import planModule from "./plan.js";
 
+/** @typedef {import("./runner-types.js").ModeChoice} ModeChoice */
 /** @typedef {import("./runner-types.js").ParsedOptions} ParsedOptions */
 /** @typedef {import("./runner-types.js").OptionUpdate} OptionUpdate */
+/** @typedef {import("./runner-types.js").UiChoice} UiChoice */
 
 const { resolve } = nodePath,
   { FIXTURE_SIZES } = planModule,
@@ -16,7 +18,13 @@ const { resolve } = nodePath,
   EXIT_USAGE = 2,
   THROTTLE_ENV = "NOTE_HARBOR_BENCH_THROTTLE",
   USAGE =
-    "usage: pnpm benchmark [-- --sizes 5000,20000] [-- --update-baseline] [-- --baseline path] [-- --skip-build] [-- --throttle n]";
+    "usage: pnpm benchmark [-- --sizes 5000,20000] [-- --ui react|solid|both] [-- --mode dev|prod|both] [-- --update-baseline] [-- --baseline path] [-- --skip-build] [-- --throttle n]";
+
+/** @type {readonly UiChoice[]} */
+const UI_CHOICES = ["react", "solid", "both"];
+
+/** @type {readonly ModeChoice[]} */
+const MODE_CHOICES = ["dev", "prod", "both"];
 
 /**
 @param {string} message
@@ -58,6 +66,38 @@ const parseThrottle = function parseThrottle(raw) {
 };
 
 /**
+@template {string} T
+@param {string} raw
+@param {readonly T[]} choices
+@param {string} label
+@returns {T}
+*/
+const parseChoice = function parseChoice(raw, choices, label) {
+  const value = raw.trim().toLowerCase(),
+    match = choices.find((choice) => choice === value);
+  if (match === undefined) {
+    throw usageError(`unknown ${label} "${raw}"`);
+  }
+  return match;
+};
+
+/**
+@param {string} raw
+@returns {ModeChoice}
+*/
+const parseMode = function parseMode(raw) {
+  return parseChoice(raw, MODE_CHOICES, "mode");
+};
+
+/**
+@param {string} raw
+@returns {UiChoice}
+*/
+const parseUi = function parseUi(raw) {
+  return parseChoice(raw, UI_CHOICES, "UI");
+};
+
+/**
 @param {string} argument
 @returns {OptionUpdate | undefined}
 */
@@ -72,6 +112,32 @@ const parseFlagOption = function parseFlagOption(argument) {
 };
 
 /**
+@param {string} nextArgument
+@param {string} root
+@returns {OptionUpdate}
+*/
+const parseBaselineOption = function parseBaselineOption(nextArgument, root) {
+  return { baselinePath: resolve(root, nextArgument) };
+};
+
+/**
+@param {string} nextArgument
+@returns {OptionUpdate}
+*/
+const parseThrottleOption = function parseThrottleOption(nextArgument) {
+  return { throttleRate: parseThrottle(nextArgument) };
+};
+
+/** @type {Readonly<Record<string, ((nextArgument: string, root: string) => OptionUpdate) | undefined>>} */
+const VALUE_OPTIONS = {
+  "--baseline": parseBaselineOption,
+  "--mode": (nextArgument) => ({ mode: parseMode(nextArgument) }),
+  "--sizes": (nextArgument) => ({ sizes: parseSizes(nextArgument) }),
+  "--throttle": parseThrottleOption,
+  "--ui": (nextArgument) => ({ ui: parseUi(nextArgument) }),
+};
+
+/**
 @param {string} argument
 @param {string} nextArgument
 @param {string} root
@@ -82,20 +148,11 @@ const parseValueOption = function parseValueOption(
   nextArgument,
   root,
 ) {
-  switch (argument) {
-    case "--baseline": {
-      return { baselinePath: resolve(root, nextArgument) };
-    }
-    case "--sizes": {
-      return { sizes: parseSizes(nextArgument) };
-    }
-    case "--throttle": {
-      return { throttleRate: parseThrottle(nextArgument) };
-    }
-    default: {
-      throw usageError(`unknown option "${argument}"`);
-    }
+  const parser = VALUE_OPTIONS[argument];
+  if (parser === undefined) {
+    throw usageError(`unknown option "${argument}"`);
   }
+  return parser(nextArgument, root);
 };
 
 /**
@@ -117,7 +174,7 @@ const parseOption = function parseOption(argument, nextArgument, root) {
 @returns {boolean}
 */
 const isValueOption = function isValueOption(argument) {
-  return ["--baseline", "--sizes", "--throttle"].includes(argument);
+  return Object.hasOwn(VALUE_OPTIONS, argument);
 };
 
 /**
@@ -177,12 +234,14 @@ const optionStep = function optionStep(context, index, argument) {
 const defaultOptions = function defaultOptions(root) {
   return {
     baselinePath: resolve(root, BASELINE_DEFAULT),
+    mode: "dev",
     shouldSkipBuild: false,
     shouldUpdateBaseline: false,
     sizes: FIXTURE_SIZES,
     throttleRate: parseThrottle(
       process.env[THROTTLE_ENV] ?? String(DEFAULT_THROTTLE_RATE),
     ),
+    ui: "react",
   };
 };
 
@@ -198,6 +257,12 @@ const parseArguments = function parseArguments(arguments_, root) {
     const step = optionStep(context, index, arguments_[index]);
     ({ index } = step);
     Object.assign(options, step.update);
+  }
+  if (
+    options.shouldUpdateBaseline &&
+    (options.ui !== "react" || options.mode !== "dev")
+  ) {
+    throw usageError("--update-baseline requires the React dev baseline run");
   }
   return options;
 };

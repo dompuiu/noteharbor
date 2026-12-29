@@ -6,7 +6,6 @@
 /* eslint-disable eslint/max-statements -- Process startup lists independent steps. */
 /* eslint-disable unicorn-js/try-complexity -- Startup guards wrap health probes. */
 import { createInterface } from "node:readline";
-import nodePath from "node:path";
 
 import processChildrenModule from "./process-children.js";
 import processHttpModule from "./process-http.js";
@@ -14,27 +13,12 @@ import processHttpModule from "./process-http.js";
 /** @typedef {import("node:child_process").ChildProcess} ChildProcess */
 /** @typedef {{ readonly child: ChildProcess, readonly port: number, readonly url: string }} ServerHandle */
 /** @typedef {{ readonly binaryPath: string, readonly dataDir: string }} StartServerOptions */
-/** @typedef {{ readonly apiPort: number, readonly uiDirectory: string }} StartViteOptions */
 /** @typedef {{ readonly child: ChildProcess, readonly stderr: { text: string }, readonly stdout: ChildProcess["stdout"] }} ServerProcess */
-/** @typedef {{ readonly child: ChildProcess, readonly output: { text: string }, readonly port: number, readonly url: string }} ViteProcess */
 
-const { join } = nodePath,
-  { spawnChild, stopProcess } = processChildrenModule,
-  { freePort, waitForHttp } = processHttpModule,
+const { captureOutput, spawnChild, stopProcess } = processChildrenModule,
+  { waitForHttp } = processHttpModule,
   SERVER_LISTEN = /Server listening on https?:\/\/[^:]+:(?<port>\d+)/,
   HEALTH_TIMEOUT_MS = 30_000;
-
-/**
-@param {import("node:stream").Readable} stream
-@returns {{ text: string }}
-*/
-const captureStream = function captureStream(stream) {
-  const state = { text: "" };
-  stream.on("data", (chunk) => {
-    state.text += String(chunk);
-  });
-  return state;
-};
 
 /**
 @param {StartServerOptions} options
@@ -151,7 +135,7 @@ const spawnServerProcess = function spawnServerProcess(options) {
   if (child.stderr === null) {
     throw new Error("startServer: pipes are unavailable");
   }
-  return { child, stderr: captureStream(child.stderr), stdout: child.stdout };
+  return { child, stderr: captureOutput(child.stderr), stdout: child.stdout };
 };
 
 /**
@@ -171,99 +155,8 @@ const startServer = async function startServer(options) {
   return { child, port, url };
 };
 
-/**
-@param {number} apiPort
-@param {string} uiDirectory
-@returns {import("node:child_process").SpawnOptions}
-*/
-const viteSpawnOptions = function viteSpawnOptions(apiPort, uiDirectory) {
-  return {
-    cwd: uiDirectory,
-    env: { ...process.env, NOTE_HARBOR_API_PORT: String(apiPort) },
-    stdio: ["ignore", "pipe", "pipe"],
-  };
-};
-
-/**
-@param {string} uiDirectory
-@param {number} port
-@returns {readonly string[]}
-*/
-const viteArguments = function viteArguments(uiDirectory, port) {
-  return [
-    join(uiDirectory, "node_modules", "vite", "bin", "vite.js"),
-    "--host",
-    "127.0.0.1",
-    "--port",
-    String(port),
-    "--strictPort",
-  ];
-};
-
-/**
-@param {number} apiPort
-@param {string} uiDirectory
-@param {number} port
-@returns {{ readonly child: ChildProcess, readonly output: { text: string } }}
-*/
-const spawnViteProcess = function spawnViteProcess(apiPort, uiDirectory, port) {
-  const child = spawnChild(
-      process.execPath,
-      viteArguments(uiDirectory, port),
-      viteSpawnOptions(apiPort, uiDirectory),
-    ),
-    { stderr, stdout } = child;
-  if (stdout === null || stderr === null) {
-    throw new Error("startVite: pipes are unavailable");
-  }
-  const output = captureStream(stdout);
-  stderr.on("data", (chunk) => {
-    output.text += String(chunk);
-  });
-  return { child, output };
-};
-
-/**
-@param {StartViteOptions} options
-@returns {Promise<ViteProcess>}
-*/
-const spawnVite = async function spawnVite({ apiPort, uiDirectory }) {
-  const port = await freePort(),
-    { child, output } = spawnViteProcess(apiPort, uiDirectory, port);
-  return { child, output, port, url: `http://127.0.0.1:${port}` };
-};
-
-/**
-@param {unknown} error
-@param {string} output
-@returns {Error}
-*/
-const viteStartError = function viteStartError(error, output) {
-  let detail = String(error);
-  if (error instanceof Error) {
-    detail = error.message;
-  }
-  return new Error(`startVite: ${detail}\n${output}`, { cause: error });
-};
-
-/**
-@param {StartViteOptions} options
-@returns {Promise<ServerHandle>}
-*/
-const startVite = async function startVite(options) {
-  const { child, output, port, url } = await spawnVite(options);
-  try {
-    await waitForHttp(`${url}/`);
-  } catch (error) {
-    await stopProcess(child);
-    throw viteStartError(error, output.text);
-  }
-  return { child, port, url };
-};
-
 const processServersModule = {
   startServer,
-  startVite,
 };
 
 export default processServersModule;

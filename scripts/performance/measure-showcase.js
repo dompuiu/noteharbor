@@ -246,12 +246,32 @@ const measureShowcasePhase = async function measureShowcasePhase({
 };
 
 /**
-@param {Browser} browser
-@param {string} baseUrl
-@param {FixturePlan} plan
+@param {Page} page
+@param {boolean} shouldWaitForOverlay
 @returns {Promise<void>}
 */
-const warmupApp = async function warmupApp(browser, baseUrl, plan) {
+const waitForWarmupOverlay = async function waitForWarmupOverlay(
+  page,
+  shouldWaitForOverlay,
+) {
+  if (!shouldWaitForOverlay) {
+    return;
+  }
+  await page.waitForSelector(".table-perf-overlay", {
+    timeout: READY_TIMEOUT_MS,
+  });
+};
+
+/**
+@param {{ readonly browser: Browser, readonly baseUrl: string, readonly plan: FixturePlan, readonly shouldWaitForOverlay: boolean }} options
+@returns {Promise<void>}
+*/
+const warmupApp = async function warmupApp({
+  browser,
+  baseUrl,
+  plan,
+  shouldWaitForOverlay,
+}) {
   const context = await createContext(browser);
   try {
     const measured = await createMeasuredPage(context, 1),
@@ -261,9 +281,7 @@ const warmupApp = async function warmupApp(browser, baseUrl, plan) {
       { timeout: READY_TIMEOUT_MS, waitUntil: "domcontentloaded" },
     );
     await waitForTableReady(page, plan.primaryNoteCount);
-    await page.waitForSelector(".table-perf-overlay", {
-      timeout: READY_TIMEOUT_MS,
-    });
+    await waitForWarmupOverlay(page, shouldWaitForOverlay);
   } finally {
     await context.close();
   }

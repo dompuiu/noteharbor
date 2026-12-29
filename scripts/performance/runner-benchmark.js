@@ -3,19 +3,21 @@
 /* eslint-disable typescript/prefer-readonly-parameter-types -- Playwright, SQLite, and child-process handles are mutable APIs. */
 /* eslint-disable eslint/one-var -- Individual JSDoc-annotated declarations keep checkJs types bound to each function. */
 /* eslint-disable eslint/max-statements -- Measurement orchestration lists independent steps. */
+/* eslint-disable eslint/max-lines-per-function -- Setup and teardown stay together around measurements. */
 /* eslint-disable unicorn-js/prefer-dispose, unicorn-js/try-complexity -- Browser and server handles close in finally blocks. */
-import { mkdirSync, rmSync } from "node:fs";
 import nodePath from "node:path";
 
 import budgetsModule from "./budgets.js";
-import fixturesModule from "./fixtures.js";
 import measureModule from "./measure.js";
 import metricsModule from "./metrics.js";
 import planModule from "./plan.js";
 import processesModule from "./processes.js";
 import runSequentially from "./sequential.js";
+import runnerCompareModule from "./runner-compare.js";
+import runnerFixtureModule from "./runner-fixture.js";
 import runnerIoModule from "./runner-io.js";
 import runnerOutputModule from "./runner-output.js";
+import runnerTargetsModule from "./runner-targets.js";
 
 /** @typedef {import("./plan.js").FixturePlan} FixturePlan */
 /** @typedef {import("./metrics.js").MetricRecord} MetricRecord */
@@ -23,20 +25,14 @@ import runnerOutputModule from "./runner-output.js";
 /** @typedef {import("./runner-types.js").Browser} Browser */
 /** @typedef {import("./runner-types.js").RunnerOptions} RunnerOptions */
 
-const { join, resolve } = nodePath,
+const { resolve } = nodePath,
   { BUDGETS } = budgetsModule,
-  { seedDatabase } = fixturesModule,
-  { launchBrowser, measureFixture, warmupApp } = measureModule,
+  { launchBrowser, measureFixture } = measureModule,
   { evaluateBudgets, formatViolation } = metricsModule,
   { createFixturePlan } = planModule,
-  {
-    buildServer,
-    initializeSchema,
-    serverBinaryPath,
-    startServer,
-    startVite,
-    stopProcess,
-  } = processesModule,
+  { buildServer } = processesModule,
+  { runComparisonBenchmark } = runnerCompareModule,
+  { measureThroughUi, withFixtureServer } = runnerFixtureModule,
   {
     environmentInfo,
     mergeBaselineFixtures,
@@ -45,95 +41,11 @@ const { join, resolve } = nodePath,
     writeJson,
   } = runnerIoModule,
   { printReports } = runnerOutputModule,
+  { isBaselineRun } = runnerTargetsModule,
   ARTIFACT_DIR = "target/performance",
-  FIXTURES_DIR = "fixtures",
   LATEST_FILE = "latest.json",
   EXIT_FAILURE = 1,
   EXIT_OK = 0;
-
-/**
-@param {{ readonly browser: Browser, readonly options: RunnerOptions, readonly plan: FixturePlan, readonly url: string }} input
-@returns {Promise<MetricRecord>}
-*/
-const measureThroughVite = async function measureThroughVite({
-  browser,
-  options,
-  plan,
-  url,
-}) {
-  await warmupApp(browser, url, plan);
-  const metrics = await measureFixture({
-    baseUrl: url,
-    browser,
-    plan,
-    throttleRate: options.throttleRate,
-  });
-  return roundMetrics(metrics);
-};
-
-/**
-@param {{ readonly api: import("./process-servers.js").ServerHandle, readonly browser: Browser, readonly options: RunnerOptions, readonly plan: FixturePlan }} input
-@returns {Promise<MetricRecord>}
-*/
-const measureOnVite = async function measureOnVite({
-  api,
-  browser,
-  options,
-  plan,
-}) {
-  const uiDirectory = join(options.root, "apps", "editor", "ui-react"),
-    vite = await startVite({ apiPort: api.port, uiDirectory });
-  try {
-    return await measureThroughVite({
-      browser,
-      options,
-      plan,
-      url: vite.url,
-    });
-  } finally {
-    await stopProcess(vite.child);
-  }
-};
-
-/**
-@param {RunnerOptions} options
-@param {FixturePlan} plan
-@returns {string}
-*/
-const prepareFixtureDirectory = function prepareFixtureDirectory(
-  options,
-  plan,
-) {
-  const fixtureDirectory = join(
-    options.root,
-    ARTIFACT_DIR,
-    FIXTURES_DIR,
-    String(plan.size),
-  );
-  rmSync(fixtureDirectory, { force: true, recursive: true });
-  mkdirSync(fixtureDirectory, { recursive: true });
-  return fixtureDirectory;
-};
-
-/**
-@param {RunnerOptions} options
-@param {FixturePlan} plan
-@param {string} fixtureDirectory
-@returns {Promise<string>}
-*/
-const seedFixtureDatabase = async function seedFixtureDatabase(
-  options,
-  plan,
-  fixtureDirectory,
-) {
-  const binaryPath = serverBinaryPath({ root: options.root });
-  await initializeSchema({ binaryPath, dataDir: fixtureDirectory });
-  const seeded = seedDatabase({ dataDir: fixtureDirectory, plan });
-  console.log(
-    `[bench] fixture ${plan.size}: ${seeded.notes} notes, ${plan.collections.length} collections, ${seeded.showcaseCards} showcase cards, ${seeded.imageFiles} image files`,
-  );
-  return binaryPath;
-};
 
 /**
 @param {{ readonly browser: Browser, readonly options: RunnerOptions, readonly plan: FixturePlan }} input
@@ -144,14 +56,22 @@ const runFixtureBenchmark = async function runFixtureBenchmark({
   options,
   plan,
 }) {
-  const fixtureDirectory = prepareFixtureDirectory(options, plan),
-    binaryPath = await seedFixtureDatabase(options, plan, fixtureDirectory),
-    api = await startServer({ binaryPath, dataDir: fixtureDirectory });
-  try {
-    return await measureOnVite({ api, browser, options, plan });
-  } finally {
-    await stopProcess(api.child);
-  }
+  return withFixtureServer({
+    action: async (api) => {
+      const metrics = await measureThroughUi({
+        apiPort: api.port,
+        browser,
+        measure: measureFixture,
+        mode: "dev",
+        options,
+        plan,
+        ui: "react",
+      });
+      return roundMetrics(metrics);
+    },
+    options,
+    plan,
+  });
 };
 
 /**
@@ -238,6 +158,9 @@ const runBenchmark = async function runBenchmark(options) {
   if (!options.shouldSkipBuild) {
     console.log("[bench] building Rust editor server");
     buildServer({ root: options.root });
+  }
+  if (!isBaselineRun(options)) {
+    return runComparisonBenchmark(options);
   }
   const browser = await launchBrowser();
   try {

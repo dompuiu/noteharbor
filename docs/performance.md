@@ -69,9 +69,10 @@ dev build's prop-diff timeline logging does not dominate the measurements; the
 - **Image requests**: count requests to `/api/images/` during the initial
   table load, table scroll, slideshow steps, and showcase load.
 
-Artifacts go to `target/performance/latest.json`. The checked-in baseline is
-`docs/performance-baseline.json`; every run prints `value`, baseline and
-delta for each metric.
+Artifacts go to `target/performance/latest.json` for the default React
+baseline run, or `target/performance/comparison.json` for comparison runs. The
+checked-in baseline is `docs/performance-baseline.json`; every baseline run
+prints `value`, baseline and delta for each metric.
 
 ## Commands
 
@@ -103,10 +104,38 @@ Refresh the checked-in baseline after an intentional change:
 pnpm benchmark -- --update-baseline
 ```
 
-The command exits `0` when every budget passes, `1` when a budget fails or a
-phase errors, and `2` for bad arguments. `--update-baseline` merges measured
-sizes into the existing baseline and updates it only after budgets pass. The
-unit suite for the pure harness pieces runs with the other script tests:
+Run React, Solid, or both in dev and production and print side-by-side metrics
+with Solid-minus-React deltas:
+
+```bash
+pnpm benchmark -- --ui both --mode both
+pnpm benchmark -- --ui solid --mode prod --sizes 5000 --skip-build
+```
+
+`--ui` accepts `react`, `solid`, or `both` and defaults to `react`. `--mode`
+accepts `dev`, `prod`, or `both` and defaults to `dev`. The default React dev
+run keeps using `latest.json`, budgets, and `--update-baseline`;
+`--update-baseline` refuses any other UI or mode combination. Every UI, mode,
+and size run re-seeds the same deterministic fixture before measuring so
+interactions that change rows do not leak between UIs. Production runs build
+the UI with Vite, then serve the build through Vite preview; `--skip-build`
+skips both the Rust server build and the UI production build.
+
+Comparison runs write `target/performance/comparison.json`. It holds the
+measured metrics and phase status per UI, mode, and size plus per-mode and
+per-size metric deltas. The runner exits non-zero when a run errors, a
+measurement phase fails or is missing, or the two UIs disagree on which metrics
+a phase produced. The Solid table thumbnail hover preview is not ported yet, so
+a Solid run currently records a failed `hover` phase and `--ui both` exits
+non-zero until that preview lands. Production builds drop the dev-only `?perf`
+overlay, so `initialReactCommit*` and other commit measures stay at zero in
+production.
+
+The command exits `0` when every budget passes or every comparison run
+completes, `1` when a budget or comparison failure occurs or a phase errors,
+and `2` for bad arguments. `--update-baseline` merges measured sizes into the
+existing baseline and updates it only after budgets pass. The unit suite for
+the pure harness pieces runs with the other script tests:
 
 ```bash
 pnpm test:scripts
