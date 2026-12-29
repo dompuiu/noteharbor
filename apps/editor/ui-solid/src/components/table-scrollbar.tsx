@@ -131,6 +131,19 @@ const BOTTOM_GAP = 4,
       unclamped = offset / current.range;
     return Math.min(1, Math.max(0, unclamped));
   },
+  scrollSubscriptionStateFor = function scrollSubscriptionStateFor(
+    properties: Readonly<ScrollbarProperties>,
+  ): {
+    readonly loading: boolean;
+    readonly rows: number;
+    readonly scroller: LockedHTMLDivElement | null;
+  } {
+    return {
+      loading: properties.loading(),
+      rows: properties.rowCount(),
+      scroller: properties.scrollRef.current,
+    };
+  },
   TableScrollbar = function TableScrollbar(
     properties: ScrollbarProperties,
   ): JSX.Element {
@@ -306,13 +319,12 @@ const BOTTOM_GAP = 4,
       state = (): ScrollState => scroll();
 
     createEffect(
-      () => ({ loading: properties.loading(), rows: properties.rowCount() }),
-      (): (() => void) | undefined => {
-        const scroller = properties.scrollRef.current;
-        if (!scroller) {
+      () => scrollSubscriptionStateFor(properties),
+      (subscription): (() => void) | undefined => {
+        if (!subscription.scroller) {
           return undefined;
         }
-        return subscribe(scroller);
+        return subscribe(subscription.scroller);
       },
     );
 

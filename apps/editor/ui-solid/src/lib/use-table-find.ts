@@ -4,6 +4,7 @@ import {
   createEffect,
   createMemo,
   createSignal,
+  untrack,
 } from "solid-js";
 import type DomainTypes from "../types/domain";
 import type TableViewTypes from "../types/table-view";
@@ -30,10 +31,12 @@ interface MatchEffectState {
 interface RevealEffectState {
   readonly id: number | undefined;
   readonly index: number;
+  readonly onRevealMatch: ((noteId: number) => void) | undefined;
 }
 
 const { resolveCurrentIndex, resolveCurrentMatchId, resolveFindMatches } =
     tableFindMatchesModule,
+  INITIAL_RESET_KEY = Symbol("initial find reset key"),
   findInput = function findInput(
     inputReference: LockedReferenceObject<LockedHTMLInputElement | null>,
   ): void {
@@ -177,9 +180,15 @@ const { resolveCurrentIndex, resolveCurrentMatchId, resolveFindMatches } =
       },
       revealStateFor = function revealStateFor(): RevealEffectState {
         if (!isOpen()) {
-          return { id: undefined, index: 0 };
+          return { id: undefined, index: 0, onRevealMatch: undefined };
         }
-        return { id: currentMatchId(), index: currentIndex() };
+        // Callbacks are stable; keep the reveal effect off row-data subscriptions.
+        const current = untrack(options);
+        return {
+          id: currentMatchId(),
+          index: currentIndex(),
+          onRevealMatch: current.onRevealMatch,
+        };
       },
       barPropertiesFor =
         function barPropertiesFor(): TableViewTypes.TableFindBarProperties {
@@ -199,7 +208,7 @@ const { resolveCurrentIndex, resolveCurrentMatchId, resolveFindMatches } =
         },
       barProperties = createMemo(barPropertiesFor);
 
-    let previousResetKey = options().resetKey;
+    let previousResetKey: unknown = INITIAL_RESET_KEY;
     createEffect(
       () => options().resetKey,
       (nextKey) => {
@@ -229,7 +238,7 @@ const { resolveCurrentIndex, resolveCurrentMatchId, resolveFindMatches } =
 
     createEffect(revealStateFor, (state) => {
       if (state.id !== undefined) {
-        options().onRevealMatch?.(state.id);
+        state.onRevealMatch?.(state.id);
       }
     });
 

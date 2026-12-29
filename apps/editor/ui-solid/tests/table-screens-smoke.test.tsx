@@ -178,4 +178,37 @@ describe("table screens smoke", () => {
     await runAllNotesSmoke();
     await runCollectionSmoke();
   });
+
+  test("renders the collection screen without strict-read warnings", async () => {
+    expect.hasAssertions();
+
+    setupApi();
+    const warnings: unknown[][] = [],
+      warn = vi
+        .spyOn(console, "warn")
+        .mockImplementation((...arguments_: unknown[]) => {
+          warnings.push(arguments_);
+        }),
+      rendered = renderRoute(
+        CATALOG_ROUTES.collection(1),
+        () => <CollectionScreen mode="view" />,
+        "/catalog/collections/:id/view",
+      );
+    await resolveStagedWrites();
+    await settleTimers();
+    await resolveStagedWrites();
+    flushStagedWrites();
+
+    expect(
+      warnings.filter((arguments_) =>
+        String(arguments_[0]).includes("STRICT_READ_UNTRACKED"),
+      ),
+    ).toStrictEqual([]);
+    expect(document.querySelector(".table-focus-anchor")).not.toHaveAttribute(
+      "aria-hidden",
+    );
+
+    warn.mockRestore();
+    rendered.unmount();
+  });
 });

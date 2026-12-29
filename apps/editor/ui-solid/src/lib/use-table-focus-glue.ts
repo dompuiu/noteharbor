@@ -17,7 +17,7 @@ interface TableFocusGlueOptions {
   readonly loading: Accessor<boolean>;
   readonly orderKey: Accessor<string>;
   readonly orderedNotes: Accessor<readonly DomainTypes.Note[]>;
-  readonly resetColumnScroll: () => void;
+  readonly resetColumnScroll: (scroller?: LockedHTMLDivElement | null) => void;
   readonly scrollResetKey: Accessor<string>;
   readonly selectAllRef: LockedReferenceObject<LockedHTMLInputElement | null>;
   readonly selectionTabArmedRef: LockedReferenceObject<boolean>;
@@ -56,6 +56,30 @@ const shouldKeepRowCursor = function shouldKeepRowCursor(
       notes: options.orderedNotes(),
     };
   },
+  scrollResetStateFor = function scrollResetStateFor(
+    options: Readonly<TableFocusGlueOptions>,
+  ): {
+    readonly key: string;
+    readonly loading: boolean;
+    readonly scroller: LockedHTMLDivElement | null;
+  } {
+    return {
+      key: options.scrollResetKey(),
+      loading: options.loading(),
+      scroller: options.tableScrollRef.current,
+    };
+  },
+  slideshowStateFor = function slideshowStateFor(
+    options: Readonly<TableFocusGlueOptions>,
+  ): {
+    readonly active: boolean;
+    readonly notes: readonly DomainTypes.Note[];
+  } {
+    return {
+      active: options.slideshowActive(),
+      notes: options.orderedNotes(),
+    };
+  },
   scheduleFocusRow = function scheduleFocusRow(
     noteId: number,
     focusRowByNoteId: (noteId: number | undefined) => void,
@@ -70,12 +94,10 @@ const shouldKeepRowCursor = function shouldKeepRowCursor(
   restoreSlideshowFocus = function restoreSlideshowFocus(
     options: Readonly<TableFocusGlueOptions>,
     cursor: TableViewTypes.TableCursor,
+    notes: readonly DomainTypes.Note[],
   ): (() => void) | undefined {
     const noteId = cursor.lastActiveNoteIdRef.current;
-    if (
-      noteId === undefined ||
-      options.orderedNotes().every((note) => note.id !== noteId)
-    ) {
+    if (noteId === undefined || notes.every((note) => note.id !== noteId)) {
       return undefined;
     }
     return scheduleFocusRow(noteId, (id) => {
@@ -173,15 +195,14 @@ const shouldKeepRowCursor = function shouldKeepRowCursor(
     );
 
     createEffect(
-      () => ({ key: options.scrollResetKey(), loading: options.loading() }),
+      () => scrollResetStateFor(options),
       (state) => {
         if (state.loading) {
           return;
         }
-        options.resetColumnScroll();
-        const scroller = options.tableScrollRef.current;
-        if (scroller) {
-          Reflect.set(scroller, "scrollTop", 0);
+        options.resetColumnScroll(state.scroller);
+        if (state.scroller) {
+          Reflect.set(state.scroller, "scrollTop", 0);
         }
         cursor.rowVirtualizer.scrollToOffset(0);
       },
@@ -194,14 +215,14 @@ const shouldKeepRowCursor = function shouldKeepRowCursor(
       },
     );
 
-    let wasSlideshowActive = options.slideshowActive();
+    let wasSlideshowActive = false;
     createEffect(
-      () => options.slideshowActive(),
-      (active) => {
+      () => slideshowStateFor(options),
+      (state) => {
         const wasActive = wasSlideshowActive,
           restoreNoteId = options.focusRestoreNoteIdRef.current;
-        wasSlideshowActive = active;
-        if (!wasActive || active) {
+        wasSlideshowActive = state.active;
+        if (!wasActive || state.active) {
           return (): void => undefined;
         }
         if (restoreNoteId !== undefined) {
@@ -209,7 +230,7 @@ const shouldKeepRowCursor = function shouldKeepRowCursor(
           options.focusRowByNoteId(restoreNoteId);
           return (): void => undefined;
         }
-        return restoreSlideshowFocus(options, cursor);
+        return restoreSlideshowFocus(options, cursor, state.notes);
       },
     );
 

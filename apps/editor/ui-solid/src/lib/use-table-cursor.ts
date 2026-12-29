@@ -305,12 +305,29 @@ const DEFAULT_OVERSCAN = 4,
           setScrollElementVersion((version) => version + 1);
         },
       },
+      // Imperative cursor methods read these caches so handlers and effect
+      // Callbacks never touch reactive accessors outside a tracking scope.
+      rowsCache: LockedReferenceObject<readonly DomainTypes.Note[]> = {
+        current: [],
+      },
+      navigationRowsCache: LockedReferenceObject<readonly DomainTypes.Note[]> =
+        { current: [] },
+      rowsSnapshot = createMemo(() => {
+        const rows = options.rows();
+        rowsCache.current = rows;
+        if (options.indexRows === undefined) {
+          navigationRowsCache.current = rows;
+        } else {
+          navigationRowsCache.current = options.indexRows();
+        }
+        return rows;
+      }),
       getVirtualizerOptions =
         function getVirtualizerOptions(): VirtualizerOptionsShape {
           const currentScrollElement: LockedHTMLDivElement | null =
             scrollReference.current;
           return {
-            count: options.rows().length,
+            count: rowsSnapshot().length,
             estimateSize: (): number => rowHeight,
             getScrollElement: (): HTMLDivElement | null =>
               resolveScrollElement(currentScrollElement),
@@ -321,12 +338,6 @@ const DEFAULT_OVERSCAN = 4,
       rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLTableRowElement>(
         getVirtualizerOptions,
       ),
-      navigationRows = function navigationRows(): readonly DomainTypes.Note[] {
-        if (options.indexRows !== undefined) {
-          return options.indexRows();
-        }
-        return options.rows();
-      },
       virtualRows = createMemo<readonly Readonly<VirtualItem>[]>(() =>
         rowVirtualizer.getVirtualItems(),
       ),
@@ -369,14 +380,14 @@ const DEFAULT_OVERSCAN = 4,
       ensureRowVisible = function ensureRowVisible(
         row: LockedHTMLElement,
       ): void {
-        const scroller = scrollReference.current;
+        const scroller = scrollElementValue.current;
         if (scroller === null) {
           return;
         }
         Reflect.set(scroller, "scrollTop", visibleTop(scroller, row));
       },
       pinRowToTop = function pinRowToTop(row: LockedHTMLElement): void {
-        const scroller = scrollReference.current;
+        const scroller = scrollElementValue.current;
         if (scroller === null) {
           return;
         }
@@ -400,7 +411,9 @@ const DEFAULT_OVERSCAN = 4,
         id: number,
         request: FocusRequest,
       ): void {
-        const index = navigationRows().findIndex((note) => note.id === id);
+        const index = navigationRowsCache.current.findIndex(
+          (note) => note.id === id,
+        );
         if (index === -1) {
           return;
         }
@@ -437,13 +450,13 @@ const DEFAULT_OVERSCAN = 4,
         requestFocus(noteId, request);
       },
       focusFirstRow = function focusFirstRow(): void {
-        const first = navigationRows().at(0);
+        const first = navigationRowsCache.current.at(0);
         if (first !== undefined) {
           focusRowByNoteId(first.id);
         }
       },
       focusLastRow = function focusLastRow(): void {
-        const last = navigationRows().at(-1);
+        const last = navigationRowsCache.current.at(-1);
         if (last !== undefined) {
           focusRowByNoteId(last.id);
         }
@@ -479,7 +492,7 @@ const DEFAULT_OVERSCAN = 4,
           clearRowCursor,
           focusRowByNoteId,
           focusedId: focusedId.current,
-          list: navigationRows(),
+          list: navigationRowsCache.current,
           offset,
           onAfterFocus: moveOptions.onAfterFocus,
           onBeforeFirst: moveOptions.onBeforeFirst,
@@ -496,15 +509,15 @@ const DEFAULT_OVERSCAN = 4,
           direction,
           focusRowByNoteId,
           focusedId: focusedId.current,
-          list: navigationRows(),
+          list: navigationRowsCache.current,
           onAfterFocus: pageOptions.onAfterFocus,
           rowHeight,
           rowVirtualizer,
-          scroller: scrollReference.current,
+          scroller: scrollElementValue.current,
         });
       },
       revealRow = function revealRow(noteId: number): void {
-        const index = options.rows().findIndex((note) => note.id === noteId);
+        const index = rowsCache.current.findIndex((note) => note.id === noteId);
         if (index === -1) {
           return;
         }

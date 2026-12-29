@@ -125,7 +125,7 @@ const { CATALOG_ROUTES } = routesModule,
       renameFieldReference = createNullReference<LockedHTMLInputElement>(),
       titleButtonReference = createNullReference<LockedHTMLButtonElement>(),
       renameErrorId = createDomId("collection-rename-error"),
-      [nameDraft, setNameDraft] = createSignal(currentName()),
+      [nameDraft, setNameDraft] = createSignal(currentName),
       [nameError, setNameError] = createSignal(""),
       [saveError, setSaveError] = createSignal(""),
       [saving, setSaving] = createSignal(false),
@@ -486,7 +486,8 @@ const { CATALOG_ROUTES } = routesModule,
         submitCollectionRename,
         submitNewCollection,
       };
-    let previousRenameScope = `${String(options.editMode())}:${String(options.isNew())}:${String(options.collectionId())}`,
+    let previousRenameScope = "",
+      hasRenameScope = false,
       wasRenamingCollection = false;
 
     createEffect(
@@ -530,6 +531,11 @@ const { CATALOG_ROUTES } = routesModule,
       () =>
         `${String(options.editMode())}:${String(options.isNew())}:${String(options.collectionId())}`,
       (nextScope) => {
+        if (!hasRenameScope) {
+          hasRenameScope = true;
+          previousRenameScope = nextScope;
+          return;
+        }
         if (previousRenameScope === nextScope) {
           return;
         }

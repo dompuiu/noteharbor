@@ -30,7 +30,6 @@ const { CollectionsProvider } = collectionsModule,
       <div class="app-main">
         <main>
           <span
-            aria-hidden="true"
             class="page-focus-anchor"
             ref={(element: LockedHTMLElement | null) => {
               properties.pageFocus.setAnchor(element);

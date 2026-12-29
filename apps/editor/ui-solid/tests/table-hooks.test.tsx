@@ -635,6 +635,61 @@ describe("table hooks", () => {
     vi.useRealTimers();
   });
 
+  test("table view state adopts a new key before saving edits", () => {
+    expect.hasAssertions();
+
+    const [key, setKey] = createSignal<string | undefined>("collection:1"),
+      load = vi
+        .fn<Parameters<typeof useTableViewState>[0]["load"]>()
+        .mockReturnValueOnce({
+          sortDirection: "asc",
+          sortKey: undefined,
+          visibleColumnKeys: ["serial"],
+        })
+        .mockReturnValueOnce({
+          sortDirection: "asc",
+          sortKey: "serial",
+          visibleColumnKeys: ["serial"],
+        }),
+      save = vi.fn<() => void>(),
+      state: {
+        view?: ReturnType<typeof useTableViewState>;
+      } = {},
+      Probe = function Probe(): JSX.Element {
+        state.view = useTableViewState({
+          key,
+          load,
+          save,
+        });
+        return <div />;
+      },
+      rendered = render(() => <Probe />);
+    flushStagedWrites();
+
+    expect(definedValue(state.view).state().sortKey).toBeUndefined();
+
+    setKey("collection:2");
+    flushStagedWrites();
+
+    expect(definedValue(state.view).state().sortKey).toBe("serial");
+    expect(save).not.toHaveBeenCalled();
+
+    definedValue(state.view).setState({
+      sortDirection: "desc",
+      sortKey: "serial",
+      visibleColumnKeys: ["serial"],
+    });
+    flushStagedWrites();
+
+    expect(save).toHaveBeenCalledWith("collection:2", {
+      sortDirection: "desc",
+      sortKey: "serial",
+      visibleColumnKeys: ["serial"],
+    });
+
+    rendered.unmount();
+  });
+
   test("table view state accepts direct replacement values", () => {
     expect.hasAssertions();
 

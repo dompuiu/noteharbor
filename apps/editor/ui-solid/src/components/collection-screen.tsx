@@ -1522,12 +1522,12 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         };
       },
       pruneInput = function pruneInput(): {
-        readonly collections: readonly DomainTypes.Collection[];
+        readonly collectionIds: readonly number[];
         readonly collectionsError: string;
         readonly loadingCollections: boolean;
       } {
         return {
-          collections: collections.collections,
+          collectionIds: collections.collections.map((entry) => entry.id),
           collectionsError: collections.collectionsError,
           loadingCollections: collections.loadingCollections,
         };
@@ -1585,7 +1585,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       if (state.loadingCollections || state.collectionsError) {
         return;
       }
-      pruneTableStates(state.collections.map((entry) => entry.id));
+      pruneTableStates(state.collectionIds);
     });
 
     let previousCollectionId: number | undefined = -1;

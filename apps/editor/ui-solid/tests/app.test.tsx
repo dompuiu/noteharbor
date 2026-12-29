@@ -36,5 +36,8 @@ describe("solid editor shell", () => {
     await expect(
       screen.findByRole("heading", { name: "Default" }),
     ).resolves.toBeInTheDocument();
+    expect(document.querySelector(".page-focus-anchor")).not.toHaveAttribute(
+      "aria-hidden",
+    );
   });
 });

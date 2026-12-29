@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/max-lines-per-function, typescript/prefer-readonly-parameter-types -- Pan controller coordinates pointer capture, horizontal scroll classes and keyboard pan availability. */
+/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, typescript/prefer-readonly-parameter-types -- Pan controller coordinates pointer capture, horizontal scroll classes and keyboard pan availability while keeping helpers readable. */
 import { createEffect, createSignal, onSettled } from "solid-js";
 import type TableViewTypes from "../types/table-view";
 
@@ -130,20 +130,26 @@ const COLUMN_SCROLL_STEP = 200,
       },
       suppressClick: LockedReferenceObject<boolean> = { current: false },
       [available, setAvailable] = createSignal(false),
+      availability = { isOverflowing: false },
       scroller = (): LockedHTMLDivElement | undefined =>
         options.scrollRef.current ?? undefined,
-      isColumnPanAvailable = function isColumnPanAvailable(
-        explicit?: LockedHTMLDivElement,
+      isColumnPanAvailableFor = function isColumnPanAvailableFor(
+        target: LockedHTMLDivElement | undefined,
       ): boolean {
-        const target = explicit ?? scroller(),
-          isOverflowing = isScrollerOverflowing(target);
+        const isOverflowing = isScrollerOverflowing(target);
         if (target) {
           applyScrollState(target);
         }
-        if (available() !== isOverflowing) {
+        if (availability.isOverflowing !== isOverflowing) {
+          availability.isOverflowing = isOverflowing;
           setAvailable(isOverflowing);
         }
         return isOverflowing;
+      },
+      isColumnPanAvailable = function isColumnPanAvailable(
+        explicit?: LockedHTMLDivElement,
+      ): boolean {
+        return isColumnPanAvailableFor(explicit ?? scroller());
       },
       stop = function stop(
         event?: LockedDOMPointerEvent<LockedHTMLDivElement>,
@@ -246,19 +252,27 @@ const COLUMN_SCROLL_STEP = 200,
         }
         return true;
       },
-      resetColumnScroll = function resetColumnScroll(): void {
-        const target = scroller();
+      resetColumnScroll = function resetColumnScroll(
+        explicit?: LockedHTMLDivElement | null,
+      ): void {
+        let target = explicit;
+        if (target === undefined) {
+          target = scroller();
+        }
         if (!target) {
           return;
         }
         Reflect.set(target, "scrollLeft", 0);
-        isColumnPanAvailable(target);
+        isColumnPanAvailableFor(target);
       };
 
     createEffect(
-      () => ({ measured: options.measure() }),
       () => {
-        isColumnPanAvailable();
+        options.measure();
+        return scroller();
+      },
+      (target) => {
+        isColumnPanAvailableFor(target);
       },
     );
 

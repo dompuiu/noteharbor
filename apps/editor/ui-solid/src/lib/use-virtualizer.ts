@@ -8,19 +8,10 @@ import {
   observeElementOffset,
   observeElementRect,
 } from "@tanstack/virtual-core";
-import { createEffect, createSignal, onSettled } from "solid-js";
+import { createEffect, createSignal, onSettled, untrack } from "solid-js";
 
 interface VirtualizerView {
-  readonly cancelScroll: () => void;
-  readonly getDistanceFromEnd: () => number;
-  readonly getTotalSize: () => number;
-  readonly getVirtualItemForOffset: (
-    offset: number,
-  ) => Readonly<VirtualItem> | undefined;
-  readonly getVirtualItems: () => readonly Readonly<VirtualItem>[];
-  readonly isAtEnd: (threshold?: number) => boolean;
   readonly isScrolling: boolean;
-  readonly measure: () => void;
   readonly range: {
     readonly endIndex: number;
     readonly startIndex: number;
@@ -30,6 +21,15 @@ interface VirtualizerView {
     readonly height: number;
     readonly width: number;
   } | null;
+  readonly cancelScroll: () => void;
+  readonly getDistanceFromEnd: () => number;
+  readonly getTotalSize: () => number;
+  readonly getVirtualItemForOffset: (
+    offset: number,
+  ) => Readonly<VirtualItem> | undefined;
+  readonly getVirtualItems: () => readonly Readonly<VirtualItem>[];
+  readonly isAtEnd: (threshold?: number) => boolean;
+  readonly measure: () => void;
 }
 
 interface VirtualizerHandle<
@@ -115,22 +115,16 @@ const copyInitialMeasurements = function copyInitialMeasurements<
       notify = function notify(): void {
         setRenderVersion((version) => version + 1);
       },
-      currentOptions = optionsAccessor(),
+      // Seed the external instance once; the effect below applies later changes.
+      currentOptions = untrack(optionsAccessor),
       instance = new Virtualizer<TScrollElement, TItemElement>(
         buildOptions(currentOptions, notify),
-      ),
-      refresh = function refresh(): void {
-        const options = optionsAccessor();
-        instance.setOptions(buildOptions(options, notify));
-      };
+      );
 
-    createEffect(
-      () => optionsAccessor(),
-      () => {
-        refresh();
-        instance._willUpdate();
-      },
-    );
+    createEffect(optionsAccessor, (options) => {
+      instance.setOptions(buildOptions(options, notify));
+      instance._willUpdate();
+    });
 
     onSettled((): (() => void) => instance._didMount());
 

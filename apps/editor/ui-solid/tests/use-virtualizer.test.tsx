@@ -182,4 +182,41 @@ describe("solid virtualizer wrapper", () => {
 
     expect(rendered.container.textContent).toBe("undefined");
   });
+
+  test("reads options without strict-read warnings", () => {
+    expect.hasAssertions();
+
+    resetVirtualizer();
+    const warnings: unknown[][] = [],
+      warn = vi
+        .spyOn(console, "warn")
+        .mockImplementation((...arguments_: unknown[]) => {
+          warnings.push(arguments_);
+        }),
+      [count, setCount] = createSignal(DEFAULT_COUNT),
+      Probe = function Probe(): JSX.Element {
+        useVirtualizer(() => {
+          const options = {
+            count: count(),
+            estimateSize: (): number => ROW_HEIGHT,
+            getScrollElement: (): Element | null => missingScrollElement(),
+          };
+          return options;
+        });
+        return <div>v</div>;
+      },
+      rendered = render(() => <Probe />);
+    flushStagedWrites();
+    setCount(UPDATED_COUNT);
+    flushStagedWrites();
+
+    expect(
+      warnings.filter((arguments_) =>
+        String(arguments_[0]).includes("STRICT_READ_UNTRACKED"),
+      ),
+    ).toStrictEqual([]);
+
+    warn.mockRestore();
+    rendered.unmount();
+  });
 });

@@ -58,7 +58,6 @@ const tableShellClass = function tableShellClass(
           }}
         >
           <span
-            aria-hidden="true"
             class="table-focus-anchor"
             ref={(element: LockedHTMLElement | null): void => {
               if (properties.focusAnchorRef !== undefined) {

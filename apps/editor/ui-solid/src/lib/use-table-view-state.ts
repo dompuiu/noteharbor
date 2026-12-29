@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/max-lines-per-function -- Persisted view state hook wires signals and two storage-sync effects. */
+/* oxlint-disable eslint/max-lines-per-function -- Persisted view state hook wires signals and one storage-sync effect. */
 import { type Accessor, createEffect, createSignal } from "solid-js";
 import type DomainTypes from "../types/domain";
 
@@ -25,8 +25,18 @@ interface TableViewStateResult {
 const useTableViewState = function useTableViewState(
   options: Readonly<TableViewStateOptions>,
 ): TableViewStateResult {
-  const initial = options.load(options.key()),
-    [state, setSignal] = createSignal<DomainTypes.VisibleTableState>(initial),
+  const tracked: {
+      activeKey?: string;
+      adopted?: DomainTypes.VisibleTableState;
+    } = {},
+    [state, setSignal] = createSignal<DomainTypes.VisibleTableState>(() => {
+      // Writable derived: reloads and adopts storage when the key changes.
+      const key = options.key(),
+        loaded = options.load(key);
+      tracked.activeKey = key;
+      tracked.adopted = loaded;
+      return loaded;
+    }),
     setState: TableViewStateResult["setState"] = function setState(updater) {
       if (typeof updater === "function") {
         setSignal((current) => updater(current));
@@ -34,29 +44,18 @@ const useTableViewState = function useTableViewState(
       }
       setSignal(updater);
     };
-  let activeKey = options.key(),
-    adopted = initial;
 
   createEffect(
-    () => options.key(),
-    (nextKey) => {
-      if (nextKey === activeKey) {
+    () => ({ key: options.key(), value: state() }),
+    (current) => {
+      if (
+        current.key === undefined ||
+        current.key !== tracked.activeKey ||
+        current.value === tracked.adopted
+      ) {
         return;
       }
-      const loaded = options.load(nextKey);
-      activeKey = nextKey;
-      adopted = loaded;
-      setSignal(() => loaded);
-    },
-  );
-
-  createEffect(
-    () => state(),
-    (value) => {
-      if (activeKey === undefined || value === adopted) {
-        return;
-      }
-      options.save(activeKey, value);
+      options.save(current.key, current.value);
     },
   );
 

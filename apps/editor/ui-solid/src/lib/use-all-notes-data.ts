@@ -146,8 +146,11 @@ const { getAllNotes } = apiModule,
 
     createEffect(
       () => {
+        // Snapshot plain collection objects; the effect callback runs untracked.
         const effectInput: AllNotesLoadInput = {
-          collections: options.collections(),
+          collections: options
+            .collections()
+            .map((collection) => ({ ...collection })),
           collectionsError: options.collectionsError(),
           loadingCollections: options.loadingCollections(),
           token: reloadToken(),
