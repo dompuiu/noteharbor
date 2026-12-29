@@ -61,6 +61,7 @@ const {
   reorderColumn = requireColumn("reorder"),
   tagsColumn = requireColumn("tags"),
   catalogColumn = requireColumn("catalog_number"),
+  selectionColumn = requireColumn("selection"),
   tag = function tag(
     name: string,
     id = 1,
@@ -196,17 +197,36 @@ const {
           stickyLeftByColumn: {},
           stickyRightByColumn: {},
         },
+      ),
+      selection = stickyCellAttributes(
+        selectionColumn,
+        cellClass(selectionColumn),
+        {
+          firstPinnedEndColumnKey: "actions",
+          lastStickyColumnKey: "catalog_number",
+          stickyLeftByColumn: { selection: 24 },
+          stickyRightByColumn: {},
+        },
       );
 
-    expect(plain).toStrictEqual({ elementClass: "base", style: undefined });
-    expect(stickyLast.elementClass).toContain("table-cell--sticky-last");
-    expect(stickyLast.style).toStrictEqual({ left: "0px" });
-    expect(pinnedEndFirst.elementClass).toContain(
-      "table-cell--pinned-end-first",
-    );
-    expect(pinnedEndFirst.style).toStrictEqual({ right: "5px" });
-    expect(unpinnedEndFirst.elementClass).not.toContain("pinned-end-first");
-    expect(unpinnedEndFirst.style).toStrictEqual({ right: "0px" });
+    expect(plain).toStrictEqual({ elementClass: "base" });
+    expect(selection).toStrictEqual({
+      elementClass: "align-center table-col-selection table-sticky-cell",
+      style: { "--table-sticky-left": "24px" },
+    });
+    expect(stickyLast).toStrictEqual({
+      elementClass: "base table-sticky-cell table-sticky-end",
+      style: { "--table-sticky-left": "0px" },
+    });
+    expect(pinnedEndFirst).toStrictEqual({
+      elementClass:
+        "base table-sticky-cell table-sticky-cell--end table-sticky-end-right",
+      style: { "--table-sticky-right": "5px" },
+    });
+    expect(unpinnedEndFirst).toStrictEqual({
+      elementClass: "base table-sticky-cell table-sticky-cell--end",
+      style: { "--table-sticky-right": "0px" },
+    });
   },
   runHighlightCacheTest = function runHighlightCacheTest(): void {
     const pattern = compileHighlightTerms(["a", "ab", "a"]);
@@ -326,9 +346,11 @@ const {
     expect(model.frontThumb).toBe("/front.jpg");
     expect(model.marks).toStrictEqual({ serial: ["x"] });
     expect(model.cells.get("catalog_number")?.style).toStrictEqual({
-      left: "10px",
+      "--table-sticky-left": "10px",
     });
-    expect(model.cells.get("actions")?.style).toStrictEqual({ right: "2px" });
+    expect(model.cells.get("actions")?.style).toStrictEqual({
+      "--table-sticky-right": "2px",
+    });
     expect(model.tagPlan?.visibleTags.length).toBeLessThan(2);
     expect(noTagsColumn.tagPlan).toBeUndefined();
     expect(noTagsColumn.marks).toStrictEqual({});
@@ -354,7 +376,7 @@ const {
     expect(model.rowModelsByNoteId.get(MISSING_NOTE_ID)).toBeUndefined();
     expect(model.rowModelsByNoteId.get(NOTE_ID)?.marks).toBeDefined();
     expect(model.tableCellAttributes(catalogColumn).elementClass).toContain(
-      "table-cell--sticky",
+      "table-sticky-cell",
     );
   },
   runDefaultTableModelTest = function runDefaultTableModelTest(): void {

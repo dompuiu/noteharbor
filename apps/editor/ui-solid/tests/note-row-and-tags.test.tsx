@@ -723,6 +723,12 @@ describe("note row", () => {
         ),
         selectionCell = requireElement(checkbox.closest("td")),
         selectionChild = document.createElement("span");
+
+      expect(selectionCell).toHaveClass("align-center", "table-sticky-cell");
+      expect(selectionCell.style.getPropertyValue("--table-sticky-left")).toBe(
+        "0px",
+      );
+
       fireEvent.change(checkbox, { target: { checked: true } });
 
       expect(harness.handlers.onToggleSelection).toHaveBeenCalledWith(NOTE_ID);

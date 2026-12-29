@@ -1,80 +1,109 @@
 import type DomainTypes from "../types/domain";
 import type TableViewTypes from "../types/table-view";
 
-interface StickyOptions {
+interface StickyColumnKeys {
   readonly firstPinnedEndColumnKey: string | undefined;
   readonly lastStickyColumnKey: string | undefined;
-  readonly stickyLeftByColumn: Readonly<Record<string, number>>;
-  readonly stickyRightByColumn: Readonly<Record<string, number>>;
 }
 
-const makeStyle = function makeStyle(
-    left: number | undefined,
-    right: number | undefined,
+interface StickyAttributeOptions extends StickyColumnKeys {
+  readonly stickyLeftByColumn: Readonly<Record<string, number>>;
+  readonly stickyRightByColumn?: Readonly<Record<string, number>>;
+}
+
+const optionalClass = function optionalClass(
+    isActive: boolean,
+    elementClass: string,
+  ): string | undefined {
+    if (isActive) {
+      return elementClass;
+    }
+    return undefined;
+  },
+  joinClasses = function joinClasses(
+    names: readonly (string | undefined)[],
+  ): string {
+    return names.filter(Boolean).join(" ");
+  },
+  pinnedEndClassName = function pinnedEndClassName(
+    column: DomainTypes.TableColumn,
+    baseClassName: string,
+    keys: StickyColumnKeys,
+  ): string {
+    const endClassName = optionalClass(
+      column.key === keys.firstPinnedEndColumnKey,
+      "table-sticky-end-right",
+    );
+    return joinClasses([
+      baseClassName,
+      "table-sticky-cell",
+      "table-sticky-cell--end",
+      endClassName,
+    ]);
+  },
+  stickyStartClassName = function stickyStartClassName(
+    column: DomainTypes.TableColumn,
+    baseClassName: string,
+    keys: StickyColumnKeys,
+  ): string {
+    const stickyClassName = optionalClass(
+      column.key === keys.lastStickyColumnKey,
+      "table-sticky-end",
+    );
+    return joinClasses([baseClassName, "table-sticky-cell", stickyClassName]);
+  },
+  stickyCellClass = function stickyCellClass(
+    column: DomainTypes.TableColumn,
+    baseClassName: string,
+    keys: StickyColumnKeys,
+  ): string {
+    if (column.pin === "end") {
+      return pinnedEndClassName(column, baseClassName, keys);
+    }
+    if (!column.sticky) {
+      return baseClassName;
+    }
+    return stickyStartClassName(column, baseClassName, keys);
+  },
+  stickyCellStyle = function stickyCellStyle(
+    column: DomainTypes.TableColumn,
+    stickyLeftByColumn: Readonly<Record<string, number>>,
+    stickyRightByColumn?: Readonly<Record<string, number>>,
   ): Readonly<Record<string, string>> | undefined {
-    if (left === undefined && right === undefined) {
+    if (column.pin === "end") {
+      return {
+        "--table-sticky-right": `${String(stickyRightByColumn?.[column.key] ?? 0)}px`,
+      };
+    }
+    if (!column.sticky) {
       return undefined;
     }
-    const style: Record<string, string> = {};
-    if (left !== undefined) {
-      style.left = `${String(left)}px`;
-    }
-    if (right !== undefined) {
-      style.right = `${String(right)}px`;
-    }
-    return style;
-  },
-  stickyColumnState = function stickyColumnState(
-    column: DomainTypes.TableColumn,
-    options: Readonly<StickyOptions>,
-  ): {
-    readonly classes: readonly string[];
-    readonly offset: number | undefined;
-  } {
-    if (!column.sticky) {
-      return { classes: [], offset: undefined };
-    }
-    const classes = ["table-cell--sticky"];
-    if (column.key === options.lastStickyColumnKey) {
-      classes.push("table-cell--sticky-last");
-    }
     return {
-      classes,
-      offset: options.stickyLeftByColumn[column.key] ?? 0,
-    };
-  },
-  pinnedEndColumnState = function pinnedEndColumnState(
-    column: DomainTypes.TableColumn,
-    options: Readonly<StickyOptions>,
-  ): {
-    readonly classes: readonly string[];
-    readonly offset: number | undefined;
-  } {
-    if (column.pin !== "end") {
-      return { classes: [], offset: undefined };
-    }
-    const classes = ["table-cell--pinned-end"];
-    if (column.key === options.firstPinnedEndColumnKey) {
-      classes.push("table-cell--pinned-end-first");
-    }
-    return {
-      classes,
-      offset: options.stickyRightByColumn[column.key] ?? 0,
+      "--table-sticky-left": `${String(stickyLeftByColumn[column.key] ?? 0)}px`,
     };
   },
   stickyCellAttributes = function stickyCellAttributes(
     column: DomainTypes.TableColumn,
-    elementClass: string,
-    options: Readonly<StickyOptions>,
+    baseClassName: string,
+    options: Readonly<StickyAttributeOptions>,
   ): TableViewTypes.StickyCellAttributes {
-    const sticky = stickyColumnState(column, options),
-      pinned = pinnedEndColumnState(column, options),
-      classes = [elementClass, ...sticky.classes, ...pinned.classes];
+    if (column.pin !== "end" && !column.sticky) {
+      if (baseClassName) {
+        return { elementClass: baseClassName };
+      }
+      return {};
+    }
     return {
-      elementClass: classes.filter(Boolean).join(" "),
-      style: makeStyle(sticky.offset, pinned.offset),
+      elementClass: stickyCellClass(column, baseClassName, options),
+      style: stickyCellStyle(
+        column,
+        options.stickyLeftByColumn,
+        options.stickyRightByColumn,
+      ),
     };
   },
-  tableCellsStickyModule = { stickyCellAttributes };
+  tableCellsStickyModule = {
+    stickyCellAttributes,
+  };
 
 export default tableCellsStickyModule;
