@@ -11,95 +11,64 @@ interface StickyAttributeOptions extends StickyColumnKeys {
   readonly stickyRightByColumn?: Readonly<Record<string, number>>;
 }
 
-const optionalClass = function optionalClass(
-    isActive: boolean,
-    elementClass: string,
-  ): string | undefined {
-    if (isActive) {
-      return elementClass;
-    }
-    return undefined;
+const isPinnedEnd = function isPinnedEnd(
+    column: DomainTypes.TableColumn,
+  ): boolean {
+    return column.pin === "end";
   },
-  joinClasses = function joinClasses(
-    names: readonly (string | undefined)[],
+  markerKeyFor = function markerKeyFor(
+    isEnd: boolean,
+    keys: Readonly<StickyColumnKeys>,
+  ): string | undefined {
+    if (isEnd) {
+      return keys.firstPinnedEndColumnKey;
+    }
+    return keys.lastStickyColumnKey;
+  },
+  stickyClassNames = function stickyClassNames(
+    column: DomainTypes.TableColumn,
+    baseClassName: string,
+    options: Readonly<StickyAttributeOptions>,
   ): string {
+    const isEnd = isPinnedEnd(column),
+      names = [baseClassName, "table-sticky-cell"];
+    if (isEnd) {
+      names.push("table-sticky-cell--end");
+    }
+    if (column.key === markerKeyFor(isEnd, options)) {
+      if (isEnd) {
+        names.push("table-sticky-end-right");
+      } else {
+        names.push("table-sticky-end");
+      }
+    }
     return names.filter(Boolean).join(" ");
   },
-  pinnedEndClassName = function pinnedEndClassName(
+  styleFor = function styleFor(
     column: DomainTypes.TableColumn,
-    baseClassName: string,
-    keys: StickyColumnKeys,
-  ): string {
-    const endClassName = optionalClass(
-      column.key === keys.firstPinnedEndColumnKey,
-      "table-sticky-end-right",
-    );
-    return joinClasses([
-      baseClassName,
-      "table-sticky-cell",
-      "table-sticky-cell--end",
-      endClassName,
-    ]);
-  },
-  stickyStartClassName = function stickyStartClassName(
-    column: DomainTypes.TableColumn,
-    baseClassName: string,
-    keys: StickyColumnKeys,
-  ): string {
-    const stickyClassName = optionalClass(
-      column.key === keys.lastStickyColumnKey,
-      "table-sticky-end",
-    );
-    return joinClasses([baseClassName, "table-sticky-cell", stickyClassName]);
-  },
-  stickyCellClass = function stickyCellClass(
-    column: DomainTypes.TableColumn,
-    baseClassName: string,
-    keys: StickyColumnKeys,
-  ): string {
-    if (column.pin === "end") {
-      return pinnedEndClassName(column, baseClassName, keys);
+    options: Readonly<StickyAttributeOptions>,
+  ): Readonly<Record<string, string>> {
+    if (isPinnedEnd(column)) {
+      const offset = options.stickyRightByColumn?.[column.key] ?? 0;
+      return { "--table-sticky-right": `${String(offset)}px` };
     }
-    if (!column.sticky) {
-      return baseClassName;
-    }
-    return stickyStartClassName(column, baseClassName, keys);
-  },
-  stickyCellStyle = function stickyCellStyle(
-    column: DomainTypes.TableColumn,
-    stickyLeftByColumn: Readonly<Record<string, number>>,
-    stickyRightByColumn?: Readonly<Record<string, number>>,
-  ): Readonly<Record<string, string>> | undefined {
-    if (column.pin === "end") {
-      return {
-        "--table-sticky-right": `${String(stickyRightByColumn?.[column.key] ?? 0)}px`,
-      };
-    }
-    if (!column.sticky) {
-      return undefined;
-    }
-    return {
-      "--table-sticky-left": `${String(stickyLeftByColumn[column.key] ?? 0)}px`,
-    };
+    const offset = options.stickyLeftByColumn[column.key] ?? 0;
+    return { "--table-sticky-left": `${String(offset)}px` };
   },
   stickyCellAttributes = function stickyCellAttributes(
     column: DomainTypes.TableColumn,
     baseClassName: string,
     options: Readonly<StickyAttributeOptions>,
   ): TableViewTypes.StickyCellAttributes {
-    if (column.pin !== "end" && !column.sticky) {
-      if (baseClassName) {
+    if (!isPinnedEnd(column) && !column.sticky) {
+      if (baseClassName.length > 0) {
         return { elementClass: baseClassName };
       }
       return {};
     }
     return {
-      elementClass: stickyCellClass(column, baseClassName, options),
-      style: stickyCellStyle(
-        column,
-        options.stickyLeftByColumn,
-        options.stickyRightByColumn,
-      ),
+      elementClass: stickyClassNames(column, baseClassName, options),
+      style: styleFor(column, options),
     };
   },
   tableCellsStickyModule = {
