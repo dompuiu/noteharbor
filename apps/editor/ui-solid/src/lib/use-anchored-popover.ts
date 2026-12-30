@@ -1,10 +1,5 @@
 /* oxlint-disable eslint/max-lines-per-function, typescript/prefer-readonly-parameter-types -- Anchored popover hook owns open state, positioning, and dismissal with mutable element boxes. */
-import {
-  type Accessor,
-  createEffect,
-  createMemo,
-  createSignal,
-} from "solid-js";
+import { type Accessor, createEffect, createSignal, onCleanup } from "solid-js";
 import anchoredPopoverPositionModule from "./anchored-popover-position";
 import anchoredPopoverScrollModule from "./anchored-popover-scroll";
 import { useLocation } from "@solidjs/router";
@@ -117,6 +112,7 @@ const { positionPopover, positionWhenOpen } = anchoredPopoverPositionModule,
   useAnchoredPopover = function useAnchoredPopover(
     options: UseAnchoredPopoverOptions = {},
   ): AnchoredPopoverResult {
+    let isDisposed = false;
     const [openSignal, setOpenSignal] = createSignal(false),
       [rawPosition, setRawPosition] = createSignal<
         PopoverPosition | undefined
@@ -125,11 +121,27 @@ const { positionPopover, positionWhenOpen } = anchoredPopoverPositionModule,
       menuReference: ElementBox<LockedHTMLDivElement> = {},
       revealScrollTargetsReference: ScrollTargetBox = { current: new Set() },
       location = useLocation(),
-      locationKey = createMemo(
-        () => `${location.pathname}${location.search}${location.hash}`,
-      ),
+      locationKey = function locationKey(): string {
+        return `${location.pathname}${location.search}${location.hash}`;
+      },
+      stopDismissReference: { current?: () => void } = {},
+      stopDismiss = function stopDismiss(): void {
+        stopDismissReference.current?.();
+        stopDismissReference.current = undefined;
+      },
       setOpen = function setOpen(isOpen: boolean): void {
         setOpenSignal(isOpen);
+        stopDismiss();
+        if (isOpen && !isDisposed) {
+          stopDismissReference.current = startPopoverDismiss(
+            createPopoverDismissHandlers({
+              buttonReference,
+              menuReference,
+              revealScrollTargetsReference,
+              setOpen,
+            }),
+          );
+        }
       },
       openPopover = function openPopover(): void {
         if (options.revealOnOpen?.() === true) {
@@ -139,18 +151,16 @@ const { positionPopover, positionWhenOpen } = anchoredPopoverPositionModule,
         } else {
           revealScrollTargetsReference.current = new Set();
         }
-        setOpenSignal(true);
+        setOpen(true);
       },
-      context: PopoverDismissContext = {
-        buttonReference,
-        menuReference,
-        revealScrollTargetsReference,
-        setOpen,
+      position = function position(): PopoverPosition | undefined {
+        return positionWhenOpen(openSignal(), rawPosition());
       },
-      position = createMemo(() =>
-        positionWhenOpen(openSignal(), rawPosition()),
-      ),
       locationState: { key?: string } = {};
+    onCleanup((): void => {
+      isDisposed = true;
+      stopDismiss();
+    });
     createEffect(
       () => {
         const routeOptions = {
@@ -170,12 +180,6 @@ const { positionPopover, positionWhenOpen } = anchoredPopoverPositionModule,
         locationState.key = current.key;
       },
     );
-    createEffect(openSignal, (isOpen) => {
-      if (!isOpen) {
-        return (): void => undefined;
-      }
-      return startPopoverDismiss(createPopoverDismissHandlers(context));
-    });
     createEffect(
       () => {
         const positionOptions = {

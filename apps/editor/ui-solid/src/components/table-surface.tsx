@@ -55,6 +55,7 @@ interface TableSurfaceProperties {
   readonly onVisibleChange: (isVisible: boolean) => void;
   readonly reorderRail: boolean;
   readonly rowCount: number;
+  readonly rowsReady?: boolean;
   readonly rowElementFor: (
     noteId: number,
   ) => LockedHTMLTableRowElement | undefined;
@@ -408,7 +409,11 @@ const { createDomId } = reactiveModule,
               properties.bulkBarOpen ?? false,
             )}
           >
-            <table aria-busy={optionalTrue(properties.ariaBusy)}>
+            <table
+              aria-busy={optionalTrue(
+                properties.ariaBusy || !(properties.rowsReady ?? true),
+              )}
+            >
               <colgroup>
                 <For each={properties.columns} keyed={(column) => column.key}>
                   {(column) => {
@@ -472,10 +477,12 @@ const { createDomId } = reactiveModule,
                     </td>
                   </tr>
                 </Show>
-                <For each={visibleRows()} keyed={(entry) => entry.note.id}>
-                  {/* oxlint-disable-next-line solid/reactivity -- Keyed row accessor is forwarded to rowFor, which reads it inside JSX. */}
-                  {(entry) => rowFor(entry)}
-                </For>
+                <Show when={properties.rowsReady ?? true}>
+                  <For each={visibleRows()} keyed={(entry) => entry.note.id}>
+                    {/* oxlint-disable-next-line solid/reactivity -- Keyed row accessor is forwarded to rowFor, which reads it inside JSX. */}
+                    {(entry) => rowFor(entry)}
+                  </For>
+                </Show>
                 <SpacerRow
                   height={properties.bottomSpacerHeight}
                   totalColumnCount={properties.totalColumnCount}

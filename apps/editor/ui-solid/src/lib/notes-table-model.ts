@@ -37,6 +37,7 @@ interface StickyOptions {
 }
 
 interface TableGeometry {
+  readonly cells: Readonly<Map<string, TableViewTypes.StickyCellAttributes>>;
   readonly columnWidths: Readonly<Record<string, number>>;
   readonly stickyOptions: Readonly<StickyOptions>;
 }
@@ -124,6 +125,19 @@ const { buildNoteRowModel } = noteRowModelModule,
       ),
     };
   },
+  cellsForGeometry = function cellsForGeometry(
+    columns: readonly DomainTypes.TableColumn[],
+    stickyOptions: Readonly<StickyOptions>,
+  ): Map<string, TableViewTypes.StickyCellAttributes> {
+    const cells = new Map<string, TableViewTypes.StickyCellAttributes>();
+    for (const column of columns) {
+      cells.set(
+        column.key,
+        stickyCellAttributes(column, cellClass(column), stickyOptions),
+      );
+    }
+    return cells;
+  },
   geometryFor = function geometryFor(
     columns: readonly DomainTypes.TableColumn[],
     dimensions: Readonly<NotesModelDimensions>,
@@ -132,15 +146,16 @@ const { buildNoteRowModel } = noteRowModelModule,
         dimensions.tableWidth ?? DEFAULT_TABLE_WIDTH,
         DEFAULT_TABLE_WIDTH,
       ),
-      gutter = scrollbarGutter(dimensions.isVScrollVisible),
       columnWidths = tableColumnsModule.tableColumnWidths(
         columns,
         width,
-        gutter,
-      );
+        scrollbarGutter(dimensions.isVScrollVisible),
+      ),
+      stickyOptions = stickyOptionsFor(columns, columnWidths);
     return {
+      cells: cellsForGeometry(columns, stickyOptions),
       columnWidths,
-      stickyOptions: stickyOptionsFor(columns, columnWidths),
+      stickyOptions,
     };
   },
   buildRowModel = function buildRowModel(
@@ -150,6 +165,7 @@ const { buildNoteRowModel } = noteRowModelModule,
   ): TableViewTypes.NoteRowModel {
     return buildNoteRowModel({
       ...geometry.stickyOptions,
+      cells: geometry.cells,
       columnWidths: geometry.columnWidths,
       columns: options.columns,
       marks: marksForNote(note, options.conditions, {

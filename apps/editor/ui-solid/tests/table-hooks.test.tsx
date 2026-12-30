@@ -338,6 +338,9 @@ describe("table hooks", () => {
       table.tableCellAttributes(requiredColumn("catalog_number")).elementClass,
     ).toContain("sticky");
 
+    observer?.notify();
+    flushStagedWrites();
+
     table.setVScrollVisible(true);
     flushStagedWrites();
 

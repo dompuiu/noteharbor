@@ -156,7 +156,8 @@ const DEFAULT_CLIENT_WIDTH = 200,
     const harness = createHarness(),
       scroller = makeScroller(),
       noScrollTo = makeScroller({ withScrollTo: false }),
-      narrow = makeScroller({ scrollWidth: NARROW_SCROLL_WIDTH });
+      narrow = makeScroller({ scrollWidth: NARROW_SCROLL_WIDTH }),
+      replacement = makeScroller();
 
     expect(harness.pan.syncColumnScroll(absentScroller())).toBe(false);
     expect(harness.pan.panColumnsBy(TEN_PIXEL_PAN)).toBe(false);
@@ -206,6 +207,13 @@ const DEFAULT_CLIENT_WIDTH = 200,
     harness.pan.resetColumnScroll();
 
     expect(scroller.scrollLeft).toBe(0);
+
+    harness.setScroller(replacement);
+    replacement.scrollLeft = START_SCROLL_LEFT;
+    harness.pan.resetColumnScroll();
+
+    expect(replacement.scrollLeft).toBe(0);
+    expect(replacement.classList.contains("is-overflowing")).toBe(true);
 
     harness.setScroller(noScrollTo);
 

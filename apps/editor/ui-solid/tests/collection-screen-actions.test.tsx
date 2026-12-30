@@ -548,6 +548,19 @@ const {
     }
     return { notes: buildNotes() };
   },
+  notifyLayoutObservers = function notifyLayoutObservers(): void {
+    flushStagedWrites();
+    const scroller = document.querySelector(".table-scroll-x");
+    if (!scroller) {
+      return;
+    }
+    for (const observer of fakeResizeObserver.instances) {
+      if (observer.observed.includes(scroller)) {
+        observer.notify();
+      }
+    }
+    flushStagedWrites();
+  },
   waitLoaded = async function waitLoaded(): Promise<void> {
     await settle(LOADED_SETTLE_TICKS);
     await waitFor(() => {
@@ -555,7 +568,7 @@ const {
         screen.queryByText("Reading this collection on this device."),
       ).toBeNull();
     });
-    flushStagedWrites();
+    notifyLayoutObservers();
   },
   rowTexts = function rowTexts(): readonly string[] {
     return [...document.querySelectorAll("tr.table-row-link")].map(

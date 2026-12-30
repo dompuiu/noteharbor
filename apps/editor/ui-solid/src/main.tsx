@@ -62,12 +62,22 @@ const { App } = appModule,
     }
     return startDesktopPreferencesHydration();
   },
-  preferencesReady = resolvePreferencesReady();
+  preferencesReady = resolvePreferencesReady(),
+  startApp = function startApp(): void {
+    // The shell paints on the next frame so module evaluation and the first
+    // Render stay in separate tasks.
+    render(
+      () => <App preferencesReady={preferencesReady} />,
+      requireRoot(container),
+    );
+    scheduleRoutePrefetch();
+  },
+  scheduleStart = function scheduleStart(): void {
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(startApp);
+      return;
+    }
+    setTimeout(startApp, 0);
+  };
 
-// The shell paints immediately; on desktop its route content waits for the
-// File-backed table structures so the first read sees restored values.
-render(
-  () => <App preferencesReady={preferencesReady} />,
-  requireRoot(container),
-);
-scheduleRoutePrefetch();
+scheduleStart();

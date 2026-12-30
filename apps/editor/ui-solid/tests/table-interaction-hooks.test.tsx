@@ -421,7 +421,6 @@ describe("table interaction hooks", () => {
     flushStagedWrites();
 
     expect(selectAll.indeterminate).toBe(false);
-    expect(cursor.rowVirtualizer.scrollToOffset).toHaveBeenCalledWith(0);
 
     // Order key updates clear state and reset.
     references.deferredRowFocusNoteIdRef.current = 1;
@@ -431,6 +430,7 @@ describe("table interaction hooks", () => {
     flushStagedWrites();
 
     expect(cursor.cancelPendingFocus).toHaveBeenCalled();
+    expect(cursor.rowVirtualizer.scrollToOffset).toHaveBeenCalledWith(0);
     expect(clearRowCursor).toHaveBeenCalled();
     expect(references.deferredRowFocusNoteIdRef.current).toBeUndefined();
     expect(references.deferredAnchorFocusRef.current).toBe(false);

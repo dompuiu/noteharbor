@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/max-lines-per-function, typescript/prefer-readonly-parameter-types -- Regression test mounts a cursor before its rows and scroller exist and checks that late mounting virtualizes rows. */
+/* oxlint-disable eslint/max-lines-per-function, eslint/max-statements, typescript/prefer-readonly-parameter-types -- Regression test mounts a cursor before its rows and scroller exist and checks that late mounting virtualizes rows. */
 import { Show, createSignal } from "solid-js";
 import { describe, expect, test, vi } from "vitest";
 import type { JSX } from "@solidjs/web";
@@ -89,6 +89,9 @@ describe("table cursor scroll element mounting", () => {
     setRows(notes);
     setShowScroller(true);
     await resolveStagedWrites();
+    flushStagedWrites();
+    fakeResizeObserver.instances.at(-1)?.notify();
+    flushStagedWrites();
 
     expect(cursor.virtualRows()).toHaveLength(notes.length);
     expect(cursor.virtualRows()[0]?.index).toBe(0);

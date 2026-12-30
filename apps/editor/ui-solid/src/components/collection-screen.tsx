@@ -62,6 +62,27 @@ class NullableReference<Value> implements LockedReferenceObject<Value | null> {
   declare public current: Value | null;
 }
 
+// Table rows and slideshow cards skip audit timestamps and scraped details;
+// The editor fetches those per note.
+const COLLECTION_TABLE_NOTE_FIELDS = [
+  "id",
+  "collection_id",
+  "display_order",
+  "denomination",
+  "issue_date",
+  "catalog_number",
+  "grading_company",
+  "grade",
+  "watermark",
+  "serial",
+  "url",
+  "notes",
+  "owned",
+  "images",
+  "updated_at",
+  "tags",
+] as const;
+
 const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
   { NEW_COLLECTION_ID, CATALOG_ROUTES } = routesModule,
   { useCollections } = collectionsModule,
@@ -1069,7 +1090,10 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
           return;
         }
         try {
-          const payload = await getNotes(collectionId);
+          const payload = await getNotes(
+            collectionId,
+            COLLECTION_TABLE_NOTE_FIELDS,
+          );
           applyRepaintPayload(collectionId, payload);
         } catch (error) {
           setActionError(errorMessage(error));
@@ -1762,7 +1786,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       let isActive = true;
       setLoading(true);
       setLoadError("");
-      void getNotes(input.collectionId)
+      void getNotes(input.collectionId, COLLECTION_TABLE_NOTE_FIELDS)
         .then((payload) => {
           if (isActive) {
             setNotes(payload.notes);

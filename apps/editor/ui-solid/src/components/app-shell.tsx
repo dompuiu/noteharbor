@@ -1,4 +1,4 @@
-import { Loading, Show } from "solid-js";
+import { Loading, Show, createSignal, onCleanup } from "solid-js";
 import reactiveModule, { type PageFocusController } from "../lib/reactive";
 import ConnectionError from "./connection-error";
 import type { JSX } from "@solidjs/web";
@@ -19,10 +19,42 @@ interface AppMainProperties {
   readonly pageFocus: Readonly<PageFocusController>;
 }
 
-const { CollectionsProvider } = collectionsModule,
+const SIDEBAR_IDLE_TIMEOUT_MS = 50,
+  { CollectionsProvider } = collectionsModule,
   { ShowcasesProvider } = showcasesModule,
   { LastVisitedRouteSync } = lastVisitedRouteModule,
   { ToastProvider } = toastModule,
+  useDeferredReady = function useDeferredReady(): () => boolean {
+    const hasIdle = typeof requestIdleCallback === "function",
+      [ready, setReady] = createSignal(!hasIdle);
+    if (hasIdle) {
+      const handle = requestIdleCallback(
+        (): void => {
+          setReady(true);
+        },
+        { timeout: SIDEBAR_IDLE_TIMEOUT_MS },
+      );
+      onCleanup((): void => {
+        if (typeof cancelIdleCallback === "function") {
+          cancelIdleCallback(handle);
+        }
+      });
+    }
+    return ready;
+  },
+  DeferredSidebar = function DeferredSidebar(properties: {
+    readonly pageFocus: Readonly<PageFocusController>;
+  }): JSX.Element {
+    const ready = useDeferredReady();
+    return (
+      <Show
+        fallback={<div aria-hidden="true" class="sidebar-dock" />}
+        when={ready()}
+      >
+        <Sidebar pageFocus={properties.pageFocus} />
+      </Show>
+    );
+  },
   AppMain = function AppMain(
     properties: Readonly<AppMainProperties>,
   ): JSX.Element {
@@ -51,7 +83,7 @@ const { CollectionsProvider } = collectionsModule,
       <ToastProvider>
         <div class="app-shell">
           <LastVisitedRouteSync />
-          <Sidebar pageFocus={pageFocus} />
+          <DeferredSidebar pageFocus={pageFocus} />
           <AppMain pageFocus={pageFocus}>
             <Show
               keyed

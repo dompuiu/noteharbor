@@ -39,7 +39,10 @@ const matcherCache = new Map<string, RegExp>(),
   patternFor = function patternFor(
     terms?: readonly string[],
   ): RegExp | undefined {
-    const unique = [...new Set((terms ?? []).map(String).filter(Boolean))];
+    if (terms === undefined || terms.length === 0) {
+      return undefined;
+    }
+    const unique = [...new Set(terms.map(String).filter(Boolean))];
     if (unique.length === 0) {
       return undefined;
     }

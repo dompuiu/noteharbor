@@ -143,7 +143,19 @@ const { getCollections, getNotes, getTags } = apiModule,
     setupTest();
     const { container } = renderCollection();
     await settle();
+    flushStagedWrites();
+    const scroller = container.querySelector(".table-scroll-x");
+    if (scroller) {
+      for (const observer of fakeResizeObserver.instances) {
+        if (observer.observed.includes(scroller)) {
+          observer.notify();
+        }
+      }
+    }
+    flushStagedWrites();
     await screen.findByText("NOTE-1");
+    flushStagedWrites();
+    await settle();
     flushStagedWrites();
     return { container, rows: currentRowSet() };
   },

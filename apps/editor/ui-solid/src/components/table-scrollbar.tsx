@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, typescript/prefer-readonly-parameter-types -- Scrollbar owns viewport metrics, drag state and rAF scroll subscription. */
+/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, eslint/max-statements, eslint/one-var, typescript/prefer-readonly-parameter-types -- Scrollbar owns viewport metrics, observed sizes, drag state and rAF scroll subscription. */
 import { Show, createEffect, createSignal } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import PERCENT_SCALE from "../lib/percent";
@@ -36,6 +36,20 @@ interface Geometry extends Metrics {
   readonly top: number;
 }
 
+interface ObservedSizes {
+  clientHeight: number;
+  header: number;
+  scrollHeight: number;
+}
+
+interface ObservedSizeState {
+  readonly content: object | null;
+  readonly header: object | null;
+  readonly observed: ObservedSizes;
+  readonly scroller: object;
+  readonly seen: Set<keyof ObservedSizes>;
+}
+
 interface DragState {
   readonly startScrollTop: number;
   readonly startY: number;
@@ -46,7 +60,46 @@ interface ThumbEdgeCallbacks {
   readonly onLastRow?: () => void;
 }
 
-const BOTTOM_GAP = 4,
+const BASE_OBSERVED_KEY_COUNT = 2,
+  HEADER_OBSERVED_KEY_COUNT = 1,
+  applyObservedSizes = function applyObservedSizes(
+    entries: readonly ResizeObserverEntry[],
+    state: Readonly<ObservedSizeState>,
+  ): number {
+    const applyEntry = function applyEntry(entry: ResizeObserverEntry): number {
+      let key: keyof ObservedSizes = "clientHeight";
+      switch (entry.target) {
+        case state.scroller: {
+          key = "clientHeight";
+          break;
+        }
+        case state.header: {
+          key = "header";
+          break;
+        }
+        case state.content: {
+          key = "scrollHeight";
+          break;
+        }
+        default: {
+          return 0;
+        }
+      }
+      const box = entry.borderBoxSize.at(0);
+      if (box === undefined) {
+        return -1;
+      }
+      state.observed[key] = box.blockSize;
+      state.seen.add(key);
+      return 1;
+    };
+    let matched = 0;
+    for (const entry of entries) {
+      matched += applyEntry(entry);
+    }
+    return matched;
+  },
+  BOTTOM_GAP = 4,
   MIN_TRACK = 40,
   MIN_THUMB = 24,
   EMPTY_GEOMETRY: Geometry = {
@@ -142,12 +195,12 @@ const BOTTOM_GAP = 4,
       unclamped = offset / current.range;
     return Math.min(1, Math.max(0, unclamped));
   },
-  buildGeometry = function buildGeometry(
-    scroller: LockedHTMLDivElement,
+  geometryFromSizes = function geometryFromSizes(
+    clientHeight: number,
+    scrollHeight: number,
+    header: number,
   ): Geometry | undefined {
-    const { clientHeight, scrollHeight } = scroller,
-      max = scrollHeight - clientHeight,
-      header = scroller.querySelector("thead")?.offsetHeight ?? 0,
+    const max = scrollHeight - clientHeight,
       top = header + BOTTOM_GAP,
       trackHeight = Math.max(0, clientHeight - top - BOTTOM_GAP),
       thumbHeight = Math.max(
@@ -164,6 +217,15 @@ const BOTTOM_GAP = 4,
       thumbHeight,
       top,
     };
+  },
+  buildGeometry = function buildGeometry(
+    scroller: LockedHTMLDivElement,
+  ): Geometry | undefined {
+    return geometryFromSizes(
+      scroller.clientHeight,
+      scroller.scrollHeight,
+      scroller.querySelector("thead")?.offsetHeight ?? 0,
+    );
   },
   scrollScrollerFor = function scrollScrollerFor(
     properties: Readonly<ScrollbarProperties>,
@@ -213,14 +275,19 @@ const BOTTOM_GAP = 4,
           return next;
         });
       },
-      measure = function measure(scroller: LockedHTMLDivElement): void {
-        const next = buildGeometry(scroller);
+      applyGeometry = function applyGeometry(
+        scroller: LockedHTMLDivElement,
+        next: Geometry | undefined,
+      ): void {
         if (next === undefined) {
           hide();
           return;
         }
         geometry.current = next;
         publish(scroller);
+      },
+      measure = function measure(scroller: LockedHTMLDivElement): void {
+        applyGeometry(scroller, buildGeometry(scroller));
       },
       handleKey = function handleKey(
         event: LockedDOMKeyboardEvent<LockedHTMLButtonElement>,
@@ -332,14 +399,59 @@ const BOTTOM_GAP = 4,
           onResize = function onResize(): void {
             schedule(true);
           },
-          observer = createResizeObserver(onResize),
-          header = scroller.querySelector("thead");
-        measure(scroller);
+          header = scroller.querySelector("thead"),
+          content = scroller.querySelector(".table-scroll-content"),
+          observedState: ObservedSizeState = {
+            content,
+            header,
+            observed: {
+              clientHeight: 0,
+              header: 0,
+              scrollHeight: 0,
+            },
+            scroller,
+            seen: new Set<keyof ObservedSizes>(),
+          },
+          onObserve = function onObserve(
+            entries: readonly ResizeObserverEntry[],
+          ): void {
+            if (entries.length === 0 || content === null) {
+              measure(scroller);
+              return;
+            }
+            if (applyObservedSizes(entries, observedState) < 0) {
+              measure(scroller);
+              return;
+            }
+            let expected = BASE_OBSERVED_KEY_COUNT;
+            if (header !== null) {
+              expected += HEADER_OBSERVED_KEY_COUNT;
+            }
+            if (observedState.seen.size < expected) {
+              return;
+            }
+            const { observed } = observedState;
+            applyGeometry(
+              scroller,
+              geometryFromSizes(
+                observed.clientHeight,
+                observed.scrollHeight,
+                observed.header,
+              ),
+            );
+          },
+          observer = createResizeObserver(onObserve);
+        if (!observer) {
+          measure(scroller);
+        }
         scroller.addEventListener("scroll", onScroll, { passive: true });
         window.addEventListener("resize", onResize);
         observer?.observe(domTypeGuards.requireElement(scroller));
         if (header) {
           observer?.observe(header);
+        }
+        if (content) {
+          observer?.observe(content);
         }
         return (): void => {
           cancelAnimationFrame(frame);
@@ -372,7 +484,11 @@ const BOTTOM_GAP = 4,
         return state;
       },
       (state): void => {
-        if (state.scroller) {
+        if (
+          state.scroller &&
+          (typeof ResizeObserver === "undefined" ||
+            !state.scroller.querySelector(".table-scroll-content"))
+        ) {
           measure(state.scroller);
         }
       },

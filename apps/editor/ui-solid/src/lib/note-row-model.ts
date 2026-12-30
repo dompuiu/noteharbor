@@ -5,6 +5,7 @@ import tableColumnsModule from "./table-columns";
 import tagChipPlanModule from "./tag-chip-plan";
 
 interface BuildRowInput {
+  readonly cells?: Readonly<Map<string, TableViewTypes.StickyCellAttributes>>;
   readonly columnWidths: Readonly<Record<string, number>>;
   readonly columns: readonly DomainTypes.TableColumn[];
   readonly firstPinnedEndColumnKey?: string;
@@ -77,7 +78,7 @@ const { cellClass, noteThumbnailPath, stickyCellAttributes } = tableCellsModule,
       stickyRightByColumn: input.stickyRightByColumn ?? {},
     };
     return {
-      cells: cellsFor(input.columns, options),
+      cells: input.cells ?? cellsFor(input.columns, options),
       frontThumb: noteThumbnailPath(input.note),
       marks: input.marks ?? {},
       tagPlan: rowPlanFor(input),

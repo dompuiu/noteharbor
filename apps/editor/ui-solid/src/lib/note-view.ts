@@ -49,6 +49,12 @@ interface SortByColumnOptions {
   readonly notes: readonly DomainTypes.Note[];
 }
 
+interface DefaultSortEntry {
+  readonly id: number;
+  readonly note: DomainTypes.Note;
+  readonly order: number;
+}
+
 interface SortNotesBySortOptions {
   readonly columns?: readonly DomainTypes.TableColumn[];
   readonly direction?: DomainTypes.SortDirection;
@@ -726,15 +732,23 @@ const { columnSearchMatches, getTableColumn, noteField } = tableColumnsModule,
     }
     return "asc";
   },
-  defaultSortComparator = function defaultSortComparator(
+  toDefaultSortEntry = function toDefaultSortEntry(
+    note: DomainTypes.Note,
+  ): DefaultSortEntry {
+    return {
+      id: note.id,
+      note,
+      order: noteOrderValue(note),
+    };
+  },
+  defaultSortEntryComparator = function defaultSortEntryComparator(
     direction: DomainTypes.SortDirection,
-  ): (left: DomainTypes.Note, right: DomainTypes.Note) => number {
-    return function compareDefaultNotes(
-      left: DomainTypes.Note,
-      right: DomainTypes.Note,
+  ): (left: DefaultSortEntry, right: DefaultSortEntry) => number {
+    return function compareDefaultEntries(
+      left: DefaultSortEntry,
+      right: DefaultSortEntry,
     ): number {
-      const order =
-        noteOrderValue(left) - noteOrderValue(right) || left.id - right.id;
+      const order = left.order - right.order || left.id - right.id;
       return applySortDirection(order, direction);
     };
   },
@@ -742,7 +756,10 @@ const { columnSearchMatches, getTableColumn, noteField } = tableColumnsModule,
     notes: readonly DomainTypes.Note[],
     direction: DomainTypes.SortDirection,
   ): readonly DomainTypes.Note[] {
-    return notes.toSorted(defaultSortComparator(direction));
+    const entries = notes.map((note) => toDefaultSortEntry(note));
+    return entries
+      .toSorted(defaultSortEntryComparator(direction))
+      .map((entry): DomainTypes.Note => entry.note);
   },
   sortNotesBySort = function sortNotesBySort(
     notes: readonly DomainTypes.Note[],

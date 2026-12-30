@@ -230,11 +230,25 @@ const { getAllNotes, getCollections } = apiModule,
       ],
     });
   },
+  notifyWidthObservers = function notifyWidthObservers(): void {
+    flushStagedWrites();
+    const scroller = document.querySelector(".table-scroll-x");
+    if (!scroller) {
+      return;
+    }
+    for (const observer of fakeResizeObserver.instances) {
+      if (observer.observed.includes(scroller)) {
+        observer.notify();
+      }
+    }
+    flushStagedWrites();
+  },
   waitLoaded = async function waitLoaded(): Promise<void> {
     await settle(LOADED_SETTLE_TIMES);
     await waitFor(() => {
       expect(screen.queryByText("Loading notes…")).toBeNull();
     });
+    notifyWidthObservers();
   },
   pressEscapeOnDetachedInput = function pressEscapeOnDetachedInput(): void {
     const input = document.createElement("input");
@@ -768,19 +782,18 @@ describe("all notes screen actions", () => {
     setupApi();
     const rendered = renderScreen();
     await waitLoaded();
-    Object.defineProperties(
-      requireElement(document.querySelector(".table-scroll-x")),
-      {
-        clientWidth: {
-          configurable: true,
-          value: 300,
-        },
-        scrollWidth: {
-          configurable: true,
-          value: 800,
-        },
+    const scroller = requireElement(document.querySelector(".table-scroll-x"));
+    Object.defineProperties(scroller, {
+      clientWidth: {
+        configurable: true,
+        value: 300,
       },
-    );
+      scrollWidth: {
+        configurable: true,
+        value: 800,
+      },
+    });
+    notifyWidthObservers();
     // Compact overflow menu column toggle and reset.
     fireEvent.click(screen.getByRole("button", { name: "Serial" }));
     await settle();

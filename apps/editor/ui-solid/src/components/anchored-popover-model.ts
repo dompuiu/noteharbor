@@ -1,5 +1,5 @@
 /* oxlint-disable eslint/max-lines-per-function, typescript/prefer-readonly-parameter-types -- Component markup and controller setup keep the DOM contract and handlers together. */
-import { type Accessor, createEffect } from "solid-js";
+import { type Accessor, createEffect, untrack } from "solid-js";
 import anchoredPopoverHandlersModule, {
   type AnchoredPopoverHandlers,
 } from "./anchored-popover-handlers";
@@ -58,9 +58,6 @@ const { createAnchoredPopoverHandlers } = anchoredPopoverHandlersModule,
       panelId = createDomId("panel"),
       triggerId = createDomId("trigger"),
       role = (): "dialog" | "menu" => properties.role ?? "dialog",
-      initialFocusHolder: {
-        value?: AnchoredPopoverProperties["initialFocus"];
-      } = {},
       handlers = createAnchoredPopoverHandlers({
         buttonReference: anchor.buttonReference,
         getOnKeyDown: () => properties.onKeyDown,
@@ -71,16 +68,13 @@ const { createAnchoredPopoverHandlers } = anchoredPopoverHandlersModule,
         triggerId,
       });
 
-    createEffect(
-      () => properties.initialFocus,
-      (initialFocus) => {
-        initialFocusHolder.value = initialFocus;
-      },
-    );
     createEffect(anchor.open, (isOpen) => {
       const panel = anchor.menuReference.current;
       if (isOpen && panel) {
-        focusOpenedPanel(initialFocusHolder.value, panel);
+        focusOpenedPanel(
+          untrack(() => properties.initialFocus),
+          panel,
+        );
       }
     });
 

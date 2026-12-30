@@ -83,7 +83,10 @@ const { tableTagClass } = tagChipPlanModule,
   hiddenTriggerText = function hiddenTriggerText(hiddenCount: number): string {
     return `+${String(hiddenCount)}`;
   },
-  TagsCell = function TagsCell(properties: TagsCellProperties): JSX.Element {
+  TagsMoreControl = function TagsMoreControl(properties: {
+    readonly hiddenTags: () => readonly DomainTypes.Tag[];
+    readonly onApplyFilter: TagsCellProperties["onApplyFilter"];
+  }): JSX.Element {
     const [isOpen, setIsOpen] = createSignal(false),
       [position, setPosition] = createSignal<PopoverPosition | undefined>(),
       triggerReference: LockedReferenceObject<
@@ -95,13 +98,6 @@ const { tableTagClass } = tagChipPlanModule,
         LockedHTMLDivElement | undefined
       > = {
         current: undefined,
-      },
-      plan = function plan(): TagPlan {
-        return chooser(
-          properties.tagPlan !== undefined,
-          () => properties.tagPlan ?? { hiddenTags: [], visibleTags: [] },
-          () => ({ hiddenTags: [], visibleTags: properties.tags }),
-        );
       },
       timers: {
         open?: ReturnType<typeof setTimeout>;
@@ -265,7 +261,86 @@ const { tableTagClass } = tagChipPlanModule,
         };
       },
     );
-
+    return (
+      <span class="tag-more-wrap">
+        <button
+          aria-label={`${String(properties.hiddenTags().length)} more tags`}
+          class={`${tableTagClass} table-tag--more`}
+          onBlur={handleTriggerBlur}
+          onClick={handleTriggerClick}
+          onFocus={handleTriggerFocus}
+          onKeyDown={handleTriggerKeyDown}
+          onMouseDown={handleTriggerMouseDown}
+          onMouseEnter={scheduleOpen}
+          onMouseLeave={scheduleClose}
+          ref={(element: LockedHTMLButtonElement | null): void => {
+            triggerReference.current = element ?? undefined;
+          }}
+          type="button"
+        >
+          {hiddenTriggerText(properties.hiddenTags().length)}
+        </button>
+        <Show when={isPopoverOpen()}>
+          <Portal mount={document.body}>
+            <div
+              class="tag-popover"
+              onBlur={scheduleClose}
+              onFocus={(): void => {
+                clearTimer("close");
+              }}
+              onKeyDown={handlePopoverKeyDown}
+              onMouseEnter={(): void => {
+                clearTimer("close");
+              }}
+              onMouseLeave={scheduleClose}
+              ref={(element: LockedHTMLDivElement | null): void => {
+                popoverReference.current = element ?? undefined;
+              }}
+              style={{
+                left: popoverCoordinate(position(), "left"),
+                top: popoverCoordinate(position(), "top"),
+              }}
+            >
+              <For
+                each={properties.hiddenTags()}
+                keyed={(tag) => tag.id || tag.name}
+              >
+                {(tag) => {
+                  const hiddenTag = (
+                    <button
+                      class={tableTagClass}
+                      onClick={(
+                        event: LockedDOMMouseEvent<LockedHTMLButtonElement>,
+                      ): void => {
+                        event.stopPropagation();
+                        properties.onApplyFilter(tag().name, {
+                          replace: event.shiftKey,
+                        });
+                        setIsOpen(false);
+                      }}
+                      title={tag().name}
+                      type="button"
+                    >
+                      {tag().name}
+                    </button>
+                  );
+                  return hiddenTag;
+                }}
+              </For>
+            </div>
+          </Portal>
+        </Show>
+      </span>
+    );
+  },
+  TagsCell = function TagsCell(properties: TagsCellProperties): JSX.Element {
+    const plan = function plan(): TagPlan {
+      return chooser(
+        properties.tagPlan !== undefined,
+        () => properties.tagPlan ?? { hiddenTags: [], visibleTags: [] },
+        () => ({ hiddenTags: [], visibleTags: properties.tags }),
+      );
+    };
     return (
       <div class="tag-list tag-list-clip">
         <Show when={properties.tags.length === 0}>
@@ -294,75 +369,10 @@ const { tableTagClass } = tagChipPlanModule,
           }}
         </For>
         <Show when={plan().hiddenTags.length > 0}>
-          <span class="tag-more-wrap">
-            <button
-              aria-label={`${String(plan().hiddenTags.length)} more tags`}
-              class={`${tableTagClass} table-tag--more`}
-              onBlur={handleTriggerBlur}
-              onClick={handleTriggerClick}
-              onFocus={handleTriggerFocus}
-              onKeyDown={handleTriggerKeyDown}
-              onMouseDown={handleTriggerMouseDown}
-              onMouseEnter={scheduleOpen}
-              onMouseLeave={scheduleClose}
-              ref={(element: LockedHTMLButtonElement | null): void => {
-                triggerReference.current = element ?? undefined;
-              }}
-              type="button"
-            >
-              {hiddenTriggerText(plan().hiddenTags.length)}
-            </button>
-            <Show when={isPopoverOpen()}>
-              <Portal mount={document.body}>
-                <div
-                  class="tag-popover"
-                  onBlur={scheduleClose}
-                  onFocus={(): void => {
-                    clearTimer("close");
-                  }}
-                  onKeyDown={handlePopoverKeyDown}
-                  onMouseEnter={(): void => {
-                    clearTimer("close");
-                  }}
-                  onMouseLeave={scheduleClose}
-                  ref={(element: LockedHTMLDivElement | null): void => {
-                    popoverReference.current = element ?? undefined;
-                  }}
-                  style={{
-                    left: popoverCoordinate(position(), "left"),
-                    top: popoverCoordinate(position(), "top"),
-                  }}
-                >
-                  <For
-                    each={plan().hiddenTags}
-                    keyed={(tag) => tag.id || tag.name}
-                  >
-                    {(tag) => {
-                      const hiddenTag = (
-                        <button
-                          class={tableTagClass}
-                          onClick={(
-                            event: LockedDOMMouseEvent<LockedHTMLButtonElement>,
-                          ): void => {
-                            event.stopPropagation();
-                            properties.onApplyFilter(tag().name, {
-                              replace: event.shiftKey,
-                            });
-                            setIsOpen(false);
-                          }}
-                          title={tag().name}
-                          type="button"
-                        >
-                          {tag().name}
-                        </button>
-                      );
-                      return hiddenTag;
-                    }}
-                  </For>
-                </div>
-              </Portal>
-            </Show>
-          </span>
+          <TagsMoreControl
+            hiddenTags={() => plan().hiddenTags}
+            onApplyFilter={properties.onApplyFilter}
+          />
         </Show>
       </div>
     );

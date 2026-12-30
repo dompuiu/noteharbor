@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, typescript/prefer-readonly-parameter-types, unicorn/no-null -- Note row owns every cell kind, drag feedback, and stable row handlers. */
+/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, eslint/max-statements, typescript/prefer-readonly-parameter-types, unicorn/no-null -- Note row owns every cell kind, drag feedback, and stable row handlers. */
 import ActionsMenu, { type ActionsMenuItem } from "./actions-menu";
 import {
   For,
@@ -9,8 +9,8 @@ import {
   onCleanup,
   untrack,
 } from "solid-js";
-import { type JSX, dynamic } from "@solidjs/web";
 import type DomainTypes from "../types/domain";
+import type { JSX } from "@solidjs/web";
 import type TableViewTypes from "../types/table-view";
 import TagsCell from "./tags-cell";
 import imagePreloadCacheModule from "../lib/image-preload-cache";
@@ -357,14 +357,63 @@ const { noteRowLabel } = noteRowModelModule,
     });
     return items;
   },
+  styleTextFor = function styleTextFor(
+    style: Readonly<Record<string, string | number>>,
+  ): string {
+    let styleText = "";
+    for (const [key, value] of Object.entries(style)) {
+      styleText += `${key}:${value};`;
+    }
+    return styleText;
+  },
+  setCellAttribute = function setCellAttribute(
+    element: LockedHTMLTableCellElement,
+    name: "class" | "style",
+    value: string | undefined,
+  ): void {
+    if (value === undefined || value.length === 0) {
+      if (element.getAttribute(name) !== null) {
+        element.removeAttribute(name);
+      }
+      return;
+    }
+    if (element.getAttribute(name) !== value) {
+      element.setAttribute(name, value);
+    }
+  },
+  applyCellAttributes = function applyCellAttributes(
+    element: LockedHTMLTableCellElement,
+    attributes: TableViewTypes.StickyCellAttributes,
+  ): void {
+    const { elementClass, style } = attributes;
+    if ((elementClass ?? "") !== element.className) {
+      setCellAttribute(element, "class", elementClass);
+    }
+    if (style === undefined) {
+      setCellAttribute(element, "style", undefined);
+    } else {
+      setCellAttribute(element, "style", styleTextFor(style));
+    }
+  },
+  applyRowCellAttributes = function applyRowCellAttributes(
+    row: LockedHTMLTableRowElement,
+    columns: readonly DomainTypes.TableColumn[],
+    model: TableViewTypes.NoteRowModel,
+  ): void {
+    const { cells } = row;
+    for (const [index, column] of columns.entries()) {
+      const cell = cells.item(index);
+      if (cell !== null) {
+        applyCellAttributes(cell, cellAttributes(model, column));
+      }
+    }
+  },
   ActionsCell = function ActionsCell(
     properties: RowCellProperties,
   ): JSX.Element {
-    const cell = (): TableViewTypes.StickyCellAttributes =>
-        cellAttributes(properties.model(), properties.column),
-      items = createMemo(() => rowMenuItems(properties));
+    const items = (): readonly ActionsMenuItem[] => rowMenuItems(properties);
     return (
-      <td class={cell().elementClass} style={cell().style}>
+      <td>
         <ActionsMenu
           items={items()}
           label={`Actions for ${properties.noteLabel()}`}
@@ -469,11 +518,9 @@ const { noteRowLabel } = noteRowModelModule,
     const [failedSource, setFailedSource] = createSignal<string | undefined>(),
       source = (): string | undefined => properties.model().frontThumb,
       isFailed = (): boolean =>
-        source() !== undefined && failedSource() === source(),
-      cell = (): TableViewTypes.StickyCellAttributes =>
-        cellAttributes(properties.model(), properties.column);
+        source() !== undefined && failedSource() === source();
     return (
-      <td class={cell().elementClass} style={cell().style}>
+      <td>
         <Show
           when={
             source() !== undefined && (source() ?? "").length > 0 && !isFailed()
@@ -494,18 +541,11 @@ const { noteRowLabel } = noteRowModelModule,
       </td>
     );
   },
-  orderCellStyle = function orderCellStyle(
-    properties: RowCellProperties,
-  ): TableViewTypes.StickyCellAttributes {
-    return cellAttributes(properties.model(), properties.column);
-  },
   TagsDataCell = function TagsDataCell(
     properties: RowCellProperties,
   ): JSX.Element {
-    const cell = (): TableViewTypes.StickyCellAttributes =>
-      orderCellStyle(properties);
     return (
-      <td class={cell().elementClass} style={cell().style}>
+      <td>
         <TagsCell
           onApplyFilter={properties.handlers.onApplyTagFilter}
           tagPlan={properties.model().tagPlan}
@@ -517,17 +557,11 @@ const { noteRowLabel } = noteRowModelModule,
   GradeDataCell = function GradeDataCell(
     properties: RowCellProperties,
   ): JSX.Element {
-    const cell = (): TableViewTypes.StickyCellAttributes =>
-        orderCellStyle(properties),
-      grade = (): string => (properties.note().grade ?? "").trim(),
+    const grade = (): string => (properties.note().grade ?? "").trim(),
       marks = (): readonly string[] | undefined =>
         properties.rowMarks()[properties.column.key];
     return (
-      <td
-        class={cell().elementClass}
-        style={cell().style}
-        title={grade() || undefined}
-      >
+      <td title={grade() || undefined}>
         <GradeContent grade={grade()} marks={marks()} />
       </td>
     );
@@ -535,17 +569,11 @@ const { noteRowLabel } = noteRowModelModule,
   DenominationDataCell = function DenominationDataCell(
     properties: RowCellProperties,
   ): JSX.Element {
-    const cell = (): TableViewTypes.StickyCellAttributes =>
-        orderCellStyle(properties),
-      marks = (): readonly string[] | undefined =>
+    const marks = (): readonly string[] | undefined =>
         properties.rowMarks()[properties.column.key],
       title = (): string => textValue(properties.note().denomination).trim();
     return (
-      <td
-        class={cell().elementClass}
-        style={cell().style}
-        title={title() || undefined}
-      >
+      <td title={title() || undefined}>
         <DenominationContent marks={marks()} note={properties.note()} />
       </td>
     );
@@ -553,57 +581,24 @@ const { noteRowLabel } = noteRowModelModule,
   PlainDataCell = function PlainDataCell(
     properties: RowCellProperties,
   ): JSX.Element {
-    const cell = (): TableViewTypes.StickyCellAttributes =>
-        orderCellStyle(properties),
-      marks = (): readonly string[] | undefined =>
+    const marks = (): readonly string[] | undefined =>
         properties.rowMarks()[properties.column.key],
       value = (): unknown =>
         noteField(properties.note(), properties.column.key),
       title = (): string => textValue(value() ?? "").trim();
     return (
-      <td
-        class={cell().elementClass}
-        style={cell().style}
-        title={title() || undefined}
-      >
+      <td title={title() || undefined}>
         <Show when={title().length > 0} fallback={<span class="muted">-</span>}>
           {highlightTerms(value(), marks())}
         </Show>
       </td>
     );
   },
-  dataCellComponentFor = function dataCellComponentFor(
-    column: DomainTypes.TableColumn,
-  ): RowCellComponent {
-    if (column.isTags) {
-      return TagsDataCell;
-    }
-    if (column.key === "grade") {
-      return GradeDataCell;
-    }
-    if (column.key === "denomination") {
-      return DenominationDataCell;
-    }
-    return PlainDataCell;
-  },
-  DataCell = function DataCell(properties: RowCellProperties): JSX.Element {
-    const CellComponent = dynamic(
-      () => dataCellComponentFor(properties.column),
-      { static: false },
-    );
-    return <CellComponent {...properties} />;
-  },
   ReorderCell = function ReorderCell(
     properties: RowCellProperties,
   ): JSX.Element {
-    const cell = (): TableViewTypes.StickyCellAttributes =>
-      cellAttributes(properties.model(), properties.column);
     return (
-      <td
-        class={cell().elementClass}
-        onClick={stopCellClick}
-        style={cell().style}
-      >
+      <td onClick={stopCellClick}>
         <Show when={properties.props.reorderRail}>
           <button
             aria-label={`Reorder ${properties.noteLabel()}`}
@@ -631,11 +626,8 @@ const { noteRowLabel } = noteRowModelModule,
   SelectionCell = function SelectionCell(
     properties: RowCellProperties,
   ): JSX.Element {
-    const cell = (): TableViewTypes.StickyCellAttributes =>
-      cellAttributes(properties.model(), properties.column);
     return (
       <td
-        class={cell().elementClass}
         onClick={(
           event: LockedDOMMouseEvent<LockedHTMLTableCellElement>,
         ): void => {
@@ -644,7 +636,6 @@ const { noteRowLabel } = noteRowModelModule,
             properties.handlers.onToggleSelection(properties.note().id);
           }
         }}
-        style={cell().style}
       >
         <input
           aria-label={`Select ${properties.noteLabel()}`}
@@ -658,14 +649,8 @@ const { noteRowLabel } = noteRowModelModule,
     );
   },
   OrderCell = function OrderCell(properties: RowCellProperties): JSX.Element {
-    const cell = (): TableViewTypes.StickyCellAttributes =>
-      cellAttributes(properties.model(), properties.column);
     return (
-      <td
-        class={cell().elementClass}
-        style={cell().style}
-        title={String(properties.note().display_order ?? "")}
-      >
+      <td title={String(properties.note().display_order ?? "")}>
         <Show
           when={properties.note().display_order !== undefined}
           fallback={<span class="muted">-</span>}
@@ -676,21 +661,35 @@ const { noteRowLabel } = noteRowModelModule,
     );
   },
   rowCellComponents: Readonly<
-    Record<DomainTypes.TableColumn["kind"], RowCellComponent>
+    Record<Exclude<DomainTypes.TableColumn["kind"], "data">, RowCellComponent>
   > = {
     actions: ActionsCell,
-    data: DataCell,
     order: OrderCell,
     reorder: ReorderCell,
     selection: SelectionCell,
     thumbnail: ThumbnailCell,
   },
-  RowCell = function RowCell(properties: RowCellProperties): JSX.Element {
-    const CellComponent = dynamic(
-      () => rowCellComponents[properties.column.kind],
-      { static: false },
-    );
-    return <CellComponent {...properties} />;
+  dataCellComponentFor = function dataCellComponentFor(
+    column: DomainTypes.TableColumn,
+  ): RowCellComponent {
+    if (column.isTags) {
+      return TagsDataCell;
+    }
+    if (column.key === "grade") {
+      return GradeDataCell;
+    }
+    if (column.key === "denomination") {
+      return DenominationDataCell;
+    }
+    return PlainDataCell;
+  },
+  cellComponentFor = function cellComponentFor(
+    column: DomainTypes.TableColumn,
+  ): RowCellComponent {
+    if (column.kind === "data") {
+      return dataCellComponentFor(column);
+    }
+    return rowCellComponents[column.kind];
   },
   isSameRowRender = function isSameRowRender(
     previous: Readonly<RowRenderSignature>,
@@ -723,8 +722,9 @@ const { noteRowLabel } = noteRowModelModule,
     performanceRowsModule.reportPerformanceRow(rowSignature.note.id);
   },
   NoteRow = function NoteRow(properties: NoteRowProperties): JSX.Element {
-    let rowElement: LockedHTMLTableRowElement | null = null;
     const [isFocusWithin, setIsFocusWithin] = createSignal(false),
+      [rowElement, setRowElement] =
+        createSignal<LockedHTMLTableRowElement | null>(null),
       isSelected = createMemo(() => properties.isSelected()),
       isDragging = createMemo(() => properties.isDragging()),
       dropPlacement = createMemo(() => properties.dropPlacement()),
@@ -752,25 +752,13 @@ const { noteRowLabel } = noteRowModelModule,
         });
       },
       cleanupRowElement = function cleanupRowElement(): void {
-        if (rowElement !== null) {
-          properties.handlers.onRowElementRelease(noteId, rowElement);
+        const element = rowElement();
+        if (element !== null) {
+          properties.handlers.onRowElementRelease(noteId, element);
         }
-      },
-      cellProperties = function cellProperties(
-        column: DomainTypes.TableColumn,
-      ): RowCellProperties {
-        return {
-          column,
-          handlers: properties.handlers,
-          isSelected,
-          model,
-          note,
-          noteLabel,
-          props: properties,
-          rowMarks,
-        };
       };
     onCleanup(cleanupRowElement);
+    untrack(model);
     if (
       import.meta.env.DEV &&
       performanceRowsModule.hasPerformanceReportingHook()
@@ -797,11 +785,38 @@ const { noteRowLabel } = noteRowModelModule,
             totalColumnCount: properties.totalColumnCount,
           };
         },
-        signature = createMemo<RowRenderSignature>(buildSignature, {
-          equals: isSameRowRender,
-        });
-      createEffect(() => signature(), reportRowRender);
+        previous: { signature?: RowRenderSignature } = {};
+      createEffect(buildSignature, (signature): void => {
+        if (
+          previous.signature !== undefined &&
+          isSameRowRender(previous.signature, signature)
+        ) {
+          return;
+        }
+        previous.signature = signature;
+        reportRowRender(signature);
+      });
     }
+
+    createEffect(
+      () => {
+        const element = rowElement();
+        if (element === null) {
+          return null;
+        }
+        return {
+          columns: properties.columns,
+          element,
+          model: model(),
+        };
+      },
+      (state): void => {
+        if (state === null) {
+          return;
+        }
+        applyRowCellAttributes(state.element, state.columns, state.model);
+      },
+    );
 
     return (
       <>
@@ -874,13 +889,27 @@ const { noteRowLabel } = noteRowModelModule,
             properties.handlers.onRowMouseUp();
           }}
           ref={(element: LockedHTMLTableRowElement | null): void => {
-            rowElement = element;
+            setRowElement(element);
             properties.handlers.onRowElement(noteId, element);
           }}
           tabindex={0}
         >
           <For each={properties.columns} keyed={(column) => column.key}>
-            {(column) => <RowCell {...cellProperties(column())} />}
+            {(column) => {
+              const CellComponent = untrack(() => cellComponentFor(column()));
+              return (
+                <CellComponent
+                  column={column()}
+                  handlers={properties.handlers}
+                  isSelected={isSelected}
+                  model={model}
+                  note={note}
+                  noteLabel={noteLabel}
+                  props={properties}
+                  rowMarks={rowMarks}
+                />
+              );
+            }}
           </For>
           <Show when={properties.showGutter}>
             <td aria-hidden="true" class="table-gutter-cell" />

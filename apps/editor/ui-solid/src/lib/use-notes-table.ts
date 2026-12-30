@@ -4,6 +4,7 @@ import {
   createEffect,
   createMemo,
   createSignal,
+  untrack,
 } from "solid-js";
 import type DomainTypes from "../types/domain";
 import type TableViewTypes from "../types/table-view";
@@ -45,8 +46,9 @@ interface NotesTableController {
   readonly vScrollVisible: Accessor<boolean>;
 }
 
-const createWidthObserver = function createWidthObserver(
-    measure: () => void,
+const DEFAULT_TABLE_WIDTH = 1200,
+  createWidthObserver = function createWidthObserver(
+    measure: (entries: readonly ResizeObserverEntry[]) => void,
   ): ResizeObserver | undefined {
     if (typeof ResizeObserver === "undefined") {
       return undefined;
@@ -59,8 +61,15 @@ const createWidthObserver = function createWidthObserver(
       updater: (current: number | undefined) => number | undefined,
     ) => void,
   ): (() => void) | undefined {
-    const measure = function measure(): void {
-        const nextWidth = element.getBoundingClientRect().width;
+    const pending = {
+        timer: undefined as ReturnType<typeof setTimeout> | undefined,
+      },
+      measure = function measure(): void {
+        const shell = element.closest(".table-shell");
+        let nextWidth = element.getBoundingClientRect().width;
+        if (shell instanceof HTMLElement) {
+          nextWidth = shell.clientWidth;
+        }
         setWidth((current) => {
           if (current === nextWidth) {
             return current;
@@ -68,13 +77,33 @@ const createWidthObserver = function createWidthObserver(
           return nextWidth;
         });
       },
-      observer = createWidthObserver(measure);
-    measure();
+      runMeasure = function runMeasure(): void {
+        pending.timer = undefined;
+        measure();
+      },
+      // Defer observer measurements to the next task before table rows render.
+      handleObserve = function handleObserve(
+        entries: readonly ResizeObserverEntry[],
+      ): void {
+        if (entries.length === 0) {
+          measure();
+          return;
+        }
+        if (pending.timer !== undefined) {
+          clearTimeout(pending.timer);
+        }
+        pending.timer = setTimeout(runMeasure, 0);
+      },
+      observer = createWidthObserver(handleObserve);
     if (!observer) {
+      measure();
       return undefined;
     }
     observer.observe(element);
     return (): void => {
+      if (pending.timer !== undefined) {
+        clearTimeout(pending.timer);
+      }
       observer.disconnect();
     };
   },
@@ -137,17 +166,18 @@ const createWidthObserver = function createWidthObserver(
         return optionsForFind;
       }),
       columnPan = useColumnPan({
-        measure: (): string => {
-          options.measureDeps?.();
-          const widths = Object.entries(model().columnWidths)
-            .map(([key, width]) => `${key}:${String(width)}`)
-            .join("|");
-          return [
-            String(tableWidth()),
-            widths,
-            String(options.rows().length),
-            String(vScrollVisible()),
-          ].join(";");
+        canMeasure: (): boolean => tableWidth() !== undefined,
+        measure: (): Readonly<Record<string, number>> => model().columnWidths,
+        measureOverflowLimit: function measureOverflowLimit():
+          | number
+          | undefined {
+          return untrack((): number | undefined => {
+            const width = tableWidth();
+            if (width === undefined) {
+              return undefined;
+            }
+            return Math.max(0, Math.max(width, DEFAULT_TABLE_WIDTH) - width);
+          });
         },
         onPanEnd: options.onPanEnd,
         scrollRef: cursor.scrollRef,

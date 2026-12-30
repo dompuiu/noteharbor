@@ -34,6 +34,7 @@ const { normalizeWireValue: normalizePayload, wireNullable: nullablePayload } =
   OK_STATUS = 200,
   REDIRECT_STATUS = 300,
   UNAVAILABLE_STATUS = 503,
+  LARGE_NOTES_YIELD_THRESHOLD = 5000,
   headers = {
     "Content-Type": "application/json",
   },
@@ -132,6 +133,16 @@ const { normalizeWireValue: normalizePayload, wireNullable: nullablePayload } =
   ): Promise<Record<string, unknown>> {
     const payload = await readJsonPayload(reply.json());
     return coerceJsonRecord(payload);
+  },
+  yieldForLargeNotes = async function yieldForLargeNotes(
+    payload: Readonly<Record<string, unknown>>,
+  ): Promise<void> {
+    const { notes } = payload;
+    if (Array.isArray(notes) && notes.length > LARGE_NOTES_YIELD_THRESHOLD) {
+      await new Promise<void>((resolve): void => {
+        setTimeout(resolve, 0);
+      });
+    }
   },
   parseResponseText = function parseResponseText(
     responseText: string,
@@ -241,6 +252,7 @@ async function unwrapResponse(reply: LockedResponse): Promise<unknown> {
     throw failureError(statusReason(reply.status), responseErrorText(payload));
   }
 
+  await yieldForLargeNotes(payload);
   return normalizePayload(payload);
 }
 

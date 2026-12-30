@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, typescript/prefer-readonly-parameter-types -- Shared table view assembles card, rail, filter/find bars, surface and footer for both screens. */
+/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, eslint/one-var, typescript/prefer-readonly-parameter-types -- Shared table view assembles card, rail, filter find bars, surface and footer with grouped locals. */
 import {
   Show,
   createMemo,
@@ -268,13 +268,25 @@ const { ColumnPicker } = columnPickerModule,
       </Show>
     );
   },
+  captureInitialScrollTop = function captureInitialScrollTop(
+    scrollReference: LockedReferenceObject<LockedHTMLDivElement | null>,
+    onScrollTop: (scrollTop: number) => void,
+  ): number | undefined {
+    const scroller = scrollReference.current;
+    if (scroller === null) {
+      return undefined;
+    }
+    return requestAnimationFrame((): void => {
+      onScrollTop(scroller.scrollTop);
+    });
+  },
   NotesTableView = function NotesTableView(
     properties: NotesTableViewProperties,
   ): JSX.Element {
     const thumbnailScroll = {
         direction: 1 as 1 | -1,
         lastAt: 0,
-        lastScrollTop: 0,
+        lastScrollTop: undefined as number | undefined,
         timer: undefined as ReturnType<typeof setTimeout> | undefined,
       },
       bulkBar = untrack(() => properties.bulkBar),
@@ -356,10 +368,11 @@ const { ColumnPicker } = columnPickerModule,
       pauseThumbnails = function pauseThumbnails(): void {
         const scroller = properties.table.cursor.scrollRef.current;
         if (scroller !== null) {
-          const { scrollTop } = scroller;
+          const { scrollTop } = scroller,
+            previousScrollTop = thumbnailScroll.lastScrollTop ?? scrollTop;
           thumbnailScroll.direction =
             tableThumbnailLookaheadModule.nextScrollDirection(
-              thumbnailScroll.lastScrollTop,
+              previousScrollTop,
               scrollTop,
               thumbnailScroll.direction,
             );
@@ -407,23 +420,30 @@ const { ColumnPicker } = columnPickerModule,
     });
 
     onSettled((): (() => void) | undefined => {
-      if (properties.table.cursor.scrollRef.current !== null) {
-        thumbnailScroll.lastScrollTop =
-          properties.table.cursor.scrollRef.current.scrollTop;
-      }
-      if (
-        railActionsReference.current === undefined ||
-        typeof ResizeObserver === "undefined"
-      ) {
-        return undefined;
-      }
-      const measure = function measure(): void {
-          const node = railActionsReference.current;
-          if (node === undefined) {
-            return;
+      const scrollFrame = captureInitialScrollTop(
+          properties.table.cursor.scrollRef,
+          (scrollTop): void => {
+            thumbnailScroll.lastScrollTop ??= scrollTop;
+          },
+        ),
+        cancelScrollFrame = function cancelScrollFrame(): void {
+          if (scrollFrame !== undefined) {
+            cancelAnimationFrame(scrollFrame);
           }
+        },
+        railNode = railActionsReference.current;
+      if (railNode === undefined || typeof ResizeObserver === "undefined") {
+        return cancelScrollFrame;
+      }
+      const measure = function measure(
+          entries?: readonly ResizeObserverEntry[],
+        ): void {
+          const entry = entries?.at(0),
+            next =
+              entry?.borderBoxSize.at(0)?.inlineSize ??
+              entry?.contentRect.width ??
+              railNode.getBoundingClientRect().width;
           setActionsWidth((current) => {
-            const next = node.getBoundingClientRect().width;
             if (current === next) {
               return current;
             }
@@ -431,11 +451,9 @@ const { ColumnPicker } = columnPickerModule,
           });
         },
         observer = new ResizeObserver(measure);
-      measure();
-      observer.observe(
-        domTypeGuards.requireElement(railActionsReference.current),
-      );
+      observer.observe(domTypeGuards.requireElement(railNode));
       return (): void => {
+        cancelScrollFrame();
         observer.disconnect();
       };
     });
@@ -490,6 +508,7 @@ const { ColumnPicker } = columnPickerModule,
             reorderRail={properties.reorderRail}
             rowCount={properties.notes.length}
             rowElementFor={rowElementFor}
+            rowsReady={properties.table.tableWidth() !== undefined}
             rowHeight={45}
             rowModelsByNoteId={properties.table.rowModelsByNoteId}
             scrollHandlers={properties.table.columnPan.scrollHandlers}

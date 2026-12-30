@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/max-lines-per-function, typescript/prefer-readonly-parameter-types -- Virtualizer wrapper owns a mutable TanStack instance and rebuilds its options from reactive reads. */
+/* oxlint-disable eslint/max-lines-per-function, eslint/max-statements, eslint/one-var, typescript/prefer-readonly-parameter-types -- Virtualizer wrapper owns a mutable TanStack instance, option builders and helpers from reactive reads. */
 import {
   type ScrollToOptions,
   type VirtualItem,
@@ -6,7 +6,6 @@ import {
   type VirtualizerOptions,
   elementScroll,
   observeElementOffset,
-  observeElementRect,
 } from "@tanstack/virtual-core";
 import { createEffect, createSignal, onSettled, untrack } from "solid-js";
 
@@ -72,6 +71,69 @@ const copyInitialMeasurements = function copyInitialMeasurements<
   >["initialMeasurementsCache"] {
     return options.initialMeasurementsCache?.map((item) => ({ ...item }));
   },
+  handledInitialScroll = new WeakSet<Element>(),
+  elementSize = function elementSize(element: Element): {
+    readonly height: number;
+    readonly width: number;
+  } {
+    if (element instanceof HTMLElement) {
+      return { height: element.offsetHeight, width: element.offsetWidth };
+    }
+    return { height: element.clientHeight, width: element.clientWidth };
+  },
+  observedRect = function observedRect(
+    entry: ResizeObserverEntry | undefined,
+    element: Element,
+  ): { readonly height: number; readonly width: number } {
+    const box = entry?.borderBoxSize.at(0);
+    if (box !== undefined) {
+      return { height: box.blockSize, width: box.inlineSize };
+    }
+    const { contentRect } = entry ?? {};
+    if (contentRect !== undefined) {
+      return { height: contentRect.height, width: contentRect.width };
+    }
+    return elementSize(element);
+  },
+  // Use ResizeObserver entries so mounting the table does not force a layout.
+  observeElementRectFromResizeObserver =
+    function observeElementRectFromResizeObserver<
+      TScrollElement extends Element,
+      TItemElement extends Element,
+    >(
+      instance: Virtualizer<TScrollElement, TItemElement>,
+      callback: (rect: {
+        readonly height: number;
+        readonly width: number;
+      }) => void,
+    ): (() => void) | undefined {
+      const { scrollElement } = instance;
+      if (!scrollElement) {
+        return undefined;
+      }
+      const handleSize = function handleSize(size: {
+        readonly height: number;
+        readonly width: number;
+      }): void {
+        callback({
+          height: Math.round(size.height),
+          width: Math.round(size.width),
+        });
+      };
+      const ResizeObserverConstructor =
+        instance.targetWindow?.ResizeObserver ?? globalThis.ResizeObserver;
+      if (typeof ResizeObserverConstructor !== "function") {
+        handleSize(elementSize(scrollElement));
+        return undefined;
+      }
+      const observer = new ResizeObserverConstructor((entries): void => {
+        handleSize(observedRect(entries.at(0), scrollElement));
+      });
+      observer.observe(scrollElement, { box: "border-box" });
+      return (): void => {
+        observer.disconnect();
+      };
+    },
   buildHandleOptions = function buildHandleOptions<
     TScrollElement extends Element,
     TItemElement extends Element,
@@ -94,12 +156,23 @@ const copyInitialMeasurements = function copyInitialMeasurements<
       ...options,
       initialMeasurementsCache: copyInitialMeasurements(options),
       observeElementOffset,
-      observeElementRect,
+      observeElementRect: observeElementRectFromResizeObserver,
       onChange: (current, isSync): void => {
         notify();
         options.onChange?.(current, isSync);
       },
-      scrollToFn: elementScroll,
+      scrollToFn: (offset, scrollOptions, instance): void => {
+        const target = offset + (scrollOptions.adjustments ?? 0),
+          element = instance.scrollElement;
+        if (element !== null && !handledInitialScroll.has(element)) {
+          handledInitialScroll.add(element);
+          // Skip TanStack's mount-time scrollTo(0) to avoid forcing layout.
+          if (target === 0) {
+            return;
+          }
+        }
+        elementScroll(offset, scrollOptions, instance);
+      },
     };
   },
   useVirtualizer = function useVirtualizer<

@@ -1,3 +1,4 @@
+/* oxlint-disable eslint/max-lines-per-function, eslint/max-statements -- Payload normalization walks arrays and records in place in one recursive pass. */
 // The server serializes Rust Option<T> as JSON null. UI shapes carry
 // Undefined instead, so every JSON response crosses this boundary once. The
 // JSON fields keep their own nulls because they are arbitrary JSON.
@@ -27,31 +28,40 @@ const keepJsonValueKeys = new Set(["details", "scraped_data"]),
 
     return clonedPayload;
   },
-  normalizeWireObject = function normalizeWireObject(
-    source: object,
-    normalizeEntry: (entry: unknown) => unknown,
-  ): Record<string, unknown> {
-    const result: Record<string, unknown> = {};
-    for (const [key, entry] of Object.entries(source)) {
-      if (keepJsonValueKeys.has(key)) {
-        result[key] = entry ?? undefined;
-      } else {
-        result[key] = normalizeEntry(entry);
-      }
-    }
-    return result;
+  isRecord = function isRecord(
+    value: unknown,
+  ): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null;
   },
+  // Mutates fresh response objects and arrays in place; callers own parsed JSON.
   normalizePayload = function normalizePayload(value: unknown): unknown {
     if (value === null || value === undefined) {
       return undefined;
     }
 
     if (Array.isArray(value)) {
-      return value.map((entry) => normalizePayload(entry));
+      for (let index = 0; index < value.length; index += 1) {
+        const entry: unknown = value[index];
+        if (entry === null || entry === undefined) {
+          value[index] = undefined;
+        } else if (typeof entry === "object") {
+          value[index] = normalizePayload(entry);
+        }
+      }
+      return value;
     }
 
-    if (typeof value === "object") {
-      return normalizeWireObject(value, normalizePayload);
+    if (isRecord(value)) {
+      const record = value;
+      for (const key of Object.keys(record)) {
+        const entry: unknown = record[key];
+        if (entry === null || entry === undefined) {
+          record[key] = undefined;
+        } else if (!keepJsonValueKeys.has(key) && typeof entry === "object") {
+          record[key] = normalizePayload(entry);
+        }
+      }
+      return record;
     }
 
     return value;

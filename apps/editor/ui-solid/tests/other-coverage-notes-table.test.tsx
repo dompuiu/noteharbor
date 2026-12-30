@@ -357,6 +357,8 @@ describe("notes table view branches", () => {
           readonly onScrollStart: () => void;
         };
       flushStagedWrites();
+      vi.advanceTimersByTime(20);
+      flushStagedWrites();
       expect(idleCallbacks).toHaveLength(0);
       scroller.scrollTop = 480;
       surface.onScrollStart();

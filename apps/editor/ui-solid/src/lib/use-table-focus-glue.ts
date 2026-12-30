@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/max-lines-per-function, typescript/prefer-readonly-parameter-types -- Focus glue owns selection, order, scroll and deferral effects around one table cursor. */
+/* oxlint-disable eslint/max-lines-per-function, eslint/max-statements, eslint/one-var, typescript/prefer-readonly-parameter-types -- Focus glue owns selection, order, scroll and deferral effects plus effect guards around one table cursor. */
 import { type Accessor, createEffect, onSettled } from "solid-js";
 import type DomainTypes from "../types/domain";
 import type TableViewTypes from "../types/table-view";
@@ -186,18 +186,34 @@ const shouldKeepRowCursor = function shouldKeepRowCursor(
       },
     );
 
+    let hasOrderKey = false,
+      previousOrderKey = "";
     createEffect(
       () => options.orderKey(),
-      () => {
+      (key) => {
+        if (!hasOrderKey) {
+          hasOrderKey = true;
+          previousOrderKey = key;
+          return;
+        }
+        if (key === previousOrderKey) {
+          return;
+        }
+        previousOrderKey = key;
         clearOrderFocus();
         cursor.rowVirtualizer.scrollToOffset(0);
       },
     );
 
+    let hasResetScroll = false;
     createEffect(
       () => scrollResetStateFor(options),
       (state) => {
         if (state.loading) {
+          return;
+        }
+        if (!hasResetScroll) {
+          hasResetScroll = true;
           return;
         }
         options.resetColumnScroll(state.scroller);

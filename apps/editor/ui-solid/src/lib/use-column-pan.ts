@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, typescript/prefer-readonly-parameter-types -- Pan controller coordinates pointer capture, horizontal scroll classes and keyboard pan availability while keeping helpers readable. */
+/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, eslint/max-statements, typescript/prefer-readonly-parameter-types -- Pan controller coordinates pointer capture, scroll classes and pan availability while keeping helpers readable. */
 import { createEffect, createSignal, onSettled } from "solid-js";
 import type TableViewTypes from "../types/table-view";
 
@@ -11,7 +11,11 @@ interface PanState {
 }
 
 interface UseColumnPanOptions {
+  readonly canMeasure?: () => boolean;
   readonly measure: () => unknown;
+  readonly measureOverflowLimit?: (
+    target: LockedHTMLDivElement,
+  ) => number | undefined;
   readonly onPanEnd?: () => void;
   readonly scrollRef: LockedReferenceObject<LockedHTMLDivElement | null>;
 }
@@ -139,9 +143,17 @@ const COLUMN_SCROLL_STEP = 200,
       measureOverflow = function measureOverflow(
         target: LockedHTMLDivElement,
       ): void {
-        const { scrollLeft } = target,
-          maxLeft = scrollOverflow(target),
+        const limit = options.measureOverflowLimit?.(target),
+          maxLeft = limit ?? scrollOverflow(target),
           isOverflowing = maxLeft > 1;
+        // Avoid scroll reads when the width limit is known to skip table layout.
+        let scrollLeft = 0;
+        if (limit === undefined) {
+          const { scrollLeft: domScrollLeft } = target;
+          scrollLeft = domScrollLeft;
+        } else if (overflow.target === target) {
+          scrollLeft = overflow.lastScrollLeft;
+        }
         Object.assign(overflow, {
           lastScrollLeft: scrollLeft,
           maxLeft,
@@ -319,19 +331,23 @@ const COLUMN_SCROLL_STEP = 200,
         }
         Reflect.set(target, "scrollLeft", 0);
         if (overflow.target === target) {
-          syncTargetOverflow(target);
-        } else {
-          measureOverflow(target);
+          overflow.lastScrollLeft = 0;
+          updateScrollClasses(target, 0, availability.isOverflowing);
+          return;
         }
+        measureOverflow(target);
       };
 
     createEffect(
       () => {
         options.measure();
-        return scroller();
+        return { ready: options.canMeasure?.() ?? true, target: scroller() };
       },
-      (target) => {
-        isColumnPanAvailableFor(target);
+      (state): void => {
+        if (!state.ready) {
+          return;
+        }
+        isColumnPanAvailableFor(state.target);
       },
     );
 
