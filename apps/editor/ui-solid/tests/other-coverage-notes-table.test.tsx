@@ -1,9 +1,11 @@
-/* oxlint-disable eslint/max-lines-per-function, eslint/max-statements, eslint/one-var, eslint/sort-keys, typescript/no-unsafe-type-assertion, typescript/prefer-readonly-parameter-types, vitest/max-expects, eslint/sort-imports, eslint/arrow-body-style, typescript/explicit-function-return-type, unicorn/no-null, eslint/no-magic-numbers, vitest/padding-around-all, vitest/no-conditional-in-test, unicorn-js/consistent-arrow-return-style -- Notes table view branch tests capture child props and drive rail measurement. */
+/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, eslint/max-statements, eslint/one-var, eslint/sort-keys, typescript/no-unsafe-type-assertion, typescript/prefer-readonly-parameter-types, vitest/max-expects, eslint/sort-imports, eslint/arrow-body-style, typescript/explicit-function-return-type, unicorn/no-null, eslint/no-magic-numbers, vitest/padding-around-all, vitest/no-conditional-in-test, unicorn-js/consistent-arrow-return-style, unicorn-js/try-complexity -- Notes table view branch tests capture child props and drive rail measurement. */
 import { describe, expect, test, vi } from "vitest";
 import { fireEvent, screen } from "@solidjs/testing-library";
 import type { JSX } from "@solidjs/web";
 import NotesTableView from "../src/components/notes-table-view";
 import fakeResizeObserver from "./support/fake-resize-observer";
+import fixturesModule from "./support/fixtures";
+import imagePreloadCacheModule from "../src/lib/image-preload-cache";
 import renderInRouter from "./support/render-in-router";
 import tableColumnsModule from "../src/lib/table-columns";
 import solidHarness from "./support/solid-harness";
@@ -71,6 +73,7 @@ vi.mock("../src/components/table-filter-bar", () => {
 });
 
 const { tableColumns } = tableColumnsModule,
+  { makeImage, makeNote } = fixturesModule,
   { flushStagedWrites } = solidHarness,
   noop = function noop(): void {
     return;
@@ -294,6 +297,108 @@ describe("notes table view branches", () => {
       rendered.unmount();
       vi.advanceTimersByTime(100);
     } finally {
+      vi.useRealTimers();
+    }
+  });
+  test("preloads a small thumbnail lookahead after scrolling stops", () => {
+    expect.hasAssertions();
+    vi.useFakeTimers();
+    const idleCallbacks: (() => void)[] = [];
+    class FakeImage extends EventTarget {
+      public decoding = "";
+      public fetchPriority = "";
+      public src = "";
+    }
+    vi.stubGlobal("Image", FakeImage);
+    vi.stubGlobal("requestIdleCallback", (callback: () => void) => {
+      idleCallbacks.push(callback);
+      return idleCallbacks.length;
+    });
+    vi.stubGlobal("cancelIdleCallback", noop);
+    try {
+      const notes = [1, 2, 3, 4, 5, 6].map((id) =>
+          makeNote({
+            id,
+            images: [
+              makeImage({
+                localPath: `/api/images/notes/lookahead-${String(id)}.jpg`,
+                type: "front",
+                variant: "thumbnail",
+              }),
+            ],
+          }),
+        ),
+        scroller = document.createElement("div"),
+        properties = makeProperties();
+      let scrollTop = 0;
+      Object.defineProperty(scroller, "scrollTop", {
+        configurable: true,
+        get: (): number => scrollTop,
+        set: (value: number): void => {
+          scrollTop = value;
+        },
+      });
+      const table = {
+          ...properties.table,
+          cursor: {
+            ...properties.table.cursor,
+            scrollRef: { current: scroller },
+            virtualRows: (): readonly { readonly index: number }[] => [
+              { index: 1 },
+              { index: 2 },
+            ],
+          },
+        } as unknown as Parameters<typeof NotesTableView>[0]["table"],
+        rendered = renderInRouter(() => (
+          <NotesTableView {...properties} notes={notes} table={table} />
+        )),
+        surface = captured.surface as {
+          readonly onScrollStart: () => void;
+        };
+      flushStagedWrites();
+      expect(idleCallbacks).toHaveLength(0);
+      scroller.scrollTop = 120;
+      surface.onScrollStart();
+      flushStagedWrites();
+      vi.advanceTimersByTime(100);
+      flushStagedWrites();
+      expect(idleCallbacks.length).toBeGreaterThanOrEqual(1);
+      idleCallbacks.pop()?.();
+      expect(
+        imagePreloadCacheModule.getPreloadedImage({
+          cache: "thumbnail",
+          source: "/api/images/notes/lookahead-4.jpg",
+        }),
+      ).toBeDefined();
+      expect(
+        imagePreloadCacheModule.getPreloadedImage({
+          cache: "thumbnail",
+          source: "/api/images/notes/lookahead-6.jpg",
+        }),
+      ).toBeDefined();
+      expect(
+        imagePreloadCacheModule.getPreloadedImage({
+          cache: "thumbnail",
+          source: "/api/images/notes/lookahead-3.jpg",
+        }),
+      ).toBeUndefined();
+      scroller.scrollTop = 80;
+      surface.onScrollStart();
+      flushStagedWrites();
+      vi.advanceTimersByTime(100);
+      flushStagedWrites();
+      expect(idleCallbacks.length).toBeGreaterThanOrEqual(1);
+      idleCallbacks.pop()?.();
+      expect(
+        imagePreloadCacheModule.getPreloadedImage({
+          cache: "thumbnail",
+          source: "/api/images/notes/lookahead-1.jpg",
+        }),
+      ).toBeDefined();
+      rendered.unmount();
+      vi.advanceTimersByTime(100);
+    } finally {
+      vi.unstubAllGlobals();
       vi.useRealTimers();
     }
   });

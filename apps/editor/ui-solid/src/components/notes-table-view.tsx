@@ -19,7 +19,9 @@ import type TableViewTypes from "../types/table-view";
 import columnPickerModule from "./column-picker";
 import decorativeSvgReference from "../lib/svg-a11y";
 import domTypeGuards from "../lib/dom-guards";
+import imagePreloadModule from "../lib/image-preload";
 import tableFilterChipsModule from "../lib/table-filter-chips";
+import tableThumbnailLookaheadModule from "../lib/table-thumbnail-lookahead";
 
 interface TableController {
   readonly columnPan: TableViewTypes.ColumnPan;
@@ -268,7 +270,9 @@ const { ColumnPicker } = columnPickerModule,
     properties: NotesTableViewProperties,
   ): JSX.Element {
     const thumbnailScroll = {
+        direction: 1 as 1 | -1,
         lastAt: 0,
+        lastScrollTop: 0,
         timer: undefined as ReturnType<typeof setTimeout> | undefined,
       },
       bulkBar = untrack(() => properties.bulkBar),
@@ -278,6 +282,7 @@ const { ColumnPicker } = columnPickerModule,
         current: LockedHTMLDivElement | undefined;
       } = { current: undefined },
       [actionsWidth, setActionsWidth] = createSignal<number | undefined>(),
+      [hasScrolled, setHasScrolled] = createSignal(false),
       [thumbnailsPaused, setThumbnailsPaused] = createSignal(false),
       hasRailChrome = function hasRailChrome(): boolean {
         return (
@@ -347,6 +352,18 @@ const { ColumnPicker } = columnPickerModule,
         setThumbnailsPaused(false);
       },
       pauseThumbnails = function pauseThumbnails(): void {
+        const scroller = properties.table.cursor.scrollRef.current;
+        if (scroller !== null) {
+          const { scrollTop } = scroller;
+          thumbnailScroll.direction =
+            tableThumbnailLookaheadModule.nextScrollDirection(
+              thumbnailScroll.lastScrollTop,
+              scrollTop,
+              thumbnailScroll.direction,
+            );
+          thumbnailScroll.lastScrollTop = scrollTop;
+        }
+        setHasScrolled(true);
         setThumbnailsPaused(true);
         thumbnailScroll.lastAt = Date.now();
         thumbnailScroll.timer ??= setTimeout(
@@ -354,11 +371,34 @@ const { ColumnPicker } = columnPickerModule,
           THUMBNAIL_SCROLL_IDLE_MS,
         );
       },
+      lookaheadSources = createMemo((): readonly string[] => {
+        if (!hasScrolled() || thumbnailsPaused()) {
+          return [];
+        }
+        const rows = properties.table.cursor.virtualRows(),
+          first = rows.at(0),
+          last = rows.at(-1);
+        if (first === undefined || last === undefined) {
+          return [];
+        }
+        return tableThumbnailLookaheadModule.lookaheadThumbnailSources({
+          direction: thumbnailScroll.direction,
+          firstIndex: first.index,
+          lastIndex: last.index,
+          notes: properties.notes,
+          rows: tableThumbnailLookaheadModule.THUMBNAIL_LOOKAHEAD_ROWS,
+        });
+      }),
       onScroll = function onScroll(): void {
         properties.table.columnPan.syncColumnScroll(
           properties.table.cursor.scrollRef.current ?? undefined,
         );
       };
+
+    imagePreloadModule.useImagePreload(lookaheadSources, {
+      cache: "thumbnail",
+      priority: "low",
+    });
 
     onCleanup((): void => {
       clearTimeout(thumbnailScroll.timer);

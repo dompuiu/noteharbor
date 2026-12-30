@@ -7,6 +7,7 @@ import NoteRow from "../src/components/note-row";
 import TagsCell from "../src/components/tags-cell";
 import fakeResizeObserver from "./support/fake-resize-observer";
 import fixturesModule from "./support/fixtures";
+import imagePreloadCacheModule from "../src/lib/image-preload-cache";
 import noteRowModelModule from "../src/lib/note-row-model";
 import performanceRowsModule from "../src/lib/performance-rows";
 import renderInRouter from "./support/render-in-router";
@@ -774,7 +775,18 @@ describe("note row", () => {
       deferred = requireElement(pausedHarness.row.querySelector("img"));
 
     expect(loaded.getAttribute("src")).toBe("/thumb.jpg");
+    expect(
+      harness.row.querySelector(".table-thumb-placeholder"),
+    ).not.toBeNull();
+
+    fireEvent.load(loaded);
+    flushStagedWrites();
+
+    expect(harness.row.querySelector(".table-thumb-placeholder")).toBeNull();
     expect(deferred.getAttribute("src")).toBeNull();
+    expect(
+      pausedHarness.row.querySelector(".table-thumb-placeholder"),
+    ).not.toBeNull();
 
     harness.setThumbnailsPaused(true);
     flushStagedWrites();
@@ -785,9 +797,41 @@ describe("note row", () => {
     flushStagedWrites();
 
     expect(deferred.getAttribute("src")).toBe("/thumb.jpg");
+    expect(
+      pausedHarness.row.querySelector(".table-thumb-placeholder"),
+    ).not.toBeNull();
+
+    fireEvent.load(deferred);
+    flushStagedWrites();
+
+    expect(
+      pausedHarness.row.querySelector(".table-thumb-placeholder"),
+    ).toBeNull();
 
     pausedHarness.rendered.unmount();
     harness.rendered.unmount();
+  });
+
+  test("renders a preloaded thumbnail while scrolling is paused", () => {
+    expect.hasAssertions();
+
+    const getPreloadedImage = vi
+      .spyOn(imagePreloadCacheModule, "getPreloadedImage")
+      .mockReturnValue(document.createElement("img"));
+    try {
+      const harness = createNoteRowHarness({ paused: true }),
+        image = requireElement(harness.row.querySelector("img"));
+
+      expect(image.getAttribute("src")).toBe("/thumb.jpg");
+      expect(getPreloadedImage).toHaveBeenCalledWith({
+        cache: "thumbnail",
+        source: "/thumb.jpg",
+      });
+
+      harness.rendered.unmount();
+    } finally {
+      getPreloadedImage.mockRestore();
+    }
   });
 
   test("opens actions menu and runs row actions", () => {

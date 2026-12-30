@@ -13,6 +13,7 @@ import { type JSX, dynamic } from "@solidjs/web";
 import type DomainTypes from "../types/domain";
 import type TableViewTypes from "../types/table-view";
 import TagsCell from "./tags-cell";
+import imagePreloadCacheModule from "../lib/image-preload-cache";
 import noteRowModelModule from "../lib/note-row-model";
 import performanceRowsModule from "../lib/performance-rows";
 import tableCellsModule from "../lib/table-cells";
@@ -377,9 +378,18 @@ const { noteRowLabel } = noteRowModelModule,
   ): JSX.Element {
     // Rows mounted during a scroll defer their first image request.
     // Already loaded rows keep their image when scrolling starts again.
-    const [hasStarted, setHasStarted] = createSignal<boolean>(
-        !untrack(() => properties.paused),
+    // Preloaded lookahead thumbnails can render before the idle pause lifts.
+    const pausedAtMount = untrack(() => properties.paused),
+      isPreloaded =
+        pausedAtMount &&
+        imagePreloadCacheModule.getPreloadedImage({
+          cache: "thumbnail",
+          source: untrack(() => properties.source()),
+        }) !== undefined,
+      [hasStarted, setHasStarted] = createSignal<boolean>(
+        !pausedAtMount || isPreloaded,
       ),
+      [isLoaded, setIsLoaded] = createSignal(false),
       sourceFor = function sourceFor(): string | undefined {
         if (hasStarted()) {
           return properties.source();
@@ -436,8 +446,14 @@ const { noteRowLabel } = noteRowModelModule,
           onError={(): void => {
             properties.onError();
           }}
+          onLoad={(): void => {
+            setIsLoaded(true);
+          }}
           src={sourceFor()}
         />
+        <Show when={!isLoaded()}>
+          <span aria-hidden="true" class="table-thumb-placeholder" />
+        </Show>
       </span>
     );
   },

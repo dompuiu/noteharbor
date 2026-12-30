@@ -482,6 +482,35 @@ td.table-col-id {
   display: inline-flex;
 }
 
+/* Rows mounted while a scroll is paused, and images still decoding, keep the
+   thumbnail's exact footprint with a quiet pulse instead of an empty slot. */
+.table-thumb-placeholder {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 3px;
+  background: var(--surface-3);
+  box-shadow: 0 0 0 1px var(--border-soft);
+  animation: table-thumb-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes table-thumb-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .table-thumb-placeholder {
+    animation: none;
+  }
+}
+
 /* The hover preview hangs beside the thumbnail it belongs to. Its vertical
    offset is set by NotesTable so a 138px panel stays inside the rows area
    instead of running under the header or past the last row. */
