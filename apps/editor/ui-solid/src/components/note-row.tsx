@@ -715,7 +715,10 @@ const { noteRowLabel } = noteRowModelModule,
           rowMarks,
         };
       };
-    if (import.meta.env.DEV) {
+    if (
+      import.meta.env.DEV &&
+      performanceRowsModule.hasPerformanceReportingHook()
+    ) {
       const buildSignature = function buildSignature(): RowRenderSignature {
           return {
             active: properties.isActive(),

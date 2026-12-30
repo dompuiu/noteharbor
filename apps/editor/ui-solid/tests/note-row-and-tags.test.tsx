@@ -1001,6 +1001,25 @@ describe("note row", () => {
 });
 
 describe("note row performance reporting", () => {
+  test("skips row reporting when no performance hook is installed", () => {
+    expect.hasAssertions();
+
+    const reportSpy = vi.spyOn(performanceRowsModule, "reportPerformanceRow");
+    try {
+      const { rendered, setCanMove } = createNoteRowHarness();
+      flushStagedWrites();
+
+      setCanMove(false);
+      flushStagedWrites();
+
+      expect(reportSpy).not.toHaveBeenCalled();
+
+      rendered.unmount();
+    } finally {
+      reportSpy.mockRestore();
+    }
+  });
+
   test("reports a row again when canMove changes", () => {
     expect.hasAssertions();
 

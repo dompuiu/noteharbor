@@ -166,7 +166,10 @@ const { isCatalogEntry, isContainer, showcaseNodeLabel } =
   ShowcaseGridItemComponent = function ShowcaseGridItemComponent(
     properties: Readonly<ShowcaseGridItemProperties>,
   ): JSX.Element {
-    if (import.meta.env.DEV) {
+    if (
+      import.meta.env.DEV &&
+      performanceRowsModule.hasPerformanceReportingHook()
+    ) {
       const renderSignature = createMemo((): ShowcaseGridItemProperties => {
         return {
           actions: properties.actions,

@@ -108,6 +108,29 @@ const { makeNote, makeShowcaseNode } = fixtureModule,
   };
 
 describe("showcase performance row reporting", () => {
+  test("skips card reporting when no performance hook is installed", async () => {
+    expect.hasAssertions();
+
+    const reportSpy = vi.spyOn(performanceRowsModule, "reportPerformanceRow"),
+      [dropPlacement, setDropPlacement] = createSignal<
+        "before" | "after" | "into" | undefined
+      >(undefined),
+      view = renderCard(() => ({
+        dropPlacement: dropPlacement(),
+        isDragged: false,
+      }));
+    try {
+      await settle();
+      setDropPlacement("before");
+      await settle();
+
+      expect(reportSpy).not.toHaveBeenCalled();
+    } finally {
+      view.unmount();
+      reportSpy.mockRestore();
+    }
+  });
+
   test("reports the card when a reactive drop prop changes", async () => {
     expect.hasAssertions();
 
