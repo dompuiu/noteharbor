@@ -6,6 +6,7 @@ import type { JSX } from "@solidjs/web";
 import TableSurface from "../src/components/table-surface";
 import fixturesModule from "./support/fixtures";
 import noteRowModelModule from "../src/lib/note-row-model";
+import performanceRowsModule from "../src/lib/performance-rows";
 import renderInRouter from "./support/render-in-router";
 import requireElement from "./support/dom";
 import solidHarness from "./support/solid-harness";
@@ -117,6 +118,45 @@ const { buildNoteRowModel } = noteRowModelModule,
     onPointerDown: noop,
     onPointerMove: noop,
     onPointerUp: noop,
+  },
+  createRowRect = function createRowRect(): {
+    readonly bottom: number;
+    readonly height: number;
+    readonly left: number;
+    readonly right: number;
+    readonly top: number;
+    readonly width: number;
+    readonly x: number;
+    readonly y: number;
+  } {
+    return {
+      bottom: 90,
+      height: 45,
+      left: 0,
+      right: 200,
+      top: 45,
+      width: 200,
+      x: 0,
+      y: 45,
+    };
+  },
+  createRowElementTracking = function createRowElementTracking(
+    rowElements: Map<number, HTMLTableRowElement>,
+  ): Pick<TableViewTypes.RowHandlers, "onRowElement" | "onRowElementRelease"> {
+    return {
+      onRowElement: (noteId, element): void => {
+        if (element instanceof HTMLTableRowElement) {
+          rowElements.set(noteId, element);
+          return;
+        }
+        rowElements.delete(noteId);
+      },
+      onRowElementRelease: (noteId, element): void => {
+        if (rowElements.get(noteId) === element) {
+          rowElements.delete(noteId);
+        }
+      },
+    };
   },
   makeProperties = function makeProperties(
     overrides: Partial<Parameters<typeof TableSurface>[0]> = {},
@@ -425,6 +465,139 @@ describe("table surface", () => {
     }
 
     rendered.unmount();
+  });
+
+  test("selection and drag only rederive affected rows", () => {
+    expect.hasAssertions();
+
+    const notes = [1, 2, 3, 4].map((id) => makeNoteById(id)),
+      rowModels = new Map<number, TableViewTypes.NoteRowModel>(
+        notes.map((note) => [note.id, makeRowModel(note)]),
+      ),
+      getModel = vi.spyOn(rowModels, "get"),
+      rowElements = new Map<number, HTMLTableRowElement>(),
+      handlers: TableViewTypes.RowHandlers = {
+        ...makeHandlers(),
+        ...createRowElementTracking(rowElements),
+      },
+      [selectedIds, setSelectedIds] = createSignal<ReadonlySet<number>>(
+        new Set<number>(),
+      ),
+      base = makeProperties({
+        canReorder: true,
+        handlers,
+        notes,
+        reorderRail: true,
+        rowCount: notes.length,
+        rowElementFor: (noteId): HTMLTableRowElement | undefined =>
+          rowElements.get(noteId),
+        rowModelsByNoteId: {
+          get: (noteId): TableViewTypes.NoteRowModel | undefined =>
+            rowModels.get(noteId),
+        },
+        virtualRows: notes.map((_note, index) => ({ index })),
+      }),
+      Probe = function Probe(): JSX.Element {
+        return <TableSurface {...base} selectedIdSet={selectedIds()} />;
+      },
+      performanceRows = new Set<number>(),
+      rendered = (function renderTable(): ReturnType<typeof renderInRouter> {
+        Reflect.set(
+          globalThis,
+          performanceRowsModule.PERF_ROWS_KEY,
+          performanceRows,
+        );
+        return renderInRouter(() => <Probe />);
+      })(),
+      idsRead = function idsRead(): number[] {
+        return [
+          ...new Set(getModel.mock.calls.map(([noteId]) => noteId)),
+        ].toSorted((left, right) => left - right);
+      };
+    try {
+      flushStagedWrites();
+      getModel.mockClear();
+      performanceRows.clear();
+
+      setSelectedIds(new Set([2]));
+      flushStagedWrites();
+
+      expect(idsRead()).toStrictEqual([2]);
+      expect([...performanceRows]).toStrictEqual([2]);
+
+      getModel.mockClear();
+      performanceRows.clear();
+
+      const handle = screen.getByRole("button", {
+          name: "Reorder NOTE-1",
+        }),
+        transfer = {
+          effectAllowed: "",
+          setData: vi.fn(),
+          setDragImage: vi.fn(),
+        },
+        dragStart = new Event("dragstart", {
+          bubbles: true,
+          cancelable: true,
+        }),
+        dragOver = new Event("dragover", {
+          bubbles: true,
+          cancelable: true,
+        }),
+        repeatedOver = new Event("dragover", {
+          bubbles: true,
+          cancelable: true,
+        }),
+        secondRow = rowForNote(2);
+      Object.defineProperty(dragStart, "dataTransfer", { value: transfer });
+      Object.defineProperty(dragOver, "clientY", { value: 0 });
+      Object.defineProperty(repeatedOver, "clientY", { value: 0 });
+      Object.defineProperties(secondRow, {
+        getBoundingClientRect: {
+          configurable: true,
+          value: createRowRect,
+        },
+      });
+      handle.dispatchEvent(dragStart);
+      flushStagedWrites();
+
+      expect(idsRead()).toStrictEqual([1]);
+      expect([...performanceRows]).toStrictEqual([1]);
+
+      getModel.mockClear();
+      performanceRows.clear();
+
+      secondRow.dispatchEvent(dragOver);
+      flushStagedWrites();
+
+      expect(idsRead()).toStrictEqual([1, 2]);
+      expect(
+        [...performanceRows].toSorted((left, right) => left - right),
+      ).toStrictEqual([1, 2]);
+
+      getModel.mockClear();
+      performanceRows.clear();
+
+      secondRow.dispatchEvent(repeatedOver);
+      flushStagedWrites();
+
+      expect(idsRead()).toStrictEqual([]);
+      expect([...performanceRows]).toStrictEqual([]);
+
+      getModel.mockClear();
+      performanceRows.clear();
+      fireEvent.dragEnd(handle);
+      flushStagedWrites();
+
+      expect(idsRead()).toStrictEqual([1, 2]);
+      expect(
+        [...performanceRows].toSorted((left, right) => left - right),
+      ).toStrictEqual([1, 2]);
+    } finally {
+      rendered.unmount();
+      document.querySelector(".table-drag-preview")?.remove();
+      Reflect.deleteProperty(globalThis, performanceRowsModule.PERF_ROWS_KEY);
+    }
   });
 
   test("updates row index state in place when notes move", () => {

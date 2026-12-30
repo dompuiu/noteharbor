@@ -725,6 +725,9 @@ const { noteRowLabel } = noteRowModelModule,
   NoteRow = function NoteRow(properties: NoteRowProperties): JSX.Element {
     let rowElement: LockedHTMLTableRowElement | null = null;
     const [isFocusWithin, setIsFocusWithin] = createSignal(false),
+      isSelected = createMemo(() => properties.isSelected()),
+      isDragging = createMemo(() => properties.isDragging()),
+      dropPlacement = createMemo(() => properties.dropPlacement()),
       noteId = untrack(() => properties.note.id),
       note = (): DomainTypes.Note => properties.note,
       model = (): TableViewTypes.NoteRowModel => {
@@ -740,10 +743,10 @@ const { noteRowLabel } = noteRowModelModule,
       rowClass = function rowClass(): string {
         return resolveRowClassName({
           isActive: properties.isActive(),
-          isDragging: properties.isDragging(),
+          isDragging: isDragging(),
           isFindCurrent: properties.isFindCurrent(),
           isFocusWithin: isFocusWithin(),
-          isSelected: properties.isSelected(),
+          isSelected: isSelected(),
           isZebra: properties.index % 2 === 1,
           showGutter: properties.showGutter,
         });
@@ -759,7 +762,7 @@ const { noteRowLabel } = noteRowModelModule,
         return {
           column,
           handlers: properties.handlers,
-          isSelected: properties.isSelected,
+          isSelected,
           model,
           note,
           noteLabel,
@@ -780,8 +783,8 @@ const { noteRowLabel } = noteRowModelModule,
             canMoveUp: properties.canMoveUp,
             canReorder: properties.canReorder,
             columns: properties.columns,
-            dragging: properties.isDragging(),
-            dropPlacement: properties.dropPlacement(),
+            dragging: isDragging(),
+            dropPlacement: dropPlacement(),
             findCurrent: properties.isFindCurrent(),
             findMarks: properties.findMarks(),
             handlers: properties.handlers,
@@ -789,7 +792,7 @@ const { noteRowLabel } = noteRowModelModule,
             model: properties.model(),
             note: properties.note,
             reorderRail: properties.reorderRail,
-            selected: properties.isSelected(),
+            selected: isSelected(),
             showGutter: properties.showGutter,
             totalColumnCount: properties.totalColumnCount,
           };
@@ -802,7 +805,7 @@ const { noteRowLabel } = noteRowModelModule,
 
     return (
       <>
-        <Show when={properties.dropPlacement() === "before"}>
+        <Show when={dropPlacement() === "before"}>
           <TableDropPlaceholderRow
             totalColumnCount={properties.totalColumnCount}
           />
@@ -883,7 +886,7 @@ const { noteRowLabel } = noteRowModelModule,
             <td aria-hidden="true" class="table-gutter-cell" />
           </Show>
         </tr>
-        <Show when={properties.dropPlacement() === "after"}>
+        <Show when={dropPlacement() === "after"}>
           <TableDropPlaceholderRow
             totalColumnCount={properties.totalColumnCount}
           />

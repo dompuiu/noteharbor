@@ -1,6 +1,15 @@
 import type TableViewTypes from "../types/table-view";
 
-const dropPlacementFor = function dropPlacementFor(
+const areAllRowsSelected = function areAllRowsSelected(
+    notes: readonly { readonly id: number }[],
+    selectedIds: Readonly<ReadonlySet<number>>,
+  ): boolean {
+    if (notes.length === 0 || selectedIds.size < notes.length) {
+      return false;
+    }
+    return notes.every((note) => selectedIds.has(note.id));
+  },
+  dropPlacementFor = function dropPlacementFor(
     target: TableViewTypes.DragState["dropTarget"],
     noteId: number,
   ): TableViewTypes.DropPlacement | undefined {
@@ -22,6 +31,10 @@ const dropPlacementFor = function dropPlacementFor(
     }
     return classes.join("");
   },
-  tableSurfaceHelpers = { dropPlacementFor, scrollContentClassName };
+  tableSurfaceHelpers = {
+    areAllRowsSelected,
+    dropPlacementFor,
+    scrollContentClassName,
+  };
 
 export default tableSurfaceHelpers;

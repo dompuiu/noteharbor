@@ -338,13 +338,13 @@ const { createDomId } = reactiveModule,
             canReorder={properties.canReorder}
             columns={properties.columns}
             dropPlacement={() =>
-              dropPlacementFor(dragResult.drag().dropTarget, note().id)
+              dropPlacementFor(dragResult.dropTarget(), note().id)
             }
             findMarks={() => properties.findMarksByNoteId.get(note().id)}
             handlers={rowHandlers()}
             index={entry().index}
             isActive={() => isActive(note().id)}
-            isDragging={() => dragResult.drag().draggedNoteId === note().id}
+            isDragging={() => dragResult.draggedNoteId() === note().id}
             isFindCurrent={() => properties.findCurrentNoteId === note().id}
             isSelected={() => properties.selectedIdSet.has(note().id)}
             model={() => modelFor(note().id)}

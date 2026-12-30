@@ -22,10 +22,13 @@ interface DragBodyHandlers {
   readonly onDrop: (event: LockedDOMDragEvent) => void;
 }
 
+type DropTarget = TableViewTypes.DragState["dropTarget"];
+
 interface TableRowsDragResult {
-  readonly drag: Accessor<TableViewTypes.DragState>;
   readonly dragHandlers: Readonly<{ readonly body: DragBodyHandlers }> &
     Readonly<{ readonly row: TableViewTypes.DragRowHandlers }>;
+  readonly draggedNoteId: Accessor<number | undefined>;
+  readonly dropTarget: Accessor<DropTarget>;
 }
 
 const emptyDragState = function emptyDragState(): TableViewTypes.DragState {
@@ -80,14 +83,17 @@ const emptyDragState = function emptyDragState(): TableViewTypes.DragState {
   useTableRowsDrag = function useTableRowsDrag(
     options: Readonly<UseTableRowsDragOptions>,
   ): TableRowsDragResult {
-    const [drag, setDrag] =
-        createSignal<TableViewTypes.DragState>(emptyDragState()),
+    const [draggedNoteId, setDraggedNoteId] = createSignal<
+        number | undefined
+      >(),
+      [dropTarget, setDropTarget] = createSignal<DropTarget>(),
       previewReference: { current?: HTMLTableElement } = {},
       setDragState = function setDragState(
         next: TableViewTypes.DragState,
       ): void {
         Reflect.set(options.dragStateRef, "current", next);
-        setDrag(next);
+        setDraggedNoteId(next.draggedNoteId);
+        setDropTarget(next.dropTarget);
       },
       clearPreview = function clearPreview(): void {
         previewReference.current?.remove();
@@ -240,11 +246,12 @@ const emptyDragState = function emptyDragState(): TableViewTypes.DragState {
       };
 
     return {
-      drag,
       dragHandlers: {
         body: { onDragOver: bodyDragOver, onDrop: bodyDrop },
         row: rowHandlers,
       },
+      draggedNoteId,
+      dropTarget,
     };
   };
 

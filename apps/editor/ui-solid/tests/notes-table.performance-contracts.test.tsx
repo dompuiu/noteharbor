@@ -254,6 +254,68 @@ const { getCollections, getNotes, getTags } = apiModule,
     expect(mutatedRowCount(records)).toBeLessThanOrEqual(1);
     expect([...rows].sort((left, right) => left - right)).toStrictEqual([2]);
   },
+  runDragContract = async function runDragContract(): Promise<void> {
+    const { container, rows } = await setupLoaded(),
+      handle = screen.getByRole("button", { name: "Reorder NOTE-1" }),
+      target = requireElement(
+        screen.getByRole("checkbox", { name: "Select NOTE-2" }).closest("tr"),
+      ),
+      transfer = {
+        effectAllowed: "",
+        setData: vi.fn(),
+        setDragImage: vi.fn(),
+      },
+      dragStart = new Event("dragstart", {
+        bubbles: true,
+        cancelable: true,
+      });
+    Object.defineProperty(dragStart, "dataTransfer", { value: transfer });
+    handle.dispatchEvent(dragStart);
+    flushStagedWrites();
+    await settle();
+
+    expect(
+      container.querySelectorAll(".table-drop-placeholder-row"),
+    ).toHaveLength(1);
+    rows.clear();
+    const { observer, records } = observeRows(container);
+
+    const dragOver = new Event("dragover", {
+      bubbles: true,
+      cancelable: true,
+    });
+    Object.defineProperty(dragOver, "clientY", { value: 0 });
+    Object.defineProperties(target, {
+      getBoundingClientRect: {
+        configurable: true,
+        value: () => ({
+          bottom: 90,
+          height: 45,
+          left: 0,
+          right: 200,
+          top: 45,
+          width: 200,
+          x: 0,
+          y: 45,
+        }),
+      },
+    });
+    target.dispatchEvent(dragOver);
+    flushStagedWrites();
+    await settle();
+    observer.disconnect();
+
+    expect(mutatedRowCount(records)).toBeLessThanOrEqual(2);
+    expect([...rows].sort((left, right) => left - right)).toStrictEqual([1, 2]);
+
+    fireEvent.dragEnd(handle);
+    flushStagedWrites();
+    await settle();
+
+    expect(
+      container.querySelectorAll(".table-drop-placeholder-row"),
+    ).toHaveLength(0);
+  },
   runHoverPreviewContract =
     async function runHoverPreviewContract(): Promise<void> {
       const { container, rows } = await setupLoaded(),
@@ -390,6 +452,15 @@ describe("notes table performance contracts", () => {
     expect.hasAssertions();
     try {
       await runCheckboxContract();
+    } finally {
+      cleanup();
+    }
+  });
+
+  test("dragging over a row derives only the dragged and target rows", async () => {
+    expect.hasAssertions();
+    try {
+      await runDragContract();
     } finally {
       cleanup();
     }

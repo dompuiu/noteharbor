@@ -21,6 +21,7 @@ import decorativeSvgReference from "../lib/svg-a11y";
 import domTypeGuards from "../lib/dom-guards";
 import imagePreloadModule from "../lib/image-preload";
 import tableFilterChipsModule from "../lib/table-filter-chips";
+import tableSurfaceHelpersModule from "../lib/table-surface-helpers";
 import tableThumbnailLookaheadModule from "../lib/table-thumbnail-lookahead";
 
 interface TableController {
@@ -97,6 +98,7 @@ interface NotesTableViewProperties {
 }
 
 const { ColumnPicker } = columnPickerModule,
+  { areAllRowsSelected } = tableSurfaceHelpersModule,
   COMPACT_RAIL_WIDTH = 959,
   THUMBNAIL_SCROLL_IDLE_MS = 100,
   DEFAULT_RESET_TITLE =
@@ -452,12 +454,10 @@ const { ColumnPicker } = columnPickerModule,
         >
           <TableSurface
             activeNoteId={properties.table.cursor.activeNoteId()}
-            allVisibleSelected={
-              properties.notes.length > 0 &&
-              properties.notes.every((note) =>
-                properties.selectedIdSet.has(note.id),
-              )
-            }
+            allVisibleSelected={areAllRowsSelected(
+              properties.notes,
+              properties.selectedIdSet,
+            )}
             ariaBusy={properties.rowsPending}
             ariaLabel={properties.ariaLabel}
             bottomSpacerHeight={properties.table.cursor.bottomSpacerHeight()}

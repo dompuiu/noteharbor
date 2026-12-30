@@ -533,10 +533,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         notes,
         orderedNotes,
       }),
-      { selectedIdSet, selectedIds } = selection,
-      selectedNotes = createMemo(() =>
-        notes().filter((note) => selectedIds().includes(note.id)),
-      ),
+      { selectedIdSet, selectedIds, selectedNotes } = selection,
       isConfirmOpen = (): boolean => confirmation.isOpen,
       collectionNoteCount = createMemo(() => notes().length),
       closeEditor = function closeEditor(): void {
@@ -860,25 +857,32 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         }
         reorderNoteAt(list, index, targetIndex);
       },
-      selectedRun = function selectedRun():
-        | {
-            readonly start: number;
-            readonly end: number;
+      selectedRun = createMemo(
+        ():
+          | {
+              readonly start: number;
+              readonly end: number;
+            }
+          | undefined => {
+          const selected = selectedIdSet();
+          if (selected.size === 0) {
+            return undefined;
           }
-        | undefined {
-        const ids = new Set(selectedIds()),
-          list = orderedNotes(),
-          indices: number[] = [];
-        for (const [index, note] of list.entries()) {
-          if (ids.has(note.id)) {
-            indices.push(index);
+          const indices: number[] = [];
+          for (const [index, note] of orderedNotes().entries()) {
+            if (selected.has(note.id)) {
+              indices.push(index);
+            }
+            if (indices.length === selected.size) {
+              break;
+            }
           }
-        }
-        if (indices.length === 0) {
-          return undefined;
-        }
-        return selectedRunFromIndices(indices);
-      },
+          if (indices.length === 0) {
+            return undefined;
+          }
+          return selectedRunFromIndices(indices);
+        },
+      ),
       moveSelectionBlock = function moveSelectionBlock(
         list: DomainTypes.Note[],
         run: {

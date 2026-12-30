@@ -6,6 +6,7 @@ import {
   createSignal,
 } from "solid-js";
 import type DomainTypes from "../types/domain";
+import tableSurfaceHelpers from "./table-surface-helpers";
 
 interface UseTableSelectionOptions {
   readonly notes: Accessor<readonly DomainTypes.Note[]>;
@@ -44,6 +45,9 @@ const useTableSelection = function useTableSelection(
     },
     userSelectionChangeReference = { current: false },
     previousHasSelectionReference = { current: false },
+    allNoteIdSet = createMemo(
+      () => new Set(options.notes().map((note) => note.id)),
+    ),
     selectedIdSet = createMemo(() => new Set(selectedIdsSignal())),
     selectedIds = (): readonly number[] => selectedIdsSignal(),
     setSelectedIds = function setSelectedIds(
@@ -60,16 +64,24 @@ const useTableSelection = function useTableSelection(
     selectedNotes = createMemo(() =>
       options.notes().filter((note) => selectedIdSet().has(note.id)),
     ),
+    visibleNoteIdSet = createMemo(
+      () => new Set(options.orderedNotes().map((note) => note.id)),
+    ),
     allVisibleSelected = createMemo(() => {
       const visible = options.orderedNotes();
-      return (
-        visible.length > 0 &&
-        visible.every((note) => selectedIdSet().has(note.id))
-      );
+      return tableSurfaceHelpers.areAllRowsSelected(visible, selectedIdSet());
     }),
-    someVisibleSelected = createMemo(() =>
-      options.orderedNotes().some((note) => selectedIdSet().has(note.id)),
-    );
+    someVisibleSelected = createMemo(() => {
+      // Read the visible index up front so it builds during mount, not on the first click.
+      const visible = visibleNoteIdSet(),
+        selected = selectedIdSet();
+      for (const noteId of selected) {
+        if (visible.has(noteId)) {
+          return true;
+        }
+      }
+      return false;
+    });
 
   createEffect(
     () => selectedIdsSignal(),
@@ -90,16 +102,12 @@ const useTableSelection = function useTableSelection(
   );
 
   createEffect(
-    () => {
-      const notes = options.notes(),
-        current = selectedIdsSignal();
-      return { current, notes };
-    },
-    ({ current, notes }) => {
-      const next = current.filter((id) => notes.some((note) => note.id === id));
-      if (next.length !== current.length) {
-        setSelectedIdsSignal(next);
+    () => ({ current: selectedIdsSignal(), noteIds: allNoteIdSet() }),
+    ({ current, noteIds }) => {
+      if (current.every((id) => noteIds.has(id))) {
+        return;
       }
+      setSelectedIdsSignal(current.filter((id) => noteIds.has(id)));
     },
   );
 
@@ -117,14 +125,14 @@ const useTableSelection = function useTableSelection(
     someVisibleSelected,
     toggleAllVisible: (): void => {
       userSelectionChangeReference.current = true;
-      const visible = options.orderedNotes();
       if (allVisibleSelected()) {
-        const visibleIds = new Set(visible.map((note) => note.id));
+        const visibleIds = visibleNoteIdSet();
         setSelectedIdsSignal((current) =>
           current.filter((id) => !visibleIds.has(id)),
         );
         return;
       }
+      const visible = options.orderedNotes();
       setSelectedIdsSignal((current) => {
         const nextIds = new Set(current);
         for (const note of visible) {

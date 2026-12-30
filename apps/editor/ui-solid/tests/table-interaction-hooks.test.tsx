@@ -323,8 +323,11 @@ const { makeNote } = fixturesModule,
   renderDragHook = function renderDragHook(
     options: Readonly<Parameters<typeof useTableRowsDrag>[0]>,
   ): Readonly<{
-    readonly drag: ReturnType<typeof useTableRowsDrag>["drag"];
     readonly dragHandlers: ReturnType<typeof useTableRowsDrag>["dragHandlers"];
+    readonly draggedNoteId: ReturnType<
+      typeof useTableRowsDrag
+    >["draggedNoteId"];
+    readonly dropTarget: ReturnType<typeof useTableRowsDrag>["dropTarget"];
     readonly rendered: ReturnType<typeof render>;
   }> {
     const state: { result?: ReturnType<typeof useTableRowsDrag> } = {},
@@ -334,7 +337,12 @@ const { makeNote } = fixturesModule,
       },
       rendered = render(() => <Probe />),
       result = requireDefined(state.result, "Expected table rows drag result");
-    return { drag: result.drag, dragHandlers: result.dragHandlers, rendered };
+    return {
+      dragHandlers: result.dragHandlers,
+      draggedNoteId: result.draggedNoteId,
+      dropTarget: result.dropTarget,
+      rendered,
+    };
   };
 
 describe("table interaction hooks", () => {
@@ -862,7 +870,7 @@ describe("table interaction hooks", () => {
       colgroup = document.createElement("colgroup"),
       cell = document.createElement("td"),
       otherRow = document.createElement("tr"),
-      { drag, dragHandlers, rendered } = renderDragHook({
+      { dragHandlers, draggedNoteId, dropTarget, rendered } = renderDragHook({
         canReorder,
         dragStateRef: dragStateReference,
         onReorder,
@@ -903,16 +911,14 @@ describe("table interaction hooks", () => {
     });
     rowElements.set(2, otherRow);
 
-    expect(drag()).toStrictEqual({
-      draggedNoteId: undefined,
-      dropTarget: undefined,
-    });
+    expect(draggedNoteId()).toBeUndefined();
+    expect(dropTarget()).toBeUndefined();
 
     // Drag start without transfer stops propagation and returns.
     dragHandlers.row.onDragStart(note1, startNoTransfer);
 
     expect(startNoTransfer.stopPropagation).toHaveBeenCalled();
-    expect(drag().draggedNoteId).toBeUndefined();
+    expect(draggedNoteId()).toBeUndefined();
 
     // Drag start with transfer builds preview and sets state.
     dragHandlers.row.onDragStart(note1, start);
@@ -921,8 +927,8 @@ describe("table interaction hooks", () => {
     expect(transfer.setData).toHaveBeenCalledWith("text/plain", "1");
     expect(transfer.setDragImage).toHaveBeenCalled();
     expect(document.querySelector(".table-drag-preview")).not.toBeNull();
-    expect(drag().draggedNoteId).toBe(1);
-    expect(drag().dropTarget).toStrictEqual({ noteId: 1, placement: "before" });
+    expect(draggedNoteId()).toBe(1);
+    expect(dropTarget()).toStrictEqual({ noteId: 1, placement: "before" });
 
     // Drag start with missing row skips preview.
     rowElements.delete(2);
@@ -951,14 +957,14 @@ describe("table interaction hooks", () => {
     flushStagedWrites();
 
     expect(overTop.preventDefault).toHaveBeenCalled();
-    expect(drag().dropTarget).toStrictEqual({ noteId: 2, placement: "before" });
+    expect(dropTarget()).toStrictEqual({ noteId: 2, placement: "before" });
 
     // Same target no-op.
     dragHandlers.row.onRowDragOver(note2, makeDragEvent(row, { clientY: 105 }));
     dragHandlers.row.onRowDragOver(note2, makeDragEvent(row, { clientY: 130 }));
     flushStagedWrites();
 
-    expect(drag().dropTarget).toStrictEqual({ noteId: 2, placement: "after" });
+    expect(dropTarget()).toStrictEqual({ noteId: 2, placement: "after" });
 
     // Drag leave keeps when related target still in body or target not dropTarget.
     body.append(row);
@@ -973,7 +979,7 @@ describe("table interaction hooks", () => {
       makeDragEvent(row, { relatedTarget: cell }),
     );
 
-    expect(drag().dropTarget).toBeDefined();
+    expect(dropTarget()).toBeDefined();
 
     dragHandlers.row.onRowDragLeave(
       note2,
@@ -981,7 +987,7 @@ describe("table interaction hooks", () => {
     );
     flushStagedWrites();
 
-    expect(drag().dropTarget).toBeUndefined();
+    expect(dropTarget()).toBeUndefined();
 
     dragHandlers.row.onRowDragLeave(
       note1,
@@ -1057,7 +1063,7 @@ describe("table interaction hooks", () => {
 
     flushStagedWrites();
 
-    expect(drag().draggedNoteId).toBeUndefined();
+    expect(draggedNoteId()).toBeUndefined();
 
     dragHandlers.row.onDragEnd();
     table.remove();
