@@ -97,6 +97,12 @@ class NullableReference<Value> implements LockedReferenceObject<Value | null> {
 const { noteRowLabel } = noteRowModelModule,
   { highlightTerms } = tableCellsModule,
   { gradeTier, noteField } = tableColumnsModule,
+  thumbnailClassName = function thumbnailClassName(isLoaded: boolean): string {
+    if (isLoaded) {
+      return "table-thumb table-thumb--loaded";
+    }
+    return "table-thumb";
+  },
   absentActionsMenuHandleReference =
     new NullableReference<TableViewTypes.ActionsMenuHandle>(),
   absentActionsMenuHandle = absentActionsMenuHandleReference.current,
@@ -440,7 +446,7 @@ const { noteRowLabel } = noteRowModelModule,
       >
         <img
           alt={`${properties.noteLabel()} front`}
-          class="table-thumb"
+          class={thumbnailClassName(isLoaded())}
           decoding="async"
           loading="lazy"
           onError={(): void => {

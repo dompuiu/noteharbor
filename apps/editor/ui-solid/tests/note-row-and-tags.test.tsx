@@ -775,6 +775,7 @@ describe("note row", () => {
       deferred = requireElement(pausedHarness.row.querySelector("img"));
 
     expect(loaded.getAttribute("src")).toBe("/thumb.jpg");
+    expect(loaded.className).toBe("table-thumb");
     expect(
       harness.row.querySelector(".table-thumb-placeholder"),
     ).not.toBeNull();
@@ -782,6 +783,7 @@ describe("note row", () => {
     fireEvent.load(loaded);
     flushStagedWrites();
 
+    expect(loaded.className).toBe("table-thumb table-thumb--loaded");
     expect(harness.row.querySelector(".table-thumb-placeholder")).toBeNull();
     expect(deferred.getAttribute("src")).toBeNull();
     expect(

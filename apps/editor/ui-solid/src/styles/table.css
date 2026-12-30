@@ -359,6 +359,13 @@ tbody td {
   /* The prototype rings each note so a pale scan still reads as one object
      against the row tint. */
   box-shadow: 0 0 0 1px var(--border-soft);
+  opacity: 0;
+}
+
+/* A source that has not loaded yet must not paint the browser's broken-image
+   icon and alt text over its placeholder. */
+.table-thumb--loaded {
+  opacity: 1;
 }
 
 /* Compact: 4px of padding each side instead of the table's usual 10px, so the
@@ -483,25 +490,32 @@ td.table-col-id {
 }
 
 /* Rows mounted while a scroll is paused, and images still decoding, keep the
-   thumbnail's exact footprint with a quiet pulse instead of an empty slot. */
+   thumbnail's exact footprint with a shimmering skeleton instead of an empty
+   cell. */
 .table-thumb-placeholder {
   position: absolute;
   inset: 0;
+  z-index: 1;
   pointer-events: none;
   border-radius: 3px;
-  background: var(--surface-3);
+  background: linear-gradient(
+    90deg,
+    var(--surface-2) 0%,
+    var(--surface-4) 45%,
+    var(--surface-2) 90%
+  );
+  background-size: 200% 100%;
   box-shadow: 0 0 0 1px var(--border-soft);
-  animation: table-thumb-pulse 1.2s ease-in-out infinite;
+  animation: table-thumb-shimmer 1.2s linear infinite;
 }
 
-@keyframes table-thumb-pulse {
-  0%,
-  100% {
-    opacity: 0.55;
+@keyframes table-thumb-shimmer {
+  from {
+    background-position: 200% 0;
   }
 
-  50% {
-    opacity: 1;
+  to {
+    background-position: -200% 0;
   }
 }
 
