@@ -4,6 +4,7 @@ import type TableViewTypes from "../types/table-view";
 
 interface PanState {
   active: boolean;
+  limit: number;
   pointerId: number;
   startScrollLeft: number;
   startX: number;
@@ -55,37 +56,17 @@ const COLUMN_SCROLL_STEP = 200,
   ): number {
     return Math.max(0, scroller.scrollWidth - scroller.clientWidth);
   },
-  isScrollerOverflowing = function isScrollerOverflowing(
-    scroller: LockedHTMLDivElement | undefined,
-  ): boolean {
-    if (!scroller) {
-      return false;
-    }
-    return scrollOverflow(scroller) > 1;
-  },
-  applyScrollState = function applyScrollState(
-    scroller: LockedHTMLDivElement,
-  ): void {
-    const maxLeft = scrollOverflow(scroller),
-      isOverflowing = maxLeft > 1;
-    toggleClass(scroller, "is-overflowing", isOverflowing);
-    toggleClass(scroller, "is-scrolled-x", scroller.scrollLeft > SHADOW_SLOP);
-    toggleClass(
-      scroller,
-      "is-scrolled-end",
-      isOverflowing && scroller.scrollLeft >= maxLeft - 1,
-    );
-  },
   scrollToLeft = function scrollToLeft(
     scroller: LockedHTMLDivElement,
     left: number,
+    sync: (target: LockedHTMLDivElement) => void,
   ): void {
     if (typeof scroller.scrollTo === "function") {
       scroller.scrollTo({ behavior: "smooth", left });
       return;
     }
     Reflect.set(scroller, "scrollLeft", left);
-    applyScrollState(scroller);
+    sync(scroller);
   },
   beginPan = function beginPan(
     pan: PanState,
@@ -114,11 +95,7 @@ const COLUMN_SCROLL_STEP = 200,
     Reflect.set(
       target,
       "scrollLeft",
-      clampLeft(
-        pan.startScrollLeft,
-        -delta,
-        target.scrollWidth - target.clientWidth,
-      ),
+      clampLeft(pan.startScrollLeft, -delta, pan.limit),
     );
     return true;
   },
@@ -131,25 +108,105 @@ const COLUMN_SCROLL_STEP = 200,
       suppressClick: LockedReferenceObject<boolean> = { current: false },
       [available, setAvailable] = createSignal(false),
       availability = { isOverflowing: false },
+      overflow = {
+        lastScrollLeft: 0,
+        maxLeft: 0,
+        target: undefined as LockedHTMLDivElement | undefined,
+      },
       scroller = (): LockedHTMLDivElement | undefined =>
         options.scrollRef.current ?? undefined,
+      updateAvailability = function updateAvailability(
+        isOverflowing: boolean,
+      ): void {
+        if (availability.isOverflowing === isOverflowing) {
+          return;
+        }
+        availability.isOverflowing = isOverflowing;
+        setAvailable(isOverflowing);
+      },
+      updateScrollClasses = function updateScrollClasses(
+        target: LockedHTMLDivElement,
+        scrollLeft: number,
+        isOverflowing: boolean,
+      ): void {
+        toggleClass(target, "is-scrolled-x", scrollLeft > SHADOW_SLOP);
+        toggleClass(
+          target,
+          "is-scrolled-end",
+          isOverflowing && scrollLeft >= overflow.maxLeft - 1,
+        );
+      },
+      measureOverflow = function measureOverflow(
+        target: LockedHTMLDivElement,
+      ): void {
+        const { scrollLeft } = target,
+          maxLeft = scrollOverflow(target),
+          isOverflowing = maxLeft > 1;
+        Object.assign(overflow, {
+          lastScrollLeft: scrollLeft,
+          maxLeft,
+          target,
+        });
+        if (activePan.current) {
+          activePan.current.limit = maxLeft;
+        }
+        updateAvailability(isOverflowing);
+        toggleClass(target, "is-overflowing", isOverflowing);
+        updateScrollClasses(target, scrollLeft, isOverflowing);
+      },
+      isTargetOverflowing = function isTargetOverflowing(
+        target: LockedHTMLDivElement,
+      ): boolean {
+        if (overflow.target !== target) {
+          measureOverflow(target);
+        }
+        return availability.isOverflowing;
+      },
+      clearOverflowCache = function clearOverflowCache(): void {
+        Object.assign(overflow, {
+          lastScrollLeft: 0,
+          maxLeft: 0,
+          target: undefined,
+        });
+        updateAvailability(false);
+      },
       isColumnPanAvailableFor = function isColumnPanAvailableFor(
         target: LockedHTMLDivElement | undefined,
       ): boolean {
-        const isOverflowing = isScrollerOverflowing(target);
-        if (target) {
-          applyScrollState(target);
+        if (!target) {
+          clearOverflowCache();
+          return false;
         }
-        if (availability.isOverflowing !== isOverflowing) {
-          availability.isOverflowing = isOverflowing;
-          setAvailable(isOverflowing);
+        measureOverflow(target);
+        return availability.isOverflowing;
+      },
+      syncTargetOverflow = function syncTargetOverflow(
+        target: LockedHTMLDivElement,
+      ): void {
+        if (overflow.target !== target) {
+          measureOverflow(target);
+          return;
         }
-        return isOverflowing;
+        if (overflow.maxLeft <= 1) {
+          return;
+        }
+        const { scrollLeft } = target;
+        if (scrollLeft === overflow.lastScrollLeft) {
+          return;
+        }
+        overflow.lastScrollLeft = scrollLeft;
+        updateScrollClasses(target, scrollLeft, availability.isOverflowing);
       },
       isColumnPanAvailable = function isColumnPanAvailable(
         explicit?: LockedHTMLDivElement,
       ): boolean {
-        return isColumnPanAvailableFor(explicit ?? scroller());
+        const target = explicit ?? scroller();
+        if (!target) {
+          clearOverflowCache();
+          return false;
+        }
+        syncTargetOverflow(target);
+        return availability.isOverflowing;
       },
       stop = function stop(
         event?: LockedDOMPointerEvent<LockedHTMLDivElement>,
@@ -177,7 +234,7 @@ const COLUMN_SCROLL_STEP = 200,
           return;
         }
         if (didApplyPanMove(event, pan, target)) {
-          isColumnPanAvailable(target);
+          syncTargetOverflow(target);
         }
       },
       down = function down(
@@ -189,13 +246,14 @@ const COLUMN_SCROLL_STEP = 200,
           event.button !== 0 ||
           event.pointerType === "touch" ||
           !target ||
-          target.scrollWidth <= target.clientWidth + 1 ||
+          !isTargetOverflowing(target) ||
           !canTargetPan(event.target)
         ) {
           return;
         }
         activePan.current = {
           active: false,
+          limit: overflow.maxLeft,
           pointerId: event.pointerId,
           startScrollLeft: target.scrollLeft,
           startX: event.clientX,
@@ -225,16 +283,13 @@ const COLUMN_SCROLL_STEP = 200,
       },
       canPanColumnsBy = function canPanColumnsBy(delta: number): boolean {
         const target = scroller();
-        if (!target || !isScrollerOverflowing(target)) {
+        if (!target || !isTargetOverflowing(target)) {
           return false;
         }
         scrollToLeft(
           target,
-          clampLeft(
-            target.scrollLeft,
-            delta,
-            target.scrollWidth - target.clientWidth,
-          ),
+          clampLeft(target.scrollLeft, delta, overflow.maxLeft),
+          syncTargetOverflow,
         );
         return true;
       },
@@ -242,14 +297,14 @@ const COLUMN_SCROLL_STEP = 200,
         isForward: boolean,
       ): boolean {
         const target = scroller();
-        if (!target || !isScrollerOverflowing(target)) {
+        if (!target || !isTargetOverflowing(target)) {
           return false;
         }
+        let left = 0;
         if (isForward) {
-          scrollToLeft(target, target.scrollWidth);
-        } else {
-          scrollToLeft(target, 0);
+          left = overflow.maxLeft;
         }
+        scrollToLeft(target, left, syncTargetOverflow);
         return true;
       },
       resetColumnScroll = function resetColumnScroll(
@@ -263,7 +318,11 @@ const COLUMN_SCROLL_STEP = 200,
           return;
         }
         Reflect.set(target, "scrollLeft", 0);
-        isColumnPanAvailableFor(target);
+        if (overflow.target === target) {
+          syncTargetOverflow(target);
+        } else {
+          measureOverflow(target);
+        }
       };
 
     createEffect(

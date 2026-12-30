@@ -768,22 +768,6 @@ describe("all notes screen actions", () => {
     setupApi();
     const rendered = renderScreen();
     await waitLoaded();
-    // Compact overflow menu column toggle and reset.
-    fireEvent.click(screen.getByRole("button", { name: "Serial" }));
-    await settle();
-    fireEvent.click(screen.getByRole("button", { name: "View options" }));
-    await settle();
-    fireEvent.click(screen.getByRole("checkbox", { name: "Grade" }));
-    await settle();
-    fireEvent.click(screen.getByRole("button", { name: "View options" }));
-    await settle();
-    fireEvent.click(
-      requireElement(
-        screen.getAllByRole("button", { name: "Reset view" }).at(-1),
-      ),
-    );
-    await settle();
-    // Column pan availability renders the pan footer hint.
     Object.defineProperties(
       requireElement(document.querySelector(".table-scroll-x")),
       {
@@ -797,8 +781,19 @@ describe("all notes screen actions", () => {
         },
       },
     );
-    requireElement(document.querySelector(".table-scroll-x")).dispatchEvent(
-      new Event("scroll"),
+    // Compact overflow menu column toggle and reset.
+    fireEvent.click(screen.getByRole("button", { name: "Serial" }));
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "View options" }));
+    await settle();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Grade" }));
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "View options" }));
+    await settle();
+    fireEvent.click(
+      requireElement(
+        screen.getAllByRole("button", { name: "Reset view" }).at(-1),
+      ),
     );
     await settle();
 

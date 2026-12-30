@@ -224,7 +224,8 @@ describe("table surface", () => {
   test("renders spacers, gutter, selection header and routes scroll/navigation callbacks", () => {
     expect.hasAssertions();
 
-    const properties = makeProperties(),
+    const onScrollStart = vi.fn<() => void>(),
+      properties = makeProperties({ onScrollStart }),
       frames: FrameRequestCallback[] = [],
       rendered = renderInRouter(() => <TableSurface {...properties} />);
     flushStagedWrites();
@@ -258,7 +259,13 @@ describe("table surface", () => {
         writable: true,
       },
     });
+    dispatchEvent(new Event("resize"));
+    frames.at(-1)?.(0);
     scrollContainer().dispatchEvent(new Event("scroll"));
+
+    expect(onScrollStart).toHaveBeenCalled();
+    expect(properties.onScroll).not.toHaveBeenCalled();
+
     frames.at(-1)?.(0);
     flushStagedWrites();
 
@@ -369,6 +376,10 @@ describe("table surface", () => {
       rowModels = new Map<number, TableViewTypes.NoteRowModel>(
         notes.map((note) => [note.id, makeRowModel(note)]),
       ),
+      getModel = vi.spyOn(rowModels, "get"),
+      readsFor = function readsFor(noteId: number): number {
+        return getModel.mock.calls.filter(([id]) => id === noteId).length;
+      },
       [virtualRows, setVirtualRows] = createSignal([
         { index: 0 },
         { index: 1 },
@@ -385,9 +396,15 @@ describe("table surface", () => {
     {
       const firstRow = rowForNote(1),
         thirdRow = rowForNote(3),
-        fourthRow = rowForNote(4);
+        thirdActions = thirdRow.querySelector(".row-menu-btn"),
+        fourthRow = rowForNote(4),
+        thirdReads = readsFor(3),
+        fourthReads = readsFor(4),
+        fifthReads = readsFor(5);
 
       expect(bodyRows()).toHaveLength(4);
+      expect(thirdReads).toBeGreaterThan(0);
+      expect(fourthReads).toBeGreaterThan(0);
 
       setVirtualRows([{ index: 2 }, { index: 3 }, { index: 4 }, { index: 5 }]);
       flushStagedWrites();
@@ -398,8 +415,12 @@ describe("table surface", () => {
       expect(bodyRows()).toHaveLength(4);
       expect(rowForNote(3)).toBe(thirdRow);
       expect(rowForNote(4)).toBe(fourthRow);
+      expect(rowForNote(3).querySelector(".row-menu-btn")).toBe(thirdActions);
       expect(rowForNote(5)).toBe(bodyRows()[2]);
       expect(rowForNote(6)).toBe(bodyRows()[3]);
+      expect(readsFor(3)).toBe(thirdReads);
+      expect(readsFor(4)).toBe(fourthReads);
+      expect(readsFor(5)).toBeGreaterThan(fifthReads);
     }
 
     rendered.unmount();

@@ -2013,6 +2013,8 @@ describe("collection screen loads", () => {
             value: 800,
           },
         });
+        dispatchEvent(new Event("resize"));
+        frames.at(-1)?.(0);
         scroller.dispatchEvent(new Event("scroll"));
         frames.at(-1)?.(0);
         await settle();

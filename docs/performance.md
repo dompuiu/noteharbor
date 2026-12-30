@@ -164,11 +164,13 @@ errors, a measurement phase fails or is missing, a metric is missing from
 either UI, or Solid loses a compared metric beyond tolerance. The recorded
 Solid baseline predates the table thumbnail hover preview port, so it has no
 `hoverPreview*` fields; fresh and comparison runs record them. With Solid
-performance tracks disabled, table scroll is at parity or better than React
-dev on both sizes. Comparison runs still show Solid losing on max initial long
-task, long-scroll retained heap, scroll image requests, showcase drag-over
-rendered cards, and slideshow step image requests, so `--ui both` still exits
-non-zero until those regressions are fixed. Production builds drop the
+performance tracks disabled, Solid wins every table scroll metric (FPS, p95
+frame time, dropped-frame ratio, image requests) against React in dev and
+production on both sizes. Comparison runs still show Solid losing on max
+initial long task, long-scroll retained heap, showcase scroll and drag-over
+metrics, slideshow step image requests and latency, and some interaction
+timings, so `--ui both` still exits non-zero until those regressions are
+fixed. Production builds drop the
 dev-only `?perf` overlay, so `initialReactCommit*` and other commit measures
 stay at zero in production.
 

@@ -268,4 +268,33 @@ describe("notes table view branches", () => {
     }).not.toThrow();
     rendered.unmount();
   });
+  test("pauses thumbnail loading during scroll and resumes after idle", () => {
+    expect.hasAssertions();
+    vi.useFakeTimers();
+    try {
+      const rendered = renderInRouter(() => (
+          <NotesTableView {...makeProperties()} />
+        )),
+        surface = captured.surface as {
+          readonly onScrollStart: () => void;
+          readonly thumbnailsPaused?: boolean;
+        };
+      surface.onScrollStart();
+      flushStagedWrites();
+      expect(surface.thumbnailsPaused).toBe(true);
+      vi.advanceTimersByTime(50);
+      surface.onScrollStart();
+      vi.advanceTimersByTime(50);
+      flushStagedWrites();
+      expect(surface.thumbnailsPaused).toBe(true);
+      vi.advanceTimersByTime(50);
+      flushStagedWrites();
+      expect(surface.thumbnailsPaused).toBe(false);
+      surface.onScrollStart();
+      rendered.unmount();
+      vi.advanceTimersByTime(100);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

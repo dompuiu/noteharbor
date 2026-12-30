@@ -38,6 +38,7 @@ interface NoteRowHarness {
   readonly setIsDragging: Setter<boolean>;
   readonly setIsFindCurrent: Setter<boolean>;
   readonly setIsSelected: Setter<boolean>;
+  readonly setThumbnailsPaused: Setter<boolean>;
 }
 
 interface TagsCellPlanInput {
@@ -181,7 +182,9 @@ const { buildNoteRowModel } = noteRowModelModule,
       onToggleSelection: vi.fn<(id: number) => void>(),
     };
   },
-  createNoteRowHarness = function createNoteRowHarness(): NoteRowHarness {
+  createNoteRowHarness = function createNoteRowHarness(
+    options: Readonly<{ readonly paused?: boolean }> = {},
+  ): NoteRowHarness {
     const note = makeNote({
         catalog_number: "Fr. 1",
         collection_id: 1,
@@ -225,6 +228,9 @@ const { buildNoteRowModel } = noteRowModelModule,
       [isDragging, setIsDragging] = createSignal(false),
       [isFindCurrent, setIsFindCurrent] = createSignal(false),
       [isSelected, setIsSelected] = createSignal(false),
+      [thumbnailsPaused, setThumbnailsPaused] = createSignal(
+        options.paused ?? false,
+      ),
       [findMarks, setFindMarks] = createSignal<
         Readonly<Record<string, readonly string[]>> | undefined
       >({ serial: ["SER"] }),
@@ -250,6 +256,7 @@ const { buildNoteRowModel } = noteRowModelModule,
                 note={note}
                 reorderRail
                 showGutter
+                thumbnailsPaused={thumbnailsPaused()}
                 totalColumnCount={tableColumns.length}
               />
             </tbody>
@@ -270,6 +277,7 @@ const { buildNoteRowModel } = noteRowModelModule,
       setIsDragging,
       setIsFindCurrent,
       setIsSelected,
+      setThumbnailsPaused,
     };
   };
 
@@ -754,6 +762,31 @@ describe("note row", () => {
 
       selectionChild.remove();
     }
+    harness.rendered.unmount();
+  });
+
+  test("defers new thumbnail loads while scrolling and keeps loaded ones", () => {
+    expect.hasAssertions();
+
+    const harness = createNoteRowHarness(),
+      loaded = requireElement(harness.row.querySelector("img")),
+      pausedHarness = createNoteRowHarness({ paused: true }),
+      deferred = requireElement(pausedHarness.row.querySelector("img"));
+
+    expect(loaded.getAttribute("src")).toBe("/thumb.jpg");
+    expect(deferred.getAttribute("src")).toBeNull();
+
+    harness.setThumbnailsPaused(true);
+    flushStagedWrites();
+
+    expect(loaded.getAttribute("src")).toBe("/thumb.jpg");
+
+    pausedHarness.setThumbnailsPaused(false);
+    flushStagedWrites();
+
+    expect(deferred.getAttribute("src")).toBe("/thumb.jpg");
+
+    pausedHarness.rendered.unmount();
     harness.rendered.unmount();
   });
 

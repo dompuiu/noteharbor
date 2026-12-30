@@ -1,5 +1,12 @@
 /* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, typescript/prefer-readonly-parameter-types -- Shared table view assembles card, rail, filter/find bars, surface and footer for both screens. */
-import { Show, createMemo, createSignal, onSettled, untrack } from "solid-js";
+import {
+  Show,
+  createMemo,
+  createSignal,
+  onCleanup,
+  onSettled,
+  untrack,
+} from "solid-js";
 import TableFilterBar, { type TableFilterBarHandle } from "./table-filter-bar";
 import type DomainTypes from "../types/domain";
 import type { JSX } from "@solidjs/web";
@@ -89,6 +96,7 @@ interface NotesTableViewProperties {
 
 const { ColumnPicker } = columnPickerModule,
   COMPACT_RAIL_WIDTH = 959,
+  THUMBNAIL_SCROLL_IDLE_MS = 100,
   DEFAULT_RESET_TITLE =
     "Clears filters, sort and selection — keeps your columns",
   FindIcon = function FindIcon(): JSX.Element {
@@ -259,13 +267,18 @@ const { ColumnPicker } = columnPickerModule,
   NotesTableView = function NotesTableView(
     properties: NotesTableViewProperties,
   ): JSX.Element {
-    const bulkBar = untrack(() => properties.bulkBar),
+    const thumbnailScroll = {
+        lastAt: 0,
+        timer: undefined as ReturnType<typeof setTimeout> | undefined,
+      },
+      bulkBar = untrack(() => properties.bulkBar),
       emptyContent = untrack(() => properties.emptyContent),
       railStart = untrack(() => properties.railStart),
       railActionsReference: {
         current: LockedHTMLDivElement | undefined;
       } = { current: undefined },
       [actionsWidth, setActionsWidth] = createSignal<number | undefined>(),
+      [thumbnailsPaused, setThumbnailsPaused] = createSignal(false),
       hasRailChrome = function hasRailChrome(): boolean {
         return (
           (properties.showToolbar ?? true) && !properties.showShortcutsHelp
@@ -320,11 +333,36 @@ const { ColumnPicker } = columnPickerModule,
         }
         return <RailControlsSlot chipBudget={chipBudget} view={properties} />;
       },
+      resumeThumbnailsWhenIdle = function resumeThumbnailsWhenIdle(): void {
+        const remaining =
+          THUMBNAIL_SCROLL_IDLE_MS - (Date.now() - thumbnailScroll.lastAt);
+        if (remaining > 0) {
+          thumbnailScroll.timer = setTimeout(
+            resumeThumbnailsWhenIdle,
+            remaining,
+          );
+          return;
+        }
+        thumbnailScroll.timer = undefined;
+        setThumbnailsPaused(false);
+      },
+      pauseThumbnails = function pauseThumbnails(): void {
+        setThumbnailsPaused(true);
+        thumbnailScroll.lastAt = Date.now();
+        thumbnailScroll.timer ??= setTimeout(
+          resumeThumbnailsWhenIdle,
+          THUMBNAIL_SCROLL_IDLE_MS,
+        );
+      },
       onScroll = function onScroll(): void {
         properties.table.columnPan.syncColumnScroll(
           properties.table.cursor.scrollRef.current ?? undefined,
         );
       };
+
+    onCleanup((): void => {
+      clearTimeout(thumbnailScroll.timer);
+    });
 
     onSettled((): (() => void) | undefined => {
       if (
@@ -401,6 +439,7 @@ const { ColumnPicker } = columnPickerModule,
             }}
             onReorder={properties.onReorder}
             onScroll={onScroll}
+            onScrollStart={pauseThumbnails}
             onVisibleChange={(visible): void => {
               properties.table.setVScrollVisible(visible);
             }}
@@ -417,6 +456,7 @@ const { ColumnPicker } = columnPickerModule,
             sortDirection={properties.sortDirection}
             sortKey={properties.sortKey}
             tableCellAttributes={properties.table.tableCellAttributes}
+            thumbnailsPaused={thumbnailsPaused()}
             toggleAllVisible={properties.toggleAllVisible}
             toggleSort={properties.toggleSort}
             topSpacerHeight={properties.table.cursor.topSpacerHeight()}

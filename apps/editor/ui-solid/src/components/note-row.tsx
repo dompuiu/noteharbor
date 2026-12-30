@@ -7,6 +7,7 @@ import {
   createMemo,
   createSignal,
   onCleanup,
+  untrack,
 } from "solid-js";
 import { type JSX, dynamic } from "@solidjs/web";
 import type DomainTypes from "../types/domain";
@@ -39,6 +40,7 @@ interface NoteRowProperties {
   readonly note: DomainTypes.Note;
   readonly reorderRail: boolean;
   readonly showGutter: boolean;
+  readonly thumbnailsPaused?: boolean;
   readonly totalColumnCount: number;
 }
 
@@ -81,6 +83,7 @@ interface ThumbnailWrapProperties {
   readonly noteId: number;
   readonly noteLabel: () => string;
   readonly onError: () => void;
+  readonly paused: boolean;
   readonly source: () => string | undefined;
 }
 
@@ -372,7 +375,26 @@ const { noteRowLabel } = noteRowModelModule,
   ThumbnailWrap = function ThumbnailWrap(
     properties: Readonly<ThumbnailWrapProperties>,
   ): JSX.Element {
+    // Rows mounted during a scroll defer their first image request.
+    // Already loaded rows keep their image when scrolling starts again.
+    const [hasStarted, setHasStarted] = createSignal<boolean>(
+        !untrack(() => properties.paused),
+      ),
+      sourceFor = function sourceFor(): string | undefined {
+        if (hasStarted()) {
+          return properties.source();
+        }
+        return undefined;
+      };
     let registeredElement: LockedHTMLSpanElement | null = null;
+    createEffect(
+      () => properties.paused,
+      (isPaused): void => {
+        if (!isPaused) {
+          setHasStarted(true);
+        }
+      },
+    );
     onCleanup((): void => {
       if (registeredElement) {
         properties.handlers.onThumbElementRelease(
@@ -414,7 +436,7 @@ const { noteRowLabel } = noteRowModelModule,
           onError={(): void => {
             properties.onError();
           }}
-          src={properties.source()}
+          src={sourceFor()}
         />
       </span>
     );
@@ -443,6 +465,7 @@ const { noteRowLabel } = noteRowModelModule,
             onError={(): void => {
               setFailedSource(source());
             }}
+            paused={properties.props.thumbnailsPaused ?? false}
             source={source}
           />
         </Show>

@@ -20,6 +20,7 @@ interface ScrollbarHarness {
   readonly onLastRow: Mock;
   readonly onPage: Mock;
   readonly onVisibleChange: Mock;
+  readonly reads: ScrollbarReads;
   readonly rendered: ReturnType<typeof render>;
   readonly scroller: HTMLDivElement;
   readonly scrollReference: { current: LockedHTMLDivElement | null };
@@ -32,11 +33,19 @@ interface ScrollbarMetrics {
   scrollHeight: number;
 }
 
+interface ScrollbarReads {
+  clientHeight: number;
+  header: number;
+  scrollHeight: number;
+}
+
 const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
   { flushStagedWrites, resolveStagedWrites } = solidHarness,
   DEFAULT_ROW_COUNT = 10,
   FILTERED_NOTE_COUNT = 4,
+  SCROLLBAR_HEADER_HEIGHT = 30,
   SCROLL_TOP_BASE = 400,
+  UPDATED_ROW_COUNT = 4,
   SCROLL_TOP_AFTER_STEP = 445,
   isEnabledButton = function isEnabledButton(button: HTMLElement): boolean {
     return button.tabIndex !== -1 && !button.hasAttribute("disabled");
@@ -97,17 +106,24 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
   },
   prepareScrollbarDom = function prepareScrollbarDom(
     metrics: ScrollbarMetrics,
-  ): { readonly scroller: HTMLDivElement } {
+  ): { readonly reads: ScrollbarReads; readonly scroller: HTMLDivElement } {
     const scroller = document.createElement("div"),
-      header = document.createElement("thead");
+      header = document.createElement("thead"),
+      reads: ScrollbarReads = { clientHeight: 0, header: 0, scrollHeight: 0 };
     Object.defineProperties(scroller, {
       clientHeight: {
         configurable: true,
-        get: () => metrics.clientHeight,
+        get: () => {
+          reads.clientHeight += 1;
+          return metrics.clientHeight;
+        },
       },
       scrollHeight: {
         configurable: true,
-        get: () => metrics.scrollHeight,
+        get: () => {
+          reads.scrollHeight += 1;
+          return metrics.scrollHeight;
+        },
         set: (value: number) => {
           metrics.scrollHeight = value;
         },
@@ -115,13 +131,16 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
     });
     Object.defineProperty(header, "offsetHeight", {
       configurable: true,
-      value: 30,
+      get: () => {
+        reads.header += 1;
+        return SCROLLBAR_HEADER_HEIGHT;
+      },
     });
     // oxlint-disable-next-line typescript/no-deprecated -- jsdom querySelector override exercises header lookup.
     scroller.querySelector = scrollerQuery(header);
     scroller.scrollTop = 0;
     document.body.append(scroller);
-    return { scroller };
+    return { reads, scroller };
   },
   ScrollbarProbe = function ScrollbarProbe(properties: {
     readonly loading: () => boolean;
@@ -157,7 +176,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       onFirstRow = vi.fn<() => void>(),
       onLastRow = vi.fn<() => void>(),
       onPage = vi.fn<(direction: number) => void>(),
-      { scroller } = prepareScrollbarDom(metrics),
+      { reads, scroller } = prepareScrollbarDom(metrics),
       scrollReference: { current: LockedHTMLDivElement | null } = {
         current: scroller,
       },
@@ -183,6 +202,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       onLastRow,
       onPage,
       onVisibleChange,
+      reads,
       rendered,
       scrollReference,
       scroller,
@@ -500,6 +520,7 @@ describe("table shared components", () => {
       onLastRow,
       onPage,
       onVisibleChange,
+      reads,
       rendered,
       scroller,
       scrollReference,
@@ -512,31 +533,46 @@ describe("table shared components", () => {
     expect(verticalScrollbar()).toHaveAttribute("aria-valuenow", "0");
     expect(verticalScrollbar().style.height).not.toBe("");
 
-    // Scroll event schedules frame update.
+    // Scroll frames coalesce and read only scrollTop from cached geometry.
+    reads.clientHeight = 0;
+    reads.header = 0;
+    reads.scrollHeight = 0;
     scroller.scrollTop = SCROLL_TOP_BASE;
     scroller.dispatchEvent(new Event("scroll"));
+    scroller.dispatchEvent(new Event("scroll"));
+
+    expect(frames).toHaveLength(1);
+
     frames.at(-1)?.(0);
     flushStagedWrites();
 
     expect(verticalScrollbar()).toHaveAttribute("aria-valuenow", "50");
+    expect(reads).toStrictEqual({
+      clientHeight: 0,
+      header: 0,
+      scrollHeight: 0,
+    });
 
     // Duplicate update keeps same state object branch.
     scroller.dispatchEvent(new Event("scroll"));
     frames.at(-1)?.(0);
     flushStagedWrites();
-    // Resize event and observer schedule.
+    // Resize event and observer remeasure geometry.
     dispatchEvent(new Event("resize"));
     frames.at(-1)?.(0);
+
+    expect(reads.clientHeight).toBeGreaterThan(0);
+
     fakeResizeObserver.instances.at(-1)?.notify();
     frames.at(-1)?.(0);
     // Header missing branch.
     // oxlint-disable-next-line typescript/no-deprecated -- jsdom querySelector override exercises header lookup.
     scroller.querySelector = missingQuery;
-    scroller.dispatchEvent(new Event("scroll"));
+    dispatchEvent(new Event("resize"));
     frames.at(-1)?.(0);
     // Hide when no scroll range or track too short.
     metrics.scrollHeight = 200;
-    scroller.dispatchEvent(new Event("scroll"));
+    dispatchEvent(new Event("resize"));
     frames.at(-1)?.(0);
     flushStagedWrites();
 
@@ -546,7 +582,7 @@ describe("table shared components", () => {
     // Small track branch.
     metrics.scrollHeight = 1000;
     metrics.clientHeight = 40;
-    scroller.dispatchEvent(new Event("scroll"));
+    dispatchEvent(new Event("resize"));
     frames.at(-1)?.(0);
     flushStagedWrites();
 
@@ -555,7 +591,7 @@ describe("table shared components", () => {
     // Restore visible with layout.
     metrics.clientHeight = 200;
     metrics.scrollHeight = 1000;
-    scroller.dispatchEvent(new Event("scroll"));
+    dispatchEvent(new Event("resize"));
     frames.at(-1)?.(0);
     flushStagedWrites();
     // Keyboard handling.
@@ -618,6 +654,19 @@ describe("table shared components", () => {
     fireEvent.pointerDown(scrollbarTrack(), { clientY: 120 });
 
     expect(scroller.scrollTop).toBeGreaterThanOrEqual(0);
+
+    // Row-count changes remeasure cached geometry.
+    {
+      const thumbHeightBefore = verticalScrollbar().style.height;
+      reads.scrollHeight = 0;
+      metrics.scrollHeight = 2000;
+      setRowCount(UPDATED_ROW_COUNT);
+      flushStagedWrites();
+      await resolveStagedWrites();
+
+      expect(reads.scrollHeight).toBeGreaterThan(0);
+      expect(verticalScrollbar().style.height).not.toBe(thumbHeightBefore);
+    }
 
     // Null scroller guards.
     scrollReference.current = missingDiv();

@@ -51,6 +51,7 @@ interface TableSurfaceProperties {
     placement: TableViewTypes.DropPlacement,
   ) => void | Promise<void>;
   readonly onScroll: () => void;
+  readonly onScrollStart?: () => void;
   readonly onVisibleChange: (isVisible: boolean) => void;
   readonly reorderRail: boolean;
   readonly rowCount: number;
@@ -71,6 +72,7 @@ interface TableSurfaceProperties {
   readonly tableCellAttributes: (
     column: DomainTypes.TableColumn,
   ) => TableViewTypes.StickyCellAttributes;
+  readonly thumbnailsPaused?: boolean;
   readonly toggleAllVisible: () => void;
   readonly toggleSort: (key: string) => void;
   readonly topSpacerHeight: number;
@@ -260,6 +262,16 @@ const { createDomId } = reactiveModule,
       </Show>
     );
   },
+  visibleRowFor = function visibleRowFor(
+    previous: VisibleRow | undefined,
+    index: number,
+    note: DomainTypes.Note,
+  ): VisibleRow {
+    if (previous?.index === index && previous.note === note) {
+      return previous;
+    }
+    return { index, note };
+  },
   TableSurface = function TableSurface(
     properties: TableSurfaceProperties,
   ): JSX.Element {
@@ -278,6 +290,9 @@ const { createDomId } = reactiveModule,
           properties.scrollHandlers.onClickCapture(event);
         }
       },
+      visibleEntries: { current: Map<number, VisibleRow> } = {
+        current: new Map(),
+      },
       visibleRows = createMemo(() => {
         const entries = properties.virtualRows
           .map((virtualRow): VisibleRow | undefined => {
@@ -285,9 +300,16 @@ const { createDomId } = reactiveModule,
             if (note === undefined) {
               return undefined;
             }
-            return { index: virtualRow.index, note };
+            return visibleRowFor(
+              visibleEntries.current.get(note.id),
+              virtualRow.index,
+              note,
+            );
           })
           .filter((entry): entry is VisibleRow => entry !== undefined);
+        visibleEntries.current = new Map(
+          entries.map((entry): [number, VisibleRow] => [entry.note.id, entry]),
+        );
         return entries;
       }),
       isActive = (noteId: number): boolean =>
@@ -329,6 +351,7 @@ const { createDomId } = reactiveModule,
             note={note()}
             reorderRail={properties.reorderRail}
             showGutter={properties.showGutter}
+            thumbnailsPaused={properties.thumbnailsPaused}
             totalColumnCount={properties.totalColumnCount}
           />
         );
@@ -359,7 +382,7 @@ const { createDomId } = reactiveModule,
             properties.scrollHandlers.onPointerUp(event);
           }}
           onScroll={(): void => {
-            properties.onScroll();
+            properties.onScrollStart?.();
           }}
           ref={(element: LockedHTMLDivElement | null): void => {
             const currentScroller = properties.scrollRef.current;
@@ -467,6 +490,7 @@ const { createDomId } = reactiveModule,
           onFirstRow={properties.onFirstRow}
           onLastRow={properties.onLastRow}
           onPage={properties.onPage}
+          onScrollFrame={properties.onScroll}
           onVisibleChange={properties.onVisibleChange}
           rowCount={() => properties.rowCount}
           rowHeight={properties.rowHeight}

@@ -193,7 +193,7 @@ const DEFAULT_CLIENT_WIDTH = 200,
 
     expect(scroller.scrollToMock).toHaveBeenLastCalledWith({
       behavior: "smooth",
-      left: DEFAULT_SCROLL_WIDTH,
+      left: DEFAULT_SCROLL_WIDTH - DEFAULT_CLIENT_WIDTH,
     });
 
     harness.pan.panColumnsToEdge(false);
@@ -225,6 +225,55 @@ const DEFAULT_CLIENT_WIDTH = 200,
     flushStagedWrites();
 
     expect(harness.pan.columnPanAvailable()).toBe(true);
+  },
+  runCacheTest = function runCacheTest(): void {
+    const harness = createHarness(),
+      scroller = makeScroller(),
+      toggle = vi.spyOn(scroller.classList, "toggle");
+    let scrollWidth = DEFAULT_SCROLL_WIDTH,
+      widthReads = 0;
+    Object.defineProperties(scroller, {
+      clientWidth: {
+        configurable: true,
+        get: () => {
+          widthReads += 1;
+          return DEFAULT_CLIENT_WIDTH;
+        },
+      },
+      scrollWidth: {
+        configurable: true,
+        get: () => {
+          widthReads += 1;
+          return scrollWidth;
+        },
+      },
+    });
+    harness.setScroller(scroller);
+    harness.pan.syncColumnScroll(scroller);
+    flushStagedWrites();
+    widthReads = 0;
+    scroller.scrollLeft = START_SCROLL_LEFT;
+    harness.pan.syncColumnScroll(scroller);
+    flushStagedWrites();
+
+    expect(widthReads).toBe(0);
+    expect(scroller.classList.contains("is-scrolled-x")).toBe(true);
+    expect(scroller.classList.contains("is-scrolled-end")).toBe(false);
+
+    toggle.mockClear();
+    harness.pan.syncColumnScroll(scroller);
+    toggle.mockRestore();
+
+    expect(toggle).not.toHaveBeenCalled();
+    expect(widthReads).toBe(0);
+
+    scrollWidth = NARROW_SCROLL_WIDTH;
+    harness.setMeasure(2);
+    flushStagedWrites();
+
+    expect(widthReads).toBeGreaterThan(0);
+    expect(harness.pan.columnPanAvailable()).toBe(false);
+    expect(scroller.classList.contains("is-overflowing")).toBe(false);
   },
   runPointerTest = function runPointerTest(): void {
     vi.useFakeTimers();
@@ -383,6 +432,12 @@ describe("column pan hook", () => {
     expect.hasAssertions();
 
     runPointerTest();
+  });
+
+  test("caches overflow metrics and skips class writes on vertical scroll", () => {
+    expect.hasAssertions();
+
+    runCacheTest();
   });
 
   test("uses a sensible default column scroll step", () => {

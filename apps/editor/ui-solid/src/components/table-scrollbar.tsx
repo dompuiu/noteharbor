@@ -10,6 +10,7 @@ interface ScrollbarProperties {
   readonly onFirstRow?: () => void;
   readonly onLastRow?: () => void;
   readonly onPage?: (direction: number) => void;
+  readonly onScrollFrame?: () => void;
   readonly onVisibleChange: (isVisible: boolean) => void;
   readonly rowCount: () => number;
   readonly rowHeight: number;
@@ -31,6 +32,10 @@ interface Metrics {
   readonly thumbHeight: number;
 }
 
+interface Geometry extends Metrics {
+  readonly top: number;
+}
+
 interface DragState {
   readonly startScrollTop: number;
   readonly startY: number;
@@ -44,6 +49,12 @@ interface ThumbEdgeCallbacks {
 const BOTTOM_GAP = 4,
   MIN_TRACK = 40,
   MIN_THUMB = 24,
+  EMPTY_GEOMETRY: Geometry = {
+    max: 0,
+    range: 0,
+    thumbHeight: 0,
+    top: BOTTOM_GAP,
+  },
   HIDDEN: ScrollState = {
     bottom: BOTTOM_GAP,
     thumbHeight: 0,
@@ -131,29 +142,42 @@ const BOTTOM_GAP = 4,
       unclamped = offset / current.range;
     return Math.min(1, Math.max(0, unclamped));
   },
-  scrollSubscriptionStateFor = function scrollSubscriptionStateFor(
-    properties: Readonly<ScrollbarProperties>,
-  ): {
-    readonly loading: boolean;
-    readonly rows: number;
-    readonly scroller: LockedHTMLDivElement | null;
-  } {
+  buildGeometry = function buildGeometry(
+    scroller: LockedHTMLDivElement,
+  ): Geometry | undefined {
+    const { clientHeight, scrollHeight } = scroller,
+      max = scrollHeight - clientHeight,
+      header = scroller.querySelector("thead")?.offsetHeight ?? 0,
+      top = header + BOTTOM_GAP,
+      trackHeight = Math.max(0, clientHeight - top - BOTTOM_GAP),
+      thumbHeight = Math.max(
+        MIN_THUMB,
+        Math.min(trackHeight, (clientHeight / scrollHeight) * trackHeight),
+      ),
+      range = Math.max(1, trackHeight - thumbHeight);
+    if (max <= 1 || trackHeight <= MIN_TRACK) {
+      return undefined;
+    }
     return {
-      loading: properties.loading(),
-      rows: properties.rowCount(),
-      scroller: properties.scrollRef.current,
+      max,
+      range,
+      thumbHeight,
+      top,
     };
+  },
+  scrollScrollerFor = function scrollScrollerFor(
+    properties: Readonly<ScrollbarProperties>,
+  ): LockedHTMLDivElement | null {
+    return properties.scrollRef.current;
   },
   TableScrollbar = function TableScrollbar(
     properties: ScrollbarProperties,
   ): JSX.Element {
     const [scroll, setScroll] = createSignal<ScrollState>(HIDDEN),
-      metrics: { current: Metrics } = {
-        current: { max: 0, range: 0, thumbHeight: 0 },
-      },
+      geometry: { current: Geometry } = { current: EMPTY_GEOMETRY },
       thumbDrag: { current: DragState | undefined } = { current: undefined },
       hide = function hide(): void {
-        metrics.current = { max: 0, range: 0, thumbHeight: 0 };
+        geometry.current = EMPTY_GEOMETRY;
         setScroll((current) => {
           if (current.visible) {
             return { ...current, visible: false };
@@ -161,59 +185,42 @@ const BOTTOM_GAP = 4,
           return current;
         });
       },
-      publish = function publish(
-        scroller: LockedHTMLDivElement,
-        max: number,
-      ): void {
-        const header = scroller.querySelector("thead")?.offsetHeight ?? 0,
-          top = header + BOTTOM_GAP,
-          trackHeight = Math.max(0, scroller.clientHeight - top - BOTTOM_GAP),
-          thumbHeight = Math.max(
-            MIN_THUMB,
-            Math.min(
-              trackHeight,
-              (scroller.clientHeight / scroller.scrollHeight) * trackHeight,
-            ),
-          ),
-          range = Math.max(1, trackHeight - thumbHeight),
-          ratio = Math.min(
-            1,
-            Math.max(0, scroller.scrollTop / Math.max(1, max)),
-          ),
+      publish = function publish(scroller: LockedHTMLDivElement): void {
+        if (geometry.current.max <= 0) {
+          return;
+        }
+        const { current } = geometry,
+          ratio = Math.min(1, Math.max(0, scroller.scrollTop / current.max)),
           next: ScrollState = {
             bottom: BOTTOM_GAP,
-            thumbHeight,
-            thumbTop: ratio * range,
-            top,
+            thumbHeight: current.thumbHeight,
+            thumbTop: ratio * current.range,
+            top: current.top,
             valueNow: Math.round(ratio * PERCENT_SCALE),
             visible: true,
           };
-        if (trackHeight <= MIN_TRACK) {
-          hide();
-        } else {
-          metrics.current = { max, range, thumbHeight };
-          setScroll((current) => {
-            if (
-              current.visible === next.visible &&
-              current.top === next.top &&
-              current.bottom === next.bottom &&
-              current.thumbHeight === next.thumbHeight &&
-              current.thumbTop === next.thumbTop &&
-              current.valueNow === next.valueNow
-            ) {
-              return current;
-            }
-            return next;
-          });
-        }
+        setScroll((previous) => {
+          if (
+            previous.visible === next.visible &&
+            previous.top === next.top &&
+            previous.bottom === next.bottom &&
+            previous.thumbHeight === next.thumbHeight &&
+            previous.thumbTop === next.thumbTop &&
+            previous.valueNow === next.valueNow
+          ) {
+            return previous;
+          }
+          return next;
+        });
       },
-      update = function update(scroller: LockedHTMLDivElement): void {
-        const max = scroller.scrollHeight - scroller.clientHeight;
-        if (max <= 1) {
+      measure = function measure(scroller: LockedHTMLDivElement): void {
+        const next = buildGeometry(scroller);
+        if (next === undefined) {
           hide();
           return;
         }
-        publish(scroller, max);
+        geometry.current = next;
+        publish(scroller);
       },
       handleKey = function handleKey(
         event: LockedDOMKeyboardEvent<LockedHTMLButtonElement>,
@@ -252,7 +259,7 @@ const BOTTOM_GAP = 4,
       ): void {
         const drag = thumbDrag.current,
           scroller = properties.scrollRef.current,
-          { current } = metrics;
+          { current } = geometry;
         if (!drag || !scroller || current.max <= 0 || current.range <= 0) {
           return;
         }
@@ -274,7 +281,7 @@ const BOTTOM_GAP = 4,
         }
         const target = event.currentTarget,
           scroller = properties.scrollRef.current,
-          { current } = metrics;
+          { current } = geometry;
         if (
           !scroller ||
           !(target instanceof HTMLElement) ||
@@ -292,19 +299,44 @@ const BOTTOM_GAP = 4,
       subscribe = function subscribe(
         scroller: LockedHTMLDivElement,
       ): () => void {
-        let frame = 0;
-        const runUpdate = function runUpdate(): void {
-            update(scroller);
+        let frame = 0,
+          isMeasurePending = false,
+          isScrollPending = false;
+        const runFrame = function runFrame(): void {
+            frame = 0;
+            if (isMeasurePending) {
+              isMeasurePending = false;
+              measure(scroller);
+            } else {
+              publish(scroller);
+            }
+            if (!isScrollPending) {
+              return;
+            }
+            isScrollPending = false;
+            properties.onScrollFrame?.();
           },
-          schedule = function schedule(): void {
-            cancelAnimationFrame(frame);
-            frame = requestAnimationFrame(runUpdate);
+          schedule = function schedule(isMeasureNeeded: boolean): void {
+            if (isMeasureNeeded) {
+              isMeasurePending = true;
+            } else {
+              isScrollPending = true;
+            }
+            if (frame === 0) {
+              frame = requestAnimationFrame(runFrame);
+            }
           },
-          observer = createResizeObserver(schedule),
+          onScroll = function onScroll(): void {
+            schedule(false);
+          },
+          onResize = function onResize(): void {
+            schedule(true);
+          },
+          observer = createResizeObserver(onResize),
           header = scroller.querySelector("thead");
-        runUpdate();
-        scroller.addEventListener("scroll", schedule, { passive: true });
-        window.addEventListener("resize", schedule);
+        measure(scroller);
+        scroller.addEventListener("scroll", onScroll, { passive: true });
+        window.addEventListener("resize", onResize);
         observer?.observe(domTypeGuards.requireElement(scroller));
         if (header) {
           observer?.observe(header);
@@ -312,19 +344,37 @@ const BOTTOM_GAP = 4,
         return (): void => {
           cancelAnimationFrame(frame);
           observer?.disconnect();
-          scroller.removeEventListener("scroll", schedule);
-          window.removeEventListener("resize", schedule);
+          scroller.removeEventListener("scroll", onScroll);
+          window.removeEventListener("resize", onResize);
         };
       },
       state = (): ScrollState => scroll();
 
     createEffect(
-      () => scrollSubscriptionStateFor(properties),
-      (subscription): (() => void) | undefined => {
-        if (!subscription.scroller) {
+      () => scrollScrollerFor(properties),
+      (scroller): (() => void) | undefined => {
+        if (!scroller) {
           return undefined;
         }
-        return subscribe(subscription.scroller);
+        return subscribe(scroller);
+      },
+    );
+
+    // Row-count and loading changes alter scroll geometry without resizing.
+    // Remeasure cached metrics without rebinding the scroll listener.
+    createEffect(
+      () => {
+        const state = {
+          loading: properties.loading(),
+          rows: properties.rowCount(),
+          scroller: properties.scrollRef.current,
+        };
+        return state;
+      },
+      (state): void => {
+        if (state.scroller) {
+          measure(state.scroller);
+        }
       },
     );
 
