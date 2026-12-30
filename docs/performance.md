@@ -10,11 +10,11 @@ virtualizer and counts row renders. The Solid preview has a subset of those
 contracts in
 `apps/editor/ui-solid/tests/notes-table.performance-contracts.test.tsx` that
 observe DOM mutations and reactive row derivations for filter drafts, cursor
-moves, checkbox toggles, and scroll window updates. A separate Solid suite
-covers showcase row reports. Solid also has an opt-in dev `?perf` readout. This
-benchmark complements those fast guards with real layout, paint, network,
-memory and interaction timings. React and Solid each have a checked-in dev
-baseline; see the [Solid parity report](solid-parity.md).
+moves, checkbox toggles, thumbnail hover preview, and scroll window updates. A
+separate Solid suite covers showcase row reports. Solid also has an opt-in dev
+`?perf` readout. This benchmark complements those fast guards with real layout,
+paint, network, memory and interaction timings. React and Solid each have a
+checked-in dev baseline; see the [Solid parity report](solid-parity.md).
 
 ## Fixtures
 
@@ -161,16 +161,16 @@ fails the comparison.
 Raw CDP node counts and non-GC harness heap stay in the run records as
 diagnostics and are not compared or gated. The runner exits non-zero when a run
 errors, a measurement phase fails or is missing, a metric is missing from
-either UI, or Solid loses a compared metric beyond tolerance. The Solid table
-thumbnail hover preview is not ported yet, so a Solid run records a failed
-`hover` phase and missing `hoverPreview*` metrics, and `--ui both` exits
-non-zero until that preview lands. With Solid performance tracks disabled,
-table scroll is at parity or better than React dev on both sizes. Comparison
-runs still show Solid losing on max initial long task, long-scroll retained
-heap, scroll image requests, showcase drag-over rendered cards, and slideshow
-step image requests, so `--ui both` still exits non-zero until those
-regressions are fixed. Production builds drop the dev-only `?perf` overlay, so
-`initialReactCommit*` and other commit measures stay at zero in production.
+either UI, or Solid loses a compared metric beyond tolerance. The recorded
+Solid baseline predates the table thumbnail hover preview port, so it has no
+`hoverPreview*` fields; fresh and comparison runs record them. With Solid
+performance tracks disabled, table scroll is at parity or better than React
+dev on both sizes. Comparison runs still show Solid losing on max initial long
+task, long-scroll retained heap, scroll image requests, showcase drag-over
+rendered cards, and slideshow step image requests, so `--ui both` still exits
+non-zero until those regressions are fixed. Production builds drop the
+dev-only `?perf` overlay, so `initialReactCommit*` and other commit measures
+stay at zero in production.
 
 The command exits `0` when every budget passes or every comparison run
 completes, `1` when a budget or comparison failure occurs or a phase errors,
@@ -279,8 +279,8 @@ machine.
   harness heap, 1134 attached DOM elements, 2230 CDP nodes, 9190.21 KB
   resource transfer.
 - Filter and interactions: filter keystroke p95 30.3 ms, max 30.3 ms,
-  selection 41.5 ms, cursor 28.8 ms, hover preview missing until the preview
-  is ported, drag reorder 469 ms, slideshow step max 30.9 ms and max 2 image
+  selection 41.5 ms, cursor 28.8 ms, hover preview not in the recorded
+  baseline, drag reorder 469 ms, slideshow step max 30.9 ms and max 2 image
   requests per step.
 - Scroll and memory: table scroll 18 FPS with p95 frame 66.7 ms, 136 scroll
   image requests, 113.58 MB long-scroll forced-GC retained heap with 1047
@@ -299,9 +299,9 @@ machine.
   non-GC harness heap, 1314 attached DOM elements, 3795 CDP nodes, 9191.86 KB
   resource transfer.
 - Filter and interactions: filter keystroke p95 31 ms, max 31 ms, selection
-  57.1 ms, cursor 22.7 ms, hover preview missing until the preview is ported,
-  drag reorder 999 ms, slideshow step max 31.5 ms and max 2 image requests
-  per step.
+  57.1 ms, cursor 22.7 ms, hover preview not in the recorded baseline, drag
+  reorder 999 ms, slideshow step max 31.5 ms and max 2 image requests per
+  step.
 - Scroll and memory: table scroll 18.6 FPS with p95 frame 66.7 ms, 140 scroll
   image requests, 123.52 MB long-scroll forced-GC retained heap with 1227
   attached DOM elements.

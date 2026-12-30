@@ -585,13 +585,26 @@ describe("table interaction hooks", () => {
           .fn<(id: number) => Promise<boolean>>()
           .mockResolvedValue(true),
         editNote: vi.fn<(id: number) => void>(),
+        hideThumbPreview: vi.fn<(id: number) => void>(),
         insertNoteAfter: vi.fn<(id: number) => void>(),
         moveNote: vi.fn<(id: number) => void>(),
         openNote: vi.fn<(id: number) => void>(),
         reorderNote: vi.fn<(id: number, direction: number) => void>(),
+        showThumbPreview: vi.fn<(id: number) => void>(),
         toggleNote: vi.fn<(id: number) => void>(),
       },
+      thumbPreviewElementMapReference: LockedReferenceObject<
+        Readonly<Map<number, LockedHTMLElement>>
+      > = { current: new Map<number, LockedHTMLElement>() },
       { rowActionsMenuMapRef, rowHandlers } = renderRowHandlerHook({
+        ...callbacks,
+        cursor,
+        focusedRowIdRef: focusedRowIdReference,
+        lastRowFocusNoteIdRef: lastRowFocusNoteIdReference,
+        mouseFocusSuppressRef: mouseFocusSuppressReference,
+        thumbPreviewElementMapRef: thumbPreviewElementMapReference,
+      }),
+      { rowHandlers: previewlessHandlers } = renderRowHandlerHook({
         ...callbacks,
         cursor,
         focusedRowIdRef: focusedRowIdReference,
@@ -610,7 +623,9 @@ describe("table interaction hooks", () => {
       checkbox = document.createElement("input"),
       anchor = document.createElement("a"),
       menu = document.createElement("button"),
-      other = document.createElement("span");
+      other = document.createElement("span"),
+      thumbElement = document.createElement("span"),
+      newerThumbElement = document.createElement("span");
     rowHandlers.onActionsRef(NOTE_ID, { open: vi.fn<() => void>() });
 
     expect(rowActionsMenuMapRef.current.has(NOTE_ID)).toBe(true);
@@ -757,7 +772,7 @@ describe("table interaction hooks", () => {
 
     expect(callbacks.openNote).toHaveBeenCalledWith(NOTE_ID);
 
-    // Mouse down/up and no-op thumb handlers.
+    // Mouse down/up and thumb preview handlers.
     rowHandlers.onRowMouseDown();
 
     expect(mouseFocusSuppressReference.current).toBe(true);
@@ -766,13 +781,43 @@ describe("table interaction hooks", () => {
 
     expect(mouseFocusSuppressReference.current).toBe(false);
 
-    rowHandlers.onThumbElement(NOTE_ID, NO_ELEMENT);
+    rowHandlers.onThumbElement(NOTE_ID, thumbElement);
+
+    expect(thumbPreviewElementMapReference.current.get(NOTE_ID)).toBe(
+      thumbElement,
+    );
+
     rowHandlers.onThumbEnter(NOTE_ID);
+
+    expect(callbacks.showThumbPreview).toHaveBeenCalledWith(NOTE_ID);
+
     rowHandlers.onThumbLeave(NOTE_ID);
+
+    expect(callbacks.hideThumbPreview).toHaveBeenCalledWith(NOTE_ID);
+
+    rowHandlers.onThumbElement(NOTE_ID, NO_ELEMENT);
+
+    expect(thumbPreviewElementMapReference.current.has(NOTE_ID)).toBe(false);
+
+    rowHandlers.onThumbElement(NOTE_ID, thumbElement);
+    rowHandlers.onThumbElement(NOTE_ID, newerThumbElement);
+    rowHandlers.onThumbElementRelease(NOTE_ID, thumbElement);
+
+    expect(thumbPreviewElementMapReference.current.get(NOTE_ID)).toBe(
+      newerThumbElement,
+    );
+
+    rowHandlers.onThumbElementRelease(NOTE_ID, newerThumbElement);
+
+    expect(thumbPreviewElementMapReference.current.has(NOTE_ID)).toBe(false);
+
     rowHandlers.onToggleSelection(NOTE_ID);
 
     expect(callbacks.toggleNote).toHaveBeenCalledWith(NOTE_ID);
 
+    previewlessHandlers.onThumbElement(NOTE_ID, thumbElement);
+    previewlessHandlers.onThumbElement(NOTE_ID, NO_ELEMENT);
+    previewlessHandlers.onThumbElementRelease(NOTE_ID, thumbElement);
     row.remove();
     bulk.remove();
   });

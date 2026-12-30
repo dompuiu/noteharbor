@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/max-lines-per-function, eslint/max-lines, eslint/max-statements, vitest/max-expects, typescript/prefer-readonly-parameter-types -- Row and tags cell tests drive all cell kinds, drags, popovers and keyboard focus. */
+/* oxlint-disable eslint/max-lines-per-function, eslint/max-lines, eslint/max-statements, vitest/max-expects, typescript/prefer-readonly-parameter-types, unicorn/no-null -- Row and tags cell tests drive all cell kinds, drags, popovers and keyboard focus. */
 import { type Setter, createSignal } from "solid-js";
 import { describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen } from "@solidjs/testing-library";
@@ -175,6 +175,7 @@ const { buildNoteRowModel } = noteRowModelModule,
       onRowMouseDown: vi.fn<() => void>(),
       onRowMouseUp: vi.fn<() => void>(),
       onThumbElement: vi.fn<(id: number, element: unknown) => void>(),
+      onThumbElementRelease: vi.fn<(id: number, element: unknown) => void>(),
       onThumbEnter: vi.fn<(id: number) => void>(),
       onThumbLeave: vi.fn<(id: number) => void>(),
       onToggleSelection: vi.fn<(id: number) => void>(),
@@ -693,6 +694,10 @@ describe("note row", () => {
       flushStagedWrites();
 
       expect(harness.row.querySelector(".table-thumb")).toBeNull();
+      expect(harness.handlers.onThumbElementRelease).toHaveBeenCalledWith(
+        NOTE_ID,
+        wrap,
+      );
     }
     {
       const handle = requireElement(harness.row.querySelector(".drag-handle")),

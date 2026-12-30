@@ -1,6 +1,13 @@
-/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, typescript/prefer-readonly-parameter-types -- Note row owns every cell kind, drag feedback, and stable row handlers. */
+/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, typescript/prefer-readonly-parameter-types, unicorn/no-null -- Note row owns every cell kind, drag feedback, and stable row handlers. */
 import ActionsMenu, { type ActionsMenuItem } from "./actions-menu";
-import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
+import {
+  For,
+  Show,
+  createEffect,
+  createMemo,
+  createSignal,
+  onCleanup,
+} from "solid-js";
 import { type JSX, dynamic } from "@solidjs/web";
 import type DomainTypes from "../types/domain";
 import type TableViewTypes from "../types/table-view";
@@ -67,6 +74,14 @@ interface RowCellProperties {
   readonly noteLabel: () => string;
   readonly props: NoteRowProperties;
   readonly rowMarks: () => Readonly<Record<string, readonly string[]>>;
+}
+
+interface ThumbnailWrapProperties {
+  readonly handlers: RowCellProperties["handlers"];
+  readonly noteId: number;
+  readonly noteLabel: () => string;
+  readonly onError: () => void;
+  readonly source: () => string | undefined;
 }
 
 type RowCellComponent = (properties: RowCellProperties) => JSX.Element;
@@ -354,6 +369,56 @@ const { noteRowLabel } = noteRowModelModule,
       </td>
     );
   },
+  ThumbnailWrap = function ThumbnailWrap(
+    properties: Readonly<ThumbnailWrapProperties>,
+  ): JSX.Element {
+    let registeredElement: LockedHTMLSpanElement | null = null;
+    onCleanup((): void => {
+      if (registeredElement) {
+        properties.handlers.onThumbElementRelease(
+          properties.noteId,
+          registeredElement,
+        );
+      }
+    });
+    return (
+      <span
+        class="table-thumb-wrap"
+        onBlur={(event: LockedDOMFocusEvent): void => {
+          if (
+            !(event.relatedTarget instanceof Node) ||
+            !event.currentTarget.contains(event.relatedTarget)
+          ) {
+            properties.handlers.onThumbLeave(properties.noteId);
+          }
+        }}
+        onFocus={(): void => {
+          properties.handlers.onThumbEnter(properties.noteId);
+        }}
+        onMouseEnter={(): void => {
+          properties.handlers.onThumbEnter(properties.noteId);
+        }}
+        onMouseLeave={(): void => {
+          properties.handlers.onThumbLeave(properties.noteId);
+        }}
+        ref={(element: LockedHTMLSpanElement | null): void => {
+          registeredElement = element;
+          properties.handlers.onThumbElement(properties.noteId, element);
+        }}
+      >
+        <img
+          alt={`${properties.noteLabel()} front`}
+          class="table-thumb"
+          decoding="async"
+          loading="lazy"
+          onError={(): void => {
+            properties.onError();
+          }}
+          src={properties.source()}
+        />
+      </span>
+    );
+  },
   ThumbnailCell = function ThumbnailCell(
     properties: RowCellProperties,
   ): JSX.Element {
@@ -371,40 +436,15 @@ const { noteRowLabel } = noteRowModelModule,
           }
           fallback={<span class="muted">-</span>}
         >
-          <span
-            class="table-thumb-wrap"
-            onBlur={(event: LockedDOMFocusEvent): void => {
-              if (
-                !(event.relatedTarget instanceof Node) ||
-                !event.currentTarget.contains(event.relatedTarget)
-              ) {
-                properties.handlers.onThumbLeave(properties.note().id);
-              }
+          <ThumbnailWrap
+            handlers={properties.handlers}
+            noteId={properties.note().id}
+            noteLabel={properties.noteLabel}
+            onError={(): void => {
+              setFailedSource(source());
             }}
-            onFocus={(): void => {
-              properties.handlers.onThumbEnter(properties.note().id);
-            }}
-            onMouseEnter={(): void => {
-              properties.handlers.onThumbEnter(properties.note().id);
-            }}
-            onMouseLeave={(): void => {
-              properties.handlers.onThumbLeave(properties.note().id);
-            }}
-            ref={(element: LockedHTMLSpanElement | null): void => {
-              properties.handlers.onThumbElement(properties.note().id, element);
-            }}
-          >
-            <img
-              alt={`${properties.noteLabel()} front`}
-              class="table-thumb"
-              decoding="async"
-              loading="lazy"
-              onError={(): void => {
-                setFailedSource(source());
-              }}
-              src={source()}
-            />
-          </span>
+            source={source}
+          />
         </Show>
       </td>
     );

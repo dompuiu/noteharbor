@@ -11,12 +11,17 @@ interface TableRowHandlerOptions {
     | ((noteId: number) => void);
   readonly editNote: (noteId: number) => void;
   readonly focusedRowIdRef: LockedReferenceObject<number | undefined>;
+  readonly hideThumbPreview: TableViewTypes.RowHandlers["onThumbLeave"];
   readonly insertNoteAfter: (noteId: number) => void;
   readonly lastRowFocusNoteIdRef: LockedReferenceObject<number | undefined>;
   readonly mouseFocusSuppressRef: LockedReferenceObject<boolean>;
   readonly moveNote: (noteId: number) => void;
   readonly openNote: (noteId: number) => void;
   readonly reorderNote: (noteId: number, direction: number) => void;
+  readonly showThumbPreview: TableViewTypes.RowHandlers["onThumbEnter"];
+  readonly thumbPreviewElementMapRef?: LockedReferenceObject<
+    Readonly<Map<number, LockedHTMLElement>>
+  >;
   readonly toggleNote: (noteId: number) => void;
 }
 
@@ -27,10 +32,7 @@ interface TableRowHandlersResult {
   readonly rowHandlers: TableViewTypes.RowHandlers;
 }
 
-const noop = function noop(): void {
-    // The All notes table lists read-only rows; controls without an action stay inert.
-  },
-  isMenuTrigger = function isMenuTrigger(target: unknown): boolean {
+const isMenuTrigger = function isMenuTrigger(target: unknown): boolean {
     return (
       target instanceof Element &&
       target.closest('[aria-haspopup="menu"]') !== null
@@ -167,9 +169,25 @@ const noop = function noop(): void {
         onRowMouseUp: (): void => {
           Reflect.set(options.mouseFocusSuppressRef, "current", false);
         },
-        onThumbElement: noop,
-        onThumbEnter: noop,
-        onThumbLeave: noop,
+        onThumbElement: (noteId, element): void => {
+          const thumbElements = options.thumbPreviewElementMapRef?.current;
+          if (!thumbElements) {
+            return;
+          }
+          if (element) {
+            thumbElements.set(noteId, element);
+          } else {
+            thumbElements.delete(noteId);
+          }
+        },
+        onThumbElementRelease: (noteId, element): void => {
+          const thumbElements = options.thumbPreviewElementMapRef?.current;
+          if (thumbElements?.get(noteId) === element) {
+            thumbElements.delete(noteId);
+          }
+        },
+        onThumbEnter: options.showThumbPreview,
+        onThumbLeave: options.hideThumbPreview,
         onToggleSelection: options.toggleNote,
       };
     return { rowActionsMenuMapRef: rowActionsMenuMapReference, rowHandlers };

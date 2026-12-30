@@ -22,8 +22,8 @@ the UI choice. The Tauri Solid build uses `src-tauri/tauri.solid.conf.json`.
 Ports live in `apps/editor/ui-solid` with ported Vitest suites:
 
 - Table screen: filters, find bar, selection, bulk actions, row menus,
-  drag reorder, inline collection edit, create/edit overlays, slideshow, and
-  keyboard shortcuts.
+  drag reorder, thumbnail hover preview, inline collection edit, create/edit
+  overlays, slideshow, and keyboard shortcuts.
 - All notes screen: union rows, collection filter, URL state, find, slideshow,
   and read-only behavior.
 - Import / Export: archive import, collection and Showcase export selection,
@@ -62,7 +62,7 @@ clicking blank space does not keep it open after the pointer leaves.
   `noteharbor:table-commit` User Timing measures for Playwright collection.
 - Solid contracts in `tests/notes-table.performance-contracts.test.tsx` observe
   DOM mutations and row derivations for filter drafts, cursor moves, checkbox
-  toggles, and scroll window updates.
+  toggles, thumbnail hover preview, and scroll window updates.
   `tests/showcase.performance-contracts.test.tsx` observes card row reports
   when drop and drag props change.
 
@@ -81,9 +81,8 @@ clicking blank space does not keep it open after the pointer leaves.
 - React remains the default. Solid has its own checked-in dev baseline in
   `docs/performance-baseline-solid.json` and a comparison gate against React
   with a 5% noise tolerance and median of three runs.
-- The Solid table thumbnail hover preview is not ported yet. Solid runs record
-  a failed `hover` phase and missing `hoverPreview*` metrics, so comparison
-  runs fail until that preview lands.
+- The recorded Solid baseline predates the table thumbnail hover preview port,
+  so it has no `hoverPreview*` fields; a fresh Solid run records them.
 - The two UIs duplicate markup, styles, and some logic by design; cross-app
   jscpd skips marked parity blocks, so future feature changes must be applied
   to both apps.

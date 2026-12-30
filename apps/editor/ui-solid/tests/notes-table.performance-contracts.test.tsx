@@ -9,6 +9,7 @@ import collectionsModule from "../src/lib/collections";
 import fakeResizeObserver from "./support/fake-resize-observer";
 import fixturesModule from "./support/fixtures";
 import performanceRowsModule from "../src/lib/performance-rows";
+import requireElement from "./support/dom";
 import routesModule from "../src/lib/routes";
 import solidHarness from "./support/solid-harness";
 import solidWindowedVirtualizerModule from "./support/solid-windowed-virtualizer";
@@ -30,7 +31,7 @@ const { getCollections, getNotes, getTags } = apiModule,
   { CollectionsProvider } = collectionsModule,
   { ToastProvider } = toastModule,
   { CATALOG_ROUTES } = routesModule,
-  { makeCollection, makeNote } = fixturesModule,
+  { makeCollection, makeImage, makeNote } = fixturesModule,
   { flushStagedWrites, resolveStagedWrites } = solidHarness,
   { stats: virtualizerStats } = solidWindowedVirtualizerModule,
   { PERF_ROWS_KEY } = performanceRowsModule,
@@ -45,6 +46,13 @@ const { getCollections, getNotes, getTags } = apiModule,
         denomination: `NOTE-${String(id)}`,
         display_order: id,
         id,
+        images: [
+          makeImage({
+            localPath: `/api/images/notes/${String(id)}/front-thumbnail.png`,
+            type: "front",
+            variant: "thumbnail",
+          }),
+        ],
         serial: `SER-${String(id)}`,
       });
     });
@@ -246,6 +254,71 @@ const { getCollections, getNotes, getTags } = apiModule,
     expect(mutatedRowCount(records)).toBeLessThanOrEqual(1);
     expect([...rows].sort((left, right) => left - right)).toStrictEqual([2]);
   },
+  runHoverPreviewContract =
+    async function runHoverPreviewContract(): Promise<void> {
+      const { container, rows } = await setupLoaded(),
+        thumb = screen.getByAltText("NOTE-1 front"),
+        wrap = requireElement(thumb.parentElement),
+        { observer, records } = observeRows(container);
+      rows.clear();
+      fireEvent.mouseEnter(wrap);
+      flushStagedWrites();
+      const preview = requireElement(
+        document.querySelector(".table-thumb-preview.is-visible"),
+      );
+      expect(preview.parentElement).toBe(document.body);
+      expect(preview.querySelector("img")?.getAttribute("src")).toBe(
+        "/api/images/notes/1/front-thumbnail.png",
+      );
+      expect(preview.style.transform).not.toBe("translate(-9999px, -9999px)");
+      observer.disconnect();
+      expect(records).toHaveLength(0);
+      expect(rows.size).toBe(0);
+      fireEvent.mouseLeave(wrap);
+      flushStagedWrites();
+      expect(document.querySelector(".table-thumb-preview")).toBeNull();
+      fireEvent.focus(wrap);
+      flushStagedWrites();
+      expect(
+        document.querySelector(".table-thumb-preview.is-visible"),
+      ).not.toBeNull();
+      const inner = document.createElement("span");
+      wrap.append(inner);
+      fireEvent.blur(wrap, { relatedTarget: inner });
+      flushStagedWrites();
+      expect(
+        document.querySelector(".table-thumb-preview.is-visible"),
+      ).not.toBeNull();
+      fireEvent.blur(wrap, { relatedTarget: document.body });
+      flushStagedWrites();
+      expect(document.querySelector(".table-thumb-preview")).toBeNull();
+      inner.remove();
+      fireEvent.mouseEnter(wrap);
+      flushStagedWrites();
+      fireEvent.error(
+        requireElement(document.querySelector(".table-thumb-preview img")),
+      );
+      flushStagedWrites();
+      expect(document.querySelector(".table-thumb-preview")).toBeNull();
+      fireEvent.mouseEnter(wrap);
+      flushStagedWrites();
+      const scroller = requireElement(
+        container.querySelector(".table-scroll-x"),
+      );
+      Object.defineProperties(scroller, {
+        clientHeight: { configurable: true, value: 600 },
+        scrollHeight: {
+          configurable: true,
+          value: ROW_COUNT * ROW_HEIGHT,
+        },
+        scrollTop: { configurable: true, value: 0, writable: true },
+      });
+      Reflect.set(scroller, "scrollTop", ROW_COUNT * ROW_HEIGHT);
+      scroller.dispatchEvent(new Event("scroll"));
+      flushStagedWrites();
+      await flushFrame();
+      expect(document.querySelector(".table-thumb-preview")).toBeNull();
+    },
   runScrollContract = async function runScrollContract(): Promise<void> {
     const { container, rows } = await setupLoaded(),
       scroller = container.querySelector<HTMLElement>(".table-scroll-x");
@@ -317,6 +390,15 @@ describe("notes table performance contracts", () => {
     expect.hasAssertions();
     try {
       await runCheckboxContract();
+    } finally {
+      cleanup();
+    }
+  });
+
+  test("hovering a thumbnail opens its preview without deriving rows", async () => {
+    expect.hasAssertions();
+    try {
+      await runHoverPreviewContract();
     } finally {
       cleanup();
     }

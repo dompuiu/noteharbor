@@ -21,6 +21,7 @@ import NotesTableView from "./notes-table-view";
 import TableBulkBar from "./table-bulk-bar";
 import TableEmptyContent from "./table-empty-content";
 import TablePerformanceBoundary from "./table-performance-boundary";
+import TableThumbPreview from "./table-thumb-preview";
 import type { TableFilterBarHandle } from "./table-filter-bar";
 import type TableViewTypes from "../types/table-view";
 import allNotesScreenModel from "../lib/all-notes-screen-model";
@@ -49,6 +50,9 @@ import useTableRowHandlers from "../lib/use-table-row-handlers";
 import useTableSelection from "../lib/use-table-selection";
 import useTableShortcuts from "../lib/use-table-shortcuts";
 import useTableViewState from "../lib/use-table-view-state";
+import useThumbPreview, {
+  type ThumbPreviewState,
+} from "../lib/use-thumb-preview";
 
 interface CollectionScreenProperties {
   readonly mode: "edit" | "view";
@@ -677,6 +681,14 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         rows: orderedNotes,
         searchColumns,
       }),
+      thumbPreview = useThumbPreview({
+        tableScrollRef: table.cursor.scrollRef,
+      }),
+      thumbPreviewState = (): ThumbPreviewState | undefined =>
+        thumbPreview.thumbPreviewState,
+      handleThumbPreviewError = function handleThumbPreviewError(): void {
+        thumbPreview.setThumbPreviewState(undefined);
+      },
       currentCollectionId = (): number | undefined => parametersCollectionId(),
       slideshow = useTableSlideshow({
         get collectionId(): number | undefined {
@@ -1223,6 +1235,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         deleteNote: handleDeleteNote,
         editNote: openEditor,
         focusedRowIdRef: table.cursor.focusedRowIdRef,
+        hideThumbPreview: thumbPreview.hideThumbPreview,
         insertNoteAfter: openCreateNote,
         lastRowFocusNoteIdRef: lastRowFocusNoteIdReference,
         mouseFocusSuppressRef: mouseFocusSuppressReference,
@@ -1231,6 +1244,8 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         },
         openNote,
         reorderNote: handleReorderNote,
+        showThumbPreview: thumbPreview.showThumbPreview,
+        thumbPreviewElementMapRef: thumbPreview.thumbPreviewElementMapRef,
         toggleNote: selection.toggleNote,
       }),
       canMoveNotes = (): boolean => collections.collections.length > 1,
@@ -1932,6 +1947,12 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
           tableScreenReference.current = element;
         }}
       >
+        <TableThumbPreview
+          onError={handleThumbPreviewError}
+          rowModelsByNoteId={table.rowModelsByNoteId}
+          thumbPreviewRef={thumbPreview.thumbPreviewRef}
+          thumbPreviewState={thumbPreviewState}
+        />
         <Show when={isNotFound()}>
           <div class="panel">
             <div class="showcase-empty-box">

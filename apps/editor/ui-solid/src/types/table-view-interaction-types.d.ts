@@ -73,6 +73,10 @@ declare global {
         noteId: number,
         element: LockedHTMLElement | null,
       ) => void;
+      readonly onThumbElementRelease: (
+        noteId: number,
+        element: LockedHTMLElement,
+      ) => void;
       readonly onRowMouseUp: () => void;
       readonly onRowMouseDown: () => void;
       readonly onRowKeyDown: (
