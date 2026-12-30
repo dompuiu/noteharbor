@@ -88,6 +88,10 @@ declare global {
         noteId: number,
         element: LockedHTMLElement | null,
       ) => void;
+      readonly onRowElementRelease: (
+        noteId: number,
+        element: LockedHTMLElement,
+      ) => void;
       readonly onRowClick: (
         note: DomainTypes.Note,
         event: LockedDOMMouseEvent,

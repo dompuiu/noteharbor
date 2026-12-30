@@ -146,6 +146,14 @@ const isMenuTrigger = function isMenuTrigger(target: unknown): boolean {
         onRowElement: function onRowElement(noteId, element): void {
           options.cursor.registerRowElement(noteId, element);
         },
+        onRowElementRelease: function onRowElementRelease(
+          noteId,
+          element,
+        ): void {
+          if (options.cursor.rowElementMapRef.current.get(noteId) === element) {
+            options.cursor.registerRowElement(noteId);
+          }
+        },
         onRowFocus: function onRowFocus(note): void {
           focusRow(note);
         },

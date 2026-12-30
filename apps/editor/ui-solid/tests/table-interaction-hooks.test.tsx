@@ -570,6 +570,7 @@ describe("table interaction hooks", () => {
     expect.hasAssertions();
 
     const cursor = makeCursorStub(),
+      rowMap = new Map<number, LockedHTMLElement>(),
       focusedRowIdReference = { current: undefined as number | undefined },
       lastRowFocusNoteIdReference = {
         current: undefined as number | undefined,
@@ -663,6 +664,18 @@ describe("table interaction hooks", () => {
     rowHandlers.onRowElement(NOTE_ID, NO_ELEMENT);
 
     expect(cursor.registerRowElement).toHaveBeenCalledWith(NOTE_ID, NO_ELEMENT);
+
+    rowMap.set(NOTE_ID, row);
+    Reflect.set(cursor.rowElementMapRef, "current", rowMap);
+    rowHandlers.onRowElementRelease(NOTE_ID, row);
+
+    expect(cursor.registerRowElement).toHaveBeenLastCalledWith(NOTE_ID);
+
+    cursor.registerRowElement.mockClear();
+    rowMap.set(NOTE_ID, thumbElement);
+    rowHandlers.onRowElementRelease(NOTE_ID, row);
+
+    expect(cursor.registerRowElement).not.toHaveBeenCalled();
 
     // Focus without suppression marks active; suppressed focus skips cursor.
     rowHandlers.onRowFocus(note);

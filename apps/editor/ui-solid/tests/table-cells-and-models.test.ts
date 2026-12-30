@@ -1,5 +1,6 @@
-/* oxlint-disable eslint/max-lines-per-function, eslint/max-lines, vitest/max-expects, typescript/prefer-readonly-parameter-types -- Table cell and model tests keep fixtures and assertions together. */
+/* oxlint-disable eslint/max-lines-per-function, eslint/max-lines, eslint/max-statements, eslint/one-var, vitest/max-expects, typescript/prefer-readonly-parameter-types -- Table cell and model tests keep fixtures and assertions together. */
 import { describe, expect, test, vi } from "vitest";
+import type TableViewTypes from "../src/types/table-view";
 import fixturesModule from "./support/fixtures";
 import noteRowModelModule from "../src/lib/note-row-model";
 import notesTableModelModule from "../src/lib/notes-table-model";
@@ -19,7 +20,7 @@ const {
     versionedImagePath,
   } = tableCellsModule,
   { buildNoteRowModel, noteRowLabel } = noteRowModelModule,
-  { createNotesTableModel } = notesTableModelModule,
+  { createNotesTableModel, rowModelCacheLimit } = notesTableModelModule,
   { computeVisibleTagPlan, tableTagClass } = tagChipPlanModule,
   { dropPlacementFor, scrollContentClassName } = tableSurfaceHelpers,
   { buildTableHash, conditionsFromRoute, emptyTableRoute, parseTableHash } =
@@ -39,6 +40,7 @@ const {
   CACHE_TAG_ID_OFFSET = 1000,
   HUGE_TAG_WIDTH = 1_000_000,
   REORDER_COLUMN_WIDTH = 24,
+  FIRST_FILL_ID = 3,
   NOTE_ID = 7,
   MISSING_NOTE_ID = 999,
   BLANK_FILTER_LENGTH = 3,
@@ -379,6 +381,92 @@ const {
       "table-sticky-cell",
     );
   },
+  runBoundedRowModelCacheTest = function runBoundedRowModelCacheTest(): void {
+    const noteCount = rowModelCacheLimit * 2 + 2,
+      notesById = new Map(
+        Array.from({ length: noteCount }, (_, index) => {
+          const id = index + 1;
+          return [id, makeNote({ collection_order: id, id })];
+        }),
+      ),
+      model = createNotesTableModel(
+        {
+          columns: [serialColumn],
+          conditions: [],
+          notesById,
+          searchColumns: [],
+        },
+        { isVScrollVisible: false, tableWidth: 1200 },
+      ),
+      rowFor = (id: number): TableViewTypes.NoteRowModel | undefined =>
+        model.rowModelsByNoteId.get(id),
+      first = rowFor(1),
+      second = rowFor(2),
+      fill = function fill(start: number, end: number): void {
+        for (let id = start; id <= end; id += 1) {
+          expect(rowFor(id)).toBeDefined();
+        }
+      };
+
+    expect(first).toBeDefined();
+    expect(second).toBeDefined();
+    expect(rowFor(1)).toBe(first);
+
+    fill(FIRST_FILL_ID, rowModelCacheLimit);
+
+    // A pinned visible row survives more distinct visits than the cache holds.
+    model.rowModelsByNoteId.retain([1]);
+    fill(rowModelCacheLimit + 1, noteCount - 1);
+
+    expect(rowFor(1)).toBe(first);
+    expect(rowFor(2)).not.toBe(second);
+
+    // Once unpinned, an old row is evicted by the next new row model.
+    model.rowModelsByNoteId.retain([]);
+
+    expect(rowFor(noteCount)).toBeDefined();
+    expect(rowFor(1)).not.toBe(first);
+  },
+  runFullWindowRowModelCacheTest =
+    function runFullWindowRowModelCacheTest(): void {
+      const extraId = rowModelCacheLimit + 1,
+        nextId = rowModelCacheLimit + 2,
+        notesById = new Map(
+          Array.from({ length: nextId }, (_, index) => {
+            const id = index + 1;
+            return [id, makeNote({ collection_order: id, id })];
+          }),
+        ),
+        model = createNotesTableModel(
+          {
+            columns: [serialColumn],
+            conditions: [],
+            notesById,
+            searchColumns: [],
+          },
+          { isVScrollVisible: false, tableWidth: 1200 },
+        ),
+        rowFor = (id: number): TableViewTypes.NoteRowModel | undefined =>
+          model.rowModelsByNoteId.get(id),
+        pinnedIds = Array.from(
+          { length: rowModelCacheLimit },
+          (_, index) => index + 1,
+        ),
+        first = rowFor(1);
+
+      for (const id of pinnedIds) {
+        expect(rowFor(id)).toBeDefined();
+      }
+
+      model.rowModelsByNoteId.retain(pinnedIds);
+      const extra = rowFor(extraId);
+
+      expect(rowFor(extraId)).toBe(extra);
+      expect(rowFor(nextId)).toBeDefined();
+
+      expect(rowFor(extraId)).not.toBe(extra);
+      expect(rowFor(1)).toBe(first);
+    },
   runDefaultTableModelTest = function runDefaultTableModelTest(): void {
     const defaultModel = createNotesTableModel(
       {
@@ -600,6 +688,18 @@ describe("table models, surface helpers and routes", () => {
     expect.hasAssertions();
 
     runTableModelWithStateTest();
+  });
+
+  test("bound the notes table row-model cache", () => {
+    expect.hasAssertions();
+
+    runBoundedRowModelCacheTest();
+  });
+
+  test("keep full-window pinned rows cached past the limit", () => {
+    expect.hasAssertions();
+
+    runFullWindowRowModelCacheTest();
   });
 
   test("build notes table models with default dimensions", () => {

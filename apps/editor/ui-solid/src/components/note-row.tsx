@@ -723,7 +723,9 @@ const { noteRowLabel } = noteRowModelModule,
     performanceRowsModule.reportPerformanceRow(rowSignature.note.id);
   },
   NoteRow = function NoteRow(properties: NoteRowProperties): JSX.Element {
+    let rowElement: LockedHTMLTableRowElement | null = null;
     const [isFocusWithin, setIsFocusWithin] = createSignal(false),
+      noteId = untrack(() => properties.note.id),
       note = (): DomainTypes.Note => properties.note,
       model = (): TableViewTypes.NoteRowModel => {
         const found = properties.model();
@@ -746,6 +748,11 @@ const { noteRowLabel } = noteRowModelModule,
           showGutter: properties.showGutter,
         });
       },
+      cleanupRowElement = function cleanupRowElement(): void {
+        if (rowElement !== null) {
+          properties.handlers.onRowElementRelease(noteId, rowElement);
+        }
+      },
       cellProperties = function cellProperties(
         column: DomainTypes.TableColumn,
       ): RowCellProperties {
@@ -760,6 +767,7 @@ const { noteRowLabel } = noteRowModelModule,
           rowMarks,
         };
       };
+    onCleanup(cleanupRowElement);
     if (
       import.meta.env.DEV &&
       performanceRowsModule.hasPerformanceReportingHook()
@@ -863,7 +871,8 @@ const { noteRowLabel } = noteRowModelModule,
             properties.handlers.onRowMouseUp();
           }}
           ref={(element: LockedHTMLTableRowElement | null): void => {
-            properties.handlers.onRowElement(note().id, element);
+            rowElement = element;
+            properties.handlers.onRowElement(noteId, element);
           }}
           tabindex={0}
         >

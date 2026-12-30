@@ -110,7 +110,7 @@ declare global {
       readonly pinRowToTop: (element: LockedHTMLElement) => void;
       readonly registerRowElement: (
         noteId: number,
-        element: LockedHTMLElement | null | undefined,
+        element?: LockedHTMLElement | null,
       ) => void;
       readonly requestFocus: (
         noteId: number | undefined,

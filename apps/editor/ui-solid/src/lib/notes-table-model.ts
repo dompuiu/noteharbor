@@ -21,6 +21,7 @@ interface NotesModel {
   readonly columnWidths: Readonly<Record<string, number>>;
   readonly rowModelsByNoteId: {
     readonly get: (noteId: number) => TableViewTypes.NoteRowModel | undefined;
+    readonly retain: (noteIds: readonly number[]) => void;
   };
   readonly tableCellAttributes: (
     column: DomainTypes.TableColumn,
@@ -42,7 +43,8 @@ interface TableGeometry {
 
 interface RowCache {
   readonly get: (noteId: number) => TableViewTypes.NoteRowModel | undefined;
-  readonly set: (noteId: number, row: TableViewTypes.NoteRowModel) => unknown;
+  readonly retain: (noteIds: readonly number[]) => void;
+  readonly set: (noteId: number, row: TableViewTypes.NoteRowModel) => void;
 }
 
 interface RowSource {
@@ -52,6 +54,45 @@ interface RowSource {
 }
 
 type RowModelsByNoteId = NotesModel["rowModelsByNoteId"];
+
+// Pins the virtual window and keeps a bounded scroll-back margin so deep
+// Scrolling drops old row models instead of retaining every visited note.
+class RowModelCache implements RowCache {
+  // oxlint-disable-next-line eslint/no-magic-numbers -- Bounded cache capacity for the virtual window plus a scroll-back margin.
+  public static readonly maxEntries = 128;
+
+  private readonly pinned = new Set<number>();
+
+  private readonly rows = new Map<number, TableViewTypes.NoteRowModel>();
+
+  private trim(protectedNoteId?: number): void {
+    for (const noteId of this.rows.keys()) {
+      if (this.rows.size <= RowModelCache.maxEntries) {
+        return;
+      }
+      if (noteId !== protectedNoteId && !this.pinned.has(noteId)) {
+        this.rows.delete(noteId);
+      }
+    }
+  }
+
+  public get(noteId: number): TableViewTypes.NoteRowModel | undefined {
+    return this.rows.get(noteId);
+  }
+
+  public retain(noteIds: readonly number[]): void {
+    this.pinned.clear();
+    for (const noteId of noteIds) {
+      this.pinned.add(noteId);
+    }
+    this.trim();
+  }
+
+  public set(noteId: number, row: TableViewTypes.NoteRowModel): void {
+    this.rows.set(noteId, row);
+    this.trim(noteId);
+  }
+}
 
 const { buildNoteRowModel } = noteRowModelModule,
   { marksForNote } = noteViewModule,
@@ -132,20 +173,31 @@ const { buildNoteRowModel } = noteRowModelModule,
     }
     return row;
   },
+  rowSourceFor = function rowSourceFor(
+    options: Readonly<NotesModelOptions>,
+    geometry: Readonly<TableGeometry>,
+    cache: RowCache,
+  ): Readonly<RowSource> {
+    return {
+      buildRow: (note) => buildRowModel(options, geometry, note),
+      cache,
+      notesById: options.notesById,
+    };
+  },
   rowModelsFor = function rowModelsFor(
     options: Readonly<NotesModelOptions>,
     geometry: Readonly<TableGeometry>,
   ): RowModelsByNoteId {
-    const cache: RowCache = new Map<number, TableViewTypes.NoteRowModel>();
+    const cache = new RowModelCache(),
+      source = rowSourceFor(options, geometry, cache);
     return {
       get: function get(
         noteId: number,
       ): TableViewTypes.NoteRowModel | undefined {
-        return cachedRowFor(noteId, {
-          buildRow: (note) => buildRowModel(options, geometry, note),
-          cache,
-          notesById: options.notesById,
-        });
+        return cachedRowFor(noteId, source);
+      },
+      retain: function retain(noteIds: readonly number[]): void {
+        cache.retain(noteIds);
       },
     };
   },
@@ -173,6 +225,9 @@ const { buildNoteRowModel } = noteRowModelModule,
         options.columns.length + Number(dimensions.isVScrollVisible),
     };
   },
-  notesTableModelModule = { createNotesTableModel };
+  notesTableModelModule = {
+    createNotesTableModel,
+    rowModelCacheLimit: RowModelCache.maxEntries,
+  };
 
 export default notesTableModelModule;

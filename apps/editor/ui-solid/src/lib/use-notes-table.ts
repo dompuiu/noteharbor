@@ -153,6 +153,23 @@ const createWidthObserver = function createWidthObserver(
         scrollRef: cursor.scrollRef,
       });
 
+    // Retention runs after render; previous pinned rows stay stable until this effect updates.
+    createEffect(
+      () => {
+        const rows = options.rows();
+        return {
+          model: model(),
+          visibleNoteIds: cursor
+            .virtualRows()
+            .map((virtualRow) => rows.at(virtualRow.index)?.id)
+            .filter((noteId): noteId is number => noteId !== undefined),
+        };
+      },
+      (retained) => {
+        retained.model.rowModelsByNoteId.retain(retained.visibleNoteIds);
+      },
+    );
+
     createEffect(
       () => {
         options.measureDeps?.();

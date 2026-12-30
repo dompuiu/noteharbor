@@ -172,6 +172,7 @@ const { buildNoteRowModel } = noteRowModelModule,
       onRowDragOver: vi.fn<(note: unknown, event: unknown) => void>(),
       onRowDrop: vi.fn<(note: unknown, event: unknown) => void>(),
       onRowElement: vi.fn<(id: number, element: unknown) => void>(),
+      onRowElementRelease: vi.fn<(id: number, element: unknown) => void>(),
       onRowFocus: vi.fn<(note: unknown) => void>(),
       onRowKeyDown: vi.fn<(note: unknown, event: unknown) => void>(),
       onRowMouseDown: vi.fn<() => void>(),
@@ -1076,6 +1077,29 @@ describe("note row", () => {
     expect(rendered.container.textContent).toContain("-");
 
     rendered.unmount();
+  });
+});
+
+describe("note row element registration", () => {
+  test("unregisters the row element on unmount", () => {
+    expect.hasAssertions();
+
+    const { handlers, note, rendered } = createNoteRowHarness();
+    flushStagedWrites();
+
+    expect(handlers.onRowElement).toHaveBeenCalledWith(
+      note.id,
+      expect.anything(),
+    );
+
+    vi.mocked(handlers.onRowElement).mockClear();
+    rendered.unmount();
+
+    expect(handlers.onRowElement).not.toHaveBeenCalledWith(note.id, null);
+    expect(handlers.onRowElementRelease).toHaveBeenCalledWith(
+      note.id,
+      expect.anything(),
+    );
   });
 });
 
