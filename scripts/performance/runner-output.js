@@ -17,7 +17,13 @@ import metricsModule from "./metrics.js";
 const { computeDelta } = metricsModule,
   METRIC_WIDTH = 38,
   VALUE_WIDTH = 12,
-  METRIC_INDENT = "  ";
+  METRIC_INDENT = "  ",
+  OUTCOME_LABELS =
+    /** @type {Readonly<Record<import("./metrics.js").ComparisonOutcome, string>>} */ ({
+      loss: "solid loss",
+      tie: "tie",
+      win: "solid win",
+    });
 
 /**
 @param {number} value
@@ -107,7 +113,7 @@ const comparisonDeltaText = function comparisonDeltaText(entry) {
 const comparisonRow = function comparisonRow(name, entry) {
   const reactValue = String(entry.react).padStart(VALUE_WIDTH),
     solidValue = String(entry.solid).padStart(VALUE_WIDTH);
-  return `  ${name.padEnd(METRIC_WIDTH)} react ${reactValue}  solid ${solidValue}  ${comparisonDeltaText(entry)}`;
+  return `  ${name.padEnd(METRIC_WIDTH)} react ${reactValue}  solid ${solidValue}  ${comparisonDeltaText(entry)}  ${OUTCOME_LABELS[entry.outcome]}`;
 };
 
 /**
@@ -152,6 +158,12 @@ const printSingleRun = function printSingleRun(ui, run) {
 const printComparisonMetrics = function printComparisonMetrics(comparison) {
   for (const [name, entry] of Object.entries(comparison.metrics)) {
     console.log(comparisonRow(name, entry));
+  }
+  if (comparison.missing.react.length > 0) {
+    console.log(`  missing from react: ${comparison.missing.react.join(", ")}`);
+  }
+  if (comparison.missing.solid.length > 0) {
+    console.log(`  missing from solid: ${comparison.missing.solid.join(", ")}`);
   }
 };
 

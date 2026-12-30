@@ -2,6 +2,8 @@
 
 /* eslint-disable typescript/prefer-readonly-parameter-types -- Playwright, SQLite, and child-process handles are mutable APIs. */
 /* eslint-disable eslint/one-var -- Individual JSDoc-annotated declarations keep checkJs types bound to each function. */
+/* eslint-disable eslint/max-lines -- Showcase measurement phases stay together. */
+/* eslint-disable eslint/max-lines-per-function -- Showcase steps keep browser actions and metric names together. */
 /* eslint-disable eslint/max-statements -- Showcase phases list independent steps. */
 /* eslint-disable unicorn-js/prefer-dispose, unicorn-js/try-complexity -- Browser handles close in finally blocks. */
 import measureBrowserModule from "./measure-browser.js";
@@ -36,6 +38,7 @@ const {
     parkMouse,
     readCommits,
     readHeap,
+    readResourceTransferKb,
     settleQuiet,
   } = measureBrowserModule,
   {
@@ -123,7 +126,7 @@ const showcaseTimingMetrics = function showcaseTimingMetrics({
 };
 
 /**
-@param {{ readonly dragOver: { readonly commitCount: number, readonly maxMs: number, readonly renderedCards: number }, readonly heap: { readonly domNodes: number, readonly jsHeapUsedMb: number }, readonly imageCount: number, readonly performanceState: PerfState, readonly readyAt: number, readonly renderedCards: number, readonly scroll: import("./measure-types.js").ScrollSummary }} input
+@param {{ readonly dragOver: { readonly commitCount: number, readonly maxMs: number, readonly renderedCards: number }, readonly heap: import("./measure-types.js").HeapSample, readonly imageCount: number, readonly performanceState: PerfState, readonly readyAt: number, readonly renderedCards: number, readonly resourceTransferKb: number, readonly scroll: import("./measure-types.js").ScrollSummary }} input
 @returns {Record<string, number>}
 */
 const showcaseMetrics = function showcaseMetrics({
@@ -133,16 +136,20 @@ const showcaseMetrics = function showcaseMetrics({
   performanceState,
   readyAt,
   renderedCards,
+  resourceTransferKb,
   scroll,
 }) {
   return {
-    showcaseDomNodes: heap.domNodes,
+    showcaseAttachedDomElements: heap.attachedElements,
+    showcaseCdpNodes: heap.cdpNodes,
     showcaseDragOverCommitCount: dragOver.commitCount,
     showcaseDragOverCommitMaxMs: dragOver.maxMs,
     showcaseDragOverRenderedCards: dragOver.renderedCards,
+    showcaseHarnessHeapMb: heap.harnessHeapMb,
     showcaseImageRequests: imageCount,
-    showcaseJsHeapMb: heap.jsHeapUsedMb,
     showcaseRenderedCards: renderedCards,
+    showcaseResourceTransferKb: resourceTransferKb,
+    showcaseRetainedHeapMb: heap.retainedHeapMb,
     ...showcaseTimingMetrics({ performanceState, readyAt, scroll }),
   };
 };
@@ -186,7 +193,7 @@ const measureShowcaseDragOver = async function measureShowcaseDragOver(page) {
 
 /**
 @param {{ readonly baseUrl: string, readonly measured: import("./measure-types.js").MeasuredPage, readonly plan: FixturePlan }} options
-@returns {Promise<{ readonly heap: { readonly domNodes: number, readonly jsHeapUsedMb: number }, readonly imageCount: number, readonly performanceState: PerfState, readonly readyAt: number, readonly page: Page }>}
+@returns {Promise<{ readonly heap: import("./measure-types.js").HeapSample, readonly imageCount: number, readonly performanceState: PerfState, readonly readyAt: number, readonly page: Page, readonly resourceTransferKb: number }>}
 */
 const loadShowcasePage = async function loadShowcasePage({
   baseUrl,
@@ -199,10 +206,18 @@ const loadShowcasePage = async function loadShowcasePage({
     page,
     plan,
   });
-  const heap = await readHeap(measured.cdp),
+  const resourceTransferKb = await readResourceTransferKb(page),
+    heap = await readHeap(measured.cdp, page),
     imageCount = measured.imageRequests.length;
   measured.imageRequests.length = 0;
-  return { heap, imageCount, page, performanceState, readyAt };
+  return {
+    heap,
+    imageCount,
+    page,
+    performanceState,
+    readyAt,
+    resourceTransferKb,
+  };
 };
 
 /**
@@ -210,8 +225,14 @@ const loadShowcasePage = async function loadShowcasePage({
 @returns {Promise<Record<string, number>>}
 */
 const measureShowcaseOnPage = async function measureShowcaseOnPage(options) {
-  const { heap, imageCount, page, performanceState, readyAt } =
-    await loadShowcasePage(options);
+  const {
+    heap,
+    imageCount,
+    page,
+    performanceState,
+    readyAt,
+    resourceTransferKb,
+  } = await loadShowcasePage(options);
   const renderedCards = await page.locator(SHOWCASE_CARD_SELECTOR).count();
   const dragOver = await measureShowcaseDragOver(page);
   const scroll = await measureShowcaseScroll(page);
@@ -222,6 +243,7 @@ const measureShowcaseOnPage = async function measureShowcaseOnPage(options) {
     performanceState,
     readyAt,
     renderedCards,
+    resourceTransferKb,
     scroll,
   });
 };

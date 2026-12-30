@@ -9,8 +9,6 @@
   },
   "fixtures": {
     "5000": {
-      "initialDomNodes": 1527,
-      "initialJsHeapMb": 18.83,
       "initialRenderedRows": 21,
       "initialLongTaskCount": 6,
       "initialLongTaskMaxMs": 155,
@@ -46,11 +44,9 @@
       "slideshowStepP95Ms": 31.2,
       "hoverPreviewMs": 130,
       "initialImageRequests": 21,
-      "showcaseDomNodes": 1950,
       "showcaseDragOverCommitCount": 12,
       "showcaseDragOverCommitMaxMs": 6.1,
       "showcaseImageRequests": 30,
-      "showcaseJsHeapMb": 15.54,
       "showcaseRenderedCards": 30,
       "showcaseLcpMs": 1048,
       "showcaseLongTaskCount": 4,
@@ -61,11 +57,13 @@
       "showcaseScrollFps": 27.4,
       "showcaseScrollFrameP95Ms": 66.7,
       "showcaseTtiMs": 1358.4,
-      "showcaseDragOverRenderedCards": 2
+      "showcaseDragOverRenderedCards": 2,
+      "initialCdpNodes": 1527,
+      "initialHarnessHeapMb": 18.83,
+      "showcaseCdpNodes": 1950,
+      "showcaseHarnessHeapMb": 15.54
     },
     "20000": {
-      "initialDomNodes": 1767,
-      "initialJsHeapMb": 35.85,
       "initialRenderedRows": 21,
       "initialLongTaskCount": 11,
       "initialLongTaskMaxMs": 151,
@@ -101,11 +99,9 @@
       "slideshowStepP95Ms": 33,
       "hoverPreviewMs": 147,
       "initialImageRequests": 21,
-      "showcaseDomNodes": 2226,
       "showcaseDragOverCommitCount": 10,
       "showcaseDragOverCommitMaxMs": 9.5,
       "showcaseImageRequests": 30,
-      "showcaseJsHeapMb": 15.79,
       "showcaseRenderedCards": 30,
       "showcaseLcpMs": 1200,
       "showcaseLongTaskCount": 4,
@@ -116,7 +112,11 @@
       "showcaseScrollFps": 26.4,
       "showcaseScrollFrameP95Ms": 66.7,
       "showcaseTtiMs": 1596.4,
-      "showcaseDragOverRenderedCards": 2
+      "showcaseDragOverRenderedCards": 2,
+      "initialCdpNodes": 1767,
+      "initialHarnessHeapMb": 35.85,
+      "showcaseCdpNodes": 2226,
+      "showcaseHarnessHeapMb": 15.79
     }
   }
 }

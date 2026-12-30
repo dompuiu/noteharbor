@@ -51,6 +51,20 @@ const lcpMetric = function lcpMetric(value) {
   return { lcpMs: value };
 };
 
+/**
+@param {Record<string, Record<string, Record<string, import("../performance/runner-types.js").RunResult>>>} runs
+@returns {import("../performance/runner-types.js").ComparisonArtifact}
+*/
+const artifactFor = function artifactFor(runs) {
+  return comparisonArtifact({
+    environment: {},
+    modeNames: ["dev"],
+    runs,
+    sizes: [SMALL_FIXTURE],
+    uiNames: ["react", "solid"],
+  });
+};
+
 /** @returns {Record<string, Record<string, Record<string, import("../performance/runner-types.js").RunResult>>>} */
 const validRuns = function validRuns() {
   return {
@@ -69,13 +83,7 @@ const validRuns = function validRuns() {
 
 /** @returns {import("../performance/runner-types.js").ComparisonArtifact} */
 const validArtifact = function validArtifact() {
-  return comparisonArtifact({
-    environment: { node: "test" },
-    modeNames: ["dev"],
-    runs: validRuns(),
-    sizes: [SMALL_FIXTURE],
-    uiNames: ["react", "solid"],
-  });
+  return artifactFor(validRuns());
 };
 
 /** @returns {Record<string, Record<string, Record<string, import("../performance/runner-types.js").RunResult>>>} */
@@ -142,7 +150,8 @@ const hasDeltaText = function hasDeltaText(line) {
   return (
     line.includes("react") &&
     line.includes("solid") &&
-    line.includes("delta -10 (-10%)")
+    line.includes("delta -10 (-10%)") &&
+    line.includes("solid win")
   );
 };
 
@@ -176,13 +185,7 @@ describe("performance comparison artifact", () => {
   test("reports run errors, phase errors and missing metrics", () => {
     expect.hasAssertions();
 
-    const artifact = comparisonArtifact({
-        environment: {},
-        modeNames: ["dev"],
-        runs: errorRuns(),
-        sizes: [SMALL_FIXTURE],
-        uiNames: ["react", "solid"],
-      }),
+    const artifact = artifactFor(errorRuns()),
       text = artifact.failures.join("\n");
 
     expect(text).toContain("react dev fixture 5000: server failed");
@@ -212,8 +215,41 @@ describe("performance comparison artifact", () => {
   });
 });
 
+describe("performance comparison gating", () => {
+  test("fails when a solid metric loses beyond tolerance", () => {
+    expect.hasAssertions();
+
+    const runs = validRuns();
+    runs.solid.dev[FIXTURE_KEY] = okRun({
+      lcpMs: 120,
+      scrollFps: SOLID_FPS,
+    });
+    const artifact = artifactFor(runs),
+      text = artifact.failures.join("\n");
+
+    expect(text).toContain("solid lcpMs loss: 120 vs react 100");
+  });
+
+  test("fails when hover metrics are missing from solid", () => {
+    expect.hasAssertions();
+
+    const runs = validRuns();
+    runs.react.dev[FIXTURE_KEY] = okRun({
+      hoverPreviewImageRequests: 1,
+      hoverPreviewMs: 130,
+      lcpMs: REACT_LCP,
+      scrollFps: REACT_FPS,
+    });
+    const artifact = artifactFor(runs),
+      text = artifact.failures.join("\n");
+
+    expect(text).toContain("hoverPreviewMs missing from solid");
+    expect(text).toContain("hoverPreviewImageRequests missing from solid");
+  });
+});
+
 describe("performance comparison output", () => {
-  test("prints side-by-side values with solid-vs-react delta", () => {
+  test("prints side-by-side values with delta and outcome", () => {
     expect.hasAssertions();
 
     const lines = capturedComparisonLines();

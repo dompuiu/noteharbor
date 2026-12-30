@@ -2,6 +2,7 @@
 
 /* eslint-disable typescript/prefer-readonly-parameter-types -- Playwright, SQLite, and child-process handles are mutable APIs. */
 /* eslint-disable eslint/one-var -- Individual JSDoc-annotated declarations keep checkJs types bound to each function. */
+/* eslint-disable eslint/max-lines -- Browser read and timing helpers stay together. */
 /* eslint-disable eslint/max-statements -- Browser setup lists independent steps. */
 import { chromium } from "playwright";
 
@@ -17,8 +18,10 @@ import processChildrenModule from "./process-children.js";
 /** @typedef {import("./measure-types.js").MeasuredPage} MeasuredPage */
 /** @typedef {import("./measure-types.js").Page} Page */
 /** @typedef {import("./measure-types.js").PerfState} PerfState */
+/** @typedef {import("./measure-types.js").RetainedHeapSample} RetainedHeapSample */
 
 const {
+    BYTES_PER_KB,
     BYTES_PER_MB,
     COMMIT_MEASURE,
     KEY_WAIT_TIMEOUT_MS,
@@ -38,9 +41,11 @@ const {
     installKeyTimingInPage,
     observeLongTasks,
     observePaints,
+    readAttachedElementCountInPage,
     readCommitsInPage,
     readFirstKeyDurationInPage,
     readPerformanceStateInPage,
+    readResourceTransferBytesInPage,
     resetKeyTimingInPage,
     resetPerformanceStateInPage,
     settleQuietInPage,
@@ -174,21 +179,77 @@ const heapMetricValue = function heapMetricValue(metrics, name) {
 
 /**
 @param {CdpSession} cdp
-@returns {Promise<HeapSample>}
+@returns {Promise<{ readonly cdpNodes: number, readonly jsHeapUsedMb: number }>}
 */
-const readHeap = async function readHeap(cdp) {
+const readCdpMetrics = async function readCdpMetrics(cdp) {
   await cdp.send("Performance.enable");
   const { metrics } =
     /** @type {{ readonly metrics: readonly { readonly name: string, readonly value: number }[] }} */ (
       await cdp.send("Performance.getMetrics")
     );
   return {
-    domNodes: Math.round(heapMetricValue(metrics, "Nodes")),
+    cdpNodes: Math.round(heapMetricValue(metrics, "Nodes")),
     jsHeapUsedMb: roundTo(
       heapMetricValue(metrics, "JSHeapUsedSize") / BYTES_PER_MB,
       2,
     ),
   };
+};
+
+/**
+@param {CdpSession} cdp
+@returns {Promise<void>}
+*/
+const forceGarbageCollection = async function forceGarbageCollection(cdp) {
+  await cdp.send("HeapProfiler.enable");
+  await cdp.send("HeapProfiler.collectGarbage");
+};
+
+/**
+@param {CdpSession} cdp
+@returns {Promise<number>}
+*/
+const readRetainedHeapMb = async function readRetainedHeapMb(cdp) {
+  await forceGarbageCollection(cdp);
+  const after = await readCdpMetrics(cdp);
+  return after.jsHeapUsedMb;
+};
+
+/**
+@param {CdpSession} cdp
+@param {Page} page
+@returns {Promise<HeapSample>}
+*/
+const readHeap = async function readHeap(cdp, page) {
+  const before = await readCdpMetrics(cdp),
+    attachedElements = await page.evaluate(readAttachedElementCountInPage),
+    retainedHeapMb = await readRetainedHeapMb(cdp);
+  return {
+    attachedElements,
+    cdpNodes: before.cdpNodes,
+    harnessHeapMb: before.jsHeapUsedMb,
+    retainedHeapMb,
+  };
+};
+
+/**
+@param {CdpSession} cdp
+@param {Page} page
+@returns {Promise<RetainedHeapSample>}
+*/
+const readRetainedHeap = async function readRetainedHeap(cdp, page) {
+  const attachedElements = await page.evaluate(readAttachedElementCountInPage),
+    retainedHeapMb = await readRetainedHeapMb(cdp);
+  return { attachedElements, retainedHeapMb };
+};
+
+/**
+@param {Page} page
+@returns {Promise<number>}
+*/
+const readResourceTransferKb = async function readResourceTransferKb(page) {
+  const bytes = await page.evaluate(readResourceTransferBytesInPage);
+  return roundTo(bytes / BYTES_PER_KB, 2);
 };
 
 /**
@@ -254,6 +315,8 @@ const measureBrowserModule = {
   readCommits,
   readHeap,
   readPerformanceState,
+  readResourceTransferKb,
+  readRetainedHeap,
   resetPerformanceState,
   settleQuiet,
   waitForPaint,

@@ -14,6 +14,10 @@ const { join } = nodePath,
   UI_DIRECTORIES = /** @type {Readonly<Record<UiName, string>>} */ ({
     react: join("apps", "editor", "ui-react"),
     solid: join("apps", "editor", "ui-solid"),
+  }),
+  BASELINE_FILES = /** @type {Readonly<Record<UiName, string>>} */ ({
+    react: join("docs", "performance-baseline.json"),
+    solid: join("docs", "performance-baseline-solid.json"),
   });
 
 /**
@@ -52,12 +56,24 @@ const uiDirectory = function uiDirectory(root, ui) {
 @returns {boolean}
 */
 const isBaselineRun = function isBaselineRun(options) {
-  return options.ui === "react" && options.mode === "dev";
+  return (
+    options.mode === "dev" && (options.ui === "react" || options.ui === "solid")
+  );
+};
+
+/**
+@param {string} root
+@param {UiName} ui
+@returns {string}
+*/
+const baselinePathFor = function baselinePathFor(root, ui) {
+  return join(root, BASELINE_FILES[ui]);
 };
 
 const runnerTargetsModule = {
   MODE_NAMES,
   UI_NAMES,
+  baselinePathFor,
   isBaselineRun,
   selectedModes,
   selectedUis,

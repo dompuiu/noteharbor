@@ -1,6 +1,7 @@
 // Runner argument, baseline and fixture writer tests for the benchmark.
 
 /* eslint-disable eslint/one-var -- Test constants and helper declarations stay separate for readability. */
+/* oxlint-disable eslint/max-lines-per-function -- Scenario tests keep setup and assertions together. */
 
 import { describe, expect, test } from "vitest";
 import { mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
@@ -110,6 +111,24 @@ describe("performance runner argument parsing", () => {
 
     expectParsedOptions(parsed);
     expectMissingOptionErrors();
+  });
+
+  test("selects the Solid baseline path for a Solid dev run", () => {
+    expect.hasAssertions();
+
+    const parsed = parseArguments(
+        ["--ui", "solid", "--mode", "dev"],
+        REPO_ROOT,
+      ),
+      custom = parseArguments(
+        ["--ui", "solid", "--baseline", "custom.json"],
+        REPO_ROOT,
+      );
+
+    expect(parsed.baselinePath).toBe(
+      join(REPO_ROOT, "docs", "performance-baseline-solid.json"),
+    );
+    expect(custom.baselinePath).toBe(join(REPO_ROOT, "custom.json"));
   });
 });
 

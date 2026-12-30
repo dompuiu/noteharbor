@@ -2,6 +2,7 @@
 
 /* eslint-disable typescript/prefer-readonly-parameter-types -- Playwright, SQLite, and child-process handles are mutable APIs. */
 /* eslint-disable eslint/one-var -- Individual JSDoc-annotated declarations keep checkJs types bound to each function. */
+/* eslint-disable eslint/max-lines-per-function -- Load steps keep quiet settle and memory reads together. */
 /* eslint-disable eslint/max-statements -- Load and filter phases list independent steps. */
 /* eslint-disable unicorn-js/prefer-dispose, unicorn-js/try-complexity -- Browser handles close in finally blocks. */
 import measureBrowserModule from "./measure-browser.js";
@@ -31,6 +32,7 @@ const {
     readCommits,
     readHeap,
     readPerformanceState,
+    readResourceTransferKb,
     resetPerformanceState,
     settleQuiet,
   } = measureBrowserModule,
@@ -77,17 +79,21 @@ const renderedRowCount = async function renderedRowCount(page) {
 };
 
 /**
-@param {{ readonly heap: { readonly domNodes: number, readonly jsHeapUsedMb: number }, readonly renderedRows: number }} input
+@param {{ readonly heap: import("./measure-types.js").HeapSample, readonly renderedRows: number, readonly resourceTransferKb: number }} input
 @returns {Record<string, number>}
 */
 const initialResourceMetrics = function initialResourceMetrics({
   heap,
   renderedRows,
+  resourceTransferKb,
 }) {
   return {
-    initialDomNodes: heap.domNodes,
-    initialJsHeapMb: heap.jsHeapUsedMb,
+    initialAttachedDomElements: heap.attachedElements,
+    initialCdpNodes: heap.cdpNodes,
+    initialHarnessHeapMb: heap.harnessHeapMb,
     initialRenderedRows: renderedRows,
+    initialResourceTransferKb: resourceTransferKb,
+    initialRetainedHeapMb: heap.retainedHeapMb,
   };
 };
 
@@ -138,7 +144,7 @@ const initialTimingMetrics = function initialTimingMetrics({
 };
 
 /**
-@param {{ readonly commits: readonly import("./measure-types.js").CommitSample[], readonly heap: { readonly domNodes: number, readonly jsHeapUsedMb: number }, readonly performanceState: PerfState, readonly readyAt: number, readonly renderedRows: number }} input
+@param {{ readonly commits: readonly import("./measure-types.js").CommitSample[], readonly heap: import("./measure-types.js").HeapSample, readonly performanceState: PerfState, readonly readyAt: number, readonly renderedRows: number, readonly resourceTransferKb: number }} input
 @returns {Record<string, number>}
 */
 const initialLoadMetrics = function initialLoadMetrics({
@@ -147,9 +153,10 @@ const initialLoadMetrics = function initialLoadMetrics({
   performanceState,
   readyAt,
   renderedRows,
+  resourceTransferKb,
 }) {
   return {
-    ...initialResourceMetrics({ heap, renderedRows }),
+    ...initialResourceMetrics({ heap, renderedRows, resourceTransferKb }),
     ...initialTimingMetrics({ commits, performanceState, readyAt }),
   };
 };
@@ -184,13 +191,15 @@ const measureInitialLoad = async function measureInitialLoad({
   const performanceState = await settleQuiet(page);
   await parkMouse(page);
   const commits = await readCommits(page),
-    heap = await readHeap(measured.cdp);
+    resourceTransferKb = await readResourceTransferKb(page),
+    heap = await readHeap(measured.cdp, page);
   return initialLoadMetrics({
     commits,
     heap,
     performanceState,
     readyAt,
     renderedRows: await renderedRowCount(page),
+    resourceTransferKb,
   });
 };
 

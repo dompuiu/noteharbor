@@ -12,7 +12,8 @@
 /** @typedef {{ events: { duration: number, key: string }[] }} KeyTimingState */
 /** @typedef {typeof globalThis & { readonly __nhKeyTiming?: KeyTimingState }} KeyWindow */
 /** @typedef {{ readonly duration: number, readonly rows: number }} CommitSample */
-/** @typedef {{ readonly domNodes: number, readonly jsHeapUsedMb: number }} HeapSample */
+/** @typedef {{ readonly attachedElements: number, readonly cdpNodes: number, readonly harnessHeapMb: number, readonly retainedHeapMb: number }} HeapSample */
+/** @typedef {{ readonly attachedElements: number, readonly retainedHeapMb: number }} RetainedHeapSample */
 /** @typedef {{ readonly elapsedMs: number, readonly intervals: readonly number[] }} ScrollRaw */
 /** @typedef {{ readonly droppedFrameRatio: number, readonly fps: number, readonly frameP95Ms: number, readonly frames: number }} ScrollSummary */
 /** @typedef {{ readonly baseUrl: string, readonly browser: Browser, readonly plan: FixturePlan, readonly throttleRate: number }} FixtureMeasureOptions */

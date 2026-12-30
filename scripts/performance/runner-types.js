@@ -12,7 +12,7 @@
 /** @typedef {{ readonly error?: string, readonly name: string }} PhaseStatus */
 /** @typedef {{ readonly error?: string, readonly metrics: MetricRecord, readonly phases: readonly PhaseStatus[] }} RunResult */
 /** @typedef {Readonly<Partial<Record<string, Readonly<Partial<Record<string, Readonly<Record<string, RunResult | undefined>>>>>>>>} RunTree */
-/** @typedef {{ readonly delta: import("./metrics.js").MetricDelta, readonly react: number, readonly solid: number }} ComparisonMetric */
+/** @typedef {{ readonly delta: import("./metrics.js").MetricDelta, readonly outcome: import("./metrics.js").ComparisonOutcome, readonly react: number, readonly solid: number }} ComparisonMetric */
 /** @typedef {{ readonly metrics: Readonly<Record<string, ComparisonMetric>>, readonly missing: { readonly react: readonly string[], readonly solid: readonly string[] } }} Comparison */
 /** @typedef {Readonly<Partial<Record<string, Readonly<Partial<Record<string, Comparison>>>>>>} ComparisonTree */
 /** @typedef {{ readonly comparisons: ComparisonTree, readonly environment: Readonly<Record<string, unknown>>, readonly failures: readonly string[], readonly runs: RunTree }} ComparisonArtifact */

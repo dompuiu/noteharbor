@@ -12,7 +12,7 @@ import metricsModule from "./metrics.js";
 
 const { DROP_DECIMALS, PERCENT_MS, P95_QUANTILE, SLOW_FRAME_MS } =
     measureConstantsModule,
-  { collectScrollRawInPage } = measurePageLifecycleModule,
+  { collectScrollRawInPage, scrollLongListInPage } = measurePageLifecycleModule,
   { percentile, roundTo } = metricsModule;
 
 /**
@@ -69,8 +69,21 @@ const measureScroll = async function measureScroll({
   return summarizeScroll(raw);
 };
 
+/**
+@param {{ readonly page: Page, readonly selector: string, readonly steps: number }} options
+@returns {Promise<void>}
+*/
+const scrollLongList = async function scrollLongList({
+  page,
+  selector,
+  steps,
+}) {
+  await page.evaluate(scrollLongListInPage, { selector, steps });
+};
+
 const measureScrollModule = {
   measureScroll,
+  scrollLongList,
 };
 
 export default measureScrollModule;

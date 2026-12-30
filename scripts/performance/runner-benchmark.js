@@ -26,7 +26,7 @@ import runnerTargetsModule from "./runner-targets.js";
 /** @typedef {import("./runner-types.js").RunnerOptions} RunnerOptions */
 
 const { resolve } = nodePath,
-  { BUDGETS } = budgetsModule,
+  { BUDGETS, SOLID_BUDGETS } = budgetsModule,
   { launchBrowser, measureFixture } = measureModule,
   { evaluateBudgets, formatViolation } = metricsModule,
   { createFixturePlan } = planModule,
@@ -44,8 +44,24 @@ const { resolve } = nodePath,
   { isBaselineRun } = runnerTargetsModule,
   ARTIFACT_DIR = "target/performance",
   LATEST_FILE = "latest.json",
+  LATEST_SOLID_FILE = "latest-solid.json",
   EXIT_FAILURE = 1,
-  EXIT_OK = 0;
+  EXIT_OK = 0,
+  UI_CONFIG = {
+    react: { budgets: BUDGETS, latestFile: LATEST_FILE },
+    solid: { budgets: SOLID_BUDGETS, latestFile: LATEST_SOLID_FILE },
+  };
+
+/**
+@param {RunnerOptions} options
+@returns {"react" | "solid"}
+*/
+const baselineUi = function baselineUi(options) {
+  if (options.ui === "solid") {
+    return "solid";
+  }
+  return "react";
+};
 
 /**
 @param {{ readonly browser: Browser, readonly options: RunnerOptions, readonly plan: FixturePlan }} input
@@ -65,7 +81,7 @@ const runFixtureBenchmark = async function runFixtureBenchmark({
         mode: "dev",
         options,
         plan,
-        ui: "react",
+        ui: baselineUi(options),
       });
       return roundMetrics(metrics);
     },
@@ -135,11 +151,13 @@ const updateBaselineIfRequested = function updateBaselineIfRequested({
 @returns {Promise<number>}
 */
 const finishBenchmark = async function finishBenchmark({ browser, options }) {
-  const fixtures = await measureAllFixtures(browser, options),
+  const ui = baselineUi(options),
+    { budgets, latestFile } = UI_CONFIG[ui],
+    fixtures = await measureAllFixtures(browser, options),
     baseline = readBaseline(options.baselinePath),
-    violations = evaluateBudgets(fixtures, BUDGETS),
+    violations = evaluateBudgets(fixtures, budgets),
     environment = environmentInfo(browser, options),
-    artifactPath = resolve(options.root, ARTIFACT_DIR, LATEST_FILE);
+    artifactPath = resolve(options.root, ARTIFACT_DIR, latestFile);
   printReports(fixtures, options, baseline);
   writeJson(artifactPath, { budgets: { violations }, environment, fixtures });
   console.log(`\nArtifact: ${artifactPath}`);

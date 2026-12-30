@@ -8,6 +8,7 @@
 /* eslint-disable unicorn-js/prefer-dispose, unicorn-js/try-complexity -- Browser and server handles close in finally blocks. */
 import nodePath from "node:path";
 
+import budgetsModule from "./budgets.js";
 import measureModule from "./measure.js";
 import measurePhasesModule from "./measure-phases.js";
 import planModule from "./plan.js";
@@ -27,11 +28,12 @@ import runnerTargetsModule from "./runner-targets.js";
 /** @typedef {import("./runner-types.js").UiName} UiName */
 
 const { resolve } = nodePath,
+  { COMPARISON_RUN_COUNT } = budgetsModule,
   { launchBrowser, measureFixturePhases } = measureModule,
   { errorText } = measurePhasesModule,
   { createFixturePlan } = planModule,
   { buildUi } = processesModule,
-  { comparisonArtifact } = runnerComparisonModule,
+  { aggregateRuns, comparisonArtifact } = runnerComparisonModule,
   { measureThroughUi, withFixtureServer } = runnerFixtureModule,
   { environmentInfo, roundMetrics, writeJson } = runnerIoModule,
   { printComparisons } = runnerOutputModule,
@@ -69,7 +71,15 @@ const measureComparisonCase = async function measureComparisonCase({
       options,
       plan,
     });
-    return { metrics: roundMetrics(result.metrics), phases: result.phases };
+    return {
+      metrics: roundMetrics(result.metrics),
+      phases: result.phases.map(({ error, name }) => {
+        if (error === undefined) {
+          return { name };
+        }
+        return { error, name };
+      }),
+    };
   } catch (error) {
     return { error: errorText(error), metrics: {}, phases: [] };
   }
@@ -91,18 +101,28 @@ const measureComparisonRuns = async function measureComparisonRuns({
     for (const ui of uiNames) {
       runs[ui] ??= {};
       runs[ui][mode] = {};
-      await runSequentially(options.sizes, async (size) => {
-        const plan = createFixturePlan(size);
-        console.log(`[bench] ${ui} ${mode} fixture ${size}`);
-        runs[ui][mode][String(size)] = await measureComparisonCase({
-          browser,
-          mode,
-          options,
-          plan,
-          ui,
-        });
-      });
     }
+    await runSequentially(options.sizes, async (size) => {
+      const plan = createFixturePlan(size),
+        /** @type {Record<string, RunResult[]>} */
+        samples = {};
+      for (const ui of uiNames) {
+        samples[ui] = [];
+      }
+      for (let runIndex = 0; runIndex < COMPARISON_RUN_COUNT; runIndex += 1) {
+        for (const ui of uiNames) {
+          console.log(
+            `[bench] ${ui} ${mode} fixture ${size} run ${String(runIndex + 1)}/${String(COMPARISON_RUN_COUNT)}`,
+          );
+          samples[ui].push(
+            await measureComparisonCase({ browser, mode, options, plan, ui }),
+          );
+        }
+      }
+      for (const ui of uiNames) {
+        runs[ui][mode][String(size)] = aggregateRuns(samples[ui]);
+      }
+    });
   }
   return runs;
 };
@@ -143,7 +163,10 @@ const finishComparison = async function finishComparison({
       options,
       uiNames,
     }),
-    environment = environmentInfo(browser, options),
+    environment = {
+      ...environmentInfo(browser, options),
+      comparisonRuns: COMPARISON_RUN_COUNT,
+    },
     artifact = comparisonArtifact({
       environment,
       modeNames,

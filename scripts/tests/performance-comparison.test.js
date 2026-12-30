@@ -1,6 +1,7 @@
 // Comparison runner option, target, phase and delta tests.
 
 /* eslint-disable eslint/one-var -- Test constants and helper declarations stay separate for readability. */
+/* oxlint-disable eslint/max-lines -- Comparison option, phase, gating and aggregation scenarios stay together. */
 /* oxlint-disable eslint/max-lines-per-function -- Scenario tests keep setup and assertions together. */
 import { describe, expect, test } from "vitest";
 import measurePhasesModule from "../performance/measure-phases.js";
@@ -12,8 +13,9 @@ import runnerTargetsModule from "../performance/runner-targets.js";
 
 const { REPO_ROOT } = performanceSupport,
   { join } = nodePath,
-  { capturePhase, failedPhases, mergePhaseMetrics } = measurePhasesModule,
-  { buildComparison } = runnerComparisonModule,
+  { ALL_PHASE_NAMES, capturePhase, failedPhases, mergePhaseMetrics } =
+    measurePhasesModule,
+  { aggregateRuns, buildComparison } = runnerComparisonModule,
   { parseArguments } = runnerOptionsModule,
   { isBaselineRun, selectedModes, selectedUis, uiDirectory } =
     runnerTargetsModule,
@@ -74,11 +76,13 @@ const expectedComparison = function expectedComparison() {
     metrics: {
       lcpMs: {
         delta: { absolute: LCP_DELTA, percent: LCP_PERCENT },
+        outcome: "win",
         react: REACT_LCP,
         solid: SOLID_LCP,
       },
       scrollFps: {
         delta: { absolute: FPS_DELTA, percent: FPS_PERCENT },
+        outcome: "win",
         react: REACT_FPS,
         solid: SOLID_FPS,
       },
@@ -122,23 +126,34 @@ describe("performance runner comparison options", () => {
     expectParseError(["--mode", "--skip-build"], "missing value for --mode");
   });
 
-  test("keeps --update-baseline on the React dev run", () => {
+  test("keeps --update-baseline on a dev baseline run", () => {
     expect.hasAssertions();
 
     expectParseError(
-      ["--update-baseline", "--ui", "solid"],
-      "--update-baseline requires the React dev baseline run",
+      ["--update-baseline", "--ui", "both"],
+      "--update-baseline requires a React or Solid dev baseline run",
     );
     expectParseError(
       ["--update-baseline", "--mode", "prod"],
-      "--update-baseline requires the React dev baseline run",
+      "--update-baseline requires a React or Solid dev baseline run",
     );
-    const parsed = parseArguments(
-      ["--update-baseline", "--ui", "react", "--mode", "dev"],
-      REPO_ROOT,
-    );
+    const reactParsed = parseArguments(
+        ["--update-baseline", "--ui", "react", "--mode", "dev"],
+        REPO_ROOT,
+      ),
+      solidParsed = parseArguments(
+        ["--update-baseline", "--ui", "solid", "--mode", "dev"],
+        REPO_ROOT,
+      );
 
-    expect(parsed.shouldUpdateBaseline).toBe(true);
+    expect(reactParsed.shouldUpdateBaseline).toBe(true);
+    expect(reactParsed.baselinePath).toBe(
+      join(REPO_ROOT, "docs", "performance-baseline.json"),
+    );
+    expect(solidParsed.shouldUpdateBaseline).toBe(true);
+    expect(solidParsed.baselinePath).toBe(
+      join(REPO_ROOT, "docs", "performance-baseline-solid.json"),
+    );
   });
 });
 
@@ -160,7 +175,14 @@ describe("performance runner targets", () => {
     );
     expect(isBaselineRun({ mode: "dev", ui: "react" })).toBe(true);
     expect(isBaselineRun({ mode: "prod", ui: "react" })).toBe(false);
-    expect(isBaselineRun({ mode: "dev", ui: "solid" })).toBe(false);
+    expect(isBaselineRun({ mode: "dev", ui: "both" })).toBe(false);
+  });
+
+  test("treats the Solid dev run as a baseline run", () => {
+    expect.hasAssertions();
+
+    expect(isBaselineRun({ mode: "dev", ui: "solid" })).toBe(true);
+    expect(isBaselineRun({ mode: "prod", ui: "solid" })).toBe(false);
   });
 });
 
@@ -247,5 +269,86 @@ describe("performance comparison deltas", () => {
       react: ["solidOnly"],
       solid: ["reactOnly"],
     });
+  });
+
+  test("classifies wins, losses and ties within tolerance", () => {
+    expect.hasAssertions();
+
+    const comparison = buildComparison(
+      { hoverPreviewMs: 100, initialRetainedHeapMb: 100, scrollFps: 10 },
+      { hoverPreviewMs: 104, initialRetainedHeapMb: 106, scrollFps: 9.6 },
+    );
+
+    expect(comparison.metrics.hoverPreviewMs.outcome).toBe("tie");
+    expect(comparison.metrics.initialRetainedHeapMb.outcome).toBe("loss");
+    expect(comparison.metrics.scrollFps.outcome).toBe("tie");
+  });
+
+  test("leaves raw CDP node counts out of the comparison", () => {
+    expect.hasAssertions();
+
+    const comparison = buildComparison(
+      { initialCdpNodes: 1800, initialRetainedHeapMb: 20 },
+      { initialCdpNodes: 1900, initialRetainedHeapMb: 18 },
+    );
+
+    expect(Object.keys(comparison.metrics)).toStrictEqual([
+      "initialRetainedHeapMb",
+    ]);
+    expect(comparison.missing).toStrictEqual({ react: [], solid: [] });
+  });
+});
+
+/** @param {Readonly<Record<string, number>>} metrics @returns {import("../performance/runner-types.js").RunResult} */
+const okSample = function okSample(metrics) {
+  return {
+    metrics,
+    phases: ALL_PHASE_NAMES.map((name) => ({ name })),
+  };
+};
+
+describe("performance comparison aggregation", () => {
+  test("uses the median across three runs", () => {
+    expect.hasAssertions();
+
+    const aggregated = aggregateRuns([
+      okSample({ lcpMs: 100, scrollFps: 10 }),
+      okSample({ lcpMs: 120, scrollFps: 12 }),
+      okSample({ lcpMs: 110, scrollFps: 11 }),
+    ]);
+
+    expect(aggregated.metrics).toStrictEqual({ lcpMs: 110, scrollFps: 11 });
+    expect(aggregated.error).toBeUndefined();
+    expect(aggregated.phases.every((phase) => phase.error === undefined)).toBe(
+      true,
+    );
+  });
+
+  test("keeps failed phases and missing metrics visible", () => {
+    expect.hasAssertions();
+
+    const failedSample = {
+        error: ERROR_TEXT,
+        metrics: {},
+        phases: ALL_PHASE_NAMES.map((name) => ({ name })),
+      },
+      missingPhaseSample = okSample({ lcpMs: 110 }),
+      missingPhase = {
+        metrics: missingPhaseSample.metrics,
+        phases: missingPhaseSample.phases.filter(
+          (phase) => phase.name !== ERROR_PHASE,
+        ),
+      },
+      aggregated = aggregateRuns([
+        okSample({ lcpMs: 100 }),
+        failedSample,
+        missingPhase,
+      ]);
+
+    expect(aggregated.error).toContain(`run 2: ${ERROR_TEXT}`);
+    expect(aggregated.error).toContain("metric lcpMs missing in run 2");
+    expect(
+      aggregated.phases.find((phase) => phase.name === ERROR_PHASE)?.error,
+    ).toContain("missing in run 3");
   });
 });

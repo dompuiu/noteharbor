@@ -12,10 +12,13 @@
 /** @typedef {{ readonly actual: number | undefined, readonly fixture: string, readonly kind: "max" | "min" | "missing", readonly limit: number | undefined, readonly metric: string }} BudgetViolation */
 /** @typedef {{ readonly count: number, readonly maxMs: number, readonly p95Ms: number, readonly totalMs: number }} DurationSummary */
 /** @typedef {{ readonly absolute: number | undefined, readonly percent: number | undefined }} MetricDelta */
+/** @typedef {"lower" | "higher"} MetricDirection */
+/** @typedef {"loss" | "tie" | "win"} ComparisonOutcome */
 
 const ROUND_BASE = 10,
   PERCENT_SCALE = 100,
-  P95 = 0.95;
+  P95 = 0.95,
+  MEDIAN_DIVISOR = 2;
 
 /**
 @param {number} value
@@ -104,6 +107,45 @@ const formatViolation = function formatViolation(violation) {
 };
 
 /**
+@param {readonly number[]} values
+@returns {number}
+*/
+const median = function median(values) {
+  if (values.length === 0) {
+    return 0;
+  }
+  const sorted = [...values].toSorted((left, right) => left - right),
+    middle = Math.floor(sorted.length / 2);
+  if (sorted.length % 2 === 1) {
+    return sorted[middle];
+  }
+  return (sorted[middle - 1] + sorted[middle]) / MEDIAN_DIVISOR;
+};
+
+/**
+@param {number} reactValue
+@param {number} solidValue
+@param {{ readonly direction: MetricDirection, readonly tolerance: number }} policy
+@returns {ComparisonOutcome}
+*/
+const metricOutcome = function metricOutcome(reactValue, solidValue, policy) {
+  const toleranceBand = Math.abs(reactValue) * policy.tolerance;
+  let first = solidValue,
+    second = reactValue;
+  if (policy.direction !== "higher") {
+    first = reactValue;
+    second = solidValue;
+  }
+  if (first > second + toleranceBand) {
+    return "win";
+  }
+  if (first < second - toleranceBand) {
+    return "loss";
+  }
+  return "tie";
+};
+
+/**
 @param {MetricRecord} metrics
 @param {{ readonly budget: MetricBudget, readonly fixture: string, readonly metric: string }} target
 @returns {BudgetViolation | undefined}
@@ -157,6 +199,8 @@ const metricsModule = {
   describeDurations,
   evaluateBudgets,
   formatViolation,
+  median,
+  metricOutcome,
   percentile,
   roundTo,
   sumNumbers,

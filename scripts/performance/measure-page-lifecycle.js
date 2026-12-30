@@ -6,6 +6,7 @@
 
 /* eslint-disable typescript/prefer-readonly-parameter-types -- Page callback payloads are plain browser data. */
 /* eslint-disable eslint/one-var -- Individual JSDoc-annotated declarations keep checkJs types bound to each function. */
+/* eslint-disable eslint/max-lines -- Injected browser callbacks and observers stay in one serialized module. */
 /* eslint-disable eslint/max-lines-per-function -- Browser-injected callbacks cannot call module helpers. */
 /* eslint-disable eslint/max-statements -- Browser-injected callbacks list independent steps. */
 /* eslint-disable unicorn-js/isolated-functions -- Callbacks run inside Chromium and use browser globals. */
@@ -16,6 +17,72 @@
 /** @typedef {import("./measure-types.js").KeyTimingState} KeyTimingState */
 /** @typedef {import("./measure-types.js").KeyWindow} KeyWindow */
 /** @typedef {{ duration: number }} PaintTimingEntry */
+
+/** @returns {number} */
+const readAttachedElementCountInPage =
+  function readAttachedElementCountInPage() {
+    return document.querySelectorAll("*").length;
+  };
+
+/** @returns {number} */
+const readResourceTransferBytesInPage =
+  function readResourceTransferBytesInPage() {
+    let total = 0;
+    for (const entry of performance.getEntries()) {
+      if (entry instanceof PerformanceResourceTiming) {
+        if (entry.transferSize > 0) {
+          total += entry.transferSize;
+        } else {
+          total += entry.encodedBodySize;
+        }
+      }
+    }
+    return total;
+  };
+
+/**
+@param {{ readonly selector: string, readonly steps: number }} options
+@returns {Promise<void>}
+*/
+const scrollLongListInPage = async function scrollLongListInPage({
+  selector,
+  steps,
+}) {
+  const scroller = document.querySelector(selector);
+  if (!(scroller instanceof HTMLElement)) {
+    throw new TypeError("scroll container is missing");
+  }
+  const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+  if (maxScroll === 0 || steps <= 0) {
+    return;
+  }
+  scroller.scrollTop = 0;
+  const stepSize = maxScroll / steps;
+  /** @type {Promise<void>} */
+  const frame = new Promise((resolve) => {
+    /** @param {number} index */
+    const tick = function tick(index) {
+      if (index >= steps) {
+        scroller.scrollTop = maxScroll;
+        requestAnimationFrame(() => {
+          resolve();
+        });
+        return;
+      }
+      scroller.scrollTop = Math.min(
+        maxScroll,
+        Math.round(stepSize * (index + 1)),
+      );
+      requestAnimationFrame(() => {
+        tick(index + 1);
+      });
+    };
+    requestAnimationFrame(() => {
+      tick(0);
+    });
+  });
+  await frame;
+};
 
 /** @returns {void} */
 const initializePerformanceState = function initializePerformanceState() {
@@ -87,6 +154,13 @@ const waitForTableReadyInPage = function waitForTableReadyInPage(
   }
   return false;
 };
+
+/** @returns {boolean} */
+const isThumbPreviewImageLoadedInPage =
+  function isThumbPreviewImageLoadedInPage() {
+    const image = document.querySelector(".table-thumb-preview.is-visible img");
+    return image instanceof HTMLImageElement && image.complete;
+  };
 
 /** @returns {boolean} */
 const areTableImagesLoadedInPage = function areTableImagesLoadedInPage() {
@@ -279,13 +353,17 @@ const measurePageLifecycleModule = {
   hasKeyTimingEventInPage,
   initializePerformanceState,
   installKeyTimingInPage,
+  isThumbPreviewImageLoadedInPage,
   observeLongTasks,
   observePaints,
+  readAttachedElementCountInPage,
   readCommitsInPage,
   readFirstKeyDurationInPage,
   readPerformanceStateInPage,
+  readResourceTransferBytesInPage,
   resetKeyTimingInPage,
   resetPerformanceStateInPage,
+  scrollLongListInPage,
   settleQuietInPage,
   waitForPaintInPage,
   waitForTableReadyInPage,

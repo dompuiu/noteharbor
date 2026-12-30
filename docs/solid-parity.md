@@ -78,9 +78,12 @@ clicking blank space does not keep it open after the pointer leaves.
 
 ## Residual risks
 
-- React remains the default and the checked-in performance baseline is for
-  React. Solid has dev-only `?perf` timing and jsdom contracts, but no separate
-  real-browser baseline yet.
+- React remains the default. Solid has its own checked-in dev baseline in
+  `docs/performance-baseline-solid.json` and a comparison gate against React
+  with a 5% noise tolerance and median of three runs.
+- The Solid table thumbnail hover preview is not ported yet. Solid runs record
+  a failed `hover` phase and missing `hoverPreview*` metrics, so comparison
+  runs fail until that preview lands.
 - The two UIs duplicate markup, styles, and some logic by design; cross-app
   jscpd skips marked parity blocks, so future feature changes must be applied
   to both apps.

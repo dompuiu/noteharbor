@@ -5,6 +5,7 @@
 /* eslint-disable eslint/max-lines-per-function -- Paired comparison helpers stay together. */
 /* eslint-disable typescript/prefer-readonly-parameter-types -- Comparison records are passed through read-only views. */
 /* eslint-disable eslint/max-statements -- Comparison aggregation lists independent cases. */
+import budgetsModule from "./budgets.js";
 import measurePhasesModule from "./measure-phases.js";
 import metricsModule from "./metrics.js";
 
@@ -14,6 +15,7 @@ import metricsModule from "./metrics.js";
 /** @typedef {import("./runner-types.js").ComparisonMetric} ComparisonMetric */
 /** @typedef {import("./runner-types.js").ComparisonTree} ComparisonTree */
 /** @typedef {import("./runner-types.js").ModeName} ModeName */
+/** @typedef {import("./runner-types.js").PhaseStatus} PhaseStatus */
 /** @typedef {import("./runner-types.js").RunResult} RunResult */
 /** @typedef {import("./runner-types.js").RunTree} RunTree */
 /** @typedef {import("./runner-types.js").UiName} UiName */
@@ -24,9 +26,14 @@ import metricsModule from "./metrics.js";
 /** @typedef {{ readonly comparisons: ComparisonTree } & ComparisonInput} FailureInput */
 
 const { ALL_PHASE_NAMES } = measurePhasesModule,
-  { computeDelta } = metricsModule,
+  { COMPARISON_TOLERANCE_RATIO, isDiagnosticMetric, metricDirection } =
+    budgetsModule,
+  { computeDelta, median, metricOutcome, roundTo } = metricsModule,
   MISSING_REACT = "react",
-  MISSING_SOLID = "solid";
+  MISSING_SOLID = "solid",
+  PERCENT_SCALE = 100,
+  TOLERANCE_PERCENT = COMPARISON_TOLERANCE_RATIO * PERCENT_SCALE,
+  ROUND_DIGITS = 2;
 
 /**
 @param {MetricRecord} reactMetrics
@@ -35,21 +42,26 @@ const { ALL_PHASE_NAMES } = measurePhasesModule,
 */
 const metricNames = function metricNames(reactMetrics, solidMetrics) {
   const merged = { ...reactMetrics, ...solidMetrics };
-  return Object.keys(merged).toSorted((left, right) =>
-    left.localeCompare(right),
-  );
+  return Object.keys(merged)
+    .filter((name) => !isDiagnosticMetric(name))
+    .toSorted((left, right) => left.localeCompare(right));
 };
 
 /**
+@param {string} name
 @param {unknown} reactValue
 @param {unknown} solidValue
 @returns {MetricComparison}
 */
-const compareMetric = function compareMetric(reactValue, solidValue) {
+const compareMetric = function compareMetric(name, reactValue, solidValue) {
   if (typeof reactValue === "number" && typeof solidValue === "number") {
     return {
       entry: {
         delta: computeDelta(solidValue, reactValue),
+        outcome: metricOutcome(reactValue, solidValue, {
+          direction: metricDirection(name),
+          tolerance: COMPARISON_TOLERANCE_RATIO,
+        }),
         react: reactValue,
         solid: solidValue,
       },
@@ -75,7 +87,7 @@ const buildComparison = function buildComparison(reactMetrics, solidMetrics) {
     /** @type {string[]} */
     missingSolid = [];
   for (const name of metricNames(reactMetrics, solidMetrics)) {
-    const result = compareMetric(reactMetrics[name], solidMetrics[name]);
+    const result = compareMetric(name, reactMetrics[name], solidMetrics[name]);
     if (result.entry !== undefined) {
       metrics[name] = result.entry;
     } else if (result.missing === MISSING_REACT) {
@@ -88,6 +100,108 @@ const buildComparison = function buildComparison(reactMetrics, solidMetrics) {
     metrics,
     missing: { react: missingReact, solid: missingSolid },
   };
+};
+
+/**
+@param {readonly RunResult[]} samples
+@returns {readonly PhaseStatus[]}
+*/
+const aggregatePhases = function aggregatePhases(samples) {
+  const names = new Set(ALL_PHASE_NAMES);
+  for (const sample of samples) {
+    for (const phase of sample.phases) {
+      names.add(phase.name);
+    }
+  }
+  /** @type {PhaseStatus[]} */
+  const phases = [];
+  for (const name of names) {
+    const problems = [];
+    for (const [index, sample] of samples.entries()) {
+      const phase = sample.phases.find((entry) => entry.name === name);
+      if (phase === undefined) {
+        problems.push(`missing in run ${String(index + 1)}`);
+      } else if (phase.error !== undefined) {
+        problems.push(`run ${String(index + 1)}: ${phase.error}`);
+      }
+    }
+    if (problems.length > 0) {
+      phases.push({ error: problems.join("; "), name });
+    } else {
+      phases.push({ name });
+    }
+  }
+  return phases;
+};
+
+/**
+@param {readonly RunResult[]} samples
+@returns {{ readonly errors: readonly string[], readonly metrics: MetricRecord }}
+*/
+const aggregateMetrics = function aggregateMetrics(samples) {
+  /** @type {Set<string>} */
+  const nameSet = new Set();
+  for (const sample of samples) {
+    for (const name of Object.keys(sample.metrics)) {
+      nameSet.add(name);
+    }
+  }
+  const names = [...nameSet].toSorted((left, right) =>
+    left.localeCompare(right),
+  );
+  /** @type {Record<string, number>} */
+  const metrics = {},
+    /** @type {string[]} */
+    errors = [];
+  for (const name of names) {
+    /** @type {number[]} */
+    const values = [],
+      /** @type {number[]} */
+      missingRuns = [];
+    for (const [index, sample] of samples.entries()) {
+      const value = sample.metrics[name];
+      if (typeof value === "number") {
+        values.push(value);
+      } else {
+        missingRuns.push(index + 1);
+      }
+    }
+    if (missingRuns.length > 0) {
+      errors.push(
+        `metric ${name} missing in run ${missingRuns.map(String).join(", ")}`,
+      );
+    } else {
+      metrics[name] = roundTo(median(values), ROUND_DIGITS);
+    }
+  }
+  return { errors, metrics };
+};
+
+/**
+@param {readonly RunResult[]} samples
+@returns {RunResult}
+*/
+const aggregateRuns = function aggregateRuns(samples) {
+  if (samples.length === 0) {
+    return { error: "no comparison runs", metrics: {}, phases: [] };
+  }
+  const metrics = aggregateMetrics(samples),
+    /** @type {string[]} */
+    errors = [],
+    phases = aggregatePhases(samples),
+    base = { metrics: metrics.metrics, phases };
+  for (const [index, sample] of samples.entries()) {
+    if (sample.error !== undefined) {
+      errors.push(`run ${String(index + 1)}: ${sample.error}`);
+    }
+  }
+  for (const error of metrics.errors) {
+    errors.push(error);
+  }
+  if (errors.length > 0) {
+    return { ...base, error: errors.join("; ") };
+  }
+  return base;
 };
 
 /**
@@ -208,6 +322,13 @@ const validateComparison = function validateComparison({
   }
   for (const name of comparison.missing.solid) {
     failures.push(`${prefix}: ${name} missing from solid`);
+  }
+  for (const [name, entry] of Object.entries(comparison.metrics)) {
+    if (entry.outcome === "loss") {
+      failures.push(
+        `${prefix}: solid ${name} loss: ${entry.solid} vs react ${entry.react} beyond ${String(TOLERANCE_PERCENT)}% tolerance`,
+      );
+    }
   }
   return failures;
 };
@@ -330,6 +451,7 @@ const comparisonArtifact = function comparisonArtifact(options) {
 };
 
 const runnerComparisonModule = {
+  aggregateRuns,
   buildComparison,
   comparisonArtifact,
   serializeRun,

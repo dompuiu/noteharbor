@@ -1,9 +1,11 @@
 // Parse command-line options for the real-browser benchmark runner.
 
 /* eslint-disable eslint/one-var -- Individual JSDoc-annotated declarations keep checkJs types bound to each function. */
+/* eslint-disable eslint/max-lines -- Ordered CLI flag parsing stays in one module. */
 import nodePath from "node:path";
 
 import planModule from "./plan.js";
+import runnerTargetsModule from "./runner-targets.js";
 
 /** @typedef {import("./runner-types.js").ModeChoice} ModeChoice */
 /** @typedef {import("./runner-types.js").ParsedOptions} ParsedOptions */
@@ -12,7 +14,7 @@ import planModule from "./plan.js";
 
 const { resolve } = nodePath,
   { FIXTURE_SIZES } = planModule,
-  BASELINE_DEFAULT = nodePath.join("docs", "performance-baseline.json"),
+  { baselinePathFor, isBaselineRun } = runnerTargetsModule,
   DEFAULT_THROTTLE_RATE = 4,
   MIN_THROTTLE_RATE = 1,
   EXIT_USAGE = 2,
@@ -233,7 +235,7 @@ const optionStep = function optionStep(context, index, argument) {
 */
 const defaultOptions = function defaultOptions(root) {
   return {
-    baselinePath: resolve(root, BASELINE_DEFAULT),
+    baselinePath: baselinePathFor(root, "react"),
     mode: "dev",
     shouldSkipBuild: false,
     shouldUpdateBaseline: false,
@@ -246,24 +248,44 @@ const defaultOptions = function defaultOptions(root) {
 };
 
 /**
+@param {{ readonly arguments_: readonly string[], readonly root: string }} context
+@param {ParsedOptions} options
+@returns {void}
+*/
+const applyArgumentSteps = function applyArgumentSteps(context, options) {
+  for (let index = 0; index < context.arguments_.length; index += 1) {
+    const step = optionStep(context, index, context.arguments_[index]);
+    ({ index } = step);
+    Object.assign(options, step.update);
+  }
+};
+
+/**
+@param {ParsedOptions} options
+@returns {void}
+*/
+const validateBaselineUpdate = function validateBaselineUpdate(options) {
+  if (options.shouldUpdateBaseline && !isBaselineRun(options)) {
+    throw usageError(
+      "--update-baseline requires a React or Solid dev baseline run",
+    );
+  }
+};
+
+/**
 @param {readonly string[]} arguments_
 @param {string} root
 @returns {ParsedOptions}
 */
 const parseArguments = function parseArguments(arguments_, root) {
   const options = defaultOptions(root),
-    context = { arguments_, root };
-  for (let index = 0; index < arguments_.length; index += 1) {
-    const step = optionStep(context, index, arguments_[index]);
-    ({ index } = step);
-    Object.assign(options, step.update);
+    context = { arguments_, root },
+    hasExplicitBaseline = arguments_.includes("--baseline");
+  applyArgumentSteps(context, options);
+  if (!hasExplicitBaseline && options.ui === "solid") {
+    Object.assign(options, { baselinePath: baselinePathFor(root, "solid") });
   }
-  if (
-    options.shouldUpdateBaseline &&
-    (options.ui !== "react" || options.mode !== "dev")
-  ) {
-    throw usageError("--update-baseline requires the React dev baseline run");
-  }
+  validateBaselineUpdate(options);
   return options;
 };
 

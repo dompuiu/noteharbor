@@ -1,18 +1,21 @@
 // Metric aggregation and budget tests for the real-browser benchmark.
 
 /* eslint-disable eslint/one-var -- Test constants and helper declarations stay separate for readability. */
+/* oxlint-disable eslint/max-lines-per-function -- Assertion tables keep setup and checks together. */
 import { describe, expect, test } from "vitest";
 import budgetsModule from "../performance/budgets.js";
 import metricsModule from "../performance/metrics.js";
 import performanceSupport from "./performance-support.js";
 
 const { LARGE_FIXTURE, SMALL_FIXTURE } = performanceSupport,
-  { BUDGETS } = budgetsModule,
+  { BUDGETS, SOLID_BUDGETS } = budgetsModule,
   {
     computeDelta,
     describeDurations,
     evaluateBudgets,
     formatViolation,
+    median,
+    metricOutcome,
     percentile,
     roundTo,
   } = metricsModule,
@@ -50,7 +53,36 @@ const { LARGE_FIXTURE, SMALL_FIXTURE } = performanceSupport,
   OVER_LIMIT_FPS = 4,
   VIOLATION_COUNT = 3,
   MIN_FPS = 10,
-  BUDGET_METRIC_FLOOR = 30;
+  BUDGET_METRIC_FLOOR = 30,
+  MEDIAN_ODD_VALUES = [DURATION_THIRTY, DURATION_TEN, DURATION_TWENTY],
+  MEDIAN_EVEN_VALUES = [DURATION_TEN, DURATION_TWENTY],
+  TOLERANCE = 0.05,
+  OUTCOME_WIN_LOWER = 90,
+  OUTCOME_TIE_LOWER = 104,
+  OUTCOME_LOSS_LOWER = 110,
+  OUTCOME_WIN_HIGHER = 12,
+  OUTCOME_TIE_HIGHER = 9.6,
+  OUTCOME_LOSS_HIGHER = 8,
+  FAIR_BUDGET_KEYS = [
+    "hoverPreviewImageRequests",
+    "initialAttachedDomElements",
+    "initialResourceTransferKb",
+    "initialRetainedHeapMb",
+    "longScrollAttachedDomElements",
+    "longScrollRetainedHeapMb",
+    "showcaseAttachedDomElements",
+    "showcaseRetainedHeapMb",
+  ],
+  DIAGNOSTIC_BUDGET_KEYS = ["initialHarnessHeapMb", "initialCdpNodes"],
+  /** @type {readonly [number, number, import("../performance/metrics.js").MetricDirection, import("../performance/metrics.js").ComparisonOutcome][]} */
+  OUTCOME_CASES = [
+    [BASELINE, OUTCOME_WIN_LOWER, "lower", "win"],
+    [BASELINE, OUTCOME_TIE_LOWER, "lower", "tie"],
+    [BASELINE, OUTCOME_LOSS_LOWER, "lower", "loss"],
+    [DURATION_TEN, OUTCOME_WIN_HIGHER, "higher", "win"],
+    [DURATION_TEN, OUTCOME_TIE_HIGHER, "higher", "tie"],
+    [DURATION_TEN, OUTCOME_LOSS_HIGHER, "higher", "loss"],
+  ];
 
 /** @returns {import("../performance/metrics.js").ResultMap} */
 const invalidResults = function invalidResults() {
@@ -162,6 +194,31 @@ describe("performance metric rounding", () => {
   });
 });
 
+describe("performance metric median and outcome", () => {
+  test("median picks the middle value and averages even counts", () => {
+    expect.hasAssertions();
+
+    expect(median(MEDIAN_ODD_VALUES)).toBe(DURATION_TWENTY);
+    expect(median(MEDIAN_EVEN_VALUES)).toBe(
+      (DURATION_TEN + DURATION_TWENTY) / 2,
+    );
+    expect(median([])).toBe(0);
+  });
+
+  test("outcome uses direction and tolerance", () => {
+    expect.hasAssertions();
+
+    for (const [reactValue, solidValue, direction, expected] of OUTCOME_CASES) {
+      expect(
+        metricOutcome(reactValue, solidValue, {
+          direction,
+          tolerance: TOLERANCE,
+        }),
+      ).toBe(expected);
+    }
+  });
+});
+
 describe("performance budget violations", () => {
   test("max, min and missing metric violations are all reported", () => {
     expect.hasAssertions();
@@ -193,21 +250,40 @@ describe("performance budget passing results", () => {
 });
 
 describe("performance budget fixture sizes", () => {
-  test("both fixture sizes define budgets", () => {
+  test("both fixture sizes define budgets for both UIs", () => {
+    expect.hasAssertions();
+
+    for (const budgetMap of [BUDGETS, SOLID_BUDGETS]) {
+      const smallBudgets = budgetMap[String(SMALL_FIXTURE)],
+        largeBudgets = budgetMap[String(LARGE_FIXTURE)];
+
+      expect(Object.keys(budgetMap)).toStrictEqual([
+        String(SMALL_FIXTURE),
+        String(LARGE_FIXTURE),
+      ]);
+      expect(Object.keys(smallBudgets).length).toBeGreaterThan(
+        BUDGET_METRIC_FLOOR,
+      );
+      expect(Object.keys(largeBudgets)).toHaveLength(
+        Object.keys(smallBudgets).length,
+      );
+    }
+  });
+
+  test("budgets include fair metrics and omit raw diagnostics", () => {
     expect.hasAssertions();
 
     const smallBudgets = BUDGETS[String(SMALL_FIXTURE)],
-      largeBudgets = BUDGETS[String(LARGE_FIXTURE)];
+      solidBudgets = SOLID_BUDGETS[String(SMALL_FIXTURE)];
 
-    expect(Object.keys(BUDGETS)).toStrictEqual([
-      String(SMALL_FIXTURE),
-      String(LARGE_FIXTURE),
-    ]);
-    expect(Object.keys(smallBudgets).length).toBeGreaterThan(
-      BUDGET_METRIC_FLOOR,
-    );
-    expect(Object.keys(largeBudgets)).toHaveLength(
-      Object.keys(smallBudgets).length,
-    );
+    expect(Object.keys(solidBudgets)).toStrictEqual(Object.keys(smallBudgets));
+
+    for (const name of FAIR_BUDGET_KEYS) {
+      expect(Object.hasOwn(solidBudgets, name)).toBe(true);
+    }
+
+    for (const name of DIAGNOSTIC_BUDGET_KEYS) {
+      expect(Object.hasOwn(solidBudgets, name)).toBe(false);
+    }
   });
 });

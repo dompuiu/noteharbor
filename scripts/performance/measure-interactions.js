@@ -4,11 +4,13 @@
 /* eslint-disable eslint/one-var -- Individual JSDoc-annotated declarations keep checkJs types bound to each function. */
 /* eslint-disable eslint/max-statements -- Interaction phases list independent steps. */
 /* eslint-disable eslint/max-lines -- Interaction measurement steps stay together. */
+/* eslint-disable eslint/max-lines-per-function -- Interaction phases keep setup and teardown together. */
 /* eslint-disable unicorn-js/prefer-dispose, unicorn-js/try-complexity -- Browser handles close in finally blocks. */
 import measureBrowserModule from "./measure-browser.js";
 import measureConstantsModule from "./measure-constants.js";
 import measureLoadModule from "./measure-load.js";
 import measurePageInteractionsModule from "./measure-page-interactions.js";
+import measurePageLifecycleModule from "./measure-page-lifecycle.js";
 import measurePhasesModule from "./measure-phases.js";
 import measureScrollModule from "./measure-scroll.js";
 import measureSlideshowModule from "./measure-slideshow.js";
@@ -27,6 +29,7 @@ import runSequentially from "./sequential.js";
 const {
     ACTION_TIMEOUT_MS,
     DRAG_TIMEOUT_MS,
+    LONG_SCROLL_STEPS,
     PARK_X,
     PARK_Y,
     QUIET_POLL_MS,
@@ -43,6 +46,7 @@ const {
     parkMouse,
     pressAndMeasure,
     readCommits,
+    readRetainedHeap,
     resetPerformanceState,
     settleQuiet,
     waitForPaint,
@@ -53,7 +57,8 @@ const {
     selectionClickInPage,
     uncheckSelectionInPage,
   } = measurePageInteractionsModule,
-  { measureScroll } = measureScrollModule,
+  { measureScroll, scrollLongList } = measureScrollModule,
+  { isThumbPreviewImageLoadedInPage } = measurePageLifecycleModule,
   { INTERACTION_PHASE_NAMES, capturePhase, failedPhases, mergePhaseMetrics } =
     measurePhasesModule,
   { waitForTableReady } = measureLoadModule,
@@ -101,11 +106,13 @@ const measureCursor = async function measureCursor(page, plan) {
 
 /**
 @param {Page} page
+@param {MeasuredPage} measured
 @param {FixturePlan} plan
 @returns {Promise<Record<string, number>>}
 */
-const measureHover = async function measureHover(page, plan) {
+const measureHover = async function measureHover(page, measured, plan) {
   await parkMouse(page);
+  measured.imageRequests.length = 0;
   const thumbnail = page
       .getByAltText(`${plan.firstDenomination} front`)
       .first(),
@@ -115,6 +122,10 @@ const measureHover = async function measureHover(page, plan) {
     timeout: ACTION_TIMEOUT_MS,
   });
   const duration = Date.now() - started;
+  await page.waitForFunction(isThumbPreviewImageLoadedInPage, undefined, {
+    timeout: ACTION_TIMEOUT_MS,
+  });
+  const hoverPreviewImageRequests = measured.imageRequests.length;
   await page.mouse.move(PARK_X, PARK_Y);
   await ignoreFailure(
     page.waitForSelector(".table-thumb-preview.is-visible", {
@@ -122,7 +133,10 @@ const measureHover = async function measureHover(page, plan) {
       timeout: ACTION_TIMEOUT_MS,
     }),
   );
-  return { hoverPreviewMs: roundTo(duration, 2) };
+  return {
+    hoverPreviewImageRequests,
+    hoverPreviewMs: roundTo(duration, 2),
+  };
 };
 
 /**
@@ -228,11 +242,22 @@ const measureScrollPhase = async function measureScrollPhase(page, measured) {
     step: TABLE_SCROLL_STEP_PX,
   });
   await sleep(QUIET_POLL_MS * 2);
+  const scrollImageRequests = measured.imageRequests.length;
+  measured.imageRequests.length = 0;
+  await scrollLongList({
+    page,
+    selector: TABLE_SCROLL_SELECTOR,
+    steps: LONG_SCROLL_STEPS,
+  });
+  await sleep(QUIET_POLL_MS * 2);
+  const longMemory = await readRetainedHeap(measured.cdp, page);
   return {
+    longScrollAttachedDomElements: longMemory.attachedElements,
+    longScrollRetainedHeapMb: longMemory.retainedHeapMb,
     scrollDroppedFrameRatio: summary.droppedFrameRatio,
     scrollFps: summary.fps,
     scrollFrameP95Ms: summary.frameP95Ms,
-    scrollImageRequests: measured.imageRequests.length,
+    scrollImageRequests,
   };
 };
 
@@ -269,7 +294,8 @@ const INTERACTION_STEPS = [
   },
   {
     name: "hover",
-    run: async (context) => measureHover(context.page, context.plan),
+    run: async (context) =>
+      measureHover(context.page, context.measured, context.plan),
   },
   {
     name: "drag",
