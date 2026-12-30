@@ -330,7 +330,7 @@ describe("notes table view branches", () => {
         ),
         scroller = document.createElement("div"),
         properties = makeProperties();
-      let scrollTop = 0;
+      let scrollTop = 500;
       Object.defineProperty(scroller, "scrollTop", {
         configurable: true,
         get: (): number => scrollTop,
@@ -357,7 +357,26 @@ describe("notes table view branches", () => {
         };
       flushStagedWrites();
       expect(idleCallbacks).toHaveLength(0);
-      scroller.scrollTop = 120;
+      scroller.scrollTop = 480;
+      surface.onScrollStart();
+      flushStagedWrites();
+      vi.advanceTimersByTime(100);
+      flushStagedWrites();
+      expect(idleCallbacks.length).toBeGreaterThanOrEqual(1);
+      idleCallbacks.pop()?.();
+      expect(
+        imagePreloadCacheModule.getPreloadedImage({
+          cache: "thumbnail",
+          source: "/api/images/notes/lookahead-1.jpg",
+        }),
+      ).toBeDefined();
+      expect(
+        imagePreloadCacheModule.getPreloadedImage({
+          cache: "thumbnail",
+          source: "/api/images/notes/lookahead-4.jpg",
+        }),
+      ).toBeUndefined();
+      scroller.scrollTop = 620;
       surface.onScrollStart();
       flushStagedWrites();
       vi.advanceTimersByTime(100);
@@ -382,19 +401,6 @@ describe("notes table view branches", () => {
           source: "/api/images/notes/lookahead-3.jpg",
         }),
       ).toBeUndefined();
-      scroller.scrollTop = 80;
-      surface.onScrollStart();
-      flushStagedWrites();
-      vi.advanceTimersByTime(100);
-      flushStagedWrites();
-      expect(idleCallbacks.length).toBeGreaterThanOrEqual(1);
-      idleCallbacks.pop()?.();
-      expect(
-        imagePreloadCacheModule.getPreloadedImage({
-          cache: "thumbnail",
-          source: "/api/images/notes/lookahead-1.jpg",
-        }),
-      ).toBeDefined();
       rendered.unmount();
       vi.advanceTimersByTime(100);
     } finally {

@@ -405,6 +405,10 @@ const { ColumnPicker } = columnPickerModule,
     });
 
     onSettled((): (() => void) | undefined => {
+      if (properties.table.cursor.scrollRef.current !== null) {
+        thumbnailScroll.lastScrollTop =
+          properties.table.cursor.scrollRef.current.scrollTop;
+      }
       if (
         railActionsReference.current === undefined ||
         typeof ResizeObserver === "undefined"
