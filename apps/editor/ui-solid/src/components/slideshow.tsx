@@ -25,6 +25,7 @@ const { useToastHost } = toastModule,
   {
     findPreviewIndex,
     getNeighbourNote,
+    getNeighbouringSlides,
     getNeighbouringThumbs,
     getNoteAnnouncement,
     getPreviewSequence,
@@ -142,22 +143,36 @@ const { useToastHost } = toastModule,
           shellToastRef: foundation.shellToastRef,
         });
       }),
-      model = createMemo((): SlideshowModel => ({
-        actions: actions() as SlideshowModel["actions"],
-        display: display(),
+      model: SlideshowModel = {
+        get actions(): SlideshowModel["actions"] {
+          return actions() as SlideshowModel["actions"];
+        },
+        get display() {
+          return display();
+        },
         foundation,
-        navigation: navigation(),
+        get navigation() {
+          return navigation();
+        },
         paced,
-        previewData: previewData(),
+        get previewData() {
+          return previewData();
+        },
         properties,
-      })),
+      },
       keyOptions = function keyOptions(): SlideshowKeyOptions {
-        return slideshowKeyOptions(properties, model());
+        return slideshowKeyOptions(properties, model);
       };
 
     useImagePreload(
       () => getNeighbouringThumbs(properties.notes, properties.currentIndex),
       { cache: "thumbnail" },
+    );
+    // Warm the neighbouring full images so a step finds them in the browser
+    // Cache instead of starting a scan request.
+    useImagePreload(
+      () => getNeighbouringSlides(properties.notes, properties.currentIndex),
+      { decode: true, delay: 120, priority: "low" },
     );
     useImagePreload(
       () =>
@@ -202,8 +217,8 @@ const { useToastHost } = toastModule,
           <span aria-live="polite" class="slideshow-announcer">
             {display().announcement}
           </span>
-          <SlideshowPreviewSlot model={model()} />
-          <SlideshowPanel model={model()} />
+          <SlideshowPreviewSlot model={model} />
+          <SlideshowPanel model={model} />
         </section>
       </Show>
     );

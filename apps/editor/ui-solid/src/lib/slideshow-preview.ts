@@ -82,9 +82,10 @@ const { getNoteTitle } = noteLabelsModule,
     }
     return notesSolid[indexSolid];
   },
-  getNeighbouringThumbsSolid = function getNeighbouringThumbsSolid(
+  getNeighbouringItemSourcesSolid = function getNeighbouringItemSourcesSolid(
     notesSolid: readonly DomainTypes.Note[],
     currentIndexSolid: number,
+    fieldSolid: "slide" | "thumb",
   ): readonly string[] {
     const urlsSolid: string[] = [];
     for (const offsetSolid of [-1, 1] as const) {
@@ -95,13 +96,34 @@ const { getNoteTitle } = noteLabelsModule,
       );
       if (entrySolid) {
         for (const itemSolid of getPreviewItems(entrySolid)) {
-          if (itemSolid.thumb !== undefined && itemSolid.thumb !== "") {
-            urlsSolid.push(itemSolid.thumb);
+          const sourceSolid = itemSolid[fieldSolid];
+          if (sourceSolid !== undefined && sourceSolid !== "") {
+            urlsSolid.push(sourceSolid);
           }
         }
       }
     }
     return urlsSolid;
+  },
+  getNeighbouringThumbsSolid = function getNeighbouringThumbsSolid(
+    notesSolid: readonly DomainTypes.Note[],
+    currentIndexSolid: number,
+  ): readonly string[] {
+    return getNeighbouringItemSourcesSolid(
+      notesSolid,
+      currentIndexSolid,
+      "thumb",
+    );
+  },
+  getNeighbouringSlidesSolid = function getNeighbouringSlidesSolid(
+    notesSolid: readonly DomainTypes.Note[],
+    currentIndexSolid: number,
+  ): readonly string[] {
+    return getNeighbouringItemSourcesSolid(
+      notesSolid,
+      currentIndexSolid,
+      "slide",
+    );
   },
   getNoteAnnouncementSolid = function getNoteAnnouncementSolid(
     noteSolid: DomainTypes.Note | undefined,
@@ -135,6 +157,7 @@ const { getNoteTitle } = noteLabelsModule,
     fileNameFromPath,
     findPreviewIndex: findPreviewIndexSolid,
     getNeighbourNote: getNeighbourNoteSolid,
+    getNeighbouringSlides: getNeighbouringSlidesSolid,
     getNeighbouringThumbs: getNeighbouringThumbsSolid,
     getNoteAnnouncement: getNoteAnnouncementSolid,
     getPreviewItems,

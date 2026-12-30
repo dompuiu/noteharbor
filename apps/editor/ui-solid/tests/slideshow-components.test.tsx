@@ -293,6 +293,66 @@ describe("slideshow panel", () => {
     unmount();
   });
 
+  test("keeps a slide plate mounted and keys its full image state by note", () => {
+    expect.hasAssertions();
+
+    const first = makeModel(),
+      second = makeModel({
+        items: [
+          {
+            alt: "Two Lei, Front",
+            kind: "front",
+            label: "Front",
+            slide: "/full.jpg",
+            src: "/full.jpg",
+            thumb: "/thumb-2.jpg",
+          },
+        ],
+        note: makeNote({ denomination: "Two Lei", id: 2 }),
+      }),
+      [model, setModel] = createSignal(first.model),
+      { unmount } = render(() => <SlideshowPanel model={model()} />);
+    flush();
+
+    const frontBefore = screen.getByRole("button", {
+      name: "Enlarge front image",
+    });
+    const thumbBefore =
+      frontBefore.querySelector<HTMLImageElement>(".slide-plate-thumb");
+    const fullBefore =
+      frontBefore.querySelector<HTMLImageElement>(".slide-plate-full");
+
+    if (fullBefore) {
+      fireEvent.load(fullBefore);
+    }
+    flush();
+
+    expect(fullBefore).toHaveClass("slide-plate-full--loaded");
+    expect(frontBefore.querySelector(".image-loading-spinner")).toBeNull();
+
+    setModel(second.model);
+    flush();
+
+    const frontAfter = screen.getByRole("button", {
+      name: "Enlarge front image",
+    });
+    const thumbAfter =
+      frontAfter.querySelector<HTMLImageElement>(".slide-plate-thumb");
+    const fullAfter =
+      frontAfter.querySelector<HTMLImageElement>(".slide-plate-full");
+
+    expect(frontAfter).toBe(frontBefore);
+    expect(thumbAfter).toBe(thumbBefore);
+    expect(thumbAfter?.getAttribute("src")).toBe("/thumb-2.jpg");
+    expect(fullAfter).not.toBe(fullBefore);
+    expect(fullAfter?.getAttribute("src")).toBe("/full.jpg");
+    expect(
+      frontAfter.querySelector(".image-loading-spinner"),
+    ).toBeInTheDocument();
+
+    unmount();
+  });
+
   test("handles edge turns, read-only mode, preview inert, and previous navigation", () => {
     expect.hasAssertions();
 
@@ -564,6 +624,7 @@ describe("slide plate", () => {
           alt="Front"
           failed
           fileName="front.jpg"
+          noteId={1}
           onError={() => undefined}
           src="/full.jpg"
           thumb="/thumb.jpg"
@@ -587,6 +648,7 @@ describe("slide plate", () => {
             alt="Front"
             fileName="front.jpg"
             holdFull={holdFull()}
+            noteId={1}
             onError={onError}
             src={source()}
             thumb={thumb()}

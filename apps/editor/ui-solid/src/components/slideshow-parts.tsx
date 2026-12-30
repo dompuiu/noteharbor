@@ -42,6 +42,7 @@ interface SlideImagesProperties {
   readonly failedSources: Readonly<Set<string>>;
   readonly holdFull: boolean;
   readonly items: readonly PreviewItem[];
+  readonly noteId: number;
   readonly onFail: (source: string) => void;
   readonly onOpen: (kind: string, trigger: LockedHTMLButtonElement) => void;
   readonly onPreload: (item: PreviewItem) => void;
@@ -184,6 +185,7 @@ const { getNoteDisplayLabel, getNoteTitle, getNeighbourLabel } =
     readonly failedSources: Readonly<Set<string>>;
     readonly holdFull: boolean;
     readonly item: PreviewItem;
+    readonly noteId: number;
     readonly onFail: (source: string) => void;
     readonly onOpen: (kind: string, trigger: LockedHTMLButtonElement) => void;
     readonly onPreload: (item: PreviewItem) => void;
@@ -230,6 +232,7 @@ const { getNoteDisplayLabel, getNoteTitle, getNeighbourLabel } =
               fileNameFromPath(propertiesSolid.item.thumb) || "Image file"
             }
             holdFull={propertiesSolid.holdFull}
+            noteId={propertiesSolid.noteId}
             onError={failHandlerSolid}
             src={propertiesSolid.item.slide}
             thumb={propertiesSolid.item.thumb}
@@ -262,13 +265,19 @@ const { getNoteDisplayLabel, getNoteTitle, getNeighbourLabel } =
             </div>
           }
         >
-          <For each={propertiesSolid.items}>
+          {/* Key plates by side so the button and plate shell stay mounted
+              while the note changes; the plate keys image state by note. */}
+          <For
+            each={propertiesSolid.items}
+            keyed={(itemSolid) => itemSolid.kind}
+          >
             {(itemSolid) => {
               return (
                 <SlideThumbButtonSolid
                   failedSources={propertiesSolid.failedSources}
                   holdFull={propertiesSolid.holdFull}
-                  item={itemSolid}
+                  item={itemSolid()}
+                  noteId={propertiesSolid.noteId}
                   onFail={propertiesSolid.onFail}
                   onOpen={propertiesSolid.onOpen}
                   onPreload={propertiesSolid.onPreload}
@@ -351,6 +360,7 @@ const { getNoteDisplayLabel, getNoteTitle, getNeighbourLabel } =
             failedSources={propertiesSolid.failedSources}
             holdFull={propertiesSolid.holdFull}
             items={propertiesSolid.items}
+            noteId={propertiesSolid.note.id}
             onFail={propertiesSolid.onFail}
             onOpen={propertiesSolid.onOpen}
             onPreload={propertiesSolid.onPreload}

@@ -75,8 +75,10 @@ const DEFAULT_INTERVAL_MS = 200,
     isContinuous: boolean,
   ): void {
     context.lastMoveAtReference.current = Date.now();
-    move();
+    // Mark walking first so a flush inside move renders the new note with the
+    // Full image already held back.
     context.setWalking(true);
+    move();
     scheduleSettleTimeout(context, isContinuous);
   },
   flushPendingPacedMove = function flushPendingPacedMove(

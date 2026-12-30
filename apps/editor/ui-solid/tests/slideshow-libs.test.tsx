@@ -183,6 +183,13 @@ describe("slideshow preview items and helpers", () => {
       "/front-thumb.jpg?v=v1",
     ]);
     expect(preview.getNeighbouringThumbs([], 0)).toStrictEqual([]);
+    expect(preview.getNeighbouringSlides(notes, 0)).toStrictEqual([
+      "/back.jpg?w=1600",
+    ]);
+    expect(preview.getNeighbouringSlides(notes, 1)).toStrictEqual([
+      "/front.jpg?v=v1&w=1600",
+    ]);
+    expect(preview.getNeighbouringSlides([], 0)).toStrictEqual([]);
 
     expect(preview.getNoteAnnouncement(undefined, 0, 2)).toBe("");
     expect(preview.getNoteAnnouncement(notes[0], 0, 2)).toBe(
@@ -658,6 +665,19 @@ describe("paced move and image preload", () => {
     expect(moves).toStrictEqual([1, 3, 4, 6, 7]);
 
     vi.useRealTimers();
+  });
+
+  test("marks walking before a move that flushes staged writes", () => {
+    expect.hasAssertions();
+
+    const hook = renderHook(() => usePacedMove());
+
+    hook.result.requestMove(() => {
+      flushStagedWrites();
+      expect(hook.result.walking).toBe(true);
+    });
+
+    hook.cleanup();
   });
 
   test("preloads images, reuses cache entries, evicts old entries, and drops errors", async () => {

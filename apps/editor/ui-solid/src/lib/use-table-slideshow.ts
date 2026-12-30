@@ -1,5 +1,7 @@
 /* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, eslint/one-var, eslint/sort-imports, import/no-named-export, typescript/consistent-return, typescript/consistent-type-imports, typescript/prefer-readonly-parameter-types -- Table slideshow exposes reactive model fields and route-sync effects through one handle. */
-import { createEffect, createMemo } from "solid-js";
+import { createEffect, createMemo, untrack } from "solid-js";
+import type DomainTypes from "../types/domain";
+import type { TableRoute } from "./table-route";
 import tableSlideshowSyncModule from "./table-slideshow-sync";
 import tableSlideshowViewModule, {
   type PendingSlideshowLanding,
@@ -30,18 +32,44 @@ interface TableSlideshowHandle extends SlideshowActions, SlideshowNavigation {
   readonly slideshowRouteActive: SlideshowView["slideshowRouteActive"];
 }
 
-const { buildSlideshowContextNotes } = tableSlideshowViewModule,
+const { buildSlideshowContextNotes, resolveSlideshowContextParameters } =
+    tableSlideshowViewModule,
   { createSlideshowModel } = tableSlideshowHelpersModule,
   { syncSlideshowRoute } = tableSlideshowSyncModule,
+  conditionContextKey = function conditionContextKey(
+    condition: DomainTypes.FilterCondition,
+  ): readonly [DomainTypes.FilterField, boolean, string] {
+    return [condition.field, condition.negated, condition.value];
+  },
+  slideshowContextKey = function slideshowContextKey(
+    route: TableRoute,
+  ): string {
+    const context = resolveSlideshowContextParameters(route);
+    if (!context) {
+      return "";
+    }
+    return JSON.stringify({
+      conditions: context.conditions.map(conditionContextKey),
+      sortDirection: context.sortDirection,
+      sortKey: context.sortKey,
+    });
+  },
   useTableSlideshow = function useTableSlideshow(
     options: UseTableSlideshowOptions,
   ): TableSlideshowHandle {
     const pendingSlideshowLandingReference: LockedReferenceObject<
         PendingSlideshowLanding | undefined
       > = { current: undefined },
-      slideshowContextNotes = createMemo(() =>
-        buildSlideshowContextNotes(options.currentRoute, options.notes),
+      slideshowContextKeyMemo = createMemo(() =>
+        slideshowContextKey(options.currentRoute),
       ),
+      slideshowContextNotes = createMemo(() => {
+        slideshowContextKeyMemo();
+        return buildSlideshowContextNotes(
+          untrack(() => options.currentRoute),
+          options.notes,
+        );
+      }),
       model = createMemo(() =>
         createSlideshowModel(options, slideshowContextNotes()),
       );

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { render } from "@solidjs/testing-library";
 import { createSignal } from "solid-js";
 import type { JSX } from "@solidjs/web";
+import type DomainTypes from "../src/types/domain";
 import apiModule from "../src/lib/api";
 import tableRouteModule from "../src/lib/table-route";
 import tableSlideshowSyncModule from "../src/lib/table-slideshow-sync";
@@ -629,6 +630,92 @@ describe("use table slideshow", () => {
     });
 
     slideshow.closeSlideshow();
+    unmount();
+  });
+});
+
+describe("use table slideshow context notes", () => {
+  test("reuses context notes when only the note changes and re-derives on context change", () => {
+    expect.hasAssertions();
+
+    const [currentRoute, setCurrentRoute] = createSignal(
+        route({
+          kind: "slideshow",
+          noteId: 1,
+          slideshowCollectionId: 1,
+          slideshowConditions: undefined,
+          slideshowSortDirection: "asc",
+          slideshowSortKey: "id",
+        }),
+      ),
+      state: {
+        slideshow?: ReturnType<typeof useTableSlideshow>;
+      } = {},
+      options = {
+        collectionId: 1,
+        get conditions(): readonly DomainTypes.FilterCondition[] {
+          return [];
+        },
+        get currentRoute(): ReturnType<typeof route> {
+          return currentRoute();
+        },
+        focusRestoreNoteIdRef: { current: undefined },
+        loading: false,
+        navigate: vi.fn(),
+        get notes(): readonly ReturnType<typeof makeNote>[] {
+          return notes;
+        },
+        get orderedNotes(): readonly ReturnType<typeof makeNote>[] {
+          return notes;
+        },
+        pathname: "/catalog/collections/1",
+        resetColumnScroll: vi.fn(),
+        setActiveNoteId: vi.fn(),
+        sortDirection: "asc" as const,
+        sortKey: "id",
+      },
+      Harness = function Harness(): JSX.Element {
+        state.slideshow = useTableSlideshow(options);
+        return <div />;
+      },
+      { unmount } = render(() => <Harness />);
+    flush();
+    const { slideshow } = state;
+    if (!slideshow) {
+      throw new Error("table slideshow did not initialize");
+    }
+    const firstNotes = slideshow.slideshowNotes;
+
+    setCurrentRoute(
+      route({
+        kind: "slideshow",
+        noteId: 2,
+        slideshowCollectionId: 1,
+        slideshowConditions: undefined,
+        slideshowSortDirection: "asc",
+        slideshowSortKey: "id",
+      }),
+    );
+    flush();
+
+    expect(slideshow.slideshowNotes).toBe(firstNotes);
+
+    setCurrentRoute(
+      route({
+        kind: "slideshow",
+        noteId: 2,
+        slideshowCollectionId: 1,
+        slideshowConditions: [
+          makeCondition({ field: "denomination", value: "Two Lei" }),
+        ],
+        slideshowSortDirection: "asc",
+        slideshowSortKey: "id",
+      }),
+    );
+    flush();
+
+    expect(slideshow.slideshowNotes).not.toBe(firstNotes);
+    expect(slideshow.slideshowNotes.map((note) => note.id)).toStrictEqual([2]);
     unmount();
   });
 });

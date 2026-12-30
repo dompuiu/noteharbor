@@ -7,6 +7,7 @@ interface SlidePlateProperties {
   readonly failed?: boolean;
   readonly fileName?: string;
   readonly holdFull?: boolean;
+  readonly noteId: number;
   readonly onError: () => void;
   readonly src: string | undefined;
   readonly thumb: string | undefined;
@@ -14,6 +15,7 @@ interface SlidePlateProperties {
 
 interface PlateFullState {
   readonly fullLoaded: boolean;
+  readonly fullKey: string | undefined;
   readonly fullSrc: string | undefined;
   readonly showFull: boolean;
 }
@@ -28,18 +30,22 @@ const resolveFullSource = function resolveFullSource(
     return undefined;
   },
   resolvePlateFullState = function resolvePlateFullState(options: {
-    readonly failedFullSource: string | undefined;
+    readonly failedFullKey: string | undefined;
     readonly holdFull: boolean;
-    readonly loadedFullSource: string | undefined;
+    readonly loadedFullKey: string | undefined;
+    readonly noteId: number;
     readonly src: string | undefined;
     readonly thumb: string | undefined;
   }): PlateFullState {
     const fullSource = resolveFullSource(options.src, options.thumb),
-      fullLoaded =
-        Boolean(fullSource) && options.loadedFullSource === fullSource,
-      fullBroken =
-        Boolean(fullSource) && options.failedFullSource === fullSource;
+      fullKey =
+        fullSource === undefined
+          ? undefined
+          : `${String(options.noteId)}:${fullSource}`,
+      fullLoaded = Boolean(fullKey) && options.loadedFullKey === fullKey,
+      fullBroken = Boolean(fullKey) && options.failedFullKey === fullKey;
     return {
+      fullKey,
       fullLoaded,
       fullSrc: fullSource,
       showFull:
@@ -59,17 +65,16 @@ const resolveFullSource = function resolveFullSource(
   SlidePlateImage = function SlidePlateImage(
     properties: SlidePlateProperties,
   ): JSX.Element {
-    const [loadedFullSource, setLoadedFullSource] = createSignal<
+    const [loadedFullKey, setLoadedFullKey] = createSignal<
         string | undefined
       >(),
-      [failedFullSource, setFailedFullSource] = createSignal<
-        string | undefined
-      >(),
+      [failedFullKey, setFailedFullKey] = createSignal<string | undefined>(),
       fullState = createMemo(() => {
         return resolvePlateFullState({
-          failedFullSource: failedFullSource(),
+          failedFullKey: failedFullKey(),
           holdFull: properties.holdFull ?? false,
-          loadedFullSource: loadedFullSource(),
+          loadedFullKey: loadedFullKey(),
+          noteId: properties.noteId,
           src: properties.src,
           thumb: properties.thumb,
         });
@@ -86,8 +91,8 @@ const resolveFullSource = function resolveFullSource(
           src={properties.thumb ?? undefined}
         />
         <Show when={fullState().showFull}>
-          <Show keyed when={fullState().fullSrc}>
-            {(source) => {
+          <Show keyed when={fullState().fullKey}>
+            {(fullKey) => {
               return (
                 <img
                   alt=""
@@ -99,12 +104,12 @@ const resolveFullSource = function resolveFullSource(
                   decoding="async"
                   fetchpriority="low"
                   onError={(): void => {
-                    setFailedFullSource(source);
+                    setFailedFullKey(fullKey);
                   }}
                   onLoad={(): void => {
-                    setLoadedFullSource(source);
+                    setLoadedFullKey(fullKey);
                   }}
-                  src={source}
+                  src={fullState().fullSrc}
                 />
               );
             }}
@@ -129,6 +134,7 @@ const resolveFullSource = function resolveFullSource(
           failed={properties.failed}
           fileName={properties.fileName}
           holdFull={properties.holdFull}
+          noteId={properties.noteId}
           onError={properties.onError}
           src={properties.src}
           thumb={properties.thumb}
