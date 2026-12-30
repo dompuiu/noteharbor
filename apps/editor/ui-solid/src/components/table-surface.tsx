@@ -449,12 +449,7 @@ const { createDomId } = reactiveModule,
                     </td>
                   </tr>
                 </Show>
-                <For
-                  each={visibleRows()}
-                  keyed={(entry) =>
-                    `${String(entry.note.id)}:${String(entry.index)}`
-                  }
-                >
+                <For each={visibleRows()} keyed={(entry) => entry.note.id}>
                   {/* oxlint-disable-next-line solid/reactivity -- Keyed row accessor is forwarded to rowFor, which reads it inside JSX. */}
                   {(entry) => rowFor(entry)}
                 </For>

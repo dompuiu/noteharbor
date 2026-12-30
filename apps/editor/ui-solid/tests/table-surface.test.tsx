@@ -1,7 +1,8 @@
-/* oxlint-disable eslint/max-lines-per-function, eslint/max-lines, eslint/max-statements, vitest/max-expects, typescript/prefer-readonly-parameter-types -- Table surface tests drive spacers, gutter, header selection, scroll and scrollbar callbacks directly. */
+/* oxlint-disable eslint/max-lines-per-function, eslint/max-lines, eslint/max-statements, eslint/no-magic-numbers, vitest/max-expects, typescript/prefer-readonly-parameter-types -- Table surface tests drive spacers, gutter, header selection, scroll, scrollbar callbacks and small note ids and indices directly. */
+import { Errored, createSignal } from "solid-js";
 import { describe, expect, test, vi } from "vitest";
 import { fireEvent, screen } from "@solidjs/testing-library";
-import { Errored } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import TableSurface from "../src/components/table-surface";
 import fixturesModule from "./support/fixtures";
 import noteRowModelModule from "../src/lib/note-row-model";
@@ -45,6 +46,42 @@ const { buildNoteRowModel } = noteRowModelModule,
     return screen.getByRole("scrollbar", {
       name: "Scroll notes table vertically",
     });
+  },
+  makeRowModel = function makeRowModel(
+    note: DomainTypes.Note,
+  ): TableViewTypes.NoteRowModel {
+    return buildNoteRowModel({
+      columnWidths: { tags: 200 },
+      columns: tableColumns,
+      firstPinnedEndColumnKey: "actions",
+      lastStickyColumnKey: "catalog_number",
+      marks: {},
+      note,
+      stickyLeftByColumn: { catalog_number: 0 },
+      stickyRightByColumn: { actions: 0 },
+    });
+  },
+  makeNoteById = function makeNoteById(id: number): DomainTypes.Note {
+    return makeNote({
+      denomination: `NOTE-${String(id)}`,
+      display_order: id,
+      id,
+    });
+  },
+  bodyRows = function bodyRows(): NodeListOf<HTMLTableRowElement> {
+    return document.querySelectorAll<HTMLTableRowElement>(
+      "tbody tr.table-row-link",
+    );
+  },
+  rowForNote = function rowForNote(noteId: number): HTMLTableRowElement {
+    const checkbox = screen.getByRole("checkbox", {
+        name: `Select NOTE-${String(noteId)}`,
+      }),
+      row = checkbox.closest("tr");
+    if (row === null) {
+      throw new TypeError("Expected a table row for the note checkbox");
+    }
+    return row;
   },
   makeHandlers = function makeHandlers(): TableViewTypes.RowHandlers {
     return {
@@ -90,16 +127,7 @@ const { buildNoteRowModel } = noteRowModelModule,
         serial: "SER-1",
         tags: [{ id: 1, name: "silver" }],
       }),
-      model = buildNoteRowModel({
-        columnWidths: { tags: 200 },
-        columns: tableColumns,
-        firstPinnedEndColumnKey: "actions",
-        lastStickyColumnKey: "catalog_number",
-        marks: {},
-        note,
-        stickyLeftByColumn: { catalog_number: 0 },
-        stickyRightByColumn: { actions: 0 },
-      });
+      model = makeRowModel(note);
     return {
       activeNoteId: undefined,
       allVisibleSelected: false,
@@ -162,6 +190,33 @@ const { buildNoteRowModel } = noteRowModelModule,
       virtualRows: [{ index: 0 }],
       ...overrides,
     };
+  },
+  renderReactiveTable = function renderReactiveTable(options: {
+    readonly canReorder?: boolean;
+    readonly notes: () => readonly DomainTypes.Note[];
+    readonly rowModels: ReadonlyMap<number, TableViewTypes.NoteRowModel>;
+    readonly virtualRows: () => readonly { readonly index: number }[];
+  }): ReturnType<typeof renderInRouter> {
+    const canReorder = options.canReorder ?? false,
+      base = makeProperties({
+        canReorder,
+        rowCount: options.notes().length,
+      }),
+      Probe = function Probe(): JSX.Element {
+        return (
+          <TableSurface
+            {...base}
+            canReorder={canReorder}
+            notes={options.notes()}
+            rowCount={options.notes().length}
+            rowModelsByNoteId={{
+              get: (noteId: number) => options.rowModels.get(noteId),
+            }}
+            virtualRows={options.virtualRows()}
+          />
+        );
+      };
+    return renderInRouter(() => <Probe />);
   };
 
 describe("table surface", () => {
@@ -302,6 +357,114 @@ describe("table surface", () => {
       "cancel",
       "lost",
     ]);
+
+    rendered.unmount();
+  });
+
+  test("reuses existing row nodes when the scroll window shifts", () => {
+    expect.hasAssertions();
+
+    const notes = [1, 2, 3, 4, 5, 6].map((id) => makeNoteById(id)),
+      rowModels = new Map<number, TableViewTypes.NoteRowModel>(
+        notes.map((note) => [note.id, makeRowModel(note)]),
+      ),
+      [virtualRows, setVirtualRows] = createSignal([
+        { index: 0 },
+        { index: 1 },
+        { index: 2 },
+        { index: 3 },
+      ]),
+      rendered = renderReactiveTable({
+        notes: () => notes,
+        rowModels,
+        virtualRows,
+      });
+    flushStagedWrites();
+
+    {
+      const firstRow = rowForNote(1),
+        thirdRow = rowForNote(3),
+        fourthRow = rowForNote(4);
+
+      expect(bodyRows()).toHaveLength(4);
+
+      setVirtualRows([{ index: 2 }, { index: 3 }, { index: 4 }, { index: 5 }]);
+      flushStagedWrites();
+
+      expect(firstRow.isConnected).toBe(false);
+      expect(bodyRows()[0]).toBe(thirdRow);
+      expect(bodyRows()[1]).toBe(fourthRow);
+      expect(bodyRows()).toHaveLength(4);
+      expect(rowForNote(3)).toBe(thirdRow);
+      expect(rowForNote(4)).toBe(fourthRow);
+      expect(rowForNote(5)).toBe(bodyRows()[2]);
+      expect(rowForNote(6)).toBe(bodyRows()[3]);
+    }
+
+    rendered.unmount();
+  });
+
+  test("updates row index state in place when notes move", () => {
+    expect.hasAssertions();
+
+    const notes = [1, 2, 3, 4].map((id) => makeNoteById(id)),
+      rowModels = new Map<number, TableViewTypes.NoteRowModel>(
+        notes.map((note) => [note.id, makeRowModel(note)]),
+      ),
+      [currentNotes, setCurrentNotes] = createSignal(notes),
+      virtualRows = notes.map((_note, index) => ({ index })),
+      rendered = renderReactiveTable({
+        canReorder: true,
+        notes: currentNotes,
+        rowModels,
+        virtualRows: () => virtualRows,
+      });
+    flushStagedWrites();
+
+    {
+      const row = rowForNote(1),
+        expectMoveMenu = function expectMoveMenu(options: {
+          readonly moveDownDisabled: boolean;
+          readonly moveUpDisabled: boolean;
+        }): void {
+          fireEvent.click(
+            screen.getByRole("button", { name: "Actions for NOTE-1" }),
+          );
+          flushStagedWrites();
+
+          const upItem = screen.getByRole("menuitem", { name: "Move up" }),
+            downItem = screen.getByRole("menuitem", { name: "Move down" });
+
+          expect(upItem).toHaveProperty("disabled", options.moveUpDisabled);
+          expect(downItem).toHaveProperty("disabled", options.moveDownDisabled);
+
+          fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+          flushStagedWrites();
+        };
+
+      expect(row).toHaveAttribute("data-index", "0");
+      expect(row).not.toHaveClass("table-row-link--zebra");
+
+      expectMoveMenu({ moveDownDisabled: false, moveUpDisabled: true });
+
+      setCurrentNotes([notes[1], notes[0], notes[2], notes[3]]);
+      flushStagedWrites();
+
+      expect(rowForNote(1)).toBe(row);
+      expect(row).toHaveAttribute("data-index", "1");
+      expect(row).toHaveClass("table-row-link--zebra");
+
+      expectMoveMenu({ moveDownDisabled: false, moveUpDisabled: false });
+
+      setCurrentNotes([notes[1], notes[2], notes[3], notes[0]]);
+      flushStagedWrites();
+
+      expect(rowForNote(1)).toBe(row);
+      expect(row).toHaveAttribute("data-index", "3");
+      expect(row).toHaveClass("table-row-link--zebra");
+
+      expectMoveMenu({ moveDownDisabled: true, moveUpDisabled: false });
+    }
 
     rendered.unmount();
   });
