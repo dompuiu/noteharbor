@@ -30,7 +30,10 @@ export default defineConfig({
     // Loading duplicate dev files with inline sourcemaps.
     include: ["@solidjs/web/server-functions", "solid-js/internal"],
   },
-  plugins: [solid()],
+  plugins: [
+    // Performance tracks add dev overhead; opt in for reactive tracing.
+    solid({ performanceTracks: process.env.SOLID_PERF_TRACKS === "1" }),
+  ],
   server: {
     port: 5174,
     proxy: {
