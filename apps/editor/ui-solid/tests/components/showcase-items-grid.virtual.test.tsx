@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/sort-imports, unicorn-js/consistent-arrow-return-style -- The showcase-items-grid virtual test suite mirrors the React scenarios and shares their fixtures and assertions. */
+/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, eslint/sort-imports, unicorn-js/consistent-arrow-return-style -- The showcase-items-grid virtual test suite mirrors the React scenarios and shares their fixtures and assertions; the window reuse scenario pushes the file and its describe block past the caps. */
 import act from "../support/solid-act";
 import { render } from "../support/solid-testing-library";
 import { describe, expect, test, vi } from "vitest";
@@ -23,6 +23,8 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
   VIEWPORT_HEIGHT = 600,
   GRID_HEIGHT = 10_000,
   SCROLL_TOP = 4000,
+  SMALL_SCROLL_TOP = 1200,
+  NEW_WINDOW_NODE_ID = "1030",
   GRID_WIDTH = 800,
   frontImage = makeImage({
     localPath: "/api/images/notes/1/front-thumb.jpg",
@@ -168,6 +170,18 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
       makeRect(-scrollTop, GRID_HEIGHT),
     );
   },
+  scrollToOffset = async function scrollToOffset(
+    scroller: LockedHTMLElement,
+    grid: LockedHTMLElement,
+    offset: number,
+  ): Promise<void> {
+    configureScroller(scroller, grid);
+    await act(async () => {
+      Reflect.set(scroller, "scrollTop", offset);
+      scroller.dispatchEvent(new Event("scroll"));
+      await nextFrame();
+    });
+  },
   scrollScenario = async function scrollScenario(): Promise<void> {
     const view = renderGrid(),
       scroller = view.getByTestId("scroller"),
@@ -175,12 +189,8 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
 
     expect(nodeIdsIn(view.container)).toContain(FIRST_NODE_ID);
 
-    configureScroller(scroller, grid);
-    await act(async () => {
-      scroller.scrollTop = SCROLL_TOP;
-      scroller.dispatchEvent(new Event("scroll"));
-      await nextFrame();
-    });
+    await scrollToOffset(scroller, grid, SCROLL_TOP);
+
     expectScrolledWindow(nodeIdsIn(view.container));
   },
   syncScrollerGeometry = async function syncScrollerGeometry(
@@ -193,6 +203,29 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
       await nextFrame();
     });
   },
+  cardElementFor = function cardElementFor(
+    container: LockedHTMLElement,
+    nodeId: string,
+  ): LockedHTMLElement | null {
+    return container.querySelector<HTMLElement>(
+      `.showcase-card[data-showcase-node-id="${CSS.escape(nodeId)}"]`,
+    );
+  },
+  expectWindowShiftReusesCards =
+    async function expectWindowShiftReusesCards(): Promise<void> {
+      const view = renderGrid(),
+        scroller = view.getByTestId("scroller"),
+        grid = view.getByTestId("showcase-grid"),
+        mountedCard = cardElementFor(view.container, FIRST_NODE_ID);
+
+      expect(mountedCard).not.toBeNull();
+      expect(cardElementFor(view.container, NEW_WINDOW_NODE_ID)).toBeNull();
+
+      await scrollToOffset(scroller, grid, SMALL_SCROLL_TOP);
+
+      expect(cardElementFor(view.container, FIRST_NODE_ID)).toBe(mountedCard);
+      expect(cardElementFor(view.container, NEW_WINDOW_NODE_ID)).not.toBeNull();
+    },
   expectRevealedNode = function expectRevealedNode(
     container: LockedHTMLElement,
     scroller: LockedHTMLElement,
@@ -254,6 +287,12 @@ describe("showcase items grid virtualization", () => {
     expect.hasAssertions();
 
     await scrollScenario();
+  });
+
+  test("reuses mounted cards when the window shifts", async () => {
+    expect.hasAssertions();
+
+    await expectWindowShiftReusesCards();
   });
 });
 

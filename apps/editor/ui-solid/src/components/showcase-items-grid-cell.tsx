@@ -18,10 +18,12 @@ type ShowcaseCellGridProperties =
   ShowcaseItemsGridTypes["ShowcaseCellGridProperties"];
 type ShowcaseGridItemProperties =
   ShowcaseItemsGridTypes["ShowcaseGridItemProperties"];
+type ShowcaseNodeMenuFlags = ShowcaseItemsGridTypes["ShowcaseNodeMenuFlags"];
 type ReorderActions = ShowcaseItemsGridTypes["ReorderActions"];
 type ReorderDrawerTarget = ShowcaseItemsGridTypes["ReorderDrawerTarget"];
 type ReorderableCellProperties = ComponentProps<typeof ShowcaseReorderableCell>;
 type ReorderableCellAttributes = Omit<ReorderableCellProperties, "children">;
+type CardRender = ReturnType<typeof renderCatalogEntryCard>;
 
 interface ShowcaseItemCellProperties {
   readonly cell: ReorderableCellAttributes;
@@ -55,6 +57,9 @@ const { isCatalogEntry, isContainer, showcaseNodeLabel } =
     springDrawerProperties,
   } = showcaseItemsGridItemModule,
   { showcaseNodeMenu } = showcaseItemsGridMenuModule,
+  CATALOG_MENU_FLAGS = { isShell: true },
+  NOTE_MENU_FLAGS = {},
+  GROUPING_MENU_FLAGS = { isGrouping: true },
   ShowcaseNodeDrawer = function ShowcaseNodeDrawer(
     properties: Readonly<ShowcaseNodeDrawerProperties>,
   ): JSX.Element {
@@ -70,6 +75,34 @@ const { isCatalogEntry, isContainer, showcaseNodeLabel } =
         />
       </Show>
     );
+  },
+  cellMenuForSolid = function cellMenuForSolid(
+    propertiesSolid: Readonly<ShowcaseGridItemProperties>,
+    flagsSolid: ShowcaseNodeMenuFlags,
+  ): () => JSX.Element {
+    const previous: {
+      flags?: ShowcaseNodeMenuFlags;
+      grid?: ShowcaseCellGridProperties;
+      menu?: JSX.Element;
+      node?: DomainTypes.ShowcaseNode;
+    } = {};
+    return createMemo((): JSX.Element => {
+      const gridSolid = propertiesSolid.grid,
+        nodeSolid = propertiesSolid.node;
+      if (
+        previous.menu !== undefined &&
+        previous.flags === flagsSolid &&
+        previous.grid === gridSolid &&
+        previous.node === nodeSolid
+      ) {
+        return previous.menu;
+      }
+      previous.flags = flagsSolid;
+      previous.grid = gridSolid;
+      previous.node = nodeSolid;
+      previous.menu = showcaseNodeMenu(gridSolid, nodeSolid, flagsSolid);
+      return previous.menu;
+    });
   },
   drawerElementForSolid = function drawerElementForSolid(
     propertiesSolid: Readonly<ShowcaseGridItemProperties>,
@@ -96,69 +129,76 @@ const { isCatalogEntry, isContainer, showcaseNodeLabel } =
       </ShowcaseReorderableCell>
     );
   },
+  itemCellForSolid = function itemCellForSolid(
+    propertiesSolid: Readonly<ShowcaseGridItemProperties>,
+    flagsSolid: ShowcaseNodeMenuFlags,
+    renderCardSolid: CardRender,
+  ): JSX.Element {
+    const menu = cellMenuForSolid(propertiesSolid, flagsSolid),
+      cellSolid = createMemo((): ReorderableCellAttributes => {
+        const gridSolid = propertiesSolid.grid,
+          nodeSolid = propertiesSolid.node;
+        return itemCellProperties({
+          label: showcaseNodeLabel(nodeSolid),
+          menu: menu(),
+          node: nodeSolid,
+          reorder: cellReorderFor(
+            gridSolid,
+            cellReorderOptions(propertiesSolid),
+          ),
+        });
+      });
+    return (
+      <ShowcaseItemCell cell={cellSolid()}>{renderCardSolid}</ShowcaseItemCell>
+    );
+  },
   ShowcaseCatalogCell = function ShowcaseCatalogCell(
     properties: Readonly<ShowcaseGridItemProperties>,
   ): JSX.Element {
-    const cellSolid = createMemo((): ReorderableCellAttributes => {
-      const gridSolid = properties.grid,
-        nodeSolid = properties.node;
-      return itemCellProperties({
-        label: showcaseNodeLabel(nodeSolid),
-        menu: showcaseNodeMenu(gridSolid, nodeSolid, { isShell: true }),
-        node: nodeSolid,
-        reorder: cellReorderFor(gridSolid, cellReorderOptions(properties)),
-      });
-    });
-    const renderCardSolid = renderCatalogEntryCard(
-      () => properties.grid,
-      () => properties.node,
-    );
-    return (
-      <ShowcaseItemCell cell={cellSolid()}>{renderCardSolid}</ShowcaseItemCell>
+    return itemCellForSolid(
+      properties,
+      CATALOG_MENU_FLAGS,
+      renderCatalogEntryCard(
+        () => properties.grid,
+        () => properties.node,
+      ),
     );
   },
   ShowcaseNoteCell = function ShowcaseNoteCell(
     properties: Readonly<ShowcaseGridItemProperties>,
   ): JSX.Element {
-    const cellSolid = createMemo((): ReorderableCellAttributes => {
-      const gridSolid = properties.grid,
-        nodeSolid = properties.node;
-      return itemCellProperties({
-        label: showcaseNodeLabel(nodeSolid),
-        menu: showcaseNodeMenu(gridSolid, nodeSolid, {}),
-        node: nodeSolid,
-        reorder: cellReorderFor(gridSolid, cellReorderOptions(properties)),
-      });
-    });
-    const renderCardSolid = renderNoteCard(
-      () => properties.grid,
-      () => properties.node,
-    );
-    return (
-      <ShowcaseItemCell cell={cellSolid()}>{renderCardSolid}</ShowcaseItemCell>
+    return itemCellForSolid(
+      properties,
+      NOTE_MENU_FLAGS,
+      renderNoteCard(
+        () => properties.grid,
+        () => properties.node,
+      ),
     );
   },
   ShowcaseGroupingCell = function ShowcaseGroupingCell(
     properties: Readonly<ShowcaseGridItemProperties>,
   ): JSX.Element {
-    const cellSolid = createMemo((): ReorderableCellAttributes => {
-      const gridSolid = properties.grid,
-        isSpringingSolid = properties.isSpringing,
-        nodeSolid = properties.node;
-      return groupingCellProperties({
-        drawer: drawerElementForSolid(properties),
-        isSpringing: isSpringingSolid,
-        label: nodeSolid.name,
-        menu: showcaseNodeMenu(gridSolid, nodeSolid, { isGrouping: true }),
-        node: nodeSolid,
-        reorder: cellReorderFor(gridSolid, cellReorderOptions(properties)),
-      });
-    });
-    const renderCardSolid = renderGroupingCard(
-      () => properties.grid,
-      () => properties.node,
-      () => properties.isSpringing,
-    );
+    const drawer = drawerElementForSolid(properties),
+      menu = cellMenuForSolid(properties, GROUPING_MENU_FLAGS),
+      cellSolid = createMemo((): ReorderableCellAttributes => {
+        const gridSolid = properties.grid,
+          isSpringingSolid = properties.isSpringing,
+          nodeSolid = properties.node;
+        return groupingCellProperties({
+          drawer,
+          isSpringing: isSpringingSolid,
+          label: nodeSolid.name,
+          menu: menu(),
+          node: nodeSolid,
+          reorder: cellReorderFor(gridSolid, cellReorderOptions(properties)),
+        });
+      }),
+      renderCardSolid = renderGroupingCard(
+        () => properties.grid,
+        () => properties.node,
+        () => properties.isSpringing,
+      );
     return (
       <ShowcaseItemCell cell={cellSolid()}>{renderCardSolid}</ShowcaseItemCell>
     );

@@ -33,7 +33,11 @@ interface GridItemsProperties {
 
 const { VIRTUALIZE_THRESHOLD } = showcaseGridMetricsModule,
   { ShowcaseGridItem } = showcaseItemsGridCellModule,
-  { gridItemProperties } = showcaseItemsGridItemModule,
+  {
+    gridItemInteraction,
+    gridItemPropertiesFromInteraction,
+    isSameGridItemInteraction,
+  } = showcaseItemsGridItemModule,
   { useShowcaseGridWindow } = showcaseGridWindowModule,
   gridLayoutKeySolid = function gridLayoutKeySolid(
     gridSolid: Readonly<ShowcaseCellGridProperties>,
@@ -64,25 +68,6 @@ const { VIRTUALIZE_THRESHOLD } = showcaseGridMetricsModule,
       gridWindowSolid.startIndex,
       gridWindowSolid.endIndex,
     );
-  },
-  isContentFunctionSolid = function isContentFunctionSolid(
-    contentSolid: ReadonlyContent,
-  ): contentSolid is () => ReadonlyContent {
-    return typeof contentSolid === "function";
-  },
-  resolveContentSolid = function resolveContentSolid(
-    contentSolid: ReadonlyContent,
-  ): ReadonlyContent {
-    let resolvedSolid = contentSolid;
-    while (isContentFunctionSolid(resolvedSolid)) {
-      resolvedSolid = resolvedSolid();
-    }
-    if (Array.isArray(resolvedSolid)) {
-      return resolvedSolid.map((entrySolid: ReadonlyContent): ReadonlyContent =>
-        resolveContentSolid(entrySolid),
-      );
-    }
-    return resolvedSolid;
   },
   gridElementFromSolid = function gridElementFromSolid(
     elementSolid: LockedHTMLElement | null,
@@ -123,19 +108,28 @@ const { VIRTUALIZE_THRESHOLD } = showcaseGridMetricsModule,
     readonly node: DomainTypes.ShowcaseNode;
     readonly reorder: ShowcaseItemsGridContentProperties["reorder"];
   }): JSX.Element {
-    const itemProperties = createMemo(() => {
-      return gridItemProperties({
-        actions: properties.actions,
-        grid: properties.grid,
-        node: properties.node,
-        reorder: properties.reorder,
+    type GridItemProperties =
+      ShowcaseItemsGridTypes["ShowcaseGridItemProperties"];
+    type GridItemInteraction = ReturnType<typeof gridItemInteraction>;
+    const interaction = createMemo(
+        (): GridItemInteraction => {
+          return gridItemInteraction({
+            grid: properties.grid,
+            node: properties.node,
+            reorder: properties.reorder,
+          });
+        },
+        { equals: isSameGridItemInteraction },
+      ),
+      itemProperties = createMemo((): GridItemProperties => {
+        return gridItemPropertiesFromInteraction({
+          actions: properties.actions,
+          grid: properties.grid,
+          interaction: interaction(),
+          node: properties.node,
+        });
       });
-    });
-    const itemContent = createMemo((): ReadonlyContent => {
-      const itemElement = <ShowcaseGridItem {...itemProperties()} />;
-      return resolveContentSolid(itemElement);
-    });
-    return itemContent as unknown as JSX.Element;
+    return <ShowcaseGridItem {...itemProperties()} />;
   },
   GridItems = function GridItems(
     properties: Readonly<GridItemsProperties>,

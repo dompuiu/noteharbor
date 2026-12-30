@@ -56,6 +56,27 @@ interface SpringDrawerInput {
   readonly node: DomainTypes.ShowcaseNode;
 }
 
+type GridItemInteraction = Pick<
+  ShowcaseGridItemProperties,
+  | "drawerDraggedId"
+  | "drawerTarget"
+  | "dropPlacement"
+  | "isDragged"
+  | "isDrawerOpen"
+  | "isSpringing"
+>;
+type GridItemInteractionOptions = Pick<
+  GridItemOptions,
+  "grid" | "node" | "reorder"
+>;
+
+interface GridItemPropertiesFromInteractionOptions {
+  readonly actions: ReorderActions;
+  readonly grid: ShowcaseCellGridProperties;
+  readonly interaction: GridItemInteraction;
+  readonly node: DomainTypes.ShowcaseNode;
+}
+
 const nodeIdIfSolid = function nodeIdIfSolid(
     isActiveSolid: boolean,
     nodeIdSolid: number,
@@ -182,11 +203,10 @@ const nodeIdIfSolid = function nodeIdIfSolid(
     }
     return undefined;
   },
-  gridItemPropertiesSolid = function gridItemPropertiesSolid(
-    optionsSolid: Readonly<GridItemOptions>,
-  ): ShowcaseGridItemProperties {
+  gridItemInteractionSolid = function gridItemInteractionSolid(
+    optionsSolid: Readonly<GridItemInteractionOptions>,
+  ): GridItemInteraction {
     const {
-        actions: actionsSolid,
         grid: gridSolid,
         node: nodeSolid,
         reorder: reorderSolid,
@@ -195,7 +215,6 @@ const nodeIdIfSolid = function nodeIdIfSolid(
         nodeSolid.node_type === "grouping" &&
         reorderSolid.drawerId === nodeSolid.id;
     return {
-      actions: actionsSolid,
       drawerDraggedId: drawerDraggedIdForSolid(
         isDrawerOpenSolid,
         reorderSolid.draggedId,
@@ -208,19 +227,67 @@ const nodeIdIfSolid = function nodeIdIfSolid(
         reorderSolid.dropTarget,
         nodeSolid.id,
       ),
-      grid: gridSolid,
       isDragged: reorderSolid.draggedId === nodeSolid.id,
       isDrawerOpen: isDrawerOpenSolid,
       isSpringing:
         gridSolid.reorderEnabled && reorderSolid.springId === nodeSolid.id,
-      node: nodeSolid,
     };
+  },
+  isSameGridItemInteractionSolid = function isSameGridItemInteractionSolid(
+    leftSolid: Readonly<GridItemInteraction>,
+    rightSolid: Readonly<GridItemInteraction>,
+  ): boolean {
+    const hasSameDrawerTargetSolid =
+      leftSolid.drawerTarget === rightSolid.drawerTarget ||
+      (leftSolid.drawerTarget !== undefined &&
+        rightSolid.drawerTarget !== undefined &&
+        leftSolid.drawerTarget.childId === rightSolid.drawerTarget.childId &&
+        leftSolid.drawerTarget.parentId === rightSolid.drawerTarget.parentId &&
+        leftSolid.drawerTarget.placement === rightSolid.drawerTarget.placement);
+    return (
+      hasSameDrawerTargetSolid &&
+      leftSolid.drawerDraggedId === rightSolid.drawerDraggedId &&
+      leftSolid.dropPlacement === rightSolid.dropPlacement &&
+      leftSolid.isDragged === rightSolid.isDragged &&
+      leftSolid.isDrawerOpen === rightSolid.isDrawerOpen &&
+      leftSolid.isSpringing === rightSolid.isSpringing
+    );
+  },
+  gridItemPropertiesFromInteractionSolid =
+    function gridItemPropertiesFromInteractionSolid(
+      optionsSolid: Readonly<GridItemPropertiesFromInteractionOptions>,
+    ): ShowcaseGridItemProperties {
+      const {
+        actions: actionsSolid,
+        grid: gridSolid,
+        interaction: interactionSolid,
+        node: nodeSolid,
+      } = optionsSolid;
+      return {
+        ...interactionSolid,
+        actions: actionsSolid,
+        grid: gridSolid,
+        node: nodeSolid,
+      };
+    },
+  gridItemPropertiesSolid = function gridItemPropertiesSolid(
+    optionsSolid: Readonly<GridItemOptions>,
+  ): ShowcaseGridItemProperties {
+    return gridItemPropertiesFromInteractionSolid({
+      actions: optionsSolid.actions,
+      grid: optionsSolid.grid,
+      interaction: gridItemInteractionSolid(optionsSolid),
+      node: optionsSolid.node,
+    });
   },
   showcaseItemsGridItemModuleSolid = {
     cellReorderFor: cellReorderForSolid,
     cellReorderOptions: cellReorderOptionsSolid,
+    gridItemInteraction: gridItemInteractionSolid,
     gridItemProperties: gridItemPropertiesSolid,
+    gridItemPropertiesFromInteraction: gridItemPropertiesFromInteractionSolid,
     groupingCellProperties: groupingCellPropertiesSolid,
+    isSameGridItemInteraction: isSameGridItemInteractionSolid,
     itemCellProperties: itemCellPropertiesSolid,
     springDrawerProperties: springDrawerPropertiesSolid,
   };
