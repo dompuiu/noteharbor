@@ -4,6 +4,7 @@ import {
   createEffect,
   createMemo,
   createSignal,
+  onCleanup,
   onSettled,
 } from "solid-js";
 import { useLocation, useNavigate, useParams } from "@solidjs/router";
@@ -37,6 +38,7 @@ import noteViewModule from "../lib/note-view";
 import routesModule from "../lib/routes";
 import tableColumnsModule from "../lib/table-columns";
 import tableLoadBodiesModule from "./table-load-bodies";
+import noteDeletionConfirmModule from "../lib/table-note-deletion-confirm";
 import tableRouteModule, { type TableRoute } from "../lib/table-route";
 import tableViewStateModule from "../lib/table-view-state";
 import tagNamesModule from "../lib/tag-names";
@@ -61,6 +63,31 @@ interface CollectionScreenProperties {
 interface NotesTableHandoffState {
   readonly highlightNoteIds?: readonly number[];
   readonly toast?: string;
+}
+
+type TimerHandle = ReturnType<typeof setTimeout>;
+
+interface PendingReorderState {
+  readonly collectionId: number;
+  readonly notes: readonly DomainTypes.Note[];
+  readonly positionNoteId: number;
+}
+
+interface ReorderRollbackState {
+  readonly collectionId: number;
+  readonly notes: readonly DomainTypes.Note[];
+}
+
+interface ReorderUndoState {
+  readonly committedIds: readonly number[];
+  readonly noteId: number;
+  readonly position: number;
+  readonly previousNotes: readonly DomainTypes.Note[];
+}
+
+interface NoteRun {
+  readonly end: number;
+  readonly start: number;
 }
 
 class NullableReference<Value> implements LockedReferenceObject<Value | null> {
@@ -134,34 +161,61 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
     }
     return "unowned";
   },
-  insertionTarget = function insertionTarget(
-    start: number,
-    end: number,
+  clearTimer = function clearTimer(timer: TimerHandle | undefined): void {
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
+  },
+  selectedRunFromList = function selectedRunFromList(
+    list: readonly DomainTypes.Note[],
+    selected: Readonly<Set<number>>,
+  ): NoteRun | undefined {
+    const indices: number[] = [];
+    for (const [index, note] of list.entries()) {
+      if (selected.has(note.id)) {
+        indices.push(index);
+      }
+    }
+    if (indices.length === 0) {
+      return undefined;
+    }
+    const start = indices[0] ?? 0,
+      end = indices.at(-1) ?? start;
+    if (end - start + 1 !== indices.length) {
+      return undefined;
+    }
+    return { end, start };
+  },
+  moveNotesRun = function moveNotesRun(
+    list: readonly DomainTypes.Note[],
+    run: NoteRun | undefined,
     direction: number,
-  ): number {
+  ): readonly DomainTypes.Note[] | undefined {
+    if (!run) {
+      return undefined;
+    }
     if (direction < 0) {
-      return start - 1;
+      if (run.start <= 0) {
+        return undefined;
+      }
+      return [
+        ...list.slice(0, run.start - 1),
+        ...list.slice(run.start, run.end + 1),
+        list[run.start - 1],
+        ...list.slice(run.end + 1),
+      ];
     }
-    return end + 1;
-  },
-  insertionIndex = function insertionIndex(
-    start: number,
-    direction: number,
-  ): number {
-    if (direction < 0) {
-      return start - 1;
+    if (run.end >= list.length - 1) {
+      return undefined;
     }
-    return start + 1;
+    return [
+      ...list.slice(0, run.start),
+      list[run.end + 1],
+      ...list.slice(run.start, run.end + 1),
+      ...list.slice(run.end + 2),
+    ];
   },
-  dropPlacementIndex = function dropPlacementIndex(
-    targetIndex: number,
-    placement: TableViewTypes.DropPlacement,
-  ): number {
-    if (placement === "before") {
-      return targetIndex;
-    }
-    return targetIndex + 1;
-  },
+  REORDER_SAVE_DEBOUNCE_MS = 250,
   withColumns = function withColumns(
     state: DomainTypes.VisibleTableState,
     visibleColumnKeys: readonly string[],
@@ -234,6 +288,17 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
     index: number,
   ): DomainTypes.Note {
     return { ...note, display_order: note.display_order ?? index + 1 };
+  },
+  normalizeReorderPayload = function normalizeReorderPayload(
+    payloadNotes: readonly DomainTypes.Note[],
+    fallback: readonly DomainTypes.Note[],
+  ): readonly DomainTypes.Note[] {
+    if (payloadNotes.length === 0) {
+      return fallback;
+    }
+    return payloadNotes.map((note, index) =>
+      withFallbackDisplayOrder(note, index),
+    );
   },
   collectRemovedOrders = function collectRemovedOrders(
     noteList: readonly DomainTypes.Note[],
@@ -336,21 +401,6 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
   isDataColumnKey = function isDataColumnKey(key: string): boolean {
     return tableColumns.find((entry) => entry.key === key)?.kind === "data";
   },
-  selectedRunFromIndices = function selectedRunFromIndices(
-    indices: readonly number[],
-  ):
-    | {
-        readonly start: number;
-        readonly end: number;
-      }
-    | undefined {
-    const start = indices[0] ?? 0,
-      end = indices.at(-1) ?? start;
-    if (end - start + 1 !== indices.length) {
-      return undefined;
-    }
-    return { end, start };
-  },
   errorReason = function errorReason(error: unknown): unknown {
     if (Error.isError(error) && "reason" in error) {
       return error.reason;
@@ -365,7 +415,9 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       readonly canMoveSelectionUp: boolean;
       readonly canReorder: boolean;
       readonly onClear: () => void;
-      readonly onDelete: () => void;
+      readonly onDelete: (
+        reportWorkStarted?: () => void,
+      ) => Promise<void> | void;
       readonly onLeaveBackward: () => void;
       readonly onLeaveForward: () => void;
       readonly onMove: () => void;
@@ -373,6 +425,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       readonly onMoveSelectionUp: () => void;
       readonly onOwnership: () => void;
       readonly onTags: () => void;
+      readonly reorderLoading: boolean;
       readonly ownershipButtonRef: LockedReferenceObject<LockedHTMLButtonElement | null>;
       readonly ownershipOpen: boolean;
       readonly ownershipSaving: boolean;
@@ -403,13 +456,12 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
           ownershipButtonRef={properties.model.ownershipButtonRef}
           ownershipOpen={properties.model.ownershipOpen}
           ownershipSaving={properties.model.ownershipSaving}
-          saving={false}
+          saving={properties.model.reorderLoading}
           selectedCount={properties.model.selectedCount}
           selectionContiguous={properties.model.selectionContiguous}
           tagsButtonRef={properties.model.tagsButtonRef}
           tagsOpen={properties.model.tagsOpen}
           tagsSaving={properties.model.tagsSaving}
-          working={false}
         />
       </Show>
     );
@@ -546,6 +598,11 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       { reorderHint } = noteView,
       [showShortcutsHelp, setShowShortcutsHelp] = createSignal(false),
       [actionError, setActionError] = createSignal(""),
+      [reorderLoading, setReorderLoading] = createSignal(false),
+      [reorderAnnouncement, setReorderAnnouncement] = createSignal(""),
+      [reorderUndo, setReorderUndo] = createSignal<
+        ReorderUndoState | undefined
+      >(),
       [tagsOpen, setTagsOpen] = createSignal(false),
       [tagsSaving, setTagsSaving] = createSignal(false),
       [tagsError, setTagsError] = createSignal(""),
@@ -574,6 +631,9 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         new NullableReference<LockedHTMLButtonElement>(),
       ownershipButtonReference: LockedReferenceObject<LockedHTMLButtonElement | null> =
         new NullableReference<LockedHTMLButtonElement>(),
+      tagVocabularyRequestReference: LockedReferenceObject<number> = {
+        current: 0,
+      },
       confirmOpenReference: LockedReferenceObject<boolean> = { current: false },
       deferredAnchorFocusReference: LockedReferenceObject<boolean> = {
         current: false,
@@ -601,6 +661,18 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       reorderSaveInFlightReference: LockedReferenceObject<boolean> = {
         current: false,
       },
+      reorderSaveTimerReference: LockedReferenceObject<
+        TimerHandle | undefined
+      > = { current: undefined },
+      announcementTimerReference: LockedReferenceObject<
+        TimerHandle | undefined
+      > = { current: undefined },
+      pendingReorderReference: LockedReferenceObject<
+        PendingReorderState | undefined
+      > = { current: undefined },
+      reorderRollbackReference: LockedReferenceObject<
+        ReorderRollbackState | undefined
+      > = { current: undefined },
       editorDirtyReference: LockedReferenceObject<boolean> = { current: false },
       imagePreviewOpenReference: LockedReferenceObject<boolean> = {
         current: false,
@@ -844,187 +916,443 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         table.cursor.markActiveNote(noteId);
         slideshow.openSlideshow(noteId);
       },
-      applyReorderPayload = function applyReorderPayload(
-        collectionId: number,
-        normalized: readonly DomainTypes.Note[],
-        payload: { readonly notes: readonly DomainTypes.Note[] },
-      ): void {
-        if (parametersCollectionId() !== collectionId) {
-          return;
-        }
-        if (payload.notes.length > 0) {
-          setNotes(
-            payload.notes.map((note, index) =>
-              withFallbackDisplayOrder(note, index),
-            ),
-          );
-          return;
-        }
-        setNotes(normalized);
-      },
-      saveReorder = async function saveReorder(
-        collectionId: number,
+      applyReorderLocally = function applyReorderLocally(
         nextNotes: readonly DomainTypes.Note[],
-      ): Promise<void> {
-        const normalized = nextNotes.map((note, index) =>
-            withDisplayOrder(note, index),
-          ),
-          previous = notes();
-        setNotes(normalized);
-        reorderSaveInFlightReference.current = true;
+        movedNoteId: number | undefined,
+      ): readonly DomainTypes.Note[] {
+        const reordered = nextNotes.map((note, index) =>
+          withDisplayOrder(note, index),
+        );
+        setActionError("");
+        setNotes(reordered);
+        if (movedNoteId !== undefined) {
+          table.cursor.focusRowByNoteId(movedNoteId);
+        }
+        return reordered;
+      },
+      announceReorder = function announceReorder(message: string): void {
+        setReorderAnnouncement("");
+        clearTimer(announcementTimerReference.current);
+        announcementTimerReference.current = setTimeout(() => {
+          announcementTimerReference.current = undefined;
+          setReorderAnnouncement(message);
+        }, 0);
+      },
+      announceReorderBlock = function announceReorderBlock(
+        message: string | undefined,
+      ): void {
+        if (message !== undefined && message.length > 0) {
+          announceReorder(message);
+        }
+      },
+      recordCommittedReorder = function recordCommittedReorder(
+        committedNotes: readonly DomainTypes.Note[],
+        context: {
+          readonly offerUndo: boolean;
+          readonly positionNoteId: number | undefined;
+          readonly previousNotes: readonly DomainTypes.Note[];
+        },
+      ): void {
+        const position =
+          committedNotes.findIndex(
+            (note) => note.id === context.positionNoteId,
+          ) + 1;
+        if (
+          !context.offerUndo ||
+          position <= 0 ||
+          context.positionNoteId === undefined
+        ) {
+          setReorderUndo(undefined);
+        } else {
+          setReorderUndo({
+            committedIds: committedNotes.map((note) => note.id),
+            noteId: context.positionNoteId,
+            position,
+            previousNotes: context.previousNotes,
+          });
+        }
+        if (position > 0) {
+          announceReorder(
+            `Moved to position ${String(position)} of ${String(committedNotes.length)}`,
+          );
+        }
+      },
+      applyPersistedNotes = function applyPersistedNotes(options: {
+        readonly notes: readonly DomainTypes.Note[];
+        readonly offerUndo: boolean;
+        readonly ownerCollectionId: number;
+        readonly positionNoteId: number | undefined;
+        readonly previousNotes: readonly DomainTypes.Note[];
+      }): void {
+        if (
+          currentCollectionId() !== options.ownerCollectionId ||
+          pendingReorderReference.current !== undefined
+        ) {
+          return;
+        }
+        setNotes(options.notes);
+        recordCommittedReorder(options.notes, {
+          offerUndo: options.offerUndo,
+          positionNoteId: options.positionNoteId,
+          previousNotes: options.previousNotes,
+        });
+      },
+      rollbackPersistedNotes = function rollbackPersistedNotes(
+        ownerCollectionId: number,
+        previousNotes: readonly DomainTypes.Note[],
+        reorderError: unknown,
+      ): void {
+        if (currentCollectionId() !== ownerCollectionId) {
+          return;
+        }
+        setNotes(previousNotes);
+        setActionError(errorMessage(reorderError));
+      },
+      persistReorder = async function persistReorder(request: {
+        readonly offerUndo: boolean;
+        readonly ownerCollectionId: number;
+        readonly positionNoteId: number | undefined;
+        readonly previousNotes: readonly DomainTypes.Note[];
+        readonly reorderedNotes: readonly DomainTypes.Note[];
+      }): Promise<{
+        readonly notes: readonly DomainTypes.Note[];
+        readonly ok: boolean;
+      }> {
+        setReorderLoading(true);
         try {
           const payload = await reorderNotes(
-            normalized.map((note) => note.id),
-            collectionId,
+            request.reorderedNotes.map((note) => note.id),
+            request.ownerCollectionId,
           );
-          applyReorderPayload(collectionId, normalized, payload);
+          const committedNotes = normalizeReorderPayload(
+            payload.notes,
+            request.reorderedNotes,
+          );
+          applyPersistedNotes({ ...request, notes: committedNotes });
+          return { notes: committedNotes, ok: true };
         } catch (error) {
-          if (parametersCollectionId() === collectionId) {
-            setNotes(previous);
-          }
-          setActionError(errorMessage(error));
+          rollbackPersistedNotes(
+            request.ownerCollectionId,
+            request.previousNotes,
+            error,
+          );
+          return { notes: request.previousNotes, ok: false };
         } finally {
-          reorderSaveInFlightReference.current = false;
+          setReorderLoading(false);
         }
       },
-      handleSaveReorder = async function handleSaveReorder(
+      takePreviousRollbackNotes =
+        function takePreviousRollbackNotes(): readonly DomainTypes.Note[] {
+          const previousNotes =
+            reorderRollbackReference.current?.notes ?? orderedNotes();
+          clearTimer(reorderSaveTimerReference.current);
+          reorderSaveTimerReference.current = undefined;
+          pendingReorderReference.current = undefined;
+          reorderRollbackReference.current = undefined;
+          return previousNotes;
+        },
+      commitOrder = async function commitOrder(
         nextNotes: readonly DomainTypes.Note[],
+        movedNoteId: number | undefined,
+        options: {
+          readonly offerUndo?: boolean;
+          readonly positionNoteId?: number;
+        } = {},
       ): Promise<void> {
         const collectionId = currentCollectionId();
         if (collectionId === undefined) {
           return;
         }
-        await saveReorder(collectionId, nextNotes);
+        const previousNotes = takePreviousRollbackNotes(),
+          reorderedNotes = applyReorderLocally(nextNotes, movedNoteId);
+        await persistReorder({
+          offerUndo: options.offerUndo ?? true,
+          ownerCollectionId: collectionId,
+          positionNoteId: options.positionNoteId ?? movedNoteId,
+          previousNotes,
+          reorderedNotes,
+        });
       },
-      reorderList = function reorderList(
-        list: DomainTypes.Note[],
-        draggedIndex: number,
-        options: {
-          readonly placement: TableViewTypes.DropPlacement;
-          readonly targetNoteId: number;
+      finishPendingSave = async function finishPendingSave(
+        pending: PendingReorderState,
+      ): Promise<void> {
+        const rollbackNotes =
+            reorderRollbackReference.current?.notes ?? pending.notes,
+          result = await persistReorder({
+            offerUndo: true,
+            ownerCollectionId: pending.collectionId,
+            positionNoteId: pending.positionNoteId,
+            previousNotes: rollbackNotes,
+            reorderedNotes: pending.notes,
+          });
+        reorderSaveInFlightReference.current = false;
+        const queued = pendingReorderReference.current;
+        if (result.ok) {
+          if (!queued) {
+            reorderRollbackReference.current = undefined;
+          } else if (queued.collectionId === pending.collectionId) {
+            reorderRollbackReference.current = {
+              collectionId: pending.collectionId,
+              notes: result.notes,
+            };
+          }
+        } else if (!queued || queued.collectionId === pending.collectionId) {
+          pendingReorderReference.current = undefined;
+          reorderRollbackReference.current = undefined;
+        }
+      },
+      readPendingReorder = function readPendingReorder():
+        | PendingReorderState
+        | undefined {
+        return pendingReorderReference.current;
+      },
+      flushPendingReorder =
+        async function flushPendingReorder(): Promise<void> {
+          const pending = pendingReorderReference.current;
+          if (reorderSaveInFlightReference.current || !pending) {
+            return;
+          }
+          pendingReorderReference.current = undefined;
+          reorderSaveInFlightReference.current = true;
+          await finishPendingSave(pending);
+          if (readPendingReorder() === undefined) {
+            return;
+          }
+          clearTimer(reorderSaveTimerReference.current);
+          reorderSaveTimerReference.current = setTimeout(() => {
+            reorderSaveTimerReference.current = undefined;
+            void flushPendingReorder();
+          }, REORDER_SAVE_DEBOUNCE_MS);
         },
-      ): void {
-        const [dragged] = list.splice(draggedIndex, 1),
-          targetIndex = list.findIndex(
-            (note) => note.id === options.targetNoteId,
-          );
-        if (targetIndex === -1) {
+      schedulePendingFlush = function schedulePendingFlush(): void {
+        clearTimer(reorderSaveTimerReference.current);
+        reorderSaveTimerReference.current = setTimeout(() => {
+          reorderSaveTimerReference.current = undefined;
+          void flushPendingReorder();
+        }, REORDER_SAVE_DEBOUNCE_MS);
+      },
+      reorderUndoAvailable = function reorderUndoAvailable(): boolean {
+        const undo = reorderUndo();
+        if (undo === undefined) {
+          return false;
+        }
+        const currentNotes = orderedNotes();
+        return (
+          reorderRail() &&
+          currentNotes.length === undo.committedIds.length &&
+          currentNotes.every(
+            (note, index) => note.id === undo.committedIds[index],
+          )
+        );
+      },
+      canUndoReorder = function canUndoReorder(): boolean {
+        return (
+          !reorderLoading() &&
+          pendingReorderReference.current === undefined &&
+          reorderUndoAvailable()
+        );
+      },
+      handleUndoReorder = function handleUndoReorder(): void {
+        const undo = reorderUndo();
+        if (!canUndoReorder() || undo === undefined) {
           return;
         }
-        list.splice(
-          dropPlacementIndex(targetIndex, options.placement),
-          0,
-          dragged,
-        );
-        void handleSaveReorder(list);
+        void commitOrder(undo.previousNotes, undo.noteId, {
+          offerUndo: false,
+        });
       },
+      clearCollectionReorderState =
+        function clearCollectionReorderState(): void {
+          clearTimer(reorderSaveTimerReference.current);
+          reorderSaveTimerReference.current = undefined;
+          pendingReorderReference.current = undefined;
+          reorderRollbackReference.current = undefined;
+          setReorderUndo(undefined);
+        },
+      flushPendingReorderOnUnmount =
+        function flushPendingReorderOnUnmount(): void {
+          clearTimer(reorderSaveTimerReference.current);
+          reorderSaveTimerReference.current = undefined;
+          clearTimer(announcementTimerReference.current);
+          announcementTimerReference.current = undefined;
+          const pending = pendingReorderReference.current;
+          pendingReorderReference.current = undefined;
+          if (pending) {
+            void reorderNotes(
+              pending.notes.map((note) => note.id),
+              pending.collectionId,
+            ).catch(() => {
+              /* Persistence failure is not reported here. */
+            });
+          }
+        },
       handleReorder = function handleReorder(
         draggedNoteId: number | undefined,
         targetNoteId: number,
         placement: TableViewTypes.DropPlacement,
       ): void {
-        if (draggedNoteId === undefined || draggedNoteId === targetNoteId) {
+        if (
+          !reorderRail() ||
+          reorderLoading() ||
+          draggedNoteId === undefined ||
+          draggedNoteId === targetNoteId
+        ) {
           return;
         }
-        const list = [...orderedNotes()],
-          draggedIndex = list.findIndex((note) => note.id === draggedNoteId);
-        if (draggedIndex === -1) {
+        const currentNotes = orderedNotes(),
+          startIndex = currentNotes.findIndex(
+            (note) => note.id === draggedNoteId,
+          ),
+          targetIndex = currentNotes.findIndex(
+            (note) => note.id === targetNoteId,
+          );
+        if (startIndex === -1 || targetIndex === -1) {
           return;
         }
-        reorderList(list, draggedIndex, { placement, targetNoteId });
-      },
-      reorderNoteAt = function reorderNoteAt(
-        list: DomainTypes.Note[],
-        index: number,
-        targetIndex: number,
-      ): void {
-        const [note] = list.splice(index, 1);
-        list.splice(targetIndex, 0, note);
-        void handleSaveReorder(list);
+        if (
+          (placement === "before" && startIndex === targetIndex) ||
+          (placement === "after" && startIndex === targetIndex + 1)
+        ) {
+          return;
+        }
+        let insertIndex = targetIndex + (placement === "after" ? 1 : 0);
+        if (startIndex < insertIndex) {
+          insertIndex -= 1;
+        }
+        const nextNotes = [...currentNotes];
+        nextNotes.splice(insertIndex, 0, ...nextNotes.splice(startIndex, 1));
+        void commitOrder(nextNotes, draggedNoteId);
       },
       handleReorderNote = function handleReorderNote(
         noteId: number,
         direction: number,
       ): void {
-        const list = [...orderedNotes()],
-          index = list.findIndex((note) => note.id === noteId),
-          targetIndex = index + direction;
-        if (index === -1 || targetIndex < 0 || targetIndex >= list.length) {
+        if (reorderLoading()) {
           return;
         }
-        reorderNoteAt(list, index, targetIndex);
-      },
-      selectedRun = createMemo(
-        ():
-          | {
-              readonly start: number;
-              readonly end: number;
-            }
-          | undefined => {
-          const selected = selectedIdSet();
-          if (selected.size === 0) {
-            return undefined;
-          }
-          const indices: number[] = [];
-          for (const [index, note] of orderedNotes().entries()) {
-            if (selected.has(note.id)) {
-              indices.push(index);
-            }
-            if (indices.length === selected.size) {
-              break;
-            }
-          }
-          if (indices.length === 0) {
-            return undefined;
-          }
-          return selectedRunFromIndices(indices);
-        },
-      ),
-      moveSelectionBlock = function moveSelectionBlock(
-        list: DomainTypes.Note[],
-        run: {
-          readonly start: number;
-          readonly end: number;
-        },
-        direction: number,
-      ): void {
-        const block = list.splice(run.start, run.end - run.start + 1),
-          insertAt = insertionIndex(run.start, direction);
-        list.splice(insertAt, 0, ...block);
-        void handleSaveReorder(list);
-      },
-      moveSelectionFor = function moveSelectionFor(
-        run: {
-          readonly start: number;
-          readonly end: number;
-        },
-        direction: number,
-      ): void {
-        const list = [...orderedNotes()],
-          target = insertionTarget(run.start, run.end, direction);
-        if (target < 0 || target >= list.length) {
+        const currentNotes = orderedNotes(),
+          index = currentNotes.findIndex((note) => note.id === noteId);
+        if (index === -1) {
           return;
         }
-        moveSelectionBlock(list, run, direction);
+        const nextNotes = moveNotesRun(
+          currentNotes,
+          { end: index, start: index },
+          direction,
+        );
+        if (!nextNotes) {
+          return;
+        }
+        void commitOrder(nextNotes, noteId);
       },
+      selectedRun = createMemo((): NoteRun | undefined => {
+        const selected = selectedIdSet();
+        if (selected.size === 0) {
+          return undefined;
+        }
+        return selectedRunFromList(orderedNotes(), selected);
+      }),
       moveSelection = function moveSelection(direction: number): void {
-        const run = selectedRun();
+        if (!reorderRail() || reorderLoading()) {
+          return;
+        }
+        const currentNotes = orderedNotes(),
+          run = selectedRunFromList(currentNotes, new Set(selectedIds()));
         if (!run) {
           return;
         }
-        moveSelectionFor(run, direction);
+        const nextNotes = moveNotesRun(currentNotes, run, direction);
+        if (!nextNotes) {
+          return;
+        }
+        void commitOrder(nextNotes, undefined, {
+          positionNoteId: currentNotes[run.start].id,
+        });
       },
+      applyQueuedKeyboardReorder =
+        function applyQueuedKeyboardReorder(request: {
+          readonly collectionId: number;
+          readonly currentNotes: readonly DomainTypes.Note[];
+          readonly direction: number;
+          readonly focusNoteId: number | undefined;
+          readonly run: NoteRun;
+        }): void {
+          const nextNotes = moveNotesRun(
+            request.currentNotes,
+            request.run,
+            request.direction,
+          );
+          if (!nextNotes) {
+            return;
+          }
+          reorderRollbackReference.current ??= {
+            collectionId: request.collectionId,
+            notes: request.currentNotes,
+          };
+          const reorderedNotes = applyReorderLocally(
+            nextNotes,
+            request.focusNoteId,
+          );
+          pendingReorderReference.current = {
+            collectionId: request.collectionId,
+            notes: reorderedNotes,
+            positionNoteId: request.currentNotes[request.run.start].id,
+          };
+          schedulePendingFlush();
+        },
       handleKeyboardReorder = function handleKeyboardReorder(
         direction: number,
       ): void {
-        if (selectedIds().length > 0) {
-          moveSelection(direction);
+        const collectionId = currentCollectionId();
+        if (collectionId === undefined) {
           return;
         }
-        const focusedId = table.cursor.focusedRowIdRef.current;
-        if (focusedId !== undefined) {
-          handleReorderNote(focusedId, direction);
+        const currentNotes = orderedNotes(),
+          focusedId = table.cursor.focusedRowIdRef.current,
+          selectedIdList = selectedIds();
+        if (selectedIdList.length > 0) {
+          const run = selectedRunFromList(
+            currentNotes,
+            new Set(selectedIdList),
+          );
+          if (!run) {
+            announceReorderBlock("Select a continuous range to reorder");
+            return;
+          }
+          const focusedIndex = currentNotes.findIndex(
+            (note) => note.id === focusedId,
+          );
+          let focusNoteId = currentNotes[run.start].id;
+          if (
+            focusedId !== undefined &&
+            focusedIndex >= run.start &&
+            focusedIndex <= run.end
+          ) {
+            focusNoteId = focusedId;
+          }
+          applyQueuedKeyboardReorder({
+            collectionId,
+            currentNotes,
+            direction,
+            focusNoteId,
+            run,
+          });
+          return;
         }
+        if (focusedId === undefined) {
+          return;
+        }
+        const index = currentNotes.findIndex((note) => note.id === focusedId);
+        if (index === -1) {
+          return;
+        }
+        applyQueuedKeyboardReorder({
+          collectionId,
+          currentNotes,
+          direction,
+          focusNoteId: focusedId,
+          run: { end: index, start: index },
+        });
       },
       showToast = function showToast(
         message: string,
@@ -1032,19 +1360,30 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       ): void {
         toast?.show(message, tone);
       },
+      findNoteForDeletion = function findNoteForDeletion(
+        noteId: number,
+      ): DomainTypes.Note | undefined {
+        return (
+          notes().find((entry) => entry.id === noteId) ??
+          slideshow.slideshowNotes.find((entry) => entry.id === noteId)
+        );
+      },
       isDeleteNoteFlow = async function isDeleteNoteFlow(
         noteId: number,
         collectionId: number,
       ): Promise<boolean> {
-        const confirmed = await confirmation.confirm({
-          body: "This note will be removed from the collection.",
-          cancelLabel: "Cancel",
-          confirmLabel: "Delete",
-          title: "Delete note?",
-        });
+        const note = findNoteForDeletion(noteId),
+          confirmed = await confirmation.confirm({
+            ...noteDeletionConfirmModule.singleDeleteConfirmationOptions(
+              note,
+              noteId,
+            ),
+            cancelLabel: "Cancel",
+          });
         if (!confirmed) {
           return false;
         }
+        setActionError("");
         const removal = deleteFocusAfterRemoval(orderedNotes(), [noteId]),
           applyDeletionSuccessSolid = (): void => {
             if (isSlideshowOpen()) {
@@ -1118,31 +1457,33 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       deleteSelectionFlow = async function deleteSelectionFlow(
         ids: readonly number[],
         collectionId: number,
+        reportWorkStarted?: () => void,
       ): Promise<void> {
         const confirmed = await confirmation.confirm({
-          body: "These notes will be removed from the collection.",
+          ...noteDeletionConfirmModule.bulkDeleteConfirmationOptions(
+            ids,
+            orderedNotes(),
+            selectedIdSet(),
+          ),
           cancelLabel: "Cancel",
-          confirmLabel: "Delete",
-          title: `Delete ${String(ids.length)} selected ${pluralNote(ids.length)}?`,
         });
         if (!confirmed) {
           return;
         }
+        reportWorkStarted?.();
         await performDeleteSelection(ids, collectionId);
       },
-      handleDeleteSelection =
-        async function handleDeleteSelection(): Promise<void> {
-          const collectionId = currentCollectionId(),
-            ids = selectedIds();
-          if (
-            collectionId === undefined ||
-            ids.length === 0 ||
-            isConfirmOpen()
-          ) {
-            return;
-          }
-          await deleteSelectionFlow(ids, collectionId);
-        },
+      handleDeleteSelection = async function handleDeleteSelection(
+        reportWorkStarted?: () => void,
+      ): Promise<void> {
+        const collectionId = currentCollectionId(),
+          ids = selectedIds();
+        if (collectionId === undefined || ids.length === 0 || isConfirmOpen()) {
+          return;
+        }
+        setActionError("");
+        await deleteSelectionFlow(ids, collectionId, reportWorkStarted);
+      },
       handleCopyNote = function handleCopyNote(note: DomainTypes.Note): void {
         void copyNoteDetails(note)
           .then(() => {
@@ -1175,32 +1516,80 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
           setActionError(errorMessage(error));
         }
       },
+      closeTagsPanel = function closeTagsPanel(): void {
+        tagVocabularyRequestReference.current += 1;
+        setTagsOpen(false);
+        setTagsError("");
+        setTagVocabularyLoading(false);
+        requestAnimationFrame(() => {
+          tagsButtonReference.current?.focus();
+        });
+      },
       openTagsPanel = async function openTagsPanel(): Promise<void> {
-        if (tagsOpen()) {
-          setTagsOpen(false);
+        setTagVocabulary([]);
+        setTagVocabularyError("");
+        setTagsError("");
+        setOwnershipOpen(false);
+        setOwnershipError("");
+        setTagsOpen(true);
+        const collectionId = currentCollectionId(),
+          requestId = tagVocabularyRequestReference.current + 1;
+        tagVocabularyRequestReference.current = requestId;
+        setTagVocabularyLoading(true);
+        let payload: Awaited<ReturnType<typeof getTags>> | null = null,
+          loadError: unknown = null,
+          failed = false;
+        try {
+          payload = await getTags(collectionId);
+        } catch (error) {
+          failed = true;
+          loadError = error;
+        }
+        if (tagVocabularyRequestReference.current !== requestId) {
           return;
         }
-        setOwnershipOpen(false);
-        setTagsError("");
-        setTagsOpen(true);
-        const collectionId = currentCollectionId();
-        setTagVocabularyLoading(true);
-        setTagVocabularyError("");
-        try {
-          const payload = await getTags(collectionId);
+        if (failed) {
+          setTagVocabularyError(errorMessage(loadError));
+        } else if (payload !== null) {
           setTagVocabulary(payload.tags.map((tag) => tag.name));
-        } catch (error) {
-          setTagVocabularyError(errorMessage(error));
-        } finally {
-          setTagVocabularyLoading(false);
         }
+        setTagVocabularyLoading(false);
+      },
+      toggleTagsPanel = function toggleTagsPanel(): void {
+        if (tagsOpen()) {
+          closeTagsPanel();
+          return;
+        }
+        void openTagsPanel();
+      },
+      closeOwnershipPanel = function closeOwnershipPanel(): void {
+        setOwnershipOpen(false);
+        setOwnershipError("");
+        requestAnimationFrame(() => {
+          ownershipButtonReference.current?.focus();
+        });
+      },
+      openOwnershipPanel = function openOwnershipPanel(): void {
+        setOwnershipError("");
+        tagVocabularyRequestReference.current += 1;
+        setTagsOpen(false);
+        setTagsError("");
+        setTagVocabularyLoading(false);
+        setOwnershipOpen(true);
+      },
+      toggleOwnershipPanel = function toggleOwnershipPanel(): void {
+        if (ownershipOpen()) {
+          closeOwnershipPanel();
+          return;
+        }
+        openOwnershipPanel();
       },
       applyTagsSuccess = async function applyTagsSuccess(
         ids: readonly number[],
         payload: { readonly notes: readonly DomainTypes.Note[] },
       ): Promise<void> {
         setNotes((current) => mergeNotePayload(current, payload));
-        setTagsOpen(false);
+        closeTagsPanel();
         showToast(
           `Tags updated on ${String(ids.length)} ${pluralNote(ids.length)}`,
         );
@@ -1242,12 +1631,22 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         if (tagsSaving() || tagNames.length === 0) {
           return;
         }
-        const confirmed = await confirmation.confirm({
-          cancelLabel: "Cancel",
-          confirmLabel: "Remove all tags",
-          title: `Remove all tags from ${String(selectedNotes().length)} ${pluralNote(selectedNotes().length)}?`,
-        });
-        if (confirmed) {
+        const selectedCount = selectedNotes().length,
+          expectedIds = selectedNotes()
+            .map((note) => note.id)
+            .toSorted((left, right) => left - right)
+            .join(","),
+          confirmed = await confirmation.confirm({
+            body: "Every selected note loses every tag.",
+            cancelLabel: "Cancel",
+            confirmLabel: "Remove all tags",
+            title: `Remove all tags from ${String(selectedCount)} ${pluralNote(selectedCount)}?`,
+          });
+        const currentIds = selection
+          .selectedIds()
+          .toSorted((left, right) => left - right)
+          .join(",");
+        if (confirmed && currentIds === expectedIds) {
           await applyTags({ add: [], remove: tagNames });
         }
       },
@@ -1257,7 +1656,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         payload: { readonly notes: readonly DomainTypes.Note[] },
       ): Promise<void> {
         setNotes((current) => mergeNotePayload(current, payload));
-        setOwnershipOpen(false);
+        closeOwnershipPanel();
         showToast(
           `Marked ${String(ids.length)} ${pluralNote(ids.length)} as ${ownershipWord(isOwned)}`,
         );
@@ -1504,6 +1903,40 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         }
         return <span class="table-footer-segment">{hint}</span>;
       },
+      footerAnnouncer = function footerAnnouncer(): JSX.Element {
+        return (
+          <p aria-atomic="true" aria-live="polite" class="table-announcer">
+            {reorderAnnouncement()}
+          </p>
+        );
+      },
+      footerStatus = function footerStatus(): JSX.Element | undefined {
+        if (reorderLoading()) {
+          return (
+            <span class="table-footer-status">Saving manual order...</span>
+          );
+        }
+        const undo = reorderUndo();
+        if (undo !== undefined && reorderUndoAvailable()) {
+          return (
+            <span class="table-footer-status">
+              Moved to position {undo.position}
+              <span aria-hidden="true"> · </span>
+              <button
+                class="table-footer-undo"
+                onClick={(): void => {
+                  handleUndoReorder();
+                }}
+                title="Restore the order from before the last move"
+                type="button"
+              >
+                Undo
+              </button>
+            </span>
+          );
+        }
+        return undefined;
+      },
       selectedIdSetValue = (): ReadonlySet<number> => selectedIdSet(),
       handleRetry = function handleRetry(): void {
         if (collections.collectionsError) {
@@ -1705,10 +2138,36 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         );
       },
       handleMoveSelection = function handleMoveSelection(): void {
-        const ids = selectedIds();
+        const selected = new Set(selectedIds()),
+          ids = orderedNotes()
+            .filter((note) => selected.has(note.id))
+            .map((note) => note.id);
         if (ids.length > 0) {
           openMove(ids);
         }
+      },
+      bulkBarExitNoteId = function bulkBarExitNoteId(): number | undefined {
+        const active = table.cursor.activeNoteId();
+        if (
+          active !== undefined &&
+          orderedNotes().some((note) => note.id === active)
+        ) {
+          return active;
+        }
+        return selection.selectedIds().at(-1);
+      },
+      focusRowControlByNoteId = function focusRowControlByNoteId(
+        noteId: number | undefined,
+        selector: string,
+      ): void {
+        if (
+          noteId === undefined ||
+          orderedNotes().every((note) => note.id !== noteId)
+        ) {
+          focusAnchorReference.current?.focus({ preventScroll: true });
+          return;
+        }
+        table.cursor.requestFocus(noteId, { selector });
       },
       bulkBarModel = {
         barRef: bulkBarReference,
@@ -1725,14 +2184,24 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
           return reorderRail();
         },
         onClear: selection.clearSelection,
-        onDelete: (): void => {
-          void handleDeleteSelection();
+        onDelete: async function onDelete(
+          reportWorkStarted?: () => void,
+        ): Promise<void> {
+          await handleDeleteSelection(reportWorkStarted);
         },
         onLeaveBackward: (): void => {
-          table.cursor.focusLastRow();
+          selection.selectionTabArmedRef.current = false;
+          focusRowControlByNoteId(
+            bulkBarExitNoteId(),
+            'button[aria-haspopup="menu"]',
+          );
         },
         onLeaveForward: (): void => {
-          table.cursor.focusFirstRow();
+          selection.selectionTabArmedRef.current = false;
+          focusRowControlByNoteId(
+            bulkBarExitNoteId(),
+            'input[type="checkbox"]',
+          );
         },
         onMove: handleMoveSelection,
         onMoveSelectionDown: (): void => {
@@ -1741,20 +2210,17 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         onMoveSelectionUp: (): void => {
           moveSelection(-1);
         },
-        onOwnership: (): void => {
-          setTagsOpen(false);
-          setOwnershipError("");
-          setOwnershipOpen((open) => !open);
-        },
-        onTags: (): void => {
-          void openTagsPanel();
-        },
+        onOwnership: toggleOwnershipPanel,
+        onTags: toggleTagsPanel,
         ownershipButtonRef: ownershipButtonReference,
         get ownershipOpen(): boolean {
           return ownershipOpen();
         },
         get ownershipSaving(): boolean {
           return ownershipSaving();
+        },
+        get reorderLoading(): boolean {
+          return reorderLoading();
         },
         get selectedCount(): number {
           return selectedIds().length;
@@ -1935,9 +2401,33 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         setConditions([]);
         selection.clearSelection();
         setActionError("");
+        clearCollectionReorderState();
+        tagVocabularyRequestReference.current += 1;
         setTagsOpen(false);
+        setTagsError("");
+        setTagVocabulary([]);
+        setTagVocabularyError("");
+        setTagVocabularyLoading(false);
         setOwnershipOpen(false);
+        setOwnershipError("");
         closeMove();
+      },
+    );
+
+    let previousSelectedIdsKey = "";
+    createEffect(
+      () => selectedIds().join(","),
+      (key) => {
+        if (previousSelectedIdsKey === key) {
+          return;
+        }
+        previousSelectedIdsKey = key;
+        tagVocabularyRequestReference.current += 1;
+        setTagsOpen(false);
+        setTagsError("");
+        setTagVocabularyLoading(false);
+        setOwnershipOpen(false);
+        setOwnershipError("");
       },
     );
 
@@ -1999,7 +2489,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
           !collectionEditing.renamingCollection
         );
       },
-      canReorder: reorderRail,
+      canReorder: (): boolean => reorderRail() && !reorderLoading(),
       cancelCollectionRename: collectionEditing.cancelCollectionRename,
       clearFilters: (): void => {
         setConditions([]);
@@ -2030,6 +2520,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       onCancelCollectionEdit: collectionEditing.handleCancel,
       onKeyboardReorder: handleKeyboardReorder,
       onReorderBlock: (hint) => {
+        announceReorderBlock(hint);
         if (hint !== undefined && hint.length > 0) {
           showToast(hint, "info");
         }
@@ -2066,6 +2557,8 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       tableScreenRef: tableScreenReference,
       tableShellRef: tableShellReference,
     });
+
+    onCleanup(flushPendingReorderOnUnmount);
 
     onSettled((): (() => void) => {
       clearLegacyTableState();
@@ -2132,7 +2625,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
                     ariaLabel={`${collectionName()} table`}
                     bulkBar={<CollectionBulkBar model={bulkBarModel} />}
                     canMove={canMoveNotes()}
-                    canReorder={reorderRail()}
+                    canReorder={reorderRail() && !reorderLoading()}
                     canResetView={canResetView()}
                     columns={visibleColumns()}
                     conditions={conditions()}
@@ -2141,15 +2634,9 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
                     emptyView={orderedNotes().length === 0}
                     filterBarHandleRef={filterBarReference}
                     focusAnchorRef={focusAnchorReference}
-                    footerAnnouncer={undefined}
+                    footerAnnouncer={footerAnnouncer()}
                     footerHint={footerHint()}
-                    footerStatus={
-                      <Show when={table.find.status()}>
-                        <span class="table-footer-find">
-                          {table.find.status()}
-                        </span>
-                      </Show>
-                    }
+                    footerStatus={footerStatus()}
                     footerSummary={footerSummary()}
                     handlers={rowHandlers}
                     hideableColumns={hideableDataColumns}
@@ -2239,7 +2726,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
               void clearAllTags(tagNames);
             }}
             onClose={(): void => {
-              setTagsOpen(false);
+              closeTagsPanel();
             }}
             saving={tagsSaving()}
             vocabulary={tagVocabulary()}
@@ -2256,7 +2743,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
               void applyOwnership(isOwned);
             }}
             onClose={(): void => {
-              setOwnershipOpen(false);
+              closeOwnershipPanel();
             }}
             saving={ownershipSaving()}
           />

@@ -1,7 +1,13 @@
 /* oxlint-disable eslint/max-lines-per-function, eslint/max-lines, eslint/max-statements, vitest/max-expects, typescript/prefer-readonly-parameter-types -- Shared table component tests drive DOM events, focus and scroll metrics directly. */
 import { type Mock, describe, expect, test, vi } from "vitest";
 import { type Setter, createSignal } from "solid-js";
-import { fireEvent, render, screen } from "@solidjs/testing-library";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@solidjs/testing-library";
 import type { JSX } from "@solidjs/web";
 import TableBulkBar from "../src/components/table-bulk-bar";
 import TableEmptyContent from "../src/components/table-empty-content";
@@ -261,7 +267,6 @@ describe("table shared components", () => {
         tagsButtonRef: { current: missingButton() },
         tagsOpen: true,
         tagsSaving: false,
-        working: true,
       },
       busy = {
         ...properties,
@@ -295,7 +300,6 @@ describe("table shared components", () => {
     flushStagedWrites();
 
     expect(screen.getByText("1 selected")).toBeInTheDocument();
-    expect(screen.getByText("Working...")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Move 1 selected note up" }),
     ).not.toHaveAttribute("aria-disabled");
@@ -326,7 +330,7 @@ describe("table shared components", () => {
     fireEvent.click(screen.getByRole("button", { name: "Move to…" }));
     fireEvent.click(screen.getByRole("button", { name: "Tags…" }));
     fireEvent.click(screen.getByRole("button", { name: "Ownership…" }));
-    fireEvent.click(screen.getByRole("button", { name: "Working..." }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
 
     expect(properties.onMove).toHaveBeenCalled();
@@ -403,6 +407,80 @@ describe("table shared components", () => {
     );
 
     expect(properties.onLeaveForward).toHaveBeenCalledTimes(1);
+  });
+
+  test("bulk bar tracks delete working state and ignores duplicate requests", async () => {
+    expect.hasAssertions();
+
+    const pending = Promise.withResolvers<boolean>(),
+      onDelete = vi.fn<(reportWorkStarted?: () => void) => Promise<void>>(
+        async (reportWorkStarted) => {
+          reportWorkStarted?.();
+          await pending.promise;
+        },
+      );
+
+    render(() => {
+      const element = (
+        <TableBulkBar
+          canMove={false}
+          canMoveSelectionDown={false}
+          canMoveSelectionUp={false}
+          canReorder={false}
+          onClear={vi.fn<() => void>()}
+          onDelete={onDelete}
+          onLeaveBackward={vi.fn<() => void>()}
+          onLeaveForward={vi.fn<() => void>()}
+          onMove={vi.fn<() => void>()}
+          onMoveSelectionDown={vi.fn<() => void>()}
+          onMoveSelectionUp={vi.fn<() => void>()}
+          onOwnership={vi.fn<() => void>()}
+          onTags={vi.fn<() => void>()}
+          ownershipOpen={false}
+          ownershipSaving={false}
+          saving={false}
+          selectedCount={2}
+          selectionContiguous
+          tagsOpen={false}
+          tagsSaving={false}
+        />
+      );
+      return element;
+    });
+    flushStagedWrites();
+
+    {
+      const bar = screen.getByRole("region", { name: "Selection actions" }),
+        deleteButton = within(bar).getByRole("button", { name: "Delete" });
+
+      fireEvent.click(deleteButton);
+      flushStagedWrites();
+
+      expect(onDelete).toHaveBeenCalledTimes(1);
+      expect(
+        within(bar).getByRole("button", { name: "Working..." }),
+      ).toBeDisabled();
+      expect(bar).toHaveAttribute("aria-busy", "true");
+      expect(within(bar).getByRole("button", { name: "Tags…" })).toBeDisabled();
+
+      fireEvent.click(within(bar).getByRole("button", { name: "Working..." }));
+      fireEvent.keyDown(
+        within(bar).getByRole("button", { name: "Working..." }),
+        { key: "Enter" },
+      );
+      flushStagedWrites();
+
+      expect(onDelete).toHaveBeenCalledTimes(1);
+
+      pending.resolve(true);
+      await waitFor(() => {
+        expect(
+          within(bar).getByRole("button", { name: "Delete" }),
+        ).toBeEnabled();
+      });
+
+      expect(bar).not.toHaveAttribute("aria-busy");
+    }
   });
 
   test("find bar reflects query states and forwards input, step, close and search-all", () => {

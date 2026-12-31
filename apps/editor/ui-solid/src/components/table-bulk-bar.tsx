@@ -1,6 +1,6 @@
 /* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, typescript/prefer-readonly-parameter-types -- Bulk bar owns focus hand-off, move reasons and selection actions. */
+import { Show, createSignal } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { Show } from "solid-js";
 import ariaBoolean from "../lib/aria";
 import decorativeSvgReference from "../lib/svg-a11y";
 
@@ -11,7 +11,7 @@ interface TableBulkBarProperties {
   readonly canMoveSelectionUp: boolean;
   readonly canReorder: boolean;
   readonly onClear: () => void;
-  readonly onDelete: () => void;
+  readonly onDelete: (reportWorkStarted?: () => void) => Promise<void> | void;
   readonly onLeaveBackward: () => void;
   readonly onLeaveForward: () => void;
   readonly onMove: () => void;
@@ -30,7 +30,6 @@ interface TableBulkBarProperties {
   readonly tagsButtonRef?: { current: LockedHTMLButtonElement | null };
   readonly tagsOpen: boolean;
   readonly tagsSaving: boolean;
-  readonly working?: boolean;
 }
 
 interface MoveReasonOptions {
@@ -175,6 +174,7 @@ const moveArrowPath = function moveArrowPath(direction: "up" | "down"): string {
     return `The selection is already at the ${directionEdge(options.direction)}`;
   },
   MoveButton = function MoveButton(properties: {
+    readonly busy: boolean;
     readonly canMove: boolean;
     readonly contiguous: boolean;
     readonly direction: "up" | "down";
@@ -192,7 +192,7 @@ const moveArrowPath = function moveArrowPath(direction: "up" | "down"): string {
       },
       reasonId = (): string => `bulk-move-${properties.direction}-reason`,
       noun = (): string => selectedNotesNoun(properties.selectedCount),
-      isDisabled = (): boolean => reason() !== undefined;
+      isDisabled = (): boolean => properties.busy || reason() !== undefined;
     return (
       <>
         <button
@@ -222,8 +222,26 @@ const moveArrowPath = function moveArrowPath(direction: "up" | "down"): string {
   TableBulkBar = function TableBulkBar(
     properties: TableBulkBarProperties,
   ): JSX.Element {
-    const isBusy = function isBusy(): boolean {
+    const [working, setWorking] = createSignal(false),
+      workingReference = { current: false },
+      reportWorkStarted = function reportWorkStarted(): void {
+        workingReference.current = true;
+        setWorking(true);
+      },
+      handleDelete = async function handleDelete(): Promise<void> {
+        if (workingReference.current) {
+          return;
+        }
+        try {
+          await properties.onDelete(reportWorkStarted);
+        } finally {
+          workingReference.current = false;
+          setWorking(false);
+        }
+      },
+      isBusy = function isBusy(): boolean {
         return (
+          working() ||
           properties.saving ||
           properties.tagsSaving ||
           properties.ownershipSaving
@@ -273,19 +291,21 @@ const moveArrowPath = function moveArrowPath(direction: "up" | "down"): string {
         <span aria-hidden="true" class="table-bulk-bar-separator" />
         <Show when={properties.canReorder}>
           <MoveButton
+            busy={isBusy()}
             canMove={properties.canMoveSelectionUp}
             contiguous={properties.selectionContiguous}
             direction="up"
             onClick={properties.onMoveSelectionUp}
-            saving={isBusy()}
+            saving={properties.saving}
             selectedCount={properties.selectedCount}
           />
           <MoveButton
+            busy={isBusy()}
             canMove={properties.canMoveSelectionDown}
             contiguous={properties.selectionContiguous}
             direction="down"
             onClick={properties.onMoveSelectionDown}
-            saving={isBusy()}
+            saving={properties.saving}
             selectedCount={properties.selectedCount}
           />
         </Show>
@@ -343,11 +363,11 @@ const moveArrowPath = function moveArrowPath(direction: "up" | "down"): string {
           class="table-bulk-bar-delete"
           disabled={isBusy()}
           onClick={(): void => {
-            properties.onDelete();
+            void handleDelete();
           }}
           type="button"
         >
-          {deleteButtonLabel(properties.working === true)}
+          {deleteButtonLabel(working())}
         </button>
         <button
           aria-label="Clear selection"

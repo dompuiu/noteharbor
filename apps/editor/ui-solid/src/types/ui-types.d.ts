@@ -22,7 +22,7 @@ declare namespace UiTypes {
   interface ConfirmationOptions {
     readonly body?: string;
     readonly cancelLabel?: string;
-    readonly children?: ToastContent;
+    readonly children?: ToastContent | (() => ReadonlyContent);
     readonly confirmLabel?: string;
     readonly title: string;
   }

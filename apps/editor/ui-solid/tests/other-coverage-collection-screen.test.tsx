@@ -517,7 +517,7 @@ describe("collection screen branches", () => {
     }
     table.handlers.onDeleteNote(1);
     await settle();
-    const dialog = screen.getByRole("dialog", { name: "Delete note?" });
+    const dialog = screen.getByRole("dialog", { name: "Delete Unordered?" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
     await settle();
     expect(screen.getByTestId("row-ids")).toHaveTextContent("2");
