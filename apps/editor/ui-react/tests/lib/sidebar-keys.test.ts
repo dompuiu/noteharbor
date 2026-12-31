@@ -44,9 +44,9 @@ const { shiftArrowDirection, shouldIgnoreSidebarKey, sidebarKeyCommand } =
 
     test("takes Tab over only once the cursor is open", () => {
       expect.hasAssertions();
-      expect(sidebarKeyCommand(key("Tab"), inside)).toBe("next");
+      expect(sidebarKeyCommand(key("Tab"), inside)).toBe("tab-next");
       expect(sidebarKeyCommand(key("Tab", { shiftKey: true }), inside)).toBe(
-        "previous",
+        "tab-previous",
       );
       expect(
         sidebarKeyCommand(key("Tab"), { cursorOpen: false, inSidebar: true }),

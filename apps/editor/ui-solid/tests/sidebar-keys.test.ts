@@ -72,13 +72,13 @@ const { shiftArrowDirection, shouldIgnoreSidebarKey, sidebarKeyCommand } =
         cursorOpen: true,
         inSidebar: true,
       }),
-    ).toBe("next");
+    ).toBe("tab-next");
     expect(
       sidebarKeyCommand(keyEvent("Tab", { shiftKey: true }), {
         cursorOpen: true,
         inSidebar: true,
       }),
-    ).toBe("previous");
+    ).toBe("tab-previous");
     expect(
       sidebarKeyCommand(keyEvent("j"), {
         cursorOpen: true,

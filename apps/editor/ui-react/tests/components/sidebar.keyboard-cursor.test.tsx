@@ -1,6 +1,7 @@
+/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, eslint/max-statements, vitest/max-expects -- Sidebar keyboard scenarios share migration fixtures and group focus probes. */
 import { describe, expect, test, vi } from "vitest";
+import { screen, waitFor } from "@testing-library/react";
 import runWithSetupModule from "../support/run-with-setup";
-import { screen } from "@testing-library/react";
 import sidebarAssertionsSupport from "./sidebar.assertions.support";
 import sidebarSupport from "./sidebar.support";
 import userEvent from "@testing-library/user-event";
@@ -20,7 +21,14 @@ vi.mock("../../src/lib/api", () => {
   return returnValue;
 });
 
-const { CATALOG_ROUTES, renderSidebar, setupTest } = sidebarSupport,
+const {
+    CATALOG_ROUTES,
+    getCollections,
+    makeCollection,
+    renderSidebar,
+    reorderCollections,
+    setupTest,
+  } = sidebarSupport,
   { pressCursorKeyAndExpectDockOpen } = sidebarAssertionsSupport,
   openCursorScenario = async function openCursorScenario(): Promise<void> {
     const user = userEvent.setup();
@@ -132,6 +140,184 @@ const { CATALOG_ROUTES, renderSidebar, setupTest } = sidebarSupport,
       screen.getByRole("button", { name: "Pin sidebar" }),
     );
   },
+  tabRowActionsScenario =
+    async function tabRowActionsScenario(): Promise<void> {
+      const user = userEvent.setup();
+      await renderSidebar(CATALOG_ROUTES.collection(1));
+
+      await user.keyboard("{b}");
+      await user.keyboard("{Tab}");
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Default down" }),
+      );
+
+      await user.keyboard("{Tab}");
+
+      expect(document.activeElement).toHaveTextContent("Archive");
+
+      await user.keyboard("{Tab}");
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Archive up" }),
+      );
+
+      await user.keyboard("{Tab}");
+
+      expect(document.activeElement).toHaveTextContent("New collection");
+    },
+  tabBothRowActionsScenario =
+    async function tabBothRowActionsScenario(): Promise<void> {
+      const user = userEvent.setup();
+      vi.mocked(getCollections).mockResolvedValue({
+        collections: [
+          makeCollection({ id: 1, name: "Default", note_count: 2 }),
+          makeCollection({ id: 2, name: "Archive", note_count: 0 }),
+          makeCollection({ id: 3, name: "Third", note_count: 0 }),
+        ],
+      });
+      await renderSidebar(CATALOG_ROUTES.collection(1));
+
+      await user.keyboard("{b}");
+      await user.keyboard("{Tab}");
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Default down" }),
+      );
+
+      await user.keyboard("{Tab}");
+      await user.keyboard("{Tab}");
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Archive up" }),
+      );
+
+      await user.keyboard("{Tab}");
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Archive down" }),
+      );
+
+      await user.keyboard("{Tab}");
+
+      expect(document.activeElement).toHaveTextContent("Third");
+
+      await user.keyboard("{Shift>}{Tab}{/Shift}");
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Archive down" }),
+      );
+
+      await user.keyboard("{Shift>}{Tab}{/Shift}");
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Archive up" }),
+      );
+
+      await user.keyboard("{Shift>}{Tab}{/Shift}");
+
+      expect(document.activeElement).toHaveTextContent("Archive");
+
+      await user.keyboard("{Shift>}{Tab}{/Shift}");
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Default down" }),
+      );
+
+      await user.keyboard("{Shift>}{Tab}{/Shift}");
+
+      expect(document.activeElement).toHaveTextContent("Default");
+    },
+  tabShowcaseActionsScenario =
+    async function tabShowcaseActionsScenario(): Promise<void> {
+      const user = userEvent.setup();
+      await renderSidebar("/portfolio/showcases/1/view");
+
+      await user.keyboard("{b}");
+      await user.keyboard("{Tab}");
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Summer down" }),
+      );
+
+      await user.keyboard("{Tab}");
+      await user.keyboard("{Tab}");
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Vienna up" }),
+      );
+
+      await user.keyboard("{Tab}");
+
+      expect(document.activeElement).toHaveTextContent("New showcase");
+    },
+  arrowFromRowActionsScenario =
+    async function arrowFromRowActionsScenario(): Promise<void> {
+      const user = userEvent.setup();
+      await renderSidebar(CATALOG_ROUTES.collection(1));
+
+      await user.keyboard("{b}");
+      await user.keyboard("{Tab}");
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Default down" }),
+      );
+
+      await user.keyboard("{ArrowDown}");
+
+      expect(document.activeElement).toHaveTextContent("Archive");
+      expect(reorderCollections).not.toHaveBeenCalled();
+
+      await user.keyboard("{Tab}");
+      await user.keyboard("{ArrowUp}");
+
+      expect(document.activeElement).toHaveTextContent("Default");
+      expect(reorderCollections).not.toHaveBeenCalled();
+    },
+  shiftTabRowActionsScenario =
+    async function shiftTabRowActionsScenario(): Promise<void> {
+      const user = userEvent.setup();
+      await renderSidebar(CATALOG_ROUTES.collection(1));
+
+      await user.keyboard("{b}");
+      await user.keyboard("{j}");
+      await user.keyboard("{j}");
+
+      expect(document.activeElement).toHaveTextContent("New collection");
+
+      await user.keyboard("{Shift>}{Tab}{/Shift}");
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Archive up" }),
+      );
+
+      await user.keyboard("{Shift>}{Tab}{/Shift}");
+
+      expect(document.activeElement).toHaveTextContent("Archive");
+
+      await user.keyboard("{Shift>}{Tab}{/Shift}");
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Default down" }),
+      );
+
+      await user.keyboard("{Shift>}{Tab}{/Shift}");
+
+      expect(document.activeElement).toHaveTextContent("Default");
+    },
+  enterRowActionScenario =
+    async function enterRowActionScenario(): Promise<void> {
+      const user = userEvent.setup();
+      await renderSidebar(CATALOG_ROUTES.collection(1));
+
+      await user.keyboard("{b}");
+      await user.keyboard("{Tab}");
+      await user.keyboard("{Enter}");
+
+      await waitFor(() => {
+        expect(reorderCollections).toHaveBeenCalledWith([2, 1]);
+      });
+    },
   registerOpenTests = function registerOpenTests(): void {
     test("`b` opens the rail on the active option", async () => {
       expect.hasAssertions();
@@ -181,6 +367,42 @@ const { CATALOG_ROUTES, renderSidebar, setupTest } = sidebarSupport,
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, tabWrapScenario);
+    });
+
+    test("tab reaches a collection row's move arrows before the next row", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, tabRowActionsScenario);
+    });
+
+    test("tab reaches both move arrows before the next row", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, tabBothRowActionsScenario);
+    });
+
+    test("tab reaches a showcase row's move arrows before the next row", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, tabShowcaseActionsScenario);
+    });
+
+    test("arrows from a row's move arrows move the selection between rows", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, arrowFromRowActionsScenario);
+    });
+
+    test("shift+Tab walks back through a row's move arrows", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, shiftTabRowActionsScenario);
+    });
+
+    test("enter on a row's move arrow moves the row", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, enterRowActionScenario);
     });
   };
 

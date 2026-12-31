@@ -7,6 +7,7 @@ import type { NavigateFunction } from "react-router-dom";
 import sidebarCursorStopsModule from "./sidebar-cursor-stops";
 import sidebarFocusModule from "./sidebar-focus";
 import sidebarKeysModule from "./sidebar-keys";
+import sidebarRowTabModule from "./sidebar-row-tab";
 
 interface UseSidebarCursorActionsOptions {
   readonly cursorIndex: number | undefined;
@@ -46,6 +47,7 @@ interface SidebarCursorActionResult {
 }
 
 const {
+    activeSidebarMoveButton,
     cursorStepFor,
     handleOpenKey,
     handleRemainingCursorKey,
@@ -54,6 +56,7 @@ const {
   { doesRestoreReturnFocus, focusPageFallback, isPageFocus, takeReturnFocus } =
     sidebarFocusModule,
   { sidebarKeyCommand } = sidebarKeysModule,
+  { doesHandleSidebarRowTab } = sidebarRowTabModule,
   { activeStopIndex, stopIndexForRow } = sidebarModelModule,
   // Leaving the rail hands focus back to the control that opened it when there
   // Is one still on the page (a table row, the selection bar, a button), so the
@@ -142,6 +145,21 @@ const {
       steppedCursorIndex(current, cursorStepFor(command), count),
     );
   },
+  doesHandleTabFor = function doesHandleTabFor(
+    context: Readonly<SidebarCursorContext>,
+    direction: number,
+  ): boolean {
+    return doesHandleSidebarRowTab({
+      cursorIndex: context.cursorIndex,
+      cursorStops: context.cursorStops,
+      direction,
+      links: context.linksRef.current,
+      setCursorIndex: context.setCursorIndex,
+      stepCursor: (step): void => {
+        stepCursor(context, step);
+      },
+    });
+  },
   activateCursorStop = function activateCursorStop(
     context: Readonly<SidebarCursorContext>,
   ): void {
@@ -157,7 +175,10 @@ const {
   },
   createCursorKeyOptions = function createCursorKeyOptions(
     context: Readonly<SidebarCursorContext>,
-    command: Exclude<ReturnType<typeof sidebarKeyCommand>, "open">,
+    command: Exclude<
+      ReturnType<typeof sidebarKeyCommand>,
+      "open" | "tab-next" | "tab-previous"
+    >,
     event: LockedDOMKeyboardEvent,
   ): Parameters<typeof handleRemainingCursorKey>[0] {
     return {
@@ -171,6 +192,54 @@ const {
       },
     };
   },
+  isMoveButtonActivation = function isMoveButtonActivation(
+    command: ReturnType<typeof sidebarKeyCommand>,
+  ): boolean {
+    return (
+      command === "activate" &&
+      activeSidebarMoveButton(document.activeElement) !== undefined
+    );
+  },
+  handleTabCommand = function handleTabCommand(
+    context: Readonly<SidebarCursorContext>,
+    command: "tab-next" | "tab-previous",
+    event: LockedDOMKeyboardEvent,
+  ): void {
+    event.preventDefault();
+    let direction = -1;
+    if (command === "tab-next") {
+      direction = 1;
+    }
+    if (doesHandleTabFor(context, direction)) {
+      return;
+    }
+    if (direction > 0) {
+      stepCursor(context, "next");
+      return;
+    }
+    stepCursor(context, "previous");
+  },
+  // Text-entry controls keep the letter for typing.
+  handleCursorKeyCommand = function handleCursorKeyCommand(
+    context: Readonly<SidebarCursorContext>,
+    command: ReturnType<typeof sidebarKeyCommand>,
+    event: LockedDOMKeyboardEvent,
+  ): void {
+    if (command === "open") {
+      handleOpenKey(event, (): void => {
+        openCursor(context);
+      });
+      return;
+    }
+    if (isMoveButtonActivation(command)) {
+      return;
+    }
+    if (command === "tab-next" || command === "tab-previous") {
+      handleTabCommand(context, command, event);
+      return;
+    }
+    handleRemainingCursorKey(createCursorKeyOptions(context, command, event));
+  },
   handleCursorKey = function handleCursorKey(
     context: Readonly<SidebarCursorContext>,
     event: LockedDOMKeyboardEvent,
@@ -180,14 +249,7 @@ const {
       cursorOpen: context.cursorIndex !== undefined,
       inSidebar: isInSidebar,
     });
-    if (command === "open") {
-      // Text-entry controls keep the letter for typing.
-      handleOpenKey(event, () => {
-        openCursor(context);
-      });
-      return;
-    }
-    handleRemainingCursorKey(createCursorKeyOptions(context, command, event));
+    handleCursorKeyCommand(context, command, event);
   },
   // A click means "I'm leaving the rail". The browser focuses a clicked link, so
   // Without this the collapsed rail would keep keyboard focus and claim the

@@ -71,9 +71,10 @@ interface SidebarNavFrameProperties {
 // ↑/↓ and j/k move the cursor through every stop in DOM order — the pin
 // Toggle, then each row link/action; Home/End jump; Enter/Space activates the
 // Stop (pins the rail or follows the option); Escape returns focus to the
-// Control that opened the rail and collapses it. Tab cycles the stops like ↓,
-// And Shift+Tab like ↑, both wrapping off the ends, so the rail is left with
-// Escape.
+// Control that opened the rail and collapses it. On a reorderable row, Tab
+// Visits its move arrows before the next stop; elsewhere it steps like ↓.
+// Shift+Tab reverses that order, both wrapping off the ends, so the rail is
+// Left with Escape.
 //
 // Reordering has no mode. A saved collection or showcase row is always
 // Draggable while the rail is expanded or pinned: its grip appears on row

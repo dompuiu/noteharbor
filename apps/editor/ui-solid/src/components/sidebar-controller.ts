@@ -154,7 +154,13 @@ const { useCollections } = collectionsModule,
     sidebarGroups,
     stopIndexForRow,
   } = sidebarModelModule,
-  { stopFromActiveElement, stopFromCursorIndex } = sidebarCursorStopsModule,
+  {
+    activeSidebarMoveButton,
+    enabledMoveButtonsForStop,
+    hasActiveMoveButtonForStop,
+    stopFromActiveElement,
+    stopFromCursorIndex,
+  } = sidebarCursorStopsModule,
   { doesRestoreReturnFocus, focusPageFallback, isPageFocus, takeReturnFocus } =
     sidebarFocusModule,
   { shiftArrowDirection, shouldIgnoreSidebarKey, sidebarKeyCommand } =
@@ -551,6 +557,72 @@ const { useCollections } = collectionsModule,
       return (current - 1 + count) % count;
     });
   },
+  doesHandleTabFor = function doesHandleTabFor(
+    cursor: Readonly<SidebarCursorContext>,
+    direction: number,
+  ): boolean {
+    const active = document.activeElement;
+    if (!(active instanceof Element)) {
+      return false;
+    }
+    const activeMoveButton = activeSidebarMoveButton(active);
+    if (activeMoveButton) {
+      const buttons = enabledMoveButtonsForStop(activeMoveButton),
+        index = buttons.indexOf(activeMoveButton),
+        targetIndex = index + direction,
+        nextButton = buttons.at(targetIndex);
+      if (targetIndex >= 0 && nextButton) {
+        nextButton.focus({ preventScroll: true });
+        return true;
+      }
+      if (direction < 0) {
+        const rowLink = activeMoveButton
+          .closest(".sidebar-row")
+          ?.querySelector(".sidebar-link");
+        if (rowLink instanceof HTMLElement) {
+          rowLink.focus({ preventScroll: true });
+          return true;
+        }
+      }
+      if (direction > 0) {
+        stepCursorFor(cursor, "next");
+        return true;
+      }
+      stepCursorFor(cursor, "previous");
+      return true;
+    }
+    if (!active.matches(".sidebar-link, .sidebar-pin")) {
+      return false;
+    }
+    const buttons = enabledMoveButtonsForStop(active);
+    if (direction > 0) {
+      const firstButton = buttons.at(0);
+      if (firstButton) {
+        firstButton.focus({ preventScroll: true });
+        return true;
+      }
+      stepCursorFor(cursor, "next");
+      return true;
+    }
+    const current = cursor.cursorIndex();
+    if (current !== undefined) {
+      const count = cursor.stops().length,
+        previousIndex = (current - 1 + count) % count,
+        previousStop = cursor.stops().at(previousIndex);
+      if (previousStop?.kind === "item") {
+        const previousLink = stopElement(cursor, previousIndex),
+          previousButton = enabledMoveButtonsForStop(previousLink).at(-1);
+        if (previousButton) {
+          previousLink?.focus({ preventScroll: true });
+          previousButton.focus({ preventScroll: true });
+          cursor.setCursorIndex(previousIndex);
+          return true;
+        }
+      }
+    }
+    stepCursorFor(cursor, "previous");
+    return true;
+  },
   handleCursorKeyFor = function handleCursorKeyFor(
     context: Readonly<SidebarActionContext>,
     cursor: Readonly<SidebarCursorContext>,
@@ -573,9 +645,29 @@ const { useCollections } = collectionsModule,
     if (command === "none") {
       return;
     }
+    if (
+      command === "activate" &&
+      activeSidebarMoveButton(document.activeElement) !== undefined
+    ) {
+      return;
+    }
     event.preventDefault();
     if (command === "activate") {
       activateCursorStopFor(context, cursor, togglePinned);
+      return;
+    }
+    if (command === "tab-next" || command === "tab-previous") {
+      let direction = -1;
+      if (command === "tab-next") {
+        direction = 1;
+      }
+      if (!doesHandleTabFor(cursor, direction)) {
+        if (direction > 0) {
+          stepCursorFor(cursor, "next");
+          return;
+        }
+        stepCursorFor(cursor, "previous");
+      }
       return;
     }
     stepCursorFor(cursor, command);
@@ -781,6 +873,9 @@ const { useCollections } = collectionsModule,
           if (count > 0) {
             setCursorIndex(count - 1);
           }
+          return;
+        }
+        if (hasActiveMoveButtonForStop(element)) {
           return;
         }
         element?.focus({ preventScroll: true });

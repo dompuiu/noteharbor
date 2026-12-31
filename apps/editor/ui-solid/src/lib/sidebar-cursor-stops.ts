@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/one-var -- Cursor stop helpers guard DOM lookups before reading dataset indexes. */
+/* oxlint-disable eslint/capitalized-comments, eslint/one-var -- Cursor stop helpers guard DOM lookups before reading dataset indexes. */
 import type SidebarTypes from "../types/sidebar";
 
 type CursorItemStop = SidebarTypes.CursorItemStop;
@@ -49,7 +49,51 @@ const itemStopFrom = function itemStopFrom(
     }
     return itemStopFrom(cursorStops[index]);
   },
+  /* jscpd:ignore-start */
+  // Solid port mirrors the React sidebar row-tab focus helpers for behavior parity; jscpd skips the marked cross-app duplicate block.
+  enabledMoveButtonsForStop = function enabledMoveButtonsForStop(
+    stopElement: LockedElement | null | undefined,
+  ): readonly LockedHTMLElement[] {
+    const row = stopElement?.closest(".sidebar-row");
+    if (!row) {
+      return [];
+    }
+    const buttons: LockedHTMLElement[] = [];
+    for (const button of row.querySelectorAll(
+      "button.sidebar-move-button:not(:disabled)",
+    )) {
+      if (button instanceof HTMLElement) {
+        buttons.push(button);
+      }
+    }
+    return buttons;
+  },
+  activeSidebarMoveButton = function activeSidebarMoveButton(
+    active: LockedElement | null | undefined,
+  ): LockedHTMLElement | undefined {
+    if (
+      active instanceof HTMLElement &&
+      active.matches("button.sidebar-move-button")
+    ) {
+      return active;
+    }
+    return undefined;
+  },
+  hasActiveMoveButtonForStop = function hasActiveMoveButtonForStop(
+    stopElement: LockedElement | null | undefined,
+  ): boolean {
+    const stopRow = stopElement?.closest(".sidebar-row"),
+      activeButton = activeSidebarMoveButton(document.activeElement);
+    if (!stopRow || !activeButton) {
+      return false;
+    }
+    return activeButton.closest(".sidebar-row") === stopRow;
+  },
+  /* jscpd:ignore-end */
   sidebarCursorStopsModule = {
+    activeSidebarMoveButton,
+    enabledMoveButtonsForStop,
+    hasActiveMoveButtonForStop,
     stopFromActiveElement,
     stopFromCursorIndex,
   };

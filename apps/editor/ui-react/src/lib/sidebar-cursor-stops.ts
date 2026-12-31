@@ -4,7 +4,10 @@ import sidebarKeysModule from "./sidebar-keys";
 
 interface RemainingCursorKeyOptions {
   readonly activateCursorStop: () => void;
-  readonly command: Exclude<ReturnType<typeof sidebarKeyCommand>, "open">;
+  readonly command: Exclude<
+    ReturnType<typeof sidebarKeyCommand>,
+    "open" | "tab-next" | "tab-previous"
+  >;
   readonly event: LockedDOMKeyboardEvent;
   readonly stepCursor: (
     command: "next" | "previous" | "first" | "last",
@@ -62,6 +65,44 @@ const { ownsPrintableShortcut } = editableElementModule,
       }
       return itemStopFrom(cursorStops[index]);
     }
+  },
+  enabledMoveButtonsForStop = function enabledMoveButtonsForStop(
+    stopElement: LockedElement | null | undefined,
+  ): readonly LockedHTMLElement[] {
+    const row = stopElement?.closest(".sidebar-row"),
+      buttons: LockedHTMLElement[] = [];
+    if (!row) {
+      return buttons;
+    }
+    for (const button of row.querySelectorAll(
+      "button.sidebar-move-button:not(:disabled)",
+    )) {
+      if (button instanceof HTMLElement) {
+        buttons.push(button);
+      }
+    }
+    return buttons;
+  },
+  activeSidebarMoveButton = function activeSidebarMoveButton(
+    active: LockedElement | null | undefined,
+  ): LockedHTMLElement | undefined {
+    if (
+      active instanceof HTMLElement &&
+      active.matches("button.sidebar-move-button")
+    ) {
+      return active;
+    }
+    return undefined;
+  },
+  hasActiveMoveButtonForStop = function hasActiveMoveButtonForStop(
+    stopElement: LockedElement | null | undefined,
+  ): boolean {
+    const stopRow = stopElement?.closest(".sidebar-row"),
+      activeButton = activeSidebarMoveButton(document.activeElement);
+    if (!stopRow || !activeButton) {
+      return false;
+    }
+    return activeButton.closest(".sidebar-row") === stopRow;
   },
   cursorStepFor = function cursorStepFor(
     command: "next" | "previous" | "first" | "last",
@@ -126,10 +167,13 @@ const { ownsPrintableShortcut } = editableElementModule,
     return true;
   },
   sidebarCursorStopsModule = {
+    activeSidebarMoveButton,
     cursorStepFor,
     doesHandleSidebarArrow,
+    enabledMoveButtonsForStop,
     handleOpenKey,
     handleRemainingCursorKey,
+    hasActiveMoveButtonForStop,
     steppedCursorIndex,
     stopFromActiveElement,
     stopFromCursorIndex,

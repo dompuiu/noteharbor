@@ -32,43 +32,44 @@ const SHIFT_ARROW_DIRECTIONS: Record<string, number> = {
 
     return "none";
   },
-  isNextKey = function isNextKey(
-    event: LockedDOMKeyboardEvent,
-    isCursorOpen: boolean,
-  ): boolean {
-    const isTabActive = event.key === "Tab" && isCursorOpen;
-    return (
-      event.key === "ArrowDown" ||
-      event.key === "j" ||
-      (isTabActive && !event.shiftKey)
-    );
+  isNextKey = function isNextKey(event: LockedDOMKeyboardEvent): boolean {
+    return event.key === "ArrowDown" || event.key === "j";
   },
   isPreviousKey = function isPreviousKey(
     event: LockedDOMKeyboardEvent,
-    isCursorOpen: boolean,
   ): boolean {
-    const isTabActive = event.key === "Tab" && isCursorOpen;
-    return (
-      event.key === "ArrowUp" ||
-      event.key === "k" ||
-      (isTabActive && event.shiftKey)
-    );
+    return event.key === "ArrowUp" || event.key === "k";
+  },
+  tabCommand = function tabCommand(
+    event: LockedDOMKeyboardEvent,
+    isCursorOpen: boolean,
+  ): SidebarKeyCommand | undefined {
+    if (event.key !== "Tab" || !isCursorOpen) {
+      return undefined;
+    }
+    if (event.shiftKey) {
+      return "tab-previous";
+    }
+    return "tab-next";
   },
   insideSidebarCommand = function insideSidebarCommand(
     event: LockedDOMKeyboardEvent,
     isCursorOpen: boolean,
   ): SidebarKeyCommand {
     // Tab only takes over once the cursor is active ("b" opened the rail);
-    // Otherwise it keeps its native tab order. With the cursor on, Tab mirrors
-    // The arrows and wraps off the ends, so Escape is the way out.
-    if (isNextKey(event, isCursorOpen)) {
+    // Otherwise it keeps its native tab order. With the cursor on, Tab first
+    // Visits a row's move arrows and then wraps off the ends, so Escape is the
+    // Way out.
+    const tabCommandValue = tabCommand(event, isCursorOpen);
+    if (tabCommandValue !== undefined) {
+      return tabCommandValue;
+    }
+    if (isNextKey(event)) {
       return "next";
     }
-
-    if (isPreviousKey(event, isCursorOpen)) {
+    if (isPreviousKey(event)) {
       return "previous";
     }
-
     return remainingSidebarCommand(event);
   },
   shiftArrowDirection = function shiftArrowDirection(
@@ -120,7 +121,9 @@ type SidebarKeyCommand =
   | "previous"
   | "first"
   | "last"
-  | "activate";
+  | "activate"
+  | "tab-next"
+  | "tab-previous";
 
 interface SidebarKeyState {
   readonly cursorOpen: boolean;

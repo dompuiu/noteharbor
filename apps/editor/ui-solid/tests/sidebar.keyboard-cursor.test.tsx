@@ -15,8 +15,9 @@ vi.mock("../src/lib/api", async () => {
 });
 
 const { createShowcase, reorderCollections } = apiModule,
-  { makeCollection, makeShowcase } = fixturesModule,
-  { CATALOG_ROUTES, renderSidebar, setupTest } = sidebarSupport,
+  { makeShowcase } = fixturesModule,
+  { CATALOG_ROUTES, getCollections, makeCollection, renderSidebar, setupTest } =
+    sidebarSupport,
   {
     appendFocusedControl,
     appendFocusedTextInput,
@@ -182,6 +183,168 @@ const { createShowcase, reorderCollections } = apiModule,
 
     expect(document.activeElement).toHaveTextContent("New showcase");
   },
+  tabRowActionsScenario =
+    async function tabRowActionsScenario(): Promise<void> {
+      await renderSidebar(CATALOG_ROUTES.collection(1));
+
+      await keyboardScenario(["{b}", "{Tab}"]);
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Default down" }),
+      );
+
+      await keyboardScenario(["{Tab}"]);
+
+      expect(document.activeElement).toHaveTextContent("Archive");
+
+      await keyboardScenario(["{Tab}"]);
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Archive up" }),
+      );
+
+      await keyboardScenario(["{Tab}"]);
+
+      expect(document.activeElement).toHaveTextContent("New collection");
+    },
+  tabBothRowActionsScenario =
+    async function tabBothRowActionsScenario(): Promise<void> {
+      vi.mocked(getCollections).mockResolvedValue({
+        collections: [
+          makeCollection({ id: 1, name: "Default", note_count: 2 }),
+          makeCollection({ id: 2, name: "Archive", note_count: 0 }),
+          makeCollection({ id: 3, name: "Third", note_count: 0 }),
+        ],
+      });
+      await renderSidebar(CATALOG_ROUTES.collection(1));
+
+      await keyboardScenario(["{b}", "{Tab}"]);
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Default down" }),
+      );
+
+      await keyboardScenario(["{Tab}", "{Tab}"]);
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Archive up" }),
+      );
+
+      await keyboardScenario(["{Tab}"]);
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Archive down" }),
+      );
+
+      await keyboardScenario(["{Tab}"]);
+
+      expect(document.activeElement).toHaveTextContent("Third");
+
+      await keyboardScenario(["{Shift>}{Tab}{/Shift}"]);
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Archive down" }),
+      );
+
+      await keyboardScenario(["{Shift>}{Tab}{/Shift}"]);
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Archive up" }),
+      );
+
+      await keyboardScenario(["{Shift>}{Tab}{/Shift}"]);
+
+      expect(document.activeElement).toHaveTextContent("Archive");
+
+      await keyboardScenario(["{Shift>}{Tab}{/Shift}"]);
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Default down" }),
+      );
+
+      await keyboardScenario(["{Shift>}{Tab}{/Shift}"]);
+
+      expect(document.activeElement).toHaveTextContent("Default");
+    },
+  tabShowcaseActionsScenario =
+    async function tabShowcaseActionsScenario(): Promise<void> {
+      await renderSidebar("/portfolio/showcases/1/view");
+
+      await keyboardScenario(["{b}", "{Tab}"]);
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Summer down" }),
+      );
+
+      await keyboardScenario(["{Tab}", "{Tab}"]);
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Vienna up" }),
+      );
+
+      await keyboardScenario(["{Tab}"]);
+
+      expect(document.activeElement).toHaveTextContent("New showcase");
+    },
+  arrowFromRowActionsScenario =
+    async function arrowFromRowActionsScenario(): Promise<void> {
+      await renderSidebar(CATALOG_ROUTES.collection(1));
+
+      await keyboardScenario(["{b}", "{Tab}"]);
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Default down" }),
+      );
+
+      await keyboardScenario(["{ArrowDown}"]);
+
+      expect(document.activeElement).toHaveTextContent("Archive");
+      expect(reorderCollections).not.toHaveBeenCalled();
+
+      await keyboardScenario(["{Tab}", "{ArrowUp}"]);
+
+      expect(document.activeElement).toHaveTextContent("Default");
+      expect(reorderCollections).not.toHaveBeenCalled();
+    },
+  shiftTabRowActionsScenario =
+    async function shiftTabRowActionsScenario(): Promise<void> {
+      await renderSidebar(CATALOG_ROUTES.collection(1));
+
+      await keyboardScenario(["{b}", "{j}", "{j}"]);
+
+      expect(document.activeElement).toHaveTextContent("New collection");
+
+      await keyboardScenario(["{Shift>}{Tab}{/Shift}"]);
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Archive up" }),
+      );
+
+      await keyboardScenario(["{Shift>}{Tab}{/Shift}"]);
+
+      expect(document.activeElement).toHaveTextContent("Archive");
+
+      await keyboardScenario(["{Shift>}{Tab}{/Shift}"]);
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Move Default down" }),
+      );
+
+      await keyboardScenario(["{Shift>}{Tab}{/Shift}"]);
+
+      expect(document.activeElement).toHaveTextContent("Default");
+    },
+  enterRowActionScenario =
+    async function enterRowActionScenario(): Promise<void> {
+      mockSwapCollections();
+      await renderSidebar(CATALOG_ROUTES.collection(1));
+
+      await keyboardScenario(["{b}", "{Tab}", "{Enter}"]);
+
+      await waitFor(() => {
+        expect(reorderCollections).toHaveBeenCalledWith([2, 1]);
+      });
+    },
   nativeTabScenario = async function nativeTabScenario(): Promise<void> {
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
     screen.getByRole("link", { name: "All notes" }).focus();
@@ -483,6 +646,42 @@ describe("sidebar keyboard cursor", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(resetScenario, nativeTabScenario);
+  });
+
+  test("tab reaches a collection row's move arrows before the next row", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(resetScenario, tabRowActionsScenario);
+  });
+
+  test("tab reaches both move arrows before the next row", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(resetScenario, tabBothRowActionsScenario);
+  });
+
+  test("tab reaches a showcase row's move arrows before the next row", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(resetScenario, tabShowcaseActionsScenario);
+  });
+
+  test("arrows from a row's move arrows move the selection between rows", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(resetScenario, arrowFromRowActionsScenario);
+  });
+
+  test("shift+Tab walks back through a row's move arrows", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(resetScenario, shiftTabRowActionsScenario);
+  });
+
+  test("enter on a row's move arrow moves the row", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(resetScenario, enterRowActionScenario);
   });
 
   test("escape returns focus to the opener", async () => {

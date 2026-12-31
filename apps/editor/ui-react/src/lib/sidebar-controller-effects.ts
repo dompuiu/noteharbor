@@ -45,7 +45,8 @@ interface SidebarDragCleanupOptions {
 }
 
 const { shouldIgnoreSidebarKey } = sidebarKeysModule,
-  { doesHandleSidebarArrow } = sidebarCursorStopsModule,
+  { doesHandleSidebarArrow, hasActiveMoveButtonForStop } =
+    sidebarCursorStopsModule,
   landPendingMoveFocus = function landPendingMoveFocus(
     options: LandPendingMoveFocusOptions,
   ): void {
@@ -95,6 +96,21 @@ const { shouldIgnoreSidebarKey } = sidebarKeysModule,
     }
     options.handleCursorKey(event, isInSidebar);
   },
+  focusCursorLink = function focusCursorLink(
+    cursorIndex: number | undefined,
+    linksReference: {
+      readonly current: readonly (LockedHTMLElement | null)[];
+    },
+  ): void {
+    if (cursorIndex === undefined) {
+      return;
+    }
+    const link = linksReference.current[cursorIndex];
+    if (hasActiveMoveButtonForStop(link)) {
+      return;
+    }
+    link?.focus({ preventScroll: true });
+  },
   // Move DOM focus with the cursor so Tab/Escape and screen readers track it.
   // `preventScroll` matches every other focus call in the rail: without it
   // Each arrow press can scroll the navigating list, visibly shifting every
@@ -109,10 +125,7 @@ const { shouldIgnoreSidebarKey } = sidebarKeysModule,
       Reflect.set(linksRef.current, "length", cursorStops.length);
     }, [cursorStops.length, linksRef]);
     useEffect(() => {
-      if (cursorIndex === undefined) {
-        return;
-      }
-      linksRef.current[cursorIndex]?.focus({ preventScroll: true });
+      focusCursorLink(cursorIndex, linksRef);
     }, [cursorIndex, cursorStops.length, linksRef]);
     if (cursorIndex !== undefined && cursorIndex >= cursorStops.length) {
       setCursorIndex(cursorStops.length - 1);
