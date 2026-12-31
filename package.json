@@ -50,7 +50,7 @@
     "test": "pnpm run test:apps && pnpm run test:scripts",
     "test:apps": "pnpm run test:editor && pnpm run test:viewer",
     "test:editor": "pnpm run test:editor:rust && pnpm run test:editor:ui",
-    "test:editor:rust": "node scripts/prepare-rust-gate.js && node scripts/cargo-gate.js test --workspace",
+    "test:editor:rust": "node scripts/prepare-rust-gate.js && node scripts/cargo-gate.js test --workspace -- --format terse",
     "test:editor:rust:cov": "node scripts/check-cov.js",
     "test:editor:rust:cov:status": "node scripts/check-cov.js --status",
     "test:editor:ui": "pnpm --filter editor_ui_solid run test",
