@@ -20,6 +20,9 @@ import HighlightMatch from "./highlight-match";
 import TagSuggestionsToggle from "./tag-suggestions-toggle";
 import ariaBoolean from "../lib/aria";
 import decorativeSvgReference from "../lib/svg-a11y";
+import domTypeGuards from "../lib/dom-guards";
+import reactiveModule from "../lib/reactive";
+import scrollIntoViewIfSupported from "../lib/scroll-into-view";
 import tableColumnsModule from "../lib/table-columns";
 import tableFiltersModule from "../lib/table-filters";
 import tagsFieldHelpersModule from "./tags-field-helpers";
@@ -45,14 +48,22 @@ interface TableFilterBarProperties {
   readonly tagNames: readonly string[];
 }
 
+interface TagSuggestionPosition {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+}
+
 const { filterChipUnits, computeFilterChipPlan } = tableFilterChipsModule,
   { defaultFilterField, filterFieldLabel, filterPlaceholderFor } =
     tableFiltersModule,
   { rankTagSuggestions } = tagsFieldHelpersModule,
   { tagsColumnKey } = tableColumnsModule,
+  { createDomId } = reactiveModule,
   MODE_KEY = "noteharbor.filterCommitMode",
   TAG_LIST_ID = "table-filter-tag-suggestions",
   TAG_DROPDOWN_GAP = 6,
+  TAG_DROPDOWN_MIN_WIDTH = 220,
   filterFieldNames: readonly DomainTypes.FilterField[] = [
     "all",
     "collection_name",
@@ -204,21 +215,31 @@ const { filterChipUnits, computeFilterChipPlan } = tableFilterChipsModule,
   pixelValue = function pixelValue(value: number): string {
     return `${String(value)}px`;
   },
-  inputLeft = function inputLeft(
-    input: LockedHTMLInputElement | undefined,
-  ): string | undefined {
-    if (input === undefined) {
-      return undefined;
-    }
-    return pixelValue(input.getBoundingClientRect().left);
+  tagSuggestionPosition = function tagSuggestionPosition(
+    input: LockedHTMLInputElement,
+  ): TagSuggestionPosition {
+    const bounds = input.getBoundingClientRect();
+    return {
+      left: bounds.left,
+      top: bounds.bottom + TAG_DROPDOWN_GAP,
+      width: Math.max(bounds.width, TAG_DROPDOWN_MIN_WIDTH),
+    };
   },
-  inputTop = function inputTop(
-    input: LockedHTMLInputElement | undefined,
-  ): string | undefined {
-    if (input === undefined) {
+  createResizeObserver = function createResizeObserver(
+    onMove: () => void,
+  ): ResizeObserver | undefined {
+    if (typeof ResizeObserver === "undefined") {
       return undefined;
     }
-    return pixelValue(input.getBoundingClientRect().bottom + TAG_DROPDOWN_GAP);
+    return new ResizeObserver(onMove);
+  },
+  createIntersectionObserver = function createIntersectionObserver(
+    onMove: () => void,
+  ): IntersectionObserver | undefined {
+    if (typeof IntersectionObserver === "undefined") {
+      return undefined;
+    }
+    return new IntersectionObserver(onMove);
   },
   listAutocompleteFor = function listAutocompleteFor(
     field: DomainTypes.FilterField,
@@ -271,6 +292,8 @@ const { filterChipUnits, computeFilterChipPlan } = tableFilterChipsModule,
   },
   FilterChip = function FilterChip(properties: {
     readonly condition: DomainTypes.FilterCondition;
+    readonly editResetToken: number;
+    readonly filterInputId: string;
     readonly groupIndex: number;
     readonly index: number;
     readonly label: string;
@@ -296,6 +319,18 @@ const { filterChipUnits, computeFilterChipPlan } = tableFilterChipsModule,
         }
         return <span class="table-filter-facet-label">{properties.label}</span>;
       };
+    let previousResetToken = 0;
+    createEffect(
+      () => properties.editResetToken,
+      (token) => {
+        if (token === previousResetToken) {
+          return;
+        }
+        previousResetToken = token;
+        setEditing(false);
+        setDraft("");
+      },
+    );
     return (
       <span class="table-filter-unit">
         <Show when={properties.groupIndex > 0 && properties.index === 0}>
@@ -335,6 +370,7 @@ const { filterChipUnits, computeFilterChipPlan } = tableFilterChipsModule,
               aria-label={`Edit ${properties.label} filter`}
               autofocus
               class="table-filter-chip-input"
+              id={`${properties.filterInputId}-value`}
               name="filter value"
               onBlur={finish}
               onFocus={(event): void => {
@@ -363,6 +399,8 @@ const { filterChipUnits, computeFilterChipPlan } = tableFilterChipsModule,
     );
   },
   HiddenChipsButton = function HiddenChipsButton(properties: {
+    readonly editResetToken: number;
+    readonly filterInputId: string;
     readonly hidden: readonly FilterChipUnit[];
     readonly onCommitEdit: (id: string, raw: string) => void;
     readonly onRemove: (id: string) => void;
@@ -373,6 +411,8 @@ const { filterChipUnits, computeFilterChipPlan } = tableFilterChipsModule,
         return (
           <FilterChip
             condition={chip.condition}
+            editResetToken={properties.editResetToken}
+            filterInputId={properties.filterInputId}
             groupIndex={chip.groupIndex}
             index={chip.index}
             label={chip.label}
@@ -418,7 +458,8 @@ const { filterChipUnits, computeFilterChipPlan } = tableFilterChipsModule,
   TableFilterBar = function TableFilterBar(
     properties: TableFilterBarProperties,
   ): JSX.Element {
-    const fallbackField = properties.defaultField ?? defaultFilterField,
+    const filterInputId = createDomId("filter"),
+      fallbackField = properties.defaultField ?? defaultFilterField,
       [filterField, setFilterField] =
         createSignal<DomainTypes.FilterField>(fallbackField),
       [filterDraft, setFilterDraft] = createSignal(""),
@@ -427,6 +468,10 @@ const { filterChipUnits, computeFilterChipPlan } = tableFilterChipsModule,
       [modeAnnouncement, setModeAnnouncement] = createSignal(""),
       [tagOpen, setTagOpen] = createSignal(false),
       [tagIndex, setTagIndex] = createSignal(-1),
+      [tagPosition, setTagPosition] = createSignal<
+        TagSuggestionPosition | undefined
+      >(),
+      [editResetToken, setEditResetToken] = createSignal(0),
       searchInputReference: LockedReferenceObject<
         LockedHTMLInputElement | undefined
       > = {
@@ -452,7 +497,11 @@ const { filterChipUnits, computeFilterChipPlan } = tableFilterChipsModule,
         });
       }),
       isTagListVisible = function isTagListVisible(): boolean {
-        return filterField() === tagsColumnKey && tagOpen();
+        return (
+          filterField() === tagsColumnKey &&
+          tagOpen() &&
+          tagPosition() !== undefined
+        );
       },
       closeTags = function closeTags(): void {
         setTagOpen(false);
@@ -562,7 +611,7 @@ const { filterChipUnits, computeFilterChipPlan } = tableFilterChipsModule,
       doesCloseTagsOnEscape = function doesCloseTagsOnEscape(
         event: LockedDOMKeyboardEvent<LockedHTMLInputElement>,
       ): boolean {
-        if (!isTagListVisible()) {
+        if (!isTagListVisible() || tagMatches().length === 0) {
           return false;
         }
         event.stopPropagation();
@@ -620,6 +669,7 @@ const { filterChipUnits, computeFilterChipPlan } = tableFilterChipsModule,
       reset = function reset(): void {
         setFilterDraft("");
         setRangeRefused(false);
+        setEditResetToken((token) => token + 1);
         setFilterField(fallbackField);
         closeTags();
       },
@@ -648,6 +698,17 @@ const { filterChipUnits, computeFilterChipPlan } = tableFilterChipsModule,
         ];
         return options;
       }),
+      tagDropdownStyle = createMemo((): JSX.CSSProperties => {
+        const position = tagPosition();
+        if (position === undefined) {
+          return {};
+        }
+        return {
+          left: pixelValue(position.left),
+          top: pixelValue(position.top),
+          width: pixelValue(position.width),
+        };
+      }),
       outsideClick = function outsideClick(event: MouseEvent): void {
         const { target } = event;
         if (!(target instanceof Node)) {
@@ -667,6 +728,39 @@ const { filterChipUnits, computeFilterChipPlan } = tableFilterChipsModule,
         if (handleReference) {
           handleReference.current = handle;
         }
+      },
+    );
+
+    createEffect(
+      (): { readonly input: LockedHTMLInputElement } | undefined => {
+        if (filterField() !== tagsColumnKey || !tagOpen()) {
+          return undefined;
+        }
+        const input = searchInputReference.current;
+        if (input === undefined) {
+          return undefined;
+        }
+        return { input };
+      },
+      (target): (() => void) | undefined => {
+        if (target === undefined) {
+          setTagPosition(undefined);
+          return undefined;
+        }
+        const update = function update(): void {
+            setTagPosition(tagSuggestionPosition(target.input));
+          },
+          resizeObserver = createResizeObserver(update),
+          intersectionObserver = createIntersectionObserver(update);
+        update();
+        resizeObserver?.observe(document.documentElement);
+        intersectionObserver?.observe(
+          domTypeGuards.requireElement(target.input),
+        );
+        return (): void => {
+          resizeObserver?.disconnect();
+          intersectionObserver?.disconnect();
+        };
       },
     );
 
@@ -717,6 +811,7 @@ const { filterChipUnits, computeFilterChipPlan } = tableFilterChipsModule,
             aria-label={`Filter ${filterFieldLabel(filterField())}`}
             autocomplete="off"
             class="table-search-input"
+            id={filterInputId}
             name="filter"
             onBlur={(): void => {
               if (filterField() === tagsColumnKey) {
@@ -827,37 +922,52 @@ const { filterChipUnits, computeFilterChipPlan } = tableFilterChipsModule,
                 tagListReference.current = element ?? undefined;
               }}
               role="listbox"
-              style={{
-                left: inputLeft(searchInputReference.current),
-                "min-width": "220px",
-                top: inputTop(searchInputReference.current),
-              }}
+              style={tagDropdownStyle()}
             >
               <For each={tagMatches()}>
                 {(tag, index) => {
-                  const tagOption = (
-                    <button
-                      aria-selected={ariaBoolean(index() === tagIndex())}
-                      class={[
-                        "tags-filter-option",
-                        { "is-highlighted": index() === tagIndex() },
-                      ]}
-                      onClick={(): void => {
-                        commitDraft(tag);
-                        searchInputReference.current?.focus();
-                      }}
-                      onMouseDown={(event): void => {
-                        event.preventDefault();
-                      }}
-                      onMouseEnter={(): void => {
-                        setTagIndex(index());
-                      }}
-                      role="option"
-                      type="button"
-                    >
-                      <HighlightMatch query={filterDraft().trim()} text={tag} />
-                    </button>
-                  );
+                  const optionState: {
+                      element?: LockedHTMLButtonElement;
+                    } = {},
+                    isHighlighted = (): boolean => index() === tagIndex(),
+                    tagOption = (
+                      <button
+                        aria-selected={ariaBoolean(isHighlighted())}
+                        class={[
+                          "tags-filter-option",
+                          { "is-highlighted": isHighlighted() },
+                        ]}
+                        onClick={(): void => {
+                          commitDraft(tag);
+                          searchInputReference.current?.focus();
+                        }}
+                        onMouseDown={(event): void => {
+                          event.preventDefault();
+                        }}
+                        onMouseEnter={(): void => {
+                          setTagIndex(index());
+                        }}
+                        ref={(
+                          element: LockedHTMLButtonElement | null,
+                        ): void => {
+                          optionState.element = element ?? undefined;
+                        }}
+                        role="option"
+                        type="button"
+                      >
+                        <HighlightMatch
+                          query={filterDraft().trim()}
+                          text={tag}
+                        />
+                      </button>
+                    );
+                  createEffect(isHighlighted, (highlighted) => {
+                    if (highlighted) {
+                      scrollIntoViewIfSupported(optionState.element, {
+                        block: "nearest",
+                      });
+                    }
+                  });
                   return tagOption;
                 }}
               </For>
@@ -894,6 +1004,8 @@ const { filterChipUnits, computeFilterChipPlan } = tableFilterChipsModule,
                 const chipRow = (
                   <FilterChip
                     condition={chip.condition}
+                    editResetToken={editResetToken()}
+                    filterInputId={filterInputId}
                     groupIndex={chip.groupIndex}
                     index={chip.index}
                     label={chip.label}
@@ -906,6 +1018,8 @@ const { filterChipUnits, computeFilterChipPlan } = tableFilterChipsModule,
             </For>
             <Show when={hiddenUnits().length > 0}>
               <HiddenChipsButton
+                editResetToken={editResetToken()}
+                filterInputId={filterInputId}
                 hidden={hiddenUnits()}
                 onCommitEdit={commitEdit}
                 onRemove={removeCondition}

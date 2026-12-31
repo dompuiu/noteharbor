@@ -40,7 +40,10 @@ const {
     renameShowcase: renameShowcaseRequest,
     reorderShowcases: reorderShowcasesRequest,
   } = apiModule,
-  ShowcasesContext = createContext<ShowcasesContextValue>(),
+  MISSING_SHOWCASES = Symbol("missing-showcases"),
+  ShowcasesContext = createContext<
+    ShowcasesContextValue | typeof MISSING_SHOWCASES
+  >(MISSING_SHOWCASES),
   requestShowcases = async function requestShowcases(): Promise<ShowcasesLoad> {
     try {
       const payload = await getShowcases();
@@ -190,7 +193,11 @@ const {
     );
   },
   useShowcases = function useShowcases(): ShowcasesContextValue {
-    return useContext(ShowcasesContext);
+    const context = useContext(ShowcasesContext);
+    if (context === MISSING_SHOWCASES) {
+      throw new Error("useShowcases must be used inside ShowcasesProvider.");
+    }
+    return context;
   },
   showcasesModule = {
     ShowcasesProvider,

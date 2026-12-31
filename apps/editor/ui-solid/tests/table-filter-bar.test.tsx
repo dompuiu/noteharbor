@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/max-lines-per-function, eslint/max-lines, eslint/max-statements, vitest/max-expects, typescript/prefer-readonly-parameter-types -- Filter bar tests cover menu, draft commit modes, tag suggestions, chips, edit and outside clicks. */
+/* oxlint-disable eslint/max-lines-per-function, eslint/max-lines, eslint/max-statements, eslint/sort-imports, eslint/no-magic-numbers, eslint/class-methods-use-this, vitest/max-expects, vitest/padding-around-all, typescript/prefer-readonly-parameter-types, unicorn/no-null -- Filter bar tests cover menu, draft commit modes, anchored tag suggestions, chips, edit and outside clicks. */
 import TableFilterBar, {
   type TableFilterBarHandle,
 } from "../src/components/table-filter-bar";
@@ -6,6 +6,7 @@ import { describe, expect, test, vi } from "vitest";
 import { fireEvent, screen } from "@solidjs/testing-library";
 import type { JSX } from "@solidjs/web";
 import { createSignal } from "solid-js";
+import FakeResizeObserver from "./support/fake-resize-observer";
 import fixturesModule from "./support/fixtures";
 import renderInRouter from "./support/render-in-router";
 import solidHarness from "./support/solid-harness";
@@ -23,6 +24,42 @@ type ColumnSignal = ReturnType<typeof createSignal<FilterColumn[]>>;
 type WidthSignal = ReturnType<typeof createSignal<number | undefined>>;
 type BooleanSignal = ReturnType<typeof createSignal<boolean>>;
 type TagSignal = ReturnType<typeof createSignal<string[]>>;
+
+class FakeIntersectionObserver implements IntersectionObserver {
+  public static instances: FakeIntersectionObserver[] = [];
+  public readonly root: Element | Document | null = null;
+  public readonly rootMargin = "0px";
+  public readonly scrollMargin = "0px";
+  public readonly thresholds: readonly number[] = [];
+  public readonly callback: IntersectionObserverCallback;
+  public readonly observed: Element[] = [];
+  public disconnected = false;
+
+  public constructor(callback: IntersectionObserverCallback) {
+    this.callback = callback;
+    FakeIntersectionObserver.instances.push(this);
+  }
+
+  public observe(element: Element): void {
+    this.observed.push(element);
+  }
+
+  public unobserve(element: Element): void {
+    this.observed.splice(this.observed.indexOf(element), 1);
+  }
+
+  public disconnect(): void {
+    this.disconnected = true;
+  }
+
+  public takeRecords(): IntersectionObserverEntry[] {
+    return [];
+  }
+
+  public notify(): void {
+    this.callback([], this);
+  }
+}
 
 interface FilterBarHarness {
   readonly conditions: ConditionSignal[0];
@@ -757,6 +794,163 @@ describe("table filter bar", () => {
     expect(
       screen.getByRole("menuitemradio", { name: "Catalog" }),
     ).toBeInTheDocument();
+
+    rendered.unmount();
+  });
+
+  test("anchors tag suggestions with observers and scrolls the highlighted option", () => {
+    expect.hasAssertions();
+
+    localStorage.clear();
+    FakeResizeObserver.instances = [];
+    FakeIntersectionObserver.instances = [];
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
+    const { rendered } = renderFilterBar();
+    fireEvent.click(screen.getByRole("button", { name: /Filter field:/ }));
+    flushStagedWrites();
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Tags" }));
+    flushStagedWrites();
+    {
+      const input = screen.getByRole("searchbox", { name: "Filter Tags" }),
+        setBounds = function setBounds(
+          left: number,
+          bottom: number,
+          width: number,
+        ): void {
+          input.getBoundingClientRect =
+            function getBoundingClientRect(): DOMRect {
+              return {
+                bottom,
+                height: bottom - 60,
+                left,
+                right: left + width,
+                toJSON: (): Record<string, never> => ({}),
+                top: 60,
+                width,
+                x: left,
+                y: 60,
+              };
+            };
+        };
+      setBounds(40, 100, 320);
+      fireEvent.click(
+        screen.getByRole("button", { name: "Show tag suggestions" }),
+      );
+      flushStagedWrites();
+      {
+        const listbox = screen.getByRole("listbox", {
+            name: "Tag suggestions",
+          }),
+          resizeObserver = FakeResizeObserver.instances.at(-1),
+          intersectionObserver = FakeIntersectionObserver.instances.at(-1);
+
+        expect(listbox).toHaveStyle({
+          left: "40px",
+          top: "106px",
+          width: "320px",
+        });
+        expect(resizeObserver?.observed).toContain(document.documentElement);
+        expect(intersectionObserver?.observed).toContain(input);
+
+        setBounds(80, 250, 180);
+        resizeObserver?.notify();
+        flushStagedWrites();
+
+        expect(listbox).toHaveStyle({
+          left: "80px",
+          top: "256px",
+          width: "220px",
+        });
+
+        setBounds(60, 300, 260);
+        intersectionObserver?.notify();
+        flushStagedWrites();
+
+        expect(listbox).toHaveStyle({
+          left: "60px",
+          top: "306px",
+          width: "260px",
+        });
+      }
+      fireEvent.input(input, { target: { value: "al" } });
+      flushStagedWrites();
+      {
+        const options = screen.getAllByRole("option"),
+          scrollFns = options.map(() => vi.fn<() => void>());
+        for (const [index, option] of options.entries()) {
+          option.scrollIntoView = scrollFns[index];
+        }
+        fireEvent.keyDown(input, { key: "ArrowDown" });
+        flushStagedWrites();
+        expect(scrollFns[0]).toHaveBeenCalledWith({ block: "nearest" });
+        fireEvent.keyDown(input, { key: "ArrowDown" });
+        flushStagedWrites();
+        expect(scrollFns[1]).toHaveBeenCalledWith({ block: "nearest" });
+      }
+    }
+
+    rendered.unmount();
+  });
+
+  test("reset cancels inline chip editing and inputs use generated ids", () => {
+    expect.hasAssertions();
+
+    localStorage.clear();
+    const { handleRef, rendered } = renderFilterBar({
+        initialConditions: [
+          makeCondition({ field: "serial", id: "c1", value: "SER-1" }),
+        ],
+      }),
+      input = screen.getByRole("searchbox", { name: "Filter Catalog" }),
+      searchId = input.id;
+    expect(searchId).not.toBe("");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Edit Serial filter SER-1" }),
+    );
+    flushStagedWrites();
+    {
+      const editInput = screen.getByRole("textbox", {
+        name: "Edit Serial filter",
+      });
+      expect(editInput).toHaveAttribute("id", `${searchId}-value`);
+      handleRef.current?.reset();
+      flushStagedWrites();
+    }
+
+    expect(
+      screen.queryByRole("textbox", { name: "Edit Serial filter" }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Edit Serial filter SER-1" }),
+    ).toBeInTheDocument();
+    rendered.unmount();
+  });
+
+  test("escape leaves tag suggestions open when there are no matches", () => {
+    expect.hasAssertions();
+
+    localStorage.clear();
+    const onEscape = vi.fn<() => void>(),
+      { rendered } = renderFilterBar({ onEscape });
+    fireEvent.click(screen.getByRole("button", { name: /Filter field:/ }));
+    flushStagedWrites();
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Tags" }));
+    flushStagedWrites();
+    {
+      const input = screen.getByRole("searchbox", { name: "Filter Tags" });
+      fireEvent.input(input, { target: { value: "zzz" } });
+      flushStagedWrites();
+
+      expect(screen.getByText("No matching tags.")).toBeInTheDocument();
+      fireEvent.keyDown(input, { key: "Escape" });
+      flushStagedWrites();
+
+      expect(onEscape).toHaveBeenCalledTimes(1);
+      expect(
+        screen.getByRole("listbox", { name: "Tag suggestions" }),
+      ).toBeInTheDocument();
+    }
 
     rendered.unmount();
   });

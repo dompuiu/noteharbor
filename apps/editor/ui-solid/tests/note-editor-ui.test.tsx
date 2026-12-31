@@ -721,6 +721,14 @@ describe("note image slots", () => {
       ),
     ).toBeInTheDocument();
 
+    fireEvent.blur(emptyFront);
+    flushStagedWrites();
+
+    expect(emptyFront).not.toHaveClass("image-dropzone--active");
+    expect(screen.getAllByText("Choose, drop, or paste an image")).toHaveLength(
+      4,
+    );
+
     state.images?.setActivePasteSlot("image_back_full");
     flushStagedWrites();
     fireEvent.blur(emptyFront);

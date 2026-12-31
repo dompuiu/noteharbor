@@ -4,6 +4,7 @@ import { render, screen, waitFor } from "./support/solid-testing-library";
 import type DomainTypes from "../src/types/domain";
 import type { JSX } from "@solidjs/web";
 import apiModule from "../src/lib/api";
+import { createRoot } from "solid-js";
 import fixturesModule from "./support/fixtures";
 import noop from "./support/noop";
 import runWithSetupModule from "./support/run-with-setup";
@@ -337,5 +338,13 @@ describe("showcases provider", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, runMissingRenamedRow);
+  });
+
+  test("throws a clear guard error outside its provider", () => {
+    expect.hasAssertions();
+
+    expect(() => createRoot(() => useShowcases())).toThrow(
+      "useShowcases must be used inside ShowcasesProvider.",
+    );
   });
 });
