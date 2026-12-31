@@ -354,15 +354,16 @@ const { ArchiveGlyph, ExportGlyph, ImportGlyph } = archiveGlyphsModule,
           >
             <For each={propertiesSolid.items}>
               {(itemSolid) => {
-                const id = Number(itemSolid.id),
-                  optionSolid = (
-                    <ExportSelectionOptionSolid
-                      disabled={propertiesSolid.disabled}
-                      item={itemSolid}
-                      onToggle={propertiesSolid.onToggle}
-                      selected={propertiesSolid.selectedIds.includes(id)}
-                    />
-                  );
+                const optionSolid = (
+                  <ExportSelectionOptionSolid
+                    disabled={propertiesSolid.disabled}
+                    item={itemSolid}
+                    onToggle={propertiesSolid.onToggle}
+                    selected={propertiesSolid.selectedIds.includes(
+                      Number(itemSolid.id),
+                    )}
+                  />
+                );
                 return optionSolid;
               }}
             </For>
