@@ -1,6 +1,8 @@
-/* oxlint-disable typescript/prefer-readonly-parameter-types -- Drag scroll helpers read DOM references and drag state passed in by the view. */
+/* oxlint-disable eslint/capitalized-comments, typescript/prefer-readonly-parameter-types -- Drag scroll helpers read DOM references and drag state passed in by the view. */
+/* Solid port mirrors the React showcase source for behavior parity; jscpd skips the marked cross-app duplicate blocks. */
 import type TableViewTypes from "../types/table-view";
 
+/* jscpd:ignore-start */
 interface UseTableDragScrollOptions {
   readonly dragStateRef: LockedReferenceObject<TableViewTypes.DragState>;
   readonly tableScrollRef: LockedReferenceObject<LockedHTMLDivElement | null>;
@@ -54,6 +56,7 @@ const edgeScrollDelta = function edgeScrollDelta(
     }
     return { scroller, shell };
   },
+  /* jscpd:ignore-end */
   autoScrollTableShell = function autoScrollTableShell(
     context: Readonly<UseTableDragScrollOptions>,
     event: Readonly<{ readonly clientY: number }>,

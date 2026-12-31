@@ -1,4 +1,5 @@
-/* oxlint-disable eslint/init-declarations, eslint/max-lines-per-function, typescript/prefer-readonly-parameter-types, unicorn/no-null, unicorn-js/consistent-arrow-return-style -- Thumb preview owns one portal bubble's state, element registry and rAF-throttled scroll/resize sync. */
+/* oxlint-disable eslint/capitalized-comments, eslint/init-declarations, eslint/max-lines-per-function, typescript/prefer-readonly-parameter-types, unicorn/no-null, unicorn-js/consistent-arrow-return-style, unicorn-js/no-adjacent-block-comments -- Thumb preview owns one portal bubble's state, element registry and rAF-throttled scroll/resize sync. */
+/* Solid port mirrors the React showcase source for behavior parity; jscpd skips the marked cross-app duplicate blocks. */
 import { type Setter, createEffect, createSignal } from "solid-js";
 
 interface ThumbPreviewState {
@@ -65,6 +66,7 @@ const THUMB_PREVIEW_MARGIN = 8,
       ),
     );
   },
+  /* jscpd:ignore-start */
   computeThumbPreviewPosition = function computeThumbPreviewPosition(
     thumbElement: LockedHTMLElement,
     scrollerElement: LockedHTMLDivElement,
@@ -95,6 +97,7 @@ const THUMB_PREVIEW_MARGIN = 8,
       `translate(${String(position.left)}px, ${String(position.top)}px)`,
     );
   },
+  /* jscpd:ignore-end */
   repositionThumbPreview = function repositionThumbPreview(
     options: Readonly<SyncThumbPreviewOptions>,
     previewNoteId: number,

@@ -26,6 +26,11 @@ type ReorderableCellAttributes = Omit<ReorderableCellProperties, "children">;
 type CardRender = ReturnType<typeof renderCatalogEntryCard>;
 type GridCellKind = "catalog" | "grouping" | "note";
 
+interface ShowcaseItemCellProperties {
+  readonly cell: () => ReorderableCellAttributes;
+  readonly renderCard: CardRender;
+}
+
 interface ShowcaseNodeDrawerProperties {
   readonly actions: ReorderActions;
   readonly draggedId: number | undefined;
@@ -116,6 +121,26 @@ const { isCatalogEntry, isContainer, showcaseNodeLabel } =
       </Show>
     );
   },
+  ShowcaseItemCell = function ShowcaseItemCell(
+    properties: ShowcaseItemCellProperties,
+  ): JSX.Element {
+    return (
+      <ShowcaseReorderableCell
+        container={properties.cell().container}
+        drawer={properties.cell().drawer}
+        embedded={properties.cell().embedded}
+        label={properties.cell().label}
+        menu={properties.cell().menu}
+        nodeId={properties.cell().nodeId}
+        reorder={properties.cell().reorder}
+        springing={properties.cell().springing}
+        targetChildren={properties.cell().targetChildren}
+        title={properties.cell().title}
+      >
+        {properties.renderCard}
+      </ShowcaseReorderableCell>
+    );
+  },
   itemCellForSolid = function itemCellForSolid(
     propertiesSolid: Readonly<ShowcaseGridItemProperties>,
     flagsSolid: ShowcaseNodeMenuFlags,
@@ -136,20 +161,7 @@ const { isCatalogEntry, isContainer, showcaseNodeLabel } =
         });
       });
     return (
-      <ShowcaseReorderableCell
-        container={cellSolid().container}
-        drawer={cellSolid().drawer}
-        embedded={cellSolid().embedded}
-        label={cellSolid().label}
-        menu={cellSolid().menu}
-        nodeId={cellSolid().nodeId}
-        reorder={cellSolid().reorder}
-        springing={cellSolid().springing}
-        targetChildren={cellSolid().targetChildren}
-        title={cellSolid().title}
-      >
-        {renderCardSolid}
-      </ShowcaseReorderableCell>
+      <ShowcaseItemCell cell={() => cellSolid()} renderCard={renderCardSolid} />
     );
   },
   ShowcaseCatalogCell = function ShowcaseCatalogCell(
@@ -200,20 +212,7 @@ const { isCatalogEntry, isContainer, showcaseNodeLabel } =
         () => properties.isSpringing,
       );
     return (
-      <ShowcaseReorderableCell
-        container={cellSolid().container}
-        drawer={cellSolid().drawer}
-        embedded={cellSolid().embedded}
-        label={cellSolid().label}
-        menu={cellSolid().menu}
-        nodeId={cellSolid().nodeId}
-        reorder={cellSolid().reorder}
-        springing={cellSolid().springing}
-        targetChildren={cellSolid().targetChildren}
-        title={cellSolid().title}
-      >
-        {renderCardSolid}
-      </ShowcaseReorderableCell>
+      <ShowcaseItemCell cell={() => cellSolid()} renderCard={renderCardSolid} />
     );
   },
   gridCellKindForSolid = function gridCellKindForSolid(
