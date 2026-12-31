@@ -160,10 +160,10 @@ pnpm build:editor:tauri:macos
 ```
 
 The Tauri package builds the selected UI (Solid by default), embeds the Rust
-server and web app, and copies a bundled data directory into the user data
-folder when its database is newer. Set `NOTE_HARBOR_UI=react` or pass
-`--ui react` to the Tauri commands to build and launch the React app with
-`src-tauri/tauri.react.conf.json`. See the
+server, ships the UI once as the `web-dist` resource, and copies a bundled
+data directory into the user data folder when its database is newer. Set
+`NOTE_HARBOR_UI=react` or pass `--ui react` to the Tauri commands to build and
+launch the React app with `src-tauri/tauri.react.conf.json`. See the
 [Solid parity report](docs/solid-parity.md) for screen coverage, timing
 instrumentation, and residual risks.
 

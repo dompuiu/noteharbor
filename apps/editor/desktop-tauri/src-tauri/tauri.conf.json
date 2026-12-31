@@ -4,7 +4,7 @@
   "version": "2.28.0",
   "identifier": "com.noteharbor.editor",
   "build": {
-    "frontendDist": "../../ui-solid/dist",
+    "frontendDist": [],
     "beforeDevCommand": "pnpm --dir . build:web:watch",
     "beforeBuildCommand": "pnpm --dir . build:web"
   },

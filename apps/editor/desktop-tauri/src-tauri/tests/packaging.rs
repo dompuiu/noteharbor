@@ -7,9 +7,12 @@
 //! `allowToChangeInstallationDirectory: true` parity).
 //!
 //! `data` is deliberately NOT bundled (`8150d52`): the shell seeds the
-//! user's data dir on first run instead. The source path (`../../ui-solid/dist`)
-//! is intentionally NOT asserted for existence: it is a gitignored build
-//! input that only exists after a seed/dev build or `beforeBuildCommand`.
+//! user's data dir on first run instead. The UI is shipped only once, as the
+//! `web-dist` resource; `frontendDist` is an empty file list so Tauri embeds
+//! no second copy in the exe (the window loads the embedded server URL).
+//! The source path (`../../ui-solid/dist`) is intentionally NOT asserted for
+//! existence: it is a gitignored build input that only exists after a
+//! seed/dev build or `beforeBuildCommand`.
 
 use std::path::PathBuf;
 
@@ -62,9 +65,10 @@ fn frontend_dist_and_build_hook_reuse_tauri_web_build() {
         .get("build")
         .expect("tauri.conf.json has a build section");
     assert_eq!(
-        build.get("frontendDist").and_then(Value::as_str),
-        Some("../../ui-solid/dist"),
-        "frontendDist is tauri.conf-relative, so it keeps the src-tauri depth",
+        build.get("frontendDist"),
+        Some(&Value::Array(Vec::new())),
+        "frontendDist must be an empty file list so Tauri embeds no UI assets \
+         (the window loads the embedded server URL and web-dist is the only UI copy)",
     );
     // No devUrl: the shell window loads the embedded-server URL from
     // main.rs in both dev and release, so `tauri dev` must not wait on a
@@ -95,15 +99,11 @@ fn frontend_dist_and_build_hook_reuse_tauri_web_build() {
 }
 
 #[test]
-fn react_config_swaps_frontend_dist_and_web_dist_resource() {
+fn react_config_swaps_web_dist_resource() {
     let config = load_react_config();
-    let build = config
-        .get("build")
-        .expect("tauri.react.conf.json has a build section");
-    assert_eq!(
-        build.get("frontendDist").and_then(Value::as_str),
-        Some("../../ui-react/dist"),
-        "the React config points Tauri at the opt-in React UI build",
+    assert!(
+        config.get("build").is_none(),
+        "the React config leaves frontendDist alone: it already embeds no assets",
     );
     let resources = bundle(&config)
         .get("resources")

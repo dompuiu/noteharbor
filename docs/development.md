@@ -239,9 +239,12 @@ every dependency and takes minutes.
 
 ## Tauri builds and desktop Chrome
 
-The Tauri package builds the selected UI (Solid by default) and embeds the
-Rust server and web app. `NOTE_HARBOR_UI=react` or `--ui react` selects the
-opt-in React app and the `tauri.react.conf.json` config override. The shell
+The Tauri package builds the selected UI (Solid by default), embeds the Rust
+server, and ships the UI once as the `web-dist` resource. `build.frontendDist`
+is an empty file list so Tauri embeds no second UI copy in the exe; the window
+loads the embedded server URL and the server serves `web-dist`.
+`NOTE_HARBOR_UI=react` or `--ui react` selects the opt-in React app and the
+`tauri.react.conf.json` config override. The shell
 copies a bundled data directory into the app data folder when its database is
 newer. On Windows and macOS, the packaged app launches a CDP-enabled
 Chrome when Auto Populate needs one and the configured CDP endpoint is not

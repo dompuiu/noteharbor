@@ -20,7 +20,12 @@ path = "src/lib.rs"
 axum = { version = "0.8", features = ["multipart"] }
 chromiumoxide = { version = "0.9" }
 futures = { version = "0.3" }
-image = "0.25"
+image = { version = "0.25", default-features = false, features = [
+  "jpeg",
+  "png",
+  "gif",
+  "webp",
+] }
 mime_guess = "2"
 r2d2 = "0.8"
 r2d2_sqlite = { version = "0.37", features = ["bundled"] }
