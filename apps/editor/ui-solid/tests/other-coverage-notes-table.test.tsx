@@ -1,6 +1,7 @@
 /* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, eslint/max-statements, eslint/one-var, eslint/sort-keys, typescript/no-unsafe-type-assertion, typescript/prefer-readonly-parameter-types, vitest/max-expects, eslint/sort-imports, eslint/arrow-body-style, typescript/explicit-function-return-type, unicorn/no-null, eslint/no-magic-numbers, vitest/padding-around-all, vitest/no-conditional-in-test, unicorn-js/consistent-arrow-return-style, unicorn-js/try-complexity -- Notes table view branch tests capture child props and drive rail measurement. */
 import { describe, expect, test, vi } from "vitest";
 import { fireEvent, screen } from "@solidjs/testing-library";
+import { createSignal } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import NotesTableView from "../src/components/notes-table-view";
 import fakeResizeObserver from "./support/fake-resize-observer";
@@ -77,6 +78,31 @@ const { tableColumns } = tableColumnsModule,
   { flushStagedWrites } = solidHarness,
   noop = function noop(): void {
     return;
+  },
+  RailDraft = function RailDraft(): JSX.Element {
+    const [draft, setDraft] = createSignal("");
+    return (
+      <input
+        aria-label="Rail draft"
+        onInput={(event): void => {
+          setDraft(event.currentTarget.value);
+        }}
+        value={draft()}
+      />
+    );
+  },
+  makeRect = function makeRect(top: number, bottom: number): () => DOMRect {
+    return (): DOMRect => ({
+      bottom,
+      height: bottom - top,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top,
+      width: 1000,
+      x: 0,
+      y: top,
+    });
   },
   makeHandlers = function makeHandlers(): TableViewTypes.RowHandlers {
     return {
@@ -270,6 +296,75 @@ describe("notes table view branches", () => {
     expect(card.railActions).toBeUndefined();
     expect(card.railControls).toBeUndefined();
     hidden.unmount();
+  });
+
+  test("keeps rail controls mounted while shortcuts help is open", () => {
+    expect.hasAssertions();
+    const [showShortcutsHelp, setShowShortcutsHelp] = createSignal(false);
+    const rendered = renderInRouter(() => (
+      <NotesTableView
+        {...makeProperties({
+          railStart: <RailDraft />,
+          showShortcutsHelp: showShortcutsHelp(),
+        })}
+      />
+    ));
+    flushStagedWrites();
+    const input = screen.getByRole("textbox", { name: "Rail draft" });
+    fireEvent.input(input, { target: { value: "draft value" } });
+    flushStagedWrites();
+
+    setShowShortcutsHelp(true);
+    flushStagedWrites();
+
+    const card = captured.card as {
+      readonly railActions?: unknown;
+      readonly railControls?: unknown;
+    };
+    expect(card.railActions).toBeDefined();
+    expect(card.railControls).toBeDefined();
+    expect(screen.getByRole("textbox", { name: "Rail draft" })).toHaveValue(
+      "draft value",
+    );
+    rendered.unmount();
+  });
+
+  test("auto-scrolls table rows while dragging near the shell edges", () => {
+    expect.hasAssertions();
+    const properties = makeProperties(),
+      scroller = document.createElement("div"),
+      shell = document.createElement("div");
+    scroller.scrollTop = 200;
+    scroller.getBoundingClientRect = makeRect(160, 560);
+    shell.getBoundingClientRect = makeRect(100, 600);
+    properties.table.cursor.scrollRef.current = scroller;
+    Reflect.set(properties.shellRef, "current", shell);
+    (
+      properties.dragStateRef as LockedReferenceObject<TableViewTypes.DragState>
+    ).current = {
+      draggedNoteId: 1,
+      dropTarget: undefined,
+    };
+    const rendered = renderInRouter(() => <NotesTableView {...properties} />);
+    flushStagedWrites();
+    const card = captured.card as {
+      readonly onDragOver?: (event: { readonly clientY: number }) => void;
+    };
+    if (!card.onDragOver) {
+      throw new Error("Expected TableCard to receive onDragOver");
+    }
+
+    card.onDragOver({ clientY: 590 });
+    expect(scroller.scrollTop).toBeGreaterThan(200);
+
+    scroller.scrollTop = 200;
+    card.onDragOver({ clientY: 160 });
+    expect(scroller.scrollTop).toBeLessThan(200);
+
+    scroller.scrollTop = 200;
+    card.onDragOver({ clientY: 350 });
+    expect(scroller.scrollTop).toBe(200);
+    rendered.unmount();
   });
 
   test("pockets stable and missing rail measurements from observers", () => {

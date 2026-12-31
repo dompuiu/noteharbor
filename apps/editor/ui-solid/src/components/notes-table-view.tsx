@@ -23,6 +23,7 @@ import imagePreloadModule from "../lib/image-preload";
 import tableFilterChipsModule from "../lib/table-filter-chips";
 import tableSurfaceHelpersModule from "../lib/table-surface-helpers";
 import tableThumbnailLookaheadModule from "../lib/table-thumbnail-lookahead";
+import useTableDragScroll from "../lib/use-table-drag-scroll";
 
 interface TableController {
   readonly columnPan: TableViewTypes.ColumnPan;
@@ -299,10 +300,13 @@ const { ColumnPicker } = columnPickerModule,
       [hasScrolled, setHasScrolled] = createSignal(false),
       [thumbnailsPaused, setThumbnailsPaused] = createSignal(false),
       hasRailChrome = function hasRailChrome(): boolean {
-        return (
-          (properties.showToolbar ?? true) && !properties.showShortcutsHelp
-        );
+        return properties.showToolbar ?? true;
       },
+      autoScrollTableShell = useTableDragScroll({
+        dragStateRef: untrack(() => properties.dragStateRef),
+        tableScrollRef: untrack(() => properties.table.cursor.scrollRef),
+        tableShellRef: untrack(() => properties.shellRef),
+      }),
       railWidth = (): number | undefined =>
         properties.table.tableWidth() ?? undefined,
       isCompact = (): boolean => {
@@ -464,6 +468,7 @@ const { ColumnPicker } = columnPickerModule,
           cardClassName={properties.cardClassName}
           chipsOwnLine={chipBudget().ownLine}
           focusAnchorRef={properties.focusAnchorRef}
+          onDragOver={autoScrollTableShell}
           railActions={railActionsSlot()}
           railActionsRef={railActionsReference}
           railControls={railControlsSlot()}
