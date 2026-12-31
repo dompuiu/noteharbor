@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/capitalized-comments, eslint/max-lines-per-function, unicorn-js/no-adjacent-block-comments -- The showcase-items-grid-item module keeps the ported React structure and co-located handlers. */
+/* oxlint-disable eslint/capitalized-comments, eslint/max-lines, eslint/max-lines-per-function, unicorn-js/no-adjacent-block-comments -- The showcase-items-grid-item module keeps the ported React structure, shared equality helpers, and co-located handlers. */
 /* Solid port mirrors the React showcase source for behavior parity; jscpd skips the marked cross-app duplicate blocks. */
 /* jscpd:ignore-start */
 import type { ComponentProps } from "solid-js";
@@ -253,6 +253,17 @@ const nodeIdIfSolid = function nodeIdIfSolid(
       leftSolid.isSpringing === rightSolid.isSpringing
     );
   },
+  isSameGridItemPropertiesSolid = function isSameGridItemPropertiesSolid(
+    leftSolid: Readonly<ShowcaseGridItemProperties>,
+    rightSolid: Readonly<ShowcaseGridItemProperties>,
+  ): boolean {
+    return (
+      leftSolid.actions === rightSolid.actions &&
+      leftSolid.grid === rightSolid.grid &&
+      leftSolid.node === rightSolid.node &&
+      isSameGridItemInteractionSolid(leftSolid, rightSolid)
+    );
+  },
   gridItemPropertiesFromInteractionSolid =
     function gridItemPropertiesFromInteractionSolid(
       optionsSolid: Readonly<GridItemPropertiesFromInteractionOptions>,
@@ -288,6 +299,7 @@ const nodeIdIfSolid = function nodeIdIfSolid(
     gridItemPropertiesFromInteraction: gridItemPropertiesFromInteractionSolid,
     groupingCellProperties: groupingCellPropertiesSolid,
     isSameGridItemInteraction: isSameGridItemInteractionSolid,
+    isSameGridItemProperties: isSameGridItemPropertiesSolid,
     itemCellProperties: itemCellPropertiesSolid,
     springDrawerProperties: springDrawerPropertiesSolid,
   };

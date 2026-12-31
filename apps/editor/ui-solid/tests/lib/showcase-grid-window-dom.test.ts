@@ -39,6 +39,19 @@ const { attachGridWindowListeners } = showcaseGridWindowDomModule,
       callback(0);
     }
   },
+  makeResizeEntry = function makeResizeEntry(
+    target: Element,
+    width: number,
+    height: number,
+  ): {
+    readonly contentRect: {
+      readonly height: number;
+      readonly width: number;
+    };
+    readonly target: Element;
+  } {
+    return { contentRect: { height, width }, target };
+  },
   expectScrollerListeners = function expectScrollerListeners(): void {
     const frames = createFrameRecorder(),
       onResize = vi.fn<() => void>(),
@@ -124,5 +137,52 @@ describe("showcase grid window DOM listeners coverage", () => {
     expect.hasAssertions();
 
     expectWindowListeners();
+  });
+
+  test("refreshes only when grid width or scroller size changes", () => {
+    expect.hasAssertions();
+
+    const frames = createFrameRecorder(),
+      onResize = vi.fn<() => void>(),
+      onScroll = vi.fn<() => void>(),
+      grid = document.createElement("div"),
+      scroller = document.createElement("div");
+    FakeResizeObserver.instances.length = 0;
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    document.body.append(grid, scroller);
+    const detach = attachGridWindowListeners({
+        grid: domTypeGuards.requireHTMLElement(grid),
+        onResize,
+        onScroll,
+        scroller: domTypeGuards.requireHTMLElement(scroller),
+      }),
+      [created] = FakeResizeObserver.instances;
+    created.notifyEntries([
+      makeResizeEntry(grid, 800, 100),
+      makeResizeEntry(scroller, 800, 600),
+    ]);
+    expect(onResize).not.toHaveBeenCalled();
+    created.notifyEntries([makeResizeEntry(grid, 800, 180)]);
+    expect(frames.frames.size).toBe(0);
+    created.notifyEntries([makeResizeEntry(grid, 820, 180)]);
+    expect(frames.frames.size).toBe(1);
+    runAllFrames(frames.frames);
+    expect(onResize).toHaveBeenCalledTimes(1);
+    created.notifyEntries([makeResizeEntry(scroller, 800, 600)]);
+    expect(frames.frames.size).toBe(0);
+    created.notifyEntries([makeResizeEntry(scroller, 800, 640)]);
+    runAllFrames(frames.frames);
+    expect(onResize).toHaveBeenCalledTimes(2);
+    created.notifyEntries([makeResizeEntry(scroller, 840, 640)]);
+    runAllFrames(frames.frames);
+    expect(onResize).toHaveBeenCalledTimes(3);
+    created.notify();
+    expect(frames.frames.size).toBe(1);
+    runAllFrames(frames.frames);
+    expect(onResize).toHaveBeenCalledTimes(4);
+    detach();
+    expect(frames.frames.size).toBe(0);
+    grid.remove();
+    scroller.remove();
   });
 });

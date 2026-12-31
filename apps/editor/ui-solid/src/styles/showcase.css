@@ -539,8 +539,6 @@
   font: inherit;
   text-align: center;
   cursor: pointer;
-  content-visibility: auto;
-  contain-intrinsic-block-size: 240px;
 }
 
 /* Table-view focus language for a showcase card: like a one-cell catalog

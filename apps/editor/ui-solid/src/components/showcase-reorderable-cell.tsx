@@ -1,4 +1,5 @@
 /* oxlint-disable eslint/max-lines-per-function, eslint/sort-imports -- Reorderable cell owns its drag surface, chrome bar, and embedded card content. */
+import { createMemo } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import type DomainTypes from "../types/domain";
 import type ShowcaseReorderableCellTypes from "./showcase-reorderable-cell-types";
@@ -24,15 +25,6 @@ interface ShowcaseReorderableCellProperties {
   readonly drawer?: ReadonlyContent;
   readonly targetChildren?: readonly DomainTypes.ShowcaseNode[];
   readonly springing?: boolean;
-}
-
-interface ReorderCellSurfaceProperties {
-  readonly children: ReadonlyContent;
-  readonly elementClass: string;
-  readonly handlers: ReorderCellHandlers;
-  readonly isEnabled: boolean;
-  readonly isSpringing: boolean;
-  readonly nodeId: number;
 }
 
 // One grid cell in the always-editable showcase canvas. The whole item is the
@@ -147,61 +139,10 @@ const {
       </span>
     );
   },
-  ReorderCellSurface = function ReorderCellSurface(
-    properties: ReorderCellSurfaceProperties,
-  ): JSX.Element {
-    return (
-      <div
-        class={properties.elementClass}
-        data-reorder-node-id={properties.nodeId}
-        draggable={resolveDraggableSolid(properties.isEnabled)}
-        onDragEnd={(): void => {
-          properties.handlers.onDragEnd?.();
-        }}
-        onDragLeave={(
-          event: LockedDOMDragEvent<LockedHTMLDivElement>,
-        ): void => {
-          properties.handlers.onDragLeave?.(event);
-        }}
-        onDragOver={(event: LockedDOMDragEvent<LockedHTMLDivElement>): void => {
-          properties.handlers.onDragOver?.(event);
-        }}
-        onDragStart={(
-          event: LockedDOMDragEvent<LockedHTMLDivElement>,
-        ): void => {
-          properties.handlers.onDragStart?.(event);
-        }}
-        onDrop={(event: LockedDOMDragEvent<LockedHTMLDivElement>): void => {
-          properties.handlers.onDrop?.(event);
-        }}
-      >
-        {properties.isSpringing && <SpringHoldNotice />}
-        {properties.children}
-      </div>
-    );
-  },
   isReorderContentRendererSolid = function isReorderContentRendererSolid(
     valueSolid: ShowcaseReorderableCellProperties["children"],
   ): valueSolid is (renderSolid: ReorderableCellRender) => ReadonlyContent {
     return typeof valueSolid === "function";
-  },
-  EmbeddedCardContent = function EmbeddedCardContent(properties: {
-    readonly cell: ShowcaseReorderableCellProperties;
-    readonly content: (renderSolid: ReorderableCellRender) => ReadonlyContent;
-  }): JSX.Element {
-    const renderArgumentsSolid: ReorderableCellRender = {
-      get grip(): ReadonlyContent {
-        return reorderCellGrip(
-          properties.cell.reorder !== undefined,
-          properties.cell.container === true,
-          properties.cell.label,
-        );
-      },
-      get menu(): ReadonlyContent {
-        return properties.cell.menu;
-      },
-    };
-    return properties.content(renderArgumentsSolid);
   },
   renderReorderableContentSolid = function renderReorderableContentSolid(
     properties: ShowcaseReorderableCellProperties,
@@ -209,25 +150,58 @@ const {
   ): JSX.Element {
     const childrenSolid = properties.children;
     if (isReorderContentRendererSolid(childrenSolid)) {
-      return <EmbeddedCardContent cell={properties} content={childrenSolid} />;
+      const renderArgumentsSolid: ReorderableCellRender = {
+        get grip(): ReadonlyContent {
+          return reorderCellGrip(
+            properties.reorder !== undefined,
+            properties.container === true,
+            properties.label,
+          );
+        },
+        get menu(): ReadonlyContent {
+          return properties.menu;
+        },
+      };
+      return childrenSolid(renderArgumentsSolid);
     }
     return reorderCellContentForSolid(properties, isEnabledSolid());
   },
   ShowcaseReorderableCell = function ShowcaseReorderableCell(
     properties: ShowcaseReorderableCellProperties,
   ): JSX.Element {
-    const isEnabledSolid = (): boolean => properties.reorder !== undefined;
+    const isEnabledSolid = (): boolean => properties.reorder !== undefined,
+      handlersSolid = createMemo((): ReorderCellHandlers =>
+        reorderCellHandlersForSolid(properties),
+      );
     return (
-      <ReorderCellSurface
-        elementClass={reorderCellClassForSolid(properties, isEnabledSolid())}
-        handlers={reorderCellHandlersForSolid(properties)}
-        isEnabled={isEnabledSolid()}
-        isSpringing={properties.springing === true}
-        nodeId={properties.nodeId}
+      <div
+        class={reorderCellClassForSolid(properties, isEnabledSolid())}
+        data-reorder-node-id={properties.nodeId}
+        draggable={resolveDraggableSolid(isEnabledSolid())}
+        onDragEnd={(): void => {
+          handlersSolid().onDragEnd?.();
+        }}
+        onDragLeave={(
+          event: LockedDOMDragEvent<LockedHTMLDivElement>,
+        ): void => {
+          handlersSolid().onDragLeave?.(event);
+        }}
+        onDragOver={(event: LockedDOMDragEvent<LockedHTMLDivElement>): void => {
+          handlersSolid().onDragOver?.(event);
+        }}
+        onDragStart={(
+          event: LockedDOMDragEvent<LockedHTMLDivElement>,
+        ): void => {
+          handlersSolid().onDragStart?.(event);
+        }}
+        onDrop={(event: LockedDOMDragEvent<LockedHTMLDivElement>): void => {
+          handlersSolid().onDrop?.(event);
+        }}
       >
+        {properties.springing === true && <SpringHoldNotice />}
         {renderReorderableContentSolid(properties, isEnabledSolid)}
         {properties.drawer}
-      </ReorderCellSurface>
+      </div>
     );
   };
 

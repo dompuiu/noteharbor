@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/sort-imports, typescript/prefer-readonly-parameter-types -- Catalog frame builds the card button contract in one module. */
+/* oxlint-disable eslint/max-lines-per-function, eslint/sort-imports, typescript/prefer-readonly-parameter-types -- Catalog frame builds the card button contract in one module. */
 import type { JSX } from "@solidjs/web";
 import type DomainTypes from "../types/domain";
 import showcaseCatalogCardHelpers from "./showcase-catalog-card-helpers";
@@ -19,16 +19,6 @@ interface CatalogCardFrameProperties {
   readonly state: DomainTypes.OwnershipState;
   readonly toggleable?: boolean;
   readonly variant: string;
-}
-
-interface CardFrameButtonProperties {
-  readonly "aria-describedby": string | undefined;
-  readonly "aria-label": string;
-  readonly "aria-pressed": "true" | "false" | "mixed" | undefined;
-  readonly "data-showcase-node-id": number;
-  readonly onClick: CatalogCardFrameProperties["onClick"];
-  readonly onKeyDown: CatalogCardFrameProperties["onKeyDown"];
-  readonly ref: (element: LockedHTMLButtonElement | null) => void;
 }
 
 const { resolveAriaPressed } = showcaseCatalogCardHelpers,
@@ -70,31 +60,27 @@ const { resolveAriaPressed } = showcaseCatalogCardHelpers,
     }
     return "false";
   },
-  buildCardFrameButtonPropertiesSolid =
-    function buildCardFrameButtonPropertiesSolid(
-      propertiesSolid: CatalogCardFrameProperties,
-    ): CardFrameButtonProperties {
-      return {
-        "aria-describedby": propertiesSolid.describedBy,
-        "aria-label": propertiesSolid.label,
-        "aria-pressed": resolveAriaPressedAttributeSolid(
-          propertiesSolid.state,
-          propertiesSolid.pressed ?? false,
-          propertiesSolid.toggleable ?? false,
-        ),
-        "data-showcase-node-id": propertiesSolid.node.id,
-        onClick: propertiesSolid.onClick,
-        onKeyDown: propertiesSolid.onKeyDown,
-        ref: createCardFrameReferenceSolid(propertiesSolid.buttonRef),
-      };
-    },
   CatalogCardFrame = function CatalogCardFrame(
     properties: CatalogCardFrameProperties,
   ): JSX.Element {
     return (
       <button
-        {...buildCardFrameButtonPropertiesSolid(properties)}
+        aria-describedby={properties.describedBy}
+        aria-label={properties.label}
+        aria-pressed={resolveAriaPressedAttributeSolid(
+          properties.state,
+          properties.pressed ?? false,
+          properties.toggleable ?? false,
+        )}
         class={buildCardFrameClassNameSolid(properties)}
+        data-showcase-node-id={properties.node.id}
+        onClick={(event): void => {
+          properties.onClick?.(event);
+        }}
+        onKeyDown={(event): void => {
+          properties.onKeyDown?.(event);
+        }}
+        ref={createCardFrameReferenceSolid(properties.buttonRef)}
         type="button"
       >
         {properties.children}

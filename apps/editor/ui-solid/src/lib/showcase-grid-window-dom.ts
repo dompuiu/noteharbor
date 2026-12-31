@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/capitalized-comments, eslint/max-lines-per-function, unicorn-js/no-adjacent-block-comments -- The showcase-grid-window-dom module keeps the ported React structure and co-located handlers. */
+/* oxlint-disable eslint/capitalized-comments, eslint/max-lines-per-function, typescript/prefer-readonly-parameter-types, unicorn-js/no-adjacent-block-comments -- The showcase-grid-window-dom module keeps the ported React structure and co-located mutable DOM handlers. */
 /* Solid port mirrors the React showcase source for behavior parity; jscpd skips the marked cross-app duplicate blocks. */
 /* jscpd:ignore-start */
 import domTypeGuards from "./dom-guards";
@@ -35,6 +35,18 @@ type ListenerResources = ListenerCleanup;
 
 type FrameReference = LockedReferenceObject<number | undefined>;
 
+interface ResizeSnapshot {
+  gridWidth: number;
+  scrollerHeight: number;
+  scrollerWidth: number;
+}
+
+interface ResizeContext {
+  readonly grid: HTMLElement;
+  readonly scroller: HTMLElement | undefined;
+  readonly snapshot: ResizeSnapshot;
+}
+
 const requireOptionalElementSolid = function requireOptionalElementSolid(
     /* jscpd:ignore-end */
     elementSolid: LockedHTMLElement | undefined,
@@ -44,18 +56,100 @@ const requireOptionalElementSolid = function requireOptionalElementSolid(
     }
     return domTypeGuards.requireHTMLElement(elementSolid);
   },
+  hasResizeChangedSolid = function hasResizeChangedSolid(
+    previousSolid: number,
+    nextSolid: number,
+  ): boolean {
+    return !Number.isNaN(previousSolid) && nextSolid !== previousSolid;
+  },
+  hasGridResizedSolid = function hasGridResizedSolid(
+    entrySolid: Readonly<ResizeObserverEntry>,
+    contextSolid: Readonly<ResizeContext>,
+  ): boolean {
+    const widthSolid = entrySolid.contentRect.width,
+      hasChangedSolid = hasResizeChangedSolid(
+        contextSolid.snapshot.gridWidth,
+        widthSolid,
+      );
+    contextSolid.snapshot.gridWidth = widthSolid;
+    return hasChangedSolid;
+  },
+  hasScrollerResizedSolid = function hasScrollerResizedSolid(
+    entrySolid: Readonly<ResizeObserverEntry>,
+    contextSolid: Readonly<ResizeContext>,
+  ): boolean {
+    const widthSolid = entrySolid.contentRect.width,
+      heightSolid = entrySolid.contentRect.height,
+      hasChangedSolid =
+        hasResizeChangedSolid(
+          contextSolid.snapshot.scrollerWidth,
+          widthSolid,
+        ) ||
+        hasResizeChangedSolid(
+          contextSolid.snapshot.scrollerHeight,
+          heightSolid,
+        );
+    contextSolid.snapshot.scrollerWidth = widthSolid;
+    contextSolid.snapshot.scrollerHeight = heightSolid;
+    return hasChangedSolid;
+  },
+  hasEntryResizedSolid = function hasEntryResizedSolid(
+    entrySolid: Readonly<ResizeObserverEntry>,
+    contextSolid: Readonly<ResizeContext>,
+  ): boolean {
+    if (entrySolid.target === contextSolid.grid) {
+      return hasGridResizedSolid(entrySolid, contextSolid);
+    }
+    if (entrySolid.target !== contextSolid.scroller) {
+      return false;
+    }
+    return hasScrollerResizedSolid(entrySolid, contextSolid);
+  },
+  createResizeListenerSolid = function createResizeListenerSolid(
+    optionsSolid: Readonly<ResizeObserverOptions>,
+    contextSolid: Readonly<ResizeContext>,
+  ): (entriesSolid: readonly ResizeObserverEntry[]) => void {
+    return function handleResizeEntriesSolid(
+      entriesSolid: readonly ResizeObserverEntry[],
+    ): void {
+      if (entriesSolid.length === 0) {
+        optionsSolid.listener();
+        return;
+      }
+      let shouldRefreshSolid = false;
+      for (const entrySolid of entriesSolid) {
+        if (hasEntryResizedSolid(entrySolid, contextSolid)) {
+          shouldRefreshSolid = true;
+        }
+      }
+      if (shouldRefreshSolid) {
+        optionsSolid.listener();
+      }
+    };
+  },
   createResizeObserverSolid = function createResizeObserverSolid(
     optionsSolid: Readonly<ResizeObserverOptions>,
   ): ResizeObserver | undefined {
     if (typeof ResizeObserver === "undefined") {
       return undefined;
     }
-    const observerSolid = new ResizeObserver(optionsSolid.listener);
-    observerSolid.observe(domTypeGuards.requireHTMLElement(optionsSolid.grid));
-    if (optionsSolid.scroller) {
-      observerSolid.observe(
-        domTypeGuards.requireHTMLElement(optionsSolid.scroller),
+    const gridSolid = domTypeGuards.requireHTMLElement(optionsSolid.grid),
+      scrollerSolid = requireOptionalElementSolid(optionsSolid.scroller),
+      contextSolid: ResizeContext = {
+        grid: gridSolid,
+        scroller: scrollerSolid,
+        snapshot: {
+          gridWidth: Number.NaN,
+          scrollerHeight: Number.NaN,
+          scrollerWidth: Number.NaN,
+        },
+      },
+      observerSolid = new ResizeObserver(
+        createResizeListenerSolid(optionsSolid, contextSolid),
       );
+    observerSolid.observe(gridSolid);
+    if (scrollerSolid) {
+      observerSolid.observe(scrollerSolid);
     }
     return observerSolid;
   },

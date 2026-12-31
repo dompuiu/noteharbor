@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/sort-imports -- Grid card renderers map catalog entries, notes, and groupings to their card components. */
+/* oxlint-disable eslint/max-lines-per-function, eslint/sort-imports -- Grid card renderers map catalog entries, notes, and groupings to their card components. */
 import type { JSX } from "@solidjs/web";
 import type DomainTypes from "../types/domain";
 import ShowcaseCatalogCard from "./showcase-catalog-card";
@@ -8,45 +8,12 @@ import type ShowcaseReorderableCellTypes from "./showcase-reorderable-cell-types
 
 type ShowcaseCellGridProperties =
   ShowcaseItemsGridTypes["ShowcaseCellGridProperties"];
-type ShowcaseCardContentProperties =
-  ShowcaseItemsGridTypes["ShowcaseCardContentProperties"];
 type ReorderableCellRender =
   ShowcaseReorderableCellTypes["reorderableCellRender"];
 type RenderArguments = ReorderableCellRender;
 type CardRender = (render: RenderArguments) => JSX.Element;
 
-const ShowcaseCatalogEntryCard = function ShowcaseCatalogEntryCard(
-    properties: ShowcaseCardContentProperties,
-  ): JSX.Element {
-    return (
-      <ShowcaseCatalogCard
-        grip={properties.grip}
-        layout={properties.grid.catalogLayout}
-        menu={properties.menu}
-        node={properties.node}
-        onOpenFinder={properties.grid.onOpenShell}
-        onPresent={properties.grid.onPresent}
-        onToggleOwned={properties.grid.onOwnershipToggle}
-      />
-    );
-  },
-  ShowcaseNoteCard = function ShowcaseNoteCard(
-    properties: ShowcaseCardContentProperties,
-  ): JSX.Element {
-    return (
-      <ShowcaseCatalogCard
-        grip={properties.grip}
-        layout={properties.grid.catalogLayout}
-        menu={properties.menu}
-        node={properties.node}
-        onOpenNote={properties.grid.onOpenNote}
-        onOpenSiblings={properties.grid.onOpenSiblings}
-        onPresent={properties.grid.onPresent}
-        onToggleOwned={properties.grid.onOwnershipToggle}
-      />
-    );
-  },
-  openGroupingHandlerSolid = function openGroupingHandlerSolid(
+const openGroupingHandlerSolid = function openGroupingHandlerSolid(
     gridSolid: () => ShowcaseCellGridProperties,
     nodeSolid: () => DomainTypes.ShowcaseNode,
   ): () => void {
@@ -62,11 +29,14 @@ const ShowcaseCatalogEntryCard = function ShowcaseCatalogEntryCard(
       renderArgumentsSolid: RenderArguments,
     ): JSX.Element {
       return (
-        <ShowcaseCatalogEntryCard
-          grid={gridSolid()}
+        <ShowcaseCatalogCard
           grip={renderArgumentsSolid.grip}
+          layout={gridSolid().catalogLayout}
           menu={renderArgumentsSolid.menu}
           node={nodeSolid()}
+          onOpenFinder={gridSolid().onOpenShell}
+          onPresent={gridSolid().onPresent}
+          onToggleOwned={gridSolid().onOwnershipToggle}
         />
       );
     };
@@ -79,11 +49,15 @@ const ShowcaseCatalogEntryCard = function ShowcaseCatalogEntryCard(
       renderArgumentsSolid: RenderArguments,
     ): JSX.Element {
       return (
-        <ShowcaseNoteCard
-          grid={gridSolid()}
+        <ShowcaseCatalogCard
           grip={renderArgumentsSolid.grip}
+          layout={gridSolid().catalogLayout}
           menu={renderArgumentsSolid.menu}
           node={nodeSolid()}
+          onOpenNote={gridSolid().onOpenNote}
+          onOpenSiblings={gridSolid().onOpenSiblings}
+          onPresent={gridSolid().onPresent}
+          onToggleOwned={gridSolid().onOwnershipToggle}
         />
       );
     };

@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/capitalized-comments, eslint/max-lines-per-function, unicorn-js/no-adjacent-block-comments -- The showcase-grid-measure module keeps the ported React structure and co-located handlers. */
+/* oxlint-disable eslint/capitalized-comments, eslint/max-lines, eslint/max-lines-per-function, unicorn-js/no-adjacent-block-comments -- The showcase-grid-measure module keeps the ported React structure, viewport cache, and co-located handlers. */
 /* Solid port mirrors the React showcase source for behavior parity; jscpd skips the marked cross-app duplicate blocks. */
 // DOM measurements for the virtualized Showcase grid. The browser still lays
 // Out the real CSS grid; these helpers only read its scroll viewport, resolved
@@ -37,6 +37,12 @@ interface ScrollOrigin {
   readonly gridTop: number;
   readonly height: number;
   readonly visibleTop: number;
+}
+
+interface CachedViewport {
+  readonly gridContentTop: number;
+  readonly height: number;
+  readonly scroller: LockedHTMLElement | undefined;
 }
 
 const {
@@ -145,48 +151,96 @@ const {
       scroller: undefined,
     };
   },
-  viewportBottomForSolid = function viewportBottomForSolid(
-    boundsSolid: LockedDOMRect,
-    heightSolid: number,
+  viewportCacheSolid = new WeakMap<LockedHTMLElement, CachedViewport>(),
+  viewportScrollTopSolid = function viewportScrollTopSolid(
+    scrollerSolid: LockedHTMLElement | undefined,
   ): number {
-    if (boundsSolid.height > 0) {
-      return boundsSolid.bottom;
+    if (scrollerSolid) {
+      return scrollerSolid.scrollTop;
     }
-    return boundsSolid.top + heightSolid;
+    return scrollY;
   },
-  scrollerViewportForSolid = function scrollerViewportForSolid(
+  buildCachedViewportSolid = function buildCachedViewportSolid(
+    cachedSolid: Readonly<CachedViewport>,
+    scrollerSolid: LockedHTMLElement | undefined,
+  ): GridViewport {
+    const scrollTopSolid = viewportScrollTopSolid(scrollerSolid),
+      localTopSolid = scrollTopSolid - cachedSolid.gridContentTop;
+    return {
+      clientHeight: cachedSolid.height,
+      gridContentTop: cachedSolid.gridContentTop,
+      localBottom: cachedSolid.height + localTopSolid,
+      localTop: localTopSolid,
+      scrollTop: scrollTopSolid,
+      scroller: scrollerSolid,
+    };
+  },
+  readFreshScrollerViewportSolid = function readFreshScrollerViewportSolid(
     gridBoundsSolid: LockedDOMRect,
     scrollerSolid: LockedHTMLElement,
   ): GridViewport {
-    const elementSolid = domTypeGuards.requireHTMLElement(scrollerSolid),
-      boundsSolid = elementSolid.getBoundingClientRect(),
+    const boundsSolid = scrollerSolid.getBoundingClientRect(),
       heightSolid = positiveOrSolid(
         boundsSolid.height,
-        elementSolid.clientHeight,
-      );
+        scrollerSolid.clientHeight,
+      ),
+      scrollTopSolid = scrollerSolid.scrollTop,
+      gridContentTopSolid =
+        gridBoundsSolid.top - boundsSolid.top + scrollTopSolid,
+      localTopSolid = scrollTopSolid - gridContentTopSolid;
     return {
       clientHeight: heightSolid,
-      gridContentTop:
-        gridBoundsSolid.top - boundsSolid.top + elementSolid.scrollTop,
-      localBottom:
-        viewportBottomForSolid(boundsSolid, heightSolid) - gridBoundsSolid.top,
-      localTop: boundsSolid.top - gridBoundsSolid.top,
-      scrollTop: elementSolid.scrollTop,
+      gridContentTop: gridContentTopSolid,
+      localBottom: heightSolid + localTopSolid,
+      localTop: localTopSolid,
+      scrollTop: scrollTopSolid,
       scroller: scrollerSolid,
     };
+  },
+  readFreshGridViewportSolid = function readFreshGridViewportSolid(
+    gridSolid: LockedHTMLElement,
+    scrollerSolid: LockedHTMLElement | undefined,
+  ): GridViewport {
+    const gridBoundsSolid = gridSolid.getBoundingClientRect();
+    if (scrollerSolid) {
+      return readFreshScrollerViewportSolid(gridBoundsSolid, scrollerSolid);
+    }
+    return readWindowViewportSolid(gridBoundsSolid);
+  },
+  cachedViewportForSolid = function cachedViewportForSolid(
+    gridSolid: LockedHTMLElement,
+    shouldUseCacheSolid: boolean,
+  ): CachedViewport | undefined {
+    if (shouldUseCacheSolid) {
+      return viewportCacheSolid.get(gridSolid);
+    }
+    return undefined;
+  },
+  storeFreshGridViewportSolid = function storeFreshGridViewportSolid(
+    gridSolid: LockedHTMLElement,
+    scrollerSolid: LockedHTMLElement | undefined,
+  ): GridViewport {
+    const viewportSolid = readFreshGridViewportSolid(gridSolid, scrollerSolid);
+    viewportCacheSolid.set(gridSolid, {
+      gridContentTop: viewportSolid.gridContentTop,
+      height: viewportSolid.clientHeight,
+      scroller: viewportSolid.scroller,
+    });
+    return viewportSolid;
   },
   readGridViewportSolid = function readGridViewportSolid(
     lockedGridSolid: LockedHTMLElement,
     cachedScrollerSolid?: LockedHTMLElement,
+    shouldUseCacheSolid = false,
   ): GridViewport {
     const gridSolid = domTypeGuards.requireHTMLElement(lockedGridSolid),
-      gridBoundsSolid = gridSolid.getBoundingClientRect(),
       scrollerSolid =
-        cachedScrollerSolid ?? findGridScrollerSolid(lockedGridSolid);
-    if (!scrollerSolid) {
-      return readWindowViewportSolid(gridBoundsSolid);
+        cachedScrollerSolid ?? findGridScrollerSolid(lockedGridSolid),
+      cachedSolid = cachedViewportForSolid(gridSolid, shouldUseCacheSolid);
+    if (cachedSolid !== undefined && cachedSolid.scroller === scrollerSolid) {
+      return buildCachedViewportSolid(cachedSolid, scrollerSolid);
     }
-    return scrollerViewportForSolid(gridBoundsSolid, scrollerSolid);
+    return storeFreshGridViewportSolid(gridSolid, scrollerSolid);
   },
   nextScrollTopForSolid = function nextScrollTopForSolid(
     optionsSolid: Readonly<ScrollMeasurements>,

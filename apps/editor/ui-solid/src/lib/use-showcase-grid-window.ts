@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/max-lines-per-function, eslint/sort-imports, eslint/sort-keys, typescript/no-unsafe-type-assertion, typescript/prefer-readonly-parameter-types, unicorn-js/consistent-arrow-return-style, unicorn-js/prefer-smaller-scope -- The use-showcase-grid-window module keeps the ported React structure and co-located handlers. */
+/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, eslint/sort-imports, eslint/sort-keys, typescript/no-unsafe-type-assertion, typescript/prefer-readonly-parameter-types, unicorn-js/consistent-arrow-return-style, unicorn-js/prefer-smaller-scope -- The use-showcase-grid-window module keeps the ported React structure, scroll effect helpers, and co-located handlers. */
 import { createEffect, createSignal } from "solid-js";
 import type ShowcaseGridWindowTypes from "./showcase-grid-window-types";
 import type DomainTypes from "../types/domain";
@@ -24,6 +24,16 @@ interface UseShowcaseGridWindowOptionsSolid {
   readonly layoutKey: OptionValue<string>;
 }
 
+interface WindowEffectState {
+  readonly gridReference: LockedReferenceObject<LockedHTMLElement | undefined>;
+  readonly gridWindow: GridWindowState;
+  readonly isEnabled: boolean;
+  readonly items: readonly DomainTypes.ShowcaseNode[];
+  readonly layoutKey: string;
+}
+
+type PreviousWindowState = Omit<WindowEffectState, "gridWindow">;
+
 const { registerShowcaseGridController: registerShowcaseGridControllerSolid } =
     showcaseGridFocusModule,
   {
@@ -37,9 +47,11 @@ const { registerShowcaseGridController: registerShowcaseGridControllerSolid } =
   { buildFocusController: buildFocusControllerSolid } =
     showcaseGridWindowRevealModule,
   {
+    cancelDeferredMeasure: cancelDeferredMeasureSolid,
     finishPendingFocus: finishPendingFocusSolid,
     hasGridWindowChanged: hasGridWindowChangedSolid,
     refreshGridWindow: refreshGridWindowSolid,
+    scheduleDeferredMeasure: scheduleDeferredMeasureSolid,
     syncGridWindowScroll: syncGridWindowScrollSolid,
   } = showcaseGridWindowSyncModule,
   readOptionSolid = function readOptionSolid<Value>(
@@ -134,15 +146,7 @@ const { registerShowcaseGridController: registerShowcaseGridControllerSolid } =
       );
     },
   syncOptionsFromStateSolid = function syncOptionsFromStateSolid(
-    stateSolid: Readonly<{
-      readonly gridReference: LockedReferenceObject<
-        LockedHTMLElement | undefined
-      >;
-      readonly gridWindow: GridWindowState;
-      readonly isEnabled: boolean;
-      readonly items: readonly DomainTypes.ShowcaseNode[];
-      readonly layoutKey: string;
-    }>,
+    stateSolid: Readonly<WindowEffectState>,
     modelSolid: Readonly<GridWindowModel>,
   ): GridWindowSyncOptions {
     return {
@@ -156,6 +160,78 @@ const { registerShowcaseGridController: registerShowcaseGridControllerSolid } =
       pendingFocus: modelSolid.pendingFocus,
       setWindow: modelSolid.setGridWindow,
     };
+  },
+  previousStateForSolid = function previousStateForSolid(
+    stateSolid: Readonly<WindowEffectState>,
+  ): PreviousWindowState {
+    return {
+      gridReference: stateSolid.gridReference,
+      isEnabled: stateSolid.isEnabled,
+      items: stateSolid.items,
+      layoutKey: stateSolid.layoutKey,
+    };
+  },
+  hasSameWindowOptionsSolid = function hasSameWindowOptionsSolid(
+    previousSolid: Readonly<PreviousWindowState> | undefined,
+    stateSolid: Readonly<WindowEffectState>,
+  ): boolean {
+    return (
+      previousSolid !== undefined &&
+      previousSolid.gridReference === stateSolid.gridReference &&
+      previousSolid.isEnabled === stateSolid.isEnabled &&
+      previousSolid.items === stateSolid.items &&
+      previousSolid.layoutKey === stateSolid.layoutKey
+    );
+  },
+  isScrollWindowUpdateSolid = function isScrollWindowUpdateSolid(
+    previousSolid: Readonly<PreviousWindowState> | undefined,
+    stateSolid: Readonly<WindowEffectState>,
+    measurementsSolid: LockedReferenceObject<GridWindowMeasurements>,
+  ): boolean {
+    return (
+      hasSameWindowOptionsSolid(previousSolid, stateSolid) &&
+      measurementsSolid.current.geometryReady.current &&
+      measurementsSolid.current.heights.size > 0
+    );
+  },
+  finishSyncedWindowSolid = function finishSyncedWindowSolid(
+    stateSolid: Readonly<WindowEffectState>,
+    modelSolid: Readonly<GridWindowModel>,
+  ): void {
+    const hasChangedSolid = hasGridWindowChangedSolid(
+      syncOptionsFromStateSolid(stateSolid, modelSolid),
+    );
+    if (!stateSolid.isEnabled) {
+      return;
+    }
+    finishPendingFocusSolid({
+      gridReference: stateSolid.gridReference,
+      hasChanged: hasChangedSolid,
+      pendingFocus: modelSolid.pendingFocus,
+    });
+  },
+  runWindowEffectSolid = function runWindowEffectSolid(
+    stateSolid: Readonly<WindowEffectState>,
+    modelSolid: Readonly<GridWindowModel>,
+    previousStateSolid: LockedReferenceObject<PreviousWindowState | undefined>,
+  ): void {
+    const previousSolid = previousStateSolid.current,
+      isScrollUpdateSolid =
+        modelSolid.pendingFocus.current === undefined &&
+        isScrollWindowUpdateSolid(
+          previousSolid,
+          stateSolid,
+          modelSolid.measurements,
+        );
+    previousStateSolid.current = previousStateForSolid(stateSolid);
+    if (isScrollUpdateSolid) {
+      scheduleDeferredMeasureSolid(
+        syncOptionsFromStateSolid(stateSolid, modelSolid),
+      );
+      return;
+    }
+    cancelDeferredMeasureSolid(modelSolid.measurements.current);
+    finishSyncedWindowSolid(stateSolid, modelSolid);
   },
   useShowcaseGridWindowSolid = function useShowcaseGridWindowSolid(
     optionsSolid: Readonly<UseShowcaseGridWindowOptionsSolid>,
@@ -175,8 +251,10 @@ const { registerShowcaseGridController: registerShowcaseGridControllerSolid } =
         measurements: measurementsSolid,
         pendingFocus: pendingFocusSolid,
         setGridWindow: setGridWindowSolid,
-      };
-
+      },
+      previousStateSolid: LockedReferenceObject<
+        PreviousWindowState | undefined
+      > = { current: undefined };
     createEffect(
       () => ({
         gridWindow: modelSolid.gridWindow,
@@ -186,17 +264,7 @@ const { registerShowcaseGridController: registerShowcaseGridControllerSolid } =
         layoutKey: readOptionSolid(optionsSolid.layoutKey),
       }),
       (stateSolid): void => {
-        const hasChangedSolid = hasGridWindowChangedSolid(
-          syncOptionsFromStateSolid(stateSolid, modelSolid),
-        );
-        if (!stateSolid.isEnabled) {
-          return;
-        }
-        finishPendingFocusSolid({
-          gridReference: stateSolid.gridReference,
-          hasChanged: hasChangedSolid,
-          pendingFocus: modelSolid.pendingFocus,
-        });
+        runWindowEffectSolid(stateSolid, modelSolid, previousStateSolid);
       },
     );
 
@@ -206,32 +274,36 @@ const { registerShowcaseGridController: registerShowcaseGridControllerSolid } =
         isEnabled: readOptionSolid(optionsSolid.isEnabled),
       }),
       (stateSolid): (() => void) => {
-        const gridReferenceSolid = stateSolid.gridReference;
-        return subscribeViewportStateSolid(
-          stateSolid,
-          modelSolid,
-          (shouldRefreshSolid: boolean): void => {
-            const currentItemsSolid = readOptionSolid(optionsSolid.items),
-              currentLayoutKeySolid = readOptionSolid(optionsSolid.layoutKey),
-              currentWindowSolid = modelSolid.gridWindow,
-              currentOptionsSolid: GridWindowSyncOptions = {
-                currentWindow: currentWindowSolid,
-                gridReference: gridReferenceSolid,
-                isEnabled: stateSolid.isEnabled,
-                itemCount: currentItemsSolid.length,
-                items: currentItemsSolid,
-                layoutKey: currentLayoutKeySolid,
-                measurements: modelSolid.measurements,
-                pendingFocus: modelSolid.pendingFocus,
-                setWindow: modelSolid.setGridWindow,
-              };
-            if (shouldRefreshSolid) {
-              refreshGridWindowSolid(currentOptionsSolid);
-              return;
-            }
-            syncGridWindowScrollSolid(currentOptionsSolid);
-          },
-        );
+        const gridReferenceSolid = stateSolid.gridReference,
+          cleanupSolid = subscribeViewportStateSolid(
+            stateSolid,
+            modelSolid,
+            (shouldRefreshSolid: boolean): void => {
+              const currentItemsSolid = readOptionSolid(optionsSolid.items),
+                currentLayoutKeySolid = readOptionSolid(optionsSolid.layoutKey),
+                currentWindowSolid = modelSolid.gridWindow,
+                currentOptionsSolid: GridWindowSyncOptions = {
+                  currentWindow: currentWindowSolid,
+                  gridReference: gridReferenceSolid,
+                  isEnabled: stateSolid.isEnabled,
+                  itemCount: currentItemsSolid.length,
+                  items: currentItemsSolid,
+                  layoutKey: currentLayoutKeySolid,
+                  measurements: modelSolid.measurements,
+                  pendingFocus: modelSolid.pendingFocus,
+                  setWindow: modelSolid.setGridWindow,
+                };
+              if (shouldRefreshSolid) {
+                refreshGridWindowSolid(currentOptionsSolid);
+                return;
+              }
+              syncGridWindowScrollSolid(currentOptionsSolid);
+            },
+          );
+        return (): void => {
+          cancelDeferredMeasureSolid(modelSolid.measurements.current);
+          cleanupSolid();
+        };
       },
     );
 

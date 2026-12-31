@@ -1,5 +1,5 @@
-/* oxlint-disable eslint/complexity, eslint/max-lines-per-function, eslint/max-params, eslint/max-statements, eslint/no-magic-numbers, eslint/one-var, eslint/sort-imports, typescript/prefer-readonly-parameter-types, vitest/max-expects, vitest/padding-around-all -- Coverage scenarios share the sync fixture and assertions. */
-import { describe, expect, test } from "vitest";
+/* oxlint-disable eslint/complexity, eslint/max-lines, eslint/max-lines-per-function, eslint/max-params, eslint/max-statements, eslint/no-magic-numbers, eslint/one-var, eslint/sort-imports, typescript/prefer-readonly-parameter-types, vitest/max-expects, vitest/padding-around-all -- Coverage scenarios share the sync fixture and assertions, including deferred measurement. */
+import { describe, expect, test, vi } from "vitest";
 import { createSignal, flush } from "solid-js";
 import domTypeGuards from "../../src/lib/dom-guards";
 import showcaseGridLayoutModule from "../../src/lib/showcase-grid-layout";
@@ -14,9 +14,11 @@ type GridWindowSyncOptions = ShowcaseGridWindowTypes["GridWindowSyncOptions"];
 const { makeShowcaseNode } = fixturesModule,
   { initialGridWindow } = showcaseGridLayoutModule,
   {
+    cancelDeferredMeasure,
     finishPendingFocus,
     hasGridWindowChanged,
     refreshGridWindow,
+    scheduleDeferredMeasure,
     syncGridWindowScroll,
   } = showcaseGridWindowSyncModule,
   NODE_ID = 31,
@@ -220,6 +222,42 @@ const { makeShowcaseNode } = fixturesModule,
 
     grid.remove();
   },
+  expectDeferredMeasurement = function expectDeferredMeasurement(): void {
+    const grid = createGrid(true),
+      measurements = createMeasurements(),
+      currentWindow = makeWindow(GRID_COLUMNS, GRID_GAP, 0, 0),
+      { options, windowState } = createOptions(
+        grid,
+        measurements,
+        currentWindow,
+        ITEMS.length,
+      );
+    measurements.columns.current = GRID_COLUMNS;
+    measurements.gap.current = GRID_GAP;
+    measurements.geometryReady.current = true;
+    vi.useFakeTimers();
+    try {
+      scheduleDeferredMeasure(options);
+      scheduleDeferredMeasure(options);
+      expect(measurements.heights.size).toBe(0);
+      vi.advanceTimersByTime(0);
+      flush();
+      expect(measurements.heights.get(0)).toBe(CELL_HEIGHT);
+      expect(measurements.defaultHeight.current).toBe(CELL_HEIGHT);
+      expect(windowState()).toMatchObject({
+        columns: GRID_COLUMNS,
+        endIndex: ITEMS.length,
+      });
+      measurements.heights.clear();
+      scheduleDeferredMeasure(options);
+      cancelDeferredMeasure(measurements);
+      vi.advanceTimersByTime(0);
+      expect(measurements.heights.size).toBe(0);
+    } finally {
+      vi.useRealTimers();
+      grid.remove();
+    }
+  },
   expectScrollBuffering = function expectScrollBuffering(): void {
     const grid = createGrid(false),
       measurements = createMeasurements();
@@ -284,5 +322,11 @@ describe("showcase grid window sync coverage", () => {
     expect.hasAssertions();
 
     expectScrollBuffering();
+  });
+
+  test("coalesces deferred row measurements and cancels pending work", () => {
+    expect.hasAssertions();
+
+    expectDeferredMeasurement();
   });
 });

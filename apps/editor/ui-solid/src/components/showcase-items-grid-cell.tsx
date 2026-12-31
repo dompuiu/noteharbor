@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/arrow-body-style, eslint/capitalized-comments, eslint/max-lines-per-function, eslint/one-var, eslint/sort-imports, unicorn-js/no-adjacent-block-comments -- Grid cell dispatches one Showcase node to its catalog, note, or grouping card cell. */
+/* oxlint-disable eslint/arrow-body-style, eslint/capitalized-comments, eslint/max-lines, eslint/max-lines-per-function, eslint/one-var, eslint/sort-imports, unicorn-js/no-adjacent-block-comments -- Grid cell dispatches one Showcase node to its catalog, note, or grouping card cell with its reorder surface. */
 /* Solid port mirrors the React showcase source for behavior parity; jscpd skips the marked cross-app duplicate blocks. */
 import { Show, type ComponentProps, createEffect, createMemo } from "solid-js";
 /* jscpd:ignore-start */
@@ -24,11 +24,7 @@ type ReorderDrawerTarget = ShowcaseItemsGridTypes["ReorderDrawerTarget"];
 type ReorderableCellProperties = ComponentProps<typeof ShowcaseReorderableCell>;
 type ReorderableCellAttributes = Omit<ReorderableCellProperties, "children">;
 type CardRender = ReturnType<typeof renderCatalogEntryCard>;
-
-interface ShowcaseItemCellProperties {
-  readonly cell: ReorderableCellAttributes;
-  readonly children: ReorderableCellProperties["children"];
-}
+type GridCellKind = "catalog" | "grouping" | "note";
 
 interface ShowcaseNodeDrawerProperties {
   readonly actions: ReorderActions;
@@ -120,15 +116,6 @@ const { isCatalogEntry, isContainer, showcaseNodeLabel } =
       </Show>
     );
   },
-  ShowcaseItemCell = function ShowcaseItemCell(
-    properties: ShowcaseItemCellProperties,
-  ): JSX.Element {
-    return (
-      <ShowcaseReorderableCell {...properties.cell}>
-        {properties.children}
-      </ShowcaseReorderableCell>
-    );
-  },
   itemCellForSolid = function itemCellForSolid(
     propertiesSolid: Readonly<ShowcaseGridItemProperties>,
     flagsSolid: ShowcaseNodeMenuFlags,
@@ -149,7 +136,20 @@ const { isCatalogEntry, isContainer, showcaseNodeLabel } =
         });
       });
     return (
-      <ShowcaseItemCell cell={cellSolid()}>{renderCardSolid}</ShowcaseItemCell>
+      <ShowcaseReorderableCell
+        container={cellSolid().container}
+        drawer={cellSolid().drawer}
+        embedded={cellSolid().embedded}
+        label={cellSolid().label}
+        menu={cellSolid().menu}
+        nodeId={cellSolid().nodeId}
+        reorder={cellSolid().reorder}
+        springing={cellSolid().springing}
+        targetChildren={cellSolid().targetChildren}
+        title={cellSolid().title}
+      >
+        {renderCardSolid}
+      </ShowcaseReorderableCell>
     );
   },
   ShowcaseCatalogCell = function ShowcaseCatalogCell(
@@ -200,7 +200,82 @@ const { isCatalogEntry, isContainer, showcaseNodeLabel } =
         () => properties.isSpringing,
       );
     return (
-      <ShowcaseItemCell cell={cellSolid()}>{renderCardSolid}</ShowcaseItemCell>
+      <ShowcaseReorderableCell
+        container={cellSolid().container}
+        drawer={cellSolid().drawer}
+        embedded={cellSolid().embedded}
+        label={cellSolid().label}
+        menu={cellSolid().menu}
+        nodeId={cellSolid().nodeId}
+        reorder={cellSolid().reorder}
+        springing={cellSolid().springing}
+        targetChildren={cellSolid().targetChildren}
+        title={cellSolid().title}
+      >
+        {renderCardSolid}
+      </ShowcaseReorderableCell>
+    );
+  },
+  gridCellKindForSolid = function gridCellKindForSolid(
+    propertiesSolid: Readonly<ShowcaseGridItemProperties>,
+  ): GridCellKind | undefined {
+    if (isCatalogEntry(propertiesSolid.node)) {
+      return "catalog";
+    }
+    if (propertiesSolid.node.node_type === "grouping") {
+      return "grouping";
+    }
+    if (propertiesSolid.node.node_type === "note") {
+      return "note";
+    }
+    return undefined;
+  },
+  renderGridCellSolid = function renderGridCellSolid(
+    properties: Readonly<ShowcaseGridItemProperties>,
+    cellKindSolid: GridCellKind,
+  ): JSX.Element {
+    if (cellKindSolid === "catalog") {
+      return (
+        <ShowcaseCatalogCell
+          actions={properties.actions}
+          drawerDraggedId={properties.drawerDraggedId}
+          drawerTarget={properties.drawerTarget}
+          dropPlacement={properties.dropPlacement}
+          grid={properties.grid}
+          isDragged={properties.isDragged}
+          isDrawerOpen={properties.isDrawerOpen}
+          isSpringing={properties.isSpringing}
+          node={properties.node}
+        />
+      );
+    }
+    if (cellKindSolid === "grouping") {
+      return (
+        <ShowcaseGroupingCell
+          actions={properties.actions}
+          drawerDraggedId={properties.drawerDraggedId}
+          drawerTarget={properties.drawerTarget}
+          dropPlacement={properties.dropPlacement}
+          grid={properties.grid}
+          isDragged={properties.isDragged}
+          isDrawerOpen={properties.isDrawerOpen}
+          isSpringing={properties.isSpringing}
+          node={properties.node}
+        />
+      );
+    }
+    return (
+      <ShowcaseNoteCell
+        actions={properties.actions}
+        drawerDraggedId={properties.drawerDraggedId}
+        drawerTarget={properties.drawerTarget}
+        dropPlacement={properties.dropPlacement}
+        grid={properties.grid}
+        isDragged={properties.isDragged}
+        isDrawerOpen={properties.isDrawerOpen}
+        isSpringing={properties.isSpringing}
+        node={properties.node}
+      />
     );
   },
   ShowcaseGridItemComponent = function ShowcaseGridItemComponent(
@@ -231,22 +306,8 @@ const { isCatalogEntry, isContainer, showcaseNodeLabel } =
       );
     }
     return (
-      <Show
-        when={isCatalogEntry(properties.node)}
-        fallback={
-          <Show
-            when={properties.node.node_type === "grouping"}
-            fallback={
-              <Show when={properties.node.node_type === "note"}>
-                <ShowcaseNoteCell {...properties} />
-              </Show>
-            }
-          >
-            <ShowcaseGroupingCell {...properties} />
-          </Show>
-        }
-      >
-        <ShowcaseCatalogCell {...properties} />
+      <Show keyed when={gridCellKindForSolid(properties)}>
+        {(kindSolid) => renderGridCellSolid(properties, kindSolid)}
       </Show>
     );
   },

@@ -44,7 +44,6 @@ interface GridItemMenuState {
   readonly catalogState: ReturnType<typeof catalogStateFor>;
   readonly index: number;
   readonly isNote: boolean;
-  readonly label: string;
   readonly ownershipNote: DomainTypes.ShowcaseNode["note"];
 }
 
@@ -67,7 +66,6 @@ type MenuDisplayFlagProperties = Pick<
   | "isGrouping"
   | "isNote"
   | "isShell"
-  | "label"
   | "owned"
   | "showCoverActions"
   | "siblingCount"
@@ -120,7 +118,6 @@ const {
       catalogState: catalogStateFor(propertiesSolid.node, ownershipNoteSolid),
       index: indexSolid,
       isNote: isNoteSolid,
-      label: showcaseNodeLabel(propertiesSolid.node),
       ownershipNote: ownershipNoteSolid,
     };
   },
@@ -208,7 +205,6 @@ const {
         isGrouping: propertiesSolid.isGrouping,
         isNote: modelSolid.state.isNote,
         isShell: propertiesSolid.isShell,
-        label: modelSolid.state.label || "item",
         owned: modelSolid.noteActions.owned,
         showCoverActions:
           !propertiesSolid.isGrouping && propertiesSolid.isGroupingParent,
@@ -300,7 +296,7 @@ const {
     function buildShowcaseItemMenuPropertiesSolid(
       propertiesSolid: ShowcaseGridItemMenuProperties,
       modelSolid: GridItemMenuModel,
-    ): ItemMenuProperties {
+    ): Omit<ItemMenuProperties, "label"> {
       const stateFlagPropertiesSolid = buildMenuStateFlagPropertiesSolid(
           propertiesSolid,
           modelSolid,
@@ -323,9 +319,12 @@ const {
   ShowcaseGridItemMenu = function ShowcaseGridItemMenu(
     properties: ShowcaseGridItemMenuProperties,
   ): JSX.Element {
-    const model = createMemo(() => resolveGridItemMenuModelSolid(properties)),
-      menu = createMemo(() =>
-        buildShowcaseItemMenuPropertiesSolid(properties, model()),
+    const model = createMemo(() => resolveGridItemMenuModelSolid(properties), {
+        lazy: true,
+      }),
+      menu = createMemo(
+        () => buildShowcaseItemMenuPropertiesSolid(properties, model()),
+        { lazy: true },
       );
     return (
       <ShowcaseItemMenu
@@ -337,7 +336,7 @@ const {
         isGrouping={menu().isGrouping}
         isNote={menu().isNote}
         isShell={menu().isShell}
-        label={menu().label}
+        label={showcaseNodeLabel(properties.node) || "item"}
         onAddCatalogShell={menu().onAddCatalogShell}
         onAddGrouping={menu().onAddGrouping}
         onAddNote={menu().onAddNote}

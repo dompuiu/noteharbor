@@ -36,7 +36,7 @@ const { VIRTUALIZE_THRESHOLD } = showcaseGridMetricsModule,
   {
     gridItemInteraction,
     gridItemPropertiesFromInteraction,
-    isSameGridItemInteraction,
+    isSameGridItemProperties,
   } = showcaseItemsGridItemModule,
   { useShowcaseGridWindow } = showcaseGridWindowModule,
   gridLayoutKeySolid = function gridLayoutKeySolid(
@@ -102,35 +102,6 @@ const { VIRTUALIZE_THRESHOLD } = showcaseGridMetricsModule,
       </ShowcaseGrid>
     );
   },
-  GridItemEntry = function GridItemEntry(properties: {
-    readonly actions: ShowcaseItemsGridTypes["ReorderActions"];
-    readonly grid: ShowcaseCellGridProperties;
-    readonly node: DomainTypes.ShowcaseNode;
-    readonly reorder: ShowcaseItemsGridContentProperties["reorder"];
-  }): JSX.Element {
-    type GridItemProperties =
-      ShowcaseItemsGridTypes["ShowcaseGridItemProperties"];
-    type GridItemInteraction = ReturnType<typeof gridItemInteraction>;
-    const interaction = createMemo(
-        (): GridItemInteraction => {
-          return gridItemInteraction({
-            grid: properties.grid,
-            node: properties.node,
-            reorder: properties.reorder,
-          });
-        },
-        { equals: isSameGridItemInteraction },
-      ),
-      itemProperties = createMemo((): GridItemProperties => {
-        return gridItemPropertiesFromInteraction({
-          actions: properties.actions,
-          grid: properties.grid,
-          interaction: interaction(),
-          node: properties.node,
-        });
-      });
-    return <ShowcaseGridItem {...itemProperties()} />;
-  },
   GridItems = function GridItems(
     properties: Readonly<GridItemsProperties>,
   ): JSX.Element {
@@ -139,12 +110,33 @@ const { VIRTUALIZE_THRESHOLD } = showcaseGridMetricsModule,
         <GridSpacer height={properties.gridWindow?.topSpacerHeight ?? 0} />
         <For each={properties.visible} keyed={(itemSolid) => itemSolid.id}>
           {(itemSolid) => {
+            const itemProperties = createMemo(
+              (): ShowcaseItemsGridTypes["ShowcaseGridItemProperties"] => {
+                const nodeSolid = itemSolid();
+                return gridItemPropertiesFromInteraction({
+                  actions: properties.reorder.actions,
+                  grid: properties.grid,
+                  interaction: gridItemInteraction({
+                    grid: properties.grid,
+                    node: nodeSolid,
+                    reorder: properties.reorder,
+                  }),
+                  node: nodeSolid,
+                });
+              },
+              { equals: isSameGridItemProperties },
+            );
             return (
-              <GridItemEntry
-                actions={properties.reorder.actions}
-                grid={properties.grid}
-                node={itemSolid()}
-                reorder={properties.reorder}
+              <ShowcaseGridItem
+                actions={itemProperties().actions}
+                drawerDraggedId={itemProperties().drawerDraggedId}
+                drawerTarget={itemProperties().drawerTarget}
+                dropPlacement={itemProperties().dropPlacement}
+                grid={itemProperties().grid}
+                isDragged={itemProperties().isDragged}
+                isDrawerOpen={itemProperties().isDrawerOpen}
+                isSpringing={itemProperties().isSpringing}
+                node={itemProperties().node}
               />
             );
           }}

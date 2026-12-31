@@ -1,3 +1,4 @@
+/* oxlint-disable typescript/no-unsafe-type-assertion, typescript/prefer-readonly-parameter-types -- Fake observer forwards test resize entries to the captured callback. */
 export default class FakeResizeObserver {
   public static instances: FakeResizeObserver[] = [];
   public callback: ResizeObserverCallback;
@@ -23,5 +24,14 @@ export default class FakeResizeObserver {
 
   public notify(): void {
     this.callback([], this);
+  }
+
+  public notifyEntries(
+    entries: readonly {
+      readonly contentRect: { readonly height: number; readonly width: number };
+      readonly target: Element;
+    }[],
+  ): void {
+    this.callback(entries as unknown as ResizeObserverEntry[], this);
   }
 }

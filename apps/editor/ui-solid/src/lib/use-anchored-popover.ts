@@ -1,5 +1,11 @@
 /* oxlint-disable eslint/max-lines-per-function, typescript/prefer-readonly-parameter-types -- Anchored popover hook owns open state, positioning, and dismissal with mutable element boxes. */
-import { type Accessor, createEffect, createSignal, onCleanup } from "solid-js";
+import {
+  type Accessor,
+  createEffect,
+  createSignal,
+  onCleanup,
+  untrack,
+} from "solid-js";
 import anchoredPopoverPositionModule from "./anchored-popover-position";
 import anchoredPopoverScrollModule from "./anchored-popover-scroll";
 import { useLocation } from "@solidjs/router";
@@ -109,19 +115,35 @@ const { positionPopover, positionWhenOpen } = anchoredPopoverPositionModule,
       window.removeEventListener("resize", handleMove);
     };
   },
+  resolvePopoverLocation = function resolvePopoverLocation(
+    shouldTrackRouteChangeSolid: boolean,
+  ): ReturnType<typeof useLocation> | undefined {
+    if (shouldTrackRouteChangeSolid) {
+      return useLocation();
+    }
+    return undefined;
+  },
   useAnchoredPopover = function useAnchoredPopover(
     options: UseAnchoredPopoverOptions = {},
   ): AnchoredPopoverResult {
     let isDisposed = false;
-    const [openSignal, setOpenSignal] = createSignal(false),
+    // Menu anchors pass a mount-time closeOnRouteChange; skipping location
+    // Subscriptions keeps closed menus from tracking router updates.
+    const tracksRouteChange = untrack(
+        (): boolean => options.closeOnRouteChange?.() === true,
+      ),
+      [openSignal, setOpenSignal] = createSignal(false),
       [rawPosition, setRawPosition] = createSignal<
         PopoverPosition | undefined
       >(),
       buttonReference: ElementBox<LockedHTMLButtonElement> = {},
       menuReference: ElementBox<LockedHTMLDivElement> = {},
       revealScrollTargetsReference: ScrollTargetBox = { current: new Set() },
-      location = useLocation(),
+      location = resolvePopoverLocation(tracksRouteChange),
       locationKey = function locationKey(): string {
+        if (location === undefined) {
+          return "";
+        }
         return `${location.pathname}${location.search}${location.hash}`;
       },
       stopDismissReference: { current?: () => void } = {},
@@ -161,25 +183,27 @@ const { positionPopover, positionWhenOpen } = anchoredPopoverPositionModule,
       isDisposed = true;
       stopDismiss();
     });
-    createEffect(
-      () => {
-        const routeOptions = {
-          closeOnRouteChange: options.closeOnRouteChange?.() === true,
-          key: locationKey(),
-        };
-        return routeOptions;
-      },
-      (current) => {
-        if (
-          locationState.key !== undefined &&
-          current.key !== locationState.key &&
-          current.closeOnRouteChange
-        ) {
-          setOpen(false);
-        }
-        locationState.key = current.key;
-      },
-    );
+    if (tracksRouteChange) {
+      createEffect(
+        () => {
+          const routeOptions = {
+            closeOnRouteChange: options.closeOnRouteChange?.() === true,
+            key: locationKey(),
+          };
+          return routeOptions;
+        },
+        (current) => {
+          if (
+            locationState.key !== undefined &&
+            current.key !== locationState.key &&
+            current.closeOnRouteChange
+          ) {
+            setOpen(false);
+          }
+          locationState.key = current.key;
+        },
+      );
+    }
     createEffect(
       () => {
         const positionOptions = {

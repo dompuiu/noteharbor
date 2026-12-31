@@ -18,6 +18,11 @@ interface SyncState {
   readonly grid: LockedHTMLElement;
 }
 
+interface GridWindowSyncMode {
+  readonly shouldBuffer: boolean;
+  readonly shouldUseCache: boolean;
+}
+
 interface PendingFinishOptions {
   readonly gridReference: LockedReferenceObject<LockedHTMLElement | undefined>;
   readonly hasChanged: boolean;
@@ -228,12 +233,13 @@ const {
   hasUpdatedGridWindowSolid = function hasUpdatedGridWindowSolid(
     optionsSolid: Readonly<GridWindowSyncOptions>,
     stateSolid: Readonly<SyncState>,
-    shouldBufferSolid: boolean,
+    modeSolid: Readonly<GridWindowSyncMode>,
   ): boolean {
     const { scroller: scrollerSolid } = optionsSolid.measurements.current,
       viewportSolid = readGridViewportSolid(
         stateSolid.grid,
         scrollerSolid.current,
+        modeSolid.shouldUseCache,
       ),
       nextSolid = buildSyncedWindowSolid(
         optionsSolid,
@@ -246,13 +252,53 @@ const {
       shouldKeepCurrentGridWindowSolid(
         optionsSolid,
         nextSolid,
-        shouldBufferSolid,
+        modeSolid.shouldBuffer,
       )
     ) {
       return false;
     }
     optionsSolid.setWindow(nextSolid);
     return true;
+  },
+  deferredMeasureSolid = new WeakMap<
+    GridWindowMeasurements,
+    ReturnType<typeof setTimeout>
+  >(),
+  cancelDeferredMeasureSolid = function cancelDeferredMeasureSolid(
+    measurementsSolid: GridWindowMeasurements,
+  ): void {
+    const handleSolid = deferredMeasureSolid.get(measurementsSolid);
+    if (handleSolid === undefined) {
+      return;
+    }
+    clearTimeout(handleSolid);
+    deferredMeasureSolid.delete(measurementsSolid);
+  },
+  completeDeferredMeasureSolid = function completeDeferredMeasureSolid(
+    optionsSolid: GridWindowSyncOptions,
+  ): void {
+    const stateSolid = resolveSyncStateSolid(optionsSolid, true);
+    if (stateSolid === undefined) {
+      return;
+    }
+    measureCurrentRowsSolid(optionsSolid, stateSolid);
+    hasUpdatedGridWindowSolid(optionsSolid, stateSolid, {
+      shouldBuffer: false,
+      shouldUseCache: true,
+    });
+  },
+  scheduleDeferredMeasureSolid = function scheduleDeferredMeasureSolid(
+    optionsSolid: GridWindowSyncOptions,
+  ): void {
+    const measurementsSolid = optionsSolid.measurements.current;
+    cancelDeferredMeasureSolid(measurementsSolid);
+    deferredMeasureSolid.set(
+      measurementsSolid,
+      setTimeout((): void => {
+        deferredMeasureSolid.delete(measurementsSolid);
+        completeDeferredMeasureSolid(optionsSolid);
+      }, 0),
+    );
   },
   hasSyncedGridWindowSolid = function hasSyncedGridWindowSolid(
     optionsSolid: Readonly<GridWindowSyncOptions>,
@@ -266,11 +312,10 @@ const {
     if (shouldMeasureSolid) {
       measureCurrentRowsSolid(optionsSolid, stateSolid);
     }
-    return hasUpdatedGridWindowSolid(
-      optionsSolid,
-      stateSolid,
-      !shouldMeasureSolid,
-    );
+    return hasUpdatedGridWindowSolid(optionsSolid, stateSolid, {
+      shouldBuffer: !shouldMeasureSolid,
+      shouldUseCache: shouldUseCacheSolid,
+    });
   },
   refreshGridWindowSolid = function refreshGridWindowSolid(
     optionsSolid: Readonly<GridWindowSyncOptions>,
@@ -318,9 +363,11 @@ const {
     }
   },
   showcaseGridWindowSyncModuleSolid = {
+    cancelDeferredMeasure: cancelDeferredMeasureSolid,
     finishPendingFocus: finishPendingFocusSolid,
     hasGridWindowChanged: hasGridWindowChangedSolid,
     refreshGridWindow: refreshGridWindowSolid,
+    scheduleDeferredMeasure: scheduleDeferredMeasureSolid,
     syncGridWindowScroll: syncGridWindowScrollSolid,
   };
 

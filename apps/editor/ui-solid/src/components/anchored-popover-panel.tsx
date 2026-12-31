@@ -1,7 +1,6 @@
 /* oxlint-disable eslint/max-lines-per-function, typescript/prefer-readonly-parameter-types -- Component markup and controller setup keep the DOM contract and handlers together. */
 import { type JSX, Portal } from "@solidjs/web";
 import type AnchoredPopoverTypes from "./anchored-popover.types";
-import { Show } from "solid-js";
 
 type AnchoredPopoverCloseOptions =
   AnchoredPopoverTypes["AnchoredPopoverCloseOptions"];
@@ -19,7 +18,6 @@ interface AnchoredPanelProperties {
   readonly menuReference: { current?: LockedHTMLDivElement };
   readonly onFocusOut: (event: LockedDOMFocusEvent) => void;
   readonly onKeyDown: (event: LockedDOMKeyboardEvent) => void;
-  readonly open: boolean;
   readonly panelClass: string;
   readonly panelId: string;
   readonly position:
@@ -87,11 +85,9 @@ const createPanelCloseCallback = function createPanelCloseCallback(
     properties: AnchoredPanelProperties,
   ): JSX.Element {
     return (
-      <Show when={properties.open}>
-        <Portal mount={document.body}>
-          <AnchoredPanelSurface {...properties} />
-        </Portal>
-      </Show>
+      <Portal mount={document.body}>
+        <AnchoredPanelSurface {...properties} />
+      </Portal>
     );
   };
 

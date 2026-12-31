@@ -119,13 +119,23 @@ const ItemMenuGlyph = function ItemMenuGlyph(): JSX.Element {
   ): JSX.Element {
     return (
       <button
-        {...properties.triggerProps}
+        aria-controls={properties.triggerProps["aria-controls"]}
+        aria-expanded={properties.triggerProps["aria-expanded"]}
+        aria-haspopup={properties.triggerProps["aria-haspopup"]}
         aria-label={`Actions for ${properties.label}`}
         class="showcase-item-menu-trigger"
+        id={properties.triggerProps.id}
+        onClick={(event): void => {
+          properties.triggerProps.onClick(event);
+        }}
+        onFocusOut={(event): void => {
+          properties.triggerProps.onFocusOut(event);
+        }}
         onKeyDown={(event): void => {
           properties.triggerProps.onKeyDown(event);
           focusCardFlipOnTabSolid(event);
         }}
+        ref={properties.triggerProps.ref}
         title="Item actions"
         type="button"
       >
@@ -172,7 +182,9 @@ const ItemMenuGlyph = function ItemMenuGlyph(): JSX.Element {
   ShowcaseItemMenu = function ShowcaseItemMenu(
     properties: ShowcaseItemMenuProperties,
   ): JSX.Element {
-    const actions = createMemo(() => buildShowcaseItemActions(properties)),
+    const actions = createMemo(() => buildShowcaseItemActions(properties), {
+        lazy: true,
+      }),
       renderItemMenuTrigger = function renderItemMenuTrigger(
         arguments_: AnchoredPopoverTypes["AnchoredPopoverRenderArguments"],
       ): JSX.Element {
