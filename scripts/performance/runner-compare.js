@@ -110,7 +110,13 @@ const measureComparisonRuns = async function measureComparisonRuns({
         samples[ui] = [];
       }
       for (let runIndex = 0; runIndex < COMPARISON_RUN_COUNT; runIndex += 1) {
-        for (const ui of uiNames) {
+        // Alternate which UI runs first each round so order effects (warm
+        // Caches, teardown load) do not favour one UI in every sample.
+        let orderedUis = uiNames;
+        if (runIndex % 2 === 1) {
+          orderedUis = uiNames.toReversed();
+        }
+        for (const ui of orderedUis) {
           console.log(
             `[bench] ${ui} ${mode} fixture ${size} run ${String(runIndex + 1)}/${String(COMPARISON_RUN_COUNT)}`,
           );

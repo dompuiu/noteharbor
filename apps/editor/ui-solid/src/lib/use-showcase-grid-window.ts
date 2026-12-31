@@ -1,11 +1,12 @@
 /* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, eslint/sort-imports, eslint/sort-keys, typescript/no-unsafe-type-assertion, typescript/prefer-readonly-parameter-types, unicorn-js/consistent-arrow-return-style, unicorn-js/prefer-smaller-scope -- The use-showcase-grid-window module keeps the ported React structure, scroll effect helpers, and co-located handlers. */
-import { createEffect, createSignal } from "solid-js";
+import { createEffect, createSignal, untrack } from "solid-js";
 import type ShowcaseGridWindowTypes from "./showcase-grid-window-types";
 import type DomainTypes from "../types/domain";
 import showcaseGridFocusModule, {
   type FocusController,
 } from "./showcase-grid-focus";
 import showcaseGridLayoutModule from "./showcase-grid-layout";
+import showcaseGridMeasureModule from "./showcase-grid-measure";
 import showcaseGridWindowDomModule from "./showcase-grid-window-dom";
 import showcaseGridWindowRevealModule from "./showcase-grid-window-reveal";
 import showcaseGridWindowSyncModule from "./showcase-grid-window-sync";
@@ -42,6 +43,7 @@ const { registerShowcaseGridController: registerShowcaseGridControllerSolid } =
     DEFAULT_ROW_HEIGHT: DEFAULT_ROW_HEIGHTSolid,
     initialGridWindow: initialGridWindowSolid,
   } = showcaseGridLayoutModule,
+  { findGridScroller: findGridScrollerSolid } = showcaseGridMeasureModule,
   { attachGridWindowListeners: attachGridWindowListenersSolid } =
     showcaseGridWindowDomModule,
   { buildFocusController: buildFocusControllerSolid } =
@@ -100,7 +102,9 @@ const { registerShowcaseGridController: registerShowcaseGridControllerSolid } =
       onScroll: (): void => {
         listenerSolid(false);
       },
-      scroller: modelSolid.measurements.current.scroller.current,
+      scroller:
+        modelSolid.measurements.current.scroller.current ??
+        findGridScrollerSolid(gridSolid),
     });
   },
   buildControllerFromStateSolid = function buildControllerFromStateSolid(
@@ -231,13 +235,29 @@ const { registerShowcaseGridController: registerShowcaseGridControllerSolid } =
       return;
     }
     cancelDeferredMeasureSolid(modelSolid.measurements.current);
+    // Reading card bounds forces layout inside the mount flush. Defer the
+    // First window sync one tick so the initial render and the measure land
+    // In separate tasks.
+    if (
+      previousSolid === undefined &&
+      modelSolid.pendingFocus.current === undefined
+    ) {
+      scheduleDeferredMeasureSolid(
+        syncOptionsFromStateSolid(stateSolid, modelSolid),
+      );
+      return;
+    }
     finishSyncedWindowSolid(stateSolid, modelSolid);
   },
   useShowcaseGridWindowSolid = function useShowcaseGridWindowSolid(
     optionsSolid: Readonly<UseShowcaseGridWindowOptionsSolid>,
   ): { readonly gridWindow: GridWindowState | undefined } {
     const [gridWindowSignalSolid, setGridWindowSolid] =
-        createSignal<GridWindowState>(initialGridWindowSolid(0)),
+        createSignal<GridWindowState>(
+          initialGridWindowSolid(
+            untrack(() => readOptionSolid(optionsSolid.items).length),
+          ),
+        ),
       measurementsSolid: LockedReferenceObject<GridWindowMeasurements> = {
         current: createMeasurementsSolid(),
       },

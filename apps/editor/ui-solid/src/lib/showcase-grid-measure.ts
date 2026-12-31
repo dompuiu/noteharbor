@@ -67,7 +67,13 @@ const {
   findGridScrollerSolid = function findGridScrollerSolid(
     lockedGridSolid: LockedHTMLElement,
   ): LockedHTMLElement | undefined {
-    const gridSolid = domTypeGuards.requireHTMLElement(lockedGridSolid);
+    const gridSolid = domTypeGuards.requireHTMLElement(lockedGridSolid),
+      bodyScrollerSolid = gridSolid.closest(".screen-body");
+    // The showcase body is the scroll container by class. Returning it
+    // Directly skips getComputedStyle calls that force layout on mount.
+    if (bodyScrollerSolid instanceof HTMLElement) {
+      return bodyScrollerSolid;
+    }
     let nodeSolid = gridSolid.parentElement;
 
     while (nodeSolid && nodeSolid !== document.body) {
@@ -319,6 +325,7 @@ const {
     }
   },
   showcaseGridMeasureModuleSolid = {
+    findGridScroller: findGridScrollerSolid,
     readGridGeometry: readGridGeometrySolid,
     readGridViewport: readGridViewportSolid,
     scrollGridRow: scrollGridRowSolid,

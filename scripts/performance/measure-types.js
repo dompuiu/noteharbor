@@ -11,6 +11,7 @@
 /** @typedef {typeof globalThis & { readonly __nhPerf?: PerfState }} PerfWindow */
 /** @typedef {{ events: { duration: number, key: string }[] }} KeyTimingState */
 /** @typedef {typeof globalThis & { readonly __nhKeyTiming?: KeyTimingState }} KeyWindow */
+/** @typedef {typeof globalThis & { readonly __nhSlideTiming?: KeyTimingState }} SlideWindow */
 /** @typedef {{ readonly duration: number, readonly rows: number }} CommitSample */
 /** @typedef {{ readonly attachedElements: number, readonly cdpNodes: number, readonly harnessHeapMb: number, readonly retainedHeapMb: number }} HeapSample */
 /** @typedef {{ readonly attachedElements: number, readonly retainedHeapMb: number }} RetainedHeapSample */

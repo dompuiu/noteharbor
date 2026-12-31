@@ -150,7 +150,14 @@ const {
     optionsSolid: Readonly<GridWindowSyncOptions>,
     stateSolid: Readonly<SyncState>,
   ): void {
-    if (optionsSolid.currentWindow.columns !== stateSolid.geometry.columns) {
+    // The DOM grid lays cells out in the measured columns even when the
+    // Stored window still carries old columns. From the first row the
+    // Index mapping matches the DOM, so measuring now skips an extra
+    // Empty render pass.
+    if (
+      optionsSolid.currentWindow.columns !== stateSolid.geometry.columns &&
+      optionsSolid.currentWindow.startIndex !== 0
+    ) {
       return;
     }
     const measurementsSolid = optionsSolid.measurements.current,

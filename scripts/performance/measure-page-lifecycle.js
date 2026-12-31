@@ -16,12 +16,27 @@
 /** @typedef {import("./measure-types.js").PerfWindow} PerfWindow */
 /** @typedef {import("./measure-types.js").KeyTimingState} KeyTimingState */
 /** @typedef {import("./measure-types.js").KeyWindow} KeyWindow */
+/** @typedef {import("./measure-types.js").SlideWindow} SlideWindow */
 /** @typedef {{ duration: number }} PaintTimingEntry */
 
 /** @returns {number} */
 const readAttachedElementCountInPage =
   function readAttachedElementCountInPage() {
     return document.querySelectorAll("*").length;
+  };
+
+/** @returns {string} */
+const readCurrentSlideImageSourceInPage =
+  function readCurrentSlideImageSourceInPage() {
+    const full = document.querySelector(".slide-plate-full");
+    if (full instanceof HTMLImageElement) {
+      return full.src;
+    }
+    const thumb = document.querySelector(".slide-plate-thumb");
+    if (thumb instanceof HTMLImageElement) {
+      return thumb.src;
+    }
+    return "";
   };
 
 /** @returns {number} */
@@ -289,6 +304,88 @@ const installKeyTimingInPage = function installKeyTimingInPage() {
 };
 
 /** @returns {void} */
+const installSlideTimingInPage = function installSlideTimingInPage() {
+  const target = /** @type {SlideWindow} */ (globalThis);
+  if (target.__nhSlideTiming !== undefined) {
+    return;
+  }
+  /**
+  @param {Element | null} element
+  @returns {string}
+  */
+  // eslint-disable-next-line unicorn/consistent-function-scoping -- Runs inside the serialized browser callback.
+  const sourceOf = function sourceOf(element) {
+      if (element instanceof HTMLImageElement) {
+        return element.getAttribute("src") ?? "";
+      }
+      return "";
+    },
+    readDisplaySource = function readDisplaySource() {
+      return `${sourceOf(document.querySelector(".slide-plate-thumb"))}|${sourceOf(document.querySelector(".slide-plate-full"))}`;
+    };
+  /** @type {KeyTimingState} */
+  const state = { events: [] };
+  Reflect.set(globalThis, "__nhSlideTiming", state);
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key !== "ArrowRight") {
+        return;
+      }
+      const started = performance.now(),
+        { key } = event,
+        initialSource = readDisplaySource();
+      let frames = 0;
+      // eslint-disable-next-line eslint/no-magic-numbers -- Twenty frames covers a missing slide change before giving up.
+      const frameLimit = 20;
+      const record = function record() {
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              state.events.push({ duration: performance.now() - started, key });
+            });
+          });
+        },
+        check = function check() {
+          const nextSource = readDisplaySource();
+          if (nextSource !== initialSource) {
+            record();
+            return;
+          }
+          if (frames >= frameLimit) {
+            return;
+          }
+          frames += 1;
+          requestAnimationFrame(check);
+        };
+      requestAnimationFrame(check);
+    },
+    { capture: true },
+  );
+};
+
+/** @returns {void} */
+const resetSlideTimingInPage = function resetSlideTimingInPage() {
+  const state = /** @type {SlideWindow} */ (globalThis).__nhSlideTiming;
+  if (state === undefined) {
+    throw new Error("slide timing listener is missing");
+  }
+  state.events = [];
+};
+
+/** @returns {boolean} */
+const hasSlideTimingEventInPage = function hasSlideTimingEventInPage() {
+  const state = /** @type {SlideWindow} */ (globalThis).__nhSlideTiming;
+  return state !== undefined && state.events.length > 0;
+};
+
+/** @returns {number} */
+const readFirstSlideTimingDurationInPage =
+  function readFirstSlideTimingDurationInPage() {
+    const state = /** @type {SlideWindow} */ (globalThis).__nhSlideTiming;
+    return state?.events[0]?.duration ?? 0;
+  };
+
+/** @returns {void} */
 const resetKeyTimingInPage = function resetKeyTimingInPage() {
   const state = /** @type {KeyWindow} */ (globalThis).__nhKeyTiming;
   if (state === undefined) {
@@ -351,18 +448,23 @@ const measurePageLifecycleModule = {
   clearCommitsInPage,
   collectScrollRawInPage,
   hasKeyTimingEventInPage,
+  hasSlideTimingEventInPage,
   initializePerformanceState,
   installKeyTimingInPage,
+  installSlideTimingInPage,
   isThumbPreviewImageLoadedInPage,
   observeLongTasks,
   observePaints,
   readAttachedElementCountInPage,
   readCommitsInPage,
+  readCurrentSlideImageSourceInPage,
   readFirstKeyDurationInPage,
+  readFirstSlideTimingDurationInPage,
   readPerformanceStateInPage,
   readResourceTransferBytesInPage,
   resetKeyTimingInPage,
   resetPerformanceStateInPage,
+  resetSlideTimingInPage,
   scrollLongListInPage,
   settleQuietInPage,
   waitForPaintInPage,

@@ -18,6 +18,9 @@ const { useShowcaseGridWindow } = showcaseGridWindowModule,
   SETTLE_PASSES = 4,
   settle = async function settle(): Promise<void> {
     for (let pass = 0; pass < SETTLE_PASSES; pass += 1) {
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, 0);
+      });
       await resolveStagedWrites();
     }
   },

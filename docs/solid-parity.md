@@ -80,9 +80,11 @@ clicking blank space does not keep it open after the pointer leaves.
 
 - React remains the default. Solid has its own checked-in dev baseline in
   `docs/performance-baseline-solid.json` and a comparison gate against React
-  with a 5% noise tolerance and median of three runs.
-- The recorded Solid baseline predates the table thumbnail hover preview port,
-  so it has no `hoverPreview*` fields; a fresh Solid run records them.
+  with a 5% noise tolerance and a median of three runs. The full comparison at
+  5k and 20k in dev and production passes with no solid loss.
+- Solid production JS totals 279.6 KiB gzipped (`gzip -9 -n`) summed per
+  file, against React at 415.2 KiB. Neither production dist contains the dev
+  perf overlay chunk or sourcemaps.
 - The two UIs duplicate markup, styles, and some logic by design; cross-app
   jscpd skips marked parity blocks, so future feature changes must be applied
   to both apps.

@@ -5,7 +5,7 @@
 const DEFAULT_COLUMNSSolid = 4,
   DEFAULT_GAPSolid = 16,
   DEFAULT_ROW_HEIGHTSolid = 320,
-  DEFAULT_OVERSCAN_ROWSSolid = 4,
+  DEFAULT_OVERSCAN_ROWSSolid = 2,
   INITIAL_RENDER_ROWSSolid = 3,
   VIRTUALIZE_THRESHOLDSolid = 50,
   CSS_PIXEL_PATTERNSolid = /^(?<pixels>-?\d+(?:\.\d+)?)px$/,

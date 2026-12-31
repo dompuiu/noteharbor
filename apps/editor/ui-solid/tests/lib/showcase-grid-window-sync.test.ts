@@ -154,7 +154,10 @@ const { makeShowcaseNode } = fixturesModule,
     function expectMeasurementSkippedOnColumnMismatch(): void {
       const grid = createGrid(true),
         measurements = createMeasurements(),
-        currentWindow = makeWindow(1, GRID_GAP, 0, 0),
+        currentWindow = {
+          ...makeWindow(1, GRID_GAP, 0, 0),
+          startIndex: 1,
+        },
         { options, windowState } = createOptions(
           grid,
           measurements,
@@ -169,6 +172,30 @@ const { makeShowcaseNode } = fixturesModule,
       expect(measurements.columns.current).toBe(GRID_COLUMNS);
       expect(measurements.heights.size).toBe(0);
       expect(measurements.defaultHeight.current).toBe(DEFAULT_HEIGHT);
+      expect(windowState()).toMatchObject({
+        columns: GRID_COLUMNS,
+        endIndex: ITEMS.length,
+      });
+
+      grid.remove();
+    },
+  expectMeasuredFromFirstRowOnColumnMismatch =
+    function expectMeasuredFromFirstRowOnColumnMismatch(): void {
+      const grid = createGrid(true),
+        measurements = createMeasurements(),
+        currentWindow = makeWindow(1, GRID_GAP, 0, 0),
+        { options, windowState } = createOptions(
+          grid,
+          measurements,
+          currentWindow,
+          ITEMS.length,
+        );
+
+      expect(hasGridWindowChanged(options)).toBe(true);
+      flush();
+      expect(measurements.columns.current).toBe(GRID_COLUMNS);
+      expect(measurements.heights.get(0)).toBe(CELL_HEIGHT);
+      expect(measurements.defaultHeight.current).toBe(CELL_HEIGHT);
       expect(windowState()).toMatchObject({
         columns: GRID_COLUMNS,
         endIndex: ITEMS.length,
@@ -309,6 +336,12 @@ describe("showcase grid window sync coverage", () => {
     expect.hasAssertions();
 
     expectMeasurementSkippedOnColumnMismatch();
+  });
+
+  test("measures from the first row when window columns differ from geometry", () => {
+    expect.hasAssertions();
+
+    expectMeasuredFromFirstRowOnColumnMismatch();
   });
 
   test("refreshes cached geometry and finishes pending focus", () => {

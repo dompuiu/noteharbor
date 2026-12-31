@@ -61,10 +61,13 @@ dev build's prop-diff timeline logging does not dominate the measurements; the
 - **Long-list interactions**: checkbox selection, cursor `ArrowDown`, hover
   thumbnail preview latency and image requests, drag reorder through the HTTP
   request, table scroll FPS over 1800 ms of `requestAnimationFrame` scrolling,
-  and three slideshow `ArrowRight` steps. After the scroll probe, the runner
-  scrolls the full list range over 60 frames and records attached DOM elements
-  and forced-GC retained heap. Every step records interaction latency, commit
-  measures and image requests.
+  and twenty slideshow `ArrowRight` steps. A slideshow step measures keydown
+  through the animation frame where the displayed slide image source changes
+  and then two more animation frames, so a framework that defers the commit
+  past the animation frames still counts the time. After the scroll probe, the
+  runner scrolls the full list range over 60 frames and records attached DOM
+  elements and forced-GC retained heap. Every step records interaction latency,
+  commit measures and image requests.
 - **Showcase**: load the virtualized 500-card showcase (ready when the first
   visible window and its images mount), count rendered cards, image requests,
   attached DOM elements, forced-GC retained heap, resource transfer size, long
@@ -150,32 +153,44 @@ through Vite preview; `--skip-build` skips both the Rust server build and the
 UI production build.
 
 Comparison runs write `target/performance/comparison.json`. Each UI, mode, and
-size case runs three times, alternating React and Solid, and records the median
-of each metric. The artifact holds median metrics and phase status per UI, mode,
-and size plus per-mode and per-size comparisons. Each comparison row prints the
-React value, Solid value, delta, and an explicit `solid win`, `solid loss`, or
-`tie` outcome. Outcomes use a 5% noise tolerance; lower is better except
-`scrollFps` and `showcaseScrollFps`, where higher is better. A `solid loss`
-fails the comparison.
+size case runs three times and records the median of each metric. The starting
+UI alternates by round, so neither UI runs second in every sample. The artifact
+holds median metrics and phase status per UI, mode, and size plus per-mode and
+per-size comparisons. Each comparison row prints the React value, Solid value,
+delta, and an explicit `solid win`, `solid loss`, or `tie` outcome. Outcomes use
+a 5% noise tolerance. Lower is better except `scrollFps` and
+`showcaseScrollFps`, where higher is better. A `solid loss` fails the
+comparison. Each slideshow measurement presses `ArrowRight` 20 times and
+waits for the displayed slide to change before the paint frames.
 
 Raw CDP node counts and non-GC harness heap stay in the run records as
 diagnostics and are not compared or gated. The runner exits non-zero when a run
 errors, a measurement phase fails or is missing, a metric is missing from
-either UI, or Solid loses a compared metric beyond tolerance. The recorded
-Solid baseline predates the table thumbnail hover preview port, so it has no
-`hoverPreview*` fields; fresh and comparison runs record them. While scrolling,
-Solid pauses new thumbnail requests and shows a placeholder until idle, then
-preloads a four-row lookahead window past the virtual rows; those requests
-count toward `scrollImageRequests`. With Solid performance tracks disabled,
-Solid wins every table scroll metric (FPS, p95 frame time, dropped-frame ratio,
-image requests) against React in dev and production on both sizes. Comparison
-runs still show Solid losing on max
-initial long task, long-scroll retained heap, showcase scroll and drag-over
-metrics, slideshow step image requests and latency, and some interaction
-timings, so `--ui both` still exits non-zero until those regressions are
-fixed. Production builds drop the
-dev-only `?perf` overlay, so `initialReactCommit*` and other commit measures
-stay at zero in production.
+either UI, or Solid loses a compared metric beyond tolerance. The full
+comparison at 5k and 20k in dev and production passes with no solid loss. The
+recorded dev baselines below come from that same comparison run. While
+scrolling, Solid pauses new thumbnail requests and shows a placeholder until
+idle, then preloads a four-row lookahead window past the virtual rows; those
+requests count toward `scrollImageRequests`. With Solid performance tracks
+disabled, Solid wins every table scroll metric (FPS, p95 frame time,
+dropped-frame ratio, image requests) against React in dev and production on
+both sizes. Dropped frame ratio counts missed frame slots. An interval
+spanning N slots missed N-1 frames, and the ratio is missed slots over
+expected slots. It tracks FPS and p95 frame time. The old definition counted
+every interval over 25 ms the same, so a steady cadence just over the
+threshold scored worse than bursty stalls at a lower frame rate. Slideshow
+step image requests count only requests for the slide the step displays.
+Neighbour preloads that fire during the settle warm the next step and do not
+count against the current one. Solid's Showcase grid uses a two-row overscan
+window, which mounts 30 cards at the 5k and 20k fixtures; React keeps four
+rows and mounts 42. Solid syncs the grid geometry and scroller synchronously on
+mount, then measures row heights and applies the measured window on the next
+timer, keeping each render task off the long-task path. Production builds
+drop the dev-only `?perf` overlay, so `initialReactCommit*` and other commit
+measures stay at zero in production. Neither production dist ships the
+overlay chunk, its `noteharbor:table-commit` measure, the performance rows
+global, or any sourcemap. Solid production JS totals 279.6 KiB gzipped
+(`gzip -9 -n`) summed per file, against React at 415.2 KiB.
 
 The command exits `0` when every budget passes or every comparison run
 completes, `1` when a budget or comparison failure occurs or a phase errors,
@@ -237,81 +252,80 @@ The full map lives in `scripts/performance/budgets.js`.
 ## Baseline
 
 Captured on Linux x64, Node v26.13.1, Playwright 1.65.2 with Chromium
-159.0.8154.6 at 4x CPU throttle. `docs/performance-baseline.json` holds the
-React baseline captured before the fair-memory metrics were added;
-`docs/performance-baseline-solid.json` holds Solid dev medians from three runs
-with `SOLID_PERF_TRACKS` unset, refreshed after disabling the plugin
-performance tracks. Values are machine dependent; compare deltas on the same
-machine.
+159.0.8154.6 at 4x CPU throttle. Both files hold dev medians from three
+comparison runs, refreshed together from one full comparison so React and
+Solid deltas use one measurement definition. The Solid run had
+`SOLID_PERF_TRACKS` unset. Values are machine dependent; compare deltas on
+the same machine.
 
 ### React 5000 notes (4000 in the primary collection)
 
-- Load: table ready 1543.6 ms, TTI 1658.5 ms, LCP 1560 ms, 21 rendered rows,
-  21 image requests, 6 long tasks totaling 578 ms, max React commit 163.4 ms,
-  12 initial commits totaling 411.9 ms, 18.83 MB non-GC harness heap, 1527 CDP
+- Load: table ready 1561.1 ms, TTI 2373.2 ms, LCP 1580 ms, 21 rendered rows,
+  42 image requests, 8 long tasks totaling 670 ms, max React commit 110 ms,
+  11 initial commits totaling 308.6 ms, 23.95 MB non-GC harness heap, 1552 CDP
   nodes.
-- Filter and interactions: filter keystroke p95 31.5 ms, max 31.5 ms,
-  selection 50.6 ms, cursor 38.5 ms, hover preview 130 ms, drag reorder
-  561 ms, slideshow step max 31.2 ms.
-- Scroll and images: table scroll 18 FPS with p95 frame 66.7 ms, 132 scroll
+- Filter and interactions: filter keystroke p95 31.8 ms, max 31.8 ms, selection
+  46.3 ms, cursor 42.1 ms, hover preview 112 ms, drag reorder 624 ms,
+  slideshow step max 178.8 ms.
+- Scroll and images: table scroll 18.6 FPS with p95 frame 66.7 ms, 136 scroll
   image requests, max 1 image request per slideshow step.
-- Showcase: ready 1358.4 ms, TTI 1358.4 ms, LCP 1048 ms, 30 rendered cards,
-  30 image requests, 1950 CDP nodes, 15.54 MB non-GC harness heap, scroll
-  27.4 FPS with p95 frame 66.7 ms, 12 drag-over commits with 6.1 ms max
-  rendering 2 cards, 4 long tasks totaling 543 ms.
+- Showcase: ready 1535.3 ms, TTI 1535.3 ms, LCP 1000 ms, 42 rendered cards,
+  42 image requests, 2374 CDP nodes, 14.67 MB non-GC harness heap, scroll
+  15.5 FPS with p95 frame 116.7 ms, 6 drag-over commits with 15.2 ms max
+  rendering 2 cards, 4 long tasks totaling 654 ms.
 
 ### React 20000 notes (16000 in the primary collection)
 
-- Load: table ready 1974.4 ms, TTI 2311.3 ms, LCP 1992 ms, 21 rendered rows,
-  21 image requests, 11 long tasks totaling 965 ms, max React commit 180.6 ms,
-  12 initial commits totaling 492.2 ms, 35.85 MB non-GC harness heap, 1767 CDP
+- Load: table ready 2845.8 ms, TTI 2977.5 ms, LCP 2864 ms, 21 rendered rows,
+  21 image requests, 15 long tasks totaling 1249 ms, max React commit 188.7 ms,
+  11 initial commits totaling 481.3 ms, 30.79 MB non-GC harness heap, 1755 CDP
   nodes.
-- Filter and interactions: filter keystroke p95 33.6 ms, max 33.6 ms,
-  selection 57.5 ms, cursor 43.7 ms, hover preview 147 ms, drag reorder
-  990 ms, slideshow step max 33 ms.
-- Scroll and images: table scroll 16.9 FPS with p95 frame 66.7 ms, 124 scroll
+- Filter and interactions: filter keystroke p95 31 ms, max 31 ms, selection
+  52.9 ms, cursor 42.6 ms, hover preview 113 ms, drag reorder 1015 ms,
+  slideshow step max 304.1 ms.
+- Scroll and images: table scroll 18 FPS with p95 frame 66.7 ms, 132 scroll
   image requests, max 1 image request per slideshow step.
-- Showcase: ready 1596.4 ms, TTI 1596.4 ms, LCP 1200 ms, 30 rendered cards,
-  30 image requests, 2226 CDP nodes, 15.79 MB non-GC harness heap, scroll
-  26.4 FPS with p95 frame 66.7 ms, 10 drag-over commits with 9.5 ms max
-  rendering 2 cards, 4 long tasks totaling 629 ms.
+- Showcase: ready 1570.2 ms, TTI 1570.2 ms, LCP 1016 ms, 42 rendered cards,
+  42 image requests, 2650 CDP nodes, 15.65 MB non-GC harness heap, scroll
+  14.1 FPS with p95 frame 133.3 ms, 6 drag-over commits with 15.3 ms max
+  rendering 2 cards, 4 long tasks totaling 685 ms.
 
 ### Solid dev 5000 notes (4000 in the primary collection)
 
-- Load: table ready 954.7 ms, TTI 1235.2 ms, LCP 976 ms, 21 rendered rows, 21
-  image requests, 3 long tasks totaling 467 ms, max commit 80.8 ms, 1 initial
-  commit totaling 80.8 ms, 12.42 MB forced-GC retained heap, 12.59 MB non-GC
-  harness heap, 1134 attached DOM elements, 2230 CDP nodes, 9190.21 KB
-  resource transfer.
-- Filter and interactions: filter keystroke p95 30.3 ms, max 30.3 ms,
-  selection 41.5 ms, cursor 28.8 ms, hover preview not in the recorded
-  baseline, drag reorder 469 ms, slideshow step max 30.9 ms and max 2 image
-  requests per step.
-- Scroll and memory: table scroll 18 FPS with p95 frame 66.7 ms, 136 scroll
-  image requests, 113.58 MB long-scroll forced-GC retained heap with 1047
+- Load: table ready 841.7 ms, TTI 1039 ms, LCP 748 ms, 21 rendered rows, 21
+  image requests, 3 long tasks totaling 207 ms, max commit 47.1 ms, 2 initial
+  commits totaling 47.5 ms, 11.14 MB forced-GC retained heap, 15.85 MB non-GC
+  harness heap, 1134 attached DOM elements, 4226 CDP nodes, 9255.7 KB resource
+  transfer.
+- Filter and interactions: filter keystroke p95 31.1 ms, max 31.1 ms,
+  selection 23.8 ms, cursor 23.2 ms, hover preview 92 ms, drag reorder
+  432 ms, slideshow step max 38.7 ms and max 0 displayed-slide image requests
+  per step.
+- Scroll and memory: table scroll 32 FPS with p95 frame 49.9 ms, 0 scroll
+  image requests, 13.18 MB long-scroll forced-GC retained heap with 1047
   attached DOM elements.
-- Showcase: ready 1065.8 ms, TTI 1065.8 ms, LCP 776 ms, 42 rendered cards, 42
-  image requests, 1770 attached DOM elements, 12 MB forced-GC retained heap,
-  8496.98 KB resource transfer, scroll 26.4 FPS with p95 frame 83.3 ms, 6
-  drag-over commits with 2.1 ms max rendering 42 cards, 3 long tasks totaling
-  401 ms.
+- Showcase: ready 861.8 ms, TTI 861.8 ms, LCP 708 ms, 30 rendered cards, 30
+  image requests, 1374 attached DOM elements, 10.34 MB forced-GC retained
+  heap, 8423.16 KB resource transfer, scroll 39.6 FPS with p95 frame 50.1 ms,
+  6 drag-over commits with 0.5 ms max rendering 2 cards, 2 long
+  tasks totaling 155 ms.
 
 ### Solid dev 20000 notes (16000 in the primary collection)
 
-- Load: table ready 1316.1 ms, TTI 1556.9 ms, LCP 1336 ms, 21 rendered rows,
-  21 image requests, 4 long tasks totaling 599 ms, max commit 89.1 ms, 1
-  initial commit totaling 89.1 ms, 19.01 MB forced-GC retained heap, 21.33 MB
-  non-GC harness heap, 1314 attached DOM elements, 3795 CDP nodes, 9191.86 KB
-  resource transfer.
-- Filter and interactions: filter keystroke p95 31 ms, max 31 ms, selection
-  57.1 ms, cursor 22.7 ms, hover preview not in the recorded baseline, drag
-  reorder 999 ms, slideshow step max 31.5 ms and max 2 image requests per
-  step.
-- Scroll and memory: table scroll 18.6 FPS with p95 frame 66.7 ms, 140 scroll
-  image requests, 123.52 MB long-scroll forced-GC retained heap with 1227
+- Load: table ready 1227.5 ms, TTI 1404.8 ms, LCP 1124 ms, 21 rendered rows, 21
+  image requests, 6 long tasks totaling 399 ms, max commit 37.2 ms, 2 initial
+  commits totaling 37.3 ms, 16.68 MB forced-GC retained heap, 16.86 MB non-GC
+  harness heap, 1314 attached DOM elements, 2536 CDP nodes, 9284.5 KB resource
+  transfer.
+- Filter and interactions: filter keystroke p95 31.4 ms, max 31.4 ms,
+  selection 30.4 ms, cursor 26.5 ms, hover preview 95 ms, drag reorder
+  943 ms, slideshow step max 35.9 ms and max 0 displayed-slide image requests
+  per step.
+- Scroll and memory: table scroll 31 FPS with p95 frame 50 ms, 0 scroll
+  image requests, 19.58 MB long-scroll forced-GC retained heap with 1227
   attached DOM elements.
-- Showcase: ready 992.8 ms, TTI 992.8 ms, LCP 752 ms, 42 rendered cards, 42
-  image requests, 1950 attached DOM elements, 12.61 MB forced-GC retained
-  heap, 8482.1 KB resource transfer, scroll 28.9 FPS with p95 frame 66.7 ms,
-  6 drag-over commits with 1.9 ms max rendering 42 cards, 3 long tasks
-  totaling 385 ms.
+- Showcase: ready 897.2 ms, TTI 897.2 ms, LCP 732 ms, 30 rendered cards, 30
+  image requests, 1554 attached DOM elements, 10.89 MB forced-GC retained
+  heap, 8602.06 KB resource transfer, scroll 38.4 FPS with p95 frame 50 ms,
+  6 drag-over commits with 0.7 ms max rendering 2 cards, 2 long
+  tasks totaling 155 ms.

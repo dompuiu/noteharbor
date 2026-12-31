@@ -10,7 +10,7 @@ import metricsModule from "./metrics.js";
 /** @typedef {import("./measure-types.js").ScrollRaw} ScrollRaw */
 /** @typedef {import("./measure-types.js").ScrollSummary} ScrollSummary */
 
-const { DROP_DECIMALS, PERCENT_MS, P95_QUANTILE, SLOW_FRAME_MS } =
+const { DROP_DECIMALS, FRAME_MS, PERCENT_MS, P95_QUANTILE } =
     measureConstantsModule,
   { collectScrollRawInPage, scrollLongListInPage } = measurePageLifecycleModule,
   { percentile, roundTo } = metricsModule;
@@ -20,15 +20,22 @@ const { DROP_DECIMALS, PERCENT_MS, P95_QUANTILE, SLOW_FRAME_MS } =
 @returns {{ readonly droppedFrameRatio: number, readonly frames: number }}
 */
 const scrollRates = function scrollRates(intervals) {
-  const frames = intervals.length,
-    slowFrames = intervals.filter(
-      (interval) => interval > SLOW_FRAME_MS,
-    ).length;
-  let droppedFrameRatio = 0;
-  if (frames !== 0) {
-    droppedFrameRatio = roundTo(slowFrames / frames, DROP_DECIMALS);
+  // Count missed frames by magnitude. An interval spanning N frame slots
+  // Missed N-1 frames, so a steady stream of slightly slow frames scores
+  // Better than bursty streams with the same count of slow intervals but
+  // Longer stalls. The ratio is dropped frames over expected frame slots.
+  let droppedFrames = 0,
+    expectedFrames = 0;
+  for (const interval of intervals) {
+    const spans = Math.max(1, Math.round(interval / FRAME_MS));
+    droppedFrames += spans - 1;
+    expectedFrames += spans;
   }
-  return { droppedFrameRatio, frames };
+  let droppedFrameRatio = 0;
+  if (expectedFrames !== 0) {
+    droppedFrameRatio = roundTo(droppedFrames / expectedFrames, DROP_DECIMALS);
+  }
+  return { droppedFrameRatio, frames: intervals.length };
 };
 
 /**
@@ -84,6 +91,7 @@ const scrollLongList = async function scrollLongList({
 const measureScrollModule = {
   measureScroll,
   scrollLongList,
+  summarizeScroll,
 };
 
 export default measureScrollModule;

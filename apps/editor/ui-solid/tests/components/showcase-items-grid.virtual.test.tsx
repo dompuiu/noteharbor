@@ -24,7 +24,8 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
   GRID_HEIGHT = 10_000,
   SCROLL_TOP = 4000,
   SMALL_SCROLL_TOP = 1200,
-  NEW_WINDOW_NODE_ID = "1030",
+  REUSED_NODE_ID = "1009",
+  NEW_WINDOW_NODE_ID = "1024",
   GRID_WIDTH = 800,
   frontImage = makeImage({
     localPath: "/api/images/notes/1/front-thumb.jpg",
@@ -215,15 +216,23 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
     async function expectWindowShiftReusesCards(): Promise<void> {
       const view = renderGrid(),
         scroller = view.getByTestId("scroller"),
-        grid = view.getByTestId("showcase-grid"),
-        mountedCard = cardElementFor(view.container, FIRST_NODE_ID);
+        grid = view.getByTestId("showcase-grid");
+
+      // The first window measure runs on the next timer tick.
+      await act(async () => {
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, 0);
+        });
+      });
+      // eslint-disable-next-line eslint/one-var -- The measured card is read after the deferred first window sync.
+      const mountedCard = cardElementFor(view.container, REUSED_NODE_ID);
 
       expect(mountedCard).not.toBeNull();
       expect(cardElementFor(view.container, NEW_WINDOW_NODE_ID)).toBeNull();
 
       await scrollToOffset(scroller, grid, SMALL_SCROLL_TOP);
 
-      expect(cardElementFor(view.container, FIRST_NODE_ID)).toBe(mountedCard);
+      expect(cardElementFor(view.container, REUSED_NODE_ID)).toBe(mountedCard);
       expect(cardElementFor(view.container, NEW_WINDOW_NODE_ID)).not.toBeNull();
     },
   expectRevealedNode = function expectRevealedNode(

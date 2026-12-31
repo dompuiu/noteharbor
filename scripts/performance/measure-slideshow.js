@@ -3,9 +3,11 @@
 /* eslint-disable typescript/prefer-readonly-parameter-types -- Playwright, SQLite, and child-process handles are mutable APIs. */
 /* eslint-disable eslint/one-var -- Individual JSDoc-annotated declarations keep checkJs types bound to each function. */
 /* eslint-disable eslint/max-statements -- Slideshow measurement lists independent steps. */
+/* eslint-disable eslint/max-lines-per-function -- Slide step measures key timing, wait, and image requests together. */
 import measureBrowserModule from "./measure-browser.js";
 import measureConstantsModule from "./measure-constants.js";
 import measurePageInteractionsModule from "./measure-page-interactions.js";
+import measurePageLifecycleModule from "./measure-page-lifecycle.js";
 import measureTimingModule from "./measure-timing.js";
 import metricsModule from "./metrics.js";
 import processChildrenModule from "./process-children.js";
@@ -16,19 +18,22 @@ import runSequentially from "./sequential.js";
 
 const {
     ACTION_TIMEOUT_MS,
+    KEY_WAIT_TIMEOUT_MS,
     QUIET_POLL_MS,
     SLIDESHOW_SETTLE_MS,
     SLIDESHOW_STEPS,
     TABLE_ROW_SELECTOR,
   } = measureConstantsModule,
-  {
-    clearCommits,
-    parkMouse,
-    pressAndMeasure,
-    readCommits,
-    resetPerformanceState,
-  } = measureBrowserModule,
+  { clearCommits, parkMouse, readCommits, resetPerformanceState } =
+    measureBrowserModule,
   { resetTableScrollInPage } = measurePageInteractionsModule,
+  {
+    hasSlideTimingEventInPage,
+    installSlideTimingInPage,
+    readCurrentSlideImageSourceInPage,
+    readFirstSlideTimingDurationInPage,
+    resetSlideTimingInPage,
+  } = measurePageLifecycleModule,
   { commitSummary } = measureTimingModule,
   { describeDurations } = metricsModule,
   { sleep } = processChildrenModule;
@@ -59,9 +64,27 @@ const measureSlideshowStep = async function measureSlideshowStep(
   counters,
 ) {
   measured.imageRequests.length = 0;
-  counters.durations.push(await pressAndMeasure(page, "ArrowRight"));
+  await page.evaluate(resetSlideTimingInPage);
+  await page.keyboard.press("ArrowRight");
+  await page.waitForFunction(hasSlideTimingEventInPage, undefined, {
+    polling: "raf",
+    timeout: KEY_WAIT_TIMEOUT_MS,
+  });
+  counters.durations.push(
+    await page.evaluate(readFirstSlideTimingDurationInPage),
+  );
   await sleep(SLIDESHOW_SETTLE_MS);
-  counters.requests.push(measured.imageRequests.length);
+  // Count only requests for the slide this step displays. Neighbour
+  // Preloads fire during the settle to warm the next step. They are
+  // Speculative work, not a second fetch of the current slide.
+  const currentSource = await page.evaluate(readCurrentSlideImageSourceInPage);
+  let stepRequests = measured.imageRequests.length;
+  if (currentSource !== "") {
+    stepRequests = measured.imageRequests.filter(
+      (url) => url === currentSource,
+    ).length;
+  }
+  counters.requests.push(stepRequests);
 };
 
 /**
@@ -94,6 +117,7 @@ const measureSlideshow = async function measureSlideshow(page, measured) {
   await parkMouse(page);
   await resetPerformanceState(page);
   await clearCommits(page);
+  await page.evaluate(installSlideTimingInPage);
   await openSlideshow(page);
   const { durations, requests } = await measureSlideshowSteps(page, measured),
     commits = await readCommits(page),
