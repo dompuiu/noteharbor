@@ -3713,6 +3713,47 @@ describe("collection screen loads", () => {
     }
   });
 
+  test("collection slideshow shows scraped details from the projected table load", async () => {
+    expect.hasAssertions();
+
+    setupApi();
+    const scrapedNote = makeNote({
+      catalog_number: "P-1",
+      collection_id: 1,
+      denomination: "Scraped Leu",
+      display_order: 1,
+      grade: "65",
+      grading_company: "",
+      id: 1,
+      issue_date: "1920",
+      scraped_data: {
+        country: "Romania",
+        source_url: "https://www.pmgnotes.com/certlookup/12345",
+      },
+    });
+    vi.mocked(getNotes).mockResolvedValue({ notes: [scrapedNote] });
+    const rendered = renderCollection(
+      "/catalog/collections/1/view#slideshow/1",
+    );
+    await waitLoaded();
+
+    expect(vi.mocked(getNotes)).toHaveBeenCalledWith(
+      1,
+      expect.arrayContaining(["scraped_data"]),
+    );
+    expect(document.querySelector(".scraped-details-panel")).toHaveTextContent(
+      "Scraped details",
+    );
+    expect(document.querySelector(".scraped-details-panel")).toHaveTextContent(
+      "Country: Romania",
+    );
+    expect(document.querySelector(".scraped-details-more")).toHaveTextContent(
+      "Scraped details · 1",
+    );
+
+    rendered.unmount();
+  });
+
   test("ignores keyboard reorder when no row is focused", async () => {
     expect.hasAssertions();
 

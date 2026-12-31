@@ -95,8 +95,9 @@ class NullableReference<Value> implements LockedReferenceObject<Value | null> {
   declare public current: Value | null;
 }
 
-// Table rows and slideshow cards skip audit timestamps and scraped details;
-// The editor fetches those per note.
+// Table rows and slideshow cards share one projected load. Scraped details
+// Ride along because the slideshow shows them on each card; the note editor
+// Fetches any remaining fields per note.
 const COLLECTION_TABLE_NOTE_FIELDS = [
   "id",
   "collection_id",
@@ -111,6 +112,7 @@ const COLLECTION_TABLE_NOTE_FIELDS = [
   "url",
   "notes",
   "owned",
+  "scraped_data",
   "images",
   "updated_at",
   "tags",
