@@ -407,6 +407,30 @@ const DEFAULT_OVERSCAN = 4,
         }
         request.after?.();
       },
+      activateWhenConnected = function activateWhenConnected(
+        noteId: number,
+        element: LockedHTMLElement,
+        request: PendingFocus,
+      ): void {
+        if (element.isConnected) {
+          pending.current = undefined;
+          activate(noteId, element, request);
+          return;
+        }
+        // Solid's row ref runs before the row joins the document, where layout
+        // Reads return zeroes. Wait one task so focus and scroll see real geometry.
+        queueMicrotask((): void => {
+          if (
+            pending.current !== request ||
+            rowsById.current.get(noteId) !== element ||
+            !element.isConnected
+          ) {
+            return;
+          }
+          pending.current = undefined;
+          activate(noteId, element, request);
+        });
+      },
       queueByNoteId = function queueByNoteId(
         id: number,
         request: FocusRequest,
@@ -472,11 +496,11 @@ const DEFAULT_OVERSCAN = 4,
         rowsById.current.set(noteId, element);
         const waiting = pending.current;
         if (waiting?.noteId === noteId) {
-          pending.current = undefined;
-          activate(noteId, element, waiting);
+          activateWhenConnected(noteId, element, waiting);
         } else if (
           focusedId.current === noteId &&
-          document.activeElement === document.body
+          document.activeElement === document.body &&
+          element.isConnected
         ) {
           element.focus({ preventScroll: true });
         }

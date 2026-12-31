@@ -204,6 +204,36 @@ const { tableColumns } = tableColumnsModule,
   };
 
 describe("notes table view branches", () => {
+  test("reserves bulk-bar space only while rows are selected", () => {
+    expect.hasAssertions();
+    const bulkBar = <div>bulk actions</div>,
+      unselected = renderInRouter(() => (
+        <NotesTableView
+          {...makeProperties({ bulkBar, selectedIdSet: new Set<number>() })}
+        />
+      ));
+    flushStagedWrites();
+
+    expect(
+      (captured.surface as { readonly bulkBarOpen: boolean }).bulkBarOpen,
+    ).toBe(false);
+
+    unselected.unmount();
+
+    const selected = renderInRouter(() => (
+      <NotesTableView
+        {...makeProperties({ bulkBar, selectedIdSet: new Set<number>([1]) })}
+      />
+    ));
+    flushStagedWrites();
+
+    expect(
+      (captured.surface as { readonly bulkBarOpen: boolean }).bulkBarOpen,
+    ).toBe(true);
+
+    selected.unmount();
+  });
+
   test("resolves row elements, hides rail chrome, and handles compact reset", () => {
     expect.hasAssertions();
     captured.railWidth = 120;

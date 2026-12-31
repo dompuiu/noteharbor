@@ -356,7 +356,13 @@ describe("table shortcuts hook", () => {
         escapeResumeNoteIdRef: escapeResumeNoteIdReference,
         filterBarRef: { current: { focus: vi.fn<() => void>() } },
         find: makeFind(),
-        focusRowByNoteId: vi.fn<(id: number | undefined) => void>(),
+        focusRowByNoteId:
+          vi.fn<
+            (
+              id: number | undefined,
+              options?: TableViewTypes.TableRowFocusOptions,
+            ) => void
+          >(),
         focusTableAnchor: vi.fn<() => void>(),
         focusedRowIdRef: focusedRowIdReference,
         hasActiveFilters,
@@ -506,13 +512,29 @@ describe("table shortcuts hook", () => {
     );
 
     dispatch(document.body, "ArrowDown", { shiftKey: true });
+    options.selectionTabArmedRef.current = false;
     dispatch(document.body, "Home");
 
-    expect(options.focusRowByNoteId).toHaveBeenCalledWith(1);
+    expect(options.focusRowByNoteId).toHaveBeenCalledWith(
+      1,
+      expect.any(Object),
+    );
 
+    options.focusRowByNoteId.mock.calls.at(-1)?.[1]?.after?.();
+
+    expect(options.selectionTabArmedRef.current).toBe(true);
+
+    options.selectionTabArmedRef.current = false;
     dispatch(document.body, "End");
 
-    expect(options.focusRowByNoteId).toHaveBeenCalledWith(THIRD_NOTE_ID);
+    expect(options.focusRowByNoteId).toHaveBeenCalledWith(
+      THIRD_NOTE_ID,
+      expect.any(Object),
+    );
+
+    options.focusRowByNoteId.mock.calls.at(-1)?.[1]?.after?.();
+
+    expect(options.selectionTabArmedRef.current).toBe(true);
 
     setOrderedNotes([]);
     flushStagedWrites();

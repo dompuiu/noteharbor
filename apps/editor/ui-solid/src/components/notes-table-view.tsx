@@ -479,7 +479,9 @@ const { ColumnPicker } = columnPickerModule,
             ariaBusy={properties.rowsPending}
             ariaLabel={properties.ariaLabel}
             bottomSpacerHeight={properties.table.cursor.bottomSpacerHeight()}
-            bulkBarOpen={bulkBar !== undefined}
+            bulkBarOpen={
+              bulkBar !== undefined && properties.selectedIdSet.size > 0
+            }
             canMove={properties.canMove}
             canReorder={properties.canReorder}
             columnWidths={properties.table.columnWidths()}

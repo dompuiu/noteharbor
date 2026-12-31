@@ -25,7 +25,10 @@ interface TableShortcutsOptions {
   readonly escapeResumeNoteIdRef: LockedReferenceObject<number | undefined>;
   readonly filterBarRef: LockedReferenceObject<FilterBarFocus | null>;
   readonly find: TableViewTypes.TableFindController;
-  readonly focusRowByNoteId: (noteId: number | undefined) => void;
+  readonly focusRowByNoteId: (
+    noteId: number | undefined,
+    options?: TableViewTypes.TableRowFocusOptions,
+  ) => void;
   readonly focusTableAnchor: () => void;
   readonly focusedRowIdRef: LockedReferenceObject<number | undefined>;
   readonly hasActiveFilters: Accessor<boolean>;
@@ -323,7 +326,11 @@ const MODAL_SELECTOR =
     const note = edgeNote(options.orderedNotes(), event.key === "End");
     if (note !== undefined) {
       event.preventDefault();
-      options.focusRowByNoteId(note.id);
+      options.focusRowByNoteId(note.id, {
+        after: (): void => {
+          armSelectionTab(options, note.id);
+        },
+      });
     }
     return true;
   },
