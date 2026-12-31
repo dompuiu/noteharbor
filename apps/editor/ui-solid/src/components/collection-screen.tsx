@@ -31,6 +31,7 @@ import collectionsModule from "../lib/collections";
 import confirmDialogModule from "./confirm-dialog";
 import connectionModule from "../lib/connection";
 import copyNoteDetailsModule from "../lib/copy-note-details";
+import editableElementModule from "../lib/editable-element";
 import errorMessage from "../lib/error-message";
 import isCollectionRouteMissing from "../lib/collection-route";
 import noteEditorControllerModule from "../lib/note-editor-controller";
@@ -117,6 +118,7 @@ const COLLECTION_TABLE_NOTE_FIELDS = [
 
 const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
   { NEW_COLLECTION_ID, CATALOG_ROUTES } = routesModule,
+  { isEditableElement } = editableElementModule,
   { useCollections } = collectionsModule,
   { useConfirmation } = confirmDialogModule,
   { useToastHost } = toastModule,
@@ -266,11 +268,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
     if (
       activeElement instanceof HTMLElement &&
       overlay?.contains(activeElement) === true &&
-      (activeElement.tagName === "INPUT" ||
-        activeElement.tagName === "TEXTAREA" ||
-        activeElement.tagName === "SELECT" ||
-        // eslint-disable-next-line typescript/no-unnecessary-boolean-literal-compare -- Jsdom leaves isContentEditable undefined on non-editable elements.
-        activeElement.isContentEditable === true)
+      isEditableElement(activeElement)
     ) {
       activeElement.blur();
       return true;

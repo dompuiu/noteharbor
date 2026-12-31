@@ -16,6 +16,7 @@ import allNotesScreenModel from "../lib/all-notes-screen-model";
 import collectTags from "../lib/tag-names";
 import collectionsModule from "../lib/collections";
 import confirmDialogModule from "./confirm-dialog";
+import editableElementModule from "../lib/editable-element";
 import noteViewModule from "../lib/note-view";
 import routesModule from "../lib/routes";
 import tableColumnsModule from "../lib/table-columns";
@@ -77,6 +78,7 @@ class NullableReference<Value> implements LockedReferenceObject<Value | null> {
 }
 
 const { CATALOG_ROUTES } = routesModule,
+  { isEditableElement } = editableElementModule,
   { useCollections } = collectionsModule,
   { useConfirmation } = confirmDialogModule,
   { useToastHost } = toastModule,
@@ -116,16 +118,7 @@ const { CATALOG_ROUTES } = routesModule,
   doesBlurEditableEscapeTarget = function doesBlurEditableEscapeTarget(
     target: EventTarget | null,
   ): boolean {
-    if (
-      !(target instanceof HTMLElement) ||
-      !(
-        target.tagName === "INPUT" ||
-        target.tagName === "TEXTAREA" ||
-        target.tagName === "SELECT" ||
-        // eslint-disable-next-line typescript/no-unnecessary-boolean-literal-compare -- Jsdom leaves isContentEditable undefined on non-editable elements.
-        target.isContentEditable === true
-      )
-    ) {
+    if (!(target instanceof HTMLElement) || !isEditableElement(target)) {
       return false;
     }
     target.blur();

@@ -21,6 +21,7 @@ interface DeleteNoteThumbnailProperties {
 }
 
 const { noteThumbnailPath } = tableCellsModule,
+  DELETE_IRREVERSIBLE_BODY = "This cannot be undone.",
   LISTED_DELETE_PREVIEW_COUNT = 3,
   noteDisplayName = function noteDisplayName(
     note: DomainTypes.Note | undefined,
@@ -130,7 +131,7 @@ const { noteThumbnailPath } = tableCellsModule,
       listedNotes = selectedNotesToDelete.slice(0, LISTED_DELETE_PREVIEW_COUNT),
       remainingCount = selectedNotesToDelete.length - listedNotes.length;
     return {
-      body: "This cannot be undone.",
+      body: DELETE_IRREVERSIBLE_BODY,
       children: buildBulkChildren(listedNotes, remainingCount),
       confirmLabel: "Delete",
       title: deleteConfirmationTitle(selectedIds.length),
@@ -170,7 +171,7 @@ const { noteThumbnailPath } = tableCellsModule,
   ): ConfirmOptions {
     const details = noteIdentityDetails(note);
     return {
-      body: "This cannot be undone.",
+      body: DELETE_IRREVERSIBLE_BODY,
       children: buildSingleChildren(note, details),
       confirmLabel: "Delete",
       title: `Delete ${deleteNoteTitle(note, noteId)}?`,
