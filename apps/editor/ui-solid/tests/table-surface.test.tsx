@@ -327,6 +327,37 @@ describe("table surface", () => {
     rendered.unmount();
   });
 
+  test("withholds rows and spacers until the table width is measured", () => {
+    expect.hasAssertions();
+
+    const [rowsReady, setRowsReady] = createSignal(false),
+      base = makeProperties({
+        bottomSpacerHeight: 179_055,
+        topSpacerHeight: 20,
+      }),
+      Probe = function Probe(): JSX.Element {
+        return <TableSurface {...base} rowsReady={rowsReady()} />;
+      },
+      rendered = renderInRouter(() => <Probe />);
+    flushStagedWrites();
+
+    expect(document.querySelectorAll(".table-spacer-row")).toHaveLength(0);
+    expect(bodyRows()).toHaveLength(0);
+    expect(document.querySelector("table")).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
+
+    setRowsReady(true);
+    flushStagedWrites();
+
+    expect(document.querySelectorAll(".table-spacer-row")).toHaveLength(2);
+    expect(bodyRows()).toHaveLength(1);
+    expect(document.querySelector("table")).not.toHaveAttribute("aria-busy");
+
+    rendered.unmount();
+  });
+
   test("surfaces a missing row model through the error boundary", () => {
     expect.hasAssertions();
 

@@ -461,10 +461,6 @@ const { createDomId } = reactiveModule,
                 onDragOver={dragResult.dragHandlers.body.onDragOver}
                 onDrop={dragResult.dragHandlers.body.onDrop}
               >
-                <SpacerRow
-                  height={properties.topSpacerHeight}
-                  totalColumnCount={properties.totalColumnCount}
-                />
                 <Show when={properties.emptyView}>
                   <tr class="table-empty-row">
                     <td
@@ -477,16 +473,25 @@ const { createDomId } = reactiveModule,
                     </td>
                   </tr>
                 </Show>
+                {/* Spacers size the virtual scroll range for the rows, so they
+                    wait for the same measured width as the rows themselves. A
+                    spacer painted alone before that measurement fills the
+                    viewport and then jumps below the rows, which is the largest
+                    layout shift the table can produce. */}
                 <Show when={properties.rowsReady ?? true}>
+                  <SpacerRow
+                    height={properties.topSpacerHeight}
+                    totalColumnCount={properties.totalColumnCount}
+                  />
                   <For each={visibleRows()} keyed={(entry) => entry.note.id}>
                     {/* oxlint-disable-next-line solid/reactivity -- Keyed row accessor is forwarded to rowFor, which reads it inside JSX. */}
                     {(entry) => rowFor(entry)}
                   </For>
+                  <SpacerRow
+                    height={properties.bottomSpacerHeight}
+                    totalColumnCount={properties.totalColumnCount}
+                  />
                 </Show>
-                <SpacerRow
-                  height={properties.bottomSpacerHeight}
-                  totalColumnCount={properties.totalColumnCount}
-                />
               </tbody>
             </table>
           </div>
