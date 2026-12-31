@@ -541,6 +541,9 @@ system.
 - **Loading:** the same shell at the same height, a 650-weight "Loading notes…"
   title, and one muted detail line as a polite status; no spinner and no
   skeleton bars.
+- **Route fallback:** centres the brand mark and wordmark, an uppercase
+  display-voice "Opening your archive" title, a polite "Loading…" status line,
+  and one thin accent progress bar. Reduced motion holds the bar still.
 
 ### Messages
 

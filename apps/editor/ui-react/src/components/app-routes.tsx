@@ -10,6 +10,7 @@ import type UiTypes from "../types/ui";
 import appRouteDestinationsModule from "./app-route-destinations";
 import routeScreensModule from "./app-route-screens";
 import routesModule from "../lib/routes";
+import sidebarIconModule from "./sidebar-icon";
 
 interface ShellContentOptions {
   readonly checkingConnection: boolean;
@@ -35,13 +36,51 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
   } = appRouteDestinationsModule,
   { AllNotesScreen, CollectionScreen, ImportScreen, ShowcaseScreen } =
     routeScreensModule,
-  routeFallback = (
-    <section className="screen-stack narrow-stack">
-      <div className="panel">
-        <p className="muted">Loading…</p>
+  { ItemIcon } = sidebarIconModule,
+  LoadingMark = function LoadingMark(): JSX.Element {
+    return (
+      <span aria-hidden="true" className="loading-mark">
+        <ItemIcon elementClass="loading-mark-icon" icon="banknote" />
+      </span>
+    );
+  },
+  LoadingBrand = function LoadingBrand(): JSX.Element {
+    return (
+      <div className="loading-brand">
+        <LoadingMark />
+        <span className="loading-wordmark">Note Harbor</span>
       </div>
-    </section>
-  ),
+    );
+  },
+  LoadingMeter = function LoadingMeter(): JSX.Element {
+    return (
+      <span aria-hidden="true" className="loading-meter">
+        <span className="loading-meter-bar" />
+      </span>
+    );
+  },
+  LoadingScreenBody = function LoadingScreenBody(): JSX.Element {
+    return (
+      <div className="loading-screen-body">
+        <LoadingBrand />
+        <h1 className="loading-title">Opening your archive</h1>
+        <p aria-live="polite" className="loading-detail" role="status">
+          Loading…
+        </p>
+        <LoadingMeter />
+      </div>
+    );
+  },
+  RouteFallback = function RouteFallback(): JSX.Element {
+    return (
+      <section className="screen-stack narrow-stack">
+        <div className="panel loading-screen">
+          <LoadingScreenBody />
+        </div>
+      </section>
+    );
+  },
+  routeFallback = <RouteFallback />,
   DisconnectedContent = function DisconnectedContent({
     options,
   }: {
