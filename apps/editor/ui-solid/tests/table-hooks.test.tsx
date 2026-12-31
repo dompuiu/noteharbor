@@ -423,6 +423,20 @@ describe("table hooks", () => {
 
     expect(table.rowModelsByNoteId.get(NOTE_ID_THREE)).toBeDefined();
 
+    // Non-empty resize entries defer measurement to a zero-delay task.
+    scroller.getBoundingClientRect = (): DOMRect =>
+      makeRect(UPDATED_TABLE_WIDTH + PAN_DELTA);
+    observer?.notifyEntries([
+      { contentRect: { height: 0, width: 0 }, target: scroller },
+    ]);
+    flushStagedWrites();
+
+    expect(table.tableWidth()).toBe(UPDATED_TABLE_WIDTH);
+
+    await settle();
+
+    expect(table.tableWidth()).toBe(UPDATED_TABLE_WIDTH + PAN_DELTA);
+
     rendered.unmount();
   });
 
