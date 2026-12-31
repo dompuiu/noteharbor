@@ -266,6 +266,11 @@ For macOS artifacts, build on macOS:
 pnpm build:editor:tauri:macos
 ```
 
+Add `--small` to any of these commands for a smaller desktop binary at the
+cost of a longer build and slightly slower runtime code (`opt-level = "s"`,
+thin LTO, `panic = "abort"`, stripped symbols). Without `--small` the build is
+unchanged.
+
 ## Use a Windows Chrome from WSL
 
 When the editor server runs in WSL, Chrome on Windows can host the CDP endpoint.
