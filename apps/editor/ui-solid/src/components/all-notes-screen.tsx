@@ -109,20 +109,27 @@ const { CATALOG_ROUTES } = routesModule,
     return (
       target instanceof Element &&
       target.closest(
-        "[role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], .edit-note-overlay",
+        "[role='dialog'], [role='menu'], [role='listbox'], .select-dropdown, .scrape-conflict-overlay",
       ) !== null
     );
   },
-  isEditableEscapeTarget = function isEditableEscapeTarget(
+  doesBlurEditableEscapeTarget = function doesBlurEditableEscapeTarget(
     target: EventTarget | null,
   ): boolean {
-    return (
-      target instanceof HTMLElement &&
-      (target.tagName === "INPUT" ||
+    if (
+      !(target instanceof HTMLElement) ||
+      !(
+        target.tagName === "INPUT" ||
         target.tagName === "TEXTAREA" ||
         target.tagName === "SELECT" ||
-        target.isContentEditable)
-    );
+        // eslint-disable-next-line typescript/no-unnecessary-boolean-literal-compare -- Jsdom leaves isContentEditable undefined on non-editable elements.
+        target.isContentEditable === true
+      )
+    ) {
+      return false;
+    }
+    target.blur();
+    return true;
   },
   withSort = function withSort(
     state: DomainTypes.VisibleTableState,
@@ -550,7 +557,10 @@ const { CATALOG_ROUTES } = routesModule,
           route.handleCloseSlideshow(missingLocation);
         },
         get resetKey(): unknown {
-          return notesData.reloadToken();
+          const collectionIds = collections.collections
+            .map((entry) => entry.id)
+            .join(",");
+          return `${String(notesData.reloadToken())}:${collectionIds}`;
         },
         rowsPending: false,
         get slideshowActive(): boolean {
@@ -687,7 +697,7 @@ const { CATALOG_ROUTES } = routesModule,
           imagePreviewOpenReference.current ||
           isConfirmOpen() ||
           isOverlayEscapeTarget(event.target) ||
-          isEditableEscapeTarget(event.target)
+          doesBlurEditableEscapeTarget(event.target)
         );
       },
       handleEscapeAction = function handleEscapeAction(

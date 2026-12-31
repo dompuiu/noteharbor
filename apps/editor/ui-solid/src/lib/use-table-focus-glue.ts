@@ -1,22 +1,38 @@
-/* oxlint-disable eslint/max-lines-per-function, eslint/max-statements, eslint/one-var, typescript/prefer-readonly-parameter-types -- Focus glue owns selection, order, scroll and deferral effects plus effect guards around one table cursor. */
+/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, eslint/max-statements, eslint/one-var, typescript/prefer-readonly-parameter-types -- Focus glue owns selection, order, scroll and deferral effects plus effect guards around one table cursor. */
 import { type Accessor, createEffect, onSettled } from "solid-js";
 import type DomainTypes from "../types/domain";
 import type TableViewTypes from "../types/table-view";
 
 interface TableFocusGlueOptions {
   readonly allVisibleSelected: Accessor<boolean>;
+  readonly clearPendingHighlightNoteIds: () => void;
   readonly clearRowCursor: () => void;
   readonly cursor: TableViewTypes.TableCursor;
   readonly deferredAnchorFocusRef: LockedReferenceObject<boolean>;
   readonly deferredRowFocusNoteIdRef: LockedReferenceObject<number | undefined>;
+  readonly editorCloseFocusRef: LockedReferenceObject<
+    { readonly noteId: number | undefined } | undefined
+  >;
+  readonly editorOverlayOpen: Accessor<boolean>;
   readonly escapeResumeNoteIdRef: LockedReferenceObject<number | undefined>;
   readonly focusRestoreNoteIdRef: LockedReferenceObject<number | undefined>;
-  readonly focusRowByNoteId: (noteId: number | undefined) => void;
+  readonly focusRowByNoteId: (
+    noteId: number | undefined,
+    request?: { readonly pinToTop?: boolean },
+  ) => void;
   readonly focusTableAnchor: () => void;
   readonly lastRowFocusNoteIdRef: LockedReferenceObject<number | undefined>;
   readonly loading: Accessor<boolean>;
   readonly orderKey: Accessor<string>;
   readonly orderedNotes: Accessor<readonly DomainTypes.Note[]>;
+  readonly pendingHighlightNoteIds: Accessor<readonly number[] | undefined>;
+  readonly pendingSlideshowLandingRef: LockedReferenceObject<
+    | {
+        readonly landingId: number | undefined;
+        readonly removedId: number;
+      }
+    | undefined
+  >;
   readonly resetColumnScroll: (scroller?: LockedHTMLDivElement | null) => void;
   readonly scrollResetKey: Accessor<string>;
   readonly selectAllRef: LockedReferenceObject<LockedHTMLInputElement | null>;
@@ -80,12 +96,40 @@ const shouldKeepRowCursor = function shouldKeepRowCursor(
       notes: options.orderedNotes(),
     };
   },
+  pendingHighlightStateFor = function pendingHighlightStateFor(
+    options: Readonly<TableFocusGlueOptions>,
+  ): {
+    readonly loading: boolean;
+    readonly notes: readonly DomainTypes.Note[];
+    readonly pendingIds: readonly number[] | undefined;
+  } {
+    return {
+      loading: options.loading(),
+      notes: options.orderedNotes(),
+      pendingIds: options.pendingHighlightNoteIds(),
+    };
+  },
+  editorCloseStateFor = function editorCloseStateFor(
+    options: Readonly<TableFocusGlueOptions>,
+  ): {
+    readonly editorOverlayOpen: boolean;
+    readonly slideshowActive: boolean;
+  } {
+    return {
+      editorOverlayOpen: options.editorOverlayOpen(),
+      slideshowActive: options.slideshowActive(),
+    };
+  },
   scheduleFocusRow = function scheduleFocusRow(
     noteId: number,
-    focusRowByNoteId: (noteId: number | undefined) => void,
+    focusRowByNoteId: (
+      noteId: number | undefined,
+      request?: { readonly pinToTop?: boolean },
+    ) => void,
+    options?: { readonly pinToTop?: boolean },
   ): () => void {
     const frame = requestAnimationFrame(() => {
-      focusRowByNoteId(noteId);
+      focusRowByNoteId(noteId, options);
     });
     return (): void => {
       cancelAnimationFrame(frame);
@@ -119,6 +163,8 @@ const shouldKeepRowCursor = function shouldKeepRowCursor(
         cursor.cancelPendingFocus();
         Reflect.set(deferredRowFocusNoteIdRef, "current", undefined);
         Reflect.set(deferredAnchorFocusRef, "current", false);
+        Reflect.set(options.pendingSlideshowLandingRef, "current", undefined);
+        Reflect.set(options.editorCloseFocusRef, "current", undefined);
         Reflect.set(lastRowFocusNoteIdRef, "current", undefined);
         options.clearRowCursor();
       },
@@ -228,6 +274,48 @@ const shouldKeepRowCursor = function shouldKeepRowCursor(
       () => focusStateFor(options),
       (state) => {
         applyDeferredFocus(state);
+      },
+    );
+
+    createEffect(
+      () => pendingHighlightStateFor(options),
+      (state) => {
+        if (state.loading || state.pendingIds === undefined) {
+          return (): void => undefined;
+        }
+        const presentIds = state.pendingIds.filter((noteId) =>
+          state.notes.some((note) => note.id === noteId),
+        );
+        if (presentIds.length === 0) {
+          options.clearPendingHighlightNoteIds();
+          return (): void => undefined;
+        }
+        const frame = requestAnimationFrame(() => {
+          options.clearPendingHighlightNoteIds();
+          options.focusRowByNoteId(presentIds[0], { pinToTop: true });
+        });
+        return (): void => {
+          cancelAnimationFrame(frame);
+        };
+      },
+    );
+
+    createEffect(
+      () => editorCloseStateFor(options),
+      (state) => {
+        if (state.editorOverlayOpen || state.slideshowActive) {
+          return;
+        }
+        const request = options.editorCloseFocusRef.current;
+        if (request === undefined) {
+          return;
+        }
+        Reflect.set(options.editorCloseFocusRef, "current", undefined);
+        if (request.noteId === undefined) {
+          options.focusTableAnchor();
+          return;
+        }
+        options.focusRowByNoteId(request.noteId);
       },
     );
 

@@ -97,10 +97,24 @@ vi.mock("../src/components/note-edit-form", () => {
   return { default: MockNoteEditForm };
 });
 
-const { getAllNotes, getCollections } = apiModule,
-  { CollectionsProvider } = collectionsModule,
+const { getAllNotes, getCollections, getNote } = apiModule,
+  { CollectionsProvider, useCollections } = collectionsModule,
   { ToastProvider } = toastModule,
   { makeCollection, makeNote, makeTag } = fixturesModule,
+  detailNote = function detailNote(
+    id: number,
+    notes: string,
+  ): { readonly note: ReturnType<typeof makeNote> } {
+    return {
+      note: makeNote({
+        collection_id: 1,
+        collection_name: "Default",
+        denomination: "One Leu",
+        id,
+        notes,
+      }),
+    };
+  },
   { flushStagedWrites, resolveStagedWrites } = solidHarness,
   { allNotesTableStateStorageKey } = allNotesColumnsModule,
   DEFAULT_SETTLE_TIMES = 4,
@@ -131,11 +145,25 @@ const { getAllNotes, getCollections } = apiModule,
       </output>
     );
   },
+  RefreshCollectionsProbe = function RefreshCollectionsProbe(): JSX.Element {
+    const collections = useCollections();
+    return (
+      <button
+        onClick={(): void => {
+          void collections.refreshCollections();
+        }}
+        type="button"
+      >
+        Refresh collections
+      </button>
+    );
+  },
   Page = function Page(): JSX.Element {
     return (
       <ToastProvider>
         <CollectionsProvider>
           <LocationProbe />
+          <RefreshCollectionsProbe />
           <AllNotesScreen />
         </CollectionsProvider>
       </ToastProvider>
@@ -972,6 +1000,146 @@ describe("all notes screen actions", () => {
     await settle();
 
     expect(screen.queryByRole("dialog", { name: "One Leu" })).toBeNull();
+
+    rendered.unmount();
+  });
+
+  test("blurs focused editor fields and closes with Escape while overlays consume it", async () => {
+    expect.hasAssertions();
+
+    setupApi();
+    const rendered = renderScreen();
+    await waitLoaded();
+    fireEvent.click(screen.getByText("One Leu"));
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Edit note" }));
+    await settle();
+
+    const editor = screen.getByTestId("editor"),
+      field = document.createElement("input");
+    editor.append(field);
+    field.focus();
+    flushStagedWrites();
+    fireEvent.keyDown(field, { key: "Escape" });
+    await settle();
+
+    expect(screen.getByTestId("editor")).toBeInTheDocument();
+    expect(field).not.toHaveFocus();
+
+    const dropdown = document.createElement("div");
+    dropdown.setAttribute("class", "select-dropdown");
+    editor.append(dropdown);
+    fireEvent.keyDown(dropdown, { key: "Escape" });
+    await settle();
+
+    expect(screen.getByTestId("editor")).toBeInTheDocument();
+
+    const scrapeOverlay = document.createElement("section");
+    scrapeOverlay.setAttribute("class", "scrape-conflict-overlay");
+    editor.append(scrapeOverlay);
+    fireEvent.keyDown(scrapeOverlay, { key: "Escape" });
+    await settle();
+
+    expect(screen.getByTestId("editor")).toBeInTheDocument();
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await settle();
+
+    expect(screen.queryByTestId("editor")).toBeNull();
+    expect(screen.getByRole("dialog", { name: "One Leu" })).toHaveAttribute(
+      "data-note-id",
+      "1",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Close slideshow" }));
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Add note" }));
+    await settle();
+
+    const createEditor = screen.getByTestId("editor"),
+      createField = document.createElement("input");
+    createEditor.append(createField);
+    createField.focus();
+    flushStagedWrites();
+    fireEvent.keyDown(createField, { key: "Escape" });
+    await settle();
+
+    expect(screen.getByTestId("editor")).toBeInTheDocument();
+    expect(createField).not.toHaveFocus();
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await settle();
+
+    expect(screen.queryByTestId("editor")).toBeNull();
+
+    rendered.unmount();
+  });
+
+  test("invalidates the detail cache when collection ids change", async () => {
+    expect.hasAssertions();
+
+    setupApi();
+    vi.mocked(getNote)
+      .mockResolvedValueOnce(detailNote(1, "First detail"))
+      .mockResolvedValueOnce(detailNote(2, "First detail"))
+      .mockResolvedValueOnce(detailNote(1, "Second detail"))
+      .mockResolvedValueOnce(detailNote(2, "Second detail"));
+    const rendered = renderScreen();
+    await waitLoaded();
+    fireEvent.click(screen.getByText("One Leu"));
+    await settle();
+
+    await waitFor(
+      () => {
+        expect(screen.getByText("First detail")).toBeInTheDocument();
+      },
+      { timeout: 1000 },
+    );
+
+    vi.mocked(getCollections).mockResolvedValue({
+      collections: [
+        makeCollection({ id: 1, name: "Default", note_count: 2 }),
+        makeCollection({ id: 3, name: "Replacement", note_count: 0 }),
+      ],
+    });
+    vi.mocked(getAllNotes).mockResolvedValueOnce({
+      notes: [
+        makeNote({
+          catalog_number: "Fr. 1",
+          collection_id: 1,
+          collection_name: "Default",
+          collection_order: 1,
+          denomination: "One Leu",
+          display_order: 1,
+          id: 1,
+          serial: "SER-1",
+        }),
+        makeNote({
+          catalog_number: "Fr. 2",
+          collection_id: 1,
+          collection_name: "Default",
+          collection_order: 1,
+          denomination: "Two Leu",
+          display_order: 2,
+          id: 2,
+          serial: "SER-2",
+        }),
+      ],
+    });
+    vi.mocked(getNote).mockClear();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Refresh collections" }),
+    );
+    await settle();
+
+    await waitFor(
+      () => {
+        expect(screen.getByText("Second detail")).toBeInTheDocument();
+      },
+      { timeout: 1000 },
+    );
+
+    expect(getNote).toHaveBeenCalledWith(1, 1);
 
     rendered.unmount();
   });

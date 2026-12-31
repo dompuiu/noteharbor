@@ -341,7 +341,7 @@ const {
     await settle();
     await waitFor(() => {
       expect(
-        screen.queryByText("Reading this collection on this device."),
+        screen.queryByText("Reading the notes stored on this device."),
       ).toBeNull();
     });
   };

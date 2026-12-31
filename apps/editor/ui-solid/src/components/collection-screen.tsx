@@ -58,6 +58,11 @@ interface CollectionScreenProperties {
   readonly mode: "edit" | "view";
 }
 
+interface NotesTableHandoffState {
+  readonly highlightNoteIds?: readonly number[];
+  readonly toast?: string;
+}
+
 class NullableReference<Value> implements LockedReferenceObject<Value | null> {
   declare public current: Value | null;
 }
@@ -167,6 +172,56 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
     state: DomainTypes.VisibleTableState,
   ): DomainTypes.VisibleTableState {
     return { ...state, sortDirection: "asc", sortKey: defaultSortKey };
+  },
+  handoffStateFor = function handoffStateFor(
+    value: unknown,
+  ): NotesTableHandoffState | undefined {
+    if (value === null || value === undefined || typeof value !== "object") {
+      return undefined;
+    }
+    const toastValue = "toast" in value ? value.toast : undefined;
+    if (
+      toastValue !== null &&
+      toastValue !== undefined &&
+      typeof toastValue !== "string"
+    ) {
+      return undefined;
+    }
+    if (!("highlightNoteIds" in value)) {
+      return { toast: toastValue ?? undefined };
+    }
+    const { highlightNoteIds: highlightIds } = value;
+    if (highlightIds === null || highlightIds === undefined) {
+      return { toast: toastValue ?? undefined };
+    }
+    if (
+      !Array.isArray(highlightIds) ||
+      highlightIds.some((id: unknown) => typeof id !== "number")
+    ) {
+      return undefined;
+    }
+    return {
+      highlightNoteIds: highlightIds,
+      toast: toastValue ?? undefined,
+    };
+  },
+  blurEditableEditorField = function blurEditableEditorField(
+    overlay: LockedHTMLElement | null,
+  ): boolean {
+    const { activeElement } = document;
+    if (
+      activeElement instanceof HTMLElement &&
+      overlay?.contains(activeElement) === true &&
+      (activeElement.tagName === "INPUT" ||
+        activeElement.tagName === "TEXTAREA" ||
+        activeElement.tagName === "SELECT" ||
+        // eslint-disable-next-line typescript/no-unnecessary-boolean-literal-compare -- Jsdom leaves isContentEditable undefined on non-editable elements.
+        activeElement.isContentEditable === true)
+    ) {
+      activeElement.blur();
+      return true;
+    }
+    return false;
   },
   withDisplayOrder = function withDisplayOrder(
     note: DomainTypes.Note,
@@ -534,6 +589,9 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       focusRestoreNoteIdReference: LockedReferenceObject<number | undefined> = {
         current: undefined,
       },
+      editorCloseFocusReference: LockedReferenceObject<
+        { readonly noteId: number | undefined } | undefined
+      > = { current: undefined },
       lastRowFocusNoteIdReference: LockedReferenceObject<number | undefined> = {
         current: undefined,
       },
@@ -548,6 +606,9 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         current: false,
       },
       [moveIds, setMoveIds] = createSignal<readonly number[] | undefined>(),
+      [pendingHighlightNoteIds, setPendingHighlightNoteIds] = createSignal<
+        readonly number[] | undefined
+      >(),
       editorOverlayReference: LockedReferenceObject<LockedHTMLElement | null> =
         { current: null },
       selection = useTableSelection({
@@ -557,7 +618,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       { selectedIdSet, selectedIds, selectedNotes } = selection,
       isConfirmOpen = (): boolean => confirmation.isOpen,
       collectionNoteCount = createMemo(() => notes().length),
-      closeEditor = function closeEditor(): void {
+      closeEditor = function closeEditor(restoreFocus = true): void {
         editorDirtyReference.current = false;
         imagePreviewOpenReference.current = false;
         const current = route();
@@ -570,6 +631,21 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
             }),
           );
           return;
+        }
+        if (
+          restoreFocus &&
+          (current.kind === "edit" || current.kind === "create")
+        ) {
+          const preferred =
+              (current.kind === "edit" ? current.noteId : undefined) ??
+              lastRowFocusNoteIdReference.current,
+            notes = orderedNotes(),
+            targetNoteId =
+              preferred !== undefined &&
+              notes.some((note) => note.id === preferred)
+                ? preferred
+                : notes[0]?.id;
+          editorCloseFocusReference.current = { noteId: targetNoteId };
         }
         clearHash();
       },
@@ -601,7 +677,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
           afterId,
           kind: "create",
         });
-        closeEditor();
+        closeEditor(false);
         routeHash(hash);
       },
       openCreateNoteBefore = function openCreateNoteBefore(
@@ -1697,14 +1773,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       handleEditorEscape = function handleEditorEscape(
         event: KeyboardEvent,
       ): void {
-        const { target } = event;
-        if (
-          target instanceof HTMLElement &&
-          (target.closest(".edit-note-overlay") !== null ||
-            target.tagName === "INPUT" ||
-            target.tagName === "TEXTAREA" ||
-            target.tagName === "SELECT")
-        ) {
+        if (blurEditableEditorField(editorOverlayReference.current)) {
           return;
         }
         event.preventDefault();
@@ -1823,6 +1892,37 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       pruneTableStates(state.collectionIds);
     });
 
+    createEffect(
+      () => {
+        return {
+          hash: location.hash,
+          pathname: location.pathname,
+          search: location.search,
+          state: location.state,
+        };
+      },
+      (current) => {
+        const handoff = handoffStateFor(current.state);
+        if (handoff === undefined) {
+          return;
+        }
+        if (handoff.toast !== undefined) {
+          showToast(handoff.toast);
+        }
+        const highlightIds = handoff.highlightNoteIds;
+        setPendingHighlightNoteIds(
+          highlightIds !== undefined && highlightIds.length > 0
+            ? [...highlightIds]
+            : undefined,
+        );
+        tableState.setState(withDefaultSortState);
+        navigate(`${current.pathname}${current.search}${current.hash}`, {
+          replace: true,
+          state: undefined,
+        });
+      },
+    );
+
     let previousCollectionId: number | undefined = -1;
     createEffect(
       () => parametersCollectionId(),
@@ -1850,10 +1950,15 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
 
     useTableFocusGlue({
       allVisibleSelected: selection.allVisibleSelected,
+      clearPendingHighlightNoteIds: (): void => {
+        setPendingHighlightNoteIds(undefined);
+      },
       clearRowCursor: table.cursor.clearRowCursor,
       cursor: table.cursor,
       deferredAnchorFocusRef: deferredAnchorFocusReference,
       deferredRowFocusNoteIdRef: deferredRowFocusNoteIdReference,
+      editorCloseFocusRef: editorCloseFocusReference,
+      editorOverlayOpen: isEditorOverlayOpen,
       escapeResumeNoteIdRef: escapeResumeNoteIdReference,
       focusRestoreNoteIdRef: focusRestoreNoteIdReference,
       focusRowByNoteId: table.cursor.focusRowByNoteId,
@@ -1871,6 +1976,8 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         });
       },
       orderedNotes,
+      pendingHighlightNoteIds,
+      pendingSlideshowLandingRef: slideshow.pendingSlideshowLandingRef,
       resetColumnScroll: table.columnPan.resetColumnScroll,
       scrollResetKey: () => collectionKey() ?? "new",
       selectAllRef: selectAllReference,
@@ -2004,14 +2111,14 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
                 <div class="panel">
                   <TableLoadErrorBody
                     error={loadErrorText()}
-                    errorTitle="Couldn’t load notes."
+                    errorTitle="Couldn’t load this collection’s notes."
                     onRetry={handleRetry}
                   />
                 </div>
               </Show>
               <Show when={!loadErrorText() && isLoading()}>
                 <div class="panel">
-                  <TableLoadingBody detail="Reading this collection on this device." />
+                  <TableLoadingBody detail="Reading the notes stored on this device." />
                 </div>
               </Show>
               <Show when={!loadErrorText() && !isLoading()}>

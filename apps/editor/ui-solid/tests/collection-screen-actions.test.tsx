@@ -1,8 +1,8 @@
 /* oxlint-disable eslint/arrow-body-style, eslint/max-lines, eslint/max-lines-per-function, eslint/max-statements, eslint/no-magic-numbers, eslint/no-ternary, eslint/no-unused-expressions, eslint/one-var, typescript/prefer-readonly-parameter-types, unicorn/consistent-function-scoping, unicorn/prefer-global-this, vitest/max-expects -- Collection screen integration tests drive router, API mocks, overlays, selection, bulk panels and keyboard reorder flows. */
 import {
+  type LocationChange,
   createRouter,
   defineRoutes,
-  memoryHistory,
   useLocation,
   useNavigate,
 } from "@solidjs/router";
@@ -22,6 +22,7 @@ import collectionsModule from "../src/lib/collections";
 import fakeResizeObserver from "./support/fake-resize-observer";
 import fixturesModule from "./support/fixtures";
 import solidHarness from "./support/solid-harness";
+import tableViewStateModule from "../src/lib/table-view-state";
 import toastModule from "../src/components/toast";
 
 vi.mock("../src/lib/api", async () => {
@@ -369,6 +370,92 @@ const {
       </output>
     );
   },
+  StateProbe = function StateProbe(): JSX.Element {
+    const location = useLocation(),
+      stateText = function stateText(): string {
+        const state: unknown = location.state;
+        if (state === null || state === undefined) {
+          return "";
+        }
+        return JSON.stringify(state);
+      };
+    return <output data-testid="location-state">{stateText()}</output>;
+  },
+  createStateMemoryHistory = function createStateMemoryHistory(
+    initialPath: string,
+    initialState?: unknown,
+  ): {
+    readonly back: () => void;
+    readonly forward: () => void;
+    readonly get: () => LocationChange;
+    readonly go: (delta: number) => void;
+    readonly init: (
+      notify: (value?: string | LocationChange) => void,
+    ) => () => void;
+    readonly listen: (notify: (value: LocationChange) => void) => () => void;
+    readonly set: (next: LocationChange) => void;
+  } {
+    interface HistoryEntry {
+      readonly state: unknown;
+      readonly value: string;
+    }
+    let entries: HistoryEntry[] = [{ state: initialState, value: initialPath }],
+      index = 0;
+    const listeners: ((value: LocationChange) => void)[] = [],
+      emit = function emit(): void {
+        const entry = entries[index];
+        for (const listener of listeners) {
+          listener({ state: entry.state, value: entry.value });
+        }
+      },
+      go = function go(delta: number): void {
+        index = Math.max(0, Math.min(index + delta, entries.length - 1));
+        emit();
+      };
+    return {
+      back: (): void => {
+        go(-1);
+      },
+      forward: (): void => {
+        go(1);
+      },
+      get: (): LocationChange => {
+        const entry = entries[index];
+        return { state: entry.state, value: entry.value };
+      },
+      go,
+      init: (
+        notify: (value?: string | LocationChange) => void,
+      ): (() => void) => {
+        listeners.push(notify);
+        return (): void => {
+          const listenerIndex = listeners.indexOf(notify);
+          if (listenerIndex !== -1) {
+            listeners.splice(listenerIndex, 1);
+          }
+        };
+      },
+      listen: (notify: (value: LocationChange) => void): (() => void) => {
+        listeners.push(notify);
+        return (): void => {
+          const listenerIndex = listeners.indexOf(notify);
+          if (listenerIndex !== -1) {
+            listeners.splice(listenerIndex, 1);
+          }
+        };
+      },
+      set: ({ replace, state, value }: LocationChange): void => {
+        if (replace === true) {
+          entries[index] = { state, value };
+        } else {
+          entries = entries.slice(0, index + 1);
+          entries.push({ state, value });
+          index += 1;
+        }
+        emit();
+      },
+    };
+  },
   NavProbe = function NavProbe(): JSX.Element {
     const navigate = useNavigate();
     return (
@@ -435,12 +522,14 @@ const {
   renderCollection = function renderCollection(
     path: string,
     mode: "edit" | "view" = "view",
+    initialState?: unknown,
   ): ReturnType<typeof render> {
     const Page = function Page(): JSX.Element {
         return (
           <ToastProvider>
             <CollectionsProvider>
               <LocationProbe />
+              <StateProbe />
               <NavProbe />
               <CollectionScreen mode={mode} />
             </CollectionsProvider>
@@ -448,7 +537,7 @@ const {
         );
       },
       Router = createRouter({
-        history: memoryHistory(path),
+        history: createStateMemoryHistory(path, initialState),
         routes: defineRoutes([
           { component: Page, path: "/catalog/collections/:id/:mode" },
         ]),
@@ -565,7 +654,7 @@ const {
     await settle(LOADED_SETTLE_TICKS);
     await waitFor(() => {
       expect(
-        screen.queryByText("Reading this collection on this device."),
+        screen.queryByText("Reading the notes stored on this device."),
       ).toBeNull();
     });
     notifyLayoutObservers();
@@ -1480,18 +1569,18 @@ describe("collection screen loads", () => {
           "1",
         );
 
-        // Escape inside the overlay is ignored; body Escape triggers dirty guard.
-        fireEvent.keyDown(
-          requireValue(
-            document.querySelector<HTMLElement>(".edit-note-overlay"),
-          ),
-          {
-            key: "Escape",
-          },
-        );
+        // Escape in a focused editor field blurs it; the next Escape triggers the dirty guard.
+        const editorField = document.createElement("input");
+        requireValue(
+          document.querySelector<HTMLElement>(".edit-note-overlay"),
+        ).append(editorField);
+        editorField.focus();
+        flushStagedWrites();
+        fireEvent.keyDown(editorField, { key: "Escape" });
         await settle();
 
         expect(screen.getByTestId("collection-editor")).toBeInTheDocument();
+        expect(editorField).not.toHaveFocus();
 
         fireEvent.click(screen.getByRole("button", { name: "Make dirty" }));
         fireEvent.click(screen.getByRole("button", { name: "Open preview" }));
@@ -2174,7 +2263,9 @@ describe("collection screen loads", () => {
       const connectionFailure = renderCollection("/catalog/collections/1/view");
       await waitLoaded();
 
-      expect(screen.queryByText("Couldn’t load notes.")).toBeNull();
+      expect(
+        screen.queryByText("Couldn’t load this collection’s notes."),
+      ).toBeNull();
 
       connectionFailure.unmount();
     }
@@ -2670,5 +2761,166 @@ describe("collection screen loads", () => {
     expect(reorderNotes).toHaveBeenCalledWith([2, 1], 1);
 
     before.unmount();
+  });
+
+  test("blurs focused editor fields, closes on Escape or cancel, and restores table focus", async () => {
+    expect.hasAssertions();
+
+    setupApi();
+    vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation(
+      (callback) => {
+        callback(0);
+        return 1;
+      },
+    );
+    vi.spyOn(globalThis, "cancelAnimationFrame").mockReturnValue();
+    const rendered = renderCollection("/catalog/collections/1/view");
+    await waitLoaded();
+
+    fireEvent.click(screen.getByRole("button", { name: "Actions for 2 Lei" }));
+    await settle();
+    fireEvent.click(menuItem("Edit"));
+    await settle();
+
+    expect(screen.getByTestId("location")).toHaveTextContent("#edit/2");
+
+    const field = document.createElement("input");
+    requireValue(
+      document.querySelector<HTMLElement>(".edit-note-overlay"),
+    ).append(field);
+    field.focus();
+    flushStagedWrites();
+    fireEvent.keyDown(field, { key: "Escape" });
+    await settle();
+
+    expect(screen.getByTestId("collection-editor")).toBeInTheDocument();
+    expect(field).not.toHaveFocus();
+    expect(screen.getByTestId("location")).toHaveTextContent("#edit/2");
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await settle();
+
+    expect(screen.queryByTestId("collection-editor")).toBeNull();
+    expect(screen.getByTestId("location")).not.toHaveTextContent("#edit/2");
+
+    await waitFor(() => {
+      expect(requireActiveHtmlElement().dataset.index).toBe("1");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Actions for 10 Lei" }));
+    await settle();
+    fireEvent.click(menuItem("Edit"));
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel editor" }));
+    await settle();
+
+    expect(screen.queryByTestId("collection-editor")).toBeNull();
+
+    await waitFor(() => {
+      expect(requireActiveHtmlElement().dataset.index).toBe("0");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Add note" }));
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel editor" }));
+    await settle();
+
+    expect(screen.queryByTestId("collection-editor")).toBeNull();
+
+    await waitFor(() => {
+      expect(requireActiveHtmlElement().dataset.index).toBe("0");
+    });
+
+    rendered.unmount();
+  });
+
+  test("escape over a slideshow editor blurs then returns to the slideshow", async () => {
+    expect.hasAssertions();
+
+    setupApi();
+    const rendered = renderCollection("/catalog/collections/1/view");
+    await waitLoaded();
+    fireEvent.click(screen.getByText("C1"));
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Edit note" }));
+    await settle();
+
+    expect(screen.getByTestId("collection-editor")).toHaveAttribute(
+      "data-note-id",
+      "1",
+    );
+    expect(screen.getByTestId("location")).toHaveTextContent("overlay=edit");
+
+    const field = document.createElement("input");
+    requireValue(
+      document.querySelector<HTMLElement>(".edit-note-overlay"),
+    ).append(field);
+    field.focus();
+    flushStagedWrites();
+    fireEvent.keyDown(field, { key: "Escape" });
+    await settle();
+
+    expect(screen.getByTestId("collection-editor")).toBeInTheDocument();
+    expect(field).not.toHaveFocus();
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await settle();
+
+    expect(screen.queryByTestId("collection-editor")).toBeNull();
+    expect(screen.getByRole("dialog", { name: "10 Lei" })).toHaveAttribute(
+      "data-note-id",
+      "1",
+    );
+    expect(screen.getByTestId("location")).toHaveTextContent("#slideshow/1");
+    expect(screen.getByTestId("location")).not.toHaveTextContent(
+      "overlay=edit",
+    );
+
+    rendered.unmount();
+  });
+
+  test("consumes navigation-state handoff to toast, reset sort, focus and clear state", async () => {
+    expect.hasAssertions();
+
+    setupApi();
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation(
+      (callback) => {
+        frames.push(callback);
+        return frames.length;
+      },
+    );
+    vi.spyOn(globalThis, "cancelAnimationFrame").mockReturnValue();
+    const defaultState = tableViewStateModule.defaultCollectionTableState();
+    localStorage.setItem(
+      tableViewStateModule.collectionStorageKey(1),
+      JSON.stringify({
+        ...defaultState,
+        sortDirection: "desc",
+        sortKey: "serial",
+      }),
+    );
+    const rendered = renderCollection("/catalog/collections/1/view", "view", {
+      highlightNoteIds: [2],
+      toast: "Moved to Archive.",
+    });
+    await waitLoaded();
+    for (const frame of frames.splice(0)) {
+      frame(0);
+    }
+    flushStagedWrites();
+
+    await waitFor(() => {
+      expect(screen.getByText("Moved to Archive.")).toBeInTheDocument();
+    });
+
+    expect(rowTexts()[0]).toContain("10 Lei");
+    expect(screen.getByTestId("location-state")).toHaveTextContent("");
+
+    await waitFor(() => {
+      expect(requireActiveHtmlElement().dataset.index).toBe("1");
+    });
+
+    rendered.unmount();
   });
 });

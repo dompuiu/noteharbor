@@ -77,6 +77,8 @@ const { makeNote } = fixturesModule,
   NOTE_ID = 5,
   OTHER_NOTE_ID = 9,
   ESCAPE_RESUME_NOTE_ID = 7,
+  THIRD_NOTE_ID = 3,
+  FOURTH_NOTE_ID = 4,
   DEFAULT_DRAG_CLIENT_Y = 70,
   readFocusRelatedTarget =
     function readFocusRelatedTarget(): EventTarget | null {
@@ -369,6 +371,10 @@ describe("table interaction hooks", () => {
         makeNote({ id: 2 }),
       ]),
       [slideshowActive, setSlideshowActive] = createSignal(true),
+      [editorOverlayOpen, setEditorOverlayOpen] = createSignal(false),
+      [pendingHighlightNoteIds, setPendingHighlightNoteIds] = createSignal<
+        readonly number[] | undefined
+      >(),
       selectAll = document.createElement("input"),
       tableAnchor = document.createElement("div"),
       scroller = document.createElement("div"),
@@ -381,29 +387,54 @@ describe("table interaction hooks", () => {
       references = {
         deferredAnchorFocusRef: { current: false },
         deferredRowFocusNoteIdRef: { current: undefined as number | undefined },
+        editorCloseFocusRef: {
+          current: undefined as
+            | { readonly noteId: number | undefined }
+            | undefined,
+        },
         escapeResumeNoteIdRef: { current: undefined as number | undefined },
         focusRestoreNoteIdRef: { current: undefined as number | undefined },
         lastRowFocusNoteIdRef: { current: undefined as number | undefined },
+        pendingSlideshowLandingRef: {
+          current: undefined as
+            | {
+                readonly landingId: number | undefined;
+                readonly removedId: number;
+              }
+            | undefined,
+        },
         selectAllRef: { current: selectAll },
         selectionTabArmedRef: { current: true },
         tableFocusAnchorRef: { current: tableAnchor },
         tableScrollRef: tableScrollReference,
       },
+      clearPendingHighlightNoteIds = vi.fn<() => void>(() => {
+        setPendingHighlightNoteIds(undefined);
+      }),
       clearRowCursor = vi.fn<() => void>(),
       focusTableAnchor = vi.fn<() => void>(),
-      focusRowByNoteId = vi.fn<(id: number | undefined) => void>(),
+      focusRowByNoteId =
+        vi.fn<
+          (
+            id: number | undefined,
+            request?: { readonly pinToTop?: boolean },
+          ) => void
+        >(),
       resetColumnScroll = vi.fn<() => void>(),
       Probe = function Probe(): JSX.Element {
         useTableFocusGlue({
           allVisibleSelected,
+          clearPendingHighlightNoteIds,
           clearRowCursor,
           cursor,
           ...references,
+          editorOverlayOpen,
           focusRowByNoteId,
           focusTableAnchor,
           loading,
           orderKey,
           orderedNotes,
+          pendingHighlightNoteIds,
           resetColumnScroll,
           scrollResetKey,
           slideshowActive,
@@ -426,6 +457,11 @@ describe("table interaction hooks", () => {
     references.deferredRowFocusNoteIdRef.current = 1;
     references.deferredAnchorFocusRef.current = true;
     references.lastRowFocusNoteIdRef.current = 1;
+    references.pendingSlideshowLandingRef.current = {
+      landingId: 2,
+      removedId: 9,
+    };
+    references.editorCloseFocusRef.current = { noteId: 2 };
     setOrderKey("two");
     flushStagedWrites();
 
@@ -435,6 +471,8 @@ describe("table interaction hooks", () => {
     expect(references.deferredRowFocusNoteIdRef.current).toBeUndefined();
     expect(references.deferredAnchorFocusRef.current).toBe(false);
     expect(references.lastRowFocusNoteIdRef.current).toBeUndefined();
+    expect(references.pendingSlideshowLandingRef.current).toBeUndefined();
+    expect(references.editorCloseFocusRef.current).toBeUndefined();
 
     // Scroll reset while loading skips; after loading resets.
     scroller.scrollTop = 99;
@@ -529,6 +567,53 @@ describe("table interaction hooks", () => {
     flushStagedWrites();
 
     expect(focusRowByNoteId).not.toHaveBeenCalled();
+
+    // Closing the editor hands focus back to the recorded row or anchor.
+    setOrderedNotes([makeNote({ id: 2 }), makeNote({ id: FOURTH_NOTE_ID })]);
+    flushStagedWrites();
+    setEditorOverlayOpen(true);
+    flushStagedWrites();
+    references.editorCloseFocusRef.current = { noteId: FOURTH_NOTE_ID };
+    focusRowByNoteId.mockClear();
+    setEditorOverlayOpen(false);
+    flushStagedWrites();
+
+    expect(focusRowByNoteId).toHaveBeenCalledWith(FOURTH_NOTE_ID);
+    expect(references.editorCloseFocusRef.current).toBeUndefined();
+
+    focusTableAnchor.mockClear();
+    setEditorOverlayOpen(true);
+    flushStagedWrites();
+    references.editorCloseFocusRef.current = { noteId: undefined };
+    setEditorOverlayOpen(false);
+    flushStagedWrites();
+
+    expect(focusTableAnchor).toHaveBeenCalledTimes(1);
+    expect(references.editorCloseFocusRef.current).toBeUndefined();
+
+    // Pending handoff highlights focus the first present row pinned to top.
+    focusRowByNoteId.mockClear();
+    clearPendingHighlightNoteIds.mockClear();
+    setPendingHighlightNoteIds([THIRD_NOTE_ID, OTHER_NOTE_ID]);
+    setOrderedNotes([makeNote({ id: 2 }), makeNote({ id: THIRD_NOTE_ID })]);
+    flushStagedWrites();
+    frames.at(-1)?.(0);
+    flushStagedWrites();
+
+    expect(focusRowByNoteId).toHaveBeenCalledWith(THIRD_NOTE_ID, {
+      pinToTop: true,
+    });
+    expect(clearPendingHighlightNoteIds).toHaveBeenCalled();
+
+    // A handoff whose ids are all absent clears without scheduling focus.
+    let frameCount = 0;
+    frameCount = frames.length;
+    clearPendingHighlightNoteIds.mockClear();
+    setPendingHighlightNoteIds([OTHER_NOTE_ID]);
+    flushStagedWrites();
+
+    expect(clearPendingHighlightNoteIds).toHaveBeenCalled();
+    expect(frames).toHaveLength(frameCount);
 
     // Focusin handling.
     bulk.setAttribute("class", "table-bulk-bar");
