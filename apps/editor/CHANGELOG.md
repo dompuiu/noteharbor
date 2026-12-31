@@ -5,6 +5,36 @@ documented in this file.
 
 ## [Unreleased]
 
+## [2.28.0] - 2026-12-31
+
+### Added in 2.28.0
+
+- Editor: the Solid 2 UI is now the default app, with the notes table,
+  collection, note editor, scrape and archive flows, slideshow, Showcases,
+  sidebar, filters, and dialogs ported to match React. The React app stays
+  available with `NOTE_HARBOR_UI=react` or `--ui react`.
+- Route loading: lazy routes now show a branded loading screen with the brand
+  mark, an "Opening your archive" title, a status line, and a thin progress
+  bar in both UIs.
+- Sidebar: Tab and Shift+Tab move focus between a row's move arrows, back to
+  the row link, and across rows, so reordering stays keyboard-only.
+- Table: dragging rows near the viewport edge now auto-scrolls the table, and
+  thumbnails show a hover preview.
+- Collection slideshow: Solid cards now show scraped details.
+- Desktop builds: add `--small` to the Tauri build commands for a smaller
+  binary (`opt-level = "s"`, thin LTO, panic abort, stripped symbols).
+
+### Fixed in 2.28.0
+
+- Table: the top and bottom spacers now wait for the measured width, so an
+  empty spacer no longer fills the viewport and jumps before rows paint.
+- Solid editor: closed parity gaps in collection bulk actions, deletion
+  confirmations, filter suggestions, slideshow plates and Escape handling,
+  table End and edge-Tab focus, and sidebar keyboard focus.
+- Solid editor: pending thumbnails shimmer behind placeholders and preload
+  lookahead, while slideshow plates stay mounted and preload neighboring full
+  images.
+
 ## [2.27.2] - 2026-12-27
 
 ### Fixed in 2.27.2
