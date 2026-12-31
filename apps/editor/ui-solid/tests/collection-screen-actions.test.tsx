@@ -1390,6 +1390,37 @@ describe("collection screen loads", () => {
     }
   });
 
+  test("escape closes the image popover before the collection slideshow", async () => {
+    expect.hasAssertions();
+
+    setupApi();
+    const rendered = renderCollection(
+      "/catalog/collections/1/view#slideshow/1/preview/front",
+    );
+    await waitLoaded();
+
+    expect(screen.getByTestId("location")).toHaveTextContent(
+      "#slideshow/1/preview/front",
+    );
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await settle();
+
+    expect(screen.getByTestId("location")).toHaveTextContent("#slideshow/1");
+    expect(screen.queryByRole("button", { name: "Close preview" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "10 Lei" })).toHaveAttribute(
+      "data-note-id",
+      "1",
+    );
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await settle();
+
+    expect(screen.getByTestId("location")).not.toHaveTextContent("slideshow");
+
+    rendered.unmount();
+  });
+
   test("covers row actions, single delete, editor and slideshow overlays, reorder and escape handling", async () => {
     expect.hasAssertions();
 

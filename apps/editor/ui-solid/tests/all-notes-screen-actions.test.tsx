@@ -667,7 +667,9 @@ describe("all notes screen actions", () => {
       "2",
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Previous: One Leu" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Previous note: One Leu" }),
+    );
     await settle();
 
     expect(screen.getByRole("dialog", { name: "One Leu" })).toHaveAttribute(
@@ -878,6 +880,37 @@ describe("all notes screen actions", () => {
     expect(screen.getByTestId("location")).not.toHaveTextContent(
       "#slideshow/999",
     );
+
+    rendered.unmount();
+  });
+
+  test("escape closes the image popover before the slideshow", async () => {
+    expect.hasAssertions();
+
+    setupApi();
+    const rendered = renderScreen(
+      "/catalog/all-notes#slideshow/1/preview/front",
+    );
+    await waitLoaded();
+
+    expect(screen.getByTestId("location")).toHaveTextContent(
+      "#slideshow/1/preview/front",
+    );
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await settle();
+
+    expect(screen.getByTestId("location")).toHaveTextContent("#slideshow/1");
+    expect(screen.queryByRole("button", { name: "Close preview" })).toBeNull();
+    expect(screen.getByRole("dialog", { name: "One Leu" })).toHaveAttribute(
+      "data-note-id",
+      "1",
+    );
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await settle();
+
+    expect(screen.getByTestId("location")).not.toHaveTextContent("slideshow");
 
     rendered.unmount();
   });

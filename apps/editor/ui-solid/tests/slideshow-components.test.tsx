@@ -265,7 +265,7 @@ describe("slideshow panel", () => {
     expect(spies.onClose).toHaveBeenCalled();
 
     const previous = screen.getByRole("button", {
-      name: "Previous: Start of set",
+      name: "Previous note: Start of set",
     });
 
     expect(previous).toBeDisabled();
@@ -274,7 +274,7 @@ describe("slideshow panel", () => {
 
     expect(spies.moveSlideshow).not.toHaveBeenCalled();
 
-    const nextTurn = screen.getByRole("button", { name: "Next: Two Lei" });
+    const nextTurn = screen.getByRole("button", { name: "Next note: Two Lei" });
     fireEvent.click(nextTurn);
 
     expect(spies.moveSlideshow).toHaveBeenCalledWith(1);
@@ -353,6 +353,51 @@ describe("slideshow panel", () => {
     unmount();
   });
 
+  test("marks failed thumbnails unavailable and keeps them from opening", () => {
+    expect.hasAssertions();
+
+    const { model, spies } = makeModel(),
+      [failedSources, setFailedSources] = createSignal<ReadonlySet<string>>(
+        new Set(),
+      ),
+      reactiveModel = {
+        ...model,
+        foundation: {
+          ...model.foundation,
+          get failedPlateSources(): ReadonlySet<string> {
+            return failedSources();
+          },
+        },
+      } as unknown as SlideshowModel,
+      { unmount } = render(() => <SlideshowPanel model={reactiveModel} />);
+    flush();
+
+    const front = screen.getByRole("button", {
+      name: "Enlarge front image",
+    });
+
+    expect(front).toBeEnabled();
+    expect(front).toHaveAttribute("title", "Click to enlarge");
+
+    setFailedSources(new Set(["/thumb.jpg"]));
+    flush();
+
+    const failed = screen.getByRole("button", {
+      name: "Front image unavailable: thumb.jpg",
+    });
+
+    expect(failed).toBeDisabled();
+    expect(failed).toHaveAttribute("title", "Image unavailable");
+    expect(within(failed).getByText("Image unavailable")).toBeInTheDocument();
+    expect(within(failed).getByText("thumb.jpg")).toBeInTheDocument();
+
+    fireEvent.click(failed);
+
+    expect(spies.onOpenPreview).not.toHaveBeenCalled();
+
+    unmount();
+  });
+
   test("handles edge turns, read-only mode, preview inert, and previous navigation", () => {
     expect.hasAssertions();
 
@@ -404,11 +449,11 @@ describe("slideshow panel", () => {
     flush();
 
     expect(
-      screen.getByRole("button", { name: "Next: End of set" }),
+      screen.getByRole("button", { name: "Next note: End of set" }),
     ).toBeDisabled();
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Previous: Previous note" }),
+      screen.getByRole("button", { name: "Previous note: Previous note" }),
     );
 
     expect(edgeSpies.moveSlideshow).toHaveBeenCalledWith(-1);

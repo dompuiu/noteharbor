@@ -190,16 +190,33 @@ const { getNoteDisplayLabel, getNoteTitle, getNeighbourLabel } =
     readonly onOpen: (kind: string, trigger: LockedHTMLButtonElement) => void;
     readonly onPreload: (item: PreviewItem) => void;
   }): JSX.Element {
-    const failHandlerSolid = function failHandlerSolid(): void {
-      if (propertiesSolid.item.thumb !== undefined) {
-        propertiesSolid.onFail(propertiesSolid.item.thumb);
-      }
-    };
+    const fileNameSolid = (): string =>
+        fileNameFromPath(propertiesSolid.item.thumb) || "Image file",
+      isFailedSolid = (): boolean => {
+        const thumbSolid = propertiesSolid.item.thumb;
+        return (
+          thumbSolid !== undefined &&
+          propertiesSolid.failedSources.has(thumbSolid)
+        );
+      },
+      failHandlerSolid = function failHandlerSolid(): void {
+        if (propertiesSolid.item.thumb !== undefined) {
+          propertiesSolid.onFail(propertiesSolid.item.thumb);
+        }
+      };
     return (
       <button
-        aria-label={`Enlarge ${propertiesSolid.item.label.toLowerCase()} image`}
+        aria-label={
+          isFailedSolid()
+            ? `${propertiesSolid.item.label} image unavailable: ${fileNameSolid()}`
+            : `Enlarge ${propertiesSolid.item.label.toLowerCase()} image`
+        }
         class="slide-thumb-btn"
+        disabled={isFailedSolid()}
         onClick={(eventSolid): void => {
+          if (isFailedSolid()) {
+            return;
+          }
           propertiesSolid.onOpen(
             propertiesSolid.item.kind,
             eventSolid.currentTarget,
@@ -211,7 +228,7 @@ const { getNoteDisplayLabel, getNoteTitle, getNeighbourLabel } =
         onMouseEnter={(): void => {
           propertiesSolid.onPreload(propertiesSolid.item);
         }}
-        title="Click to enlarge"
+        title={isFailedSolid() ? "Image unavailable" : "Click to enlarge"}
         type="button"
       >
         <Show
@@ -225,12 +242,8 @@ const { getNoteDisplayLabel, getNoteTitle, getNeighbourLabel } =
         >
           <SlidePlate
             alt={propertiesSolid.item.alt}
-            failed={propertiesSolid.failedSources.has(
-              propertiesSolid.item.thumb ?? "",
-            )}
-            fileName={
-              fileNameFromPath(propertiesSolid.item.thumb) || "Image file"
-            }
+            failed={isFailedSolid()}
+            fileName={fileNameSolid()}
             holdFull={propertiesSolid.holdFull}
             noteId={propertiesSolid.noteId}
             onError={failHandlerSolid}
@@ -301,7 +314,7 @@ const { getNoteDisplayLabel, getNoteTitle, getNeighbourLabel } =
       };
     return (
       <button
-        aria-label={`${directionLabelSolid()}: ${nameSolid()}`}
+        aria-label={`${directionLabelSolid()} note: ${nameSolid()}`}
         class={`button slideshow-turn slideshow-turn--${propertiesSolid.direction}`}
         disabled={!propertiesSolid.note}
         onClick={(): void => {

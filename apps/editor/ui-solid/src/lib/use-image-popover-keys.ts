@@ -1,6 +1,7 @@
 /* oxlint-disable eslint/max-lines-per-function, eslint/sort-imports, import/no-named-export, typescript/prefer-readonly-parameter-types, unicorn/consistent-function-scoping -- Ported catalog code preserves the existing app style and co-located scenario tests; these rules record the port baseline. */
 import { onSettled } from "solid-js";
 import keyboardModule, { type Direction } from "./keyboard";
+import editableElementModule from "./editable-element";
 import trapTabKey from "./dialog-focus";
 
 type PreviewBoundaryHandler = () => boolean | undefined;
@@ -31,6 +32,7 @@ type ImagePopoverRule = (
 ) => boolean;
 
 const { directionOf, hasModifierPressed } = keyboardModule,
+  { isEditableElement } = editableElementModule,
   pageWithPanDirectionSolid = function pageWithPanDirectionSolid(
     eventSolid: LockedDOMKeyboardEvent,
     directionSolid: Direction,
@@ -140,26 +142,40 @@ const { directionOf, hasModifierPressed } = keyboardModule,
     shouldHandlePageRuleSolid,
     shouldHandleJumpRuleSolid,
   ],
-  applyImagePopoverKeySolid = function applyImagePopoverKeySolid(
+  didApplyImagePopoverRuleSolid = function didApplyImagePopoverRuleSolid(
+    eventSolid: LockedDOMKeyboardEvent,
+    directionSolid: Direction | undefined,
+    optionsSolid: ImagePopoverKeyOptions,
+  ): boolean {
+    for (const ruleSolid of imagePopoverRulesSolid) {
+      if (ruleSolid(eventSolid, directionSolid, optionsSolid)) {
+        return true;
+      }
+    }
+    return false;
+  },
+  didApplyImagePopoverKeySolid = function didApplyImagePopoverKeySolid(
     eventSolid: LockedDOMKeyboardEvent,
     optionsSolid: ImagePopoverKeyOptions,
-  ): void {
+  ): boolean {
     const directionSolid = directionOf(eventSolid);
     if (directionSolid) {
       optionsSolid.keyHeldRef.current = true;
     }
-    if (
-      shouldHandlePanRuleSolid(eventSolid, directionSolid, optionsSolid) ||
-      hasModifierPressed(eventSolid)
-    ) {
-      return;
+    if (shouldHandlePanRuleSolid(eventSolid, directionSolid, optionsSolid)) {
+      return true;
     }
-    for (const ruleSolid of imagePopoverRulesSolid) {
-      if (ruleSolid(eventSolid, directionSolid, optionsSolid)) {
-        return;
-      }
+    if (hasModifierPressed(eventSolid)) {
+      return false;
     }
+    return didApplyImagePopoverRuleSolid(
+      eventSolid,
+      directionSolid,
+      optionsSolid,
+    );
   },
+  // The popover is the topmost modal, so it claims its keys in the capture
+  // Phase before the slideshow or table screen window handlers can see them.
   useImagePopoverKeysSolid = function useImagePopoverKeysSolid(
     getOptionsSolid: () => ImagePopoverKeyOptions,
   ): void {
@@ -167,18 +183,26 @@ const { directionOf, hasModifierPressed } = keyboardModule,
       const onKeyDownSolid = function onKeyDownSolid(
         eventSolid: LockedDOMKeyboardEvent,
       ): void {
-        const optionsSolid = getOptionsSolid();
-        if (
-          eventSolid.defaultPrevented ||
-          trapTabKey(eventSolid, optionsSolid.overlayRef.current ?? undefined)
-        ) {
+        if (eventSolid.defaultPrevented) {
           return;
         }
-        applyImagePopoverKeySolid(eventSolid, optionsSolid);
+        const optionsSolid = getOptionsSolid();
+        if (
+          trapTabKey(eventSolid, optionsSolid.overlayRef.current ?? undefined)
+        ) {
+          eventSolid.stopPropagation();
+          return;
+        }
+        if (isEditableElement(eventSolid.target)) {
+          return;
+        }
+        if (didApplyImagePopoverKeySolid(eventSolid, optionsSolid)) {
+          eventSolid.stopPropagation();
+        }
       };
-      addEventListener("keydown", onKeyDownSolid);
+      addEventListener("keydown", onKeyDownSolid, true);
       return (): void => {
-        removeEventListener("keydown", onKeyDownSolid);
+        removeEventListener("keydown", onKeyDownSolid, true);
       };
     });
   };
