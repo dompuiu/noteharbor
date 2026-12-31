@@ -51,6 +51,7 @@ export default defineConfig({
     },
     environment: "jsdom",
     pool: "vmThreads",
+    reporters: ["dot"],
     setupFiles: "./tests/support/setup.ts",
   },
 });
