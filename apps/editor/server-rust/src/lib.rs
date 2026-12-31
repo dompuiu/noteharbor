@@ -49,8 +49,8 @@ pub const DEFAULT_PORT: u16 = 3002;
 pub const DEFAULT_WRITE_GATE_TIMEOUT: Duration = Duration::from_secs(5);
 /// `ROOT_DIR` depth: the crate manifest sits at `apps/editor/server-rust/`,
 /// so `../../..` lands on the repo root.
-pub const DEFAULT_WEB_DIST_DIR: &str = "apps/editor/ui-react/dist";
-pub const SOLID_WEB_DIST_DIR: &str = "apps/editor/ui-solid/dist";
+pub const DEFAULT_WEB_DIST_DIR: &str = "apps/editor/ui-solid/dist";
+pub const REACT_WEB_DIST_DIR: &str = "apps/editor/ui-react/dist";
 pub const UI_APP_ENV: &str = "NOTE_HARBOR_UI";
 pub const DEFAULT_DATA_DIR: &str = "data";
 
@@ -79,15 +79,15 @@ impl ServerConfig {
         Self::web_dist_dir_for_app(None)
     }
 
-    /// Selects the web dist directory for `NOTE_HARBOR_UI`. React stays the
-    /// default; `solid` opts into the parallel Solid editor build.
+    /// Selects the web dist directory for `NOTE_HARBOR_UI`. Solid is the
+    /// default; `react` opts into the parallel React editor build.
     pub fn web_dist_dir_for_app(ui_app: Option<&str>) -> PathBuf {
         let relative = match ui_app
             .map(str::trim)
             .map(str::to_ascii_lowercase)
             .as_deref()
         {
-            Some("solid") => SOLID_WEB_DIST_DIR,
+            Some("react") => REACT_WEB_DIST_DIR,
             _ => DEFAULT_WEB_DIST_DIR,
         };
         Self::repo_root().join(relative)

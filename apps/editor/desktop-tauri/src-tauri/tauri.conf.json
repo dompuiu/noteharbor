@@ -4,7 +4,7 @@
   "version": "2.27.2",
   "identifier": "com.noteharbor.editor",
   "build": {
-    "frontendDist": "../../ui-react/dist",
+    "frontendDist": "../../ui-solid/dist",
     "beforeDevCommand": "pnpm --dir . build:web:watch",
     "beforeBuildCommand": "pnpm --dir . build:web"
   },
@@ -26,7 +26,7 @@
     ],
     "targets": ["nsis", "appimage"],
     "resources": {
-      "../../ui-react/dist": "web-dist"
+      "../../ui-solid/dist": "web-dist"
     },
     "windows": {
       "nsis": {

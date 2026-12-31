@@ -82,8 +82,8 @@ fn gate_drill_test_failure() {
       mutate: (source) => {
         const returnValue = replaceFirst(
           source,
-          "    const { container } = renderCounter();\n",
-          "    const { container } = renderCounter();\n" +
+          "    expect(onNext).toHaveBeenCalledTimes(1);\n",
+          "    expect(onNext).toHaveBeenCalledTimes(1);\n" +
             "    Promise.resolve(1);\n",
         );
         return returnValue;
@@ -99,8 +99,8 @@ fn gate_drill_test_failure() {
       mutate: (source) => {
         const returnValue = replaceFirst(
           source,
-          "    const { container } = renderCounter();\n",
-          "    const { container } = renderCounter();\n" +
+          "    expect(onNext).toHaveBeenCalledTimes(1);\n",
+          "    expect(onNext).toHaveBeenCalledTimes(1);\n" +
             '    const gateDrill: number = "nine";\n' +
             "    expect(gateDrill).toBe(9);\n",
         );
@@ -117,10 +117,10 @@ fn gate_drill_test_failure() {
       mutate: (source) => {
         const returnValue = replaceFirst(
           source,
-          "export { APP_VERSION };\n",
-          'import { TOAST_DURATION_MS } from "../components/Toast";\n' +
-            "export { APP_VERSION };\n" +
-            "export const gateDrillBoundary = TOAST_DURATION_MS;\n",
+          "export default APP_VERSION;\n",
+          'import toastModule from "../components/toast";\n' +
+            "export default APP_VERSION;\n" +
+            "export const gateDrillBoundary = toastModule;\n",
         );
         return returnValue;
       },
@@ -135,8 +135,8 @@ fn gate_drill_test_failure() {
       mutate: (source) => {
         const returnValue = replaceFirst(
           source,
-          "export { APP_VERSION };\n",
-          "export { APP_VERSION };\nexport const gateDrillUnused = 1;\n",
+          "export default APP_VERSION;\n",
+          "export default APP_VERSION;\nexport const gateDrillUnused = 1;\n",
         );
         return returnValue;
       },
@@ -148,7 +148,14 @@ fn gate_drill_test_failure() {
       expect: "pre-commit: UI tests failed",
       file: NOTE_TEST,
       gate: "test:editor:ui",
-      mutate: (source) => replaceFirst(source, '"3 / 9"', '"3/9"'),
+      mutate: (source) => {
+        const returnValue = replaceFirst(
+          source,
+          "expect(onNext).toHaveBeenCalledTimes(1);",
+          "expect(onNext).toHaveBeenCalledTimes(2);",
+        );
+        return returnValue;
+      },
       name: "ts-test",
     },
     {

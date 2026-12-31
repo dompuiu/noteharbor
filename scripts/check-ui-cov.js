@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Line coverage for an editor UI app (React by default, Solid when selected).
+// Line coverage for an editor UI app (Solid by default, React with --app=react).
 //
 // Instrumented runs stay out of the commit path. Run this after UI changes:
 //
 //   $ pnpm test:editor:ui:cov               run the suite, check floors and the baseline
 //   $ pnpm test:editor:ui:cov:status        is the last green run still valid for this tree?
 //   $ pnpm clean:editor:ui:cov              drop the coverage report and the stamp
-//   $ pnpm test:editor:ui-solid:cov          Run the Solid app variant of the same gate
+//   $ pnpm test:editor:ui:react:cov         Run the opt-in React app variant
 //
 // The overall floor catches broad regressions. Each directory below carries
 // Its own floor so a high global number cannot hide a drop there. Files over

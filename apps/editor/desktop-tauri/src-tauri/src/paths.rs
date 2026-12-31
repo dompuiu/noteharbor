@@ -22,7 +22,7 @@ pub fn resolve_bundled_data_dir(resource_dir: Option<&Path>, dev_fallback: &Path
 
 /// Where the embedded server's static UI comes from: explicit env override
 /// (`NOTE_HARBOR_WEB_DIST_DIR`) first, then the packaged `web-dist`
-/// resource, then the selected dev dist (`ui-react/dist` by default).
+/// resource, then the selected dev dist (`ui-solid/dist` by default).
 pub fn resolve_web_dist_dir(
     env_override: Option<&Path>,
     resource_dir: Option<&Path>,

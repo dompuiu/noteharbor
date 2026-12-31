@@ -33,6 +33,22 @@ const { PATH_TOOLS, TOOL_KINDS } = gateConstants,
         "manual harness that breaks one gate on demand; the commit hook never runs it",
       script: "gate:drill",
     },
+    ...[
+      "lint:editor:ui:react:arch",
+      "lint:editor:ui:react:dead",
+      "lint:editor:ui:react:oxlint",
+      "lint:editor:ui:react:tsc",
+      "test:editor:ui:react",
+      "test:editor:ui:react:cov",
+      "test:editor:ui:react:cov:status",
+    ].map((script) => {
+      const exemption = {
+        reason:
+          "opt-in React check run only by the explicit check:editor:ui:react command; automatic gates cover Solid",
+        script,
+      };
+      return exemption;
+    }),
   ]),
   moduleExports = {
     GATES,

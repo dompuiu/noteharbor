@@ -1,7 +1,7 @@
 // Resolve which parallel editor UI app a script builds, serves, or launches.
 //
-// The React app stays the default. `--ui solid` or `NOTE_HARBOR_UI=solid`
-// Selects the Solid app; `--ui` wins over the environment variable.
+// The Solid app is the default. `--ui react` or `NOTE_HARBOR_UI=react`
+// Selects the opt-in React app; `--ui` wins over the environment variable.
 
 /** @typedef {{ readonly directory: string, readonly name: "react" | "solid", readonly packageName: string }} UiAppConfig */
 /** @typedef {{ readonly arguments_?: readonly string[], readonly environment?: Readonly<Record<string, string | undefined>> }} ResolveOptions */
@@ -76,7 +76,7 @@ const isUiOption = /** @type {(argument: string) => boolean} */ (
       }
       name = configured.trim().toLowerCase();
       if (name.length === 0) {
-        name = "react";
+        name = "solid";
       }
       if (name !== "react" && name !== "solid") {
         throw new Error(

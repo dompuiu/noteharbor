@@ -11,11 +11,11 @@ const [command, ...commandArguments] = uiApp.rest;
 if (command === undefined) {
   throw new Error("Usage: node ./scripts/run-tauri.mjs <dev|build> [args]");
 }
-const solidArguments =
-  uiApp.name === "solid"
+const reactArguments =
+  uiApp.name === "react"
     ? [
         "--config",
-        path.resolve(__dirname, "../src-tauri/tauri.solid.conf.json"),
+        path.resolve(__dirname, "../src-tauri/tauri.react.conf.json"),
       ]
     : [];
 const tauriBinary = path.resolve(
@@ -26,7 +26,7 @@ const tauriBinary = path.resolve(
 );
 const result = spawnSync(
   tauriBinary,
-  [command, ...solidArguments, ...commandArguments],
+  [command, ...reactArguments, ...commandArguments],
   {
     cwd: packageDirectory,
     env: { ...process.env, NOTE_HARBOR_UI: uiApp.name },

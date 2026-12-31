@@ -51,13 +51,13 @@ const { join } = nodePath,
   cases = /** @type {readonly ConfigCase[]} */ ([
     {
       arguments_: [],
-      title: "defaults to the React coverage gate",
-      view: buildView("react", "ui"),
+      title: "defaults to the Solid coverage gate",
+      view: buildView("solid", "ui-solid"),
     },
     {
-      arguments_: ["--app=solid"],
-      title: "selects the Solid coverage paths and baseline",
-      view: buildView("solid", "ui-solid"),
+      arguments_: ["--app=react"],
+      title: "selects the React coverage paths and baseline",
+      view: buildView("react", "ui"),
     },
   ]);
 

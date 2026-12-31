@@ -55,12 +55,12 @@ fn from_env_reads_every_override() {
     assert!(!defaults.serve_web_dist);
     assert_eq!(defaults.web_dist_dir, ServerConfig::default_web_dist_dir());
 
-    std::env::set_var("NOTE_HARBOR_UI", "solid");
-    let solid = ServerConfig::from_env();
+    std::env::set_var("NOTE_HARBOR_UI", "react");
+    let react = ServerConfig::from_env();
     assert!(
-        solid.web_dist_dir.ends_with("apps/editor/ui-solid/dist"),
-        "unexpected solid dist: {}",
-        solid.web_dist_dir.display()
+        react.web_dist_dir.ends_with("apps/editor/ui-react/dist"),
+        "unexpected react dist: {}",
+        react.web_dist_dir.display()
     );
     clear_env();
 }

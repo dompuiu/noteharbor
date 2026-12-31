@@ -42,27 +42,18 @@ const { nodeModules } = {
   ],
   RUST_BANNER =
     "Rust changes staged, running lint:editor:rust and test:editor:rust",
+  // Automatic UI gates cover the default Solid app plus shared config. React
+  // Paths stay out so a React-only edit runs its explicit checks by hand.
   UI_PATHS = [
-    "*.ts",
-    "*.tsx",
     "package.json",
-    "apps/editor/ui-react/package.json",
-    "apps/editor/ui-solid/package.json",
     "pnpm-lock.yaml",
     ".oxlintrc.json",
     "knip.json",
-    "scripts/dependency-cruiser.js",
     "scripts/dependency-cruiser-rules.js",
     "scripts/dependency-cruiser-solid.js",
-    "apps/editor/ui-react/tsconfig.json",
-    "apps/editor/ui-solid/tsconfig.json",
-    "apps/editor/ui-solid/vite.config.ts",
+    "apps/editor/ui-solid/**",
   ],
   UI_DEPS = [
-    nodeModules(
-      "UI dependencies are not installed; cannot run the UI gate.",
-      "apps/editor/ui-react/node_modules",
-    ),
     nodeModules(
       "UI dependencies are not installed; cannot run the UI gate.",
       "apps/editor/ui-solid/node_modules",

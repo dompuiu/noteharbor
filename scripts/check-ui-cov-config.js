@@ -17,7 +17,7 @@ const { join, relative } = nodePath,
   APP_CONFIGS = /** @type {Readonly<Record<string, AppCoverageConfig>>} */ ({
     react: {
       baselineFile: "ui-coverage-baseline.json",
-      command: "test:editor:ui:cov",
+      command: "test:editor:ui:react:cov",
       directories: [
         { floor: 87, name: "components", path: "/src/components/" },
         { floor: 94, name: "note-form", path: "/src/components/note-form/" },
@@ -39,7 +39,7 @@ const { join, relative } = nodePath,
     },
     solid: {
       baselineFile: "ui-solid-coverage-baseline.json",
-      command: "test:editor:ui-solid:cov",
+      command: "test:editor:ui:cov",
       directories: [],
       exemptions: [
         {
@@ -66,11 +66,11 @@ const { join, relative } = nodePath,
     @returns {AppCoverageConfig}
     */
     selectConfig: (selection) => {
-      if (selection === "solid") {
-        return APP_CONFIGS.solid;
-      }
-      if (selection === undefined || selection === "react") {
+      if (selection === "react") {
         return APP_CONFIGS.react;
+      }
+      if (selection === undefined || selection === "solid") {
+        return APP_CONFIGS.solid;
       }
       throw new Error(
         `Unknown UI coverage app ${JSON.stringify(selection)}. Use "react" or "solid".`,
