@@ -5,6 +5,15 @@ documented in this file.
 
 ## [Unreleased]
 
+### Fixed in Unreleased
+
+- Desktop: Open source and other `target="_blank"` links now open in the
+  system browser from the Tauri app instead of being dropped by the WebView.
+- All notes: Escape closes the Note editor first and leaves the slideshow
+  open; closing the slideshow keeps the filtered table and restores its row.
+- All notes: each row carries an Options column with Open, Edit, Copy details,
+  Open source, Move to…, and Delete, without reorder actions.
+
 ## [2.28.0] - 2026-12-31
 
 ### Added in 2.28.0

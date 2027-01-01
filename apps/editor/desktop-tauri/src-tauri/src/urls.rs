@@ -7,6 +7,15 @@
 
 const LOCAL_SCHEMES: [&str; 3] = ["about", "data", "javascript"];
 
+/// Validates a link the UI asks the shell to open in the system browser.
+pub fn external_http_url(url: &str) -> Result<url::Url, String> {
+    let parsed = url::Url::parse(url).map_err(|error| format!("Invalid link: {error}"))?;
+    match parsed.scheme() {
+        "http" | "https" => Ok(parsed),
+        _ => Err("Only http and https links can be opened.".to_owned()),
+    }
+}
+
 /// Returns true when `url` should open externally rather than navigate the
 /// WebView. Relative URLs and parse failures return false (in-page).
 pub fn is_external_url(url: &str, app_url: &str) -> bool {
@@ -47,5 +56,20 @@ mod tests {
         assert!(!is_external_url("about:blank", APP));
         assert!(!is_external_url("data:text/plain,hi", APP));
         assert!(!is_external_url("javascript:void(0)", APP));
+    }
+
+    #[test]
+    fn external_http_url_accepts_only_web_links() {
+        assert_eq!(
+            external_http_url("https://example.com/note").map(|url| url.as_str().to_owned()),
+            Ok("https://example.com/note".to_owned()),
+        );
+        assert_eq!(
+            external_http_url("http://example.com/note").map(|url| url.as_str().to_owned()),
+            Ok("http://example.com/note".to_owned()),
+        );
+        assert!(external_http_url("file:///etc/passwd").is_err());
+        assert!(external_http_url("javascript:void(0)").is_err());
+        assert!(external_http_url("not a url").is_err());
     }
 }

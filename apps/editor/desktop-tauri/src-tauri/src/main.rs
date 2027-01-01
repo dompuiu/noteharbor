@@ -35,6 +35,22 @@ use tauri_plugin_opener::OpenerExt;
 /// Windows it would otherwise enter system-menu mode and pull keyboard focus
 /// out of the WebView. Alt combinations still reach the page.
 const DESKTOP_BRIDGE_JS: &str = r#"
+if (window.__TAURI__ && !window.noteHarborExternalLinkGuard) {
+  window.noteHarborExternalLinkGuard = true;
+  window.addEventListener('click', (event) => {
+    const target = event.target;
+    const anchor = target instanceof Element ? target.closest('a[href]') : null;
+    if (!anchor || anchor.target !== '_blank') {
+      return;
+    }
+    const href = anchor.getAttribute('href') || '';
+    if (!/^https?:\/\//i.test(href)) {
+      return;
+    }
+    event.preventDefault();
+    window.__TAURI__.core.invoke('open_external_url', { url: href }).catch(() => {});
+  }, true);
+}
 if (window.__TAURI__ && !window.noteHarborDesktopAltGuard) {
   window.noteHarborDesktopAltGuard = true;
   const cancelLoneAlt = (event) => {
@@ -400,6 +416,14 @@ async fn focus_scrape_browser_window() {
 }
 
 #[tauri::command]
+fn open_external_url(app: tauri::AppHandle, url: String) -> Result<(), String> {
+    let parsed = urls::external_http_url(&url)?;
+    app.opener()
+        .open_url(parsed.as_str(), None::<&str>)
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 fn get_showcase_photo_size(app: tauri::AppHandle) -> String {
     prefs::read_showcase_photo_size(&desktop_preferences_path(&app))
 }
@@ -542,6 +566,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_scrape_browser_status,
             open_scrape_browser,
+            open_external_url,
             get_showcase_photo_size,
             set_showcase_photo_size,
             get_showcase_catalog_layout,

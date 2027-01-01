@@ -24,6 +24,7 @@ interface TableSurfaceProperties {
   readonly ariaLabel?: string;
   readonly bottomSpacerHeight: number;
   readonly bulkBarOpen?: boolean;
+  readonly canInsert?: boolean;
   readonly canMove: boolean;
   readonly canReorder: boolean;
   readonly columnWidths: Readonly<Record<string, number>>;
@@ -333,6 +334,7 @@ const { createDomId } = reactiveModule,
         const note = (): DomainTypes.Note => entry().note;
         return (
           <NoteRow
+            canInsert={properties.canInsert ?? true}
             canMove={properties.canMove}
             canMoveDown={entry().index < properties.notes.length - 1}
             canMoveUp={entry().index > 0}

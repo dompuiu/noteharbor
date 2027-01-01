@@ -6,7 +6,13 @@ import {
   useLocation,
 } from "@solidjs/router";
 import { describe, expect, test, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@solidjs/testing-library";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@solidjs/testing-library";
 import AllNotesScreen from "../src/components/all-notes-screen";
 import type { JSX } from "@solidjs/web";
 import allNotesColumnsModule from "../src/lib/all-notes-columns";
@@ -97,7 +103,7 @@ vi.mock("../src/components/note-edit-form", () => {
   return { default: MockNoteEditForm };
 });
 
-const { getAllNotes, getCollections, getNote } = apiModule,
+const { getAllNotes, getCollections, getNote, getNotes } = apiModule,
   { CollectionsProvider, useCollections } = collectionsModule,
   { ToastProvider } = toastModule,
   { makeCollection, makeNote, makeTag } = fixturesModule,
@@ -336,6 +342,57 @@ describe("all notes screen actions", () => {
     await waitLoaded();
 
     expect(screen.getByText("Recovered")).toBeInTheDocument();
+
+    rendered.unmount();
+  });
+
+  test("offers non-order row options without reorder actions", async () => {
+    expect.hasAssertions();
+
+    setupApi();
+    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
+    const rendered = renderScreen();
+    await waitLoaded();
+
+    expect(
+      screen.getByRole("columnheader", { name: "ACTIONS" }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Actions for One Leu" }),
+    );
+    await settle();
+
+    const menu = screen.getByRole("menu", { name: "Actions for One Leu" }),
+      items = within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent.trim());
+
+    expect(items).toStrictEqual([
+      "Open",
+      "Edit",
+      "Copy details",
+      "Move to…",
+      "Delete",
+    ]);
+
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Edit" }));
+    await settle();
+
+    expect(screen.getByTestId("editor")).toHaveAttribute("data-note-id", "1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel editor" }));
+    await settle();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Actions for One Leu" }),
+    );
+    await settle();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Move to…" }));
+    await settle();
+
+    expect(
+      screen.getByRole("dialog", { name: "Move note" }),
+    ).toBeInTheDocument();
 
     rendered.unmount();
   });
@@ -1071,6 +1128,60 @@ describe("all notes screen actions", () => {
     await settle();
 
     expect(screen.queryByTestId("editor")).toBeNull();
+
+    rendered.unmount();
+  });
+
+  test("editing from the slideshow keeps the filtered table and restores its row", async () => {
+    expect.hasAssertions();
+
+    setupApi();
+    const rendered = renderScreen("/catalog/all-notes?fc=serial%3ASER-1");
+    await waitLoaded();
+
+    expect(screen.queryByText("Two Leu")).toBeNull();
+
+    fireEvent.click(screen.getByText("One Leu"));
+    await settle();
+
+    expect(screen.getByTestId("location")).toHaveTextContent("#slideshow/1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit note" }));
+    await settle();
+
+    const editor = screen.getByTestId("editor"),
+      field = document.createElement("input");
+    editor.append(field);
+    field.focus();
+    flushStagedWrites();
+
+    // The first Escape leaves the field, the second closes only the editor.
+    fireEvent.keyDown(field, { key: "Escape" });
+    await settle();
+
+    expect(screen.getByTestId("editor")).toBeInTheDocument();
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await settle();
+
+    expect(screen.queryByTestId("editor")).toBeNull();
+    expect(screen.getByTestId("location")).toHaveTextContent("#slideshow/1");
+    expect(screen.getByRole("dialog", { name: "One Leu" })).toHaveAttribute(
+      "data-note-id",
+      "1",
+    );
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await settle();
+
+    expect(screen.getByTestId("location")).not.toHaveTextContent("slideshow");
+    expect(screen.getByTestId("location")).toHaveTextContent("fc=serial");
+    expect(screen.queryByText("Two Leu")).toBeNull();
+
+    const row = requireElement(screen.getByText("One Leu").closest("tr"));
+    await waitFor(() => {
+      expect(row).toHaveFocus();
+    });
 
     rendered.unmount();
   });

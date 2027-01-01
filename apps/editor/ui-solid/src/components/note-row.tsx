@@ -21,6 +21,7 @@ import tableColumnsModule from "../lib/table-columns";
 import textValue from "../lib/text";
 
 interface NoteRowProperties {
+  readonly canInsert?: boolean;
   readonly canMove: boolean;
   readonly canMoveDown: boolean;
   readonly canMoveUp: boolean;
@@ -47,6 +48,7 @@ interface NoteRowProperties {
 
 interface RowRenderSignature {
   readonly active: boolean;
+  readonly canInsert: boolean;
   readonly canMove: boolean;
   readonly canMoveDown: boolean;
   readonly canMoveUp: boolean;
@@ -294,16 +296,18 @@ const { noteRowLabel } = noteRowModelModule,
           },
           shortcut: "c",
         },
-        {
-          icon: "insert",
-          key: "insert",
-          label: "Insert note below",
-          onSelect: (): void => {
-            handlers.onInsertNoteAfter(note().id);
-          },
-          shortcut: "a",
-        },
       ];
+    if (properties.props.canInsert !== false) {
+      items.push({
+        icon: "insert",
+        key: "insert",
+        label: "Insert note below",
+        onSelect: (): void => {
+          handlers.onInsertNoteAfter(note().id);
+        },
+        shortcut: "a",
+      });
+    }
     if ((note().url ?? "").length > 0) {
       items.push({
         href: note().url,
@@ -697,6 +701,7 @@ const { noteRowLabel } = noteRowModelModule,
   ): boolean {
     return (
       previous.active === next.active &&
+      previous.canInsert === next.canInsert &&
       previous.canMove === next.canMove &&
       previous.canMoveDown === next.canMoveDown &&
       previous.canMoveUp === next.canMoveUp &&
@@ -766,6 +771,7 @@ const { noteRowLabel } = noteRowModelModule,
       const buildSignature = function buildSignature(): RowRenderSignature {
           return {
             active: properties.isActive(),
+            canInsert: properties.canInsert !== false,
             canMove: properties.canMove,
             canMoveDown: properties.canMoveDown,
             canMoveUp: properties.canMoveUp,

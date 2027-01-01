@@ -85,6 +85,23 @@ fn tauri_config_injects_global_tauri_api_for_bridge() {
     );
 }
 
+#[test]
+fn desktop_bridge_opens_blank_http_links_through_the_shell_command() {
+    let main_rs =
+        std::fs::read_to_string(src_tauri_dir().join("src/main.rs")).expect("src/main.rs reads");
+    let bridge = main_rs
+        .split("const DESKTOP_BRIDGE_JS: &str = r#\"")
+        .nth(1)
+        .and_then(|rest| rest.split("\"#;").next())
+        .expect("main.rs has the DESKTOP_BRIDGE_JS init script");
+    assert!(
+        bridge.contains("open_external_url") && bridge.contains("anchor.target !== '_blank'"),
+        "DESKTOP_BRIDGE_JS must intercept target=_blank links and open them \
+         through open_external_url: WebView new-window requests never reach \
+         the window's on_navigation handler",
+    );
+}
+
 /// Maps each `permissions/*.toml` permission identifier to the app commands
 /// in its `commands.allow` list. The files this repo writes keep one
 /// `identifier = "..."` line per `[[permission]]` block followed by a single

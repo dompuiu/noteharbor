@@ -45,6 +45,7 @@ interface TableController {
 interface NotesTableViewProperties {
   readonly ariaLabel?: string;
   readonly bulkBar?: JSX.Element;
+  readonly canInsert?: boolean;
   readonly canMove: boolean;
   readonly canReorder: boolean;
   readonly canResetView: boolean;
@@ -487,6 +488,7 @@ const { ColumnPicker } = columnPickerModule,
             bulkBarOpen={
               bulkBar !== undefined && properties.selectedIdSet.size > 0
             }
+            canInsert={properties.canInsert}
             canMove={properties.canMove}
             canReorder={properties.canReorder}
             columnWidths={properties.table.columnWidths()}

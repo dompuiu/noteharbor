@@ -9,6 +9,11 @@ description = "Enables the open_scrape_browser command: lets Auto Populate launc
 commands.allow = ["open_scrape_browser"]
 
 [[permission]]
+identifier = "allow-open-external-url"
+description = "Enables the open_external_url command: lets the UI open a note's source link in the system browser."
+commands.allow = ["open_external_url"]
+
+[[permission]]
 identifier = "allow-get-showcase-photo-size"
 description = "Enables the get_showcase_photo_size command: lets the UI read the persisted showcase photo-size preference."
 commands.allow = ["get_showcase_photo_size"]

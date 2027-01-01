@@ -50,6 +50,7 @@ const { getTableColumn, validSortKeys } = tableColumnsModule,
     fromNoteColumn("grade", { align: "center" }),
     fromNoteColumn("serial"),
     fromNoteColumn("tags"),
+    fromNoteColumn("actions"),
   ],
   hideableAllNotesColumns = allNotesColumns.filter((column) => column.hideable),
   hideableAllNotesColumnKeys = hideableAllNotesColumns.map(

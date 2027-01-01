@@ -3,6 +3,7 @@ import { Show, createMemo, createSignal, onSettled, untrack } from "solid-js";
 import AddNoteButton from "./add-note-button";
 import type DomainTypes from "../types/domain";
 import type { JSX } from "@solidjs/web";
+import MoveNotesDialog from "./move-notes-dialog";
 import NoteEditForm from "./note-edit-form";
 import Slideshow from "./slideshow";
 import NotesTableView from "./notes-table-view";
@@ -13,10 +14,14 @@ import type TableViewTypes from "../types/table-view";
 import allNotesColumnsModule from "../lib/all-notes-columns";
 import allNotesRouteModule from "../lib/all-notes-route";
 import allNotesScreenModel from "../lib/all-notes-screen-model";
+import apiModule from "../lib/api";
 import collectTags from "../lib/tag-names";
 import collectionsModule from "../lib/collections";
 import confirmDialogModule from "./confirm-dialog";
+import copyNoteDetailsModule from "../lib/copy-note-details";
 import editableElementModule from "../lib/editable-element";
+import errorMessage from "../lib/error-message";
+import noteDeletionConfirmModule from "../lib/table-note-deletion-confirm";
 import noteViewModule from "../lib/note-view";
 import routesModule from "../lib/routes";
 import tableColumnsModule from "../lib/table-columns";
@@ -30,7 +35,21 @@ import { useLocation } from "@solidjs/router";
 import useNotesTable from "../lib/use-notes-table";
 import useTableRowHandlers from "../lib/use-table-row-handlers";
 import useTableViewState from "../lib/use-table-view-state";
-import useWindowShortcuts from "../lib/use-window-shortcuts";
+
+interface CollectionCountsScope {
+  readonly collections: readonly DomainTypes.Collection[];
+  readonly setCollectionNoteCount: (
+    collectionId: number,
+    noteCount: number,
+  ) => void;
+}
+
+interface UpdateMovedCollectionCountsOptions {
+  readonly destinationCollectionId: number;
+  readonly movedCount: number;
+  readonly moving: { readonly collectionId: number };
+  readonly scope: CollectionCountsScope;
+}
 
 interface AllNotesRowsProperties {
   readonly allNotes: readonly DomainTypes.Note[];
@@ -57,6 +76,10 @@ interface AllNotesRowsProperties {
   readonly onConditionsChange: (
     updater: TableViewTypes.ConditionsUpdater,
   ) => void;
+  readonly onCopyNote: (note: DomainTypes.Note) => void;
+  readonly onDeleteNote: (noteId: number) => void;
+  readonly onEditNote: (noteId: number) => void;
+  readonly onMoveNote: (noteId: number) => void;
   readonly onOpenNote: (note: DomainTypes.Note) => void;
   readonly onResetView: () => void;
   readonly onSearchAll: () => void;
@@ -78,10 +101,13 @@ class NullableReference<Value> implements LockedReferenceObject<Value | null> {
 }
 
 const { CATALOG_ROUTES } = routesModule,
+  { deleteNote } = apiModule,
   { isEditableElement } = editableElementModule,
   { useCollections } = collectionsModule,
   { useConfirmation } = confirmDialogModule,
   { useToastHost } = toastModule,
+  { copyNoteDetails } = copyNoteDetailsModule,
+  { singleDeleteConfirmationOptions } = noteDeletionConfirmModule,
   { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
   {
     allNotesColumns,
@@ -123,6 +149,29 @@ const { CATALOG_ROUTES } = routesModule,
     }
     target.blur();
     return true;
+  },
+  updateMovedCollectionCounts = function updateMovedCollectionCounts(
+    options: UpdateMovedCollectionCountsOptions,
+  ): void {
+    const { scope } = options,
+      source = scope.collections.find(
+        (entry) => entry.id === options.moving.collectionId,
+      ),
+      destination = scope.collections.find(
+        (entry) => entry.id === options.destinationCollectionId,
+      );
+    if (source) {
+      scope.setCollectionNoteCount(
+        source.id,
+        Math.max(0, source.note_count - options.movedCount),
+      );
+    }
+    if (destination) {
+      scope.setCollectionNoteCount(
+        destination.id,
+        destination.note_count + options.movedCount,
+      );
+    }
   },
   withSort = function withSort(
     state: DomainTypes.VisibleTableState,
@@ -299,16 +348,24 @@ const { CATALOG_ROUTES } = routesModule,
         applyTagFilter: (tagName, options): void => {
           properties.onApplyTagFilter(tagName, options);
         },
-        copyNote: noop,
+        copyNote: (note): void => {
+          properties.onCopyNote(note);
+        },
         cursor: table.cursor,
-        deleteNote: noop,
-        editNote: noop,
+        deleteNote: (noteId): void => {
+          properties.onDeleteNote(noteId);
+        },
+        editNote: (noteId): void => {
+          properties.onEditNote(noteId);
+        },
         focusedRowIdRef: focusedRowIdReference,
         hideThumbPreview: noop,
         insertNoteAfter: noop,
         lastRowFocusNoteIdRef: lastRowFocusNoteIdReference,
         mouseFocusSuppressRef: mouseFocusSuppressReference,
-        moveNote: noop,
+        moveNote: (noteId): void => {
+          properties.onMoveNote(noteId);
+        },
         openNote: openNoteById,
         reorderNote: noop,
         showThumbPreview: noop,
@@ -362,7 +419,8 @@ const { CATALOG_ROUTES } = routesModule,
     return (
       <NotesTableView
         ariaLabel="All notes table"
-        canMove={false}
+        canInsert={false}
+        canMove={properties.collectionCount > 1}
         canReorder={false}
         canResetView={properties.canResetView}
         columns={properties.columns}
@@ -471,6 +529,16 @@ const { CATALOG_ROUTES } = routesModule,
       [editingNote, setEditingNote] = createSignal<
         { readonly collectionId: number; readonly id: number } | undefined
       >(),
+      [movingNote, setMovingNote] = createSignal<
+        { readonly collectionId: number; readonly noteId: number } | undefined
+      >(),
+      movingNoteIds = createMemo((): readonly number[] => {
+        const moving = movingNote();
+        if (!moving) {
+          return [];
+        }
+        return [moving.noteId];
+      }),
       editorDirtyReference: LockedReferenceObject<boolean> = { current: false },
       imagePreviewOpenReference: LockedReferenceObject<boolean> = {
         current: false,
@@ -615,6 +683,75 @@ const { CATALOG_ROUTES } = routesModule,
         }
         notesData.reload();
       },
+      handleCopyNote = function handleCopyNote(note: DomainTypes.Note): void {
+        void copyNoteDetails(note)
+          .then(() => {
+            toast?.show("Note details copied", "success");
+          })
+          .catch((error: unknown) => {
+            toast?.show(errorMessage(error), "danger");
+          });
+      },
+      handleDeleteNote = function handleDeleteNote(noteId: number): void {
+        const note = notesData.notes().find((entry) => entry.id === noteId);
+        if (!note) {
+          return;
+        }
+        void confirmation
+          .confirm({
+            ...singleDeleteConfirmationOptions(note, noteId),
+            cancelLabel: "Cancel",
+          })
+          .then((confirmed) => {
+            if (!confirmed) {
+              return;
+            }
+            void deleteNote(noteId, note.collection_id)
+              .then(() => {
+                toast?.show("Note deleted");
+                notesData.reload();
+              })
+              .catch((error: unknown) => {
+                toast?.show(errorMessage(error), "danger");
+              });
+          });
+      },
+      handleMoveNote = function handleMoveNote(noteId: number): void {
+        const note = notesData.notes().find((entry) => entry.id === noteId);
+        if (!note) {
+          return;
+        }
+        setMovingNote({ collectionId: note.collection_id, noteId });
+      },
+      handleCloseMove = function handleCloseMove(): void {
+        setMovingNote(undefined);
+      },
+      handleMoveMoved = function handleMoveMoved(
+        destinationCollectionId: number,
+        movedCount: number,
+      ): void {
+        const moving = movingNote();
+        if (moving) {
+          updateMovedCollectionCounts({
+            destinationCollectionId,
+            movedCount,
+            moving,
+            scope: collections,
+          });
+        }
+        notesData.reload();
+      },
+      handleMoveStayed = function handleMoveStayed(
+        message: string | undefined,
+        movedIds: readonly number[],
+      ): void {
+        if (movedIds.length > 0) {
+          notesData.reload();
+        }
+        if (message !== undefined && message.length > 0) {
+          toast?.show(message);
+        }
+      },
       handleOpenNote = function handleOpenNote(note: DomainTypes.Note): void {
         route.openSlideshow(note.id);
       },
@@ -693,19 +830,29 @@ const { CATALOG_ROUTES } = routesModule,
           doesBlurEditableEscapeTarget(event.target)
         );
       },
-      handleEscapeAction = function handleEscapeAction(
+      shouldCloseOverlayOnEscape = function shouldCloseOverlayOnEscape(
         event: KeyboardEvent,
-      ): void {
+      ): boolean {
         if (editingNote()) {
           event.preventDefault();
           guardEditNoteExit();
-          return;
+          return true;
         }
         if (!creatingNote()) {
-          return;
+          return false;
         }
         event.preventDefault();
         setCreatingNote(false);
+        return true;
+      },
+      handleEscapeAction = function handleEscapeAction(
+        event: KeyboardEvent,
+      ): void {
+        if (shouldCloseOverlayOnEscape(event) || !route.slideshowActive()) {
+          return;
+        }
+        event.preventDefault();
+        route.handleCloseSlideshow();
       },
       handleEscape = function handleEscape(event: KeyboardEvent): void {
         if (!shouldHandleEscape(event)) {
@@ -718,20 +865,7 @@ const { CATALOG_ROUTES } = routesModule,
       collectionOptions = (): readonly {
         readonly label: string;
         readonly value: string;
-      }[] => counts().collectionOptions,
-      tableEscapeHandler = function tableEscapeHandler(
-        event: LockedDOMKeyboardEvent,
-      ): void {
-        if (!(event.key === "Escape" && route.slideshowActive())) {
-          return;
-        }
-
-        if (editingNote()) {
-          return;
-        }
-        event.preventDefault();
-        route.handleCloseSlideshow();
-      };
+      }[] => counts().collectionOptions;
 
     onSettled((): (() => void) => {
       addEventListener("keydown", handleEscape);
@@ -739,8 +873,6 @@ const { CATALOG_ROUTES } = routesModule,
         removeEventListener("keydown", handleEscape);
       };
     });
-
-    useWindowShortcuts(() => [tableEscapeHandler]);
 
     return (
       <section class="screen-stack all-notes-screen">
@@ -785,6 +917,10 @@ const { CATALOG_ROUTES } = routesModule,
               onConditionsChange={(updater): void => {
                 route.handleConditionsChange(updater);
               }}
+              onCopyNote={handleCopyNote}
+              onDeleteNote={handleDeleteNote}
+              onEditNote={handleEditNote}
+              onMoveNote={handleMoveNote}
               onOpenNote={handleOpenNote}
               onResetView={(): void => {
                 route.handleResetView();
@@ -852,6 +988,16 @@ const { CATALOG_ROUTES } = routesModule,
               />
             </div>
           </section>
+        </Show>
+        <Show when={movingNote()}>
+          <MoveNotesDialog
+            collections={collections.collections}
+            currentCollectionId={movingNote()?.collectionId ?? 0}
+            noteIds={movingNoteIds()}
+            onClose={handleCloseMove}
+            onMoved={handleMoveMoved}
+            onStayed={handleMoveStayed}
+          />
         </Show>
         <Show when={slideshowData.slideshowOpen}>
           <Slideshow

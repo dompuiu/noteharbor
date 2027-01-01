@@ -12,6 +12,7 @@
     "opener:default",
     "allow-get-scrape-browser-status",
     "allow-open-scrape-browser",
+    "allow-open-external-url",
     "allow-get-showcase-photo-size",
     "allow-set-showcase-photo-size",
     "allow-get-showcase-catalog-layout",

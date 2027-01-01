@@ -171,6 +171,9 @@ const COLUMN_SCROLL_STEP = 200,
     event: LockedDOMKeyboardEvent,
     options: Readonly<AllNotesKeyboardDispatchOptions>,
   ): void {
+    if (event.defaultPrevented) {
+      return;
+    }
     const isEditable = isEditableElement(event.target);
     if (event.key === "Escape") {
       if (!isEditable) {

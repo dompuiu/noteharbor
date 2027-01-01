@@ -53,10 +53,12 @@ Cancel discards the draft without touching the server.
 
 Route: `/catalog/all-notes`
 
-A read-only union of every collection's notes in one table. It has the Table
-screen's filter chips, Find bar, column picker, virtualized rows, sticky
-header, and custom vertical scrollbar. It omits selection, bulk actions, drag
-reorder, and row actions.
+A union of every collection's notes in one table. It has the Table screen's
+filter chips, Find bar, column picker, virtualized rows, sticky header, custom
+vertical scrollbar, and a pinned Options column for the row actions that do not
+depend on collection order: Open, Edit, Copy details, Open source, Move to…,
+and Delete. It omits selection, bulk actions, drag reorder, Insert note below,
+and Move up/Move down.
 
 Notes from every collection appear once with a sticky Collection column. The
 Catalog filter field is selected by default. The collection picker, Reset
