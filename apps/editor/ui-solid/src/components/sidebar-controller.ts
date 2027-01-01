@@ -106,7 +106,11 @@ interface SidebarController {
   ) => void;
   readonly handleLinkClick: (to: string) => void;
   readonly handleNavBlur: (event: LockedDOMFocusEvent) => void;
+  readonly handleNavFocus: () => void;
   readonly handlePinClick: () => void;
+  readonly handlePointerEnter: () => void;
+  readonly handlePointerLeave: () => void;
+  readonly hoverSuppressed: Accessor<boolean>;
   readonly isOpen: Accessor<boolean>;
   readonly leaveDropTarget: (scope: RowScope, id: number | string) => void;
   readonly moveBounds: (item: SidebarItem) => {
@@ -163,8 +167,12 @@ const { useCollections } = collectionsModule,
   } = sidebarCursorStopsModule,
   { doesRestoreReturnFocus, focusPageFallback, isPageFocus, takeReturnFocus } =
     sidebarFocusModule,
-  { shiftArrowDirection, shouldIgnoreSidebarKey, sidebarKeyCommand } =
-    sidebarKeysModule,
+  {
+    isSidebarHoverEntryKey,
+    shiftArrowDirection,
+    shouldIgnoreSidebarKey,
+    sidebarKeyCommand,
+  } = sidebarKeysModule,
   { ownsPrintableShortcut } = editableElementModule,
   showSidebarToast = function showSidebarToast(
     handle: UiTypes.ToastHandle | undefined,
@@ -724,6 +732,8 @@ const { useCollections } = collectionsModule,
       [dropTarget, setDropTarget] = createSignal<
         SidebarDropTarget | undefined
       >(),
+      [pointerInside, setPointerInside] = createSignal(false),
+      [hoverSuppressed, setHoverSuppressed] = createSignal(false),
       navReference: LockedReferenceObject<LockedHTMLElement | undefined> = {
         current: undefined,
       },
@@ -776,6 +786,20 @@ const { useCollections } = collectionsModule,
         if (cursorIndex() !== undefined && isFocusLeft) {
           setCursorIndex(undefined);
         }
+        if (isFocusLeft) {
+          setHoverSuppressed(true);
+        }
+      },
+      handleNavFocus = function handleNavFocus(): void {
+        setHoverSuppressed(false);
+      },
+      handlePointerEnter = function handlePointerEnter(): void {
+        setPointerInside(true);
+        setHoverSuppressed(false);
+      },
+      handlePointerLeave = function handlePointerLeave(): void {
+        setPointerInside(false);
+        setHoverSuppressed(false);
       },
       handlePinClick = function handlePinClick(): void {
         if (cursorIndex() !== undefined) {
@@ -892,6 +916,21 @@ const { useCollections } = collectionsModule,
         const isInSidebar =
           event.target instanceof Node &&
           navReference.current?.contains(event.target) === true;
+        if (
+          !isInSidebar &&
+          cursorIndex() === undefined &&
+          dragContext.draggedRow() === undefined &&
+          !pinned() &&
+          pointerInside() &&
+          !hoverSuppressed() &&
+          isSidebarHoverEntryKey(event) &&
+          !ownsPrintableShortcut(document.activeElement ?? undefined)
+        ) {
+          event.preventDefault();
+          setHoverSuppressed(false);
+          openCursorFor(context, cursorContext);
+          return;
+        }
         if (event.key === "Escape") {
           handleEscape(event, isInSidebar);
           return;
@@ -939,7 +978,11 @@ const { useCollections } = collectionsModule,
       handleEscape,
       handleLinkClick,
       handleNavBlur,
+      handleNavFocus,
       handlePinClick,
+      handlePointerEnter,
+      handlePointerLeave,
+      hoverSuppressed,
       isOpen: (): boolean =>
         cursorIndex() !== undefined || dragContext.draggedRow() !== undefined,
       leaveDropTarget: function leaveDropTarget(

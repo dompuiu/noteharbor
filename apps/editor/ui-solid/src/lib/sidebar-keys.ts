@@ -105,7 +105,15 @@ const SHIFT_ARROW_DIRECTIONS: Record<string, number> = {
     }
     return insideSidebarCommand(event, cursorOpen);
   },
+  isSidebarHoverEntryKey = function isSidebarHoverEntryKey(
+    event: LockedDOMKeyboardEvent,
+  ): boolean {
+    return ["ArrowDown", "ArrowLeft", "ArrowRight", "ArrowUp", "Tab"].includes(
+      event.key,
+    );
+  },
   sidebarKeysModule = {
+    isSidebarHoverEntryKey,
     shiftArrowDirection,
     shouldIgnoreSidebarKey,
     sidebarKeyCommand,

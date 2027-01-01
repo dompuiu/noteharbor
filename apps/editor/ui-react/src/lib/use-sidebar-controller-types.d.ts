@@ -32,13 +32,17 @@ declare global {
       readonly label: string;
       readonly items: readonly SidebarItem[];
     }[];
+    readonly hoverSuppressed: boolean;
     readonly linksRef: LockedReferenceObject<
       readonly (LockedHTMLElement | null)[]
     >;
     readonly navRef: LockedReferenceObject<LockedHTMLElement | null>;
     readonly pinIndex: number;
     readonly pinned: boolean;
+    readonly pointerInside: boolean;
     readonly setCursorIndex: Dispatch<SetStateAction<number | undefined>>;
+    readonly setHoverSuppressed: Dispatch<SetStateAction<boolean>>;
+    readonly setPointerInside: Dispatch<SetStateAction<boolean>>;
     readonly stopIndexByKey: Map<string, number>;
     readonly togglePinned: () => void;
   }
@@ -63,6 +67,7 @@ declare global {
   }
   interface SidebarCursorState {
     readonly cursorIndex: number | undefined;
+    readonly hoverSuppressed: boolean;
     readonly linksReference: LockedReferenceObject<
       readonly (LockedHTMLElement | null)[]
     >;
@@ -70,7 +75,10 @@ declare global {
     readonly pendingMoveFocusReference: LockedReferenceObject<
       LockNode<RowTarget | undefined>
     >;
+    readonly pointerInside: boolean;
     readonly setCursorIndex: Dispatch<SetStateAction<number | undefined>>;
+    readonly setHoverSuppressed: Dispatch<SetStateAction<boolean>>;
+    readonly setPointerInside: Dispatch<SetStateAction<boolean>>;
   }
   type SidebarNavigate = NavigateFunction;
   interface SidebarBaseModel extends UseSidebarControllerOptions, SidebarModel {

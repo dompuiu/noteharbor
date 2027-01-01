@@ -1,3 +1,4 @@
+/* oxlint-disable eslint/max-lines, eslint/max-params, eslint/max-lines-per-function -- Sidebar controller internals assembles its cursor, keyboard, and reorder bridges in one hook composition. */
 "use no memo";
 
 import sidebarModelModule, { type RowTarget } from "./sidebar-model";
@@ -56,15 +57,21 @@ const { sidebarGroups, cursorStopsFor } = sidebarModelModule,
   },
   useSidebarCursorState = function useSidebarCursorState(): SidebarCursorState {
     const [cursorIndex, setCursorIndex] = useState<number | undefined>(),
+      [hoverSuppressed, setHoverSuppressed] = useState(false),
+      [pointerInside, setPointerInside] = useState(false),
       navReference = useRef<HTMLElement | null>(null),
       linksReference = useRef<(LockedHTMLElement | null)[]>([]),
       pendingMoveFocusReference = useRef<RowTarget | undefined>(undefined);
     return {
       cursorIndex,
+      hoverSuppressed,
       linksReference,
       navReference,
       pendingMoveFocusReference,
+      pointerInside,
       setCursorIndex,
+      setHoverSuppressed,
+      setPointerInside,
     };
   },
   useSidebarBase = function useSidebarBase(
@@ -155,6 +162,7 @@ const { sidebarGroups, cursorStopsFor } = sidebarModelModule,
     base: LockNode<SidebarBase>,
     cursorActions: LockNode<SidebarCursorActions>,
     keyboardActions: LockNode<SidebarKeyboardActions>,
+    reorderActions: LockNode<SidebarReorderActions>,
   ): void {
     useLandPendingMoveFocus({
       collections: base.collections,
@@ -163,6 +171,16 @@ const { sidebarGroups, cursorStopsFor } = sidebarModelModule,
       showcases: base.showcases,
     });
     useSidebarKeyDown({
+      canEnterFromHover:
+        base.cursorIndex === undefined &&
+        !base.pinned &&
+        base.pointerInside &&
+        !base.hoverSuppressed &&
+        !reorderActions.dragActive,
+      enterFromHover: (): void => {
+        base.setHoverSuppressed(false);
+        cursorActions.openCursor();
+      },
       handleCursorKey: cursorActions.handleCursorKey,
       handleEscape: keyboardActions.handleEscape,
       handleJump: keyboardActions.doesHandleJump,
@@ -200,11 +218,15 @@ const { sidebarGroups, cursorStopsFor } = sidebarModelModule,
     return {
       cursorIndex: base.cursorIndex,
       groups: base.groups,
+      hoverSuppressed: base.hoverSuppressed,
       linksRef: base.linksReference,
       navRef: base.navReference,
       pinIndex: base.pinIndex,
       pinned: base.pinned,
+      pointerInside: base.pointerInside,
       setCursorIndex: base.setCursorIndex,
+      setHoverSuppressed: base.setHoverSuppressed,
+      setPointerInside: base.setPointerInside,
       stopIndexByKey: new Map(base.stopIndexByKey),
       togglePinned: base.togglePinned,
     };
@@ -266,6 +288,7 @@ const { sidebarGroups, cursorStopsFor } = sidebarModelModule,
       base,
       actions.cursorActions,
       actions.keyboardActions,
+      actions.reorderActions,
     );
     useSidebarRouteDragBridge(
       base,

@@ -161,3 +161,19 @@ describe("sidebar styles 10", () => {
     );
   });
 });
+
+describe("sidebar styles 11", () => {
+  test("focus leaving the hovered rail suppresses hover until re-entry", () => {
+    expect.hasAssertions();
+
+    expect(styles).toMatch(
+      /\.sidebar-dock\.sidebar-dock--hover-closed:not\(\.sidebar-dock--open\):not\(\s*\.sidebar-dock--pinned\s*\)\s+\.sidebar\s*\{[^}]*width:\s*var\(--sidebar-rail-width\)/,
+    );
+    expect(styles).toMatch(
+      /\.sidebar-dock\.sidebar-dock--hover-closed:not\(\.sidebar-dock--open\):not\(\s*\.sidebar-dock--pinned\s*\)\s+\.sidebar-link-label/,
+    );
+    expect(styles).toMatch(
+      /\.sidebar-dock\.sidebar-dock--hover-closed:not\(\.sidebar-dock--open\):not\(\s*\.sidebar-dock--pinned\s*\)\s+\.sidebar-pin\s*\{[^}]*display:\s*none/,
+    );
+  });
+});

@@ -539,6 +539,76 @@ const { createShowcase, reorderCollections } = apiModule,
 
     expect(cursorLink()).toBeNull();
   },
+  hoverFocusLostClosesScenario =
+    async function hoverFocusLostClosesScenario(): Promise<void> {
+      const user = userEvent.setup();
+      await renderSidebar(CATALOG_ROUTES.collection(1));
+
+      const dock = requireDock();
+      fireEvent.mouseEnter(dock);
+      screen.getByRole("link", { name: "Default" }).focus();
+      flushStagedWrites();
+
+      expect(dock).not.toHaveClass("sidebar-dock--hover-closed");
+
+      await user.keyboard("{Escape}");
+      flushStagedWrites();
+
+      expect(dock).toHaveClass("sidebar-dock--hover-closed");
+      expect(document.activeElement).toBe(screen.getByTestId("page-anchor"));
+
+      fireEvent.mouseLeave(dock);
+      fireEvent.mouseEnter(dock);
+      flushStagedWrites();
+
+      expect(dock).not.toHaveClass("sidebar-dock--hover-closed");
+    },
+  hoverArrowEntryScenario =
+    async function hoverArrowEntryScenario(): Promise<void> {
+      const user = userEvent.setup();
+      await renderSidebar(CATALOG_ROUTES.collection(1));
+
+      const dock = requireDock();
+      fireEvent.mouseEnter(dock);
+      screen.getByTestId("page-anchor").focus();
+
+      await user.keyboard("{ArrowDown}");
+      flushStagedWrites();
+
+      expect(document.activeElement).toHaveTextContent("Default");
+      expect(dock).toHaveClass("sidebar-dock--open");
+    },
+  hoverTabEntryScenario =
+    async function hoverTabEntryScenario(): Promise<void> {
+      const user = userEvent.setup();
+      await renderSidebar(CATALOG_ROUTES.collection(1));
+
+      const dock = requireDock();
+      fireEvent.mouseEnter(dock);
+      screen.getByTestId("page-anchor").focus();
+
+      await user.keyboard("{Tab}");
+      flushStagedWrites();
+
+      expect(document.activeElement).toHaveTextContent("Default");
+      expect(dock).toHaveClass("sidebar-dock--open");
+    },
+  hoverEntryIgnoresFieldScenario =
+    async function hoverEntryIgnoresFieldScenario(): Promise<void> {
+      const user = userEvent.setup(),
+        { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+        dock = requireDock(),
+        field = appendFocusedTextInput();
+
+      fireEvent.mouseEnter(dock);
+      await user.keyboard("{ArrowDown}");
+      flushStagedWrites();
+
+      expect(container.querySelector(".sidebar-link--cursor")).toBeNull();
+      expect(document.activeElement).toBe(field);
+
+      field.remove();
+    },
   jumpUpScenario = async function jumpUpScenario(): Promise<void> {
     mockSwapCollections();
     await renderSidebar(CATALOG_ROUTES.collection(2));
@@ -748,6 +818,30 @@ describe("sidebar keyboard cursor", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(resetScenario, navBlurScenario);
+  });
+
+  test("focus leaving a hovered rail closes it until the pointer re-enters", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(resetScenario, hoverFocusLostClosesScenario);
+  });
+
+  test("an arrow enters a hovered rail from the page", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(resetScenario, hoverArrowEntryScenario);
+  });
+
+  test("tab enters a hovered rail from the page", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(resetScenario, hoverTabEntryScenario);
+  });
+
+  test("hover entry leaves text fields alone", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(resetScenario, hoverEntryIgnoresFieldScenario);
   });
 
   test("shift+Arrow jumps the focused row to its group edge", async () => {

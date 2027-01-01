@@ -44,6 +44,7 @@ interface SidebarCursorActionResult {
   ) => void;
   readonly handleLinkClick: (to: string) => void;
   readonly leaveCursor: (options?: { readonly restoreFocus?: boolean }) => void;
+  readonly openCursor: () => void;
 }
 
 const {
@@ -254,8 +255,7 @@ const {
   // A click means "I'm leaving the rail". The browser focuses a clicked link, so
   // Without this the collapsed rail would keep keyboard focus and claim the
   // Arrow keys. Hand focus to the page. Leaving a draft route discards a
-  // Not-yet-saved row so it never lingers, and the discard says so rather than
-  // Vanishing wordlessly.
+  // Not-yet-saved row and says so rather than vanishing wordlessly.
   handleLinkClick = function handleLinkClick(
     context: Readonly<SidebarCursorContext>,
     to: string,
@@ -279,6 +279,7 @@ const {
       leaveCursor: (options): void => {
         leaveCursor(context, options);
       },
+      openCursor: openCursor.bind(undefined, context),
     };
   },
   // The rail's keyboard cursor: open and leave focus, walk stops, and hand

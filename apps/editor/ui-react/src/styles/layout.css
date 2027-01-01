@@ -723,3 +723,89 @@
   .sidebar-row {
   justify-content: center;
 }
+
+/* Focus left the rail while the pointer stayed inside. Suppress hover until
+   the pointer leaves and enters again, so keyboard focus leaving the rail
+   collapses it instead of the hover holding it open. */
+.sidebar-dock.sidebar-dock--hover-closed:not(.sidebar-dock--open):not(
+    .sidebar-dock--pinned
+  )
+  .sidebar {
+  width: var(--sidebar-rail-width);
+  box-shadow: none;
+}
+
+.sidebar-dock.sidebar-dock--hover-closed:not(.sidebar-dock--open):not(
+    .sidebar-dock--pinned
+  )
+  .sidebar-wordmark,
+.sidebar-dock.sidebar-dock--hover-closed:not(.sidebar-dock--open):not(
+    .sidebar-dock--pinned
+  )
+  .sidebar-link-label,
+.sidebar-dock.sidebar-dock--hover-closed:not(.sidebar-dock--open):not(
+    .sidebar-dock--pinned
+  )
+  .sidebar-group-name,
+.sidebar-dock.sidebar-dock--hover-closed:not(.sidebar-dock--open):not(
+    .sidebar-dock--pinned
+  )
+  .sidebar-pin {
+  display: none;
+}
+
+.sidebar-dock.sidebar-dock--hover-closed:not(.sidebar-dock--open):not(
+    .sidebar-dock--pinned
+  )
+  .sidebar-link {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.sidebar-dock.sidebar-dock--hover-closed:not(.sidebar-dock--open):not(
+    .sidebar-dock--pinned
+  )
+  .sidebar-group-links {
+  margin-left: 0;
+  padding-left: 0;
+  border-left: 0;
+  align-items: center;
+}
+
+.sidebar-dock.sidebar-dock--hover-closed:not(.sidebar-dock--open):not(
+    .sidebar-dock--pinned
+  )
+  .sidebar-link-mark {
+  display: block;
+}
+
+.sidebar-dock.sidebar-dock--hover-closed:not(.sidebar-dock--open):not(
+    .sidebar-dock--pinned
+  )
+  .sidebar-head {
+  justify-content: center;
+  padding: 0;
+}
+
+.sidebar-dock.sidebar-dock--hover-closed:not(.sidebar-dock--open):not(
+    .sidebar-dock--pinned
+  )
+  .sidebar-group-label,
+.sidebar-dock.sidebar-dock--hover-closed:not(.sidebar-dock--open):not(
+    .sidebar-dock--pinned
+  )
+  .sidebar-row {
+  justify-content: center;
+}
+
+.sidebar-dock.sidebar-dock--hover-closed:not(.sidebar-dock--open):not(
+    .sidebar-dock--pinned
+  )
+  .sidebar-row-moves,
+.sidebar-dock.sidebar-dock--hover-closed:not(.sidebar-dock--open):not(
+    .sidebar-dock--pinned
+  )
+  .sidebar-link-pending {
+  display: none;
+}

@@ -74,6 +74,9 @@ const { ItemIcon } = sidebarIconModule,
         aria-label="Sections"
         class="sidebar"
         id="app-sidebar"
+        onFocusIn={(): void => {
+          properties.controller.handleNavFocus();
+        }}
         onFocusOut={(event: LockedDOMFocusEvent): void => {
           properties.controller.handleNavBlur(event);
         }}
@@ -114,10 +117,17 @@ const { ItemIcon } = sidebarIconModule,
         class={[
           "sidebar-dock",
           {
+            "sidebar-dock--hover-closed": controller.hoverSuppressed(),
             "sidebar-dock--open": controller.isOpen(),
             "sidebar-dock--pinned": controller.pinned(),
           },
         ]}
+        onMouseEnter={(): void => {
+          controller.handlePointerEnter();
+        }}
+        onMouseLeave={(): void => {
+          controller.handlePointerLeave();
+        }}
       >
         <SidebarRail controller={controller} />
       </div>

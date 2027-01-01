@@ -94,6 +94,7 @@ const { useCollections } = collectionsModule,
   sidebarDockClassName = function sidebarDockClassName(
     isPinned: boolean,
     isOpen: boolean,
+    isHoverClosed: boolean,
   ): string {
     const classes = ["sidebar-dock"];
     if (isPinned) {
@@ -101,6 +102,9 @@ const { useCollections } = collectionsModule,
     }
     if (isOpen) {
       classes.push("sidebar-dock--open");
+    }
+    if (isHoverClosed) {
+      classes.push("sidebar-dock--hover-closed");
     }
     return classes.join(" ");
   },
@@ -154,6 +158,16 @@ const { useCollections } = collectionsModule,
       if (controller.cursorIndex !== undefined && isFocusLeft) {
         controller.setCursorIndex(undefined);
       }
+      if (isFocusLeft) {
+        controller.setHoverSuppressed(true);
+      }
+    };
+  },
+  createNavFocusHandler = function createNavFocusHandler(
+    controller: SidebarController,
+  ): () => void {
+    return (): void => {
+      controller.setHoverSuppressed(false);
     };
   },
   SidebarNavFrame = function SidebarNavFrame({
@@ -166,6 +180,7 @@ const { useCollections } = collectionsModule,
         className="sidebar"
         id="app-sidebar"
         onBlur={createNavBlurHandler(controller)}
+        onFocus={createNavFocusHandler(controller)}
         ref={createNavReferenceSetter(controller.navRef)}
         tabIndex={-1}
       >
@@ -184,13 +199,30 @@ const { useCollections } = collectionsModule,
       stopIndexByKey: controller.stopIndexByKey,
     };
   },
+  createDockPointerHandlers = function createDockPointerHandlers(
+    controller: SidebarController,
+  ): {
+    readonly onMouseEnter: () => void;
+    readonly onMouseLeave: () => void;
+  } {
+    return {
+      onMouseEnter: (): void => {
+        controller.setPointerInside(true);
+        controller.setHoverSuppressed(false);
+      },
+      onMouseLeave: (): void => {
+        controller.setPointerInside(false);
+        controller.setHoverSuppressed(false);
+      },
+    };
+  },
   SidebarSurface = function SidebarSurface({
     controller,
     dockClassName,
     pathname,
   }: SidebarSurfaceProperties): JSX.Element {
     return (
-      <div className={dockClassName}>
+      <div className={dockClassName} {...createDockPointerHandlers(controller)}>
         <SidebarNavFrame controller={controller}>
           <SidebarHead controller={controller} />
           <SidebarGroups {...sidebarGroupsProperties(controller, pathname)} />
@@ -205,6 +237,7 @@ const { useCollections } = collectionsModule,
         model.controller.pinned,
         model.controller.cursorIndex !== undefined ||
           model.controller.dragActive,
+        model.controller.hoverSuppressed,
       );
     return (
       <SidebarSurface

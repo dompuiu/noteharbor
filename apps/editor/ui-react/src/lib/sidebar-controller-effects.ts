@@ -3,6 +3,7 @@
 import type { CursorStop, RowScope, RowTarget } from "./sidebar-model";
 import { useEffect, useEffectEvent } from "react";
 import type DomainTypes from "../types/domain";
+import editableElementModule from "./editable-element";
 import sidebarCursorStopsModule from "./sidebar-cursor-stops";
 import sidebarKeysModule from "./sidebar-keys";
 
@@ -26,6 +27,8 @@ interface LandPendingMoveFocusOptions {
 }
 
 interface SidebarKeyDownOptions {
+  readonly canEnterFromHover: boolean;
+  readonly enterFromHover: () => void;
   readonly handleCursorKey: (
     event: LockedDOMKeyboardEvent,
     isInSidebar: boolean,
@@ -44,7 +47,8 @@ interface SidebarDragCleanupOptions {
   readonly navRef: { readonly current: LockedHTMLElement | null };
 }
 
-const { shouldIgnoreSidebarKey } = sidebarKeysModule,
+const { ownsPrintableShortcut } = editableElementModule,
+  { isSidebarHoverEntryKey, shouldIgnoreSidebarKey } = sidebarKeysModule,
   { doesHandleSidebarArrow, hasActiveMoveButtonForStop } =
     sidebarCursorStopsModule,
   landPendingMoveFocus = function landPendingMoveFocus(
@@ -78,6 +82,32 @@ const { shouldIgnoreSidebarKey } = sidebarKeysModule,
       inSidebar: isInSidebar,
     });
   },
+  shouldEnterFromHover = function shouldEnterFromHover(
+    options: SidebarKeyDownOptions,
+    event: LockedDOMKeyboardEvent,
+    isInSidebar: boolean,
+  ): boolean {
+    return (
+      !isInSidebar &&
+      options.canEnterFromHover &&
+      isSidebarHoverEntryKey(event) &&
+      !ownsPrintableShortcut(document.activeElement ?? undefined)
+    );
+  },
+  handleRemainingSidebarKey = function handleRemainingSidebarKey(
+    options: SidebarKeyDownOptions,
+    event: LockedDOMKeyboardEvent,
+    isInSidebar: boolean,
+  ): void {
+    if (event.key === "Escape") {
+      options.handleEscape(event, isInSidebar);
+      return;
+    }
+    if (doesHandleSidebarArrowKey(options, event, isInSidebar)) {
+      return;
+    }
+    options.handleCursorKey(event, isInSidebar);
+  },
   handleSidebarKeyDownEvent = function handleSidebarKeyDownEvent(
     options: SidebarKeyDownOptions,
     event: LockedDOMKeyboardEvent,
@@ -87,14 +117,12 @@ const { shouldIgnoreSidebarKey } = sidebarKeysModule,
     }
     const isInSidebar = isSidebarEventTarget(event, options.navRef);
 
-    if (event.key === "Escape") {
-      options.handleEscape(event, isInSidebar);
+    if (shouldEnterFromHover(options, event, isInSidebar)) {
+      event.preventDefault();
+      options.enterFromHover();
       return;
     }
-    if (doesHandleSidebarArrowKey(options, event, isInSidebar)) {
-      return;
-    }
-    options.handleCursorKey(event, isInSidebar);
+    handleRemainingSidebarKey(options, event, isInSidebar);
   },
   focusCursorLink = function focusCursorLink(
     cursorIndex: number | undefined,
