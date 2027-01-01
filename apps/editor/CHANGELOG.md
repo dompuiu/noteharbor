@@ -5,6 +5,18 @@ documented in this file.
 
 ## [Unreleased]
 
+## [2.28.3] - 2027-01-01
+
+### Fixed in 2.28.3
+
+- Sidebar: hovering a collapsed sidebar focuses its option, leaving it closes
+  the sidebar and returns focus to the page, and arrow or Tab keys enter the
+  open list with a single focus ring on the move arrows.
+- All notes: Escape clears active table filters and blurs focused controls
+  above the table, and row keyboard shortcuts work again.
+- Showcase: opening the keyboard shortcuts help handles Escape and focus
+  consistently with the table shortcuts.
+
 ## [2.28.2] - 2027-01-01
 
 ### Added in 2.28.2
