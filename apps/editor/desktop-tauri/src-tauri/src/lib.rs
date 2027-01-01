@@ -6,7 +6,6 @@
 //! in `main.rs` and delegate to these helpers so `cargo test` covers the
 //! parity semantics without a WebView.
 
-pub mod chrome;
 pub mod data_dir;
 pub mod export;
 pub mod paths;

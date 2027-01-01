@@ -246,10 +246,15 @@ loads the embedded server URL and the server serves `web-dist`.
 `NOTE_HARBOR_UI=react` or `--ui react` selects the opt-in React app and the
 `tauri.react.conf.json` config override. The shell
 copies a bundled data directory into the app data folder when its database is
-newer. On Windows and macOS, the packaged app launches a CDP-enabled
-Chrome when Auto Populate needs one and the configured CDP endpoint is not
-reachable. Set `NOTE_HARBOR_CHROME_PATH` when Chrome is not at a standard
-install location. Linux builds use the manual CDP setup below.
+newer. When Auto Populate needs a browser and the configured CDP endpoint is
+not reachable, the shared Rust server launches a CDP-enabled Chrome/Chromium
+with the dedicated `noteharbor-cdp` profile. This works in the packaged app and
+in `pnpm dev`, on Windows, macOS, Linux, and WSL. On Linux the server checks
+`/usr/bin/google-chrome`, `/usr/bin/google-chrome-stable`, `/usr/bin/chromium`,
+`/usr/bin/chromium-browser`, `/opt/google/chrome/chrome`, and
+`/snap/bin/chromium`; on WSL it falls back to Chrome installed on Windows via
+`/mnt/c`. Set `NOTE_HARBOR_CHROME_PATH` when the executable is elsewhere. The
+manual CDP setup below still works as an alternative.
 
 For Windows artifacts, build on Windows:
 
@@ -276,24 +281,32 @@ unchanged.
 
 ## Use a Windows Chrome from WSL
 
-When the editor server runs in WSL, Chrome on Windows can host the CDP endpoint.
-The server attaches to that browser and reads the HTML from an open tab whose
-URL matches the requested note URL.
+When the editor server runs in WSL, the launcher prefers a Linux Chrome or
+Chromium inside the distro and falls back to Windows Chrome via `/mnt/c`
+(`C:\Program Files\Google\Chrome\Application\chrome.exe` or the
+`Program Files (x86)` path). The Windows executable is started with
+`--remote-debugging-address=0.0.0.0` and the Windows profile directory
+`C:\temp\noteharbor-cdp` so the distro can reach it; native launches bind
+`127.0.0.1` only. Set `NOTE_HARBOR_CHROME_PATH=/mnt/c/.../chrome.exe` for a
+non-standard Windows install. The server attaches to that browser and reads
+the HTML from an open tab whose URL matches the requested note URL.
 
-Start Chrome on Windows with a dedicated profile:
-
-```powershell
-chrome.exe --remote-debugging-port=9222 --remote-debugging-address=0.0.0.0 --user-data-dir="C:\temp\noteharbor-cdp"
-```
-
-Verify the endpoint at `http://localhost:9222/json/version`, then start the
-editor server in WSL:
+Start the editor server in WSL:
 
 ```bash
 pnpm dev
 ```
 
-The server uses `http://localhost:9222` by default. Override it when needed:
+Auto Populate now launches the browser when the CDP endpoint is unreachable.
+To use a manually started Windows Chrome instead, launch it with a dedicated
+profile:
+
+```powershell
+chrome.exe --remote-debugging-port=9222 --remote-debugging-address=0.0.0.0 --user-data-dir="C:\temp\noteharbor-cdp"
+```
+
+Verify the endpoint at `http://localhost:9222/json/version`. The server uses
+`http://localhost:9222` by default; override it when needed:
 
 ```bash
 NOTE_HARBOR_BROWSER_CDP_URL=http://localhost:9222 pnpm dev
@@ -304,7 +317,8 @@ WSL setups this is the `nameserver` value in `/etc/resolv.conf`.
 
 Workflow:
 
-1. Open the target note page in the CDP browser.
+1. Let Auto Populate launch the browser, or open the target note page in the
+   CDP browser.
 2. Solve any challenge manually.
 3. Trigger Auto Populate or preview in Note Harbor.
 4. The server reads the current DOM from the matching open tab.

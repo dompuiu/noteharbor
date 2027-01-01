@@ -1,12 +1,10 @@
 // Browser readiness, polling, and recovery helpers for note scraping.
 
 import type ApiTypes from "../types/api";
-import type DesktopTypes from "../types/desktop";
+import apiModule from "./api";
 import noteScrapeBrowserModule from "./note-scrape-browser";
 
 interface ScrapeBrowserContext {
-  readonly desktopBridge: DesktopTypes.NoteHarborDesktop | undefined;
-  readonly hasDesktopScrapeLauncher: boolean;
   readonly scrapeBrowserAvailable: LockedReferenceObject<boolean>;
   readonly scrapeBrowserPollTimer: LockedReferenceObject<
     Readonly<ReturnType<typeof setTimeout>> | undefined
@@ -49,25 +47,17 @@ const {
   },
   updateScrapeBrowserAvailability =
     async function updateScrapeBrowserAvailability(
-      desktopBridge: NonNullable<ScrapeBrowserContext["desktopBridge"]>,
       context: ScrapeBrowserContext,
     ): Promise<void> {
-      const status = await desktopBridge.getScrapeBrowserStatus?.();
-      setScrapeBrowserAvailable(context, Boolean(status?.available));
+      const status = await apiModule.getScrapeBrowserStatus();
+      setScrapeBrowserAvailable(context, status.available);
     },
   doesRefreshScrapeBrowserAvailability =
     async function doesRefreshScrapeBrowserAvailability(
       context: ScrapeBrowserContext,
     ): Promise<boolean> {
-      if (!context.desktopBridge) {
-        // Web build: there is no launchable browser to wait for, so scraping
-        // Proceeds against whatever CDP endpoint the server is pointed at.
-        setScrapeBrowserAvailable(context, true);
-        return true;
-      }
-
       try {
-        await updateScrapeBrowserAvailability(context.desktopBridge, context);
+        await updateScrapeBrowserAvailability(context);
       } catch {
         setScrapeBrowserAvailable(context, false);
       }
@@ -105,14 +95,13 @@ const {
     },
   createReadyBrowserOptions = function createReadyBrowserOptions(
     context: ScrapeBrowserContext,
-    desktopBridge: NonNullable<ScrapeBrowserContext["desktopBridge"]>,
   ): Parameters<typeof doesReadyScrapeBrowser>[0] {
     return {
       clearScrapeBrowserPollTimer: clearScrapeBrowserPollTimer.bind(
         undefined,
         context,
       ),
-      desktopBridge,
+      openScrapeBrowser: apiModule.openScrapeBrowser,
       pollForScrapeBrowserAvailability:
         doesPollForScrapeBrowserAvailability.bind(undefined, context),
       refreshScrapeBrowserAvailability:
@@ -124,15 +113,8 @@ const {
   doesWaitForScrapeBrowserReady = async function doesWaitForScrapeBrowserReady(
     context: ScrapeBrowserContext,
   ): Promise<boolean> {
-    const { desktopBridge } = context;
-    if (!desktopBridge) {
-      return false;
-    }
-
     try {
-      return await doesReadyScrapeBrowser(
-        createReadyBrowserOptions(context, desktopBridge),
-      );
+      return await doesReadyScrapeBrowser(createReadyBrowserOptions(context));
     } finally {
       Reflect.set(context.scrapeBrowserReadyPromise, "current", undefined);
     }
@@ -145,26 +127,12 @@ const {
       Reflect.set(context.scrapeBrowserReadyPromise, "current", readyPromise);
       return readyPromise;
     },
-  notifyMissingDesktopBridge = function notifyMissingDesktopBridge(
-    context: ScrapeBrowserContext,
-  ): void {
-    context.showScrapeToast(
-      "The desktop bridge is not available in this window.",
-    );
-  },
   doesEnsureScrapeBrowserReady = async function doesEnsureScrapeBrowserReady(
     context: ScrapeBrowserContext,
   ): Promise<boolean> {
-    if (!context.hasDesktopScrapeLauncher) {
-      return true;
-    }
     const existingPromise = context.scrapeBrowserReadyPromise.current;
     if (existingPromise) {
       return existingPromise;
-    }
-    if (!context.desktopBridge) {
-      notifyMissingDesktopBridge(context);
-      return false;
     }
     return doesStartScrapeBrowserReadyPromise(context);
   },
@@ -182,7 +150,6 @@ const {
         undefined,
         context,
       ),
-      hasDesktopScrapeLauncher: context.hasDesktopScrapeLauncher,
       scrapeBrowserAvailable: context.scrapeBrowserAvailable,
       scrapeBrowserReadyPromise: context.scrapeBrowserReadyPromise,
     });

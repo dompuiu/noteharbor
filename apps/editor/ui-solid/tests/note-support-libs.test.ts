@@ -163,7 +163,7 @@ describe("errors, bridge, labels, and desktop text menus", () => {
 
     vi.stubGlobal("noteHarborDesktop", {});
 
-    expect(desktopBridgeModule.getDesktopBridge()).toBeUndefined();
+    expect(desktopBridgeModule.getDesktopBridge()).toStrictEqual({});
   });
 
   test("derives note display labels and titles", () => {
@@ -1210,14 +1210,12 @@ describe("scrape browser and request helpers", () => {
       show = vi.fn(),
       options = {
         clearScrapeBrowserPollTimer: clear,
-        desktopBridge: {
-          openScrapeBrowser: vi.fn<
-            () => Promise<{
-              readonly available: boolean;
-              readonly error: string | undefined;
-            }>
-          >(async () => ({ available: true, error: undefined })),
-        },
+        openScrapeBrowser: vi.fn<
+          () => Promise<{
+            readonly available: boolean;
+            readonly error: string | undefined;
+          }>
+        >(async () => ({ available: true, error: undefined })),
         pollForScrapeBrowserAvailability: vi.fn(async () => true),
         refreshScrapeBrowserAvailability: vi.fn(async () => false),
         scrapeBrowserAvailable: available,
@@ -1237,7 +1235,7 @@ describe("scrape browser and request helpers", () => {
     expect(available.current).toBe(true);
 
     available.current = false;
-    options.desktopBridge.openScrapeBrowser.mockResolvedValueOnce({
+    options.openScrapeBrowser.mockResolvedValueOnce({
       available: false,
       error: "launch error",
     });
@@ -1247,7 +1245,7 @@ describe("scrape browser and request helpers", () => {
     ).resolves.toBe(false);
     expect(show).toHaveBeenCalledWith("launch error");
 
-    options.desktopBridge.openScrapeBrowser.mockResolvedValueOnce({
+    options.openScrapeBrowser.mockResolvedValueOnce({
       available: false,
       error: undefined,
     });
@@ -1261,9 +1259,7 @@ describe("scrape browser and request helpers", () => {
       "Chrome opened, but remote debugging on port 9222 is not ready yet.",
     );
 
-    options.desktopBridge.openScrapeBrowser.mockRejectedValueOnce(
-      new Error("open fail"),
-    );
+    options.openScrapeBrowser.mockRejectedValueOnce(new Error("open fail"));
     show.mockClear();
 
     await expect(
@@ -1271,7 +1267,7 @@ describe("scrape browser and request helpers", () => {
     ).resolves.toBe(false);
     expect(show).toHaveBeenCalledWith("open fail");
 
-    options.desktopBridge.openScrapeBrowser.mockRejectedValueOnce(null);
+    options.openScrapeBrowser.mockRejectedValueOnce(null);
     show.mockClear();
 
     await expect(
@@ -1282,7 +1278,6 @@ describe("scrape browser and request helpers", () => {
     const recoveryOptions = {
       clearScrapeBrowserPollTimer: vi.fn(),
       ensureScrapeBrowserReady: vi.fn(async () => true),
-      hasDesktopScrapeLauncher: true,
       scrapeBrowserAvailable: available,
       scrapeBrowserReadyPromise: readyPromise,
     };
@@ -1297,14 +1292,6 @@ describe("scrape browser and request helpers", () => {
       ),
     ).rejects.toThrow("other");
     expect(available.current).toBe(true);
-
-    await expect(
-      noteScrapeBrowserModule.recoverScrapeError(
-        "https://example.com",
-        new Error("json/version"),
-        { ...recoveryOptions, hasDesktopScrapeLauncher: false },
-      ),
-    ).rejects.toThrow("json/version");
 
     const preview = {
       images: [],

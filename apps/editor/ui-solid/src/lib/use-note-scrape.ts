@@ -2,8 +2,7 @@
 import { createSignal, onSettled } from "solid-js";
 import type ApiTypes from "../types/api";
 import type DomainTypes from "../types/domain";
-import isDesktopRuntime from "./app-mode";
-import desktopBridgeModule from "./desktop-bridge";
+import apiModule from "./api";
 import errorsModule from "./errors";
 import type { NoteFormState } from "./note-form";
 import noteScrapeModule, {
@@ -15,7 +14,6 @@ import noteScrapeModule, {
   type ScrapeSummaryReason,
 } from "./note-scrape";
 import noteScrapeBrowserModule from "./note-scrape-browser";
-import type { ScrapeBrowserStatusLike } from "./note-scrape-browser";
 
 interface UseNoteScrapeOptions {
   readonly formRef: LockedReferenceObject<NoteFormState>;
@@ -84,7 +82,6 @@ const { NO_FIELDS_MESSAGE, SCRAPE_TOAST_MS } = noteScrapeModule,
     scrapeResultReason,
     selectionsFor,
   } = noteScrapeModule,
-  { getDesktopBridge } = desktopBridgeModule,
   {
     SCRAPE_BROWSER_POLL_INTERVAL_MS,
     SCRAPE_BROWSER_READY_TIMEOUT_MS,
@@ -122,8 +119,6 @@ const { NO_FIELDS_MESSAGE, SCRAPE_TOAST_MS } = noteScrapeModule,
       scrapeToastTimer: LockedReferenceObject<
         Readonly<ReturnType<typeof setTimeout>> | undefined
       > = { current: undefined },
-      desktopBridge = getDesktopBridge(),
-      hasDesktopScrapeLauncher = isDesktopRuntime,
       scrapeBrowserAvailable: LockedReferenceObject<boolean> = {
         current: false,
       },
@@ -152,21 +147,15 @@ const { NO_FIELDS_MESSAGE, SCRAPE_TOAST_MS } = noteScrapeModule,
         }, SCRAPE_TOAST_MS);
       },
       updateScrapeBrowserAvailability =
-        async function updateScrapeBrowserAvailability(
-          bridge: NonNullable<ReturnType<typeof getDesktopBridge>>,
-        ): Promise<void> {
-          const status: ScrapeBrowserStatusLike | undefined =
-            await bridge.getScrapeBrowserStatus?.();
-          scrapeBrowserAvailable.current = Boolean(status?.available);
+        async function updateScrapeBrowserAvailability(): Promise<void> {
+          const status: ApiTypes.ScrapeBrowserStatus =
+            await apiModule.getScrapeBrowserStatus();
+          scrapeBrowserAvailable.current = status.available;
         },
       doesRefreshScrapeBrowserAvailability =
         async function doesRefreshScrapeBrowserAvailability(): Promise<boolean> {
-          if (!desktopBridge) {
-            scrapeBrowserAvailable.current = true;
-            return true;
-          }
           try {
-            await updateScrapeBrowserAvailability(desktopBridge);
+            await updateScrapeBrowserAvailability();
           } catch {
             scrapeBrowserAvailable.current = false;
           }
@@ -194,12 +183,10 @@ const { NO_FIELDS_MESSAGE, SCRAPE_TOAST_MS } = noteScrapeModule,
           available = await doesPollForScrapeBrowserAvailability(startedAt);
           return available;
         },
-      createReadyBrowserOptions = function createReadyBrowserOptions(
-        bridge: NonNullable<ReturnType<typeof getDesktopBridge>>,
-      ) {
+      createReadyBrowserOptions = function createReadyBrowserOptions() {
         return {
           clearScrapeBrowserPollTimer,
-          desktopBridge: bridge,
+          openScrapeBrowser: apiModule.openScrapeBrowser,
           pollForScrapeBrowserAvailability:
             doesPollForScrapeBrowserAvailability,
           refreshScrapeBrowserAvailability:
@@ -209,41 +196,26 @@ const { NO_FIELDS_MESSAGE, SCRAPE_TOAST_MS } = noteScrapeModule,
         };
       },
       doesWaitForScrapeBrowserReady =
-        async function doesWaitForScrapeBrowserReady(
-          bridge: NonNullable<ReturnType<typeof getDesktopBridge>>,
-        ): Promise<boolean> {
+        async function doesWaitForScrapeBrowserReady(): Promise<boolean> {
           try {
-            return await doesReadyScrapeBrowser(
-              createReadyBrowserOptions(bridge),
-            );
+            return await doesReadyScrapeBrowser(createReadyBrowserOptions());
           } finally {
             scrapeBrowserReadyPromise.current = undefined;
           }
         },
       doesStartScrapeBrowserReadyPromise =
-        async function doesStartScrapeBrowserReadyPromise(
-          bridge: NonNullable<ReturnType<typeof getDesktopBridge>>,
-        ): Promise<boolean> {
-          const readyPromise = doesWaitForScrapeBrowserReady(bridge);
+        async function doesStartScrapeBrowserReadyPromise(): Promise<boolean> {
+          const readyPromise = doesWaitForScrapeBrowserReady();
           scrapeBrowserReadyPromise.current = readyPromise;
           return readyPromise;
         },
       doesEnsureScrapeBrowserReady =
         async function doesEnsureScrapeBrowserReady(): Promise<boolean> {
-          if (!hasDesktopScrapeLauncher) {
-            return true;
-          }
           const existingPromise = scrapeBrowserReadyPromise.current;
           if (existingPromise) {
             return existingPromise;
           }
-          if (!desktopBridge) {
-            showScrapeToast(
-              "The desktop bridge is not available in this window.",
-            );
-            return false;
-          }
-          return doesStartScrapeBrowserReadyPromise(desktopBridge);
+          return doesStartScrapeBrowserReadyPromise();
         },
       scrapePage = async function scrapePage(
         url: string,
@@ -258,7 +230,6 @@ const { NO_FIELDS_MESSAGE, SCRAPE_TOAST_MS } = noteScrapeModule,
           return recoverScrapeError(url, scrapeError, {
             clearScrapeBrowserPollTimer,
             ensureScrapeBrowserReady: doesEnsureScrapeBrowserReady,
-            hasDesktopScrapeLauncher,
             scrapeBrowserAvailable,
             scrapeBrowserReadyPromise,
           });

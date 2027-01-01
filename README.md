@@ -50,8 +50,9 @@ worktree and installs dependencies there when they are missing. See
 pnpm install
 ```
 
-No browser install step is needed. The scraper attaches to an existing Chrome
-instance over CDP.
+Chrome or Chromium is required for scraping. The server launches a dedicated
+`noteharbor-cdp` browser when Auto Populate needs one, or attaches to an
+existing Chrome instance over CDP.
 
 ### Develop
 
@@ -179,9 +180,10 @@ The viewer starts empty and imports an editor archive on first launch.
 
 ### Use a Windows Chrome from WSL
 
-The packaged Windows and macOS apps launch a CDP-enabled Chrome for Auto
-Populate. When running the editor from WSL, start Windows Chrome with remote
-debugging and point the server at it. See
+Auto Populate launches a CDP-enabled Chrome/Chromium on Windows, macOS, Linux,
+and WSL in both the packaged app and `pnpm dev`. On WSL, Windows Chrome under
+`/mnt/c` is used when no Linux browser is installed; a manually started Chrome
+or a custom CDP endpoint still works. See
 [CDP setup in WSL](docs/development.md#use-a-windows-chrome-from-wsl).
 
 ## Environment variables
@@ -195,6 +197,8 @@ Server variables:
   editor instance before a mutating request answers `409`
 - `NOTE_HARBOR_BROWSER_CDP_URL`, default `http://localhost:9222`: CDP endpoint
   with the target page open
+- `NOTE_HARBOR_CHROME_PATH`: Chrome or Chromium executable used to launch the
+  scrape browser when it is not in a standard install location
 - `NOTE_HARBOR_DATA_DIR`, default `data`: data root containing `banknotes.db`
   and `images/`
 - `NOTE_HARBOR_UI`, default `solid`: selects `solid` or `react` for UI dev,
@@ -203,11 +207,6 @@ Server variables:
   `apps/editor/ui-react/dist` when `NOTE_HARBOR_UI=react`): static web build
   directory
 - `NOTE_HARBOR_SERVE_WEB_DIST`, default false: serve the built web app
-
-Desktop process variables:
-
-- `NOTE_HARBOR_CHROME_PATH`: Chrome executable used to launch the scrape
-  browser when it is not in a standard install location
 
 ## Reference
 

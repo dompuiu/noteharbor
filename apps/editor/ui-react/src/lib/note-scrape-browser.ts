@@ -12,9 +12,7 @@ interface ScrapeBrowserStatusLike {
 
 interface ScrapeBrowserOpenOptions {
   readonly clearScrapeBrowserPollTimer: () => void;
-  readonly desktopBridge: {
-    readonly openScrapeBrowser?: () => Promise<ScrapeBrowserStatusLike>;
-  };
+  readonly openScrapeBrowser: () => Promise<ScrapeBrowserStatusLike>;
   readonly pollForScrapeBrowserAvailability: () => Promise<boolean>;
   readonly refreshScrapeBrowserAvailability: () => Promise<boolean>;
   readonly scrapeBrowserAvailable: LockedReferenceObject<boolean>;
@@ -24,7 +22,6 @@ interface ScrapeBrowserOpenOptions {
 interface ScrapeRecoveryOptions {
   readonly clearScrapeBrowserPollTimer: () => void;
   readonly ensureScrapeBrowserReady: () => Promise<boolean>;
-  readonly hasDesktopScrapeLauncher: boolean;
   readonly scrapeBrowserAvailable: LockedReferenceObject<boolean>;
   readonly scrapeBrowserReadyPromise: LockedReferenceObject<
     Readonly<Promise<boolean>> | undefined
@@ -78,14 +75,8 @@ const { isCdpUnreachableError } = noteScrapeModule,
   doesLaunchScrapeBrowser = async function doesLaunchScrapeBrowser(
     options: ScrapeBrowserOpenOptions,
   ): Promise<boolean> {
-    const openBrowser = function openBrowser():
-      | Promise<ScrapeBrowserStatusLike>
-      | undefined {
-      return options.desktopBridge.openScrapeBrowser?.();
-    };
-
     try {
-      const status = await openBrowser();
+      const status = await options.openScrapeBrowser();
 
       return await doesApplyScrapeBrowserStatus(options, status);
     } catch (launchError) {
@@ -118,10 +109,7 @@ const { isCdpUnreachableError } = noteScrapeModule,
     scrapeError: unknown,
     options: ScrapeRecoveryOptions,
   ): Promise<ApiTypes.ScrapePreviewResult | undefined> {
-    if (
-      !isCdpUnreachableError(scrapeError) ||
-      !options.hasDesktopScrapeLauncher
-    ) {
+    if (!isCdpUnreachableError(scrapeError)) {
       throw scrapeError;
     }
 

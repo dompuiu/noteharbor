@@ -8,8 +8,7 @@
 //! (including the `noteHarborDesktop` bridge commands) is denied.
 //! Separately, `tauri.conf.json` must set `app.withGlobalTauri`; without it
 //! `window.__TAURI__` is never injected and the bridge init script in
-//! `main.rs` can never run, so Auto Populate skips its Chrome launch
-//! straight into a CDP 500.
+//! `main.rs` can never run, so every desktop bridge command is unavailable.
 
 use std::path::PathBuf;
 

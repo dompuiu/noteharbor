@@ -104,16 +104,14 @@ const OK_RESULT = { images: [], scraped_data: { denomination: "1 leu" } },
   testMissingDesktopBridge = async function testMissingDesktopBridge(
     dependencies: Readonly<DesktopCaseDependencies>,
   ): Promise<void> {
-    Reflect.set(dependencies.state, "desktop", true);
+    Reflect.set(dependencies.state, "desktop", false);
     Reflect.set(dependencies.state, "bridge", undefined);
+    dependencies.api.scrapePreview.mockResolvedValue(OK_RESULT);
     const { result } = dependencies.setup();
 
     await runAutoPopulateCase(result);
 
-    expect(result.current.scrapeToast).toBe(
-      "The desktop bridge is not available in this window.",
-    );
-    expect(dependencies.api.scrapePreview).not.toHaveBeenCalled();
+    expect(dependencies.api.scrapePreview).toHaveBeenCalledTimes(1);
   },
   testLaunchFailures = async function testLaunchFailures(
     dependencies: Readonly<DesktopCaseDependencies>,

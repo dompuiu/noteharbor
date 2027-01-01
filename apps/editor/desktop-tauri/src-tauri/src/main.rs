@@ -14,13 +14,10 @@
 
 use std::{
     path::{Path, PathBuf},
-    sync::{
-        atomic::{AtomicBool, Ordering},
-        Arc, Mutex,
-    },
+    sync::{Arc, Mutex},
 };
 
-use editor_desktop_tauri::{chrome, data_dir, export, paths, prefs, server, urls, window_state};
+use editor_desktop_tauri::{data_dir, export, paths, prefs, server, urls, window_state};
 use tauri::{Manager, WebviewUrl};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
@@ -64,8 +61,6 @@ if (window.__TAURI__ && !window.noteHarborDesktopAltGuard) {
 if (window.__TAURI__ && !window.noteHarborDesktop) {
   const invoke = window.__TAURI__.core.invoke;
   window.noteHarborDesktop = {
-    getScrapeBrowserStatus: () => invoke('get_scrape_browser_status'),
-    openScrapeBrowser: () => invoke('open_scrape_browser'),
     getShowcasePhotoSize: () => invoke('get_showcase_photo_size'),
     setShowcasePhotoSize: (photoSize) => invoke('set_showcase_photo_size', { value: photoSize }),
     getShowcaseCatalogLayout: () => invoke('get_showcase_catalog_layout'),
@@ -82,7 +77,6 @@ if (window.__TAURI__ && !window.noteHarborDesktop) {
 "#;
 
 struct ShellState {
-    scrape_launching: AtomicBool,
     /// The embedded server's state, so shell commands (archive export) use the
     /// same database pool and operation guard as the HTTP routes.
     app_state: editor_server_rust::AppState,
@@ -101,22 +95,6 @@ fn desktop_preferences_path(app: &tauri::AppHandle) -> PathBuf {
 
 fn window_state_path(app: &tauri::AppHandle) -> PathBuf {
     app_data_file(app, window_state::WINDOW_STATE_FILENAME)
-}
-
-fn current_platform() -> &'static str {
-    if cfg!(windows) {
-        "win32"
-    } else if cfg!(target_os = "macos") {
-        "darwin"
-    } else {
-        "linux"
-    }
-}
-
-fn home_dir() -> Option<String> {
-    std::env::var("HOME")
-        .or_else(|_| std::env::var("USERPROFILE"))
-        .ok()
 }
 
 /// Mirrors `resolveBundledDataDir()`: packaged resource dirs first, then the
@@ -265,154 +243,6 @@ fn save_window_state_for_window(
     let next = window_state::state_after_observation(&state, &observed);
     *state = next;
     write_window_state(window.app_handle(), &state);
-}
-
-async fn is_scrape_browser_available() -> bool {
-    let cdp_url =
-        chrome::chrome_cdp_url(std::env::var("NOTE_HARBOR_BROWSER_CDP_URL").ok().as_deref());
-    tokio::time::timeout(
-        std::time::Duration::from_secs(1),
-        editor_server_rust::scrape::probe_cdp_version(&cdp_url),
-    )
-    .await
-    .ok()
-    .is_some_and(|result| result.is_ok())
-}
-
-#[tauri::command]
-async fn get_scrape_browser_status(
-    state: tauri::State<'_, Arc<ShellState>>,
-) -> Result<chrome::ScrapeBrowserStatus, String> {
-    if !chrome::is_scrape_browser_supported(current_platform()) {
-        return Ok(chrome::ScrapeBrowserStatus::unsupported());
-    }
-    Ok(chrome::ScrapeBrowserStatus {
-        supported: true,
-        available: is_scrape_browser_available().await,
-        launching: state.scrape_launching.load(Ordering::SeqCst),
-        error: None,
-    })
-}
-
-#[tauri::command]
-async fn open_scrape_browser(
-    app: tauri::AppHandle,
-    state: tauri::State<'_, Arc<ShellState>>,
-) -> Result<chrome::ScrapeBrowserStatus, String> {
-    if !chrome::is_scrape_browser_supported(current_platform()) {
-        return Ok(chrome::ScrapeBrowserStatus::unsupported());
-    }
-    if is_scrape_browser_available().await {
-        return Ok(chrome::ScrapeBrowserStatus {
-            supported: true,
-            available: true,
-            launching: false,
-            error: None,
-        });
-    }
-    if state.scrape_launching.swap(true, Ordering::SeqCst) {
-        return Ok(chrome::ScrapeBrowserStatus {
-            supported: true,
-            available: false,
-            launching: true,
-            error: None,
-        });
-    }
-    let result = launch_scrape_browser(&app).await;
-    state.scrape_launching.store(false, Ordering::SeqCst);
-    Ok(result)
-}
-
-async fn launch_scrape_browser(app: &tauri::AppHandle) -> chrome::ScrapeBrowserStatus {
-    let cdp_url =
-        chrome::chrome_cdp_url(std::env::var("NOTE_HARBOR_BROWSER_CDP_URL").ok().as_deref());
-    let candidates = chrome::chrome_candidate_paths(current_platform(), home_dir().as_deref());
-    let configured = std::env::var("NOTE_HARBOR_CHROME_PATH").ok();
-    let chrome_path =
-        match chrome::resolve_chrome_executable_path(&candidates, configured.as_deref(), &|p| {
-            Path::new(p).exists()
-        }) {
-            Ok(path) => path,
-            Err(error) => {
-                return chrome::ScrapeBrowserStatus {
-                    supported: true,
-                    available: false,
-                    launching: false,
-                    error: Some(error),
-                };
-            }
-        };
-    let user_data_dir = app
-        .path()
-        .temp_dir()
-        .map(|dir| dir.join("noteharbor-cdp"))
-        .unwrap_or_else(|_| std::env::temp_dir().join("noteharbor-cdp"));
-    if let Err(error) = std::fs::create_dir_all(&user_data_dir) {
-        return chrome::ScrapeBrowserStatus {
-            supported: true,
-            available: false,
-            launching: false,
-            error: Some(error.to_string()),
-        };
-    }
-    let args = chrome::chrome_launch_args(
-        chrome::chrome_cdp_port(&cdp_url),
-        chrome::DEFAULT_CHROME_CDP_ADDRESS,
-        &user_data_dir,
-    );
-    // Detached launch, mirroring `detached: true, stdio: 'ignore'` + unref().
-    // CREATE_NO_WINDOW keeps helper/console children from flashing a prompt.
-    #[cfg(windows)]
-    let mut command = {
-        use std::os::windows::process::CommandExt;
-        let mut command = std::process::Command::new(&chrome_path);
-        command.creation_flags(0x0800_0008 /* CREATE_NO_WINDOW | DETACHED_PROCESS */);
-        command
-    };
-    #[cfg(not(windows))]
-    let mut command = std::process::Command::new(&chrome_path);
-    match command
-        .args(&args)
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-    {
-        Ok(_) => {
-            // A fresh Chrome window opens behind the Editor on some systems;
-            // raise it best-effort so bot checks are visible. Failures are
-            // ignored: scraping still succeeds.
-            focus_scrape_browser_window().await;
-            chrome::ScrapeBrowserStatus {
-                supported: true,
-                available: is_scrape_browser_available().await,
-                launching: false,
-                error: None,
-            }
-        }
-        Err(error) => chrome::ScrapeBrowserStatus {
-            supported: true,
-            available: false,
-            launching: false,
-            error: Some(error.to_string()),
-        },
-    }
-}
-
-/// Best-effort Chrome OS-window focus after a shell-side launch (mirrors the
-/// server's `focus_scrape_browser_window` during `fetch_html`).
-async fn focus_scrape_browser_window() {
-    let Some((program, args)) = chrome::chrome_focus_command(current_platform()) else {
-        return;
-    };
-    let mut cmd = tokio::process::Command::new(program);
-    cmd.args(args);
-    // Hide the helper console: without CREATE_NO_WINDOW, spawning
-    // powershell.exe flashes a visible prompt on every launch/focus.
-    #[cfg(windows)]
-    cmd.creation_flags(0x0800_0000 /* CREATE_NO_WINDOW */);
-    let run = cmd.output();
-    let _ = tokio::time::timeout(std::time::Duration::from_secs(3), run).await;
 }
 
 #[tauri::command]
@@ -564,8 +394,6 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
-            get_scrape_browser_status,
-            open_scrape_browser,
             open_external_url,
             get_showcase_photo_size,
             set_showcase_photo_size,
@@ -602,7 +430,6 @@ pub fn run() {
             #[cfg(debug_assertions)]
             eprintln!("Note Harbor Editor shell serving at {app_url}");
             app.manage(Arc::new(ShellState {
-                scrape_launching: AtomicBool::new(false),
                 app_state: embedded.state,
             }));
 

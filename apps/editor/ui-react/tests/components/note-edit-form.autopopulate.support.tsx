@@ -12,8 +12,6 @@ import userEvent from "@testing-library/user-event";
 const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
     vi.hoisted(() => {
       const value = {
-        getScrapeBrowserStatus: vi.fn(),
-        openScrapeBrowser: vi.fn(),
         showNoteEditorTextMenu: vi.fn(),
       };
       vi.stubGlobal("noteHarborDesktop", value);
@@ -110,7 +108,7 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
     beforeClick?.(button);
 
     await waitFor(() => {
-      expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled();
+      expect(apiModule.getScrapeBrowserStatus).toHaveBeenCalled();
     });
     await user.click(button);
 
@@ -126,7 +124,7 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
     expect(scrapeReport()).toBeEmptyDOMElement();
   },
   expectChromeLaunchAndScrape = function expectChromeLaunchAndScrape(): void {
-    expect(bridge.openScrapeBrowser).toHaveBeenCalledTimes(1);
+    expect(apiModule.openScrapeBrowser).toHaveBeenCalledTimes(1);
     expect(apiModule.scrapePreview).toHaveBeenCalledTimes(1);
   },
   availableStatus = {
@@ -155,10 +153,12 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
   setupTest = function setupTest(): void {
     vi.stubGlobal("noteHarborDesktop", bridge);
     vi.clearAllMocks();
-    bridge.getScrapeBrowserStatus
+    vi.mocked(apiModule.getScrapeBrowserStatus)
       .mockReset()
       .mockResolvedValue(availableStatus);
-    bridge.openScrapeBrowser.mockReset().mockResolvedValue(availableStatus);
+    vi.mocked(apiModule.openScrapeBrowser)
+      .mockReset()
+      .mockResolvedValue(availableStatus);
     vi.mocked(apiModule.getNote)
       .mockReset()
       .mockResolvedValue({ note: notePayload() });
@@ -172,7 +172,6 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
     NOTE_URL,
     SCRAPE_WAIT_ADVANCE_MS,
     availableStatus,
-    bridge,
     expectBusyScrapeControl,
     expectChromeLaunchAndScrape,
     expectScrapeButtonIdle,

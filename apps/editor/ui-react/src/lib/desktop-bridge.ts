@@ -1,7 +1,6 @@
 import type DesktopTypes from "../types/desktop";
 
-// The browser build has no bridge. The scrape launcher and the editor's text
-// Menu both check the two methods they call before using it.
+// The browser build has no bridge; callers probe each method before use.
 const getDesktopBridge = function getDesktopBridge():
     | DesktopTypes.NoteHarborDesktop
     | undefined {
@@ -10,11 +9,7 @@ const getDesktopBridge = function getDesktopBridge():
     }
 
     const bridge = globalThis.noteHarborDesktop;
-    if (
-      !bridge ||
-      typeof bridge.getScrapeBrowserStatus !== "function" ||
-      typeof bridge.openScrapeBrowser !== "function"
-    ) {
+    if (!bridge || typeof bridge !== "object") {
       return undefined;
     }
 

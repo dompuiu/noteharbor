@@ -1,3 +1,4 @@
+/* oxlint-disable eslint/arrow-body-style, eslint/max-lines-per-function, eslint/one-var, typescript/promise-function-async, unicorn/consistent-function-scoping -- The API mock mirrors the scrape browser status and launch round trips for the hook under test. */
 import { describe, expect, test, vi } from "vitest";
 import { act } from "@testing-library/react";
 import createScrapeSupport from "./use-note-scrape.support";
@@ -5,7 +6,13 @@ import runWithSetupModule from "../support/run-with-setup";
 
 var { state, api, SCRAPE_TOAST_MS } = vi.hoisted(() => {
   const state = {
-      bridge: undefined as Record<string, unknown> | undefined,
+      bridge: undefined as
+        | {
+            readonly [key: string]: unknown;
+            readonly getScrapeBrowserStatus?: () => Promise<unknown>;
+            readonly openScrapeBrowser?: () => Promise<unknown>;
+          }
+        | undefined,
       desktop: false,
     },
     api = { scrapePreview: vi.fn() },
@@ -39,8 +46,22 @@ vi.mock(
 );
 
 vi.mock("../../src/lib/api", () => {
+  const resolveStatus = async function resolveStatus(
+    method: "getScrapeBrowserStatus" | "openScrapeBrowser",
+  ): Promise<unknown> {
+    const handler = state.bridge?.[method];
+    if (!handler) {
+      return { available: true, error: undefined };
+    }
+    const result = await handler();
+    return result;
+  };
   const returnValue = {
     default: {
+      getScrapeBrowserStatus: (): Promise<unknown> =>
+        resolveStatus("getScrapeBrowserStatus"),
+      openScrapeBrowser: (): Promise<unknown> =>
+        resolveStatus("openScrapeBrowser"),
       scrapePreview: api.scrapePreview,
       scrapeTimeoutMessage: "Autopopulate timed out.",
     },

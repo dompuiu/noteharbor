@@ -330,9 +330,10 @@ pub const IMPORT_BODY_LIMIT: usize = archive::MAX_ARCHIVE_UPLOAD_BYTES as usize 
 /// still fires first for genuinely oversize files.
 pub const NOTES_BODY_LIMIT: usize = crate::notes::MAX_IMAGE_BYTES * 4 + 2 * 1024 * 1024;
 
-/// POST routes that only read: scraping drives a browser and can run for
-/// minutes, so it must not hold the write gate.
-const UNGATED_POST_ROUTES: &[&str] = &["/api/scrape/preview"];
+/// Browser scraping and launch must not hold the database write gate:
+/// scraping drives a browser and can run for minutes, and launching spawns
+/// Chrome while the UI polls readiness.
+const UNGATED_POST_ROUTES: &[&str] = &["/api/scrape/preview", "/api/scrape/browser/open"];
 
 /// Note writes that do slow work outside their transactions: downloading and
 /// re-encoding photos can take seconds. These routes take the write gate

@@ -1,36 +1,20 @@
-/* oxlint-disable eslint/arrow-body-style, eslint/init-declarations, eslint/max-lines, eslint/max-lines-per-function, eslint/max-statements, eslint/no-await-in-loop, eslint/no-magic-numbers, eslint/no-unused-vars, eslint/one-var, eslint/sort-imports, eslint/sort-keys, typescript/prefer-readonly-parameter-types, typescript/require-await, typescript/strict-void-return, unicorn-js/consistent-arrow-return-style, unicorn/no-useless-undefined, vitest/max-expects, vitest/no-hooks, vitest/padding-around-all, vitest/prefer-mock-return-shorthand, vitest/require-top-level-describe -- Desktop scrape controller tests cover bridge availability, launching, polling, dedupe, recovery, and cancellation. */
+/* oxlint-disable eslint/arrow-body-style, eslint/init-declarations, eslint/max-lines, eslint/max-lines-per-function, eslint/max-statements, eslint/no-await-in-loop, eslint/no-magic-numbers, eslint/no-unused-vars, eslint/one-var, eslint/sort-imports, eslint/sort-keys, typescript/prefer-readonly-parameter-types, typescript/require-await, typescript/strict-void-return, unicorn-js/consistent-arrow-return-style, unicorn/no-useless-undefined, vitest/max-expects, vitest/no-hooks, vitest/padding-around-all, vitest/prefer-mock-return-shorthand, vitest/require-top-level-describe -- Scrape controller tests cover browser API availability, launching, polling, dedupe, recovery, and cancellation. */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { render } from "@solidjs/testing-library";
 import { createSignal } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import apiModule from "../src/lib/api";
 import noteFormModule, { type NoteFormState } from "../src/lib/note-form";
+import type ApiTypes from "../src/types/api";
 import useNoteScrape from "../src/lib/use-note-scrape";
 import solidHarness from "./support/solid-harness";
 
-const bridgeState = vi.hoisted(() => {
-  return {
-    bridge: undefined as
-      | {
-          readonly getScrapeBrowserStatus: ReturnType<typeof vi.fn>;
-          readonly openScrapeBrowser: ReturnType<typeof vi.fn>;
-        }
-      | undefined,
-    getDesktopBridge: vi.fn(),
-  };
-});
-
 vi.mock("../src/lib/api", () => {
   return {
-    default: { scrapePreview: vi.fn() },
-  };
-});
-vi.mock("../src/lib/app-mode", () => ({ default: true }));
-vi.mock("../src/lib/desktop-bridge", () => {
-  return {
     default: {
-      handleNoteEditorTextContextMenu: vi.fn(),
-      getDesktopBridge: bridgeState.getDesktopBridge,
+      getScrapeBrowserStatus: vi.fn(),
+      openScrapeBrowser: vi.fn(),
+      scrapePreview: vi.fn(),
     },
   };
 });
@@ -39,9 +23,18 @@ interface BrowserStatus {
   readonly available: boolean;
   readonly error: string | undefined;
 }
-type AsyncStatus = () => Promise<BrowserStatus>;
+const withFields = function withFields(
+  status: BrowserStatus,
+): ApiTypes.ScrapeBrowserStatus {
+  return {
+    available: status.available,
+    error: status.error,
+    launching: false,
+    supported: true,
+  };
+};
 
-const { scrapePreview } = apiModule,
+const { getScrapeBrowserStatus, openScrapeBrowser, scrapePreview } = apiModule,
   { emptyNoteForm } = noteFormModule,
   { flushStagedWrites } = solidHarness,
   flushMicrotasks = async function flushMicrotasks(): Promise<void> {
@@ -86,7 +79,7 @@ const { scrapePreview } = apiModule,
       { unmount } = render(() => <Harness />),
       { scrape } = state;
     if (!scrape) {
-      throw new Error("desktop scrape controller did not initialize");
+      throw new Error("scrape controller did not initialize");
     }
     return { form: formSignal, scrape, unmount };
   };
@@ -94,9 +87,17 @@ const { scrapePreview } = apiModule,
 beforeEach(() => {
   vi.clearAllMocks();
   vi.useFakeTimers();
-  bridgeState.bridge = undefined;
-  bridgeState.getDesktopBridge.mockImplementation(() => {
-    return bridgeState.bridge;
+  vi.mocked(getScrapeBrowserStatus).mockResolvedValue({
+    available: true,
+    error: undefined,
+    launching: false,
+    supported: true,
+  });
+  vi.mocked(openScrapeBrowser).mockResolvedValue({
+    available: true,
+    error: undefined,
+    launching: false,
+    supported: true,
   });
   vi.mocked(scrapePreview).mockResolvedValue({
     images: [],
@@ -108,42 +109,27 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("desktop scrape availability and launching", () => {
-  test("reports a missing bridge and clears toast timers on unmount", async () => {
-    expect.hasAssertions();
-
-    const { scrape, unmount } = createHarness();
-    await flushMicrotasks();
-    await scrape.handleAutoPopulate("https://example.com/x");
-    await flushMicrotasks();
-
-    expect(scrapePreview).not.toHaveBeenCalled();
-    expect(scrape.scrapeToast).toBe(
-      "The desktop bridge is not available in this window.",
-    );
-    expect(scrape.scraping).toBe(false);
-
-    unmount();
-  });
-
+describe("scrape availability and launching", () => {
   test("uses an already available browser and launches when unavailable", async () => {
     expect.hasAssertions();
 
     let isAvailable = true;
-    const getStatus = vi.fn<AsyncStatus>(async () => {
-        return {
-          available: isAvailable,
-          error: undefined,
-        };
-      }),
-      open = vi.fn<AsyncStatus>(async () => ({
+    vi.mocked(getScrapeBrowserStatus).mockImplementation(async () => {
+      return {
         available: isAvailable,
         error: undefined,
-      }));
-    bridgeState.bridge = {
-      getScrapeBrowserStatus: getStatus,
-      openScrapeBrowser: open,
-    };
+        launching: false,
+        supported: true,
+      };
+    });
+    vi.mocked(openScrapeBrowser).mockImplementation(async () => {
+      return {
+        available: isAvailable,
+        error: undefined,
+        launching: false,
+        supported: true,
+      };
+    });
     const first = createHarness();
     await flushMicrotasks();
     await first.scrape.handleAutoPopulate("https://example.com/ready");
@@ -156,16 +142,21 @@ describe("desktop scrape availability and launching", () => {
 
     isAvailable = false;
     vi.mocked(scrapePreview).mockClear();
-    open.mockImplementationOnce(async () => {
+    vi.mocked(openScrapeBrowser).mockImplementationOnce(async () => {
       isAvailable = true;
-      return { available: true, error: undefined };
+      return {
+        available: true,
+        error: undefined,
+        launching: false,
+        supported: true,
+      };
     });
     const second = createHarness();
     await flushMicrotasks();
     await second.scrape.handleAutoPopulate("https://example.com/launch");
     await flushMicrotasks();
 
-    expect(open).toHaveBeenCalled();
+    expect(openScrapeBrowser).toHaveBeenCalled();
     expect(scrapePreview).toHaveBeenCalledWith("https://example.com/launch", {
       timeoutMs: 45_000,
     });
@@ -176,22 +167,18 @@ describe("desktop scrape availability and launching", () => {
   test("reports open errors, missing readiness, and launch failure messages", async () => {
     expect.hasAssertions();
 
-    const getStatus = vi.fn<AsyncStatus>(async () => {
-        return {
-          available: false,
-          error: undefined,
-        };
-      }),
-      open = vi.fn<AsyncStatus>(async () => {
-        return {
-          available: false,
-          error: "launch error",
-        };
-      });
-    bridgeState.bridge = {
-      getScrapeBrowserStatus: getStatus,
-      openScrapeBrowser: open,
-    };
+    vi.mocked(getScrapeBrowserStatus).mockResolvedValue({
+      available: false,
+      error: undefined,
+      launching: false,
+      supported: true,
+    });
+    vi.mocked(openScrapeBrowser).mockResolvedValue({
+      available: false,
+      error: "launch error",
+      launching: false,
+      supported: true,
+    });
     const errorHarness = createHarness();
     await flushMicrotasks();
     await errorHarness.scrape.handleAutoPopulate("https://example.com/x");
@@ -202,7 +189,7 @@ describe("desktop scrape availability and launching", () => {
 
     errorHarness.unmount();
 
-    open.mockRejectedValueOnce(new Error("open fail"));
+    vi.mocked(openScrapeBrowser).mockRejectedValueOnce(new Error("open fail"));
     const throwHarness = createHarness();
     await flushMicrotasks();
     await throwHarness.scrape.handleAutoPopulate("https://example.com/x");
@@ -210,7 +197,7 @@ describe("desktop scrape availability and launching", () => {
 
     expect(throwHarness.scrape.scrapeToast).toBe("open fail");
 
-    open.mockRejectedValueOnce(undefined);
+    vi.mocked(openScrapeBrowser).mockRejectedValueOnce(undefined);
     await throwHarness.scrape.handleAutoPopulate("https://example.com/x");
     await flushMicrotasks();
 
@@ -221,8 +208,15 @@ describe("desktop scrape availability and launching", () => {
     throwHarness.unmount();
 
     // Status errors are caught as unavailable.
-    getStatus.mockRejectedValueOnce(new Error("status fail"));
-    open.mockResolvedValueOnce({ available: true, error: undefined });
+    vi.mocked(getScrapeBrowserStatus).mockRejectedValueOnce(
+      new Error("status fail"),
+    );
+    vi.mocked(openScrapeBrowser).mockResolvedValueOnce({
+      available: true,
+      error: undefined,
+      launching: false,
+      supported: true,
+    });
     const rejectedHarness = createHarness();
     await flushMicrotasks();
     await rejectedHarness.scrape.handleAutoPopulate("https://example.com/x");
@@ -238,24 +232,21 @@ describe("desktop scrape availability and launching", () => {
   test("polls until the browser is ready, times out, dedupes concurrent readiness, and cancels polls", async () => {
     expect.hasAssertions();
 
+    type AsyncStatus = () => Promise<BrowserStatus>;
     let pollCount = 0;
-    const getStatus = vi.fn<AsyncStatus>(async () => {
+    const getStatus: AsyncStatus = async () => {
         pollCount += 1;
-        return {
-          available: pollCount >= 5,
-          error: undefined,
-        };
-      }),
-      open = vi.fn<AsyncStatus>(async () => {
-        return {
-          available: false,
-          error: undefined,
-        };
-      });
-    bridgeState.bridge = {
-      getScrapeBrowserStatus: getStatus,
-      openScrapeBrowser: open,
-    };
+        return withFields({ available: pollCount >= 5, error: undefined });
+      },
+      open: AsyncStatus = async () => {
+        return withFields({ available: false, error: undefined });
+      };
+    vi.mocked(getScrapeBrowserStatus).mockImplementation(async () => {
+      return withFields(await getStatus());
+    });
+    vi.mocked(openScrapeBrowser).mockImplementation(async () => {
+      return withFields(await open());
+    });
     const pollingHarness = createHarness();
     await flushMicrotasks();
     const pendingPoll = pollingHarness.scrape.handleAutoPopulate(
@@ -263,7 +254,7 @@ describe("desktop scrape availability and launching", () => {
     );
     await flushMicrotasks();
 
-    expect(open).toHaveBeenCalled();
+    expect(openScrapeBrowser).toHaveBeenCalled();
 
     await vi.advanceTimersByTimeAsync(500);
     await flushMicrotasks();
@@ -281,11 +272,8 @@ describe("desktop scrape availability and launching", () => {
     // Cancel while waiting for the poll timer.
     vi.mocked(scrapePreview).mockClear();
     pollCount = 0;
-    getStatus.mockImplementation(async () => {
-      return {
-        available: false,
-        error: undefined,
-      };
+    vi.mocked(getScrapeBrowserStatus).mockImplementation(async () => {
+      return withFields({ available: false, error: undefined });
     });
     const cancelHarness = createHarness();
     await flushMicrotasks();
@@ -321,17 +309,16 @@ describe("desktop scrape availability and launching", () => {
 
     timeoutHarness.unmount();
 
-    open.mockClear();
+    vi.mocked(openScrapeBrowser).mockClear();
     // Concurrent calls share one readiness promise.
-    let resolveOpen: ((value: BrowserStatus) => void) | undefined;
-    getStatus.mockImplementation(async () => {
-      return {
-        available: false,
-        error: undefined,
-      };
+    let resolveOpen:
+      | ((value: ApiTypes.ScrapeBrowserStatus) => void)
+      | undefined;
+    vi.mocked(getScrapeBrowserStatus).mockImplementation(async () => {
+      return withFields({ available: false, error: undefined });
     });
-    open.mockImplementationOnce(async () => {
-      return new Promise<BrowserStatus>((resolve) => {
+    vi.mocked(openScrapeBrowser).mockImplementationOnce(async () => {
+      return new Promise<ApiTypes.ScrapeBrowserStatus>((resolve) => {
         resolveOpen = resolve;
       });
     });
@@ -346,9 +333,9 @@ describe("desktop scrape availability and launching", () => {
     );
     await flushMicrotasks();
 
-    expect(open).toHaveBeenCalledTimes(1);
+    expect(openScrapeBrowser).toHaveBeenCalledTimes(1);
 
-    resolveOpen?.({ available: true, error: undefined });
+    resolveOpen?.(withFields({ available: true, error: undefined }));
     await flushMicrotasks();
     await Promise.all([firstCall, secondCall]);
     await flushMicrotasks();
@@ -359,25 +346,21 @@ describe("desktop scrape availability and launching", () => {
   });
 });
 
-describe("desktop scrape recovery", () => {
+describe("scrape recovery", () => {
   test("relaunches on CDP errors and handles failed relaunch and ordinary errors", async () => {
     expect.hasAssertions();
 
     let isAvailable = true;
-    const getStatus = vi.fn<AsyncStatus>(async () => {
-        return {
-          available: isAvailable,
-          error: undefined,
-        };
-      }),
-      open = vi.fn<AsyncStatus>(async () => {
-        isAvailable = true;
-        return { available: true, error: undefined };
+    vi.mocked(getScrapeBrowserStatus).mockImplementation(async () => {
+      return withFields({
+        available: isAvailable,
+        error: undefined,
       });
-    bridgeState.bridge = {
-      getScrapeBrowserStatus: getStatus,
-      openScrapeBrowser: open,
-    };
+    });
+    vi.mocked(openScrapeBrowser).mockImplementation(async () => {
+      isAvailable = true;
+      return withFields({ available: true, error: undefined });
+    });
     vi.mocked(scrapePreview)
       .mockImplementationOnce(() => {
         isAvailable = false;
@@ -391,8 +374,8 @@ describe("desktop scrape recovery", () => {
     await flushMicrotasks();
     await recovery.scrape.handleAutoPopulate("https://example.com/recover");
     await flushMicrotasks();
-    expect(getStatus).toHaveBeenCalled();
-    expect(open).toHaveBeenCalled();
+    expect(getScrapeBrowserStatus).toHaveBeenCalled();
+    expect(openScrapeBrowser).toHaveBeenCalled();
     expect(scrapePreview).toHaveBeenCalledTimes(2);
     expect(recovery.form().grade).toBe("AU");
     expect(recovery.scrape.scrapeToast).toBeUndefined();
@@ -403,10 +386,12 @@ describe("desktop scrape recovery", () => {
       isAvailable = false;
       throw new Error("Unable to reach the configured CDP endpoint");
     });
-    open.mockResolvedValueOnce({
-      available: false,
-      error: "cannot relaunch",
-    });
+    vi.mocked(openScrapeBrowser).mockResolvedValueOnce(
+      withFields({
+        available: false,
+        error: "cannot relaunch",
+      }),
+    );
     const failedRelaunch = createHarness();
     await flushMicrotasks();
     await failedRelaunch.scrape.handleAutoPopulate(

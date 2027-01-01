@@ -13,14 +13,6 @@ declare namespace DesktopTypes {
     readonly visibleColumnKeys?: readonly string[];
   }
 
-  /** Mirrors ScrapeBrowserStatus in desktop-tauri/src-tauri/src/chrome.rs. */
-  interface ScrapeBrowserStatus {
-    readonly available: boolean;
-    readonly error: string | undefined;
-    readonly launching: boolean;
-    readonly supported: boolean;
-  }
-
   /** The legacy selection-only context menu payload the editor still sends. */
   interface NoteEditorTextMenuPayload {
     readonly hasSelection: boolean;
@@ -39,11 +31,9 @@ declare namespace DesktopTypes {
     } | null>;
 
     readonly getLastVisitedRoute?: () => Promise<string | undefined>;
-    readonly getScrapeBrowserStatus?: () => Promise<ScrapeBrowserStatus>;
     readonly getShowcaseCatalogLayout?: () => Promise<string | undefined>;
     readonly getShowcasePhotoSize?: () => Promise<string | undefined>;
     readonly getTableStates?: () => Promise<Record<string, TableStateRecord>>;
-    readonly openScrapeBrowser?: () => Promise<ScrapeBrowserStatus>;
     readonly removeTableState?: (key: string) => Promise<void>;
 
     readonly setLastVisitedRoute?: (route: string | undefined) => Promise<void>;

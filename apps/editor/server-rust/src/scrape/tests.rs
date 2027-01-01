@@ -1,5 +1,6 @@
 use super::*;
 use serde_json::{json, Value};
+use std::path::Path;
 use std::time::{Duration, Instant};
 
 fn note(note_id: i64, catalog: Option<&str>, serial: Option<&str>) -> NoteRef {
@@ -456,6 +457,194 @@ fn focus_command_targets_only_the_scrape_browser_profile() {
         "must scope to the scrape profile: {args:?}"
     );
     assert_eq!(scrape_browser_focus_command("linux"), None);
+    let (program, args) = focus_command_for("linux", true).expect("wsl focus");
+    assert_eq!(program, "powershell.exe");
+    assert!(args
+        .last()
+        .is_some_and(|arg| arg.contains("noteharbor-cdp")));
+}
+
+fn exists_set<'a>(paths: &'a [&str]) -> impl Fn(&str) -> bool + 'a {
+    let set: std::collections::HashSet<String> =
+        paths.iter().map(|path| path.to_string()).collect();
+    move |path| set.contains(path)
+}
+
+#[test]
+fn cdp_port_parses_or_defaults() {
+    assert_eq!(chrome_cdp_port("http://127.0.0.1:9222"), 9222);
+    assert_eq!(chrome_cdp_port("http://localhost:9333"), 9333);
+    assert_eq!(chrome_cdp_port("http://localhost"), DEFAULT_CHROME_CDP_PORT);
+    assert_eq!(chrome_cdp_port("not a url"), DEFAULT_CHROME_CDP_PORT);
+}
+
+#[test]
+fn platform_support_includes_linux() {
+    assert!(is_scrape_browser_supported("win32"));
+    assert!(is_scrape_browser_supported("darwin"));
+    assert!(is_scrape_browser_supported("linux"));
+    assert!(!is_scrape_browser_supported("windows"));
+    assert!(!is_scrape_browser_supported("freebsd"));
+    assert_eq!(
+        ScrapeBrowserStatus::unsupported().error.as_deref(),
+        Some(UNSUPPORTED_PLATFORM_MESSAGE)
+    );
+}
+
+#[test]
+fn candidate_paths_cover_linux_and_wsl_windows_chrome() {
+    let linux = chrome_candidate_paths("linux", None, false);
+    assert!(linux.iter().any(|path| path == "/usr/bin/google-chrome"));
+    assert!(linux.iter().any(|path| path == "/usr/bin/chromium"));
+    assert!(linux.iter().any(|path| path == "/usr/bin/chromium-browser"));
+    assert!(!linux.iter().any(|path| path.ends_with(".exe")));
+    let wsl = chrome_candidate_paths("linux", None, true);
+    assert!(wsl
+        .iter()
+        .any(|path| path == "/mnt/c/Program Files/Google/Chrome/Application/chrome.exe"));
+    let win = chrome_candidate_paths("win32", None, false);
+    assert!(win.iter().any(|path| path.contains("Program Files (x86)")));
+    let mac = chrome_candidate_paths("darwin", Some("/Users/a"), false);
+    assert_eq!(mac.len(), 2);
+    assert!(mac[1].starts_with("/Users/a/Applications"));
+    assert_eq!(
+        chrome_candidate_paths("freebsd", None, false),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn resolve_prefers_candidates_then_configured() {
+    let candidates = vec!["/a/chrome".to_owned(), "/b/chrome".to_owned()];
+    let exists = exists_set(&["/b/chrome", "/custom/chrome"]);
+    assert_eq!(
+        resolve_chrome_executable_path(&candidates, Some("/custom/chrome"), &exists),
+        Ok("/b/chrome".to_owned())
+    );
+    let exists = exists_set(&["/custom/chrome"]);
+    assert_eq!(
+        resolve_chrome_executable_path(&candidates, Some("/custom/chrome"), &exists),
+        Ok("/custom/chrome".to_owned())
+    );
+}
+
+#[test]
+fn resolve_error_lists_checked_and_hint() {
+    let candidates = vec!["/a/chrome".to_owned()];
+    let exists = exists_set(&[]);
+    let error = resolve_chrome_executable_path(&candidates, None, &exists).expect_err("missing");
+    assert!(error.contains("Chrome could not be found."));
+    assert!(error.contains("- /a/chrome"));
+    assert!(error.contains("NOTE_HARBOR_CHROME_PATH"));
+}
+
+#[test]
+fn launch_args_mirror_detached_chrome_flags() {
+    let args = chrome_launch_args(9222, DEFAULT_CHROME_CDP_ADDRESS, Path::new("/tmp/x"));
+    assert_eq!(
+        args,
+        vec![
+            "--remote-debugging-port=9222".to_owned(),
+            "--remote-debugging-address=127.0.0.1".to_owned(),
+            "--user-data-dir=/tmp/x".to_owned(),
+        ]
+    );
+}
+
+#[test]
+fn launch_spec_uses_windows_profile_for_wsl_chrome() {
+    let exists = exists_set(&["/mnt/c/Program Files/Google/Chrome/Application/chrome.exe"]);
+    let spec = resolve_chrome_launch_spec(
+        "linux",
+        true,
+        None,
+        None,
+        "http://localhost:9333",
+        Path::new("/tmp"),
+        &exists,
+    )
+    .expect("spec");
+    assert!(spec.windows_executable_on_linux);
+    assert_eq!(
+        spec.args,
+        vec![
+            "--remote-debugging-port=9333".to_owned(),
+            "--remote-debugging-address=0.0.0.0".to_owned(),
+            format!("--user-data-dir={WSL_CHROME_USER_DATA_DIR}"),
+        ]
+    );
+    assert_eq!(
+        windows_path_to_wsl(&spec.user_data_dir.to_string_lossy()),
+        Some("/mnt/c/temp/noteharbor-cdp".to_owned())
+    );
+}
+
+#[test]
+fn launch_spec_uses_linux_profile_for_native_chrome() {
+    let exists = exists_set(&["/usr/bin/chromium"]);
+    let spec = resolve_chrome_launch_spec(
+        "linux",
+        false,
+        None,
+        Some("/usr/bin/chromium"),
+        "http://localhost:9222",
+        Path::new("/tmp"),
+        &exists,
+    )
+    .expect("spec");
+    assert!(!spec.windows_executable_on_linux);
+    assert_eq!(spec.user_data_dir, Path::new("/tmp").join("noteharbor-cdp"));
+    assert!(spec
+        .args
+        .iter()
+        .any(|arg| arg == "--remote-debugging-address=127.0.0.1"));
+    let missing = resolve_chrome_launch_spec(
+        "linux",
+        false,
+        None,
+        None,
+        "http://localhost:9222",
+        Path::new("/tmp"),
+        &exists_set(&[]),
+    )
+    .expect_err("missing");
+    assert!(missing.contains("Chrome could not be found."));
+}
+
+#[test]
+fn wsl_detection_and_path_translation() {
+    assert!(running_in_wsl_from(Some("Ubuntu"), None));
+    assert!(running_in_wsl_from(
+        None,
+        Some("Linux version ... Microsoft ...")
+    ));
+    assert!(!running_in_wsl_from(Some("  "), Some("Linux version ...")));
+    assert!(!running_in_wsl_from(None, None));
+    assert_eq!(
+        windows_path_to_wsl(r"D:\Profiles\noteharbor-cdp"),
+        Some("/mnt/d/Profiles/noteharbor-cdp".to_owned())
+    );
+    assert_eq!(windows_path_to_wsl("/tmp/x"), None);
+    assert_eq!(windows_path_to_wsl("C:"), None);
+    assert!(is_windows_chrome_from_wsl("/mnt/c/Chrome.exe", "linux"));
+    assert!(!is_windows_chrome_from_wsl("/usr/bin/chromium", "linux"));
+    assert!(!is_windows_chrome_from_wsl("C:\\Chrome.exe", "win32"));
+}
+
+#[cfg(unix)]
+#[test]
+fn detached_spawn_reports_success_and_failure() {
+    assert!(spawn_detached("/bin/true", &[]).is_ok());
+    let error = spawn_detached("/definitely/missing-browser", &[]).expect_err("missing");
+    assert!(!error.is_empty());
+}
+
+#[tokio::test]
+async fn status_probes_the_given_cdp_endpoint() {
+    let status = super::launcher::scrape_browser_status_for("http://127.0.0.1:1").await;
+    assert!(status.supported);
+    assert!(!status.available);
+    assert_eq!(status.error, None);
 }
 
 #[test]
@@ -466,4 +655,174 @@ fn cdp_hint_points_at_json_version() {
         "{hint}"
     );
     assert!(hint.contains("NOTE_HARBOR_BROWSER_CDP_URL"), "{hint}");
+}
+
+#[test]
+fn runtime_platform_helpers_are_callable() {
+    let platform = current_platform();
+    assert!(!platform.is_empty());
+    let _in_wsl = running_in_wsl();
+    let _home = home_dir();
+    let _runtime_focus = scrape_browser_focus_command_for_runtime();
+    let _ = super::launcher::resolve_launch_spec_for_runtime("http://localhost:9222");
+}
+
+#[test]
+fn resolve_error_lists_configured_path_when_missing() {
+    let exists = exists_set(&[]);
+    let error = resolve_chrome_executable_path(&[], Some("/configured/chrome"), &exists)
+        .expect_err("missing");
+    assert!(error.contains("/configured/chrome (NOTE_HARBOR_CHROME_PATH)"));
+}
+
+#[test]
+fn darwin_candidates_without_home_use_system_chrome_only() {
+    let candidates = chrome_candidate_paths("darwin", None, false);
+    assert_eq!(
+        candidates,
+        vec!["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome".to_owned()]
+    );
+}
+
+#[test]
+fn prepare_user_data_dir_handles_native_and_wsl_specs() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let native = ChromeLaunchSpec {
+        executable: "/usr/bin/chromium".to_owned(),
+        args: Vec::new(),
+        user_data_dir: dir.path().join("profile"),
+        windows_executable_on_linux: false,
+    };
+    super::launcher::prepare_user_data_dir(&native).expect("native profile");
+    assert!(native.user_data_dir.is_dir());
+
+    let windows = ChromeLaunchSpec {
+        executable: "/mnt/c/chrome.exe".to_owned(),
+        args: Vec::new(),
+        user_data_dir: Path::new(r"Z:\missing\profile").to_path_buf(),
+        windows_executable_on_linux: true,
+    };
+    super::launcher::prepare_user_data_dir(&windows).expect("windows profile best effort");
+}
+
+#[tokio::test]
+async fn launch_reports_spec_and_spawn_errors() {
+    let error = super::launcher::launch_scrape_browser_with(
+        "http://127.0.0.1:1",
+        Err("no chrome".to_owned()),
+        false,
+    )
+    .await;
+    assert!(error.supported);
+    assert!(!error.available);
+    assert_eq!(error.error.as_deref(), Some("no chrome"));
+
+    let dir = tempfile::tempdir().expect("tempdir");
+    let missing = ChromeLaunchSpec {
+        executable: "/definitely/missing-browser".to_owned(),
+        args: Vec::new(),
+        user_data_dir: dir.path().join("profile"),
+        windows_executable_on_linux: false,
+    };
+    let error =
+        super::launcher::launch_scrape_browser_with("http://127.0.0.1:1", Ok(missing), false).await;
+    assert!(error.error.is_some());
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn launch_success_spawns_and_reports_availability() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let spec = ChromeLaunchSpec {
+        executable: "/bin/true".to_owned(),
+        args: Vec::new(),
+        user_data_dir: dir.path().join("profile"),
+        windows_executable_on_linux: false,
+    };
+    let status =
+        super::launcher::launch_scrape_browser_with("http://127.0.0.1:1", Ok(spec), false).await;
+    assert!(status.supported);
+    assert!(!status.available);
+    assert_eq!(status.error, None);
+}
+
+#[tokio::test]
+async fn open_reports_launching_flag_and_launch_results() {
+    let launching = &super::launcher::SCRAPE_LAUNCHING;
+    launching.store(true, std::sync::atomic::Ordering::SeqCst);
+    let busy = super::launcher::open_scrape_browser_with(
+        "http://127.0.0.1:1",
+        || Err("unused".to_owned()),
+        false,
+    )
+    .await;
+    assert!(busy.launching);
+    launching.store(false, std::sync::atomic::Ordering::SeqCst);
+
+    let failed = super::launcher::open_scrape_browser_with(
+        "http://127.0.0.1:1",
+        || Err("no chrome".to_owned()),
+        false,
+    )
+    .await;
+    assert_eq!(failed.error.as_deref(), Some("no chrome"));
+    assert!(!launching.load(std::sync::atomic::Ordering::SeqCst));
+
+    #[cfg(unix)]
+    {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let spec = ChromeLaunchSpec {
+            executable: "/bin/true".to_owned(),
+            args: Vec::new(),
+            user_data_dir: dir.path().join("profile"),
+            windows_executable_on_linux: false,
+        };
+        let launched = super::launcher::open_scrape_browser_with(
+            "http://127.0.0.1:1",
+            move || Ok(spec),
+            false,
+        )
+        .await;
+        assert!(launched.supported);
+        assert_eq!(launched.error, None);
+    }
+}
+
+#[test]
+fn preview_json_serializes_all_supported_scrapers() {
+    let cases = [
+        (
+            ScraperKind::Pmg,
+            r#"<div class="certlookup-wrapper"><dl><dt>Grade:</dt><dd>65</dd></dl></div>
+               <div class="certlookup-images-item"><img src="https://img.example/front.jpg" /></div>"#,
+            "https://www.pmgnotes.com/cert/1",
+        ),
+        (
+            ScraperKind::Pcgs,
+            r#"<script>const data = [{certNo:"9",displayGrade:"65"}];</script>"#,
+            "https://www.pcgs.com/banknotes/cert/9",
+        ),
+        (
+            ScraperKind::Tqg,
+            r#"<div class="query_wrap"><table><tr><td>Grade:</td><td>66</td></tr></table></div>"#,
+            "https://tqggrading.com/query/ABC",
+        ),
+    ];
+    for (kind, html, url) in cases {
+        let payload = super::http::preview_json(html, url, kind);
+        assert!(payload["scraped_data"].is_object());
+        assert!(payload["images"].is_array());
+    }
+}
+
+#[test]
+fn preview_error_status_maps_no_scraper_to_bad_request() {
+    assert_eq!(
+        super::http::preview_error_status(NO_SCRAPER_MESSAGE),
+        axum::http::StatusCode::BAD_REQUEST
+    );
+    assert_eq!(
+        super::http::preview_error_status("other"),
+        axum::http::StatusCode::INTERNAL_SERVER_ERROR
+    );
 }

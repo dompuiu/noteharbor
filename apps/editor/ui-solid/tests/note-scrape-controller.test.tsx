@@ -12,6 +12,18 @@ import solidHarness from "./support/solid-harness";
 vi.mock("../src/lib/api", () => {
   const value = {
     default: {
+      getScrapeBrowserStatus: vi.fn().mockResolvedValue({
+        available: true,
+        error: undefined,
+        launching: false,
+        supported: true,
+      }),
+      openScrapeBrowser: vi.fn().mockResolvedValue({
+        available: true,
+        error: undefined,
+        launching: false,
+        supported: true,
+      }),
       scrapePreview: vi.fn(),
     },
   };

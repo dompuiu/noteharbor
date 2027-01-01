@@ -12,8 +12,10 @@ vi.mock("../../src/lib/api", () => {
       createNote: vi.fn(),
       getNote: vi.fn(),
       getNotes: vi.fn(),
+      getScrapeBrowserStatus: vi.fn(),
       getTags: vi.fn(),
       moveNote: vi.fn(),
+      openScrapeBrowser: vi.fn(),
       reorderNotes: vi.fn(),
       scrapePreview: vi.fn(),
       updateNote: vi.fn(),
@@ -38,7 +40,6 @@ const { scrapePreview } = apiModule,
   {
     NOTE_URL,
     SCRAPE_WAIT_ADVANCE_MS,
-    bridge,
     expectChromeLaunchAndScrape,
     renderForm,
     scrapeBrowserStatus,
@@ -51,23 +52,25 @@ const { scrapePreview } = apiModule,
     const button = await renderForm();
 
     await waitFor(() => {
-      expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled();
+      expect(vi.mocked(apiModule.getScrapeBrowserStatus)).toHaveBeenCalled();
     });
     await user.click(button);
   },
   createBrowserStatus = function createBrowserStatus(
     startedAt: number,
-  ): () => ReturnType<typeof scrapeBrowserStatus> {
-    return (): ReturnType<typeof scrapeBrowserStatus> =>
-      scrapeBrowserStatus(startedAt);
+  ): () => Promise<ReturnType<typeof scrapeBrowserStatus>> {
+    return async (): Promise<ReturnType<typeof scrapeBrowserStatus>> => {
+      await Promise.resolve();
+      return scrapeBrowserStatus(startedAt);
+    };
   },
   activateFakeTimersForScrape = function activateFakeTimersForScrape(): void {
     vi.useFakeTimers();
     const startedAt = Date.now();
-    bridge.getScrapeBrowserStatus.mockImplementation(
+    vi.mocked(apiModule.getScrapeBrowserStatus).mockImplementation(
       createBrowserStatus(startedAt),
     );
-    bridge.openScrapeBrowser.mockResolvedValue(unavailableStatus);
+    vi.mocked(apiModule.openScrapeBrowser).mockResolvedValue(unavailableStatus);
   },
   advanceScrapeWait = async function advanceScrapeWait(): Promise<void> {
     await act(async () => {
@@ -86,15 +89,17 @@ const { scrapePreview } = apiModule,
       NOTE_URL,
       expect.objectContaining({ timeoutMs: 45_000 }),
     );
-    expect(bridge.openScrapeBrowser).not.toHaveBeenCalled();
+    expect(vi.mocked(apiModule.openScrapeBrowser)).not.toHaveBeenCalled();
   },
   runChromeLaunch = async function runChromeLaunch(): Promise<void> {
     const user = userEvent.setup();
-    bridge.getScrapeBrowserStatus.mockResolvedValue(unavailableStatus);
+    vi.mocked(apiModule.getScrapeBrowserStatus).mockResolvedValue(
+      unavailableStatus,
+    );
     await renderAndClickScrape(user);
 
     await waitFor(() => {
-      expect(bridge.openScrapeBrowser).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(apiModule.openScrapeBrowser)).toHaveBeenCalledTimes(1);
     });
     await waitFor(() => {
       expect(scrapePreview).toHaveBeenCalledTimes(1);
@@ -104,7 +109,7 @@ const { scrapePreview } = apiModule,
     async function runChromeWaitPastGate(): Promise<void> {
       const button = await renderForm();
       await waitFor(() => {
-        expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled();
+        expect(vi.mocked(apiModule.getScrapeBrowserStatus)).toHaveBeenCalled();
       });
 
       activateFakeTimersForScrape();
@@ -120,8 +125,10 @@ const { scrapePreview } = apiModule,
   runChromeLaunchFailure =
     async function runChromeLaunchFailure(): Promise<void> {
       const user = userEvent.setup();
-      bridge.getScrapeBrowserStatus.mockResolvedValue(unavailableStatus);
-      bridge.openScrapeBrowser.mockResolvedValue({
+      vi.mocked(apiModule.getScrapeBrowserStatus).mockResolvedValue(
+        unavailableStatus,
+      );
+      vi.mocked(apiModule.openScrapeBrowser).mockResolvedValue({
         available: false,
         error: "Chrome could not be found.",
         launching: false,
@@ -130,7 +137,7 @@ const { scrapePreview } = apiModule,
       await renderAndClickScrape(user);
 
       await waitFor(() => {
-        expect(bridge.openScrapeBrowser).toHaveBeenCalledTimes(1);
+        expect(vi.mocked(apiModule.openScrapeBrowser)).toHaveBeenCalledTimes(1);
       });
 
       expect(scrapePreview).not.toHaveBeenCalled();

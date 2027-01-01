@@ -10,8 +10,6 @@
     "core:default",
     "dialog:default",
     "opener:default",
-    "allow-get-scrape-browser-status",
-    "allow-open-scrape-browser",
     "allow-open-external-url",
     "allow-get-showcase-photo-size",
     "allow-set-showcase-photo-size",

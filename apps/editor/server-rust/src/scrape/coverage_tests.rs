@@ -163,6 +163,23 @@ async fn probe_reads_the_version_and_reports_failures() {
     std::env::remove_var("no_proxy");
 }
 
+#[tokio::test]
+async fn open_browser_reports_existing_cdp_without_launching() {
+    std::env::set_var("NO_PROXY", "127.0.0.1,localhost");
+    std::env::set_var("no_proxy", "127.0.0.1,localhost");
+
+    let (cdp, served) = serve_once("200 OK", r#"{"Browser":"Chrome/1"}"#);
+    let status = super::launcher::open_scrape_browser_for(&cdp).await;
+    assert!(status.supported);
+    assert!(status.available);
+    assert!(!status.launching);
+    assert_eq!(status.error, None);
+    served.join().expect("server thread");
+
+    std::env::remove_var("NO_PROXY");
+    std::env::remove_var("no_proxy");
+}
+
 // --- Parser edge cases ---
 
 #[test]

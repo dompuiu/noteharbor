@@ -368,12 +368,26 @@ collections missing from the archive. The archive contains `banknotes.db` and
 POST /api/scrape/preview
 Body: { url, timeoutMs? }
 -> { scraped_data, images: [{ type, variant, sourceUrl }] }
+
+GET /api/scrape/browser/status
+-> { supported, available, launching, error: string | null }
+
+POST /api/scrape/browser/open
+-> { supported, available, launching, error: string | null }
 ```
 
-Auto Populate calls this route from the Note editor. Supported sources are PMG,
-PCGS, and TQG. The route does not write to the database or disk. `timeoutMs`
-defaults to 45000 and is clamped to 5 to 120 seconds. The CDP endpoint comes
-from `NOTE_HARBOR_BROWSER_CDP_URL` and defaults to `http://localhost:9222`.
+Auto Populate calls the preview route from the Note editor. Supported sources
+are PMG, PCGS, and TQG. The route does not write to the database or disk.
+`timeoutMs` defaults to 45000 and is clamped to 5 to 120 seconds. The CDP
+endpoint comes from `NOTE_HARBOR_BROWSER_CDP_URL` and defaults to
+`http://localhost:9222`.
+
+The browser routes expose the launcher to both `pnpm dev` and the desktop app.
+`status` probes the configured CDP endpoint with the `launching` flag. `open`
+returns immediately when CDP is already reachable; otherwise it launches
+Chrome/Chromium with a dedicated `noteharbor-cdp` profile on Windows, macOS,
+Linux, or WSL (using Windows Chrome through `/mnt/c` when no Linux browser is
+installed). `NOTE_HARBOR_CHROME_PATH` overrides the executable path.
 
 The server reuses the last open tab whose URL matches after removing a
 `#fragment` and one trailing `/`. If none matches, it tries the last tab for

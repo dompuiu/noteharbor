@@ -1,8 +1,9 @@
-//! The `POST /api/scrape/preview` route.
+//! The scrape routes: `POST /api/scrape/preview` plus the browser status and
+//! launch endpoints.
 
 use axum::{
     response::{IntoResponse, Response},
-    routing::post,
+    routing::{get, post},
     Json, Router,
 };
 use serde::Deserialize;
@@ -11,6 +12,7 @@ use serde_json::{json, Value};
 use crate::routes::bad_request;
 
 use super::browser::fetch_html;
+use super::launcher::{open_scrape_browser, scrape_browser_status};
 use super::parsers::{parse_pcgs, parse_pmg, parse_tqg, scraper_for_note, NoteRef, ScraperKind};
 use super::urls::browser_cdp_url;
 
@@ -54,34 +56,65 @@ async fn preview(body: Option<Json<PreviewPayload>>) -> Response {
             // Keeps the `isNoScraper` status mapping: the
             // early return above already covers it, but the mapping stays so
             // a future fetch path that throws selection errors keeps the 400.
-            let status = if message.contains(NO_SCRAPER_MESSAGE) {
-                axum::http::StatusCode::BAD_REQUEST
-            } else {
-                axum::http::StatusCode::INTERNAL_SERVER_ERROR
-            };
+            let status = preview_error_status(&message);
             return (status, Json(json!({ "error": message }))).into_response();
         }
     };
-    let note = NoteRef::for_preview();
-    let parsed = match kind {
-        ScraperKind::Pmg => parse_pmg(&html, &url, &note),
-        ScraperKind::Pcgs => parse_pcgs(&html, &url, &note),
-        ScraperKind::Tqg => parse_tqg(&html, &url, &note),
-    };
     (
         axum::http::StatusCode::OK,
-        Json(json!({
-            "scraped_data": Value::Object(parsed.details),
-            "images": parsed.images.iter().map(|image| json!({
-                "type": image.side,
-                "variant": image.variant,
-                "sourceUrl": image.url,
-            })).collect::<Vec<_>>(),
-        })),
+        Json(preview_json(&html, &url, kind)),
+    )
+        .into_response()
+}
+
+pub(super) fn preview_error_status(message: &str) -> axum::http::StatusCode {
+    if message.contains(NO_SCRAPER_MESSAGE) {
+        axum::http::StatusCode::BAD_REQUEST
+    } else {
+        axum::http::StatusCode::INTERNAL_SERVER_ERROR
+    }
+}
+
+pub(super) fn preview_json(html: &str, url: &str, kind: ScraperKind) -> Value {
+    let note = NoteRef::for_preview();
+    let parsed = match kind {
+        ScraperKind::Pmg => parse_pmg(html, url, &note),
+        ScraperKind::Pcgs => parse_pcgs(html, url, &note),
+        ScraperKind::Tqg => parse_tqg(html, url, &note),
+    };
+    json!({
+        "scraped_data": Value::Object(parsed.details),
+        "images": parsed.images.iter().map(|image| json!({
+            "type": image.side,
+            "variant": image.variant,
+            "sourceUrl": image.url,
+        })).collect::<Vec<_>>(),
+    })
+}
+
+/// `GET /api/scrape/browser/status`: whether the configured CDP endpoint is
+/// reachable and whether a launch is currently underway.
+async fn browser_status() -> Response {
+    (
+        axum::http::StatusCode::OK,
+        Json(scrape_browser_status().await),
+    )
+        .into_response()
+}
+
+/// `POST /api/scrape/browser/open`: launches the scrape browser when the CDP
+/// endpoint is unavailable. Returns the same status shape as the status route.
+async fn open_browser() -> Response {
+    (
+        axum::http::StatusCode::OK,
+        Json(open_scrape_browser().await),
     )
         .into_response()
 }
 
 pub fn scrape_router() -> Router<crate::AppState> {
-    Router::new().route("/api/scrape/preview", post(preview))
+    Router::new()
+        .route("/api/scrape/preview", post(preview))
+        .route("/api/scrape/browser/status", get(browser_status))
+        .route("/api/scrape/browser/open", post(open_browser))
 }

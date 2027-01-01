@@ -38,6 +38,13 @@ declare global {
       readonly scraped_data: Readonly<Record<string, unknown>>;
     }
 
+    interface ScrapeBrowserStatus {
+      readonly available: boolean;
+      readonly error: string | undefined;
+      readonly launching: boolean;
+      readonly supported: boolean;
+    }
+
     interface ScrapePreviewImage {
       readonly sourceUrl: string | undefined;
       readonly type: string;

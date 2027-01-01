@@ -23,8 +23,10 @@ const {
     getCollections,
     getNote,
     getNotes,
+    getScrapeBrowserStatus,
     getTags,
     moveNote,
+    openScrapeBrowser,
     reorderNotes,
     scrapePreview,
     updateNote,
@@ -137,6 +139,18 @@ const {
       }),
     });
     vi.mocked(reorderNotes).mockResolvedValue({ notes: baseNotes });
+    vi.mocked(getScrapeBrowserStatus).mockResolvedValue({
+      available: true,
+      error: undefined,
+      launching: false,
+      supported: true,
+    });
+    vi.mocked(openScrapeBrowser).mockResolvedValue({
+      available: true,
+      error: undefined,
+      launching: false,
+      supported: true,
+    });
     vi.mocked(scrapePreview).mockResolvedValue({
       images: [],
       scraped_data: {},

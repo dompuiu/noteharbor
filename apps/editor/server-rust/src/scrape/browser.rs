@@ -15,49 +15,13 @@ use super::urls::{
 /// Delay between readiness polls.
 pub const READY_POLL_INTERVAL_MS: u64 = 300;
 
-/// Best-effort OS command that raises the scrape browser window above the
-/// Editor so autopopulate bot checks are visible. Returns `(program, args)`
-/// per platform vocabulary (`win32`/`darwin`, else `None`). Only the Chrome
-/// running the `noteharbor-cdp` profile is targeted — the user's normal
-/// Chrome windows are left alone. Failures are ignored by the caller:
-/// scraping still succeeds, the window just stays behind.
-pub fn scrape_browser_focus_command(platform: &str) -> Option<(String, Vec<String>)> {
-    match platform {
-        "win32" => Some((
-            "powershell".to_owned(),
-            vec![
-                "-NoProfile".to_owned(),
-                "-NonInteractive".to_owned(),
-                "-Command".to_owned(),
-                "Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class NHF { [DllImport(\"user32.dll\")] public static extern bool SetForegroundWindow(IntPtr hWnd); [DllImport(\"user32.dll\")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow); }'; Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | Where-Object { $_.CommandLine -like '*noteharbor-cdp*' } | ForEach-Object { $p = Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue; if ($p -and $p.MainWindowHandle -ne 0) { [NHF]::ShowWindow($p.MainWindowHandle, 9) | Out-Null; [NHF]::SetForegroundWindow($p.MainWindowHandle) | Out-Null } }".to_owned(),
-            ],
-        )),
-        "darwin" => Some((
-            "sh".to_owned(),
-            vec![
-                "-c".to_owned(),
-                r#"for pid in $(pgrep -f noteharbor-cdp 2>/dev/null); do osascript -e "tell application \"System Events\" to set frontmost of (first process whose unix id is $pid) to true" >/dev/null 2>&1; done"#
-                    .to_owned(),
-            ],
-        )),
-        _ => None,
-    }
-}
-
 /// Best-effort OS-level Chrome focus so the autopopulate browser window
 /// comes forward for bot checks. CDP `Page.bringToFront` only activates the
 /// tab inside Chrome; it does not raise the OS window above the Editor.
 /// Failures are ignored: scraping still succeeds, the window just stays
-/// behind. Win/macOS-only (the shell only launches Chrome there).
-async fn focus_scrape_browser_window() {
-    let platform = if cfg!(target_os = "windows") {
-        "win32"
-    } else if cfg!(target_os = "macos") {
-        "darwin"
-    } else {
-        return;
-    };
-    let Some((program, args)) = scrape_browser_focus_command(platform) else {
+/// behind.
+pub(crate) async fn focus_scrape_browser_window() {
+    let Some((program, args)) = super::launcher::scrape_browser_focus_command_for_runtime() else {
         return;
     };
     let mut cmd = tokio::process::Command::new(program);

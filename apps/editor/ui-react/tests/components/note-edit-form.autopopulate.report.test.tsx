@@ -14,8 +14,10 @@ vi.mock("../../src/lib/api", () => {
       createNote: vi.fn(),
       getNote: vi.fn(),
       getNotes: vi.fn(),
+      getScrapeBrowserStatus: vi.fn(),
       getTags: vi.fn(),
       moveNote: vi.fn(),
+      openScrapeBrowser: vi.fn(),
       reorderNotes: vi.fn(),
       scrapePreview: vi.fn(),
       updateNote: vi.fn(),
@@ -38,7 +40,6 @@ vi.mock(
 
 const { getNote, scrapePreview } = apiModule,
   {
-    bridge,
     findScrapeStatus,
     notePayload,
     renderForm,
@@ -73,7 +74,7 @@ const { getNote, scrapePreview } = apiModule,
     const button = await renderForm();
 
     await waitFor(() => {
-      expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled();
+      expect(vi.mocked(apiModule.getScrapeBrowserStatus)).toHaveBeenCalled();
     });
     await user.click(button);
   },

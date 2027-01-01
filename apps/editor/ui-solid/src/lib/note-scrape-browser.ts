@@ -14,16 +14,13 @@ interface ScrapeBrowserSharedOptions {
   readonly scrapeBrowserAvailable: LockedReferenceObject<boolean>;
 }
 interface ScrapeBrowserOpenOptions extends ScrapeBrowserSharedOptions {
-  readonly desktopBridge: {
-    readonly openScrapeBrowser?: () => Promise<ScrapeBrowserStatusLike>;
-  };
+  readonly openScrapeBrowser: () => Promise<ScrapeBrowserStatusLike>;
   readonly pollForScrapeBrowserAvailability: () => Promise<boolean>;
   readonly refreshScrapeBrowserAvailability: () => Promise<boolean>;
   readonly showScrapeToast: (message: string) => void;
 }
 interface ScrapeRecoveryOptions extends ScrapeBrowserSharedOptions {
   readonly ensureScrapeBrowserReady: () => Promise<boolean>;
-  readonly hasDesktopScrapeLauncher: boolean;
   readonly scrapeBrowserReadyPromise: LockedReferenceObject<
     Readonly<Promise<boolean>> | undefined
   >;
@@ -73,13 +70,8 @@ const { isCdpUnreachableError } = noteScrapeModule,
   doesLaunchScrapeBrowserSolid = async function doesLaunchScrapeBrowserSolid(
     optionsSolid: ScrapeBrowserOpenOptions,
   ): Promise<boolean> {
-    const openBrowserSolid = function openBrowserSolid():
-      | Promise<ScrapeBrowserStatusLike>
-      | undefined {
-      return optionsSolid.desktopBridge.openScrapeBrowser?.();
-    };
     try {
-      const statusSolid = await openBrowserSolid();
+      const statusSolid = await optionsSolid.openScrapeBrowser();
       return await doesApplyScrapeBrowserStatusSolid(optionsSolid, statusSolid);
     } catch (launchError) {
       optionsSolid.showScrapeToast(
@@ -109,10 +101,7 @@ const { isCdpUnreachableError } = noteScrapeModule,
     scrapeErrorSolid: unknown,
     optionsSolid: ScrapeRecoveryOptions,
   ): Promise<ApiTypes.ScrapePreviewResult | undefined> {
-    if (
-      !isCdpUnreachableError(scrapeErrorSolid) ||
-      !optionsSolid.hasDesktopScrapeLauncher
-    ) {
+    if (!isCdpUnreachableError(scrapeErrorSolid)) {
       throw scrapeErrorSolid;
     }
     resetScrapeBrowserStateSolid(optionsSolid);
@@ -130,5 +119,4 @@ const { isCdpUnreachableError } = noteScrapeModule,
     scrapePreviewWithTimeout: scrapePreviewWithTimeoutSolid,
   };
 
-export type { ScrapeBrowserStatusLike };
 export default noteScrapeBrowserModuleSolid;

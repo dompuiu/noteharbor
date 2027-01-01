@@ -13,14 +13,6 @@ declare namespace DesktopTypes {
     readonly [key: string]: unknown;
   }
 
-  /** Mirrors ScrapeBrowserStatus in desktop-tauri/src-tauri/src/chrome.rs. */
-  interface ScrapeBrowserStatus {
-    readonly supported: boolean;
-    readonly available: boolean;
-    readonly launching: boolean;
-    readonly error: string | undefined;
-  }
-
   /** The legacy selection-only context menu payload the editor still sends. */
   interface NoteEditorTextMenuPayload {
     readonly hasSelection: boolean;
@@ -57,8 +49,6 @@ declare namespace DesktopTypes {
 
     readonly toggleMenuBar?: () => void;
 
-    readonly getScrapeBrowserStatus?: () => Promise<ScrapeBrowserStatus>;
-    readonly openScrapeBrowser?: () => Promise<ScrapeBrowserStatus>;
     readonly showNoteEditorTextMenu?: (
       payload: NoteEditorTextMenuPayload,
     ) => void;

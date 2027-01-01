@@ -4,8 +4,6 @@
 
 import { useEffect, useEffectEvent, useRef } from "react";
 import type ApiTypes from "../types/api";
-import desktopBridgeModule from "./desktop-bridge";
-import isDesktopRuntime from "./app-mode";
 import useNoteScrapeBrowserHelpersModule from "./use-note-scrape-browser-helpers";
 
 interface UseNoteScrapeBrowserOptions {
@@ -28,7 +26,6 @@ const {
     createScrapeBrowserResult,
     doesRefreshScrapeBrowserAvailability,
   } = useNoteScrapeBrowserHelpersModule,
-  { getDesktopBridge } = desktopBridgeModule,
   useScrapeBrowserContext = function useScrapeBrowserContext(
     showScrapeToast: (message: string) => void,
   ): ScrapeBrowserContext {
@@ -40,8 +37,6 @@ const {
       ),
       scrapeBrowserAvailable = useRef(false);
     return {
-      desktopBridge: getDesktopBridge(),
-      hasDesktopScrapeLauncher: isDesktopRuntime,
       scrapeBrowserAvailable,
       scrapeBrowserPollTimer,
       scrapeBrowserReadyPromise,

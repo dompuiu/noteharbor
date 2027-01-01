@@ -98,7 +98,22 @@ const { handleResponse, headers, isAbortError, request, wireNullable } =
       }
     }
   },
+  scrapeBrowserStatusSolid =
+    async function scrapeBrowserStatusSolid(): Promise<ApiTypes.ScrapeBrowserStatus> {
+      const responseSolid = await request("/api/scrape/browser/status");
+      return handleResponse<ApiTypes.ScrapeBrowserStatus>(responseSolid);
+    },
+  openScrapeBrowserSolid =
+    async function openScrapeBrowserSolid(): Promise<ApiTypes.ScrapeBrowserStatus> {
+      const responseSolid = await request("/api/scrape/browser/open", {
+        headers,
+        method: "POST",
+      });
+      return handleResponse<ApiTypes.ScrapeBrowserStatus>(responseSolid);
+    },
   apiScrapeModuleSolid = {
+    getScrapeBrowserStatus: scrapeBrowserStatusSolid,
+    openScrapeBrowser: openScrapeBrowserSolid,
     scrapePreview: scrapePreviewSolid,
     scrapeTimeoutMessage,
   };

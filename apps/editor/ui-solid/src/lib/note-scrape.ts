@@ -48,16 +48,6 @@ interface ScrapePlan {
   readonly source: string;
 }
 
-interface BrowserStatusLike {
-  readonly available: boolean;
-  readonly error: string | undefined;
-}
-
-interface DesktopBridgeLike {
-  readonly getScrapeBrowserStatus?: () => Promise<BrowserStatusLike>;
-  readonly openScrapeBrowser?: () => Promise<BrowserStatusLike>;
-}
-
 const { NOTE_FIELD_LABELS, isTextFieldName } = noteFormModule,
   fieldLabelSolid = function fieldLabelSolid(fieldName: string): string {
     if (isTextFieldName(fieldName)) {

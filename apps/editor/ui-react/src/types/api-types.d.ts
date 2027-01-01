@@ -136,5 +136,12 @@ declare global {
       readonly scraped_data: Readonly<Record<string, unknown>>;
       readonly images: readonly ScrapePreviewImage[];
     }
+
+    interface ScrapeBrowserStatus {
+      readonly available: boolean;
+      readonly error: string | undefined;
+      readonly launching: boolean;
+      readonly supported: boolean;
+    }
   }
 }

@@ -8,24 +8,35 @@
 //! embedded-JS-literal pass stays plain string/regex work, unchanged in
 //! structure.
 //!
-//! `NOTE_HARBOR_BROWSER_CDP_URL` keeps its name and default verbatim; the
-//! Win/macOS-only Chrome-launch gate lives in the desktop shell (ticket 07) —
-//! the server attaches to whatever CDP endpoint it is given on every platform.
+//! `NOTE_HARBOR_BROWSER_CDP_URL` keeps its name and default verbatim. The
+//! browser launcher also lives here so both `pnpm dev` and the desktop shell
+//! share the same CDP launch path (Windows, macOS, Linux, and WSL).
 //!
 //! The work is split by concern and this module re-exports the public API, so
 //! callers keep importing from `crate::scrape`:
 //! - `urls`: CDP/URL helpers and the pure page-plan (tab reuse) decision.
 //! - `parsers`: scraper selection, readiness, and the three site parsers.
 //! - `browser`: the attach-only CDP fetch.
-//! - `http`: the `POST /api/scrape/preview` route.
+//! - `launcher`: Chrome launch and status helpers.
+//! - `http`: the scrape routes.
 
 mod browser;
 mod http;
+mod launcher;
 mod parsers;
 mod urls;
 
-pub use browser::{fetch_html, scrape_browser_focus_command, READY_POLL_INTERVAL_MS};
+pub use browser::{fetch_html, READY_POLL_INTERVAL_MS};
 pub use http::{scrape_router, NO_SCRAPER_MESSAGE};
+pub use launcher::{
+    chrome_candidate_paths, chrome_cdp_port, chrome_launch_args, current_platform,
+    focus_command_for, home_dir, is_scrape_browser_supported, is_windows_chrome_from_wsl,
+    open_scrape_browser, resolve_chrome_executable_path, resolve_chrome_launch_spec,
+    running_in_wsl, running_in_wsl_from, scrape_browser_focus_command,
+    scrape_browser_focus_command_for_runtime, scrape_browser_status, spawn_detached,
+    windows_path_to_wsl, ChromeLaunchSpec, ScrapeBrowserStatus, DEFAULT_CHROME_CDP_ADDRESS,
+    DEFAULT_CHROME_CDP_PORT, UNSUPPORTED_PLATFORM_MESSAGE, WSL_CHROME_USER_DATA_DIR,
+};
 pub use parsers::{
     content_ready, normalize_grade, normalize_label, parse_pcgs, parse_pmg, parse_tqg,
     ready_budget, scraper_for_note, tqg_query_folder, NoteRef, ParsedScrape, ScrapedImage,
