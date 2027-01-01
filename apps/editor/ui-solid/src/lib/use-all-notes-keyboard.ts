@@ -142,12 +142,11 @@ const COLUMN_SCROLL_STEP = 200,
       return false;
     }
     event.preventDefault();
-    if (options.hasActiveFilters()) {
-      options.onClearFilters();
-      return true;
-    }
     target.blur();
     options.cursor.clearRowCursor();
+    if (options.hasActiveFilters()) {
+      options.onClearFilters();
+    }
     return true;
   },
   clearNotesRowCursorFocus = function clearNotesRowCursorFocus(

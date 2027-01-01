@@ -126,7 +126,7 @@ const { isEditableElement, MODAL_SURFACE_SELECTOR } = editableElementModule,
     options: UseTableShortcutsOptions,
     target: LockedEventTarget | null,
     flags: Readonly<ChromeEscapeFlags>,
-  ): target is HTMLElement {
+  ): target is LockedHTMLElement {
     return (
       !flags.isOnAnchor &&
       !options.isCollectionEditing &&
@@ -135,6 +135,13 @@ const { isEditableElement, MODAL_SURFACE_SELECTOR } = editableElementModule,
       !flags.isPageBackgroundFocused &&
       target.closest(MODAL_SURFACE_SELECTOR) === null
     );
+  },
+  blurChromeTarget = function blurChromeTarget(
+    options: UseTableShortcutsOptions,
+    target: LockedHTMLElement,
+  ): void {
+    target.blur();
+    options.clearRowCursor();
   },
   doesBlurChromeEscape = function doesBlurChromeEscape(
     options: UseTableShortcutsOptions,
@@ -146,8 +153,7 @@ const { isEditableElement, MODAL_SURFACE_SELECTOR } = editableElementModule,
       return flags.isOnAnchor;
     }
     event.preventDefault();
-    target.blur();
-    options.clearRowCursor();
+    blurChromeTarget(options, target);
     return true;
   },
   doesAnchorEscapeAfterFilters = function doesAnchorEscapeAfterFilters(
@@ -155,11 +161,14 @@ const { isEditableElement, MODAL_SURFACE_SELECTOR } = editableElementModule,
     event: LockedDOMKeyboardEvent,
     flags: Readonly<ChromeEscapeFlags>,
   ): boolean {
+    const { target } = event;
     if (options.hasActiveFilters) {
       event.preventDefault();
       options.setConditions([]);
       if (flags.isPageBackgroundFocused) {
         options.focusTableAnchor();
+      } else if (shouldBlurChromeEscape(options, target, flags)) {
+        blurChromeTarget(options, target);
       }
       return true;
     }

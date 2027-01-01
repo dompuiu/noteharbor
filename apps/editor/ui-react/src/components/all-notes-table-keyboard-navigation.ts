@@ -57,12 +57,11 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
       return false;
     }
     event.preventDefault();
-    if (hasActiveFilters) {
-      onClearFilters();
-      return true;
-    }
     target.blur();
     cursor.clearRowCursor();
+    if (hasActiveFilters) {
+      onClearFilters();
+    }
     return true;
   },
   handleFilterEscape = function handleFilterEscape(

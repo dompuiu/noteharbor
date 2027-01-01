@@ -557,26 +557,54 @@ const MODAL_SELECTOR =
     }
     return true;
   },
+  isBlurrableChromeTarget = function isBlurrableChromeTarget(
+    target: LockedEventTarget | null,
+    context: Readonly<KeyDownContext>,
+  ): target is HTMLElement {
+    const { options } = context;
+    return (
+      context.isTableKeysActive &&
+      !context.isEditable &&
+      target instanceof HTMLElement &&
+      target !== document.body &&
+      target !== document.documentElement &&
+      target === document.activeElement &&
+      target !== options.tableFocusAnchorRef.current &&
+      isScreenChrome(target, options) &&
+      !doesOverlayOwnKeys(target)
+    );
+  },
+  clearFiltersOnEscape = function clearFiltersOnEscape(
+    context: Readonly<KeyDownContext>,
+    target: LockedEventTarget | null,
+  ): void {
+    const { event, options } = context;
+    event.preventDefault();
+    options.clearFilters();
+    if (isPageBackground(target)) {
+      options.focusTableAnchor();
+    } else if (isBlurrableChromeTarget(target, context)) {
+      target.blur();
+      options.clearRowCursor();
+    }
+  },
   didHandleFilterEscapeKey = function didHandleFilterEscapeKey(
     context: Readonly<KeyDownContext>,
   ): boolean {
+    const { event, options, target } = context;
     if (
-      context.event.key !== "Escape" ||
-      (context.target !== context.options.tableFocusAnchorRef.current &&
-        !isScreenChrome(context.target, context.options))
+      event.key !== "Escape" ||
+      (target !== options.tableFocusAnchorRef.current &&
+        !isScreenChrome(target, options))
     ) {
       return false;
     }
-    if (context.options.hasActiveFilters()) {
-      context.event.preventDefault();
-      context.options.clearFilters();
-      if (isPageBackground(context.target)) {
-        context.options.focusTableAnchor();
-      }
+    if (options.hasActiveFilters()) {
+      clearFiltersOnEscape(context, target);
     }
     return (
-      context.target === context.options.tableFocusAnchorRef.current ||
-      context.options.hasActiveFilters()
+      target === options.tableFocusAnchorRef.current ||
+      options.hasActiveFilters()
     );
   },
   didHandleNonEditableKeys = function didHandleNonEditableKeys(
@@ -664,18 +692,7 @@ const MODAL_SELECTOR =
     context: Readonly<KeyDownContext>,
   ): boolean {
     const { event, options, target } = context;
-    if (
-      event.key !== "Escape" ||
-      !context.isTableKeysActive ||
-      context.isEditable ||
-      !(target instanceof HTMLElement) ||
-      target === document.body ||
-      target === document.documentElement ||
-      target !== document.activeElement ||
-      target === options.tableFocusAnchorRef.current ||
-      !isScreenChrome(target, options) ||
-      doesOverlayOwnKeys(target)
-    ) {
+    if (event.key !== "Escape" || !isBlurrableChromeTarget(target, context)) {
       return false;
     }
     event.preventDefault();

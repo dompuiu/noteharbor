@@ -3780,6 +3780,34 @@ describe("collection screen loads", () => {
     rendered.unmount();
   });
 
+  test("escape on a focused rail control clears active filters and blurs it", async () => {
+    expect.hasAssertions();
+
+    setupApi();
+    const rendered = renderCollection("/catalog/collections/1/view");
+    await waitLoaded();
+    await filterCatalog("C1");
+
+    const columnsButton = screen.getByRole("button", { name: "Columns" });
+    columnsButton.focus();
+    flushStagedWrites();
+    fireEvent.keyDown(columnsButton, { key: "Escape" });
+    await settle();
+
+    expect(columnsButton).not.toHaveFocus();
+    expect(rows()).toHaveLength(ROW_COUNT);
+
+    fireEvent.keyDown(document.body, { key: "ArrowDown" });
+    await settle();
+
+    const firstRow = requireValue(rows().item(0));
+    await waitFor(() => {
+      expect(firstRow).toHaveFocus();
+    });
+
+    rendered.unmount();
+  });
+
   test("ignores keyboard reorder when no row is focused", async () => {
     expect.hasAssertions();
 
