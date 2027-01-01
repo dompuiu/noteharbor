@@ -25,6 +25,7 @@ const DEFAULT_COUNT = 2,
   VIRTUAL_ITEM_INDEX = 7,
   SCROLL_OFFSET = 10,
   SCROLL_TO_OFFSET = 55,
+  FINAL_RENDER_VERSION = 3,
   { flushStagedWrites } = solidHarness,
   { captured } = virtualCoreSupport,
   resetVirtualizer = function resetVirtualizer(): void {
@@ -166,11 +167,40 @@ describe("solid virtualizer wrapper", () => {
     );
     flushStagedWrites();
 
-    expect(handle().renderVersion()).toBe(2);
+    expect(handle().renderVersion()).toBe(FINAL_RENDER_VERSION);
 
     rendered.unmount();
 
     expect(captured.didMountCleanup).toHaveBeenCalledTimes(1);
+  });
+
+  test("bumps the render version when the row count changes", () => {
+    expect.hasAssertions();
+
+    resetVirtualizer();
+    const [count, setCount] = createSignal(DEFAULT_COUNT),
+      state: { handle?: ReturnType<typeof useVirtualizer> } = {},
+      Probe = function Probe(): JSX.Element {
+        state.handle = useVirtualizer(() => {
+          const options = {
+            count: count(),
+            estimateSize: (): number => ROW_HEIGHT,
+            getScrollElement: (): Element | null => missingScrollElement(),
+          };
+          return options;
+        });
+        return <div>v</div>;
+      },
+      rendered = render(() => <Probe />);
+    flushStagedWrites();
+
+    setCount(UPDATED_COUNT);
+    flushStagedWrites();
+
+    expect(requireFirstInstance().options.count).toBe(UPDATED_COUNT);
+    expect(requireHandle(state).renderVersion()).toBe(1);
+
+    rendered.unmount();
   });
 
   test("handles missing initial measurements", () => {

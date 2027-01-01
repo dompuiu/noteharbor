@@ -194,9 +194,16 @@ const copyInitialMeasurements = function copyInitialMeasurements<
         buildOptions(currentOptions, notify),
       );
 
+    let isInitialEffectRun = true;
     createEffect(optionsAccessor, (options) => {
       instance.setOptions(buildOptions(options, notify));
       instance._willUpdate();
+      if (!isInitialEffectRun) {
+        // Options changes such as a new row count do not notify on their own.
+        // Bump renderVersion so virtual items and spacers recalculate.
+        notify();
+      }
+      isInitialEffectRun = false;
     });
 
     onSettled((): (() => void) => instance._didMount());
