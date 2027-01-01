@@ -5,6 +5,19 @@ documented in this file.
 
 ## [Unreleased]
 
+## [2.28.2] - 2027-01-01
+
+### Added in 2.28.2
+
+- Auto Populate: the Rust server now launches the CDP browser for both
+  `pnpm dev` and the packaged Tauri app, including Linux Chrome/Chromium and
+  Windows Chrome from WSL.
+
+### Fixed in 2.28.2
+
+- Auto Populate: launching the scrape browser no longer depends on the
+  desktop bridge, so it works in the browser-based dev server too.
+
 ## [2.28.1] - 2027-01-01
 
 ### Fixed in 2.28.1
