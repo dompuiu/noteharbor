@@ -205,6 +205,12 @@ const { PERF_ROWS_KEY, TablePerformanceOverlay, ShowcasePerformanceOverlay } =
       vi.restoreAllMocks();
     }
   },
+  runMissingRowSet = function runMissingRowSet(): void {
+    const globals = globalThis as typeof globalThis & Record<string, unknown>;
+    expect(globals[PERF_ROWS_KEY]).toBeUndefined();
+    reportPerformanceRow(3);
+    expect(globals[PERF_ROWS_KEY]).toBeUndefined();
+  },
   runDevelopmentDisabled = function runDevelopmentDisabled(): void {
     const rows = new Set<number>();
     Reflect.set(globalThis, PERF_ROWS_KEY, rows);
@@ -329,6 +335,11 @@ describe("table perf overlay", () => {
   test("ignores a report whose flush lands after unmount", async () => {
     expect.hasAssertions();
     await runWithSetupModule(setupTest, runUnmountBeforeFlush);
+  });
+
+  test("ignores row reports when no performance set exists", async () => {
+    expect.hasAssertions();
+    await runWithSetupModule(setupTest, runMissingRowSet);
   });
 
   test("skips row reporting when dev profiling is off", async () => {

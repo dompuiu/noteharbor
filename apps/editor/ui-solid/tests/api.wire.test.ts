@@ -24,6 +24,14 @@ const { nodeWirePayload, normalizeWireValue, wireNullable } = wireModule,
       },
     });
   },
+  runPrimitiveNormalize = function runPrimitiveNormalize(): void {
+    expect(normalizeWireValue(wireNull)).toBeUndefined();
+    expect(normalizeWireValue([wireNull, "kept"])).toStrictEqual([
+      undefined,
+      "kept",
+    ]);
+    expect(normalizeWireValue("plain")).toBe("plain");
+  },
   runWrite = function runWrite(): void {
     expect(wireNullable(missingValue)).toStrictEqual(wireNull);
     expect(nodeWirePayload({ cover_note_id: undefined })).toStrictEqual({
@@ -37,6 +45,12 @@ describe("wire normalization", () => {
     expect.hasAssertions();
 
     runNormalize();
+  });
+
+  test("normalizes top-level null, null array entries, and primitives", () => {
+    expect.hasAssertions();
+
+    runPrimitiveNormalize();
   });
 
   test("writes absent values as null and keeps cleared covers explicit", () => {

@@ -28,6 +28,10 @@ export default class FakeResizeObserver {
 
   public notifyEntries(
     entries: readonly {
+      readonly borderBoxSize?: readonly {
+        readonly blockSize: number;
+        readonly inlineSize: number;
+      }[];
       readonly contentRect: { readonly height: number; readonly width: number };
       readonly target: Element;
     }[],

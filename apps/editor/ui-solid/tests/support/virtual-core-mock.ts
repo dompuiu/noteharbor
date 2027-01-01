@@ -2,6 +2,16 @@ import { vi } from "vitest";
 
 interface FakeVirtualizerOptions {
   readonly initialMeasurementsCache?: readonly { readonly index: number }[];
+  readonly observeElementRect?: (
+    instance: {
+      readonly scrollElement?: unknown;
+      readonly targetWindow?: unknown;
+    },
+    callback: (rect: {
+      readonly height: number;
+      readonly width: number;
+    }) => void,
+  ) => (() => void) | undefined;
   readonly onChange?: (instance: unknown, isSync: boolean) => void;
   readonly [key: string]: unknown;
 }

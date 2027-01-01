@@ -24,6 +24,11 @@ const {
   },
   plainNote = function plainNote(id: number): DomainTypes.Note {
     return makeNote({ id });
+  },
+  sparseNotes = function sparseNotes(): DomainTypes.Note[] {
+    const notes: DomainTypes.Note[] = [];
+    notes.length = 1;
+    return notes;
   };
 
 describe("table thumbnail lookahead", () => {
@@ -94,7 +99,8 @@ describe("table thumbnail lookahead", () => {
 
   test("skips notes without thumbnails and empty lists", () => {
     expect.hasAssertions();
-    const notes = [thumbNote(1), plainNote(2), thumbNote(3), thumbNote(4)];
+    const notes = [thumbNote(1), plainNote(2), thumbNote(3), thumbNote(4)],
+      sparse = sparseNotes();
     expect(
       lookaheadThumbnailSources({
         direction: 1,
@@ -114,6 +120,15 @@ describe("table thumbnail lookahead", () => {
         lastIndex: 0,
         notes: [],
         rows: 4,
+      }),
+    ).toStrictEqual([]);
+    expect(
+      lookaheadThumbnailSources({
+        direction: 1,
+        firstIndex: -1,
+        lastIndex: -1,
+        notes: sparse,
+        rows: 1,
       }),
     ).toStrictEqual([]);
   });

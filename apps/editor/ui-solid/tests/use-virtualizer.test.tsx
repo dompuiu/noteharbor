@@ -1,5 +1,6 @@
 /* oxlint-disable eslint/max-lines-per-function, eslint/max-lines, eslint/max-statements, vitest/max-expects, typescript/prefer-readonly-parameter-types -- Virtualizer wrapper tests replace TanStack core with a capturing fake instance. */
 import { describe, expect, test, vi } from "vitest";
+import FakeResizeObserver from "./support/fake-resize-observer";
 import type { JSX } from "@solidjs/web";
 import { createSignal } from "solid-js";
 import { render } from "@solidjs/testing-library";
@@ -199,6 +200,67 @@ describe("solid virtualizer wrapper", () => {
 
     expect(requireFirstInstance().options.count).toBe(UPDATED_COUNT);
     expect(requireHandle(state).renderVersion()).toBe(1);
+
+    rendered.unmount();
+  });
+
+  test("measures without a ResizeObserver or scroll element", () => {
+    expect.hasAssertions();
+
+    resetVirtualizer();
+    const rendered = render(() => <MissingMeasurementsProbe />),
+      { options } = requireFirstInstance(),
+      callback =
+        vi.fn<
+          (rect: { readonly height: number; readonly width: number }) => void
+        >(),
+      svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    flushStagedWrites();
+    vi.stubGlobal("ResizeObserver", {});
+
+    expect(
+      options.observeElementRect?.({ scrollElement: svg }, callback),
+    ).toBeUndefined();
+
+    expect(callback).toHaveBeenCalledWith({ height: 0, width: 0 });
+
+    expect(options.observeElementRect?.({}, callback)).toBeUndefined();
+
+    rendered.unmount();
+  });
+
+  test("observes element size through ResizeObserver contentRect", () => {
+    expect.hasAssertions();
+
+    resetVirtualizer();
+    FakeResizeObserver.instances = [];
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    const rendered = render(() => <MissingMeasurementsProbe />),
+      callback =
+        vi.fn<
+          (rect: { readonly height: number; readonly width: number }) => void
+        >(),
+      element = document.createElement("div"),
+      dispose = requireFirstInstance().options.observeElementRect?.(
+        { scrollElement: element },
+        callback,
+      ),
+      [observer] = FakeResizeObserver.instances;
+    flushStagedWrites();
+
+    observer.notifyEntries([
+      {
+        borderBoxSize: [],
+        contentRect: { height: 300.4, width: 200.6 },
+        target: element,
+      },
+    ]);
+
+    expect(callback).toHaveBeenCalledWith({ height: 300, width: 201 });
+
+    dispose?.();
+
+    expect(observer.disconnected).toBe(true);
 
     rendered.unmount();
   });
