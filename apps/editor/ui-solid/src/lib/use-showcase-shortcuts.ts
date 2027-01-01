@@ -121,16 +121,34 @@ const { SHOWCASE_CARD_SELECTOR: SHOWCASE_CARD_SELECTORSolid } =
     }
     return false;
   },
+  blurFocusedElementSolid = function blurFocusedElementSolid(
+    eventSolid: LockedDOMKeyboardEvent,
+    activeSolid: LockedElement | null,
+  ): void {
+    eventSolid.preventDefault();
+    if (activeSolid instanceof HTMLElement) {
+      activeSolid.blur();
+    }
+  },
+  isSectionFocusSolid = function isSectionFocusSolid(
+    contextSolid: Readonly<UseShowcaseShortcutsOptions>,
+    activeSolid: LockedElement | null,
+  ): boolean {
+    return (
+      activeSolid instanceof HTMLElement &&
+      activeSolid !== document.body &&
+      activeSolid !== document.documentElement &&
+      contextSolid.sectionRef.current?.contains(activeSolid) === true
+    );
+  },
   runEscapeSolid = function runEscapeSolid(
     contextSolid: Readonly<UseShowcaseShortcutsOptions>,
     eventSolid: LockedDOMKeyboardEvent,
   ): void {
-    const cardSolid = focusedCardSolid(contextSolid);
-    if (cardSolid) {
-      eventSolid.preventDefault();
-      if (document.activeElement instanceof HTMLElement) {
-        document.activeElement.blur();
-      }
+    const cardSolid = focusedCardSolid(contextSolid),
+      activeSolid = document.activeElement;
+    if (cardSolid || isSectionFocusSolid(contextSolid, activeSolid)) {
+      blurFocusedElementSolid(eventSolid, activeSolid);
       return;
     }
     if (!(contextSolid.drillDepth > 0)) {

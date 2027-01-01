@@ -161,6 +161,46 @@ const { SHOWCASE_ROUTES, renderAt, search, setupTest } =
         }
       });
     },
+  escapeClearsRailFocusThenDownFocusesFirstCard =
+    async function escapeClearsRailFocusThenDownFocusesFirstCard(): Promise<void> {
+      await runWithSetupModule(setupTest, async () => {
+        renderAt(SHOWCASE_ROUTES.showcase(1));
+        {
+          const first = await screen.findByRole("button", {
+              name: "1917 · 1 leu",
+            }),
+            chip = screen.getByRole("button", { name: /^All \(/ });
+          focusElement(chip);
+          fireEvent.keyDown(chip, { key: "Escape" });
+
+          expect(chip).not.toHaveFocus();
+
+          fireEvent.keyDown(document.body, { key: "ArrowDown" });
+
+          expect(first).toHaveFocus();
+        }
+      });
+    },
+  escapeClearsControlFocusThenDownFocusesFirstCard =
+    async function escapeClearsControlFocusThenDownFocusesFirstCard(): Promise<void> {
+      await runWithSetupModule(setupTest, async () => {
+        renderAt(SHOWCASE_ROUTES.showcase(1));
+        {
+          const first = await screen.findByRole("button", {
+              name: "1917 · 1 leu",
+            }),
+            radio = screen.getByRole("radio", { name: "Large" });
+          focusElement(radio);
+          fireEvent.keyDown(radio, { key: "Escape" });
+
+          expect(radio).not.toHaveFocus();
+
+          fireEvent.keyDown(document.body, { key: "ArrowDown" });
+
+          expect(first).toHaveFocus();
+        }
+      });
+    },
   unchangedNameCancelsRename =
     async function unchangedNameCancelsRename(): Promise<void> {
       await runWithSetupModule(setupTest, async () => {
@@ -201,6 +241,16 @@ const { SHOWCASE_ROUTES, renderAt, search, setupTest } =
     {
       scenario: downArrowMovesToFirstCard,
       title: "down arrow in the showcase name moves focus to the first card",
+    },
+    {
+      scenario: escapeClearsRailFocusThenDownFocusesFirstCard,
+      title:
+        "escape clears focus from a filter chip and down focuses the first card",
+    },
+    {
+      scenario: escapeClearsControlFocusThenDownFocusesFirstCard,
+      title:
+        "escape clears focus from a photo size control and down focuses the first card",
     },
     {
       scenario: unchangedNameCancelsRename,

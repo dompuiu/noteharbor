@@ -24,6 +24,8 @@ interface AllNotesKeyboardDispatchOptions extends AllNotesKeyboardOptions {
 }
 
 const COLUMN_SCROLL_STEP = 200,
+  MODAL_SELECTOR =
+    "[role='dialog'], [role='alertdialog'], .edit-note-overlay, .slideshow-screen--overlay, .select-dropdown, .scrape-conflict-overlay",
   isEditableElement = function isEditableElement(target: unknown): boolean {
     return (
       target instanceof HTMLElement &&
@@ -43,6 +45,27 @@ const COLUMN_SCROLL_STEP = 200,
           "[role='dialog'], [role='menu'], [role='listbox'], .shortcuts-panel",
         ) !== null) ||
       document.querySelector("[role='menu'], [role='listbox']") !== null
+    );
+  },
+  isFocusedChromeControl = function isFocusedChromeControl(
+    target: LockedEventTarget | null,
+    options: Readonly<AllNotesKeyboardDispatchOptions>,
+  ): target is HTMLElement {
+    if (
+      !(target instanceof HTMLElement) ||
+      target === document.body ||
+      target === document.documentElement ||
+      target !== document.activeElement ||
+      target === options.tableFocusAnchorRef.current ||
+      target.closest("tr.table-row-link") !== null ||
+      target.closest(MODAL_SELECTOR) !== null ||
+      doesOverlayOwnKeys(target)
+    ) {
+      return false;
+    }
+    return (
+      target.closest(".table-rail") !== null ||
+      target.closest(".table-shell") === null
     );
   },
   hasModifierState = function hasModifierState(
@@ -110,20 +133,45 @@ const COLUMN_SCROLL_STEP = 200,
       event.preventDefault();
     }
   },
+  doesHandleChromeEscape = function doesHandleChromeEscape(
+    event: LockedDOMKeyboardEvent,
+    options: Readonly<AllNotesKeyboardDispatchOptions>,
+  ): boolean {
+    const { target } = event;
+    if (!isFocusedChromeControl(target, options)) {
+      return false;
+    }
+    event.preventDefault();
+    if (options.hasActiveFilters()) {
+      options.onClearFilters();
+      return true;
+    }
+    target.blur();
+    options.cursor.clearRowCursor();
+    return true;
+  },
+  clearNotesRowCursorFocus = function clearNotesRowCursorFocus(
+    event: LockedDOMKeyboardEvent,
+    options: Readonly<AllNotesKeyboardDispatchOptions>,
+  ): void {
+    event.preventDefault();
+    options.cursor.clearRowCursor();
+    options.tableFocusAnchorRef.current?.focus({ preventScroll: true });
+  },
   handleEscape = function handleEscape(
     event: LockedDOMKeyboardEvent,
     options: Readonly<AllNotesKeyboardDispatchOptions>,
   ): void {
+    if (doesHandleChromeEscape(event, options)) {
+      return;
+    }
     if (options.cursor.activeNoteId() !== undefined) {
-      event.preventDefault();
-      options.cursor.clearRowCursor();
-      options.tableFocusAnchorRef.current?.focus({ preventScroll: true });
+      clearNotesRowCursorFocus(event, options);
       return;
     }
     if (!options.hasActiveFilters()) {
       return;
     }
-
     event.preventDefault();
     options.onClearFilters();
   },

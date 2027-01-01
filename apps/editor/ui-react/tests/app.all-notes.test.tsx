@@ -1,9 +1,9 @@
+import { act, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import filtersSupportModule from "./app.all-notes.filters";
 import fixturesModule from "./app.all-notes.fixtures";
 import renderSupportModule from "./app.all-notes.render";
 import runWithSetupModule from "./support/run-with-setup";
-import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("../src/lib/api", () => {
@@ -161,6 +161,26 @@ const { setupTest } = fixturesModule,
     await clickHeaderAndExpectLinks(user, "Date", DATE_DESC_LINKS);
     await clickHeaderAndExpectLinks(user, "Date", DEFAULT_LINKS);
   },
+  runRailEscapeTest = async function runRailEscapeTest(): Promise<void> {
+    const user = userEvent.setup(),
+      { unmount } = renderAllNotes(),
+      readyText = await screen.findByText("Fr. 2300"),
+      firstRow = readyText.closest("tr"),
+      columnsButton = screen.getByRole("button", { name: "Columns" });
+
+    act(() => {
+      columnsButton.focus();
+    });
+    await user.keyboard("{Escape}");
+
+    expect(columnsButton).not.toHaveFocus();
+
+    await user.keyboard("{ArrowDown}");
+
+    expect(firstRow).toHaveFocus();
+
+    unmount();
+  },
   runRememberSortTest = async function runRememberSortTest(): Promise<void> {
     const user = userEvent.setup(),
       { unmount } = renderAllNotes();
@@ -235,10 +255,18 @@ const { setupTest } = fixturesModule,
 
       await runWithSetupModule(setupTest, runRememberSortTest);
     });
+  },
+  registerAllNotesTestsFour = function registerAllNotesTestsFour(): void {
+    test("escape blurs a control above the table and down focuses the first row", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, runRailEscapeTest);
+    });
   };
 
 describe("all notes screen", () => {
   registerAllNotesTestsOne();
   registerAllNotesTestsTwo();
   registerAllNotesTestsThree();
+  registerAllNotesTestsFour();
 });

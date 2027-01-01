@@ -3754,6 +3754,32 @@ describe("collection screen loads", () => {
     rendered.unmount();
   });
 
+  test("escape blurs a focused rail control and the next down arrow focuses the first row", async () => {
+    expect.hasAssertions();
+
+    setupApi();
+    const rendered = renderCollection("/catalog/collections/1/view");
+    await waitLoaded();
+
+    const columnsButton = screen.getByRole("button", { name: "Columns" });
+    columnsButton.focus();
+    flushStagedWrites();
+    fireEvent.keyDown(columnsButton, { key: "Escape" });
+    await settle();
+
+    expect(columnsButton).not.toHaveFocus();
+
+    fireEvent.keyDown(document.body, { key: "ArrowDown" });
+    await settle();
+
+    const firstRow = requireValue(rows().item(0));
+    await waitFor(() => {
+      expect(firstRow).toHaveFocus();
+    });
+
+    rendered.unmount();
+  });
+
   test("ignores keyboard reorder when no row is focused", async () => {
     expect.hasAssertions();
 

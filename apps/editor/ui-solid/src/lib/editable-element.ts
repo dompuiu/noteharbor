@@ -54,6 +54,7 @@ const NON_TEXT_INPUT_TYPES = new Set([
   editableElementModule = {
     MODAL_SURFACE_SELECTOR,
     TABLE_RAIL_SELECTOR,
+    hasOwnTextEntry,
     isEditableElement,
     ownsPrintableShortcut: doesOwnPrintableShortcut,
   };

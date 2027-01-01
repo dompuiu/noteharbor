@@ -1,4 +1,5 @@
 import type AllNotesTableTypes from "./all-notes-table.types";
+import editableElementModule from "../lib/editable-element";
 import resolveListboxMove from "../lib/listbox-move";
 import tableColumnPanModule from "../lib/table-column-pan";
 
@@ -25,6 +26,56 @@ interface HandleAllNotesNavigationKeyOptions {
 }
 
 const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
+  { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR } = editableElementModule,
+  isFocusedChromeTarget = function isFocusedChromeTarget(
+    target: LockedEventTarget | null,
+    tableFocusAnchorReference: LockedReferenceObject<LockedHTMLElement | null>,
+  ): target is HTMLElement {
+    return (
+      target instanceof HTMLElement &&
+      target !== document.body &&
+      target !== document.documentElement &&
+      target === document.activeElement &&
+      target !== tableFocusAnchorReference.current &&
+      target.closest("tr.table-row-link") === null &&
+      target.closest(MODAL_SURFACE_SELECTOR) === null &&
+      target.closest(".select-dropdown") === null &&
+      target.closest(".scrape-conflict-overlay") === null &&
+      (target.closest(TABLE_RAIL_SELECTOR) !== null ||
+        target.closest(".table-shell") === null)
+    );
+  },
+  doesHandleFocusedChromeEscape = function doesHandleFocusedChromeEscape({
+    cursor,
+    event,
+    hasActiveFilters,
+    onClearFilters,
+    tableFocusAnchorRef,
+  }: HandleAllNotesEscapeKeyOptions): boolean {
+    const { target } = event;
+    if (!isFocusedChromeTarget(target, tableFocusAnchorRef)) {
+      return false;
+    }
+    event.preventDefault();
+    if (hasActiveFilters) {
+      onClearFilters();
+      return true;
+    }
+    target.blur();
+    cursor.clearRowCursor();
+    return true;
+  },
+  handleFilterEscape = function handleFilterEscape(
+    event: LockedDOMKeyboardEvent,
+    hasActiveFilters: boolean,
+    onClearFilters: () => void,
+  ): void {
+    if (!hasActiveFilters) {
+      return;
+    }
+    event.preventDefault();
+    onClearFilters();
+  },
   clearAllNotesCursorFocus = function clearAllNotesCursorFocus(
     cursor: TableCursor,
     event: LockedDOMKeyboardEvent,
@@ -37,24 +88,24 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     cursor.clearRowCursor();
     tableFocusAnchorReference.current?.focus({ preventScroll: true });
   },
-  handleAllNotesEscapeKey = function handleAllNotesEscapeKey({
-    cursor,
-    event,
-    hasActiveFilters,
-    onClearFilters,
-    tableFocusAnchorRef,
-  }: HandleAllNotesEscapeKeyOptions): void {
+  handleAllNotesEscapeKey = function handleAllNotesEscapeKey(
+    options: HandleAllNotesEscapeKeyOptions,
+  ): void {
+    if (doesHandleFocusedChromeEscape(options)) {
+      return;
+    }
+    const {
+      cursor,
+      event,
+      hasActiveFilters,
+      onClearFilters,
+      tableFocusAnchorRef,
+    } = options;
     if (cursor.activeNoteId !== undefined) {
       clearAllNotesCursorFocus(cursor, event, tableFocusAnchorRef);
       return;
     }
-
-    if (!hasActiveFilters) {
-      return;
-    }
-
-    event.preventDefault();
-    onClearFilters();
+    handleFilterEscape(event, hasActiveFilters, onClearFilters);
   },
   focusAllNotesEdgeRow = function focusAllNotesEdgeRow(
     cursor: TableCursor,

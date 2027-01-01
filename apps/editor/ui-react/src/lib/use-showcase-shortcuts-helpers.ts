@@ -23,7 +23,7 @@ type CardShortcut =
 const { findNodeById } = showcaseScreenModule,
   { listShowcaseStops, stopIndexForCard } = showcaseGridFocusModule,
   { findParentId } = showcaseTreeModule,
-  { isEditableElement } = editableElementModule,
+  { hasOwnTextEntry, isEditableElement } = editableElementModule,
   cardShortcutByKey = new Map<string, CardShortcut>([
     ["ArrowDown", "next"],
     ["ArrowLeft", "previous"],
@@ -155,21 +155,30 @@ const { findNodeById } = showcaseScreenModule,
     }
     return findNodeById(nodes, parentId);
   },
+  isNonTextEscape = function isNonTextEscape(
+    event: LockedDOMKeyboardEvent,
+    target: unknown,
+  ): boolean {
+    return (
+      event.key === "Escape" &&
+      target instanceof HTMLElement &&
+      !hasOwnTextEntry(target)
+    );
+  },
   isShowcaseShortcutEvent = function isShowcaseShortcutEvent(
     event: LockedDOMKeyboardEvent,
     isEnabled: boolean,
   ): boolean {
-    if (!isEnabled || isEditableElement(event.target)) {
-      return false;
-    }
-
+    const { target } = event;
     if (
-      event.target instanceof Element &&
-      event.target.closest("#app-sidebar")
+      !isEnabled ||
+      (isEditableElement(target) && !isNonTextEscape(event, target))
     ) {
       return false;
     }
-
+    if (target instanceof Element && target.closest("#app-sidebar")) {
+      return false;
+    }
     if (event.metaKey || event.ctrlKey || event.altKey) {
       return false;
     }

@@ -26,7 +26,10 @@ const { findNodeById: findNodeByIdSolid } = showcaseScreenModule,
     stopIndexForCard: stopIndexForCardSolid,
   } = showcaseGridFocusModule,
   { findParentId: findParentIdSolid } = showcaseTreeModule,
-  { isEditableElement: isEditableElementSolid } = editableElementModule,
+  {
+    hasOwnTextEntry: hasOwnTextEntrySolid,
+    isEditableElement: isEditableElementSolid,
+  } = editableElementModule,
   cardShortcutByKeySolid = new Map<string, CardShortcut>([
     ["ArrowDown", "next"],
     ["ArrowLeft", "previous"],
@@ -176,25 +179,35 @@ const { findNodeById: findNodeByIdSolid } = showcaseScreenModule,
     }
     return findNodeByIdSolid(nodesSolid, parentIdSolid);
   },
+  isSidebarTargetSolid = function isSidebarTargetSolid(
+    target: unknown,
+  ): boolean {
+    return target instanceof Element && target.closest("#app-sidebar") !== null;
+  },
+  isNonTextEscapeSolid = function isNonTextEscapeSolid(
+    eventSolid: LockedDOMKeyboardEvent,
+    targetSolid: unknown,
+  ): boolean {
+    return (
+      eventSolid.key === "Escape" &&
+      targetSolid instanceof HTMLElement &&
+      !hasOwnTextEntrySolid(targetSolid)
+    );
+  },
   isShowcaseShortcutEventSolid = function isShowcaseShortcutEventSolid(
     eventSolid: LockedDOMKeyboardEvent,
     isEnabledSolid: boolean,
   ): boolean {
-    if (!isEnabledSolid || isEditableElementSolid(eventSolid.target)) {
-      return false;
-    }
-
-    if (
-      eventSolid.target instanceof Element &&
-      eventSolid.target.closest("#app-sidebar")
-    ) {
-      return false;
-    }
-
-    if (eventSolid.metaKey || eventSolid.ctrlKey || eventSolid.altKey) {
-      return false;
-    }
-    return true;
+    const targetSolid = eventSolid.target;
+    return (
+      isEnabledSolid &&
+      (!isEditableElementSolid(targetSolid) ||
+        isNonTextEscapeSolid(eventSolid, targetSolid)) &&
+      !isSidebarTargetSolid(targetSolid) &&
+      !eventSolid.metaKey &&
+      !eventSolid.ctrlKey &&
+      !eventSolid.altKey
+    );
   },
   cardStopsForSolid = function cardStopsForSolid(
     rootSolid: LockedElement | null | undefined,

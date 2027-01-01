@@ -118,16 +118,34 @@ const { SHOWCASE_CARD_SELECTOR } = showcaseScreenModule,
     }
     return false;
   },
+  blurFocusedElement = function blurFocusedElement(
+    event: LockedDOMKeyboardEvent,
+    active: LockedElement | null,
+  ): void {
+    event.preventDefault();
+    if (active instanceof HTMLElement) {
+      active.blur();
+    }
+  },
+  isSectionFocus = function isSectionFocus(
+    context: Readonly<UseShowcaseShortcutsOptions>,
+    active: LockedElement | null,
+  ): boolean {
+    return (
+      active instanceof HTMLElement &&
+      active !== document.body &&
+      active !== document.documentElement &&
+      context.sectionRef.current?.contains(active) === true
+    );
+  },
   runEscape = function runEscape(
     context: Readonly<UseShowcaseShortcutsOptions>,
     event: LockedDOMKeyboardEvent,
   ): void {
-    const card = focusedCard(context);
-    if (card) {
-      event.preventDefault();
-      if (document.activeElement instanceof HTMLElement) {
-        document.activeElement.blur();
-      }
+    const card = focusedCard(context),
+      active = document.activeElement;
+    if (card || isSectionFocus(context, active)) {
+      blurFocusedElement(event, active);
       return;
     }
     if (!(context.drillDepth > 0)) {

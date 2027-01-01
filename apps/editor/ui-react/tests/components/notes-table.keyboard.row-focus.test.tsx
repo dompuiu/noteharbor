@@ -148,6 +148,22 @@ const { actionsButtonFor, rowCheckbox } = coreSupportModule,
 
       expect(currentHash()).not.toContain("slideshow");
     },
+  escapeControlAboveTableThenDownFocusesFirstRow =
+    async function escapeControlAboveTableThenDownFocusesFirstRow(): Promise<void> {
+      const user = setupTable([notePayload(1, "AAAA"), notePayload(2, "BBBB")]),
+        firstRow = await rowWithText("AAAA"),
+        columnsButton = screen.getByRole("button", { name: /Columns/ });
+
+      columnsButton.focus();
+      await user.keyboard("{Escape}");
+
+      expect(columnsButton).not.toHaveFocus();
+
+      await user.keyboard("{ArrowDown}");
+      await waitFor(() => {
+        expect(firstRow).toHaveFocus();
+      });
+    },
   spaceNestedCheckboxToggles =
     async function spaceNestedCheckboxToggles(): Promise<void> {
       const user = setupTable(),
@@ -205,6 +221,15 @@ const { actionsButtonFor, rowCheckbox } = coreSupportModule,
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, spaceNestedCheckboxToggles);
+    });
+
+    test("escape blurs a control above the table and down focuses the first row", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(
+        setupTest,
+        escapeControlAboveTableThenDownFocusesFirstRow,
+      );
     });
   };
 

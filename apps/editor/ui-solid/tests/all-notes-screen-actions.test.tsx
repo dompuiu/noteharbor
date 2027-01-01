@@ -1400,6 +1400,32 @@ describe("all notes screen actions", () => {
     rendered.unmount();
   });
 
+  test("escape blurs a focused rail control and the next down arrow focuses the first row", async () => {
+    expect.hasAssertions();
+
+    setupApi();
+    const rendered = renderScreen();
+    await waitLoaded();
+
+    const columnsButton = screen.getByRole("button", { name: "Columns" });
+    columnsButton.focus();
+    flushStagedWrites();
+    fireEvent.keyDown(columnsButton, { key: "Escape" });
+    await settle();
+
+    expect(columnsButton).not.toHaveFocus();
+
+    fireEvent.keyDown(document.body, { key: "ArrowDown" });
+    await settle();
+
+    const firstRow = requireElement(screen.getByText("One Leu").closest("tr"));
+    await waitFor(() => {
+      expect(firstRow).toHaveFocus();
+    });
+
+    rendered.unmount();
+  });
+
   test("invalidates the detail cache when collection ids change", async () => {
     expect.hasAssertions();
 

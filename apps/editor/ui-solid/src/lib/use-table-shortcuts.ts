@@ -660,6 +660,29 @@ const MODAL_SELECTOR =
     }
     return didHandleCollectionRenameKey(context);
   },
+  didHandleChromeEscapeKey = function didHandleChromeEscapeKey(
+    context: Readonly<KeyDownContext>,
+  ): boolean {
+    const { event, options, target } = context;
+    if (
+      event.key !== "Escape" ||
+      !context.isTableKeysActive ||
+      context.isEditable ||
+      !(target instanceof HTMLElement) ||
+      target === document.body ||
+      target === document.documentElement ||
+      target !== document.activeElement ||
+      target === options.tableFocusAnchorRef.current ||
+      !isScreenChrome(target, options) ||
+      doesOverlayOwnKeys(target)
+    ) {
+      return false;
+    }
+    event.preventDefault();
+    target.blur();
+    options.clearRowCursor();
+    return true;
+  },
   didHandleCreateNoteKey = function didHandleCreateNoteKey(
     context: Readonly<KeyDownContext>,
   ): boolean {
@@ -827,6 +850,7 @@ const MODAL_SELECTOR =
       didHandleHeaderEscapeKey(context) ||
       didHandleNonEditableKeys(context) ||
       didHandleCollectionShortcuts(context) ||
+      didHandleChromeEscapeKey(context) ||
       didHandleCreateNoteKey(context) ||
       didHandleRowActionsKey(context) ||
       didHandleRowFocusedKey(context);

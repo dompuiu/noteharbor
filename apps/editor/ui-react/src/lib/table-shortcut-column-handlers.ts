@@ -11,7 +11,12 @@ type ColumnKeyHandlers = TableShortcutTypes["columnKeyHandlers"];
 type UseTableShortcutsOptions = TableShortcutTypes["useTableShortcutsOptions"];
 type KeyContext = TableShortcutTypes["keyContext"];
 
-const { isEditableElement } = editableElementModule,
+interface ChromeEscapeFlags {
+  readonly isOnAnchor: boolean;
+  readonly isPageBackgroundFocused: boolean;
+}
+
+const { isEditableElement, MODAL_SURFACE_SELECTOR } = editableElementModule,
   { COLUMN_SCROLL_STEP } = tableColumnPanModule,
   { reorderShortcutDirection } = tableShortcutActionsModule,
   { isPageBackgroundTarget, isScreenChromeTarget } =
@@ -117,6 +122,49 @@ const { isEditableElement } = editableElementModule,
         ))
     );
   },
+  shouldBlurChromeEscape = function shouldBlurChromeEscape(
+    options: UseTableShortcutsOptions,
+    target: LockedEventTarget | null,
+    flags: Readonly<ChromeEscapeFlags>,
+  ): target is HTMLElement {
+    return (
+      !flags.isOnAnchor &&
+      !options.isCollectionEditing &&
+      target instanceof HTMLElement &&
+      target === document.activeElement &&
+      !flags.isPageBackgroundFocused &&
+      target.closest(MODAL_SURFACE_SELECTOR) === null
+    );
+  },
+  doesBlurChromeEscape = function doesBlurChromeEscape(
+    options: UseTableShortcutsOptions,
+    event: LockedDOMKeyboardEvent,
+    flags: Readonly<ChromeEscapeFlags>,
+  ): boolean {
+    const { target } = event;
+    if (!shouldBlurChromeEscape(options, target, flags)) {
+      return flags.isOnAnchor;
+    }
+    event.preventDefault();
+    target.blur();
+    options.clearRowCursor();
+    return true;
+  },
+  doesAnchorEscapeAfterFilters = function doesAnchorEscapeAfterFilters(
+    options: UseTableShortcutsOptions,
+    event: LockedDOMKeyboardEvent,
+    flags: Readonly<ChromeEscapeFlags>,
+  ): boolean {
+    if (options.hasActiveFilters) {
+      event.preventDefault();
+      options.setConditions([]);
+      if (flags.isPageBackgroundFocused) {
+        options.focusTableAnchor();
+      }
+      return true;
+    }
+    return doesBlurChromeEscape(options, event, flags);
+  },
   // Deselected-row state: one more Escape clears the filters, if any are set.
   // Focus stays where the press came from, except on the page background, where
   // It lands on the anchor.
@@ -124,21 +172,15 @@ const { isEditableElement } = editableElementModule,
     options: UseTableShortcutsOptions,
     event: LockedDOMKeyboardEvent,
   ): boolean {
-    const isOnAnchor = event.target === options.tableFocusAnchorRef.current,
-      isPageBackgroundFocused = isPageBackgroundTarget(
-        event.target ?? undefined,
-      );
-    if (!isAnchorEscapeTarget(options, event, isOnAnchor)) {
+    const { target } = event,
+      flags: ChromeEscapeFlags = {
+        isOnAnchor: target === options.tableFocusAnchorRef.current,
+        isPageBackgroundFocused: isPageBackgroundTarget(target ?? undefined),
+      };
+    if (!isAnchorEscapeTarget(options, event, flags.isOnAnchor)) {
       return false;
     }
-    if (options.hasActiveFilters) {
-      event.preventDefault();
-      options.setConditions([]);
-      if (isPageBackgroundFocused) {
-        options.focusTableAnchor();
-      }
-    }
-    return isOnAnchor || options.hasActiveFilters;
+    return doesAnchorEscapeAfterFilters(options, event, flags);
   },
   // Only an arrow press may consume the post-Escape resume intent; anything
   // Else means the user moved on.
