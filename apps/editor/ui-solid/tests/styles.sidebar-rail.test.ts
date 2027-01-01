@@ -181,3 +181,47 @@ describe("sidebar styles 11", () => {
     ]);
   });
 });
+
+// A focused move arrow already draws the global focus ring. Keeping the cursor
+// Ring on its row link or the hover border on the button stacks a second ring
+// On the row, so both yield while an arrow holds keyboard focus.
+describe("sidebar styles 12", () => {
+  test("a focused move arrow drops the row cursor ring", () => {
+    expect.hasAssertions();
+
+    expectCssBlock(
+      /\.sidebar-row:has\(\.sidebar-move-button:focus-visible\)\s+\.sidebar-link--cursor\s*\{(?<declarations>[^}]*)\}/,
+      [{ group: 1, patterns: [/box-shadow:\s*none/] }],
+    );
+    expectCssBlock(
+      /\.sidebar-row:has\(\.sidebar-move-button:focus-visible\)\s+\.sidebar-link--active\.sidebar-link--cursor\s*\{(?<declarations>[^}]*)\}/,
+      [
+        {
+          group: 1,
+          patterns: [/box-shadow:\s*inset 3px 0 0 var\(--rail-accent\)/],
+        },
+      ],
+    );
+  });
+});
+
+describe("sidebar styles 13", () => {
+  test("a focused move arrow keeps a single focus ring", () => {
+    expect.hasAssertions();
+
+    expectCssBlock(
+      /\.sidebar-move-button:hover:not\(:disabled\):not\(:focus-visible\)\s*\{(?<declarations>[^}]*)\}/,
+      [{ group: 1, patterns: [/border-color:\s*var\(--rail-accent\)/] }],
+    );
+    expectCssBlock(
+      /\.sidebar-move-button:hover:not\(:disabled\),\s*\n?\s*\.sidebar-move-button:focus-visible:not\(:disabled\)\s*\{(?<declarations>[^}]*)\}/,
+      [
+        {
+          absent: [/border-color/],
+          group: 1,
+          patterns: [/color:\s*var\(--rail-fg\)/],
+        },
+      ],
+    );
+  });
+});

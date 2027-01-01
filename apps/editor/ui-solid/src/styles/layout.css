@@ -458,15 +458,31 @@
   cursor: pointer;
 }
 
+/* Hover draws the accent border; keyboard focus keeps the single global
+   focus ring instead of stacking the border inside it. */
+.sidebar-move-button:hover:not(:disabled):not(:focus-visible) {
+  border-color: var(--rail-accent);
+}
+
 .sidebar-move-button:hover:not(:disabled),
 .sidebar-move-button:focus-visible:not(:disabled) {
-  border-color: var(--rail-accent);
   color: var(--rail-fg);
 }
 
 .sidebar-move-button:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+/* While a move arrow holds keyboard focus, its own ring is the focus
+   indicator; drop the row link's cursor ring so the row does not show two. */
+.sidebar-row:has(.sidebar-move-button:focus-visible) .sidebar-link--cursor {
+  box-shadow: none;
+}
+
+.sidebar-row:has(.sidebar-move-button:focus-visible)
+  .sidebar-link--active.sidebar-link--cursor {
+  box-shadow: inset 3px 0 0 var(--rail-accent);
 }
 
 .sidebar-row--dragging {
