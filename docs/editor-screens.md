@@ -67,9 +67,10 @@ the whole library. Collection sorting follows sidebar order.
 
 Filter, collection, and sort state live in the URL so Back from a note restores
 the view. Arrow keys move between rows, Enter opens a Note slideshow over the
-current filtered and sorted view, and Esc returns to the table. The slideshow
-offers Edit in its top bar and with `e`. The result count reports both visible
-notes and the number of collections.
+current filtered and sorted view, and Esc returns to the table. The focused row
+takes `e` edit, `d` delete, `c` copy, and `o` open its Options menu, while `a`
+adds a note. The slideshow offers Edit in its top bar and with `e`. The result
+count reports both visible notes and the number of collections.
 
 ## Import screen
 

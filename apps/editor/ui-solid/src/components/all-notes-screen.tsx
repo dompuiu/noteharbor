@@ -62,6 +62,7 @@ interface AllNotesRowsProperties {
   }[];
   readonly columns: readonly DomainTypes.TableColumn[];
   readonly conditions: readonly DomainTypes.FilterCondition[];
+  readonly editorOverlayOpen: boolean;
   readonly hasActiveFilters: boolean;
   readonly hideableColumns: readonly DomainTypes.TableColumn[];
   readonly lastVisibleDataColumnKey: string | undefined;
@@ -283,6 +284,7 @@ const { CATALOG_ROUTES } = routesModule,
         <AddNoteButton
           disabled={properties.collectionCount === 0}
           onClick={properties.onAddNote}
+          shortcut="a"
         />
         <SelectField
           ariaLabel="Collection"
@@ -308,9 +310,6 @@ const { CATALOG_ROUTES } = routesModule,
         new NullableReference<LockedHTMLInputElement>(),
       dragStateReference: LockedReferenceObject<TableViewTypes.DragState> = {
         current: { draggedNoteId: undefined, dropTarget: undefined },
-      },
-      focusedRowIdReference: LockedReferenceObject<number | undefined> = {
-        current: undefined,
       },
       lastRowFocusNoteIdReference: LockedReferenceObject<number | undefined> = {
         current: undefined,
@@ -344,7 +343,7 @@ const { CATALOG_ROUTES } = routesModule,
         table.cursor.markActiveNote(note.id);
         properties.onOpenNote(note);
       },
-      { rowHandlers } = useTableRowHandlers({
+      { rowActionsMenuMapRef, rowHandlers } = useTableRowHandlers({
         applyTagFilter: (tagName, options): void => {
           properties.onApplyTagFilter(tagName, options);
         },
@@ -358,7 +357,7 @@ const { CATALOG_ROUTES } = routesModule,
         editNote: (noteId): void => {
           properties.onEditNote(noteId);
         },
-        focusedRowIdRef: focusedRowIdReference,
+        focusedRowIdRef: table.cursor.focusedRowIdRef,
         hideThumbPreview: noop,
         insertNoteAfter: noop,
         lastRowFocusNoteIdRef: lastRowFocusNoteIdReference,
@@ -400,14 +399,31 @@ const { CATALOG_ROUTES } = routesModule,
       slideshowActive: () => properties.slideshowActive,
     });
     useAllNotesKeyboard({
+      allowCreateNote: (): boolean => properties.collectionCount > 0,
       columnPan: table.columnPan,
+      copyNote: (note): void => {
+        properties.onCopyNote(note);
+      },
       cursor: table.cursor,
+      deleteNote: (noteId): void => {
+        properties.onDeleteNote(noteId);
+      },
+      editNote: (noteId): void => {
+        properties.onEditNote(noteId);
+      },
+      editorOverlayOpen: (): boolean => properties.editorOverlayOpen,
       filterBarRef: filterBarReference,
       find: table.find,
+      focusedRowIdRef: table.cursor.focusedRowIdRef,
       hasActiveFilters: () => properties.hasActiveFilters,
       onClearFilters: (): void => {
         properties.onClearFilters();
       },
+      openCreateNote: (): void => {
+        properties.onAddNote();
+      },
+      orderedNotes: () => properties.notes,
+      rowActionsMenuMapRef,
       setShowShortcutsHelp: (isOpen: boolean): void => {
         setShowShortcutsHelp(isOpen);
       },
@@ -900,6 +916,7 @@ const { CATALOG_ROUTES } = routesModule,
               collectionOptions={collectionOptions()}
               columns={visibleColumns()}
               conditions={conditions()}
+              editorOverlayOpen={Boolean(editingNote()) || creatingNote()}
               hasActiveFilters={hasActiveFilters()}
               hideableColumns={hideableAllNotesColumns}
               lastVisibleDataColumnKey={lastVisibleDataColumnKey()}

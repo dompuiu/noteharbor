@@ -537,18 +537,39 @@ const { getAllNotes } = apiModule,
       anchorFocus = vi.fn<() => void>(),
       onClearFilters = vi.fn<() => void>(),
       setShowShortcutsHelp = vi.fn<(isOpen: boolean) => void>(),
+      openCreateNote = vi.fn<() => void>(),
+      editNote = vi.fn<(noteId: number) => void>(),
+      deleteNote = vi.fn<(noteId: number) => void>(),
+      copyNote = vi.fn<(note: DomainTypes.Note) => void>(),
+      notes = [makeNote({ id: ACTIVE_NOTE_ID })],
+      rowActionsMenu = { open: vi.fn<() => void>() },
+      rowActionsMap = new Map([[ACTIVE_NOTE_ID, rowActionsMenu]]),
+      focusedRowIdReference: LockedReferenceObject<number | undefined> = {
+        current: undefined,
+      },
       editable = document.createElement("input"),
       sidebar = document.createElement("div"),
       overlay = document.createElement("div"),
       anchor = document.createElement("button"),
+      [editorOverlayOpen, setEditorOverlayOpen] = createSignal(false),
+      [allowCreateNote, setAllowCreateNote] = createSignal(true),
       Probe = function Probe(): JSX.Element {
         useAllNotesKeyboard({
+          allowCreateNote,
           columnPan: pan,
+          copyNote,
           cursor,
+          deleteNote,
+          editNote,
+          editorOverlayOpen,
           filterBarRef: { current: { focus: filterFocus } },
           find,
+          focusedRowIdRef: focusedRowIdReference,
           hasActiveFilters,
           onClearFilters,
+          openCreateNote,
+          orderedNotes: (): readonly DomainTypes.Note[] => notes,
+          rowActionsMenuMapRef: { current: rowActionsMap },
           setShowShortcutsHelp,
           showShortcutsHelp,
           slideshowActive,
@@ -689,6 +710,63 @@ const { getAllNotes } = apiModule,
 
     dispatchKeyEvent(document.body, "ArrowRight", { modifiers: true });
     dispatchKeyEvent(document.body, "q");
+    setEditorOverlayOpen(true);
+    flushStagedWrites();
+    dispatchKeyEvent(document.body, "a");
+
+    expect(openCreateNote).not.toHaveBeenCalled();
+
+    setEditorOverlayOpen(false);
+    flushStagedWrites();
+    setAllowCreateNote(false);
+    flushStagedWrites();
+    dispatchKeyEvent(document.body, "a");
+
+    expect(openCreateNote).not.toHaveBeenCalled();
+
+    setAllowCreateNote(true);
+    flushStagedWrites();
+    dispatchKeyEvent(document.body, "a");
+
+    expect(openCreateNote).toHaveBeenCalledTimes(1);
+
+    {
+      const row = document.createElement("tr");
+      row.tabIndex = 0;
+      document.body.append(row);
+      cursor.rowElementMapRef.current.set(ACTIVE_NOTE_ID, row);
+      focusedRowIdReference.current = ACTIVE_NOTE_ID;
+      row.focus();
+      flushStagedWrites();
+      dispatchKeyEvent(row, "o");
+
+      expect(rowActionsMenu.open).toHaveBeenCalledTimes(1);
+
+      rowActionsMap.delete(ACTIVE_NOTE_ID);
+      dispatchKeyEvent(row, "o");
+      rowActionsMap.set(ACTIVE_NOTE_ID, rowActionsMenu);
+      dispatchKeyEvent(row, "e");
+      dispatchKeyEvent(row, "d");
+      dispatchKeyEvent(row, "c");
+      dispatchKeyEvent(row, "x");
+
+      expect(editNote).toHaveBeenCalledWith(ACTIVE_NOTE_ID);
+      expect(deleteNote).toHaveBeenCalledWith(ACTIVE_NOTE_ID);
+      expect(copyNote).toHaveBeenCalledWith(notes[0]);
+
+      focusedRowIdReference.current = undefined;
+      flushStagedWrites();
+      dispatchKeyEvent(row, "e");
+      dispatchKeyEvent(row, "o");
+
+      expect(editNote).toHaveBeenCalledTimes(1);
+
+      focusedRowIdReference.current = 999;
+      flushStagedWrites();
+      dispatchKeyEvent(row, "o");
+      dispatchKeyEvent(row, "e");
+      row.remove();
+    }
     rendered.unmount();
     editable.remove();
     sidebar.remove();

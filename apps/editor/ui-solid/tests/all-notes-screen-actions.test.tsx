@@ -307,6 +307,12 @@ const {
     document.body.append(input);
     fireEvent.keyDown(input, { key: "Escape" });
     input.remove();
+  },
+  focusOneLeuRow = function focusOneLeuRow(): HTMLElement {
+    const row = requireElement(screen.getByText("One Leu").closest("tr"));
+    row.focus();
+    flushStagedWrites();
+    return row;
   };
 
 describe("all notes screen actions", () => {
@@ -411,6 +417,75 @@ describe("all notes screen actions", () => {
     expect(
       screen.getByRole("dialog", { name: "Move note" }),
     ).toBeInTheDocument();
+
+    rendered.unmount();
+  });
+
+  test("row shortcuts open actions, edit, copy, delete and add a note", async () => {
+    expect.hasAssertions();
+
+    setupApi();
+    const clipboardWrite = vi.fn<(text: string) => Promise<void>>();
+    clipboardWrite.mockResolvedValue();
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: clipboardWrite },
+    });
+    const rendered = renderScreen();
+    await waitLoaded();
+
+    expect(screen.getByRole("button", { name: "Add note" })).toHaveAttribute(
+      "data-shortcut",
+      "a",
+    );
+
+    fireEvent.keyDown(focusOneLeuRow(), { key: "o" });
+    await settle();
+
+    expect(
+      screen.getByRole("menu", { name: "Actions for One Leu" }),
+    ).toBeInTheDocument();
+
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    await settle();
+
+    expect(
+      screen.queryByRole("menu", { name: "Actions for One Leu" }),
+    ).toBeNull();
+
+    fireEvent.keyDown(focusOneLeuRow(), { key: "e" });
+    await settle();
+
+    expect(screen.getByTestId("editor")).toHaveAttribute("data-note-id", "1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel editor" }));
+    await settle();
+    fireEvent.keyDown(focusOneLeuRow(), { key: "c" });
+    await settle();
+
+    expect(clipboardWrite).toHaveBeenCalledWith(
+      "One Leu\t\tFr. 1\t\t\t\tSER-1\t\tsilver\t",
+    );
+
+    fireEvent.keyDown(focusOneLeuRow(), { key: "d" });
+    await settle();
+    {
+      const dialog = screen.getByRole("dialog", {
+        name: "Delete Fr. 1 · One Leu?",
+      });
+      fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+      await settle();
+    }
+
+    expect(deleteNote).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(focusOneLeuRow(), { key: "a" });
+    await settle();
+
+    expect(screen.getByTestId("editor")).toHaveAttribute(
+      "data-note-id",
+      "undefined",
+    );
 
     rendered.unmount();
   });
