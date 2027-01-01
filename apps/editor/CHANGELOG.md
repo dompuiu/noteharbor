@@ -5,7 +5,9 @@ documented in this file.
 
 ## [Unreleased]
 
-### Fixed in Unreleased
+## [2.28.1] - 2027-01-01
+
+### Fixed in 2.28.1
 
 - Desktop: Open source and other `target="_blank"` links now open in the
   system browser from the Tauri app instead of being dropped by the WebView.
