@@ -85,6 +85,26 @@ const { CATALOG_ROUTES, renderSidebar, requireHtmlElement, setupTest } =
 
     expect(document.activeElement?.closest("#app-sidebar")).not.toBeNull();
   },
+  mouseLeaveClosesFocusedScenario =
+    async function mouseLeaveClosesFocusedScenario(): Promise<void> {
+      const user = userEvent.setup(),
+        { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+        dock = requireDock(container),
+        origin = document.createElement("button");
+      origin.textContent = "Row";
+      document.body.append(origin);
+      origin.focus();
+
+      await user.keyboard("{b}");
+      fireEvent.mouseEnter(dock);
+      fireEvent.mouseLeave(dock);
+
+      expect(container.querySelector(".sidebar-link--cursor")).toBeNull();
+      expect(dock).not.toHaveClass("sidebar-dock--open");
+      expect(document.activeElement).toBe(origin);
+
+      origin.remove();
+    },
   hoverEntryIgnoresFieldScenario =
     async function hoverEntryIgnoresFieldScenario(): Promise<void> {
       const user = userEvent.setup(),
@@ -118,6 +138,12 @@ describe("sidebar hover and focus", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, hoverTabScenario);
+  });
+
+  test("leaving the rail with the pointer closes it and focuses the page", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, mouseLeaveClosesFocusedScenario);
   });
 
   test("hover entry leaves text fields alone", async () => {

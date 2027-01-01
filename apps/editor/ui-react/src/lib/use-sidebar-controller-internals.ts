@@ -59,7 +59,6 @@ const { ownsPrintableShortcut } = editableElementModule,
   },
   useSidebarCursorState = function useSidebarCursorState(): SidebarCursorState {
     const [cursorIndex, setCursorIndex] = useState<number | undefined>(),
-      [hoverFocused, setHoverFocused] = useState(false),
       [hoverSuppressed, setHoverSuppressed] = useState(false),
       [pointerInside, setPointerInside] = useState(false),
       navReference = useRef<HTMLElement | null>(null),
@@ -67,14 +66,12 @@ const { ownsPrintableShortcut } = editableElementModule,
       pendingMoveFocusReference = useRef<RowTarget | undefined>(undefined);
     return {
       cursorIndex,
-      hoverFocused,
       hoverSuppressed,
       linksReference,
       navReference,
       pendingMoveFocusReference,
       pointerInside,
       setCursorIndex,
-      setHoverFocused,
       setHoverSuppressed,
       setPointerInside,
     };
@@ -182,9 +179,6 @@ const { ownsPrintableShortcut } = editableElementModule,
         base.pointerInside &&
         !base.hoverSuppressed &&
         !reorderActions.dragActive,
-      clearHoverFocused: (): void => {
-        base.setHoverFocused(false);
-      },
       enterFromHover: (): void => {
         base.setHoverSuppressed(false);
         cursorActions.openCursor();
@@ -226,7 +220,6 @@ const { ownsPrintableShortcut } = editableElementModule,
     return {
       cursorIndex: base.cursorIndex,
       groups: base.groups,
-      hoverFocused: base.hoverFocused,
       hoverSuppressed: base.hoverSuppressed,
       linksRef: base.linksReference,
       navRef: base.navReference,
@@ -234,7 +227,6 @@ const { ownsPrintableShortcut } = editableElementModule,
       pinned: base.pinned,
       pointerInside: base.pointerInside,
       setCursorIndex: base.setCursorIndex,
-      setHoverFocused: base.setHoverFocused,
       setHoverSuppressed: base.setHoverSuppressed,
       setPointerInside: base.setPointerInside,
       stopIndexByKey: new Map(base.stopIndexByKey),
@@ -274,19 +266,23 @@ const { ownsPrintableShortcut } = editableElementModule,
         if (!shouldFocusFromHover(runtime.base, runtime.reorderActions)) {
           return;
         }
-        runtime.base.setHoverFocused(true);
         runtime.cursorActions.focusFromHover();
       },
       handleDockMouseLeave: (): void => {
         runtime.base.setPointerInside(false);
         runtime.base.setHoverSuppressed(false);
-        if (!runtime.base.hoverFocused) {
+        if (runtime.base.pinned || runtime.reorderActions.dragActive) {
           return;
         }
-        runtime.base.setHoverFocused(false);
-        if (!runtime.reorderActions.dragActive) {
-          runtime.cursorActions.leaveCursor({ restoreFocus: true });
+        const active = document.activeElement,
+          hasSidebarFocus =
+            runtime.base.cursorIndex !== undefined ||
+            (active instanceof Node &&
+              runtime.base.navReference.current?.contains(active) === true);
+        if (!hasSidebarFocus) {
+          return;
         }
+        runtime.cursorActions.leaveCursor({ restoreFocus: true });
       },
       handleLinkClick: runtime.cursorActions.handleLinkClick,
       leaveDropTarget: runtime.reorderActions.leaveDropTarget,

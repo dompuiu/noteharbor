@@ -778,7 +778,6 @@ const { useCollections } = collectionsModule,
       >(),
       [pointerInside, setPointerInside] = createSignal(false),
       [hoverSuppressed, setHoverSuppressed] = createSignal(false),
-      [hoverFocused, setHoverFocused] = createSignal(false),
       navReference: LockedReferenceObject<LockedHTMLElement | undefined> = {
         current: undefined,
       },
@@ -834,7 +833,6 @@ const { useCollections } = collectionsModule,
         if (cursorIndex() !== undefined) {
           setCursorIndex(undefined);
         }
-        setHoverFocused(false);
         if (pointerInside()) {
           setHoverSuppressed(true);
         }
@@ -856,22 +854,25 @@ const { useCollections } = collectionsModule,
         ) {
           return;
         }
-        setHoverFocused(true);
         focusSidebarFromHoverFor(context, cursorContext);
       },
       handlePointerLeave = function handlePointerLeave(): void {
         setPointerInside(false);
         setHoverSuppressed(false);
-        if (!hoverFocused()) {
+        if (pinned() || dragContext.draggedRow() !== undefined) {
           return;
         }
-        setHoverFocused(false);
-        if (dragContext.draggedRow() === undefined) {
-          leaveCursorFor(cursorLeaveContext, { restoreFocus: true });
+        const active = document.activeElement,
+          hasSidebarFocus =
+            cursorIndex() !== undefined ||
+            (active instanceof Node &&
+              navReference.current?.contains(active) === true);
+        if (!hasSidebarFocus) {
+          return;
         }
+        leaveCursorFor(cursorLeaveContext, { restoreFocus: true });
       },
       handlePinClick = function handlePinClick(): void {
-        setHoverFocused(false);
         if (cursorIndex() !== undefined) {
           setCursorIndex(0);
         }
@@ -986,9 +987,6 @@ const { useCollections } = collectionsModule,
         const isInSidebar =
           event.target instanceof Node &&
           navReference.current?.contains(event.target) === true;
-        if (isInSidebar) {
-          setHoverFocused(false);
-        }
         if (
           !isInSidebar &&
           cursorIndex() === undefined &&
@@ -1111,7 +1109,6 @@ const { useCollections } = collectionsModule,
         id: number | string,
         event: LockedDOMDragEvent<LockedHTMLDivElement>,
       ): void {
-        setHoverFocused(false);
         startDragFor(dragContext, scope, id, event);
       },
       stopIndex: function stopIndex(key: string): number {

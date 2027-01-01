@@ -148,7 +148,6 @@ const { useCollections } = collectionsModule,
   handleSidebarFocusLeft = function handleSidebarFocusLeft(
     controller: SidebarController,
   ): void {
-    controller.setHoverFocused(false);
     if (controller.pointerInside) {
       controller.setHoverSuppressed(true);
     }
