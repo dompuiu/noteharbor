@@ -544,18 +544,21 @@ const { createShowcase, reorderCollections } = apiModule,
       const user = userEvent.setup();
       await renderSidebar(CATALOG_ROUTES.collection(1));
 
-      const dock = requireDock();
+      const dock = requireDock(),
+        pageAnchor = screen.getByTestId("page-anchor");
+      pageAnchor.focus();
       fireEvent.mouseEnter(dock);
-      screen.getByRole("link", { name: "Default" }).focus();
       flushStagedWrites();
 
+      expect(document.activeElement).toHaveTextContent("Default");
+      expect(dock).not.toHaveClass("sidebar-dock--open");
       expect(dock).not.toHaveClass("sidebar-dock--hover-closed");
 
       await user.keyboard("{Escape}");
       flushStagedWrites();
 
       expect(dock).toHaveClass("sidebar-dock--hover-closed");
-      expect(document.activeElement).toBe(screen.getByTestId("page-anchor"));
+      expect(document.activeElement).toBe(pageAnchor);
 
       fireEvent.mouseLeave(dock);
       fireEvent.mouseEnter(dock);
@@ -569,13 +572,17 @@ const { createShowcase, reorderCollections } = apiModule,
       await renderSidebar(CATALOG_ROUTES.collection(1));
 
       const dock = requireDock();
-      fireEvent.mouseEnter(dock);
       screen.getByTestId("page-anchor").focus();
+      fireEvent.mouseEnter(dock);
+      flushStagedWrites();
+
+      expect(document.activeElement).toHaveTextContent("Default");
+      expect(dock).not.toHaveClass("sidebar-dock--open");
 
       await user.keyboard("{ArrowDown}");
       flushStagedWrites();
 
-      expect(document.activeElement).toHaveTextContent("Default");
+      expect(document.activeElement).toHaveTextContent("Archive");
       expect(dock).toHaveClass("sidebar-dock--open");
     },
   hoverTabEntryScenario =
@@ -584,14 +591,17 @@ const { createShowcase, reorderCollections } = apiModule,
       await renderSidebar(CATALOG_ROUTES.collection(1));
 
       const dock = requireDock();
-      fireEvent.mouseEnter(dock);
       screen.getByTestId("page-anchor").focus();
+      fireEvent.mouseEnter(dock);
+      flushStagedWrites();
+
+      expect(document.activeElement).toHaveTextContent("Default");
+      expect(dock).not.toHaveClass("sidebar-dock--open");
 
       await user.keyboard("{Tab}");
       flushStagedWrites();
 
-      expect(document.activeElement).toHaveTextContent("Default");
-      expect(dock).toHaveClass("sidebar-dock--open");
+      expect(document.activeElement?.closest("#app-sidebar")).not.toBeNull();
     },
   hoverEntryIgnoresFieldScenario =
     async function hoverEntryIgnoresFieldScenario(): Promise<void> {
@@ -826,13 +836,13 @@ describe("sidebar keyboard cursor", () => {
     await runWithSetupModule(resetScenario, hoverFocusLostClosesScenario);
   });
 
-  test("an arrow enters a hovered rail from the page", async () => {
+  test("hovering the rail focuses its active option", async () => {
     expect.hasAssertions();
 
     await runWithSetupModule(resetScenario, hoverArrowEntryScenario);
   });
 
-  test("tab enters a hovered rail from the page", async () => {
+  test("tab moves within the hover-focused rail", async () => {
     expect.hasAssertions();
 
     await runWithSetupModule(resetScenario, hoverTabEntryScenario);

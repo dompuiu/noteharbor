@@ -1,3 +1,4 @@
+/* oxlint-disable eslint/max-lines -- Sidebar cursor actions keep open, leave, and hover-focus transitions beside their shared focus references. */
 import { type Dispatch, type SetStateAction, useRef } from "react";
 import sidebarModelModule, {
   type CursorStop,
@@ -43,6 +44,7 @@ interface SidebarCursorActionResult {
     isInSidebar: boolean,
   ) => void;
   readonly handleLinkClick: (to: string) => void;
+  readonly focusFromHover: () => void;
   readonly leaveCursor: (options?: { readonly restoreFocus?: boolean }) => void;
   readonly openCursor: () => void;
 }
@@ -77,6 +79,39 @@ const {
       return;
     }
     focusPageFallback(context.pageFocusRef);
+  },
+  focusedStopIndex = function focusedStopIndex(): number {
+    const active = document.activeElement;
+    if (
+      !(active instanceof HTMLElement) ||
+      !active.matches(".sidebar-link, .sidebar-pin")
+    ) {
+      return -1;
+    }
+    {
+      const index = Number(active.dataset.sidebarIndex);
+      if (!Number.isInteger(index)) {
+        return -1;
+      }
+      return index;
+    }
+  },
+  focusFromHover = function focusFromHover(
+    context: Readonly<SidebarCursorContext>,
+  ): void {
+    const active = document.activeElement,
+      index = activeStopIndex(context.cursorStops, context.pathname),
+      link = context.linksRef.current[index];
+    if (isPageFocus(active, context.navRef.current)) {
+      Reflect.set(context.returnFocusReference, "current", active);
+    } else {
+      Reflect.set(context.returnFocusReference, "current", undefined);
+    }
+    if (link) {
+      link.focus({ preventScroll: true });
+      return;
+    }
+    context.navRef.current?.focus({ preventScroll: true });
   },
   openCursor = function openCursor(
     context: Readonly<SidebarCursorContext>,
@@ -129,6 +164,24 @@ const {
       context.setCursorIndex(nextIndex);
     }
   },
+  nextIndex = function nextIndex(
+    context: Readonly<SidebarCursorContext>,
+    command: "next" | "previous",
+    current: number | undefined,
+  ): number {
+    const count = context.cursorStops.length,
+      step = cursorStepFor(command);
+    if (current !== undefined) {
+      return steppedCursorIndex(current, step, count);
+    }
+    {
+      const focused = focusedStopIndex();
+      if (focused === -1) {
+        return 0;
+      }
+      return (focused + step + count) % count;
+    }
+  },
   stepCursor = function stepCursor(
     context: Readonly<SidebarCursorContext>,
     command: "next" | "previous" | "first" | "last",
@@ -141,10 +194,7 @@ const {
       context.setCursorIndex(context.cursorStops.length - 1);
       return;
     }
-    const count = context.cursorStops.length;
-    context.setCursorIndex((current) =>
-      steppedCursorIndex(current, cursorStepFor(command), count),
-    );
+    context.setCursorIndex((current) => nextIndex(context, command, current));
   },
   doesHandleTabFor = function doesHandleTabFor(
     context: Readonly<SidebarCursorContext>,
@@ -267,6 +317,7 @@ const {
     context: Readonly<SidebarCursorContext>,
   ): SidebarCursorActionResult {
     return {
+      focusFromHover: focusFromHover.bind(undefined, context),
       focusRowAfterMove: (scope, rowId): void => {
         focusRowAfterMove(context, scope, rowId);
       },

@@ -145,6 +145,17 @@ const { useCollections } = collectionsModule,
       Reflect.set(reference, "current", element);
     };
   },
+  handleSidebarFocusLeft = function handleSidebarFocusLeft(
+    controller: SidebarController,
+  ): void {
+    controller.setHoverFocused(false);
+    if (controller.pointerInside) {
+      controller.setHoverSuppressed(true);
+    }
+    if (controller.cursorIndex !== undefined) {
+      controller.setCursorIndex(undefined);
+    }
+  },
   createNavBlurHandler = function createNavBlurHandler(
     controller: SidebarController,
   ): (event: LockedReactFocusEvent<LockedHTMLElement>) => void {
@@ -155,11 +166,8 @@ const { useCollections } = collectionsModule,
       }
       const isFocusLeft =
         !(next instanceof Node) || !event.currentTarget.contains(next);
-      if (controller.cursorIndex !== undefined && isFocusLeft) {
-        controller.setCursorIndex(undefined);
-      }
       if (isFocusLeft) {
-        controller.setHoverSuppressed(true);
+        handleSidebarFocusLeft(controller);
       }
     };
   },
@@ -206,14 +214,8 @@ const { useCollections } = collectionsModule,
     readonly onMouseLeave: () => void;
   } {
     return {
-      onMouseEnter: (): void => {
-        controller.setPointerInside(true);
-        controller.setHoverSuppressed(false);
-      },
-      onMouseLeave: (): void => {
-        controller.setPointerInside(false);
-        controller.setHoverSuppressed(false);
-      },
+      onMouseEnter: controller.handleDockMouseEnter,
+      onMouseLeave: controller.handleDockMouseLeave,
     };
   },
   SidebarSurface = function SidebarSurface({

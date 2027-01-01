@@ -28,6 +28,7 @@ interface LandPendingMoveFocusOptions {
 
 interface SidebarKeyDownOptions {
   readonly canEnterFromHover: boolean;
+  readonly clearHoverFocused: () => void;
   readonly enterFromHover: () => void;
   readonly handleCursorKey: (
     event: LockedDOMKeyboardEvent,
@@ -116,7 +117,9 @@ const { ownsPrintableShortcut } = editableElementModule,
       return;
     }
     const isInSidebar = isSidebarEventTarget(event, options.navRef);
-
+    if (isInSidebar) {
+      options.clearHoverFocused();
+    }
     if (shouldEnterFromHover(options, event, isInSidebar)) {
       event.preventDefault();
       options.enterFromHover();

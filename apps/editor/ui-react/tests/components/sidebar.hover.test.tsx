@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/max-lines-per-function, eslint/no-magic-numbers, eslint/one-var -- Sidebar hover scenarios share fixtures and group focus probes. */
+/* oxlint-disable eslint/max-lines-per-function, eslint/max-statements, eslint/no-magic-numbers, eslint/one-var, vitest/max-expects -- Sidebar hover scenarios share fixtures and group focus probes. */
 import { describe, expect, test, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
 import runWithSetupModule from "../support/run-with-setup";
@@ -33,33 +33,57 @@ const { CATALOG_ROUTES, renderSidebar, requireHtmlElement, setupTest } =
     async function hoverFocusLostClosesScenario(): Promise<void> {
       const user = userEvent.setup(),
         { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
-        dock = requireDock(container);
+        dock = requireDock(container),
+        pageAnchor = screen.getByTestId("page-anchor");
 
+      pageAnchor.focus();
       fireEvent.mouseEnter(dock);
-      screen.getByRole("link", { name: "Default" }).focus();
+
+      expect(document.activeElement).toHaveTextContent("Default");
+      expect(dock).not.toHaveClass("sidebar-dock--open");
+      expect(dock).not.toHaveClass("sidebar-dock--hover-closed");
+
       await user.keyboard("{Escape}");
 
       expect(dock).toHaveClass("sidebar-dock--hover-closed");
-      expect(document.activeElement).toBe(screen.getByTestId("page-anchor"));
+      expect(document.activeElement).toBe(pageAnchor);
 
       fireEvent.mouseLeave(dock);
       fireEvent.mouseEnter(dock);
 
       expect(dock).not.toHaveClass("sidebar-dock--hover-closed");
+      expect(document.activeElement).toHaveTextContent("Default");
     },
-  hoverEntryScenario = async function hoverEntryScenario(
-    key: string,
-  ): Promise<void> {
+  hoverArrowScenario = async function hoverArrowScenario(): Promise<void> {
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       dock = requireDock(container);
 
-    fireEvent.mouseEnter(dock);
     screen.getByTestId("page-anchor").focus();
-    await user.keyboard(key);
+    fireEvent.mouseEnter(dock);
 
     expect(document.activeElement).toHaveTextContent("Default");
+    expect(dock).not.toHaveClass("sidebar-dock--open");
+
+    await user.keyboard("{ArrowDown}");
+
+    expect(document.activeElement).toHaveTextContent("Archive");
     expect(dock).toHaveClass("sidebar-dock--open");
+  },
+  hoverTabScenario = async function hoverTabScenario(): Promise<void> {
+    const user = userEvent.setup(),
+      { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      dock = requireDock(container);
+
+    screen.getByTestId("page-anchor").focus();
+    fireEvent.mouseEnter(dock);
+
+    expect(document.activeElement).toHaveTextContent("Default");
+    expect(dock).not.toHaveClass("sidebar-dock--open");
+
+    await user.keyboard("{Tab}");
+
+    expect(document.activeElement?.closest("#app-sidebar")).not.toBeNull();
   },
   hoverEntryIgnoresFieldScenario =
     async function hoverEntryIgnoresFieldScenario(): Promise<void> {
@@ -84,20 +108,16 @@ describe("sidebar hover and focus", () => {
     await runWithSetupModule(setupTest, hoverFocusLostClosesScenario);
   });
 
-  test("an arrow enters a hovered rail from the page", async () => {
+  test("hovering the rail focuses its active option", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      await hoverEntryScenario("{ArrowDown}");
-    });
+    await runWithSetupModule(setupTest, hoverArrowScenario);
   });
 
-  test("tab enters a hovered rail from the page", async () => {
+  test("tab moves within the hover-focused rail", async () => {
     expect.hasAssertions();
 
-    await runWithSetupModule(setupTest, async () => {
-      await hoverEntryScenario("{Tab}");
-    });
+    await runWithSetupModule(setupTest, hoverTabScenario);
   });
 
   test("hover entry leaves text fields alone", async () => {

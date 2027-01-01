@@ -47,6 +47,7 @@ const { createShowcase, getShowcases, reorderShowcases } = apiModule,
       flushStagedWrites();
 
       expect(dock).not.toHaveClass("sidebar-dock--open");
+      expect(document.activeElement).toHaveTextContent("Default");
 
       fireEvent.click(nav);
       fireEvent.mouseLeave(dock);
@@ -178,7 +179,7 @@ vi.mock("../src/components/showcase-screen", async () => {
 });
 
 describe("sidebar interactions", () => {
-  test("stays closed without JavaScript hover state and toggles pinning", async () => {
+  test("focuses on hover, closes when the pointer leaves and toggles pinning", async () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, runHoverFocusStaysClosedAndPin);

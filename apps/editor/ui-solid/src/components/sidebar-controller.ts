@@ -496,6 +496,24 @@ const { useCollections } = collectionsModule,
     }
     focusPageFallback({ focus: context.pageFocus });
   },
+  focusSidebarFromHoverFor = function focusSidebarFromHoverFor(
+    context: Readonly<SidebarActionContext>,
+    cursor: Readonly<SidebarCursorContext>,
+  ): void {
+    const active = document.activeElement;
+    if (isPageFocus(active, cursor.navReference.current)) {
+      cursor.returnFocus.current = active;
+    } else {
+      cursor.returnFocus.current = undefined;
+    }
+    const index = activeStopIndex(cursor.stops(), context.pathname()),
+      element = stopElement(cursor, index);
+    if (element) {
+      element.focus({ preventScroll: true });
+      return;
+    }
+    cursor.navReference.current?.focus({ preventScroll: true });
+  },
   openCursorFor = function openCursorFor(
     context: Readonly<SidebarActionContext>,
     cursor: Readonly<SidebarCursorContext>,
@@ -542,6 +560,28 @@ const { useCollections } = collectionsModule,
     }
     activateItemStop(context, stop?.item);
   },
+  focusedSidebarStopIndex = function focusedSidebarStopIndex(
+    cursor: Readonly<SidebarCursorContext>,
+  ): number {
+    const active = document.activeElement;
+    if (
+      !(active instanceof HTMLElement) ||
+      !active.matches(".sidebar-link, .sidebar-pin")
+    ) {
+      return -1;
+    }
+    for (const [index, stop] of cursor.stops().entries()) {
+      const element = cursor.stopElements.get(stop.key);
+      if (
+        element !== undefined &&
+        (element === active ||
+          element.closest(".sidebar-row")?.contains(active) === true)
+      ) {
+        return index;
+      }
+    }
+    return -1;
+  },
   stepCursorFor = function stepCursorFor(
     cursor: Readonly<SidebarCursorContext>,
     command: "next" | "previous" | "first" | "last",
@@ -556,13 +596,17 @@ const { useCollections } = collectionsModule,
       return;
     }
     cursor.setCursorIndex((current) => {
-      if (current === undefined) {
-        return 0;
+      let index = current;
+      if (index === undefined) {
+        index = focusedSidebarStopIndex(cursor);
+        if (index === -1) {
+          return 0;
+        }
       }
       if (command === "next") {
-        return (current + 1 + count) % count;
+        return (index + 1 + count) % count;
       }
-      return (current - 1 + count) % count;
+      return (index - 1 + count) % count;
     });
   },
   doesHandleTabFor = function doesHandleTabFor(
@@ -734,6 +778,7 @@ const { useCollections } = collectionsModule,
       >(),
       [pointerInside, setPointerInside] = createSignal(false),
       [hoverSuppressed, setHoverSuppressed] = createSignal(false),
+      [hoverFocused, setHoverFocused] = createSignal(false),
       navReference: LockedReferenceObject<LockedHTMLElement | undefined> = {
         current: undefined,
       },
@@ -783,10 +828,14 @@ const { useCollections } = collectionsModule,
         }
         const isFocusLeft =
           next === null || !event.currentTarget.contains(next);
-        if (cursorIndex() !== undefined && isFocusLeft) {
+        if (!isFocusLeft) {
+          return;
+        }
+        if (cursorIndex() !== undefined) {
           setCursorIndex(undefined);
         }
-        if (isFocusLeft) {
+        setHoverFocused(false);
+        if (pointerInside()) {
           setHoverSuppressed(true);
         }
       },
@@ -796,12 +845,33 @@ const { useCollections } = collectionsModule,
       handlePointerEnter = function handlePointerEnter(): void {
         setPointerInside(true);
         setHoverSuppressed(false);
+        const active = document.activeElement;
+        if (
+          pinned() ||
+          cursorIndex() !== undefined ||
+          dragContext.draggedRow() !== undefined ||
+          ownsPrintableShortcut(active ?? undefined) ||
+          (active instanceof Node &&
+            navReference.current?.contains(active) === true)
+        ) {
+          return;
+        }
+        setHoverFocused(true);
+        focusSidebarFromHoverFor(context, cursorContext);
       },
       handlePointerLeave = function handlePointerLeave(): void {
         setPointerInside(false);
         setHoverSuppressed(false);
+        if (!hoverFocused()) {
+          return;
+        }
+        setHoverFocused(false);
+        if (dragContext.draggedRow() === undefined) {
+          leaveCursorFor(cursorLeaveContext, { restoreFocus: true });
+        }
       },
       handlePinClick = function handlePinClick(): void {
+        setHoverFocused(false);
         if (cursorIndex() !== undefined) {
           setCursorIndex(0);
         }
@@ -916,6 +986,9 @@ const { useCollections } = collectionsModule,
         const isInSidebar =
           event.target instanceof Node &&
           navReference.current?.contains(event.target) === true;
+        if (isInSidebar) {
+          setHoverFocused(false);
+        }
         if (
           !isInSidebar &&
           cursorIndex() === undefined &&
@@ -1038,6 +1111,7 @@ const { useCollections } = collectionsModule,
         id: number | string,
         event: LockedDOMDragEvent<LockedHTMLDivElement>,
       ): void {
+        setHoverFocused(false);
         startDragFor(dragContext, scope, id, event);
       },
       stopIndex: function stopIndex(key: string): number {

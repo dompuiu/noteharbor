@@ -4,6 +4,7 @@
 import sidebarModelModule, { type RowTarget } from "./sidebar-model";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useRef, useState } from "react";
+import editableElementModule from "./editable-element";
 import sidebarControllerEffectsModule from "./sidebar-controller-effects";
 import useSidebarCursorActions from "./use-sidebar-cursor-actions";
 import useSidebarItemActions from "./use-sidebar-item-actions";
@@ -33,7 +34,8 @@ interface SidebarRuntime {
   readonly reorderActions: SidebarReorderActions;
 }
 
-const { sidebarGroups, cursorStopsFor } = sidebarModelModule,
+const { ownsPrintableShortcut } = editableElementModule,
+  { sidebarGroups, cursorStopsFor } = sidebarModelModule,
   {
     useDiscardPendingOnRoute,
     useLandPendingMoveFocus,
@@ -57,6 +59,7 @@ const { sidebarGroups, cursorStopsFor } = sidebarModelModule,
   },
   useSidebarCursorState = function useSidebarCursorState(): SidebarCursorState {
     const [cursorIndex, setCursorIndex] = useState<number | undefined>(),
+      [hoverFocused, setHoverFocused] = useState(false),
       [hoverSuppressed, setHoverSuppressed] = useState(false),
       [pointerInside, setPointerInside] = useState(false),
       navReference = useRef<HTMLElement | null>(null),
@@ -64,12 +67,14 @@ const { sidebarGroups, cursorStopsFor } = sidebarModelModule,
       pendingMoveFocusReference = useRef<RowTarget | undefined>(undefined);
     return {
       cursorIndex,
+      hoverFocused,
       hoverSuppressed,
       linksReference,
       navReference,
       pendingMoveFocusReference,
       pointerInside,
       setCursorIndex,
+      setHoverFocused,
       setHoverSuppressed,
       setPointerInside,
     };
@@ -177,6 +182,9 @@ const { sidebarGroups, cursorStopsFor } = sidebarModelModule,
         base.pointerInside &&
         !base.hoverSuppressed &&
         !reorderActions.dragActive,
+      clearHoverFocused: (): void => {
+        base.setHoverFocused(false);
+      },
       enterFromHover: (): void => {
         base.setHoverSuppressed(false);
         cursorActions.openCursor();
@@ -218,6 +226,7 @@ const { sidebarGroups, cursorStopsFor } = sidebarModelModule,
     return {
       cursorIndex: base.cursorIndex,
       groups: base.groups,
+      hoverFocused: base.hoverFocused,
       hoverSuppressed: base.hoverSuppressed,
       linksRef: base.linksReference,
       navRef: base.navReference,
@@ -225,11 +234,28 @@ const { sidebarGroups, cursorStopsFor } = sidebarModelModule,
       pinned: base.pinned,
       pointerInside: base.pointerInside,
       setCursorIndex: base.setCursorIndex,
+      setHoverFocused: base.setHoverFocused,
       setHoverSuppressed: base.setHoverSuppressed,
       setPointerInside: base.setPointerInside,
       stopIndexByKey: new Map(base.stopIndexByKey),
       togglePinned: base.togglePinned,
     };
+  },
+  shouldFocusFromHover = function shouldFocusFromHover(
+    base: LockNode<SidebarBase>,
+    reorderActions: LockNode<SidebarReorderActions>,
+  ): boolean {
+    const active = document.activeElement;
+    return (
+      base.cursorIndex === undefined &&
+      !base.pinned &&
+      !reorderActions.dragActive &&
+      !ownsPrintableShortcut(active ?? undefined) &&
+      !(
+        active instanceof Node &&
+        base.navReference.current?.contains(active) === true
+      )
+    );
   },
   buildSidebarActions = function buildSidebarActions(runtime: View): Fields {
     return {
@@ -241,6 +267,26 @@ const { sidebarGroups, cursorStopsFor } = sidebarModelModule,
       handleActionClick: (item): void => {
         runtime.itemActions.runNewAction(item.actionKind);
         runtime.cursorActions.leaveCursor();
+      },
+      handleDockMouseEnter: (): void => {
+        runtime.base.setPointerInside(true);
+        runtime.base.setHoverSuppressed(false);
+        if (!shouldFocusFromHover(runtime.base, runtime.reorderActions)) {
+          return;
+        }
+        runtime.base.setHoverFocused(true);
+        runtime.cursorActions.focusFromHover();
+      },
+      handleDockMouseLeave: (): void => {
+        runtime.base.setPointerInside(false);
+        runtime.base.setHoverSuppressed(false);
+        if (!runtime.base.hoverFocused) {
+          return;
+        }
+        runtime.base.setHoverFocused(false);
+        if (!runtime.reorderActions.dragActive) {
+          runtime.cursorActions.leaveCursor({ restoreFocus: true });
+        }
       },
       handleLinkClick: runtime.cursorActions.handleLinkClick,
       leaveDropTarget: runtime.reorderActions.leaveDropTarget,
