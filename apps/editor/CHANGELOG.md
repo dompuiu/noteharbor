@@ -5,6 +5,13 @@ documented in this file.
 
 ## [Unreleased]
 
+## [2.28.5] - 2027-01-01
+
+### Fixed in 2.28.5
+
+- Sidebar: hovering the rail focuses its active option without painting a
+  focus ring until a key is pressed, including on first load.
+
 ## [2.28.4] - 2027-01-01
 
 ### Fixed in 2.28.4
