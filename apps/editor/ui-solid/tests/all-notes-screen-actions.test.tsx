@@ -1,4 +1,4 @@
-/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, eslint/max-statements, eslint/one-var, typescript/prefer-readonly-parameter-types, unicorn/prefer-global-this, vitest/max-expects -- All notes screen integration tests drive router, API mocks, overlays, filters, find, sort and slideshow flows. */
+/* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, eslint/max-statements, eslint/one-var, typescript/prefer-readonly-parameter-types, unicorn/prefer-global-this, vitest/max-expects -- All notes screen integration tests drive router, API mocks, overlays, filters, find, sort, slideshow and row action flows. */
 import {
   createRouter,
   defineRoutes,
@@ -103,7 +103,14 @@ vi.mock("../src/components/note-edit-form", () => {
   return { default: MockNoteEditForm };
 });
 
-const { getAllNotes, getCollections, getNote, getNotes } = apiModule,
+const {
+    deleteNote,
+    getAllNotes,
+    getCollections,
+    getNote,
+    getNotes,
+    moveNotes,
+  } = apiModule,
   { CollectionsProvider, useCollections } = collectionsModule,
   { ToastProvider } = toastModule,
   { makeCollection, makeNote, makeTag } = fixturesModule,
@@ -164,12 +171,23 @@ const { getAllNotes, getCollections, getNote, getNotes } = apiModule,
       </button>
     );
   },
+  CollectionCountsProbe = function CollectionCountsProbe(): JSX.Element {
+    const collections = useCollections();
+    return (
+      <output data-testid="collection-counts">
+        {collections.collections
+          .map((collection) => `${collection.id}:${collection.note_count}`)
+          .join(",")}
+      </output>
+    );
+  },
   Page = function Page(): JSX.Element {
     return (
       <ToastProvider>
         <CollectionsProvider>
           <LocationProbe />
           <RefreshCollectionsProbe />
+          <CollectionCountsProbe />
           <AllNotesScreen />
         </CollectionsProvider>
       </ToastProvider>
@@ -393,6 +411,202 @@ describe("all notes screen actions", () => {
     expect(
       screen.getByRole("dialog", { name: "Move note" }),
     ).toBeInTheDocument();
+
+    rendered.unmount();
+  });
+
+  test("copies note details and reports clipboard failures", async () => {
+    expect.hasAssertions();
+
+    setupApi();
+    const clipboardWrite = vi.fn<(text: string) => Promise<void>>();
+    clipboardWrite.mockResolvedValue();
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: clipboardWrite },
+    });
+    const rendered = renderScreen();
+    await waitLoaded();
+    // Escape with no row or filter clears nothing and leaves the screen open.
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await settle();
+
+    expect(
+      screen.getByRole("heading", { name: "All notes" }),
+    ).toBeInTheDocument();
+
+    const actionsButton = screen.getByRole("button", {
+      name: "Actions for One Leu",
+    });
+    fireEvent.click(actionsButton);
+    await settle();
+    fireEvent.click(
+      within(
+        screen.getByRole("menu", { name: "Actions for One Leu" }),
+      ).getByRole("menuitem", { name: "Copy details" }),
+    );
+    await settle();
+
+    expect(clipboardWrite).toHaveBeenCalledWith(
+      "One Leu\t\tFr. 1\t\t\t\tSER-1\t\tsilver\t",
+    );
+    await expect(
+      screen.findByText("Note details copied"),
+    ).resolves.toBeInTheDocument();
+
+    clipboardWrite.mockRejectedValueOnce(new Error("clipboard fail"));
+    fireEvent.click(actionsButton);
+    await settle();
+    fireEvent.click(
+      within(
+        screen.getByRole("menu", { name: "Actions for One Leu" }),
+      ).getByRole("menuitem", { name: "Copy details" }),
+    );
+    await settle();
+
+    await expect(
+      screen.findByText("clipboard fail"),
+    ).resolves.toBeInTheDocument();
+
+    rendered.unmount();
+  });
+
+  test("deletes a note with cancel, failure and success", async () => {
+    expect.hasAssertions();
+
+    setupApi();
+    vi.mocked(deleteNote).mockResolvedValue({ note: makeNote() });
+    const rendered = renderScreen();
+    await waitLoaded();
+
+    const openDelete = async function openDelete(): Promise<void> {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Actions for One Leu" }),
+      );
+      await settle();
+      fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+      await settle();
+    };
+
+    await openDelete();
+    fireEvent.click(
+      within(
+        screen.getByRole("dialog", { name: "Delete Fr. 1 · One Leu?" }),
+      ).getByRole("button", { name: "Cancel" }),
+    );
+    await settle();
+
+    expect(deleteNote).not.toHaveBeenCalled();
+    expect(screen.getByText("One Leu")).toBeInTheDocument();
+
+    vi.mocked(deleteNote).mockRejectedValueOnce(new Error("delete fail"));
+    await openDelete();
+    fireEvent.click(
+      within(
+        screen.getByRole("dialog", { name: "Delete Fr. 1 · One Leu?" }),
+      ).getByRole("button", { name: "Delete" }),
+    );
+    await settle();
+
+    await expect(screen.findByText("delete fail")).resolves.toBeInTheDocument();
+
+    vi.mocked(deleteNote).mockResolvedValueOnce({ note: makeNote() });
+    await openDelete();
+    fireEvent.click(
+      within(
+        screen.getByRole("dialog", { name: "Delete Fr. 1 · One Leu?" }),
+      ).getByRole("button", { name: "Delete" }),
+    );
+    await settle();
+
+    await expect(
+      screen.findByText("Note deleted"),
+    ).resolves.toBeInTheDocument();
+    expect(
+      screen.queryByRole("dialog", { name: "Delete Fr. 1 · One Leu?" }),
+    ).toBeNull();
+    expect(deleteNote).toHaveBeenLastCalledWith(1, 1);
+
+    rendered.unmount();
+  });
+
+  test("moves notes, updates collection counts, stays and navigates", async () => {
+    expect.hasAssertions();
+
+    setupApi();
+    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
+    vi.mocked(moveNotes).mockResolvedValue({ notes: [] });
+    const rendered = renderScreen();
+    await waitLoaded();
+
+    const openMove = async function openMove(): Promise<void> {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Actions for One Leu" }),
+      );
+      await settle();
+      fireEvent.click(screen.getByRole("menuitem", { name: "Move to…" }));
+      await settle();
+    };
+    const submitMove = async function submitMove(): Promise<void> {
+      fireEvent.submit(
+        requireElement(document.querySelector(".move-dialog-form")),
+      );
+      await settle();
+    };
+
+    await openMove();
+    let dialog = screen.getByRole("dialog", { name: "Move note" });
+    fireEvent.click(
+      within(dialog).getByRole("combobox", { name: "Collection" }),
+    );
+    flushStagedWrites();
+    fireEvent.click(screen.getByRole("option", { name: "Default" }));
+    await settle();
+    await submitMove();
+
+    expect(moveNotes).not.toHaveBeenCalled();
+    expect(screen.getByTestId("collection-counts")).toHaveTextContent(
+      "1:2,2:1",
+    );
+    expect(screen.queryByRole("dialog", { name: "Move note" })).toBeNull();
+
+    await openMove();
+    dialog = screen.getByRole("dialog", { name: "Move note" });
+    fireEvent.click(
+      within(dialog).getByRole("checkbox", {
+        name: "Show Archive after moving",
+      }),
+    );
+    flushStagedWrites();
+    await submitMove();
+    await waitLoaded();
+
+    expect(moveNotes).toHaveBeenCalledWith({
+      ids: [1],
+      position: { mode: "end", referenceId: undefined },
+      sourceCollectionId: 1,
+      targetCollectionId: 2,
+    });
+    await expect(
+      screen.findByText("Moved to Archive."),
+    ).resolves.toBeInTheDocument();
+    expect(screen.getByTestId("collection-counts")).toHaveTextContent(
+      "1:1,2:2",
+    );
+    expect(screen.getByTestId("location")).toHaveTextContent(
+      "/catalog/all-notes",
+    );
+
+    vi.mocked(moveNotes).mockClear();
+    await openMove();
+    await submitMove();
+    await waitFor(() => {
+      expect(screen.getByTestId("location")).toHaveTextContent(
+        "/catalog/collections/2",
+      );
+    });
+
+    expect(moveNotes).toHaveBeenCalledTimes(1);
 
     rendered.unmount();
   });
