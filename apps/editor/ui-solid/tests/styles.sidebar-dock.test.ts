@@ -177,3 +177,16 @@ describe("sidebar styles 11", () => {
     );
   });
 });
+
+describe("sidebar styles 12", () => {
+  test("hover focus suppresses the ring until a key clears the class", () => {
+    expect.hasAssertions();
+
+    expect(styles).toMatch(
+      /\.sidebar-dock--hover-focus \.sidebar-link:focus-visible,\s*\n?\.sidebar-dock--hover-focus \.sidebar-pin:focus-visible\s*\{[^}]*outline:\s*none/,
+    );
+    expect(styles).toMatch(
+      /\.sidebar-dock--hover-focus \.sidebar-link--pending:focus-visible\s*\{[^}]*outline:\s*1px dashed/,
+    );
+  });
+});

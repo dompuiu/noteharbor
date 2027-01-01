@@ -75,6 +75,7 @@ interface SidebarCursorLeaveContext {
   readonly cursor: Readonly<SidebarCursorContext>;
   readonly pageFocus: () => void;
   readonly returnFocus: LockedReferenceObject<LockedHTMLElement | undefined>;
+  readonly setHoverFocused: Setter<boolean>;
 }
 
 interface SidebarDropInput {
@@ -110,6 +111,7 @@ interface SidebarController {
   readonly handlePinClick: () => void;
   readonly handlePointerEnter: () => void;
   readonly handlePointerLeave: () => void;
+  readonly hoverFocused: Accessor<boolean>;
   readonly hoverSuppressed: Accessor<boolean>;
   readonly isOpen: Accessor<boolean>;
   readonly leaveDropTarget: (scope: RowScope, id: number | string) => void;
@@ -489,6 +491,7 @@ const { useCollections } = collectionsModule,
     context: Readonly<SidebarCursorLeaveContext>,
     { restoreFocus = false }: { readonly restoreFocus?: boolean } = {},
   ): void {
+    context.setHoverFocused(false);
     context.cursor.setCursorIndex(undefined);
     const returnFocus = takeReturnFocus(restoreFocus, context.returnFocus);
     if (returnFocus && doesRestoreReturnFocus(returnFocus)) {
@@ -778,6 +781,7 @@ const { useCollections } = collectionsModule,
       >(),
       [pointerInside, setPointerInside] = createSignal(false),
       [hoverSuppressed, setHoverSuppressed] = createSignal(false),
+      [hoverFocused, setHoverFocused] = createSignal(false),
       navReference: LockedReferenceObject<LockedHTMLElement | undefined> = {
         current: undefined,
       },
@@ -819,6 +823,7 @@ const { useCollections } = collectionsModule,
         cursor: cursorContext,
         pageFocus: options.focusPage,
         returnFocus,
+        setHoverFocused,
       },
       handleNavBlur = function handleNavBlur(event: LockedDOMFocusEvent): void {
         let next: Node | null = document.activeElement;
@@ -830,6 +835,7 @@ const { useCollections } = collectionsModule,
         if (!isFocusLeft) {
           return;
         }
+        setHoverFocused(false);
         if (cursorIndex() !== undefined) {
           setCursorIndex(undefined);
         }
@@ -855,6 +861,7 @@ const { useCollections } = collectionsModule,
           return;
         }
         focusSidebarFromHoverFor(context, cursorContext);
+        setHoverFocused(true);
       },
       handlePointerLeave = function handlePointerLeave(): void {
         setPointerInside(false);
@@ -873,6 +880,7 @@ const { useCollections } = collectionsModule,
         leaveCursorFor(cursorLeaveContext, { restoreFocus: true });
       },
       handlePinClick = function handlePinClick(): void {
+        setHoverFocused(false);
         if (cursorIndex() !== undefined) {
           setCursorIndex(0);
         }
@@ -981,6 +989,9 @@ const { useCollections } = collectionsModule,
       const handleKeyDown = function handleKeyDown(
         event: LockedDOMKeyboardEvent,
       ): void {
+        if (hoverFocused()) {
+          setHoverFocused(false);
+        }
         if (shouldIgnoreSidebarKey(event)) {
           return;
         }
@@ -1053,6 +1064,7 @@ const { useCollections } = collectionsModule,
       handlePinClick,
       handlePointerEnter,
       handlePointerLeave,
+      hoverFocused,
       hoverSuppressed,
       isOpen: (): boolean =>
         cursorIndex() !== undefined || dragContext.draggedRow() !== undefined,

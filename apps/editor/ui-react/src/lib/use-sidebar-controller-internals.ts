@@ -60,18 +60,21 @@ const { ownsPrintableShortcut } = editableElementModule,
   useSidebarCursorState = function useSidebarCursorState(): SidebarCursorState {
     const [cursorIndex, setCursorIndex] = useState<number | undefined>(),
       [hoverSuppressed, setHoverSuppressed] = useState(false),
+      [hoverFocused, setHoverFocused] = useState(false),
       [pointerInside, setPointerInside] = useState(false),
       navReference = useRef<HTMLElement | null>(null),
       linksReference = useRef<(LockedHTMLElement | null)[]>([]),
       pendingMoveFocusReference = useRef<RowTarget | undefined>(undefined);
     return {
       cursorIndex,
+      hoverFocused,
       hoverSuppressed,
       linksReference,
       navReference,
       pendingMoveFocusReference,
       pointerInside,
       setCursorIndex,
+      setHoverFocused,
       setHoverSuppressed,
       setPointerInside,
     };
@@ -126,6 +129,7 @@ const { ownsPrintableShortcut } = editableElementModule,
       pathname: base.pathname,
       runNewAction: itemActions.runNewAction,
       setCursorIndex: base.setCursorIndex,
+      setHoverFocused: base.setHoverFocused,
       togglePinned: base.togglePinned,
     });
   },
@@ -179,6 +183,9 @@ const { ownsPrintableShortcut } = editableElementModule,
         base.pointerInside &&
         !base.hoverSuppressed &&
         !reorderActions.dragActive,
+      clearHoverFocus: (): void => {
+        base.setHoverFocused(false);
+      },
       enterFromHover: (): void => {
         base.setHoverSuppressed(false);
         cursorActions.openCursor();
@@ -220,6 +227,7 @@ const { ownsPrintableShortcut } = editableElementModule,
     return {
       cursorIndex: base.cursorIndex,
       groups: base.groups,
+      hoverFocused: base.hoverFocused,
       hoverSuppressed: base.hoverSuppressed,
       linksRef: base.linksReference,
       navRef: base.navReference,
@@ -227,6 +235,7 @@ const { ownsPrintableShortcut } = editableElementModule,
       pinned: base.pinned,
       pointerInside: base.pointerInside,
       setCursorIndex: base.setCursorIndex,
+      setHoverFocused: base.setHoverFocused,
       setHoverSuppressed: base.setHoverSuppressed,
       setPointerInside: base.setPointerInside,
       stopIndexByKey: new Map(base.stopIndexByKey),
@@ -270,6 +279,7 @@ const { ownsPrintableShortcut } = editableElementModule,
       },
       handleDockMouseLeave: (): void => {
         runtime.base.setPointerInside(false);
+        runtime.base.setHoverFocused(false);
         runtime.base.setHoverSuppressed(false);
         if (runtime.base.pinned || runtime.reorderActions.dragActive) {
           return;

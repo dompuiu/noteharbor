@@ -505,6 +505,20 @@
   outline: none;
 }
 
+/* Hover focuses the active row so the keyboard can continue from it before
+   any key is pressed: keep that focus without painting a ring. A keydown
+   clears the class, so keyboard focus shows its ring again. The pending
+   row keeps its dashed hairline while its focus ring is suppressed. */
+.sidebar-dock--hover-focus .sidebar-link:focus-visible,
+.sidebar-dock--hover-focus .sidebar-pin:focus-visible {
+  outline: none;
+}
+
+.sidebar-dock--hover-focus .sidebar-link--pending:focus-visible {
+  outline: 1px dashed var(--rail-control-border);
+  outline-offset: -2px;
+}
+
 /* Collapsed: icon-only rail. Link labels drop away, but each category keeps
    its tinted marker so the sections stay legible as categories. The indented
    rule flattens so the icons centre in the 64px rail. */

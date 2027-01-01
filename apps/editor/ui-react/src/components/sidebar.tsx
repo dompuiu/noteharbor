@@ -35,6 +35,13 @@ interface SidebarModel {
   readonly pathname: string;
 }
 
+interface SidebarDockFlags {
+  readonly isHoverClosed: boolean;
+  readonly isHoverFocused: boolean;
+  readonly isOpen: boolean;
+  readonly isPinned: boolean;
+}
+
 interface SidebarSurfaceProperties {
   readonly controller: SidebarController;
   readonly dockClassName: string;
@@ -92,19 +99,20 @@ const { useCollections } = collectionsModule,
   { useToastHost } = toastModule,
   { SidebarFooter, SidebarGroups, SidebarHead } = sidebarChromeModule,
   sidebarDockClassName = function sidebarDockClassName(
-    isPinned: boolean,
-    isOpen: boolean,
-    isHoverClosed: boolean,
+    flags: Readonly<SidebarDockFlags>,
   ): string {
     const classes = ["sidebar-dock"];
-    if (isPinned) {
+    if (flags.isPinned) {
       classes.push("sidebar-dock--pinned");
     }
-    if (isOpen) {
+    if (flags.isOpen) {
       classes.push("sidebar-dock--open");
     }
-    if (isHoverClosed) {
+    if (flags.isHoverClosed) {
       classes.push("sidebar-dock--hover-closed");
+    }
+    if (flags.isHoverFocused) {
+      classes.push("sidebar-dock--hover-focus");
     }
     return classes.join(" ");
   },
@@ -148,6 +156,7 @@ const { useCollections } = collectionsModule,
   handleSidebarFocusLeft = function handleSidebarFocusLeft(
     controller: SidebarController,
   ): void {
+    controller.setHoverFocused(false);
     if (controller.pointerInside) {
       controller.setHoverSuppressed(true);
     }
@@ -234,12 +243,14 @@ const { useCollections } = collectionsModule,
   },
   Sidebar = function Sidebar(properties: SidebarProperties): JSX.Element {
     const model = useSidebarModel(properties),
-      dockClassName = sidebarDockClassName(
-        model.controller.pinned,
-        model.controller.cursorIndex !== undefined ||
+      dockClassName = sidebarDockClassName({
+        isHoverClosed: model.controller.hoverSuppressed,
+        isHoverFocused: model.controller.hoverFocused,
+        isOpen:
+          model.controller.cursorIndex !== undefined ||
           model.controller.dragActive,
-        model.controller.hoverSuppressed,
-      );
+        isPinned: model.controller.pinned,
+      });
     return (
       <SidebarSurface
         controller={model.controller}

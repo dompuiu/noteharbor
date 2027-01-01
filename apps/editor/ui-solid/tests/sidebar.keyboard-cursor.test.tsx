@@ -566,6 +566,25 @@ const { createShowcase, reorderCollections } = apiModule,
 
       expect(dock).not.toHaveClass("sidebar-dock--hover-closed");
     },
+  hoverRingSuppressedScenario =
+    async function hoverRingSuppressedScenario(): Promise<void> {
+      const user = userEvent.setup();
+      await renderSidebar(CATALOG_ROUTES.collection(1));
+
+      const dock = requireDock();
+      screen.getByTestId("page-anchor").focus();
+      fireEvent.mouseEnter(dock);
+      flushStagedWrites();
+
+      expect(document.activeElement).toHaveTextContent("Default");
+      expect(dock).toHaveClass("sidebar-dock--hover-focus");
+
+      await user.keyboard("{ArrowDown}");
+      flushStagedWrites();
+
+      expect(document.activeElement).toHaveTextContent("Archive");
+      expect(dock).not.toHaveClass("sidebar-dock--hover-focus");
+    },
   hoverArrowEntryScenario =
     async function hoverArrowEntryScenario(): Promise<void> {
       const user = userEvent.setup();
@@ -857,6 +876,12 @@ describe("sidebar keyboard cursor", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(resetScenario, hoverFocusLostClosesScenario);
+  });
+
+  test("hover focus hides its ring until a key is pressed", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(resetScenario, hoverRingSuppressedScenario);
   });
 
   test("hovering the rail focuses its active option", async () => {

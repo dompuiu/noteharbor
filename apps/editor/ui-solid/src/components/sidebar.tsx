@@ -118,6 +118,7 @@ const { ItemIcon } = sidebarIconModule,
           "sidebar-dock",
           {
             "sidebar-dock--hover-closed": controller.hoverSuppressed(),
+            "sidebar-dock--hover-focus": controller.hoverFocused(),
             "sidebar-dock--open": controller.isOpen(),
             "sidebar-dock--pinned": controller.pinned(),
           },

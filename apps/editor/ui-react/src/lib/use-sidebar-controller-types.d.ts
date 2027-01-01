@@ -32,6 +32,7 @@ declare global {
       readonly label: string;
       readonly items: readonly SidebarItem[];
     }[];
+    readonly hoverFocused: boolean;
     readonly hoverSuppressed: boolean;
     readonly linksRef: LockedReferenceObject<
       readonly (LockedHTMLElement | null)[]
@@ -41,6 +42,7 @@ declare global {
     readonly pinned: boolean;
     readonly pointerInside: boolean;
     readonly setCursorIndex: Dispatch<SetStateAction<number | undefined>>;
+    readonly setHoverFocused: Dispatch<SetStateAction<boolean>>;
     readonly setHoverSuppressed: Dispatch<SetStateAction<boolean>>;
     readonly setPointerInside: Dispatch<SetStateAction<boolean>>;
     readonly stopIndexByKey: Map<string, number>;
@@ -69,6 +71,7 @@ declare global {
   }
   interface SidebarCursorState {
     readonly cursorIndex: number | undefined;
+    readonly hoverFocused: boolean;
     readonly hoverSuppressed: boolean;
     readonly linksReference: LockedReferenceObject<
       readonly (LockedHTMLElement | null)[]
@@ -79,6 +82,7 @@ declare global {
     >;
     readonly pointerInside: boolean;
     readonly setCursorIndex: Dispatch<SetStateAction<number | undefined>>;
+    readonly setHoverFocused: Dispatch<SetStateAction<boolean>>;
     readonly setHoverSuppressed: Dispatch<SetStateAction<boolean>>;
     readonly setPointerInside: Dispatch<SetStateAction<boolean>>;
   }

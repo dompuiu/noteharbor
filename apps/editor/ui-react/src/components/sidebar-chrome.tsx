@@ -133,6 +133,7 @@ const { ItemIcon } = sidebarIconModule,
     controller: SidebarController,
   ): () => void {
     return (): void => {
+      controller.setHoverFocused(false);
       if (controller.cursorIndex !== undefined) {
         controller.setCursorIndex(controller.pinIndex);
       }

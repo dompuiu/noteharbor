@@ -25,6 +25,7 @@ interface UseSidebarCursorActionsOptions {
   readonly pathname: string;
   readonly runNewAction: (actionKind: SidebarItem["actionKind"]) => void;
   readonly setCursorIndex: Dispatch<SetStateAction<number | undefined>>;
+  readonly setHoverFocused: Dispatch<SetStateAction<boolean>>;
   readonly togglePinned: () => void;
 }
 
@@ -70,6 +71,7 @@ const {
     context: Readonly<SidebarCursorContext>,
     { restoreFocus = false }: { readonly restoreFocus?: boolean } = {},
   ): void {
+    context.setHoverFocused(false);
     context.setCursorIndex(undefined);
     const returnFocus = takeReturnFocus(
       restoreFocus,
@@ -107,6 +109,7 @@ const {
     } else {
       Reflect.set(context.returnFocusReference, "current", undefined);
     }
+    context.setHoverFocused(true);
     if (link) {
       link.focus({ preventScroll: true });
       return;
@@ -117,6 +120,7 @@ const {
     context: Readonly<SidebarCursorContext>,
   ): void {
     const active = document.activeElement;
+    context.setHoverFocused(false);
     if (isPageFocus(active, context.navRef.current)) {
       Reflect.set(context.returnFocusReference, "current", active);
     } else {
