@@ -60,7 +60,7 @@ const { prepareFile } = formatStagedFormat,
     classifyOxfmtFile: (root, file, { isIgnored, requireFiles }) => {
       const path = resolve(root, file),
         stats = statSync(path, { throwIfNoEntry: false });
-      if (stats === undefined || !stats.isFile()) {
+      if (stats?.isFile() !== true) {
         if (requireFiles) {
           throw new Error(`${file} is not a file`);
         }
