@@ -105,7 +105,7 @@ const resolveSteppedTarget = function resolveSteppedTarget(
     records: readonly T[],
     { draggedId, placement, targetId }: Readonly<DroppedOrderOptions<T>>,
   ): readonly T["id"][] | undefined {
-    if (draggedId === null || draggedId === undefined) {
+    if (draggedId === undefined) {
       return undefined;
     }
     const indices = findDropIndices(records, draggedId, targetId),

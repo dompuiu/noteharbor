@@ -223,7 +223,7 @@ const { imageSlots, pickImage } = noteFormModule,
         slotSolid: ImageSlot,
         fileSolid: LockedFile | undefined,
       ): void {
-        if (!fileSolid || !fileSolid.type.startsWith("image/")) {
+        if (fileSolid?.type.startsWith("image/") !== true) {
           return;
         }
         setPendingImagesValueSolid((currentSolid) => ({

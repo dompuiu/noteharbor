@@ -15,11 +15,7 @@ yanked = "warn"
 unmaintained = "none"
 # Any unsound advisory fails until it is reviewed and ignored with a reason.
 unsound = "all"
-ignore = [
-  # Fixed in glib 0.20, but tauri's GTK3 stack pins ^0.18. The unsound
-  # iterator is not used by this code.
-  { id = "RUSTSEC-2024-0429", reason = "glib ^0.18 is pinned by tauri's gtk stack; VariantStrIter is unused" },
-]
+ignore = []
 # Offline, a database older than 90 days fails the check.
 maximum-db-staleness = "P90D"
 unused-ignored-advisory = "deny"
@@ -40,7 +36,6 @@ allow = [
   "ISC",
   "MIT",
   "MIT-0",
-  "NCSA", # UIUC, via libfuzzer-sys
   "Unicode-3.0", # required by the icu crates
   "Unlicense",
   "Zlib",

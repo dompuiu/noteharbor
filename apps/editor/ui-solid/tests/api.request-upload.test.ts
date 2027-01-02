@@ -72,8 +72,11 @@ const {
     };
   },
   createFakeXhr = function createFakeXhr(): FakeXhrController {
-    const listeners: Record<string, () => void> = {},
-      uploadListeners: Record<string, (event: ProgressSource) => void> = {},
+    const listeners: Record<string, (() => void) | undefined> = {},
+      uploadListeners: Record<
+        string,
+        ((event: ProgressSource) => void) | undefined
+      > = {},
       xhr = {
         addEventListener: function addEventListener(
           type: string,

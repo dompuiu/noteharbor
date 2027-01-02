@@ -78,7 +78,7 @@ const { filterChipUnits, computeFilterChipPlan } = tableFilterChipsModule,
   isFilterField = function isFilterField(
     value: string,
   ): value is DomainTypes.FilterField {
-    return filterFieldNames.some((field) => field === value);
+    return (filterFieldNames as readonly string[]).includes(value);
   },
   asField = function asField(value: string): DomainTypes.FilterField {
     if (isFilterField(value)) {

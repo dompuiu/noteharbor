@@ -65,13 +65,11 @@ const normalizePmgDescription = function normalizePmgDescription(
     // ("500 Lei SB445 1944"): strip it so the trailing amount anchor matches.
     // The token starts with letters and contains digits, so pure-alpha
     // Currency names ("Lei", "Mark") are untouched.
-    return (
-      denominationSource
-        .replace(/\s+[A-Za-z]+-?\d+[A-Za-z0-9-]*$/, "")
-        // "Pick Unlisted" is PMG's placeholder when no Pick number exists.
-        .replace(/\s+Pick(?:\s+Unlisted)?$/i, "")
-        .trim()
-    );
+    return denominationSource
+      .replace(/\s+[A-Za-z]+-?\d+[A-Za-z0-9-]*$/, "")
+      // "Pick Unlisted" is PMG's placeholder when no Pick number exists.
+      .replace(/\s+Pick(?:\s+Unlisted)?$/i, "")
+      .trim();
   },
   matchPmgDenomination = function matchPmgDenomination(
     denominationSource: string,

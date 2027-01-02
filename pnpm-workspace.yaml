@@ -14,3 +14,7 @@ allowBuilds:
 onlyBuiltDependencies:
   - esbuild
   - sharp
+
+peerDependencyRules:
+  allowedVersions:
+    "@testing-library/jest-dom": "8"

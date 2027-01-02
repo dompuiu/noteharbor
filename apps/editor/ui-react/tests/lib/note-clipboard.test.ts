@@ -100,15 +100,16 @@ const {
   },
   runMixedTags = function runMixedTags(): void {
     const mixedShapeNote = makeNote({}),
-      row =
-        (Reflect.set(mixedShapeNote, "tags", [
+      row = (
+        Reflect.set(mixedShapeNote, "tags", [
           "plain",
           undefined,
           { id: 3, name: "named" },
           { id: 4 },
           { id: 5, name: undefined },
         ]),
-        formatNoteAsTsvRow(mixedShapeNote)),
+        formatNoteAsTsvRow(mixedShapeNote)
+      ),
       tagsCell = row.split("\t", TAGS_CELL_INDEX + 1)[TAGS_CELL_INDEX];
 
     expect(tagsCell).toBe("plain, named");
@@ -185,9 +186,10 @@ describe("formatNoteAsTsvRow part 3", () => {
 
     await runWithSetupModule(setupTest, () => {
       const nonArrayTagsNote = makeNote({}),
-        row =
-          (Reflect.set(nonArrayTagsNote, "tags", "silver"),
-          formatNoteAsTsvRow(nonArrayTagsNote));
+        row = (
+          Reflect.set(nonArrayTagsNote, "tags", "silver"),
+          formatNoteAsTsvRow(nonArrayTagsNote)
+        );
 
       expect(row.split("\t", TAGS_CELL_INDEX + 1)[TAGS_CELL_INDEX]).toBe("");
     });

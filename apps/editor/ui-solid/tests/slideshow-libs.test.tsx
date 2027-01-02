@@ -708,7 +708,7 @@ describe("paced move and image preload", () => {
       imagePreloadCacheModule.preloadImage({ source: "" }),
     ).toBeUndefined();
     expect(
-      imagePreloadCacheModule.preloadImage({ source: 42 as unknown as string }),
+      imagePreloadCacheModule.preloadImage({ source: 42 }),
     ).toBeUndefined();
     expect(imagePreloadCacheModule.getPreloadedImage()).toBeUndefined();
     expect(
