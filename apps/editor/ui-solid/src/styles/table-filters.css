@@ -1186,4 +1186,45 @@
   .table-columns-toggle {
     display: none;
   }
+
+  /* Once the field and the icon cluster no longer fit at their full widths,
+     both give way. The field keeps its 280px floor while it still fits beside
+     the actions; the old 400px track is what let the two overlap at 640px. */
+  .table-rail--chips-own-line {
+    grid-template-columns: minmax(0, 400px) minmax(124px, 1fr);
+  }
+}
+
+@container table-shell (max-width: 437px) {
+  /* Below the field's 280px floor the rail stacks instead of squeezing: field,
+     then the chip/hint line, then the action cluster. JS still computes the
+     chip budget against the full rail width, matching the full-width row. */
+  .table-rail,
+  .table-rail--chips-own-line {
+    grid-template-areas:
+      "field"
+      "chips"
+      "actions";
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .table-search--scoped {
+    width: 100%;
+    min-width: 0;
+    flex-basis: auto;
+  }
+
+  .table-rail-actions {
+    justify-self: end;
+  }
+}
+
+@container table-shell (max-width: 299px) {
+  /* Phone-width cards keep every field control inside the frame: tighten the
+     inner rhythm before dropping anything the collector may need. */
+  .table-search--scoped {
+    gap: 4px;
+    padding: 0 6px 0 8px;
+  }
 }

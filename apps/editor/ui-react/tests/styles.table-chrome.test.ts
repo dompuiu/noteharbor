@@ -29,9 +29,10 @@ const {
           absent: [/clip:\s*rect/],
           group: 1,
           patterns: [
-            /flex:\s*1\s+1\s+0/,
+            /flex:\s*1\s+1\s+280px/,
             /min-width:\s*0/,
-            /text-overflow:\s*ellipsis/,
+            /white-space:\s*normal/,
+            /overflow-wrap:\s*anywhere/,
             /font-variant-numeric:\s*tabular-nums/,
           ],
         },
@@ -140,7 +141,8 @@ describe("table styles 3", () => {
 });
 
 // The footer is a band below the table card, not an overlay and not part of
-// The bordered shell: it keeps its own fixed-size slot, on one line.
+// The bordered shell: it keeps its own fixed-size slot, wrapping its keys below
+// The summary when the two no longer share a line.
 describe("table styles 4", () => {
   test("the footer hint sits outside the table shell", () => {
     expect.hasAssertions();

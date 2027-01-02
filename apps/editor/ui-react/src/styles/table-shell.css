@@ -288,6 +288,43 @@
   background: var(--surface);
 }
 
+/* Below the width that fits every action on one line, the pill wraps inside
+   the card instead of letting its last controls disappear past the cropped
+   edge. The scroll range reserves the wrapped bar's height so the last row
+   still clears it. */
+@container table-shell (max-width: 572px) {
+  .table-bulk-bar {
+    right: 12px;
+    left: 12px;
+    transform: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    max-width: none;
+    padding: 6px 8px;
+  }
+
+  .table-bulk-bar button {
+    padding: 0 10px;
+  }
+
+  .table-shell .table-scroll-content.has-bulk-bar {
+    padding-bottom: 112px;
+  }
+}
+
+@container table-shell (max-width: 437px) {
+  /* A two-row bar is a panel, not a stretched pill: keep the corners at the
+     control radius so the wrapped rows stay inside the red field. */
+  .table-bulk-bar {
+    border-radius: var(--radius-control);
+  }
+
+  .table-shell .table-scroll-content.has-bulk-bar {
+    padding-bottom: 148px;
+  }
+}
+
 /* The panels the selection bar opens (Tags, Ownership) hang above it as
    non-modal surfaces: the rows they will change stay visible and the table is
    not dimmed. */
