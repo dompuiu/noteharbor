@@ -115,6 +115,26 @@ const {
       banner: UI_BANNER,
       deps: UI_DEPS,
       failure: {
+        hints: [
+          {
+            label: "Fix",
+            text: "remove the new suppression and fix the reported lint errors",
+          },
+          {
+            label: "Tighten",
+            text: "pnpm run lint:editor:ui:suppressions -- --update",
+          },
+        ],
+        message: "Solid UI lint suppressions grew; nothing was committed.",
+      },
+      id: "lint:editor:ui:suppressions",
+      paths: UI_PATHS,
+      script: "lint:editor:ui:suppressions",
+    },
+    {
+      banner: UI_BANNER,
+      deps: UI_DEPS,
+      failure: {
         hints: [{ label: "Rerun", text: "pnpm run lint:editor:ui:oxlint" }],
         message: "UI oxlint failed; nothing was committed.",
       },

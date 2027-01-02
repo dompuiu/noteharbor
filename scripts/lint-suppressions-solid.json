@@ -1,0 +1,3764 @@
+{
+  "apps/editor/ui-solid/src/app-router.tsx": {
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/actions-menu.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/components/all-notes-screen.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/no-unused-vars": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/anchored-popover-handlers.ts": {
+    "typescript/prefer-readonly-parameter-types": 1,
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/components/anchored-popover-model.ts": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/anchored-popover-panel.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/anchored-popover.tsx": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/components/app-route-destinations.tsx": {
+    "max-lines-per-function": 2
+  },
+  "apps/editor/ui-solid/src/components/app-shell.tsx": {
+    "max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/components/archive-glyphs.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/bulk-ownership-option.tsx": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/components/bulk-ownership-panel.tsx": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/components/bulk-panel.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/bulk-tag-panel.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/bulk-tag-rows.tsx": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/components/collection-heading-forms.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/collection-heading.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/collection-position-fields.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/no-duplicate-imports": 1,
+    "eslint/no-ternary": 1,
+    "eslint/no-unused-vars": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-boolean-name": 1
+  },
+  "apps/editor/ui-solid/src/components/collection-screen.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-negated-condition": 1,
+    "eslint/no-ternary": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn-js/consistent-boolean-name": 1,
+    "unicorn/no-negated-condition": 1,
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/src/components/column-picker.tsx": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/components/confirm-dialog-content.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1
+  },
+  "apps/editor/ui-solid/src/components/confirm-dialog-hooks.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "unicorn-js/consistent-boolean-name": 1
+  },
+  "apps/editor/ui-solid/src/components/connection-error.tsx": {
+    "max-lines-per-function": 2
+  },
+  "apps/editor/ui-solid/src/components/filter-field-menu.tsx": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/components/highlight-match.tsx": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/components/hydrated-table-route.tsx": {
+    "max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/components/image-popover.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-ternary": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-boolean-expressions": 1,
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/src/components/import-screen-panels.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-unused-vars": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn/consistent-function-scoping": 1
+  },
+  "apps/editor/ui-solid/src/components/import-screen.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-ternary": 1,
+    "eslint/sort-imports": 1,
+    "typescript/consistent-return": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "typescript/unbound-method": 1,
+    "max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/components/keyboard-shortcuts-help.tsx": {
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/menu-icon.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/components/modal-backdrop.tsx": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/components/move-notes-dialog.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-duplicate-imports": 1,
+    "eslint/no-ternary": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn-js/consistent-boolean-name": 1,
+    "unicorn-js/try-complexity": 1,
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/src/components/note-counter.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "jsx-a11y/click-events-have-key-events": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-boolean-name": 1,
+    "unicorn-js/no-unused-properties": 1,
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/src/components/note-edit-form.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-ternary": 1,
+    "eslint/sort-imports": 1,
+    "solid/no-react-specific-props": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/no-unnecessary-condition": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/consistent-boolean-name": 1,
+    "unicorn-js/no-unused-properties": 1
+  },
+  "apps/editor/ui-solid/src/components/note-form/note-image-slots.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/sort-imports": 1,
+    "typescript/consistent-return": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/src/components/note-form/scrape-conflict-overlay.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/no-ternary": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/src/components/note-form/scraped-details-panel.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/no-ternary": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/src/components/note-row.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/src/components/notes-table-view.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/one-var": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/position-picker.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/no-ternary": 1,
+    "eslint/one-var": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/src/components/scraped-details-panel.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/no-ternary": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/src/components/select-field-controller.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/components/select-field-dropdown.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/select-field-option-row.tsx": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/components/select-field-view.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/select-field.tsx": {
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-add-dialog-form.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-add-dialog.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/no-ternary": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn-js/consistent-boolean-name": 1,
+    "unicorn-js/no-adjacent-block-comments": 1,
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-breadcrumb.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-canvas.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-card-notes.tsx": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-catalog-card-frame.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-catalog-card-helpers.tsx": {
+    "typescript/no-unsafe-type-assertion": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-catalog-card-layouts.tsx": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-catalog-card-parts.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-catalog-card-rail.tsx": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-catalog-card-state-helpers.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/no-adjacent-block-comments": 1,
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-catalog-card-state.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-keys": 1,
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-catalog-shell-fields.tsx": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-catalog-shell-form-state.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-keys": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn/catch-error-name": 1,
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-catalog-shell-form.tsx": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-catalog-shell-preview.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-catalog-well.tsx": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-category-section.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-category-tile.tsx": {
+    "eslint/no-ternary": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-dialog.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-drag-dock.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-duplicate-choices.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/no-ternary": 1,
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-duplicate-dialog-helpers.ts": {
+    "eslint/init-declarations": 1,
+    "eslint/max-lines-per-function": 1,
+    "unicorn/catch-error-name": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-duplicate-dialog-state.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-keys": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-duplicate-dialog-tree.ts": {
+    "eslint/max-lines-per-function": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn/catch-error-name": 1,
+    "unicorn/no-useless-undefined": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-duplicate-dialog.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-filter-rail.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-flip-control.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/no-ternary": 1,
+    "eslint/one-var": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-ghost-add.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-grid-item-menu.tsx": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-grid.tsx": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-grouping-card.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-grouping-parts.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-item-menu.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-items-grid-actions.ts": {
+    "eslint/capitalized-comments": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-items-grid-cards.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-items-grid-cell.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-items-grid-content.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/no-unsafe-type-assertion": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-items-grid-item.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-items-grid-menu.tsx": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-items-grid-types.ts": {
+    "eslint/capitalized-comments": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-items-grid.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/explicit-function-return-type": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-layout-control.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-move-dialog-helpers.ts": {
+    "eslint/max-lines-per-function": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-move-dialog-parts.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-move-dialog.tsx": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-name-dialog.tsx": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-name-field.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-note-picker-actions.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-note-picker-add.ts": {
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-note-picker-body-parts.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-note-picker-body-types.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-note-picker-body.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-note-picker-frame.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-note-picker-header.tsx": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-note-picker-helpers.ts": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-note-picker-hooks.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/one-var": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/no-declarations-before-early-exit": 1,
+    "unicorn-js/prefer-smaller-scope": 1,
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-note-picker-list-rows.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-note-picker-list-types.ts": {
+    "eslint/capitalized-comments": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-note-picker-list.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-note-picker-mount.ts": {
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-note-picker-properties.ts": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-note-picker-row-helpers.tsx": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-note-picker-row.tsx": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-note-picker-types.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-note-picker-view.ts": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-note-picker.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-photo-size-control.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-reorderable-cell-helpers.tsx": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-reorderable-cell.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-screen-dialogs-parts.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-screen-dialogs-types.ts": {
+    "eslint/capitalized-comments": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-screen-dialogs.tsx": {
+    "eslint/capitalized-comments": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-screen-header.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-screen-hooks-base.ts": {
+    "eslint/arrow-body-style": 1,
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/no-adjacent-block-comments": 1,
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-screen-hooks-work.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-screen-layers-parts.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-screen-layers-types.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-screen-layers.tsx": {
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-screen-model-types.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-screen-overlays-parts.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/no-ternary": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-screen-overlays-types.ts": {
+    "eslint/capitalized-comments": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-screen-overlays.tsx": {
+    "eslint/capitalized-comments": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-screen-properties.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-screen-stage-header-properties.ts": {
+    "eslint/capitalized-comments": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-screen-stage-parts.tsx": {
+    "typescript/prefer-readonly-parameter-types": 1,
+    "solid/reactivity": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-screen-stage-properties.ts": {
+    "eslint/capitalized-comments": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-screen-stage-types.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-screen-stage.tsx": {
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-screen.tsx": {
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-sibling-tray-body.tsx": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-sibling-tray-chrome.tsx": {
+    "eslint/capitalized-comments": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-sibling-tray-parts.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-sibling-tray-preview-state.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/no-ternary": 1,
+    "eslint/one-var": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn/no-useless-undefined": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-sibling-tray-preview.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-sibling-tray-state.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "eslint/sort-keys": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/prefer-smaller-scope": 1,
+    "unicorn/no-null": 1,
+    "unicorn/no-useless-undefined": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-sibling-tray-types.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-spring-drawer-rows.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-spring-drawer-types.ts": {
+    "eslint/capitalized-comments": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-spring-drawer.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-status.tsx": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-tray-note-card-body.tsx": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/src/components/showcase-tray-note-card.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "solid/prefer-structured-class": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/components/sidebar-controller.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-params": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1,
+    "eslint/prefer-destructuring": 1,
+    "unicorn/no-useless-undefined": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "max-lines-per-function": 1,
+    "unicorn/consistent-function-scoping": 1,
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/components/sidebar-icon.tsx": {
+    "max-lines-per-function": 2
+  },
+  "apps/editor/ui-solid/src/components/sidebar-model.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines": 1,
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/components/sidebar-rows.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/no-ternary": 1,
+    "eslint/one-var": 1,
+    "eslint/prefer-destructuring": 1
+  },
+  "apps/editor/ui-solid/src/components/sidebar.tsx": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/components/slide-plate.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/no-ternary": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/slideshow-parts.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-duplicate-imports": 1,
+    "eslint/no-ternary": 1,
+    "eslint/sort-imports": 1,
+    "import/no-named-export": 1,
+    "typescript/no-unnecessary-condition": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn/consistent-function-scoping": 1
+  },
+  "apps/editor/ui-solid/src/components/slideshow.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-ternary": 1,
+    "eslint/object-shorthand": 1,
+    "eslint/sort-imports": 1,
+    "import/no-named-as-default": 1,
+    "import/no-named-export": 1,
+    "typescript/consistent-return": 1,
+    "typescript/no-unnecessary-condition": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/non-nullable-type-assertion-style": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-boolean-expressions": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/src/components/table-bulk-bar.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/table-card.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/table-filter-bar.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/components/table-find-bar.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/table-overflow-menu.tsx": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/components/table-performance-boundary.tsx": {
+    "eslint/capitalized-comments": 1
+  },
+  "apps/editor/ui-solid/src/components/table-performance-overlay.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/one-var": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/src/components/table-scrollbar.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/table-surface.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "solid/reactivity": 1
+  },
+  "apps/editor/ui-solid/src/components/table-thumb-preview.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn/no-null": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/src/components/tag-suggestions-toggle.tsx": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/components/tags-cell.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/components/tags-field-chips.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/tags-field-controller.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/components/tags-field-dropdown.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/tags-field-helpers.ts": {
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/components/tags-field-view.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/toast.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "max-lines-per-function": 1,
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/components/use-showcase-stage-grid-callbacks.ts": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/components/use-showcase-stage-properties.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/all-notes-route.ts": {
+    "eslint/max-lines": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/all-notes-screen-model.ts": {
+    "typescript/prefer-readonly-parameter-types": 1,
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/lib/api-archive.ts": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/lib/api-notes.ts": {
+    "eslint/max-lines": 1
+  },
+  "apps/editor/ui-solid/src/lib/api-scrape.ts": {
+    "eslint/max-lines-per-function": 1,
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/lib/api-wire.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/src/lib/archive-export-run.ts": {
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/lib/catalog-layout.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "import/no-named-export": 1,
+    "typescript/promise-function-async": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/collections.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-boolean-name": 1
+  },
+  "apps/editor/ui-solid/src/lib/copy-note-details.ts": {
+    "typescript/no-deprecated": 2
+  },
+  "apps/editor/ui-solid/src/lib/desktop-bridge.ts": {
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-boolean-name": 1
+  },
+  "apps/editor/ui-solid/src/lib/editable-element.ts": {
+    "typescript/no-unnecessary-boolean-literal-compare": 2
+  },
+  "apps/editor/ui-solid/src/lib/image-pan-zoom-geometry.ts": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/lib/image-pan-zoom-helpers.ts": {
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/image-pan-zoom-layout.ts": {
+    "eslint/max-lines-per-function": 1,
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/lib/image-preload-cache.ts": {
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/lib/image-preload.ts": {
+    "eslint/max-lines-per-function": 1,
+    "import/no-named-export": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/keyboard.ts": {
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/lib/last-visited-route.tsx": {
+    "no-control-regex": 1
+  },
+  "apps/editor/ui-solid/src/lib/note-editor-controller.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/no-ternary": 1,
+    "eslint/sort-imports": 1,
+    "import/no-named-export": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/note-form.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "import/no-anonymous-default-export": 1,
+    "import/no-named-export": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/explicit-module-boundary-types": 1,
+    "typescript/unbound-method": 1,
+    "unicorn-js/consistent-boolean-name": 1,
+    "unicorn-js/no-computed-property-existence-check": 1
+  },
+  "apps/editor/ui-solid/src/lib/note-image-preview.ts": {
+    "eslint/max-lines-per-function": 1,
+    "import/no-named-export": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/src/lib/note-scrape-browser.ts": {
+    "import/no-named-export": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/note-scrape.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-unused-vars": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "import/no-anonymous-default-export": 1,
+    "import/no-named-export": 1,
+    "typescript/no-base-to-string": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/note-view.ts": {
+    "eslint/max-lines": 1
+  },
+  "apps/editor/ui-solid/src/lib/notes-table-model.ts": {
+    "eslint/no-magic-numbers": 1
+  },
+  "apps/editor/ui-solid/src/lib/pasted-images.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/one-var": 1
+  },
+  "apps/editor/ui-solid/src/lib/photo-size.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "import/no-named-export": 1,
+    "typescript/promise-function-async": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/popover-image-display.ts": {
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/reactive.ts": {
+    "typescript/prefer-readonly-parameter-types": 1,
+    "import/no-named-export": 1,
+    "max-lines-per-function": 2
+  },
+  "apps/editor/ui-solid/src/lib/scraped-details.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "import/no-named-export": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-action-adds.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-action-categories.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-action-factories.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-params": 1,
+    "eslint/sort-imports": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/no-adjacent-block-comments": 1,
+    "typescript/no-unsafe-type-assertion": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-action-helpers.ts": {
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-action-items.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-action-moves.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-action-notes.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-action-ownership.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-action-placement.ts": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-actions-model.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "eslint/sort-keys": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-actions-ownership.ts": {
+    "eslint/arrow-body-style": 1,
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-dialog-derived.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-dialog-state-store.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-duplicate.ts": {
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-grid-focus.ts": {
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-grid-layout-types.ts": {
+    "eslint/capitalized-comments": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-grid-measure.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-grid-row-measure.ts": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-grid-window-dom.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-grid-window-reveal.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-grid-window-sync.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-grid-window-types.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-item-menu-action-types.ts": {
+    "eslint/capitalized-comments": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-item-menu-actions.ts": {
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-name-field-model.ts": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-keys": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-note-editor-actions.ts": {
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-note-editor-model.ts": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "eslint/sort-keys": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn/consistent-function-scoping": 1,
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-picker-list-keys-model.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-picker-list-model.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-keys": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-picker-row-focus-model.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-picker-view.ts": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-preference.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-params": 1,
+    "typescript/consistent-return": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn-js/try-complexity": 1,
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-preview.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-rename-actions.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-reorder-context.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-reorder-drag.ts": {
+    "typescript/no-unsafe-type-assertion": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-reorder-drawer.ts": {
+    "typescript/no-unsafe-type-assertion": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-reorder-drop-types.ts": {
+    "eslint/capitalized-comments": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-reorder-drop.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-params": 1,
+    "eslint/one-var": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-reorder-geometry.ts": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-reorder-references.ts": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-reorder.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/no-ternary": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "eslint/sort-keys": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn/consistent-function-scoping": 1,
+    "unicorn/no-useless-undefined": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-screen.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/no-adjacent-block-comments": 1,
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-tree-catalog-state.ts": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-tree-index.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-tree-mutate.ts": {
+    "eslint/func-name-matching": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 2,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-tree-walk.ts": {
+    "eslint/max-lines-per-function": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-tree.ts": {
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-view-helpers.ts": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcase-view-types.ts": {
+    "eslint/capitalized-comments": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/showcases.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/sidebar-cursor-stops.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/one-var": 1
+  },
+  "apps/editor/ui-solid/src/lib/sidebar-focus.ts": {
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/sidebar-keys.ts": {
+    "eslint/capitalized-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/sidebar-reorder.ts": {
+    "eslint/capitalized-comments": 1,
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/lib/slideshow-display.ts": {
+    "eslint/sort-imports": 1,
+    "import/no-named-export": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/src/lib/slideshow-focus.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/one-var": 1,
+    "import/no-named-export": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/slideshow-preview-items.ts": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines-per-function": 1,
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/lib/slideshow-preview.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "import/no-named-export": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn/prefer-export-from": 1
+  },
+  "apps/editor/ui-solid/src/lib/svg-a11y.ts": {
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/table-columns.ts": {
+    "eslint/max-lines": 1
+  },
+  "apps/editor/ui-solid/src/lib/table-filter-chips.ts": {
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/lib/table-note-deletion-confirm.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/table-route.ts": {
+    "eslint/max-lines": 1,
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/lib/table-slideshow-preview.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/lib/table-slideshow-sync.ts": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/table-slideshow-view.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/lib/table-view-state.ts": {
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-all-notes-data.ts": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-all-notes-detail-cache.ts": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-continue": 1,
+    "import/no-anonymous-default-export": 1,
+    "import/no-named-export": 1,
+    "typescript/consistent-return": 1,
+    "typescript/no-unnecessary-condition": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn/no-immediate-mutation": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-all-notes-keyboard.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-all-notes-slideshow-state.ts": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines-per-function": 1,
+    "import/no-anonymous-default-export": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-all-notes-table-effects.ts": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-anchored-popover.ts": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-archive-export.ts": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/strict-void-return": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-archive-import.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/func-name-matching": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-async-resource.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1,
+    "eslint/prefer-destructuring": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/no-invalid-void-type": 1,
+    "typescript/no-meaningless-void-operator": 1,
+    "typescript/no-unnecessary-condition": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/consistent-boolean-name": 1,
+    "unicorn-js/no-declarations-before-early-exit": 1,
+    "unicorn-js/try-complexity": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-clear-app-data.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-collection-editing.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-column-pan.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-dismiss-on-outside-click.ts": {
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-floating-list.ts": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-focus-trap.ts": {
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-image-pan-zoom.ts": {
+    "eslint/func-name-matching": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-ternary": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "import/no-named-export": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn/consistent-function-scoping": 1,
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-image-popover-keys.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "import/no-named-export": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn/consistent-function-scoping": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-note-editor-shortcuts.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/sort-imports": 1,
+    "import/no-named-export": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn/consistent-function-scoping": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-note-form.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-extra-boolean-cast": 1,
+    "eslint/no-ternary": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "import/no-named-export": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/consistent-boolean-name": 1,
+    "unicorn-js/name-replacements": 1,
+    "unicorn-js/prefer-early-return": 1,
+    "unicorn-js/try-complexity": 1,
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-note-images.ts": {
+    "eslint/arrow-body-style": 1,
+    "eslint/func-name-matching": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "import/no-named-export": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/consistent-boolean-name": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-note-placement.ts": {
+    "eslint/arrow-body-style": 1,
+    "eslint/func-name-matching": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "import/no-named-export": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn-js/consistent-boolean-name": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-note-scrape.ts": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-duplicate-imports": 1,
+    "eslint/no-unused-vars": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "import/no-named-export": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/try-complexity": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-note-view.ts": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-notes-table.ts": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-operation-status.ts": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-paced-move.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "import/no-named-export": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-popover-image.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "import/no-named-export": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn-js/consistent-boolean-name": 1,
+    "unicorn-js/name-replacements": 1,
+    "unicorn/consistent-function-scoping": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-shell-connection.ts": {
+    "max-lines-per-function": 2
+  },
+  "apps/editor/ui-solid/src/lib/use-showcase-dialog-effects.ts": {
+    "eslint/arrow-body-style": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-showcase-dialog-state.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-showcase-dialogs.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "eslint/sort-keys": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "solid/reactivity": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-showcase-dnd.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-showcase-grid-window.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "eslint/sort-keys": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/prefer-smaller-scope": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-showcase-note-editor-helpers.ts": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-showcase-picker-list-keys.ts": {
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-showcase-picker-modal.ts": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-showcase-picker-selection.ts": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-showcase-picker-thumb-preview.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-params": 1,
+    "eslint/sort-keys": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/name-replacements": 1,
+    "unicorn/no-useless-undefined": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-showcase-preview-controls.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "eslint/sort-keys": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/consistent-boolean-name": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-showcase-preview-data.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "eslint/sort-keys": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/name-replacements": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-showcase-preview-handlers.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-showcase-preview-types.ts": {
+    "eslint/capitalized-comments": 1,
+    "unicorn-js/no-adjacent-block-comments": 1,
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-showcase-preview.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "eslint/sort-keys": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-showcase-shortcuts.ts": {
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-showcase-sibling-tray-keyboard.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-showcase-tree-actions-types.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-showcase-tree-actions.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-showcase-tree-data.ts": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/no-ternary": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-showcase-tree.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "eslint/sort-keys": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-showcase-view-state.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines-per-function": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-showcase-view.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/one-var": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/prefer-smaller-scope": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-slideshow-foundation.ts": {
+    "eslint/max-lines-per-function": 1,
+    "import/no-named-export": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-slideshow-keys.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "import/no-named-export": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn/consistent-function-scoping": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-table-cursor.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn/no-null": 2
+  },
+  "apps/editor/ui-solid/src/lib/use-table-drag-scroll.ts": {
+    "eslint/capitalized-comments": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-table-find.ts": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-table-focus-glue.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-table-row-handlers.ts": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-table-rows-drag.ts": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-table-selection.ts": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-table-shortcuts.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-table-slideshow-actions.ts": {
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-table-slideshow-helpers.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-table-slideshow-route.ts": {
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-table-slideshow.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "import/no-named-export": 1,
+    "typescript/consistent-return": 1,
+    "typescript/consistent-type-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-table-view-state.ts": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-thumb-preview.ts": {
+    "eslint/capitalized-comments": 1,
+    "eslint/init-declarations": 1,
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn/no-null": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/no-adjacent-block-comments": 1,
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-virtualizer.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/lib/use-window-shortcuts.ts": {
+    "typescript/prefer-readonly-parameter-types": 1,
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/src/types/locked-dom.d.ts": {
+    "eslint/max-lines": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/src/types/showcase.ts": {
+    "eslint/capitalized-comments": 1,
+    "unicorn-js/no-adjacent-block-comments": 1
+  },
+  "apps/editor/ui-solid/tests/actions-menu.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "vitest/max-expects": 1,
+    "eslint/one-var": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/add-note-button.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1
+  },
+  "apps/editor/ui-solid/tests/all-notes-hooks.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-statements": 1,
+    "vitest/max-expects": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/all-notes-route.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-statements": 1,
+    "vitest/max-expects": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/all-notes-screen-actions.test.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn/prefer-global-this": 1,
+    "vitest/max-expects": 1
+  },
+  "apps/editor/ui-solid/tests/all-notes-state.test.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-statements": 1,
+    "vitest/max-expects": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/anchored-popover-scroll.test.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/anchored-popover.dismissal.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/anchored-popover.layout.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/anchored-popover.support.tsx": {
+    "import/no-named-export": 1
+  },
+  "apps/editor/ui-solid/tests/anchored-popover.test.tsx": {
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/api-archive.test.ts": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/no-unused-vars": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-keys": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn/consistent-function-scoping": 1,
+    "unicorn/no-null": 1,
+    "unicorn/no-useless-undefined": 1,
+    "vitest/max-expects": 1,
+    "vitest/no-conditional-in-test": 1
+  },
+  "apps/editor/ui-solid/tests/api-notes.test.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-statements": 1,
+    "vitest/max-expects": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/api-paths.test.ts": {
+    "eslint/max-lines-per-function": 1,
+    "vitest/max-expects": 1
+  },
+  "apps/editor/ui-solid/tests/api.mutations.test.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/api.request-upload.test.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "vitest/max-expects": 1,
+    "unicorn/no-null": 3,
+    "unicorn/no-useless-undefined": 1
+  },
+  "apps/editor/ui-solid/tests/api.request-yield.test.ts": {
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/tests/api.request.test.ts": {
+    "max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/tests/api.scrape-browser.test.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-keys": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/api.wire.test.ts": {
+    "unicorn/no-useless-undefined": 1
+  },
+  "apps/editor/ui-solid/tests/app.desktop.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1
+  },
+  "apps/editor/ui-solid/tests/app.routing.component-mocks.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/app.routing.connection-failure.test.tsx": {
+    "max-lines-per-function": 2
+  },
+  "apps/editor/ui-solid/tests/app.routing.connection-recovery.test.tsx": {
+    "max-lines-per-function": 2
+  },
+  "apps/editor/ui-solid/tests/app.routing.showcase.test.tsx": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/tests/app.routing.support.tsx": {
+    "max-lines-per-function": 2
+  },
+  "apps/editor/ui-solid/tests/app.routing.test.tsx": {
+    "max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-catalog.checklist-cards.test.tsx": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-catalog.component-mocks.tsx": {
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-catalog.layout.support.ts": {
+    "eslint/max-lines-per-function": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-catalog.support.tsx": {
+    "eslint/sort-imports": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-categories.support.tsx": {
+    "eslint/sort-imports": 1,
+    "typescript/consistent-type-imports": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-groupings.support.tsx": {
+    "eslint/sort-imports": 1,
+    "typescript/consistent-type-imports": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-keyboard.dialogs.scenarios.ts": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-keyboard.interactions.tsx": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-keyboard.opening.scenarios.ts": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-keyboard.scenarios.ts": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-keyboard.support.tsx": {
+    "eslint/sort-imports": 1,
+    "typescript/consistent-type-imports": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-nesting.drawer.support.tsx": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-nesting.menu.support.tsx": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-nesting.scenarios.ts": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-nesting.support.tsx": {
+    "eslint/sort-imports": 1,
+    "typescript/consistent-type-imports": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-notes.support.tsx": {
+    "eslint/sort-imports": 1,
+    "typescript/consistent-type-imports": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-photo-size.scenarios.tsx": {
+    "eslint/sort-imports": 1,
+    "typescript/consistent-type-imports": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-presentation.card-editor-reload.scenarios.ts": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-presentation.card-flip.scenarios.ts": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-presentation.card.support.tsx": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-presentation.component-mocks.tsx": {
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-presentation.support.tsx": {
+    "eslint/sort-imports": 1,
+    "typescript/consistent-type-imports": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-presentation.url-sync.scenarios.tsx": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-reorder.scenarios.ts": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-reorder.support.tsx": {
+    "eslint/sort-imports": 1,
+    "typescript/consistent-type-imports": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-siblings.keyboard.scenarios.ts": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-siblings.preview.scenarios.ts": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcase-siblings.support.tsx": {
+    "eslint/sort-imports": 1,
+    "eslint/sort-keys": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/app.showcases.support.tsx": {
+    "eslint/sort-imports": 1,
+    "typescript/consistent-type-imports": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/bulk-panels.test.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "vitest/max-expects": 1,
+    "eslint/one-var": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/choose-lazy.test.ts": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/tests/collection-editing.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1,
+    "vitest/max-expects": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "no-magic-numbers": 1,
+    "unicorn/error-message": 1,
+    "no-await-in-loop": 2
+  },
+  "apps/editor/ui-solid/tests/collection-screen-actions.test.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/no-ternary": 1,
+    "eslint/no-unused-expressions": 1,
+    "eslint/one-var": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn/consistent-function-scoping": 1,
+    "unicorn/prefer-global-this": 1,
+    "vitest/max-expects": 1
+  },
+  "apps/editor/ui-solid/tests/collections.test.tsx": {
+    "typescript/no-unsafe-type-assertion": 1,
+    "max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/tests/column-picker.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1
+  },
+  "apps/editor/ui-solid/tests/components/showcase-add-card.test.tsx": {
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/components/showcase-catalog-card-harness.tsx": {
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/components/showcase-catalog-card.lazy-images.test.tsx": {
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/components/showcase-catalog-card.navigation.test.tsx": {
+    "eslint/sort-imports": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/components/showcase-catalog-card.test.tsx": {
+    "eslint/sort-imports": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/components/showcase-coverage-g4-dialog-tree.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/consistent-function-scoping": 1,
+    "unicorn-js/prefer-smaller-scope": 1,
+    "unicorn/no-useless-undefined": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/components/showcase-coverage-g4-dialogs.test.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/consistent-function-scoping": 1,
+    "unicorn/no-null": 1,
+    "unicorn/no-useless-undefined": 1,
+    "vitest/max-expects": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/components/showcase-coverage-g4-modules.test.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/consistent-boolean-name": 1,
+    "unicorn/no-null": 1,
+    "unicorn/no-useless-undefined": 1,
+    "vitest/max-expects": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/components/showcase-coverage-g4-render.test.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "eslint/sort-keys": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/name-replacements": 1,
+    "unicorn-js/prefer-smaller-scope": 1,
+    "unicorn/no-null": 1,
+    "unicorn/no-useless-undefined": 1,
+    "vitest/max-expects": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/components/showcase-flip-control.test.tsx": {
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/components/showcase-grouping-card.support.tsx": {
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/components/showcase-items-grid.virtual-states.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/components/showcase-items-grid.virtual.test.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "eslint/one-var": 1
+  },
+  "apps/editor/ui-solid/tests/components/showcase-name-field.test.tsx": {
+    "eslint/sort-imports": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/components/showcase-note-picker.append.standalone.test.tsx": {
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/components/showcase-note-picker.append.support.tsx": {
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/components/showcase-note-picker.filters.sorting.test.tsx": {
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/components/showcase-note-picker.filters.test.tsx": {
+    "eslint/max-lines": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/components/showcase-note-picker.grading.test.tsx": {
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/components/showcase-note-picker.keyboard.support.tsx": {
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/components/showcase-note-picker.virtual.support.tsx": {
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/components/showcase-side-controls.test.tsx": {
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/components/sidebar.dom.support.ts": {
+    "eslint/one-var": 1
+  },
+  "apps/editor/ui-solid/tests/components/sidebar.showcase-reorder.test.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/tests/components/sidebar.support.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/confirm-dialog.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/tests/connection-error.test.tsx": {
+    "max-lines-per-function": 1,
+    "typescript/no-unsafe-type-assertion": 1
+  },
+  "apps/editor/ui-solid/tests/filter-field-menu.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "vitest/max-expects": 1,
+    "eslint/one-var": 1
+  },
+  "apps/editor/ui-solid/tests/hydrated-table-route.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "unicorn/no-useless-undefined": 1
+  },
+  "apps/editor/ui-solid/tests/image-pan-zoom.test.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-params": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/prefer-const": 1,
+    "eslint/sort-imports": 1,
+    "eslint/sort-keys": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn-js/consistent-boolean-name": 1,
+    "unicorn-js/name-replacements": 1,
+    "unicorn-js/no-unnecessary-global-this": 1,
+    "unicorn-js/no-unnecessary-parameters": 1,
+    "unicorn-js/prefer-object-define-properties": 1,
+    "unicorn/no-null": 1,
+    "unicorn/no-useless-undefined": 1,
+    "vitest/max-expects": 1,
+    "vitest/no-conditional-in-test": 1
+  },
+  "apps/editor/ui-solid/tests/image-popover.test.tsx": {
+    "eslint/func-name-matching": 1,
+    "eslint/max-classes-per-file": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-params": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/no-unnecessary-parameters": 1,
+    "unicorn-js/prefer-object-define-properties": 1,
+    "unicorn/consistent-function-scoping": 1,
+    "vitest/max-expects": 1,
+    "vitest/no-conditional-in-test": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/import-screen.test.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/init-declarations": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/promise-function-async": 1,
+    "typescript/require-await": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn-js/no-declarations-before-early-exit": 1,
+    "unicorn-js/no-unnecessary-global-this": 1,
+    "unicorn/no-useless-undefined": 1,
+    "vitest/max-expects": 1,
+    "vitest/no-conditional-in-test": 1
+  },
+  "apps/editor/ui-solid/tests/keyboard-shortcuts-help.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1
+  },
+  "apps/editor/ui-solid/tests/last-visited-route.desktop.test.tsx": {
+    "max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/tests/lib/catalog-layout.desktop.test.tsx": {
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/lib/photo-size.desktop.test.tsx": {
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/lib/showcase-grid-focus.coverage.test.ts": {
+    "eslint/complexity": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/lib/showcase-grid-measure.test.ts": {
+    "eslint/complexity": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-params": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/lib/showcase-grid-window-dom.test.ts": {
+    "eslint/complexity": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-params": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "vitest/max-expects": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/lib/showcase-grid-window-reveal.test.ts": {
+    "eslint/complexity": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-params": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "vitest/max-expects": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/lib/showcase-grid-window-sync.test.ts": {
+    "eslint/complexity": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-params": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "vitest/max-expects": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/lib/showcase-reorder.drawers.test.tsx": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/tests/lib/showcase-reorder.support.tsx": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/tests/lib/showcase-reorder.test.tsx": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/tests/lib/showcase-tree-index.test.ts": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/tests/lib/use-async-resource.test.tsx": {
+    "eslint/func-name-matching": 1,
+    "eslint/init-declarations": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-await-in-loop": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/promise-function-async": 1,
+    "typescript/require-await": 1,
+    "unicorn/consistent-function-scoping": 1,
+    "unicorn/error-message": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/lib/use-showcase-actions.support.tsx": {
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/lib/use-showcase-actions.types.ts": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/tests/lib/use-showcase-dnd.test.ts": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/lib/use-showcase-grid-window.test.tsx": {
+    "eslint/complexity": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-params": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-await-in-loop": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/lib/use-showcase-name-field.test.ts": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/tests/lib/use-showcase-note-editor.keyboard.test.tsx": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/tests/lib/use-showcase-note-editor.support.tsx": {
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/lib/use-showcase-picker-list.support.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/lib/use-showcase-preview.presentation.test.tsx": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/tests/lib/use-showcase-preview.support.tsx": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/tests/lib/use-showcase-shortcuts.support.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/lib/use-showcase-tree.test.tsx": {
+    "eslint/sort-imports": 1
+  },
+  "apps/editor/ui-solid/tests/library-helpers.test.ts": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "vitest/max-expects": 1,
+    "eslint/one-var": 1,
+    "unicorn/no-useless-undefined": 2
+  },
+  "apps/editor/ui-solid/tests/menu-bar.test.ts": {
+    "max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/tests/menu-icon.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/one-var": 1
+  },
+  "apps/editor/ui-solid/tests/modal-backdrop.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/one-var": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/move-notes-dialog.test.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/init-declarations": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-await-in-loop": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/no-non-null-assertion": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn/consistent-function-scoping": 1,
+    "vitest/max-expects": 1,
+    "vitest/no-hooks": 1,
+    "vitest/require-top-level-describe": 1
+  },
+  "apps/editor/ui-solid/tests/note-edit-form.test.tsx": {
+    "eslint/capitalized-comments": 1,
+    "eslint/init-declarations": 1,
+    "eslint/max-classes-per-file": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-await-in-loop": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/no-use-before-define": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "eslint/sort-keys": 1,
+    "typescript/no-non-null-assertion": 1,
+    "typescript/no-unnecessary-type-assertion": 1,
+    "typescript/no-unsafe-assignment": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn/prefer-global-this": 1,
+    "unicorn/prefer-query-selector": 1,
+    "vitest/max-expects": 1,
+    "vitest/no-conditional-in-test": 1,
+    "vitest/no-hooks": 1,
+    "vitest/require-top-level-describe": 1
+  },
+  "apps/editor/ui-solid/tests/note-editor-ui.test.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/capitalized-comments": 1,
+    "eslint/complexity": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-params": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/no-unused-vars": 1,
+    "eslint/one-var": 1,
+    "eslint/prefer-destructuring": 1,
+    "eslint/sort-imports": 1,
+    "eslint/sort-keys": 1,
+    "solid/no-react-specific-props": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/no-unnecessary-type-assertion": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "typescript/unbound-method": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/no-unnecessary-parameters": 1,
+    "unicorn/consistent-function-scoping": 1,
+    "unicorn/no-null": 1,
+    "unicorn/no-useless-undefined": 1,
+    "vitest/max-expects": 1,
+    "vitest/no-conditional-in-test": 1
+  },
+  "apps/editor/ui-solid/tests/note-form-field-label.test.tsx": {
+    "solid/no-react-specific-props": 1,
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/tests/note-form.test.ts": {
+    "eslint/arrow-body-style": 1,
+    "eslint/func-style": 1,
+    "eslint/id-length": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-duplicate-imports": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn/no-null": 1,
+    "unicorn/no-useless-undefined": 1,
+    "vitest/max-expects": 1
+  },
+  "apps/editor/ui-solid/tests/note-placement.test.tsx": {
+    "eslint/init-declarations": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-await-in-loop": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "vitest/max-expects": 1,
+    "vitest/no-conditional-in-test": 1,
+    "vitest/no-hooks": 1,
+    "vitest/require-top-level-describe": 1
+  },
+  "apps/editor/ui-solid/tests/note-row-and-tags.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-statements": 1,
+    "vitest/max-expects": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/tests/note-scrape-controller.test.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/no-use-before-define": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn/no-null": 1,
+    "vitest/max-expects": 1,
+    "vitest/no-conditional-in-test": 1,
+    "vitest/no-hooks": 1,
+    "vitest/require-top-level-describe": 1
+  },
+  "apps/editor/ui-solid/tests/note-scrape-desktop.test.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/init-declarations": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-await-in-loop": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/no-unused-vars": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "eslint/sort-keys": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/require-await": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn/no-useless-undefined": 1,
+    "vitest/max-expects": 1,
+    "vitest/no-hooks": 1,
+    "vitest/padding-around-all": 1,
+    "vitest/prefer-mock-return-shorthand": 1,
+    "vitest/require-top-level-describe": 1
+  },
+  "apps/editor/ui-solid/tests/note-shortcuts.test.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-duplicate-imports": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "eslint/sort-keys": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn-js/no-unnecessary-global-this": 1,
+    "unicorn/no-null": 1,
+    "unicorn/no-useless-undefined": 1,
+    "unicorn/prefer-global-this": 1,
+    "vitest/max-expects": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/note-support-libs.test.ts": {
+    "eslint/arrow-body-style": 1,
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-params": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/no-ternary": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "import/no-named-as-default-member": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/require-await": 1,
+    "typescript/strict-void-return": 1,
+    "typescript/unbound-method": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/no-keyword-prefix": 1,
+    "unicorn-js/no-unnecessary-global-this": 1,
+    "unicorn/no-null": 1,
+    "unicorn/no-useless-undefined": 1,
+    "vitest/max-expects": 1,
+    "vitest/no-conditional-in-test": 1,
+    "vitest/no-hooks": 1,
+    "vitest/require-top-level-describe": 1
+  },
+  "apps/editor/ui-solid/tests/note-view.test.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-lines": 1,
+    "vitest/max-expects": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/notes-table.performance-contracts.test.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/no-ternary": 1,
+    "eslint/one-var": 1,
+    "eslint/prefer-destructuring": 1,
+    "eslint/sort-imports": 1,
+    "typescript/no-unnecessary-condition": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-boolean-expressions": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn/consistent-function-scoping": 1,
+    "unicorn/no-array-sort": 1,
+    "unicorn-js/prefer-continue": 1,
+    "unicorn-js/prefer-scoped-selector": 1,
+    "vitest/max-expects": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/other-coverage-all-notes-columns.test.ts": {
+    "eslint/max-lines-per-function": 1,
+    "vitest/padding-around-all": 1,
+    "vitest/no-conditional-in-test": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/other-coverage-all-notes.test.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "vitest/max-expects": 1,
+    "eslint/arrow-body-style": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/no-await-in-loop": 1,
+    "eslint/no-use-before-define": 1,
+    "vitest/padding-around-all": 1,
+    "eslint/prefer-destructuring": 1,
+    "vitest/no-conditional-in-test": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "typescript/no-unnecessary-type-assertion": 1
+  },
+  "apps/editor/ui-solid/tests/other-coverage-bulk-tag.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "eslint/sort-imports": 1,
+    "eslint/one-var": 1,
+    "eslint/arrow-body-style": 1,
+    "vitest/padding-around-all": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "typescript/strict-void-return": 1
+  },
+  "apps/editor/ui-solid/tests/other-coverage-collection-screen.test.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "vitest/max-expects": 1,
+    "eslint/arrow-body-style": 1,
+    "eslint/no-await-in-loop": 1,
+    "vitest/padding-around-all": 1,
+    "eslint/prefer-destructuring": 1,
+    "vitest/no-conditional-in-test": 1,
+    "vitest/prefer-to-have-length": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/name-replacements": 1
+  },
+  "apps/editor/ui-solid/tests/other-coverage-components.test.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "vitest/max-expects": 1,
+    "eslint/sort-imports": 1,
+    "eslint/capitalized-comments": 1,
+    "unicorn/no-null": 1,
+    "vitest/padding-around-all": 1,
+    "vitest/no-conditional-in-test": 1,
+    "eslint/sort-keys": 1,
+    "unicorn/no-useless-undefined": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "typescript/no-confusing-void-expression": 1,
+    "typescript/strict-void-return": 1
+  },
+  "apps/editor/ui-solid/tests/other-coverage-cursor.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "eslint/sort-imports": 1,
+    "eslint/one-var": 1,
+    "eslint/max-statements": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/other-coverage-filter-bar.test.tsx": {
+    "typescript/prefer-readonly-parameter-types": 1,
+    "eslint/sort-imports": 1,
+    "eslint/one-var": 1,
+    "eslint/max-statements": 1,
+    "eslint/max-lines-per-function": 1,
+    "vitest/padding-around-all": 1,
+    "unicorn/no-null": 1,
+    "vitest/no-conditional-in-test": 1,
+    "unicorn-js/prefer-smaller-scope": 1,
+    "solid/reactivity": 1
+  },
+  "apps/editor/ui-solid/tests/other-coverage-import-screen.test.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/promise-function-async": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "vitest/max-expects": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/other-coverage-libs.test.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "vitest/max-expects": 1,
+    "eslint/sort-imports": 1,
+    "eslint/max-lines": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/no-await-in-loop": 1,
+    "typescript/explicit-function-return-type": 1,
+    "unicorn/no-useless-undefined": 1,
+    "vitest/padding-around-all": 1,
+    "eslint/init-declarations": 1,
+    "vitest/no-conditional-in-test": 1,
+    "unicorn-js/prefer-string-repeat": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/no-unnecessary-parameters": 1,
+    "typescript/require-await": 1,
+    "typescript/promise-function-async": 1,
+    "unicorn/error-message": 1
+  },
+  "apps/editor/ui-solid/tests/other-coverage-notes-table.test.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-keys": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "vitest/max-expects": 1,
+    "eslint/sort-imports": 1,
+    "eslint/arrow-body-style": 1,
+    "typescript/explicit-function-return-type": 1,
+    "unicorn/no-null": 1,
+    "eslint/no-magic-numbers": 1,
+    "vitest/padding-around-all": 1,
+    "vitest/no-conditional-in-test": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/try-complexity": 1
+  },
+  "apps/editor/ui-solid/tests/other-coverage-windowless.node.test.ts": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "import/first": 1,
+    "eslint/one-var": 1,
+    "eslint/arrow-body-style": 1,
+    "typescript/explicit-function-return-type": 1,
+    "unicorn/no-useless-undefined": 1,
+    "vitest/padding-around-all": 1,
+    "vitest/prefer-expect-type-of": 1,
+    "eslint/new-cap": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/pasted-images.node.test.ts": {
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/require-await": 1,
+    "typescript/unbound-method": 1,
+    "vitest/require-top-level-describe": 1
+  },
+  "apps/editor/ui-solid/tests/popover-image.test.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/init-declarations": 1,
+    "eslint/max-classes-per-file": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/no-unused-vars": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/no-invalid-void-type": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn-js/no-unnecessary-default-arguments": 1,
+    "unicorn-js/no-unnecessary-global-this": 1,
+    "unicorn/no-useless-undefined": 1,
+    "unicorn/prefer-global-this": 1,
+    "vitest/max-expects": 1,
+    "vitest/no-conditional-expect": 1,
+    "vitest/no-conditional-in-test": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/reactive.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "vitest/max-expects": 1,
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/tests/routes-paths.test.ts": {
+    "unicorn/no-useless-undefined": 1
+  },
+  "apps/editor/ui-solid/tests/select-field.behavior.test.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/select-field.test.tsx": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/tests/showcase-coverage-g2-actions.test.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn/consistent-function-scoping": 1,
+    "unicorn/no-null": 1,
+    "unicorn/no-useless-undefined": 1,
+    "vitest/no-conditional-in-test": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/showcase-coverage-g2-helpers.test.ts": {
+    "eslint/arrow-body-style": 1,
+    "eslint/init-declarations": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "eslint/sort-keys": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/no-unnecessary-type-assertion": 1,
+    "unicorn/max-nested-calls": 1,
+    "unicorn/no-null": 1,
+    "unicorn/no-useless-undefined": 1,
+    "unicorn/prefer-global-this": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/no-unnecessary-parameters": 1,
+    "vitest/no-conditional-in-test": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/showcase-coverage-g2-hooks.test.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/no-confusing-void-expression": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/no-unnecessary-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn/consistent-function-scoping": 1,
+    "unicorn/no-null": 1,
+    "unicorn/no-useless-undefined": 1,
+    "unicorn/prefer-global-this": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/name-replacements": 1,
+    "unicorn-js/no-keyword-prefix": 1,
+    "unicorn-js/no-unnecessary-parameters": 1,
+    "vitest/no-conditional-in-test": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/showcase-coverage-g3-helpers.test.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "eslint/sort-keys": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/promise-function-async": 1,
+    "typescript/require-await": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn/consistent-function-scoping": 1,
+    "unicorn/no-null": 1,
+    "unicorn/no-useless-undefined": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/consistent-boolean-name": 1,
+    "unicorn-js/name-replacements": 1,
+    "vitest/max-expects": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/showcase-coverage-g3-picker.test.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1
+  },
+  "apps/editor/ui-solid/tests/showcase-coverage-g3-render.test.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "eslint/sort-keys": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/promise-function-async": 1,
+    "typescript/require-await": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn/consistent-function-scoping": 1,
+    "unicorn/no-null": 1,
+    "unicorn/no-useless-undefined": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/consistent-boolean-name": 1,
+    "unicorn-js/name-replacements": 1,
+    "unicorn-js/prefer-scoped-selector": 1,
+    "vitest/max-expects": 1,
+    "vitest/no-conditional-in-test": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/showcase-coverage-g3-screen-model.test.tsx": {
+    "eslint/func-name-matching": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/explicit-function-return-type": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/promise-function-async": 1,
+    "typescript/require-await": 1,
+    "unicorn/consistent-function-scoping": 1,
+    "unicorn/no-useless-undefined": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/consistent-boolean-name": 1,
+    "vitest/max-expects": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/showcase-grid-updates.performance-contracts.test.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/sort-imports": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn/consistent-function-scoping": 1,
+    "unicorn/no-useless-undefined": 1,
+    "vitest/padding-around-all": 1,
+    "typescript/no-non-null-assertion": 1
+  },
+  "apps/editor/ui-solid/tests/showcase-performance-boundary.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "unicorn/consistent-function-scoping": 1,
+    "one-var": 1
+  },
+  "apps/editor/ui-solid/tests/showcase.performance-contracts.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/sort-imports": 1,
+    "solid/reactivity": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn/no-useless-undefined": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/showcases.test.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/tests/sidebar-controller-drag.test.tsx": {
+    "eslint/init-declarations": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/no-unnecessary-type-arguments": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn/no-null": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/consistent-function-scoping": 1,
+    "unicorn-js/name-replacements": 1,
+    "unicorn-js/no-top-level-assignment-in-function": 1,
+    "unicorn-js/no-unnecessary-default-arguments": 1,
+    "unicorn-js/no-unnecessary-parameters": 1,
+    "vitest/max-expects": 1,
+    "vitest/padding-around-all": 1,
+    "vitest/prefer-to-be": 1
+  },
+  "apps/editor/ui-solid/tests/sidebar-controller.test.tsx": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/tests/sidebar-cursor-stops.test.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/no-keyword-prefix": 1,
+    "vitest/max-expects": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/sidebar-focus.test.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn/no-null": 1,
+    "unicorn/no-useless-undefined": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/sidebar-keys.test.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "vitest/max-expects": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/sidebar-model.test.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "vitest/max-expects": 1
+  },
+  "apps/editor/ui-solid/tests/sidebar-pin.test.ts": {
+    "max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/tests/sidebar.keyboard-cursor.test.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-await-in-loop": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "vitest/max-expects": 1
+  },
+  "apps/editor/ui-solid/tests/sidebar.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "vitest/max-expects": 1
+  },
+  "apps/editor/ui-solid/tests/slideshow-components.test.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/capitalized-comments": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/no-ternary": 1,
+    "eslint/no-unused-expressions": 1,
+    "eslint/no-unused-vars": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "eslint/sort-keys": 1,
+    "import/no-named-as-default": 1,
+    "typescript/no-non-null-assertion": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn/no-null": 1,
+    "unicorn/no-useless-undefined": 1,
+    "unicorn/prefer-global-this": 1,
+    "vitest/max-expects": 1,
+    "vitest/no-conditional-in-test": 1
+  },
+  "apps/editor/ui-solid/tests/slideshow-libs.test.tsx": {
+    "eslint/capitalized-comments": 1,
+    "eslint/max-classes-per-file": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/no-unused-expressions": 1,
+    "eslint/one-var": 1,
+    "eslint/prefer-destructuring": 1,
+    "eslint/sort-imports": 1,
+    "typescript/no-confusing-void-expression": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/name-replacements": 1,
+    "unicorn-js/no-array-front-mutation": 1,
+    "unicorn/no-null": 1,
+    "unicorn/no-useless-undefined": 1,
+    "vitest/max-expects": 1,
+    "vitest/no-conditional-in-test": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/styles-support.ts": {
+    "unicorn/prefer-string-raw": 1
+  },
+  "apps/editor/ui-solid/tests/support/collections.support.tsx": {
+    "max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/tests/support/fail-on-stderr.ts": {
+    "unicorn-js/no-top-level-side-effects": 1
+  },
+  "apps/editor/ui-solid/tests/support/fake-resize-observer.ts": {
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/support/jest-dom-vitest.d.ts": {
+    "eslint/id-length": 1
+  },
+  "apps/editor/ui-solid/tests/support/memory-router.tsx": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/tests/support/render-in-router.tsx": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/tests/support/setup.ts": {
+    "import/no-namespace": 1,
+    "unicorn/no-useless-undefined": 2,
+    "vitest/no-hooks": 2,
+    "vitest/require-top-level-describe": 2
+  },
+  "apps/editor/ui-solid/tests/support/showcase-app.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/support/solid-act.ts": {
+    "eslint/one-var": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/support/solid-testing-library.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/no-await-in-loop": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/sort-imports": 1,
+    "import/no-named-export": 1,
+    "typescript/no-unsafe-assignment": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/promise-function-async": 1,
+    "unicorn-js/name-replacements": 1,
+    "unicorn/prefer-export-from": 1
+  },
+  "apps/editor/ui-solid/tests/support/solid-virtualizer.ts": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/support/solid-windowed-virtualizer.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/prefer-early-return": 1
+  },
+  "apps/editor/ui-solid/tests/support/tags-field.behavior.support.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/support/use-listbox-navigation.support.ts": {
+    "eslint/max-lines-per-function": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/table-cells-and-models.test.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1,
+    "vitest/max-expects": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/table-columns-and-filters.test.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-lines": 1,
+    "vitest/max-expects": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/table-components.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-statements": 1,
+    "vitest/max-expects": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/no-deprecated": 2
+  },
+  "apps/editor/ui-solid/tests/table-drag-scroll.test.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "vitest/max-expects": 1,
+    "vitest/padding-around-all": 1,
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/tests/table-end-geometry.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "eslint/sort-keys": 1,
+    "typescript/no-deprecated": 1,
+    "typescript/no-unnecessary-type-assertion": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn/no-useless-spread": 1,
+    "unicorn/no-useless-undefined": 1,
+    "unicorn/prefer-number-coercion": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "unicorn-js/require-css-escape": 1,
+    "vitest/max-expects": 1
+  },
+  "apps/editor/ui-solid/tests/table-filter-bar.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-statements": 1,
+    "eslint/sort-imports": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/class-methods-use-this": 1,
+    "vitest/max-expects": 1,
+    "vitest/padding-around-all": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/tests/table-hooks.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-statements": 1,
+    "vitest/max-expects": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/table-interaction-hooks.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-statements": 1,
+    "vitest/max-expects": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/table-note-deletion-confirm.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "vitest/max-expects": 1,
+    "vitest/no-conditional-in-test": 1
+  },
+  "apps/editor/ui-solid/tests/table-performance-boundary.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "unicorn/consistent-function-scoping": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/table-performance-overlay.test.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-ternary": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/no-unsafe-assignment": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "vitest/max-expects": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/table-preferences.test.ts": {
+    "eslint/max-lines-per-function": 1,
+    "vitest/max-expects": 1,
+    "unicorn/no-null": 1
+  },
+  "apps/editor/ui-solid/tests/table-screens-smoke.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-statements": 1,
+    "vitest/max-expects": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/table-slideshow-modules.test.tsx": {
+    "eslint/arrow-body-style": 1,
+    "eslint/init-declarations": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-await-in-loop": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/no-ternary": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "eslint/sort-keys": 1,
+    "typescript/no-unsafe-type-assertion": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "typescript/require-await": 1,
+    "typescript/strict-void-return": 1,
+    "unicorn/consistent-function-scoping": 1,
+    "unicorn/no-useless-undefined": 1,
+    "vitest/max-expects": 1,
+    "vitest/no-conditional-in-test": 1,
+    "vitest/no-hooks": 1,
+    "vitest/padding-around-all": 1,
+    "vitest/require-top-level-describe": 1
+  },
+  "apps/editor/ui-solid/tests/table-surface.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "vitest/max-expects": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/table-thumb-preview.test.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/no-magic-numbers": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "typescript/prefer-readonly-parameter-types": 1,
+    "unicorn/no-null": 1,
+    "unicorn-js/consistent-arrow-return-style": 1,
+    "vitest/max-expects": 1,
+    "vitest/padding-around-all": 1
+  },
+  "apps/editor/ui-solid/tests/table-thumbnail-lookahead.test.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/no-magic-numbers": 1,
+    "vitest/padding-around-all": 1,
+    "unicorn/no-array-callback-reference": 1
+  },
+  "apps/editor/ui-solid/tests/tag-suggestion-cloud.test.tsx": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/tests/tags-field.test.tsx": {
+    "eslint/max-lines": 1,
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1
+  },
+  "apps/editor/ui-solid/tests/text.test.ts": {
+    "unicorn/no-null": 1,
+    "unicorn/no-useless-undefined": 1
+  },
+  "apps/editor/ui-solid/tests/toast.interaction.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "vitest/max-expects": 1
+  },
+  "apps/editor/ui-solid/tests/toast.test.tsx": {
+    "max-lines-per-function": 2
+  },
+  "apps/editor/ui-solid/tests/use-column-pan.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-statements": 1,
+    "vitest/max-expects": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/use-dismiss.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1
+  },
+  "apps/editor/ui-solid/tests/use-floating-list.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1
+  },
+  "apps/editor/ui-solid/tests/use-focus-trap.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/one-var": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/use-listbox-navigation.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "vitest/max-expects": 1,
+    "eslint/one-var": 1
+  },
+  "apps/editor/ui-solid/tests/use-table-cursor-scroll.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/use-table-cursor.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-statements": 1,
+    "vitest/max-expects": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/use-table-selection.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-statements": 1,
+    "vitest/max-expects": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/use-table-shortcuts.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-statements": 1,
+    "vitest/max-expects": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/use-virtualizer.test.tsx": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-lines": 1,
+    "eslint/max-statements": 1,
+    "vitest/max-expects": 1,
+    "typescript/prefer-readonly-parameter-types": 1
+  },
+  "apps/editor/ui-solid/tests/use-window-shortcuts.test.tsx": {
+    "eslint/max-lines-per-function": 1
+  },
+  "apps/editor/ui-solid/tests/without-window.node.test.ts": {
+    "eslint/max-lines-per-function": 1,
+    "eslint/max-statements": 1,
+    "eslint/one-var": 1,
+    "eslint/sort-imports": 1,
+    "vitest/max-expects": 1
+  }
+}

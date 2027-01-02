@@ -74,6 +74,15 @@ fn gate_drill_test_failure() {
       name: "rust-deps",
     },
     {
+      breaks: "suppressions: a new lint-disable comment in a UI test",
+      deps: UI_DEPS,
+      expect: "pre-commit: Solid UI lint suppressions grew",
+      file: NOTE_TEST,
+      gate: "lint:editor:ui:suppressions",
+      mutate: (source) => `// eslint-disable-next-line max-lines\n${source}`,
+      name: "ts-suppression",
+    },
+    {
       breaks: "oxlint: typescript/no-floating-promises",
       deps: UI_DEPS,
       expect: "pre-commit: UI oxlint failed",
