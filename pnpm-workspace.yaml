@@ -3,6 +3,7 @@ packages:
 
 overrides:
   undici: ^8.14.0
+  "@testing-library/jest-dom:peer": "8"
 
 # pnpm 12 would otherwise prepend a boot document pinning its own version.
 pmOnFail: ignore
@@ -14,7 +15,3 @@ allowBuilds:
 onlyBuiltDependencies:
   - esbuild
   - sharp
-
-peerDependencyRules:
-  allowedVersions:
-    "@testing-library/jest-dom": "8"
