@@ -1,0 +1,13 @@
+{
+  // stylelint-config-standard is loaded by scripts/stylelint-config.js through
+  // Stylelint's extends field, which Knip does not trace.
+  "ignoreDependencies": ["stylelint-config-standard"],
+  "workspaces": {
+    "apps/editor/ui-react": {
+      "entry": ["src/main.tsx", "vite.config.ts"],
+    },
+    "apps/editor/ui-solid": {
+      "entry": ["src/main.tsx", "vite.config.ts"],
+    },
+  },
+}

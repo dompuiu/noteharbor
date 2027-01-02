@@ -4,6 +4,9 @@
   "type": "module",
   "packageManager": "pnpm@12.30.1",
   "scripts": {
+    "audit:deps": "pnpm run audit:deps:rust && pnpm run audit:deps:viewer",
+    "audit:deps:rust": "cargo machete",
+    "audit:deps:viewer": "cd apps/viewer/flutter && dart run dependency_validator",
     "build:editor:tauri:linux": "pnpm --filter editor_desktop_tauri build:linux",
     "build:editor:tauri:macos": "pnpm --filter editor_desktop_tauri build:macos",
     "build:editor:tauri:windows": "pnpm --filter editor_desktop_tauri build:windows",
@@ -61,7 +64,7 @@
     "test:editor:ui:react:cov:status": "node scripts/check-ui-cov.js --status --app=react",
     "test:scripts": "vitest run scripts/tests",
     "test:viewer": "cd apps/viewer/flutter && flutter test",
-    "update:deps": "pnpm update --latest -r --include-workspace-root && cargo update && (cd apps/viewer/flutter && flutter pub upgrade --major-versions)"
+    "update:deps": "pnpm update --latest -r --include-workspace-root && cargo update && (cd apps/viewer/flutter && flutter pub upgrade --major-versions) && cargo fetch"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

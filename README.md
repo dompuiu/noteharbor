@@ -110,6 +110,11 @@ pnpm test:viewer
 pnpm test:scripts
 ```
 
+`pnpm audit:deps` runs the unused-dependency audits for Rust and the Flutter
+viewer; see [Development](docs/development.md). `pnpm update:deps` updates
+dependencies across pnpm, Cargo, and Flutter and fetches the updated Cargo
+crates for the offline dependency gate.
+
 `pnpm check`, `pnpm lint`, and `pnpm test` cover the Solid app only; React
 checks and tests run on demand:
 

@@ -37,6 +37,7 @@ const {
           },
           { label: "Bans/sources", text: "fix the entry in deny.toml" },
           { label: "Database", text: "cargo deny fetch, then rerun" },
+          { label: "Fetch", text: "cargo fetch" },
           { label: "Rerun", text: "pnpm run lint:editor:rust:deps" },
         ],
         message: "dependency audit failed; nothing was committed.",

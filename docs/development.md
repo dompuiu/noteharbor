@@ -113,6 +113,29 @@ TypeScript logic, markup, and styles from React; shared parity blocks carry
 jscpd ignore comments with reasons. It ignores tests, test helpers, and blocks
 under 100 tokens, and writes a JSON report to `.jscpd/jscpd-report.json`.
 
+### Dependency audit
+
+Unused-dependency audits run by hand when dependencies change; they are not
+commit gates. `pnpm audit:deps` runs both:
+
+```bash
+pnpm audit:deps:rust
+pnpm audit:deps:viewer
+```
+
+`pnpm audit:deps:rust` runs `cargo machete` over the Cargo workspace. Install it
+with `cargo binstall cargo-machete` when it is missing.
+`pnpm audit:deps:viewer` runs `dependency_validator` in `apps/viewer/flutter`.
+Its `dart_dependency_validator.yaml` ignores `sqlite3_flutter_libs` because that
+package only bundles the native SQLite libraries.
+
+Knip covers the TypeScript workspaces. `knip.jsonc` ignores
+`stylelint-config-standard` because `scripts/stylelint-config.js` extends it
+and Knip does not trace Stylelint's `extends` field.
+
+`pnpm update:deps` updates pnpm, Cargo, and Flutter dependencies and ends with
+`cargo fetch` so the offline `lint:editor:rust:deps` gate finds the new crates.
+
 ### Gate drill
 
 `pnpm gate:drill <case>` changes one file and stages it so the commit hook

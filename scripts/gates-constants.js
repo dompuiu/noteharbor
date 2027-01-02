@@ -48,7 +48,7 @@ const { nodeModules } = {
     "package.json",
     "pnpm-lock.yaml",
     ".oxlintrc.json",
-    "knip.json",
+    "knip.jsonc",
     "scripts/dependency-cruiser-rules.js",
     "scripts/dependency-cruiser-solid.js",
     "apps/editor/ui-solid/**",

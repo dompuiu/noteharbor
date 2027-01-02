@@ -1,0 +1,4 @@
+# sqlite3_flutter_libs bundles the native SQLite libraries for each platform;
+# the Dart app never imports it directly.
+ignore:
+  - sqlite3_flutter_libs
