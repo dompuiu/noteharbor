@@ -5,9 +5,11 @@ import { describe, expect, test } from "vitest";
 import CASES from "../gate-drill.js";
 import gates from "../gates.js";
 import nodePath from "node:path";
+import packageScriptsSupport from "./package-scripts-support.js";
 import { readFileSync } from "node:fs";
 
-const { GATES, SCRIPT_EXEMPTIONS, TOOL_KINDS } = gates,
+const { readScripts } = packageScriptsSupport,
+  { GATES, SCRIPT_EXEMPTIONS, TOOL_KINDS } = gates,
   { resolve } = nodePath,
   ROOT = resolve(import.meta.dirname, "../.."),
   prePushHook = readFileSync(resolve(ROOT, ".githooks/pre-push"), "utf8"),
@@ -22,11 +24,8 @@ const { GATES, SCRIPT_EXEMPTIONS, TOOL_KINDS } = gates,
     assertGateProbe,
     coveredScripts,
     hasText,
-    isPackageWithScripts,
     leafScripts,
     prePushScripts,
-    readScripts,
-    recordScripts,
     requireGate,
   } = {
     /**
@@ -96,19 +95,6 @@ const { GATES, SCRIPT_EXEMPTIONS, TOOL_KINDS } = gates,
     @returns {boolean}
     */
     hasText: (value) => typeof value === "string" && value.trim().length > 0,
-    /**
-    @param {unknown} value
-    @returns {value is { readonly scripts: Record<string, unknown> }}
-    */
-    isPackageWithScripts: (value) => {
-      const hasScripts =
-        typeof value === "object" &&
-        value !== null &&
-        "scripts" in value &&
-        typeof value.scripts === "object" &&
-        value.scripts !== null;
-      return hasScripts;
-    },
     /** @returns {string[]} */
     leafScripts: () => {
       const scripts = readScripts(),
@@ -132,31 +118,6 @@ const { GATES, SCRIPT_EXEMPTIONS, TOOL_KINDS } = gates,
         }
       }
       return names;
-    },
-    /** @returns {Record<string, string>} */
-    readScripts: () => {
-      const parsed = /** @type {unknown} */ (
-        JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8"))
-      );
-      if (!isPackageWithScripts(parsed)) {
-        throw new TypeError("package.json has no scripts object");
-      }
-      return recordScripts(parsed.scripts);
-    },
-    /**
-    @param {Readonly<Record<string, unknown>>} entries
-    @returns {Record<string, string>}
-    */
-    recordScripts: (entries) => {
-      /** @type {Record<string, string>} */
-      const scripts = {};
-      for (const [name, command] of Object.entries(entries)) {
-        if (typeof command !== "string") {
-          throw new TypeError(`package.json script ${name} is not a string`);
-        }
-        scripts[name] = command;
-      }
-      return scripts;
     },
     /**
     @param {{ readonly get: (key: string) => import("../gates.js").Gate | undefined }} gates

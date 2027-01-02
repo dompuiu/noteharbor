@@ -2,26 +2,13 @@
 import { describe, expect, test } from "vitest";
 import gates from "../gates.js";
 import nodePath from "node:path";
+import packageScriptsSupport from "./package-scripts-support.js";
 import { readFileSync } from "node:fs";
 
-const { GATES } = gates,
+const { readScripts } = packageScriptsSupport,
+  { GATES } = gates,
   { resolve } = nodePath,
-  ROOT = resolve(import.meta.dirname, "../.."),
-  readScripts = () => {
-    const parsed = /** @type {unknown} */ (
-        JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8"))
-      ),
-      hasScripts =
-        typeof parsed === "object" &&
-        parsed !== null &&
-        "scripts" in parsed &&
-        typeof parsed.scripts === "object" &&
-        parsed.scripts !== null;
-    if (!hasScripts) {
-      throw new TypeError("package.json has no scripts object");
-    }
-    return /** @type {Record<string, string>} */ (parsed.scripts);
-  };
+  ROOT = resolve(import.meta.dirname, "../..");
 
 describe("dependency update and gate", () => {
   test("update:deps fetches Cargo crates for the offline dependency gate", () => {
