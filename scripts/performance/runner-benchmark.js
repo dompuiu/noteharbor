@@ -5,11 +5,11 @@
 /* eslint-disable eslint/max-statements -- Measurement orchestration lists independent steps. */
 /* eslint-disable eslint/max-lines-per-function -- Setup and teardown stay together around measurements. */
 /* eslint-disable unicorn-js/prefer-dispose, unicorn-js/try-complexity -- Browser and server handles close in finally blocks. */
-import nodePath from "node:path";
-
 import budgetsModule from "./budgets.js";
+import measureInteractionsModule from "./measure-interactions.js";
 import measureModule from "./measure.js";
 import metricsModule from "./metrics.js";
+import nodePath from "node:path";
 import planModule from "./plan.js";
 import processesModule from "./processes.js";
 import runSequentially from "./sequential.js";
@@ -27,8 +27,9 @@ import runnerTargetsModule from "./runner-targets.js";
 
 const { resolve } = nodePath,
   { BUDGETS, SOLID_BUDGETS } = budgetsModule,
+  { measureAllNotes } = measureInteractionsModule,
   { launchBrowser, measureFixture } = measureModule,
-  { evaluateBudgets, formatViolation } = metricsModule,
+  { evaluateBudgets, formatViolation, summarizeMetrics } = metricsModule,
   { createFixturePlan } = planModule,
   { buildServer } = processesModule,
   { runComparisonBenchmark } = runnerCompareModule,
@@ -43,6 +44,7 @@ const { resolve } = nodePath,
   { printReports } = runnerOutputModule,
   { isBaselineRun } = runnerTargetsModule,
   ARTIFACT_DIR = "target/performance",
+  ALL_NOTES_ARTIFACT = "all-notes-solid.json",
   LATEST_FILE = "latest.json",
   LATEST_SOLID_FILE = "latest-solid.json",
   EXIT_FAILURE = 1,
@@ -188,7 +190,83 @@ const runBenchmark = async function runBenchmark(options) {
   }
 };
 
+/**
+@param {number} runs
+@returns {(measureOptions: import("./measure-types.js").FixtureMeasureOptions) => Promise<MetricRecord[]>}
+*/
+const createAllNotesRunsMeasure = function createAllNotesRunsMeasure(runs) {
+  return async function measureAllNotesRunsForFixture(measureOptions) {
+    /** @type {MetricRecord[]} */
+    const measurements = [];
+    await runSequentially(
+      Array.from({ length: runs }, (_, index) => index),
+      async () => {
+        measurements.push(await measureAllNotes(measureOptions));
+      },
+    );
+    return measurements;
+  };
+};
+
+/**
+@param {Browser} browser
+@param {RunnerOptions} options
+@param {number} runs
+@returns {Promise<MetricRecord[]>}
+*/
+const measureAllNotesFixture = async function measureAllNotesFixture(
+  browser,
+  options,
+  runs,
+) {
+  const plan = createFixturePlan(options.sizes[0]);
+  return withFixtureServer({
+    action: async function action(api) {
+      return measureThroughUi({
+        apiPort: api.port,
+        browser,
+        measure: createAllNotesRunsMeasure(runs),
+        mode: "dev",
+        options,
+        plan,
+        ui: "solid",
+      });
+    },
+    options,
+    plan,
+  });
+};
+
+/**
+@param {{ readonly options: RunnerOptions, readonly runs: number }} input
+@returns {Promise<number>}
+*/
+const runAllNotesBenchmark = async function runAllNotesBenchmark({
+  options,
+  runs,
+}) {
+  if (!options.shouldSkipBuild) {
+    console.log("[bench] building Rust editor server");
+    buildServer({ root: options.root });
+  }
+  const browser = await launchBrowser();
+  try {
+    const measurements = await measureAllNotesFixture(browser, options, runs),
+      summary = summarizeMetrics(measurements),
+      environment = environmentInfo(browser, options),
+      artifactPath = resolve(options.root, ARTIFACT_DIR, ALL_NOTES_ARTIFACT),
+      artifact = { environment, runs: measurements, summary };
+    writeJson(artifactPath, artifact);
+    console.log(JSON.stringify(artifact, undefined, 2));
+    console.log(`\nArtifact: ${artifactPath}`);
+    return EXIT_OK;
+  } finally {
+    await browser.close();
+  }
+};
+
 const runnerBenchmarkModule = {
+  runAllNotesBenchmark,
   runBenchmark,
 };
 

@@ -1,18 +1,4 @@
 {
-  "apps/editor/ui-solid/src/app-router.tsx": {
-    "typescript/prefer-readonly-parameter-types": 1
-  },
-  "apps/editor/ui-solid/src/components/actions-menu.tsx": {
-    "eslint/max-lines-per-function": 1,
-    "import/no-named-export": 1
-  },
-  "apps/editor/ui-solid/src/components/all-notes-screen.tsx": {
-    "eslint/max-lines": 1,
-    "eslint/max-lines-per-function": 1,
-    "eslint/no-unused-vars": 1,
-    "eslint/sort-imports": 1,
-    "typescript/prefer-readonly-parameter-types": 1
-  },
   "apps/editor/ui-solid/src/components/anchored-popover-handlers.ts": {
     "typescript/prefer-readonly-parameter-types": 1,
     "import/no-named-export": 1

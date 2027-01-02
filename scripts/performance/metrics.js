@@ -194,6 +194,28 @@ const evaluateBudgets = function evaluateBudgets(results, budgets) {
   return violations;
 };
 
+/**
+@param {readonly MetricRecord[]} runs
+@returns {Record<string, { readonly max: number, readonly median: number, readonly min: number }>}
+*/
+const summarizeMetrics = function summarizeMetrics(runs) {
+  /** @type {Record<string, { readonly max: number, readonly median: number, readonly min: number }>} */
+  const summary = {};
+  const first = runs.at(0);
+  if (first === undefined) {
+    return summary;
+  }
+  for (const name of Object.keys(first)) {
+    const values = runs.map((run) => run[name]);
+    summary[name] = {
+      max: roundTo(Math.max(...values), 2),
+      median: roundTo(median(values), 2),
+      min: roundTo(Math.min(...values), 2),
+    };
+  }
+  return summary;
+};
+
 const metricsModule = {
   computeDelta,
   describeDurations,
@@ -204,6 +226,7 @@ const metricsModule = {
   percentile,
   roundTo,
   sumNumbers,
+  summarizeMetrics,
 };
 
 export default metricsModule;

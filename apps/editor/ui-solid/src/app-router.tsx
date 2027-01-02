@@ -1,5 +1,6 @@
 import {
-  type RouterHistory,
+  type LocationChange,
+  type RouterUtils,
   createRouter,
   defineRoutes,
 } from "@solidjs/router";
@@ -12,6 +13,22 @@ import preferencesModule from "./lib/preferences";
 import routeDestinationsModule from "./components/app-route-destinations";
 import routeScreensModule from "./components/app-route-screens";
 import routesModule from "./lib/routes";
+
+type DeepReadonly<Value> = Value extends object
+  ? Value extends (...arguments_: readonly never[]) => unknown
+    ? Value
+    : { readonly [Key in keyof Value]: DeepReadonly<Value[Key]> }
+  : Value;
+
+type ReadonlyAppLocationChange = Readonly<LocationChange>;
+interface ReadonlyAppRouterHistory {
+  readonly get: () => string | ReadonlyAppLocationChange;
+  readonly init?: (
+    notify: (value?: string | ReadonlyAppLocationChange) => void,
+  ) => () => void;
+  readonly set: (next: ReadonlyAppLocationChange) => void;
+  readonly utils?: Partial<DeepReadonly<RouterUtils>>;
+}
 
 const { CATALOG_ROUTES, SHOWCASE_ROUTES } = routesModule,
   {
@@ -77,8 +94,7 @@ const { CATALOG_ROUTES, SHOWCASE_ROUTES } = routesModule,
     { component: DefaultRedirect, path: "*" },
   ]),
   createAppRouter = function createAppRouter(
-    // eslint-disable-next-line typescript/prefer-readonly-parameter-types -- RouterHistory is an external router contract.
-    history?: Readonly<RouterHistory>,
+    history?: ReadonlyAppRouterHistory,
   ): ReturnType<typeof createRouter> {
     return createRouter({
       history,

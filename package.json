@@ -13,6 +13,7 @@
     "build:viewer:flutter:ios": "cd apps/viewer/flutter && flutter pub get && flutter build ios",
     "build:viewer:flutter:windows": "cd apps/viewer/flutter && flutter pub get && flutter build windows",
     "benchmark": "node scripts/performance/runner.js",
+    "benchmark:all-notes": "node scripts/performance/runner.js --all-notes",
     "check": "pnpm run format:check && pnpm run lint && pnpm run test",
     "check:editor:ui:react": "pnpm run lint:editor:ui:react && pnpm run test:editor:ui:react",
     "clean:editor:rust:cov": "node scripts/check-cov.js --clean",

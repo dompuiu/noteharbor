@@ -133,6 +133,18 @@ Refresh the checked-in baseline after an intentional change:
 pnpm benchmark -- --update-baseline
 ```
 
+Run the focused Solid dev all-notes benchmark at 5000 notes:
+
+```bash
+pnpm benchmark:all-notes -- --runs 3 --skip-build
+```
+
+The command warms the app, then measures `/catalog/all-notes` load, the row
+actions menu, and filter interactions in fresh browser contexts. It writes
+each run plus the min, median, and max of every metric to
+`target/performance/all-notes-solid.json`. `--runs` defaults to 3.
+`--throttle` and `--skip-build` match the main benchmark.
+
 Run React, Solid, or both in dev and production and print side-by-side metrics
 with Solid-minus-React deltas:
 

@@ -30,6 +30,7 @@ const {
     ACTION_TIMEOUT_MS,
     DRAG_TIMEOUT_MS,
     LONG_SCROLL_STEPS,
+    P95_QUANTILE,
     PARK_X,
     PARK_Y,
     QUIET_POLL_MS,
@@ -41,31 +42,41 @@ const {
   } = measureConstantsModule,
   {
     clearCommits,
+    createContext,
+    createMeasuredPage,
     ignoreFailure,
     installKeyTiming,
     parkMouse,
     pressAndMeasure,
     readCommits,
+    readPerformanceState,
     readRetainedHeap,
     resetPerformanceState,
     settleQuiet,
     waitForPaint,
   } = measureBrowserModule,
   {
-    isDragRowSwappedInPage,
     focusRowAtInPage,
+    isDragRowSwappedInPage,
+    measureActionsMenuInPage,
     selectionClickInPage,
     uncheckSelectionInPage,
   } = measurePageInteractionsModule,
   { measureScroll, scrollLongList } = measureScrollModule,
-  { isThumbPreviewImageLoadedInPage } = measurePageLifecycleModule,
+  { isThumbPreviewImageLoadedInPage, readAttachedElementCountInPage } =
+    measurePageLifecycleModule,
   { INTERACTION_PHASE_NAMES, capturePhase, failedPhases, mergePhaseMetrics } =
     measurePhasesModule,
   { waitForTableReady } = measureLoadModule,
   { measureSlideshow } = measureSlideshowModule,
-  { commitSummary } = measureTimingModule,
-  { roundTo } = metricsModule,
-  { sleep } = processChildrenModule;
+  { commitSummary, lastLcp, longTaskSummary, ttiAt } = measureTimingModule,
+  { percentile, roundTo } = metricsModule,
+  { sleep } = processChildrenModule,
+  ALL_NOTES_FILTER_FIELD_LABEL = "Filter field",
+  ALL_NOTES_FILTER_LABEL = "Denomination",
+  ALL_NOTES_FILTER_QUERY_LABEL = "Filter Denomination",
+  ALL_NOTES_MENU_SETTLE_MS = 20,
+  ALL_NOTES_WARM_THROTTLE = 1;
 
 /**
 @param {Page} page
@@ -347,7 +358,161 @@ const measureInteractionPhase = async function measureInteractionPhase({
   return measureInteractionMetrics({ measured, page, plan });
 };
 
+/**
+@param {Page} page
+@param {string} baseUrl
+@param {number} totalNotes
+@returns {Promise<number>}
+*/
+const openAllNotes = async function openAllNotes(page, baseUrl, totalNotes) {
+  await page.goto(`${baseUrl}/catalog/all-notes?perf`, {
+    timeout: READY_TIMEOUT_MS,
+    waitUntil: "domcontentloaded",
+  });
+  return waitForTableReady(page, totalNotes);
+};
+
+/**
+@param {{ readonly baseUrl: string, readonly browser: import("./measure-types.js").Browser, readonly plan: FixturePlan }} options
+@returns {Promise<void>}
+*/
+const warmAllNotes = async function warmAllNotes({ baseUrl, browser, plan }) {
+  const context = await createContext(browser);
+  try {
+    const { page } = await createMeasuredPage(context, ALL_NOTES_WARM_THROTTLE);
+    await openAllNotes(page, baseUrl, plan.totalNotes);
+  } finally {
+    await context.close();
+  }
+};
+
+/**
+@param {Page} page
+@returns {Promise<{ readonly items: number, readonly openMs: number }>}
+*/
+const measureAllNotesMenu = async function measureAllNotesMenu(page) {
+  const result = await page.evaluate(measureActionsMenuInPage);
+  if (!result.isOpen) {
+    throw new Error("all-notes actions menu did not open");
+  }
+  if (!result.isClosed) {
+    throw new Error("all-notes actions menu did not close");
+  }
+  await sleep(ALL_NOTES_MENU_SETTLE_MS);
+  return { items: result.items, openMs: roundTo(result.duration, 2) };
+};
+
+/**
+@param {Page} page
+@returns {Promise<void>}
+*/
+const openDenominationFilter = async function openDenominationFilter(page) {
+  await page.getByRole("button", { name: /^Filter field/ }).click();
+  await page
+    .getByRole("menu", { name: ALL_NOTES_FILTER_FIELD_LABEL })
+    .getByRole("menuitemradio", { name: ALL_NOTES_FILTER_LABEL })
+    .click();
+  const input = page.getByRole("searchbox", {
+    name: ALL_NOTES_FILTER_QUERY_LABEL,
+  });
+  await input.waitFor({ state: "visible", timeout: ACTION_TIMEOUT_MS });
+  await input.focus();
+};
+
+/**
+@param {Page} page
+@param {FixturePlan} plan
+@returns {Promise<number[]>}
+*/
+const collectFilterKeystrokes = async function collectFilterKeystrokes(
+  page,
+  plan,
+) {
+  await resetPerformanceState(page);
+  /** @type {number[]} */
+  const keystrokes = [];
+  await runSequentially(plan.filterQuery.split(""), async (character) => {
+    const duration = await pressAndMeasure(page, character);
+    keystrokes.push(duration);
+  });
+  return keystrokes;
+};
+
+/**
+@param {Page} page
+@param {FixturePlan} plan
+@returns {Promise<Record<string, number>>}
+*/
+const measureAllNotesFilter = async function measureAllNotesFilter(page, plan) {
+  await openDenominationFilter(page);
+  const keystrokes = await collectFilterKeystrokes(page, plan),
+    performanceState = await readPerformanceState(page),
+    longTasks = longTaskSummary(performanceState.longTasks);
+  return {
+    filterKeystrokeMaxMs: roundTo(Math.max(...keystrokes), 2),
+    filterKeystrokeP95Ms: roundTo(percentile(keystrokes, P95_QUANTILE), 2),
+    filterLongTaskCount: longTasks.count,
+  };
+};
+
+/**
+@param {Page} page
+@returns {Promise<{ readonly attached: number, readonly rows: number }>}
+*/
+const readAllNotesPageState = async function readAllNotesPageState(page) {
+  const rows = await page.locator(TABLE_ROW_SELECTOR).count(),
+    attached = await page.evaluate(readAttachedElementCountInPage);
+  return { attached, rows };
+};
+
+/**
+@param {{ readonly performanceState: import("./measure-types.js").PerfState, readonly readyAt: number, readonly state: Awaited<ReturnType<typeof readAllNotesPageState>> }} options
+@returns {Record<string, number>}
+*/
+const buildAllNotesLoadMetrics = function buildAllNotesLoadMetrics(options) {
+  const { performanceState, readyAt, state } = options,
+    longTasks = longTaskSummary(performanceState.longTasks);
+  return {
+    allNotesAttachedDomElements: state.attached,
+    allNotesLcpMs: roundTo(lastLcp(performanceState.lcp), 2),
+    allNotesLongTaskCount: longTasks.count,
+    allNotesLongTaskMaxMs: longTasks.maxMs,
+    allNotesLongTaskTotalMs: longTasks.totalMs,
+    allNotesReadyMs: roundTo(readyAt, 2),
+    allNotesRenderedRows: state.rows,
+    allNotesTtiMs: ttiAt(readyAt, performanceState),
+  };
+};
+
+/**
+@param {{ readonly baseUrl: string, readonly browser: import("./measure-types.js").Browser, readonly plan: FixturePlan, readonly throttleRate: number }} options
+@returns {Promise<Record<string, number>>}
+*/
+const measureAllNotes = async function measureAllNotes(options) {
+  const { baseUrl, browser, plan, throttleRate } = options;
+  await warmAllNotes({ baseUrl, browser, plan });
+  const context = await createContext(browser);
+  try {
+    const { page } = await createMeasuredPage(context, throttleRate),
+      readyAt = await openAllNotes(page, baseUrl, plan.totalNotes);
+    await installKeyTiming(page);
+    const performanceState = await settleQuiet(page),
+      state = await readAllNotesPageState(page),
+      menu = await measureAllNotesMenu(page),
+      filter = await measureAllNotesFilter(page, plan);
+    return {
+      ...buildAllNotesLoadMetrics({ performanceState, readyAt, state }),
+      allNotesMenuItems: menu.items,
+      allNotesMenuOpenMs: menu.openMs,
+      ...filter,
+    };
+  } finally {
+    await context.close();
+  }
+};
+
 const measureInteractionsModule = {
+  measureAllNotes,
   measureInteractionPhase,
 };
 

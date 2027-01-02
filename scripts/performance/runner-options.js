@@ -3,7 +3,6 @@
 /* eslint-disable eslint/one-var -- Individual JSDoc-annotated declarations keep checkJs types bound to each function. */
 /* eslint-disable eslint/max-lines -- Ordered CLI flag parsing stays in one module. */
 import nodePath from "node:path";
-
 import planModule from "./plan.js";
 import runnerTargetsModule from "./runner-targets.js";
 
@@ -16,11 +15,16 @@ const { resolve } = nodePath,
   { FIXTURE_SIZES } = planModule,
   { baselinePathFor, isBaselineRun } = runnerTargetsModule,
   DEFAULT_THROTTLE_RATE = 4,
+  DEFAULT_ALL_NOTES_RUNS = 3,
+  ALL_NOTES_SIZE = 5000,
   MIN_THROTTLE_RATE = 1,
+  MIN_RUN_COUNT = 1,
   EXIT_USAGE = 2,
   THROTTLE_ENV = "NOTE_HARBOR_BENCH_THROTTLE",
   USAGE =
-    "usage: pnpm benchmark [-- --sizes 5000,20000] [-- --ui react|solid|both] [-- --mode dev|prod|both] [-- --update-baseline] [-- --baseline path] [-- --skip-build] [-- --throttle n]";
+    "usage: pnpm benchmark [-- --sizes 5000,20000] [-- --ui react|solid|both] [-- --mode dev|prod|both] [-- --update-baseline] [-- --baseline path] [-- --skip-build] [-- --throttle n]",
+  ALL_NOTES_USAGE =
+    "usage: pnpm benchmark:all-notes [-- --runs 3] [-- --skip-build] [-- --throttle n]";
 
 /** @type {readonly UiChoice[]} */
 const UI_CHOICES = ["react", "solid", "both"];
@@ -32,8 +36,8 @@ const MODE_CHOICES = ["dev", "prod", "both"];
 @param {string} message
 @returns {Error & { readonly exitCode: number }}
 */
-const usageError = function usageError(message) {
-  return Object.assign(new Error(`${message}\n${USAGE}`), {
+const usageError = function usageError(message, usage = USAGE) {
+  return Object.assign(new Error(`${message}\n${usage}`), {
     exitCode: EXIT_USAGE,
   });
 };
@@ -289,7 +293,87 @@ const parseArguments = function parseArguments(arguments_, root) {
   return options;
 };
 
+/**
+@param {string | undefined} raw
+@returns {number}
+*/
+const parseAllNotesRuns = function parseAllNotesRuns(raw) {
+  if (raw === undefined || raw === "" || raw.startsWith("--")) {
+    throw usageError("missing value for --runs", ALL_NOTES_USAGE);
+  }
+  const runs = Number(raw);
+  if (!Number.isInteger(runs) || runs < MIN_RUN_COUNT) {
+    throw usageError(`invalid run count "${raw}"`, ALL_NOTES_USAGE);
+  }
+  return runs;
+};
+
+/**
+@param {readonly string[]} arguments_
+@returns {{ readonly arguments_: readonly string[], readonly runs: number }}
+*/
+const extractAllNotesRuns = function extractAllNotesRuns(arguments_) {
+  let runs = DEFAULT_ALL_NOTES_RUNS;
+  /** @type {string[]} */
+  const remaining = [];
+  for (let index = 0; index < arguments_.length; index += 1) {
+    if (arguments_[index] === "--runs") {
+      runs = parseAllNotesRuns(arguments_[index + 1]);
+      index += 1;
+    } else {
+      remaining.push(arguments_[index]);
+    }
+  }
+  return { arguments_: remaining, runs };
+};
+
+/**
+@param {ParsedOptions} options
+@returns {void}
+*/
+const validateAllNotesOptions = function validateAllNotesOptions(options) {
+  if (options.ui !== "solid" || options.mode !== "dev") {
+    throw usageError(
+      "all-notes benchmark supports only Solid dev",
+      ALL_NOTES_USAGE,
+    );
+  }
+  if (options.sizes.length !== 1 || options.sizes[0] !== ALL_NOTES_SIZE) {
+    throw usageError(
+      "all-notes benchmark supports only 5000 notes",
+      ALL_NOTES_USAGE,
+    );
+  }
+};
+
+/**
+@param {readonly string[]} arguments_
+@param {string} root
+@returns {{ readonly options: ParsedOptions & { readonly root: string }, readonly runs: number }}
+*/
+const parseAllNotesArguments = function parseAllNotesArguments(
+  arguments_,
+  root,
+) {
+  const extracted = extractAllNotesRuns(arguments_),
+    options = parseArguments(
+      [
+        "--ui",
+        "solid",
+        "--mode",
+        "dev",
+        "--sizes",
+        String(ALL_NOTES_SIZE),
+        ...extracted.arguments_,
+      ],
+      root,
+    );
+  validateAllNotesOptions(options);
+  return { options: { ...options, root }, runs: extracted.runs };
+};
+
 const runnerOptionsModule = {
+  parseAllNotesArguments,
   parseArguments,
 };
 

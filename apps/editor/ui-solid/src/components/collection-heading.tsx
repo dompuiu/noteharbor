@@ -1,11 +1,13 @@
 /* oxlint-disable eslint/max-lines-per-function, typescript/prefer-readonly-parameter-types -- Collection heading composes its title, forms, actions menu and notice for one editing model. */
-import ActionsMenu, { type ActionsMenuItem } from "./actions-menu";
 import { Match, Show, Switch } from "solid-js";
+import ActionsMenu from "./actions-menu";
+import type ActionsMenuTypes from "./actions-menu.types";
 import type { JSX } from "@solidjs/web";
 import collectionHeadingFormsModule from "./collection-heading-forms";
 import type useCollectionEditing from "../lib/use-collection-editing";
 
 type CollectionEditingModel = ReturnType<typeof useCollectionEditing>;
+type ActionsMenuItem = ActionsMenuTypes["ActionsMenuItem"];
 
 interface CollectionHeadingProperties {
   readonly model: CollectionEditingModel;

@@ -36,6 +36,7 @@ import errorMessage from "../lib/error-message";
 import isCollectionRouteMissing from "../lib/collection-route";
 import noteEditorControllerModule from "../lib/note-editor-controller";
 import noteViewModule from "../lib/note-view";
+import NullableReference from "../lib/nullable-reference";
 import routesModule from "../lib/routes";
 import tableColumnsModule from "../lib/table-columns";
 import tableLoadBodiesModule from "./table-load-bodies";
@@ -89,10 +90,6 @@ interface ReorderUndoState {
 interface NoteRun {
   readonly end: number;
   readonly start: number;
-}
-
-class NullableReference<Value> implements LockedReferenceObject<Value | null> {
-  declare public current: Value | null;
 }
 
 // Table rows and slideshow cards share one projected load. Scraped details

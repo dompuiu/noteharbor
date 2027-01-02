@@ -1,5 +1,4 @@
 /* oxlint-disable eslint/max-lines, eslint/max-lines-per-function, eslint/max-statements, typescript/prefer-readonly-parameter-types, unicorn/no-null -- Note row owns every cell kind, drag feedback, and stable row handlers. */
-import ActionsMenu, { type ActionsMenuItem } from "./actions-menu";
 import {
   For,
   Show,
@@ -9,8 +8,11 @@ import {
   onCleanup,
   untrack,
 } from "solid-js";
+import ActionsMenu from "./actions-menu";
+import type ActionsMenuTypes from "./actions-menu.types";
 import type DomainTypes from "../types/domain";
 import type { JSX } from "@solidjs/web";
+import NullableReference from "../lib/nullable-reference";
 import type TableViewTypes from "../types/table-view";
 import TagsCell from "./tags-cell";
 import imagePreloadCacheModule from "../lib/image-preload-cache";
@@ -91,10 +93,7 @@ interface ThumbnailWrapProperties {
 }
 
 type RowCellComponent = (properties: RowCellProperties) => JSX.Element;
-
-class NullableReference<Value> implements LockedReferenceObject<Value | null> {
-  declare public current: Value | null;
-}
+type ActionsMenuItem = ActionsMenuTypes["ActionsMenuItem"];
 
 const { noteRowLabel } = noteRowModelModule,
   { highlightTerms } = tableCellsModule,

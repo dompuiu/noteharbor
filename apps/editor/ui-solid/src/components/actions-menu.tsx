@@ -1,48 +1,18 @@
-/* oxlint-disable eslint/max-lines-per-function -- Component markup and controller setup keep the DOM contract and handlers together. */
 import { For, Show } from "solid-js";
+import type ActionsMenuTypes from "./actions-menu.types";
 import AnchoredPopover from "./anchored-popover";
 import type { JSX } from "@solidjs/web";
 import MenuIcon from "./menu-icon";
 import decorativeSvgReference from "../lib/svg-a11y";
 import handleMenuNavigation from "../lib/menu-navigation";
 
-interface ActionsMenuItem {
-  readonly danger?: boolean;
-  readonly disabled?: boolean;
-  readonly href?: string;
-  readonly icon: string;
-  readonly key: string;
-  readonly label: string;
-  readonly onSelect?: () => void;
-  readonly separated?: boolean;
-  readonly shortcut?: string;
-}
-
-interface ActionsMenuHandle {
-  readonly open: () => void;
-}
-
-interface ActionsMenuProperties {
-  readonly items: readonly ActionsMenuItem[];
-  readonly label: string;
-  readonly onHandle?: (handle?: ActionsMenuHandle) => void;
-  readonly shortcut?: string;
-}
-
-interface ActionsMenuItemProperties {
-  readonly close: () => void;
-  readonly item: ActionsMenuItem;
-}
-
-interface ActionsMenuTriggerProperties {
-  readonly label: string;
-  readonly renderArguments: Parameters<
-    AnchoredPopoverProperties["renderTrigger"]
-  >[0];
-  readonly shortcut: string | undefined;
-}
-
-type AnchoredPopoverProperties = Parameters<typeof AnchoredPopover>[0];
+type ActionsMenuItem = ActionsMenuTypes["ActionsMenuItem"];
+type ActionsMenuItemProperties = ActionsMenuTypes["ActionsMenuItemProperties"];
+type ActionsMenuProperties = ActionsMenuTypes["ActionsMenuProperties"];
+type ActionsMenuTriggerProperties =
+  ActionsMenuTypes["ActionsMenuTriggerProperties"];
+type ActionsMenuRenderArguments =
+  ActionsMenuTypes["ActionsMenuTriggerProperties"]["renderArguments"];
 
 // A row's (or a Note image card's) three-dot button and its menu. The shared
 // Popover shell owns the trigger's aria, the portal, positioning, focus return
@@ -67,6 +37,23 @@ const ActionsMenuTriggerIcon = function ActionsMenuTriggerIcon(): JSX.Element {
   ActionsMenuSeparator = function ActionsMenuSeparator(): JSX.Element {
     return <div class="row-actions-menu-separator" role="separator" />;
   },
+  closeOnMenuClick = function closeOnMenuClick(
+    properties: ActionsMenuItemProperties,
+  ): (event: LockedDOMMouseEvent) => void {
+    return function handleMenuClick(event): void {
+      event.stopPropagation();
+      properties.close();
+    };
+  },
+  selectOnMenuClick = function selectOnMenuClick(
+    properties: ActionsMenuItemProperties,
+  ): (event: LockedDOMMouseEvent) => void {
+    return function handleMenuClick(event): void {
+      event.stopPropagation();
+      properties.close();
+      properties.item.onSelect?.();
+    };
+  },
   ActionsMenuLink = function ActionsMenuLink(
     properties: ActionsMenuItemProperties,
   ): JSX.Element {
@@ -75,10 +62,7 @@ const ActionsMenuTriggerIcon = function ActionsMenuTriggerIcon(): JSX.Element {
         class="row-actions-menu-item"
         data-shortcut={properties.item.shortcut}
         href={properties.item.href}
-        onClick={(event: LockedDOMMouseEvent): void => {
-          event.stopPropagation();
-          properties.close();
-        }}
+        onClick={closeOnMenuClick(properties)}
         rel="noreferrer"
         role="menuitem"
         target="_blank"
@@ -96,8 +80,6 @@ const ActionsMenuTriggerIcon = function ActionsMenuTriggerIcon(): JSX.Element {
     }
     return "row-actions-menu-item";
   },
-  // The menu item sits in a Portal, so its click would otherwise reach the row
-  // That owns the trigger and open the slideshow.
   ActionsMenuButton = function ActionsMenuButton(
     properties: ActionsMenuItemProperties,
   ): JSX.Element {
@@ -106,11 +88,7 @@ const ActionsMenuTriggerIcon = function ActionsMenuTriggerIcon(): JSX.Element {
         class={menuButtonClassName(properties.item)}
         data-shortcut={properties.item.shortcut}
         disabled={properties.item.disabled}
-        onClick={(event: LockedDOMMouseEvent): void => {
-          event.stopPropagation();
-          properties.close();
-          properties.item.onSelect?.();
-        }}
+        onClick={selectOnMenuClick(properties)}
         role="menuitem"
         type="button"
       >
@@ -157,6 +135,14 @@ const ActionsMenuTriggerIcon = function ActionsMenuTriggerIcon(): JSX.Element {
       </For>
     );
   },
+  triggerMenuClick = function triggerMenuClick(
+    properties: ActionsMenuTriggerProperties,
+  ): (event: LockedDOMButtonEvent) => void {
+    return function handleTriggerClick(event): void {
+      event.stopPropagation();
+      properties.renderArguments.triggerProps.onClick(event);
+    };
+  },
   ActionsMenuTrigger = function ActionsMenuTrigger(
     properties: ActionsMenuTriggerProperties,
   ): JSX.Element {
@@ -169,10 +155,7 @@ const ActionsMenuTriggerIcon = function ActionsMenuTriggerIcon(): JSX.Element {
           "row-menu-btn",
           { "is-open": properties.renderArguments.open() },
         ]}
-        onClick={(event: LockedDOMButtonEvent): void => {
-          event.stopPropagation();
-          properties.renderArguments.triggerProps.onClick(event);
-        }}
+        onClick={triggerMenuClick(properties)}
         type="button"
       >
         <ActionsMenuTriggerIcon />
@@ -190,54 +173,50 @@ const ActionsMenuTriggerIcon = function ActionsMenuTriggerIcon(): JSX.Element {
   ): void {
     handleMenuNavigation(event, panel, '[role="menuitem"]');
   },
-  renderActionsMenuTrigger = function renderActionsMenuTrigger(
-    label: string,
-    shortcut: string | undefined,
-    arguments_: Parameters<AnchoredPopoverProperties["renderTrigger"]>[0],
-  ): JSX.Element {
-    return (
-      <ActionsMenuTrigger
-        label={label}
-        renderArguments={arguments_}
-        shortcut={shortcut}
-      />
-    );
+  createRenderTrigger = function createRenderTrigger(
+    properties: ActionsMenuProperties,
+  ): (arguments_: ActionsMenuRenderArguments) => JSX.Element {
+    return function renderTrigger(arguments_): JSX.Element {
+      return (
+        <ActionsMenuTrigger
+          label={properties.label}
+          renderArguments={arguments_}
+          shortcut={properties.shortcut}
+        />
+      );
+    };
   },
+  createPopoverContent = function createPopoverContent(
+    properties: ActionsMenuProperties,
+  ): (arguments_: Readonly<{ readonly close: () => void }>) => JSX.Element {
+    return function renderPopoverContent(arguments_): JSX.Element {
+      return (
+        <ActionsMenuItems close={arguments_.close} items={properties.items} />
+      );
+    };
+  },
+  menuPopoverProperties = {
+    align: "end",
+    closeOnRouteChange: true,
+    initialFocus: focusFirstActionsMenuItem,
+    onKeyDown: handleActionsMenuKeyDown,
+    panelClass: "row-actions-menu",
+    revealOnOpen: true,
+    role: "menu",
+  } as const,
   ActionsMenu = function ActionsMenu(
     properties: ActionsMenuProperties,
   ): JSX.Element {
-    const renderTrigger = function renderTrigger(
-      arguments_: Parameters<AnchoredPopoverProperties["renderTrigger"]>[0],
-    ): JSX.Element {
-      return renderActionsMenuTrigger(
-        properties.label,
-        properties.shortcut,
-        arguments_,
-      );
-    };
     return (
       <AnchoredPopover
-        align="end"
-        closeOnRouteChange
-        initialFocus={focusFirstActionsMenuItem}
+        {...menuPopoverProperties}
         onHandle={properties.onHandle}
-        onKeyDown={handleActionsMenuKeyDown}
-        panelClass="row-actions-menu"
         panelLabel={properties.label}
-        renderTrigger={renderTrigger}
-        revealOnOpen
-        role="menu"
+        renderTrigger={createRenderTrigger(properties)}
       >
-        {({ close }) => {
-          const items = (
-            <ActionsMenuItems close={close} items={properties.items} />
-          );
-          return items;
-        }}
+        {createPopoverContent(properties)}
       </AnchoredPopover>
     );
   };
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export type { ActionsMenuHandle, ActionsMenuItem };
 export default ActionsMenu;

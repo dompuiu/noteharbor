@@ -23,9 +23,9 @@ import runnerOptionsModule from "./runner-options.js";
 
 const { resolve } = nodePath,
   { stopAllProcesses } = processesModule,
-  { runBenchmark } = runnerBenchmarkModule,
+  { runAllNotesBenchmark, runBenchmark } = runnerBenchmarkModule,
   { mergeBaselineFixtures } = runnerIoModule,
-  { parseArguments } = runnerOptionsModule,
+  { parseAllNotesArguments, parseArguments } = runnerOptionsModule,
   EXIT_FAILURE = 1,
   SIGHUP_EXIT = 129,
   SIGINT_EXIT = 130,
@@ -106,6 +106,38 @@ const cliError = function cliError(error) {
 };
 
 /**
+@param {{ readonly options: RunnerOptions & { readonly root: string }, readonly runs: number }} parsed
+@returns {Promise<number>}
+*/
+const runAllNotesCli = async function runAllNotesCli(parsed) {
+  try {
+    return await runAllNotesBenchmark(parsed);
+  } catch (error) {
+    console.error(errorDetail(error));
+    return EXIT_FAILURE;
+  } finally {
+    await stopAllProcesses();
+  }
+};
+
+/**
+@param {readonly string[]} arguments_
+@param {string} root
+@returns {Promise<number>}
+*/
+const runParsedBenchmark = async function runParsedBenchmark(arguments_, root) {
+  if (arguments_.includes("--all-notes")) {
+    const filtered = arguments_.filter(
+        (argument) => argument !== "--all-notes",
+      ),
+      parsed = parseAllNotesArguments(filtered, root);
+    return runAllNotesCli(parsed);
+  }
+  const options = parseArguments(arguments_, root);
+  return runCliBenchmark({ ...options, root });
+};
+
+/**
 @param {readonly string[]} arguments_
 @returns {Promise<number>}
 */
@@ -113,8 +145,7 @@ const main = async function main(arguments_) {
   const root = resolve(import.meta.dirname, "..", "..");
   installSignalCleanup();
   try {
-    const options = parseArguments(arguments_, root);
-    return await runCliBenchmark({ ...options, root });
+    return await runParsedBenchmark(arguments_, root);
   } catch (error) {
     const { code, message } = cliError(error);
     console.error(message);

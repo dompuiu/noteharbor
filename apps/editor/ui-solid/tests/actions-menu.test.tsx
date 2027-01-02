@@ -1,12 +1,12 @@
 /* oxlint-disable eslint/max-lines-per-function, eslint/max-statements, vitest/max-expects, eslint/one-var, typescript/prefer-readonly-parameter-types -- Scenario test bodies keep setup and assertions together; scenario tests assert related UI outcomes together; scenario tests declare setup and asserted elements near their use; DOM fixtures pass mutable elements and events by design. */
-import ActionsMenu, {
-  type ActionsMenuHandle,
-  type ActionsMenuItem,
-} from "../src/components/actions-menu";
 import { describe, expect, test, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@solidjs/testing-library";
+import ActionsMenu from "../src/components/actions-menu";
+import type ActionsMenuTypes from "../src/components/actions-menu.types";
 import renderInRouter from "./support/render-in-router";
 import solidHarness from "./support/solid-harness";
+
+type ActionsMenuItem = ActionsMenuTypes["ActionsMenuItem"];
 
 const { flushStagedWrites } = solidHarness,
   MENU_ITEM_COUNT = 4,
@@ -131,6 +131,7 @@ describe("actions menu", () => {
   test("opens from the exposed handle", () => {
     expect.hasAssertions();
 
+    type ActionsMenuHandle = ActionsMenuTypes["ActionsMenuHandle"];
     const handleState: { handle?: ActionsMenuHandle } = {};
     renderInRouter(() => {
       const result = (

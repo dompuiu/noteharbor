@@ -79,6 +79,42 @@ const resetTableScrollInPage = function resetTableScrollInPage() {
 };
 
 /**
+Measure opening the row actions menu and closing it with Escape.
+@returns {Promise<{ readonly duration: number, readonly isClosed: boolean, readonly isOpen: boolean, readonly items: number }>}
+*/
+const measureActionsMenuInPage = async function measureActionsMenuInPage() {
+  const button = document.querySelector(".row-menu-btn");
+  if (!(button instanceof HTMLElement)) {
+    throw new TypeError("row actions menu trigger is missing");
+  }
+  const started = performance.now();
+  button.click();
+  await new Promise((resolve) => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(resolve);
+    });
+  });
+  const menu = document.querySelector('[role="menu"]');
+  let items = 0;
+  if (menu !== null) {
+    items = menu.querySelectorAll('[role="menuitem"]').length;
+  }
+  const duration = performance.now() - started;
+  if (menu !== null) {
+    menu.dispatchEvent(
+      new KeyboardEvent("keydown", { bubbles: true, key: "Escape" }),
+    );
+  }
+  await new Promise((resolve) => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(resolve);
+    });
+  });
+  const isClosed = document.querySelector('[role="menu"]') === null;
+  return { duration, isClosed, isOpen: menu !== null, items };
+};
+
+/**
 @param {{ readonly expected: number, readonly selector: string, readonly virtualSelector: string }} options
 @returns {number | false}
 */
@@ -190,6 +226,7 @@ const measurePageInteractionsModule = {
   endShowcaseDragInPage,
   focusRowAtInPage,
   isDragRowSwappedInPage,
+  measureActionsMenuInPage,
   moveShowcaseDragOverInPage,
   resetTableScrollInPage,
   selectionClickInPage,
